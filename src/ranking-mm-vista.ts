@@ -3,26 +3,10 @@ import { baixarCsv } from "./csv";
  * Parte interativa do ranking explorável de marcas e modelos (controles, tabela,
  * "Mostrar mais", "Comparar top 2/3", "Exportar CSV", "Marca aleatória",
  * "Modelo aleatório" e "Sortear duelo"). Carregada sob demanda.
+ * Estilos em `ranking-mm-moderno.css`.
  */
 import "./marcas-ordenacao.css";
-import { htmlCheckboxComModelo } from "./filtro-modelo";
-import {
-  botaoExportarCsvRanking,
-  csvRankingMM,
-  nomeArquivoCsvMM,
-} from "./ranking-csv";
-import {
-  htmlLimparFiltrosRankingSeAtivo,
-  limparFiltrosRankingMMPreservandoTipo,
-  temFiltrosRankingMMAtivos,
-} from "./filtros-ranking-moderno";
-import {
-  htmlSeletorOrdemMarcas,
-  ordemMarcasDeEstado,
-  estadoDeOrdemMarcas,
-  normalizarOrdemMarcas,
-} from "./marcas-ordenacao";
-
+import "./ranking-mm-moderno.css";
 import {
   atualizarCacheCartaoRanking,
   limparCacheCartaoRanking,
@@ -30,11 +14,25 @@ import {
 } from "./cartao-ranking-dados";
 import { resumoTextoRanking } from "./copiar-resumo-paginas";
 import type { ItemResumoRanking } from "./copiar-resumo-paginas";
-import { formatarInteiro, formatarMes } from "./format";
+import { SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
 import { ligarErroRede, markupErroRede } from "./erro-rede";
+import { htmlCheckboxComModelo } from "./filtro-modelo";
+import {
+  htmlLimparFiltrosRankingSeAtivo,
+  limparFiltrosRankingMMPreservandoTipo,
+  temFiltrosRankingMMAtivos,
+} from "./filtros-ranking-moderno";
+import { formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import { botaoMarcaAleatoria, sortearMarcaAleatoria } from "./marca-aleatoria";
+import {
+  htmlSeletorOrdemMarcas,
+  ordemMarcasDeEstado,
+  estadoDeOrdemMarcas,
+  normalizarOrdemMarcas,
+} from "./marcas-ordenacao";
 import type { IndiceMM } from "./mm";
+import { htmlPodioMM, selecionarPodioMM } from "./mm-podio";
 import {
   botaoModeloAleatorio,
   modelosValidosParaSorteio,
@@ -42,6 +40,16 @@ import {
   sortearModeloAleatorio,
 } from "./modelo-aleatorio";
 import { anos, pct } from "./municipio-mm";
+import {
+  botaoExportarCsvRanking,
+  csvRankingMM,
+  nomeArquivoCsvMM,
+} from "./ranking-csv";
+import {
+  abasRanking,
+  htmlBarraRanking,
+  htmlPainelFiltrosRanking,
+} from "./ranking-chrome";
 import {
   aplicarPresetRankingMM,
   botaoSortearDueloRankingMm,
@@ -80,19 +88,13 @@ import type {
   ResumoRankingMM,
   TipoRankingMM,
 } from "./ranking-mm";
-import { HASH_EXCLUSIVOS, HASH_PESQUISA, hashMarca, hashModelo } from "./rotas";
 import {
   HASH_DUELO_MODELOS,
   htmlCabecalhoLinhaRankingMM,
   htmlCelulaQtdRankingMM,
   maxQtdRankingMM,
 } from "./ranking-mm-ux";
-import { htmlPodioMM, selecionarPodioMM } from "./mm-podio";
-import {
-  abasRanking,
-  htmlBarraRanking,
-  htmlPainelFiltrosRanking,
-} from "./ranking-chrome";
+import { HASH_EXCLUSIVOS, HASH_PESQUISA, hashMarca, hashModelo } from "./rotas";
 
 export interface OpcoesVistaMM {
   indice: IndiceMM;
@@ -168,8 +170,7 @@ function filtrosResumoMM(
   if (min > 0) out.push(`≥ ${formatarInteiro(min)} veículos`);
   const exc = rotuloFiltroExclusivasMM(e.exclusivas);
   if (exc) out.push(exc);
-  if (e.comModelo && e.tipo === "modelos")
-    out.push('sem "Sem modelo informado"');
+  if (e.comModelo && e.tipo === "modelos") out.push(SUFIXO_COM_MODELO_ATIVO);
   const busca = e.q.trim();
   if (busca) out.push(`busca “${busca}”`);
   return out;
@@ -376,7 +377,7 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
       `</details>`
     : "";
   return (
-    `<section class="secao rmm" id="rmm">` +
+    `<section class="secao rmm rmm-moderno" id="rmm">` +
     htmlBarraRanking({
       abasHtml: abasRanking(abaAtiva, uf),
       buscaHtml: busca,
@@ -582,7 +583,9 @@ export function ligarVistaMM(
       (botaoLimparContagem ? " " + botaoLimparContagem : "") +
       (min > 0 ? ` · ≥ ${formatarInteiro(min)} veículos` : "") +
       (rotExc ? ` · ${rotExc}` : "") +
-      (e.comModelo && tipo === "modelos" ? ` · só com modelo informado` : "") +
+      (e.comModelo && tipo === "modelos"
+        ? ` · ${esc(SUFIXO_COM_MODELO_ATIVO)}`
+        : "") +
       ` · ${esc(rotuloOrdemAtivaMM(e))}` +
       (semValor
         ? ` · ${formatarInteiro(semValor)} sem idade informada fora da lista`
@@ -618,9 +621,9 @@ export function ligarVistaMM(
     const acoes =
       filtrando && linhas.length === 0
         ? ""
-        : `<div class="rm-acoes">` +
+        : `<div class="rm-acoes rmm-acoes" role="group" aria-label="Ações do ranking">` +
           (comparar
-            ? `<a class="cmp-link-cidade" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
+            ? `<a class="cmp-link-cidade rmm-acao-sec" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
             : "") +
           botaoExportarCsvRanking({
             dataAttr: "data-rmm-csv",
@@ -644,7 +647,7 @@ export function ligarVistaMM(
           });
     const faixaPodio = podio ? htmlPodioMM(podio) : "";
     const tabela = linhas.length
-      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead>` +
+      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela" aria-label="${esc(tipo === "marcas" ? "Ranking de marcas" : "Ranking de modelos")}"><thead>` +
         cabecalhoTabelaMM(tipo, e, comDetalhes) +
         `</thead><tbody>` +
         mostradas
