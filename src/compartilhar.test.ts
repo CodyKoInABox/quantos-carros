@@ -10,10 +10,23 @@ import {
 } from "./compartilhar";
 import {
   CLASSE_TOAST,
+  CLASSE_TOAST_MENSAGEM,
   ID_REGIAO_TOAST,
   limparToast,
   type DocToast,
 } from "./toast";
+
+function textoToast(regiao: {
+  filhos: Array<{
+    className: string;
+    textContent: string;
+    filhos: Array<{ className: string; textContent: string }>;
+  }>;
+}): string {
+  const toast = regiao.filhos[0];
+  const msg = toast?.filhos.find((f) => f.className === CLASSE_TOAST_MENSAGEM);
+  return msg?.textContent ?? toast?.textContent ?? "";
+}
 
 type NoFake = {
   id: string;
@@ -191,8 +204,8 @@ describe("compartilharRota", () => {
     expect(r).toBe("copiado");
     expect(writeText).toHaveBeenCalledWith("https://exemplo.test/#/pesquisa");
     const regiao = nos.get(ID_REGIAO_TOAST)!;
-    expect(regiao.filhos[0].className).toBe(CLASSE_TOAST);
-    expect(regiao.filhos[0].textContent).toBe(TEXTO_LINK_COPIADO);
+    expect(regiao.filhos[0].className).toContain(CLASSE_TOAST);
+    expect(textoToast(regiao)).toBe(TEXTO_LINK_COPIADO);
   });
 
   it("copia via clipboard quando não há navigator.share", async () => {
@@ -205,9 +218,7 @@ describe("compartilharRota", () => {
     );
     expect(r).toBe("copiado");
     expect(writeText).toHaveBeenCalledWith("https://exemplo.test/#/comparar");
-    expect(nos.get(ID_REGIAO_TOAST)!.filhos[0].textContent).toBe(
-      TEXTO_LINK_COPIADO,
-    );
+    expect(textoToast(nos.get(ID_REGIAO_TOAST)!)).toBe(TEXTO_LINK_COPIADO);
   });
 
   it("mostra toast de falha quando share e clipboard falham", async () => {
@@ -224,7 +235,7 @@ describe("compartilharRota", () => {
       doc,
     );
     expect(r).toBe("falhou");
-    expect(nos.get(ID_REGIAO_TOAST)!.filhos[0].textContent).toBe(
+    expect(textoToast(nos.get(ID_REGIAO_TOAST)!)).toBe(
       TEXTO_COMPARTILHAR_FALHOU,
     );
   });

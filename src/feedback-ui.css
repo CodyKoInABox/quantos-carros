@@ -1,0 +1,568 @@
+/**
+ * Feedback UI isolado: toasts, skeletons e estados vazios.
+ * Importado por toast.ts / skeleton.ts — não depende de style.css.
+ */
+
+/* ─── Toasts ─────────────────────────────────────────────────────────────── */
+
+.qc-toast-regiao {
+  position: fixed;
+  left: max(0.85rem, env(safe-area-inset-left, 0px));
+  right: max(0.85rem, env(safe-area-inset-right, 0px));
+  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+/*
+ * Acima da barra inferior no mobile: altura da nav + safe-area + folga.
+ * Mantém a regra depois da base para não ser anulada.
+ */
+@media (max-width: 768px) {
+  .qc-toast-regiao {
+    bottom: calc(
+      var(--altura-nav-mobile, 0px) + env(safe-area-inset-bottom, 0px) + 1rem
+    );
+  }
+}
+
+.qc-toast {
+  --qc-toast-accent: var(--cor-acento, #2171b5);
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  box-sizing: border-box;
+  max-width: min(24rem, 100%);
+  width: max-content;
+  margin: 0;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 70%, transparent);
+  border-radius: var(--raio-lg, 14px);
+  background: color-mix(
+    in oklab,
+    var(--cor-painel, rgba(255, 255, 255, 0.97)) 94%,
+    var(--cor-fundo, #ffffff) 6%
+  );
+  color: var(--cor-texto, #1f2328);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 550;
+  line-height: 1.4;
+  text-align: start;
+  box-shadow:
+    0 1px 2px var(--cor-sombra, rgba(15, 23, 42, 0.08)),
+    0 8px 24px var(--cor-sombra, rgba(15, 23, 42, 0.08));
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.qc-toast--sucesso {
+  --qc-toast-accent: var(--cor-positivo, #1a7f37);
+}
+
+.qc-toast--erro {
+  --qc-toast-accent: var(--cor-negativo, #b42318);
+}
+
+.qc-toast--info {
+  --qc-toast-accent: var(--cor-acento, #2171b5);
+}
+
+.qc-toast-icone {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: 0.1rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--qc-toast-accent) 16%, transparent);
+  color: var(--qc-toast-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.qc-toast-icone::before {
+  content: "i";
+}
+
+.qc-toast--sucesso .qc-toast-icone::before {
+  content: "✓";
+}
+
+.qc-toast--erro .qc-toast-icone::before {
+  content: "!";
+}
+
+.qc-toast-mensagem {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0.1rem 0;
+  font: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.qc-toast-fechar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -0.35rem -0.4rem -0.35rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio-sm, 6px);
+  background: transparent;
+  color: var(--cor-texto-suave, #57606a);
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qc-toast-fechar:hover {
+  color: var(--cor-texto, #1f2328);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 70%,
+    transparent
+  );
+}
+
+.qc-toast-fechar:focus-visible {
+  outline: 2px solid var(--cor-foco, #d9480f);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-toast {
+    transition: none;
+  }
+}
+
+@media print {
+  .qc-toast-regiao,
+  .qc-toast {
+    display: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .qc-toast {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .qc-toast-icone {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+/* ─── Skeletons ──────────────────────────────────────────────────────────── */
+
+.esqueleto {
+  --esqueleto-tom: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 78%,
+    var(--cor-texto, #1f2328) 12%
+  );
+  --esqueleto-brilho: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 55%,
+    var(--cor-fundo, #ffffff) 45%
+  );
+  margin: 1rem 0 1.5rem;
+  max-width: 100%;
+}
+
+.esqueleto-cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-bottom: 1.35rem;
+}
+
+.esqueleto-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.esqueleto-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.esqueleto-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.esqueleto-osso {
+  display: block;
+  border-radius: var(--raio-md, 10px);
+  background-color: var(--esqueleto-tom);
+  background-image: linear-gradient(
+    105deg,
+    transparent 38%,
+    var(--esqueleto-brilho) 50%,
+    transparent 62%
+  );
+  background-size: 240% 100%;
+  background-position: 100% 0;
+  animation: esqueleto-shimmer 1.6s ease-in-out infinite;
+}
+
+.esqueleto-osso--titulo {
+  width: min(17rem, 68%);
+  height: 1.75rem;
+  border-radius: var(--raio-md, 10px);
+}
+
+.esqueleto-osso--sub {
+  width: min(24rem, 90%);
+  height: 0.9rem;
+  border-radius: var(--raio-sm, 6px);
+  opacity: 0.85;
+}
+
+.esqueleto-osso--kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  box-sizing: border-box;
+  min-height: 5rem;
+  height: auto;
+  padding: 0.95rem 1rem;
+  border-radius: var(--raio-lg, 14px);
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 80%, transparent);
+  background-image: none;
+  background-color: color-mix(
+    in oklab,
+    var(--esqueleto-tom) 55%,
+    var(--cor-fundo, #ffffff) 45%
+  );
+  animation: none;
+}
+
+.esqueleto-osso--kpi-barra {
+  display: block;
+  width: 42%;
+  height: 0.7rem;
+  border-radius: var(--raio-sm, 6px);
+  background-color: var(--esqueleto-tom);
+  background-image: linear-gradient(
+    105deg,
+    transparent 38%,
+    var(--esqueleto-brilho) 50%,
+    transparent 62%
+  );
+  background-size: 240% 100%;
+  background-position: 100% 0;
+  animation: esqueleto-shimmer 1.6s ease-in-out infinite;
+}
+
+.esqueleto-osso--kpi-valor {
+  display: block;
+  width: 68%;
+  height: 1.15rem;
+  border-radius: var(--raio-sm, 6px);
+  background-color: var(--esqueleto-tom);
+  background-image: linear-gradient(
+    105deg,
+    transparent 38%,
+    var(--esqueleto-brilho) 50%,
+    transparent 62%
+  );
+  background-size: 240% 100%;
+  background-position: 100% 0;
+  animation: esqueleto-shimmer 1.6s ease-in-out infinite;
+}
+
+.esqueleto-osso--card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  box-sizing: border-box;
+  min-height: 8.25rem;
+  height: auto;
+  padding: 1.1rem 1.15rem;
+  border-radius: var(--raio-lg, 14px);
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 80%, transparent);
+  background-image: none;
+  background-color: color-mix(
+    in oklab,
+    var(--esqueleto-tom) 55%,
+    var(--cor-fundo, #ffffff) 45%
+  );
+  animation: none;
+}
+
+.esqueleto-osso--card-barra {
+  display: block;
+  width: 58%;
+  height: 0.85rem;
+  border-radius: var(--raio-sm, 6px);
+  background-color: var(--esqueleto-tom);
+  background-image: linear-gradient(
+    105deg,
+    transparent 38%,
+    var(--esqueleto-brilho) 50%,
+    transparent 62%
+  );
+  background-size: 240% 100%;
+  background-position: 100% 0;
+  animation: esqueleto-shimmer 1.6s ease-in-out infinite;
+}
+
+.esqueleto-osso--card-barra-curta {
+  width: 36%;
+  height: 0.7rem;
+  opacity: 0.9;
+}
+
+.esqueleto-osso--linha {
+  height: 1.25rem;
+  width: 100%;
+  border-radius: var(--raio-md, 10px);
+}
+
+.esqueleto-osso--linha:nth-child(2n) {
+  width: 91%;
+}
+
+.esqueleto-osso--linha:nth-child(3n) {
+  width: 76%;
+}
+
+@keyframes esqueleto-shimmer {
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@media (max-width: 430px) {
+  .esqueleto-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .esqueleto-cards {
+    gap: 0.75rem;
+  }
+
+  .esqueleto-osso--titulo {
+    width: 78%;
+  }
+
+  .esqueleto-osso--kpi {
+    min-height: 4.5rem;
+    padding: 0.8rem 0.85rem;
+  }
+
+  .esqueleto-osso--card {
+    min-height: 7.25rem;
+    padding: 0.95rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto-osso,
+  .esqueleto-osso--kpi-barra,
+  .esqueleto-osso--kpi-valor,
+  .esqueleto-osso--card-barra {
+    animation: none !important;
+    background-image: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .esqueleto-osso,
+  .esqueleto-osso--kpi-barra,
+  .esqueleto-osso--kpi-valor,
+  .esqueleto-osso--card-barra {
+    forced-color-adjust: none;
+    --esqueleto-tom: GrayText;
+    --esqueleto-brilho: GrayText;
+    background-image: none;
+    border-color: GrayText;
+  }
+}
+
+@media print {
+  .esqueleto,
+  .esqueleto-osso {
+    display: none !important;
+  }
+}
+
+/* ─── Estados vazios ─────────────────────────────────────────────────────── */
+
+.qc-estado-vazio {
+  --qc-vazio-accent: var(--cor-texto-suave, #57606a);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  box-sizing: border-box;
+  max-width: 28rem;
+  margin: 1.5rem 0;
+  padding: 1.35rem 1.4rem;
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 85%, transparent);
+  border-radius: var(--raio-lg, 14px);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 72%,
+    var(--cor-fundo, #ffffff) 28%
+  );
+  color: var(--cor-texto, #1f2328);
+}
+
+.qc-estado-vazio--erro {
+  --qc-vazio-accent: var(--cor-negativo, #b42318);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-negativo, #b42318) 28%,
+    var(--cor-borda, #d0d7de)
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-negativo, #b42318) 6%,
+    var(--cor-fundo, #ffffff)
+  );
+}
+
+.qc-estado-vazio--offline {
+  --qc-vazio-accent: var(--cor-apagado, #656d76);
+  border-style: dashed;
+}
+
+.qc-estado-vazio-marca {
+  display: block;
+  width: 2.25rem;
+  height: 0.28rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--qc-vazio-accent) 55%, transparent);
+}
+
+.qc-estado-vazio-titulo {
+  margin: 0.15rem 0 0;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--cor-texto, #1f2328);
+}
+
+.qc-estado-vazio-texto {
+  margin: 0;
+  max-width: 36ch;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 450;
+  line-height: 1.5;
+  color: var(--cor-texto-suave, #57606a);
+}
+
+.qc-estado-vazio-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  margin-top: 0.35rem;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--cor-borda, #d0d7de);
+  border-radius: var(--raio-md, 10px);
+  background: var(--cor-fundo, #ffffff);
+  color: var(--cor-link, #0969da);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qc-estado-vazio-acao:hover {
+  color: var(--cor-link-hover, #1d68b2);
+  border-color: var(--cor-borda-forte, #afb8c1);
+  background: var(--cor-superficie, #f6f8fa);
+}
+
+.qc-estado-vazio-acao:focus-visible {
+  outline: 2px solid var(--cor-foco, #d9480f);
+  outline-offset: 2px;
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio {
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 80%,
+    var(--cor-fundo, #0f172a) 20%
+  );
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio--erro {
+  background: color-mix(
+    in oklab,
+    var(--cor-negativo, #f87171) 10%,
+    var(--cor-superficie, #1e293b)
+  );
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio-acao {
+  background: var(--cor-superficie, #1e293b);
+}
+
+@media (forced-colors: active) {
+  .qc-estado-vazio {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .qc-estado-vazio-marca {
+    background: CanvasText;
+  }
+
+  .qc-estado-vazio-acao {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+}

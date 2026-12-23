@@ -2,13 +2,27 @@
  * Toast leve e acessível: uma mensagem por vez, canto inferior,
  * aria-live polite. Sem dependências externas.
  */
+import "./feedback-ui.css";
 
 export const TEMPO_TOAST_MS = 2800;
 export const ID_REGIAO_TOAST = "qc-toast-regiao";
 export const CLASSE_REGIAO_TOAST = "qc-toast-regiao";
 export const CLASSE_TOAST = "qc-toast";
+export const CLASSE_TOAST_ICONE = "qc-toast-icone";
+export const CLASSE_TOAST_MENSAGEM = "qc-toast-mensagem";
+export const CLASSE_TOAST_FECHAR = "qc-toast-fechar";
+export const ROTULO_FECHAR_TOAST = "Fechar notificação";
+export const ROTULO_REGIAO_TOAST = "Notificações";
+
+export type TipoToast = "info" | "sucesso" | "erro";
+
+export type OpcoesToast = {
+  tipo?: TipoToast;
+  duracaoMs?: number;
+};
 
 let timerToast: ReturnType<typeof setTimeout> | undefined;
+let toastComFoco = false;
 
 export type DocToast = {
   getElementById(id: string): HTMLElement | null;
@@ -28,6 +42,32 @@ function esvaziar(el: HTMLElement): void {
   }
 }
 
+function normalizarOpcoes(
+  duracaoOuOpcoes: number | OpcoesToast | undefined,
+): Required<OpcoesToast> {
+  if (typeof duracaoOuOpcoes === "number") {
+    return { tipo: "info", duracaoMs: duracaoOuOpcoes };
+  }
+  return {
+    tipo: duracaoOuOpcoes?.tipo ?? "info",
+    duracaoMs: duracaoOuOpcoes?.duracaoMs ?? TEMPO_TOAST_MS,
+  };
+}
+
+function agendarDismiss(doc: DocToast, duracaoMs: number): void {
+  if (timerToast !== undefined) {
+    clearTimeout(timerToast);
+    timerToast = undefined;
+  }
+  timerToast = setTimeout(() => {
+    if (toastComFoco) {
+      agendarDismiss(doc, 800);
+      return;
+    }
+    limparToast(doc);
+  }, duracaoMs);
+}
+
 /** Garante a região de notificações (role=status, aria-live=polite). */
 export function garantirRegiaoToast(doc: DocToast): HTMLElement {
   let regiao = doc.getElementById(ID_REGIAO_TOAST);
@@ -40,6 +80,7 @@ export function garantirRegiaoToast(doc: DocToast): HTMLElement {
   regiao.setAttribute("aria-live", "polite");
   regiao.setAttribute("aria-atomic", "true");
   regiao.setAttribute("aria-relevant", "additions text");
+  regiao.setAttribute("aria-label", ROTULO_REGIAO_TOAST);
   doc.body.appendChild(regiao);
   return regiao;
 }
@@ -50,6 +91,7 @@ export function limparToast(doc: DocToast | undefined = docPadrao()): void {
     clearTimeout(timerToast);
     timerToast = undefined;
   }
+  toastComFoco = false;
   if (!doc) return;
   const regiao = doc.getElementById(ID_REGIAO_TOAST);
   if (!regiao) return;
@@ -58,18 +100,22 @@ export function limparToast(doc: DocToast | undefined = docPadrao()): void {
 
 /**
  * Exibe uma mensagem curta no canto inferior. Substitui qualquer toast
- * anterior (não empilha). Auto-dismiss após `TEMPO_TOAST_MS`.
- * No-op se não houver `document` (ex.: testes em Node).
+ * anterior (não empilha). Auto-dismiss após `TEMPO_TOAST_MS` (ou
+ * `duracaoMs` nas opções). No-op se não houver `document` (ex.: testes em Node).
+ *
+ * Terceiro argumento: duração em ms (compatível) ou `{ tipo, duracaoMs }`.
  */
 export function mostrarToast(
   mensagem: string,
   doc: DocToast | undefined = docPadrao(),
-  duracaoMs: number = TEMPO_TOAST_MS,
+  duracaoOuOpcoes: number | OpcoesToast = TEMPO_TOAST_MS,
 ): void {
   const texto = mensagem.trim();
   if (!texto || !doc?.body) return;
 
+  const { tipo, duracaoMs } = normalizarOpcoes(duracaoOuOpcoes);
   const regiao = garantirRegiaoToast(doc);
+  toastComFoco = false;
   if (timerToast !== undefined) {
     clearTimeout(timerToast);
     timerToast = undefined;
@@ -79,11 +125,41 @@ export function mostrarToast(
   esvaziar(regiao);
 
   const toast = doc.createElement("div");
-  toast.className = CLASSE_TOAST;
-  toast.textContent = texto;
+  toast.className = `${CLASSE_TOAST} ${CLASSE_TOAST}--${tipo}`;
+
+  const icone = doc.createElement("span");
+  icone.className = CLASSE_TOAST_ICONE;
+  icone.setAttribute("aria-hidden", "true");
+
+  const msg = doc.createElement("p");
+  msg.className = CLASSE_TOAST_MENSAGEM;
+  msg.textContent = texto;
+
+  const fechar = doc.createElement("button");
+  fechar.setAttribute("type", "button");
+  fechar.className = CLASSE_TOAST_FECHAR;
+  fechar.setAttribute("aria-label", ROTULO_FECHAR_TOAST);
+  fechar.setAttribute("title", ROTULO_FECHAR_TOAST);
+  fechar.textContent = "×";
+  // Fakes de teste podem omitir addEventListener; no browser o botão fecha o toast.
+  if (typeof fechar.addEventListener === "function") {
+    fechar.addEventListener("click", () => {
+      limparToast(doc);
+    });
+  }
+  if (typeof toast.addEventListener === "function") {
+    toast.addEventListener("focusin", () => {
+      toastComFoco = true;
+    });
+    toast.addEventListener("focusout", () => {
+      toastComFoco = false;
+    });
+  }
+
+  toast.appendChild(icone);
+  toast.appendChild(msg);
+  toast.appendChild(fechar);
   regiao.appendChild(toast);
 
-  timerToast = setTimeout(() => {
-    limparToast(doc);
-  }, duracaoMs);
+  agendarDismiss(doc, duracaoMs);
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  renderizarEstadoVazio,
   renderizarSkeletonCards,
   renderizarSkeletonLista,
   renderizarSkeletonPagina,
@@ -22,15 +23,18 @@ describe("renderizarSkeletonPagina", () => {
     expect(html).toContain("esqueleto-cabecalho");
     expect(html).toContain("esqueleto-kpis");
     expect(html).toContain("esqueleto-lista");
-    expect(html.match(/esqueleto-osso--kpi/g)?.length).toBe(4);
+    expect(html.match(/esqueleto-osso--kpi"/g)?.length).toBe(4);
+    expect(html.match(/esqueleto-osso--kpi-barra/g)?.length).toBe(4);
     expect(html.match(/esqueleto-osso--linha/g)?.length).toBe(6);
   });
 
   it("respeita contagens customizadas", () => {
     const html = renderizarSkeletonPagina({ kpis: 2, linhas: 3, cards: 2 });
-    expect(html.match(/esqueleto-osso--kpi/g)?.length).toBe(2);
+    expect(html.match(/esqueleto-osso--kpi"/g)?.length).toBe(2);
     expect(html.match(/esqueleto-osso--linha/g)?.length).toBe(3);
-    expect(html.match(/esqueleto-osso--card/g)?.length).toBe(2);
+    expect(html.match(/esqueleto-osso--card"/g)?.length).toBe(2);
+    expect(html.match(/esqueleto-osso--card-barra"/g)?.length).toBe(2);
+    expect(html.match(/esqueleto-osso--card-barra-curta/g)?.length).toBe(2);
   });
 });
 
@@ -51,7 +55,8 @@ describe("renderizarSkeletonCards", () => {
     expect(html).toContain("esqueleto--cards");
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-busy="true"');
-    expect(html.match(/esqueleto-osso--card/g)?.length).toBe(5);
+    expect(html.match(/esqueleto-osso--card"/g)?.length).toBe(5);
+    expect(html).toContain("esqueleto-osso--card-barra-curta");
   });
 });
 
@@ -66,5 +71,60 @@ describe("renderizarSkeletonParaRota", () => {
       "esqueleto-cards",
     );
     expect(renderizarSkeletonParaRota("sobre")).toContain("esqueleto--lista");
+  });
+});
+
+describe("renderizarEstadoVazio", () => {
+  it("monta hierarquia limpa com marca, título e texto", () => {
+    const html = renderizarEstadoVazio({
+      titulo: "Nenhum resultado",
+      texto: "Tente outro filtro.",
+    });
+    expect(html).toContain('class="qc-estado-vazio qc-estado-vazio--vazio"');
+    expect(html).toContain('role="status"');
+    expect(html).toContain("qc-estado-vazio-marca");
+    expect(html).toContain("qc-estado-vazio-titulo");
+    expect(html).toContain("Nenhum resultado");
+    expect(html).toContain("Tente outro filtro.");
+  });
+
+  it("renderiza ação como botão ou link e escapa HTML", () => {
+    const botao = renderizarEstadoVazio({
+      titulo: "Erro <script>",
+      variante: "erro",
+      acao: { rotulo: "Tentar de novo", attrs: "data-retry" },
+    });
+    expect(botao).toContain("qc-estado-vazio--erro");
+    expect(botao).toContain("Erro &lt;script&gt;");
+    expect(botao).toContain('type="button"');
+    expect(botao).toContain("data-retry");
+    expect(botao).toContain("Tentar de novo");
+
+    const link = renderizarEstadoVazio({
+      titulo: "Offline",
+      variante: "offline",
+      texto: "Sem conexão.",
+      acao: { rotulo: "Abrir mapa", href: "#/" },
+    });
+    expect(link).toContain("qc-estado-vazio--offline");
+    expect(link).toContain('href="#/"');
+    expect(link).toContain("Abrir mapa");
+  });
+});
+
+describe("skeleton no stylesheet", () => {
+  it("define shimmer, reduced-motion e estados vazios em feedback-ui.css", async () => {
+    const { readFileSync } = await import("node:fs");
+    const texto = readFileSync(
+      new URL("./feedback-ui.css", import.meta.url),
+      "utf8",
+    );
+    expect(texto).toContain("@keyframes esqueleto-shimmer");
+    expect(texto).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.esqueleto-osso/,
+    );
+    expect(texto).toContain(".qc-estado-vazio");
+    expect(texto).toContain(".qc-estado-vazio-acao");
+    expect(texto).toContain("forced-colors");
   });
 });
