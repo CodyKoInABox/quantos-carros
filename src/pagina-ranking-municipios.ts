@@ -1,6 +1,8 @@
 import { baixarCsv } from "./csv";
 /** Aba Municípios do ranking (#/ranking/municipios): todos os municípios, com filtros e CSV. */
 
+import "./ranking-porte.css";
+
 import {
   botaoExportarCsvRanking,
   csvRankingMunicipios,
@@ -49,7 +51,6 @@ import {
 } from "./ranking-chrome";
 import {
   FAIXAS_POPULACAO,
-  FAIXAS_PORTE,
   ORDENS_RANKING_MUNICIPIOS,
   PRESETS_RANKING_MUNICIPIOS,
   aoMudarIndicador,
@@ -92,6 +93,11 @@ import type {
   PorteMunicipio,
   ResultadoRanking,
 } from "./ranking-municipios";
+import {
+  htmlSelectPorteRanking,
+  recortePorteOuGeoAtivo,
+  rotuloPorte,
+} from "./ranking-porte";
 import {
   buscaMapaDoRankingMunicipios,
   htmlVerNoMapa,
@@ -327,18 +333,7 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
       )
       .join("") +
     "</select></label>" +
-    '<label>Porte <select id="rm-porte">' +
-    FAIXAS_PORTE.map(
-      (f) =>
-        '<option value="' +
-        f.slug +
-        '"' +
-        sel(f.slug === e.porte) +
-        ">" +
-        esc(f.rotulo) +
-        "</option>",
-    ).join("") +
-    "</select></label>" +
+    htmlSelectPorteRanking({ id: "rm-porte", valor: e.porte }) +
     '<label>População <select id="rm-pop">' +
     FAIXAS_POPULACAO.map(
       (f) =>
@@ -508,8 +503,8 @@ function filtrosResumoMunicipios(
   if (escopo !== "Brasil") out.push(escopo);
   if (e.tipo !== "TOTAL") out.push(rotuloTipo(e.tipo, tipos));
   if (e.porte) {
-    const faixa = FAIXAS_PORTE.find((f) => f.slug === e.porte);
-    if (faixa?.rotulo) out.push(faixa.rotulo);
+    const rotulo = rotuloPorte(e.porte);
+    if (rotulo) out.push(rotulo);
   }
   if (e.pop > 0) {
     const faixa = FAIXAS_POPULACAO.find((f) => f.minimo === e.pop);
@@ -610,7 +605,8 @@ function tabela(
     botaoOrdemMunicipios("populacao", ordem, "População") +
     "</tr>";
   if (linhas.length === 0) {
-    if (filtrado)
+    // Busca/favoritas *ou* porte/UF/pop/região (ex.: AC + acima de 500 mil).
+    if (filtrado || recortePorteOuGeoAtivo(e))
       return htmlVazioFiltroRanking(
         "data-rm-limpar",
         "Nenhum município corresponde a estes filtros.",
@@ -663,7 +659,7 @@ function cabecalhoResultado(
       ? contagemBase + " (posição mantida no ranking completo)"
       : contagemBase;
   const limpar =
-    filtrado && linhas.length > 0
+    (filtrado || recortePorteOuGeoAtivo(e)) && linhas.length > 0
       ? " " + botaoLimparFiltroRanking("data-rm-limpar", "Limpar filtros")
       : "";
   const faixaMinha = htmlFaixaMinhaCidadeRanking(
@@ -1046,6 +1042,18 @@ export async function renderizarRankingMunicipios(
         if (limparBusca) limparBusca.hidden = true;
         const fav = container.querySelector<HTMLInputElement>("#rm-favoritas");
         if (fav) fav.checked = false;
+        // Porte / pop / UF / região: volta ao padrão (ex.: AC + 500k+ → vazio).
+        if (recortePorteOuGeoAtivo(e)) {
+          window.location.hash = hashRankingMunicipios({
+            ...e,
+            porte: "",
+            uf: null,
+            regiao: null,
+            pop: 0,
+            q: "",
+          });
+          return;
+        }
         if (e.regiao && !e.uf) {
           e.regiao = null;
           window.location.hash = hashRankingMunicipios({ ...e, q: "" });

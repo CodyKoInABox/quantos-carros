@@ -112,7 +112,8 @@ describe("Builders HTML: wrappers e filtros colapsáveis", () => {
     expect(rm).toContain("htmlPainelFiltrosRanking");
     expect(rm).toContain("htmlMaisAcoesRanking");
     expect(rm).toContain("htmlBarraRanking");
-    expect(rm).toContain('id="rm-porte"');
+    expect(rm).toContain("htmlSelectPorteRanking");
+    expect(rm).toContain('id: "rm-porte"');
     expect(rm).toContain('"rm-busca"');
     expect(rm).toContain("htmlCampoBuscaRanking");
     expect(rm).toContain("htmlChipsGrandeRegiao");
