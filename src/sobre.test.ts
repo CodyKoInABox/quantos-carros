@@ -430,8 +430,9 @@ describe("página sobre", () => {
     expect(html).toContain("também nos cartões de #/exclusivos");
   });
 
-  it("menciona Município aleatório, Outro município, Cidade aleatória e Frota parecida no estado", () => {
-    expect(html).toContain("Município aleatório no recorte ativo");
+  it("menciona Surpreenda-me, Município aleatório, Outro município, Cidade aleatória e Frota parecida no estado", () => {
+    expect(html).toContain("barra Surpreenda-me");
+    expect(html).toContain("Cidade aleatória, Carro exclusivo aleatório");
     expect(html).toContain(
       "Município aleatório (omitido em UFs com 1 município",
     );

@@ -28,7 +28,14 @@ import {
 import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
 import { hashExclusivos } from "./exclusivos";
-import { sortearMunicipioAleatorio } from "./municipio-aleatorio";
+import {
+  htmlBarraDescobertaDestaques,
+  listarModelosExclusivosParaSorteio,
+  sortearCidadeDestaques,
+  sortearExclusivoDestaques,
+  type ModeloExclusivoParaSorteio,
+} from "./destaques-descoberta";
+import { temMunicipiosParaSortear } from "./municipio-aleatorio";
 import {
   HASH_BRASIL,
   HASH_EXCLUSIVOS,
@@ -39,6 +46,7 @@ import {
   hashRanking,
   hashRegiao,
 } from "./rotas";
+import type { IndiceMM } from "./mm";
 import {
   FILTRO_DESTAQUES_PADRAO,
   MINIMO_AUTOMATICO,
@@ -310,7 +318,7 @@ function podium(
           `<span class="dst-podium-texto">` +
           // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
           `${htmlNomeMunicipioDestaques(l)}` +
-          `<span class="dst-valor">${esc(fmtValor(l.valor, formato))}</span>` +
+          `<span class="dst-valor${i === 0 ? " dst-valor-lider" : ""}">${esc(fmtValor(l.valor, formato))}</span>` +
           `<span class="dst-meta">${metaRecorde(l)}</span>` +
           `</span></li>`,
       )
@@ -367,18 +375,19 @@ function linkMapaRecorte(filtro: FiltroDestaques): string {
   return `<a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a>`;
 }
 
-/** Chips rápidos Brasil / regiões acima da barra de filtros. */
+/** Pílulas rápidas Brasil / Grande Região (recordes municipais). */
 function faixaPresets(
   filtro: FiltroDestaques,
   tema: TemaDestaques,
   q: string,
 ): string {
   return (
-    '<div class="rm-presets" role="group" aria-label="Atalhos de região">' +
+    '<nav class="rm-presets dst-regioes" aria-label="Filtrar recordes por Grande Região">' +
+    '<div class="mun-nav-secoes-rolagem" role="group">' +
     atalhosRegiaoDestaques(filtro, tema, q)
       .map((p) => {
         return (
-          '<a class="preset-chip' +
+          '<a class="preset-chip mun-nav-pill' +
           (p.ativo ? " ativo" : "") +
           '" href="' +
           esc(p.href) +
@@ -390,7 +399,7 @@ function faixaPresets(
         );
       })
       .join("") +
-    "</div>"
+    "</div></nav>"
   );
 }
 
@@ -683,8 +692,8 @@ function cartaoExtremo(
     corpo:
       // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
       `<p class="dst-destaque">${htmlNomeMunicipioDestaques(r)}</p>` +
-      `<p class="dst-numero">${esc(formatarInteiro(r.valor))} veículos</p>` +
-      `<p class="dst-meta">${esc(popTxt(r.populacao))}</p>`,
+      `<p class="dst-numero" aria-label="Valor do recorde">${esc(formatarInteiro(r.valor))} <span class="dst-numero-unidade">veículos</span></p>` +
+      `<p class="dst-subtitulo">${esc(popTxt(r.populacao))} · ${esc(r.uf)}</p>`,
     contexto: textoContextoComparacao({
       liderNome: r.nome,
       liderUf: r.uf,
@@ -3460,6 +3469,22 @@ function municipiosDoRecorte(
   return lista;
 }
 
+/** Atualiza habilitação dos botões de exclusivos na barra Surpreenda-me. */
+function atualizarBotoesExclusivosDescoberta(
+  container: HTMLElement,
+  temCarro: boolean,
+  temMoto: boolean,
+): void {
+  const carro = container.querySelector<HTMLButtonElement>(
+    "[data-dst-carro-exclusivo-aleatorio]",
+  );
+  const moto = container.querySelector<HTMLButtonElement>(
+    "[data-dst-moto-exclusiva-aleatoria]",
+  );
+  if (carro) carro.disabled = !temCarro;
+  if (moto) moto.disabled = !temMoto;
+}
+
 function ligarControles(
   container: HTMLElement,
   dados: Dados,
@@ -3469,6 +3494,8 @@ function ligarControles(
   obterDestaques: () => DestaquesCalculados,
   obterConsulta: () => string,
   setConsulta: (q: string) => void,
+  obterModelosCarro: () => readonly ModeloExclusivoParaSorteio[],
+  obterModelosMoto: () => readonly ModeloExclusivoParaSorteio[],
 ): void {
   const regiaoSel = document.querySelector<HTMLSelectElement>("#dst-regiao");
   const ufSel = document.querySelector<HTMLSelectElement>("#dst-uf");
@@ -3512,14 +3539,51 @@ function ligarControles(
       window.location.hash = hashDestaques({ uf: null, regiao }, tema, q);
     });
   }
+
+  let ultimoMunicipio: string | undefined;
+  let ultimoCarro: string | undefined;
+  let ultimaMoto: string | undefined;
+
   container
-    .querySelector("[data-dst-municipio-aleatorio]")
+    .querySelector("[data-dst-cidade-aleatoria]")
     ?.addEventListener("click", () => {
-      const sorteado = sortearMunicipioAleatorio(
+      const sorteado = sortearCidadeDestaques(
         municipiosDoRecorte(dados, filtro),
+        ultimoMunicipio,
       );
       if (!sorteado) return;
+      ultimoMunicipio = sorteado.codigo;
       window.location.hash = hashMunicipio(sorteado.codigo, sorteado.nome);
+    });
+
+  container
+    .querySelector("[data-dst-carro-exclusivo-aleatorio]")
+    ?.addEventListener("click", () => {
+      const sorteado = sortearExclusivoDestaques(
+        obterModelosCarro(),
+        ultimoCarro,
+      );
+      if (!sorteado) return;
+      ultimoCarro = sorteado.chave;
+      window.location.hash = hashModelo(
+        sorteado.marcaSlug,
+        sorteado.modeloSlug,
+      );
+    });
+
+  container
+    .querySelector("[data-dst-moto-exclusiva-aleatoria]")
+    ?.addEventListener("click", () => {
+      const sorteado = sortearExclusivoDestaques(
+        obterModelosMoto(),
+        ultimaMoto,
+      );
+      if (!sorteado) return;
+      ultimaMoto = sorteado.chave;
+      window.location.hash = hashModelo(
+        sorteado.marcaSlug,
+        sorteado.modeloSlug,
+      );
     });
 
   const aoBuscar = () => {
@@ -3612,14 +3676,22 @@ export function renderizarDestaques(
     ),
   ];
 
+  const qtdMunRecorte = municipiosDoRecorte(dados, filtro).length;
+  let modelosCarro: ModeloExclusivoParaSorteio[] = [];
+  let modelosMoto: ModeloExclusivoParaSorteio[] = [];
+
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub"><span class="sub-info">Recordes calculados a partir da frota registrada</span><span class="sep-acao"> · </span>` +
     `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
-    `<button type="button" class="copiar-link" data-dst-municipio-aleatorio title="Abrir um município aleatório deste recorte">Município aleatório</button> · ` +
     `<span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))}</span></p></header>` +
+    htmlBarraDescobertaDestaques({
+      temCidade: temMunicipiosParaSortear(qtdMunRecorte),
+      temCarro: false,
+      temMoto: false,
+    }) +
     faixaTemas(filtro, tema, consultaBusca) +
     controles(dados, filtro, tema, consultaBusca) +
     faixaResumoRecorte(dados, filtro) +
@@ -3645,7 +3717,20 @@ export function renderizarDestaques(
     (q) => {
       consultaBusca = q;
     },
+    () => modelosCarro,
+    () => modelosMoto,
   );
+
+  const aplicarIndiceDescoberta = (indice: IndiceMM | null | undefined) => {
+    if (!indice) return;
+    modelosCarro = listarModelosExclusivosParaSorteio(indice, "carros");
+    modelosMoto = listarModelosExclusivosParaSorteio(indice, "motos");
+    atualizarBotoesExclusivosDescoberta(
+      container,
+      modelosCarro.length > 0,
+      modelosMoto.length > 0,
+    );
+  };
   guardarCacheCartao(dados, inicial, filtro, consultaBusca);
   conectarCopiarResumo(container, () => {
     const cache = lerCacheCartaoDestaques();
@@ -3665,6 +3750,7 @@ export function renderizarDestaques(
   void carregarExtras().then(async (extras) => {
     if (id !== renderAtual) return;
     const { periodo, ...resto } = extras;
+    aplicarIndiceDescoberta(resto.indice);
     const completo = montarDestaques(dados, resto, filtro);
     atuais = completo;
     redesenhar(

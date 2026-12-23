@@ -1,0 +1,201 @@
+/**
+ * Descoberta rápida em `#/destaques`: Surpreenda-me (cidade / carro exclusivo /
+ * moto exclusiva) e filtro puro de recordes municipais por Grande Região.
+ *
+ * Carros e motos exclusivos ficam estritamente separados; sorteios e listas
+ * nunca incluem `"Sem modelo informado"`.
+ */
+
+import { eModeloSemInformacao } from "./dados-mm";
+import type { RecordeMunicipio } from "./destaques";
+import {
+  exclusivosDoBrasil,
+  filtrarExclusivosPorGrupo,
+  type TipoExclusivo,
+} from "./exclusivos";
+import { esc } from "./html";
+import type { IndiceMM } from "./mm";
+import {
+  sortearModeloAleatorio,
+  type ModeloParaSorteio,
+} from "./modelo-aleatorio";
+import { sortearMunicipioAleatorio } from "./municipio-aleatorio";
+import { REGIOES, regiaoPorSlug } from "./regiao-estado-base";
+
+/** Slug de Grande Região ou `null` (= Brasil inteiro). */
+export type SlugRegiaoDestaques =
+  null | "norte" | "nordeste" | "sudeste" | "sul" | "centro-oeste";
+
+/** Ordem canônica das pílulas: Brasil + 5 regiões IBGE. */
+export const PILULAS_REGIAO_DESTAQUES: readonly {
+  slug: SlugRegiaoDestaques;
+  rotulo: string;
+}[] = [
+  { slug: null, rotulo: "Brasil" },
+  ...REGIOES.map((r) => ({
+    slug: r.slug as Exclude<SlugRegiaoDestaques, null>,
+    rotulo: r.nome,
+  })),
+];
+
+/**
+ * Filtra recordes municipais pela Grande Região (UF ∈ região).
+ * `null` / desconhecido → devolve a lista intacta (Brasil) ou vazia se o
+ * slug não existir.
+ */
+export function filtrarRecordesPorRegiao<T extends { uf: string }>(
+  recordes: readonly T[],
+  slugRegiao: string | null,
+): T[] {
+  if (slugRegiao == null || slugRegiao === "") return [...recordes];
+  const reg = regiaoPorSlug(slugRegiao);
+  if (!reg) return [];
+  const ufs = new Set(reg.ufs);
+  return recordes.filter((r) => ufs.has(r.uf.toUpperCase()));
+}
+
+/** Líder do recorte após o filtro de região (ou `null`). */
+export function liderRecordePorRegiao(
+  recordes: readonly RecordeMunicipio[],
+  slugRegiao: string | null,
+): RecordeMunicipio | null {
+  return filtrarRecordesPorRegiao(recordes, slugRegiao)[0] ?? null;
+}
+
+/** Candidato a sorteio de modelo exclusivo (chave `marca/modelo`). */
+export interface ModeloExclusivoParaSorteio extends ModeloParaSorteio {
+  marcaSlug: string;
+  modeloSlug: string;
+}
+
+/**
+ * Modelos de marcas exclusivas do grupo (carros **ou** motos).
+ * Sempre omite `"Sem modelo informado"` e nunca mistura os dois grupos.
+ * Usa só o índice MM + catálogo de exclusivos (sem rede).
+ */
+export function listarModelosExclusivosParaSorteio(
+  indice: IndiceMM,
+  grupo: TipoExclusivo,
+): ModeloExclusivoParaSorteio[] {
+  const marcas = filtrarExclusivosPorGrupo(
+    exclusivosDoBrasil(indice),
+    grupo,
+  ).marcas;
+  if (!marcas.length) return [];
+
+  const porSlug = new Map(indice.marcas.map((m) => [m.slug, m]));
+  const ids = new Set<number>();
+  const metaPorId = new Map<number, { slug: string; nome: string }>();
+  for (const marca of marcas) {
+    const meta = porSlug.get(marca.slug);
+    if (!meta) continue;
+    ids.add(meta.id);
+    metaPorId.set(meta.id, { slug: marca.slug, nome: marca.nome });
+  }
+
+  const out: ModeloExclusivoParaSorteio[] = [];
+  for (const m of indice.modelos) {
+    if (!ids.has(m.marca) || !(m.total > 0)) continue;
+    if (eModeloSemInformacao(m)) continue;
+    const marca = metaPorId.get(m.marca);
+    if (!marca) continue;
+    out.push({
+      chave: `${marca.slug}/${m.slug}`,
+      nome: `${marca.nome} ${m.nome}`,
+      marcaSlug: marca.slug,
+      modeloSlug: m.slug,
+    });
+  }
+  return out;
+}
+
+/**
+ * Sorteia um município, evitando repetir `excluirCodigo` quando houver opção.
+ * `aleatorio` injetável ∈ `[0, 1)` para testes determinísticos.
+ */
+export function sortearCidadeDestaques<T extends { codigo: string }>(
+  municipios: readonly T[],
+  excluirCodigo?: string,
+  aleatorio: () => number = Math.random,
+): T | null {
+  return sortearMunicipioAleatorio(municipios, excluirCodigo, aleatorio);
+}
+
+/**
+ * Sorteia um modelo exclusivo do grupo já filtrado, sem `"Sem modelo informado"`.
+ * `excluirChave` evita repetir o último (`marcaSlug/modeloSlug`).
+ */
+export function sortearExclusivoDestaques<T extends ModeloExclusivoParaSorteio>(
+  modelos: readonly T[],
+  excluirChave?: string,
+  aleatorio: () => number = Math.random,
+): T | null {
+  // Defesa em profundidade: mesmo se o chamador passar lista suja.
+  const limpos = modelos.filter(
+    (m) => !eModeloSemInformacao({ nome: m.nome, slug: m.modeloSlug }),
+  );
+  return sortearModeloAleatorio(limpos, excluirChave, aleatorio);
+}
+
+/** Opções da barra Surpreenda-me. */
+export interface OpcoesBarraDescobertaDestaques {
+  /** Há ≥ 2 municípios no recorte. */
+  temCidade: boolean;
+  /** Há ≥ 1 modelo de carro exclusivo elegível (índice carregado). */
+  temCarro: boolean;
+  /** Há ≥ 1 modelo de moto exclusiva elegível. */
+  temMoto: boolean;
+}
+
+/**
+ * Barra de descoberta rápida no topo de `#/destaques`.
+ * Botões ≥ 44px via CSS; exclusivos começam desabilitados até o índice.
+ */
+export function htmlBarraDescobertaDestaques(
+  opcoes: OpcoesBarraDescobertaDestaques = {
+    temCidade: true,
+    temCarro: false,
+    temMoto: false,
+  },
+): string {
+  const btn = (
+    attr: string,
+    rotulo: string,
+    titulo: string,
+    habilitado: boolean,
+  ): string =>
+    `<button type="button" class="dst-descoberta-btn"` +
+    ` ${attr}` +
+    ` title="${esc(titulo)}"` +
+    ` aria-label="${esc(titulo)}"` +
+    (habilitado ? "" : " disabled") +
+    `>${esc(rotulo)}</button>`;
+
+  return (
+    `<section class="dst-descoberta" aria-label="Surpreenda-me">` +
+    `<div class="dst-descoberta-cabecalho">` +
+    `<h3 class="dst-descoberta-titulo">Surpreenda-me</h3>` +
+    `<p class="dst-descoberta-sub">Descoberta divertida e instantânea — um clique.</p>` +
+    `</div>` +
+    `<div class="dst-descoberta-acoes" role="group" aria-label="Sorteios rápidos">` +
+    btn(
+      "data-dst-cidade-aleatoria",
+      "Cidade aleatória",
+      "Abrir um município aleatório deste recorte",
+      opcoes.temCidade,
+    ) +
+    btn(
+      "data-dst-carro-exclusivo-aleatorio",
+      "Carro exclusivo aleatório",
+      "Abrir um carro exclusivo aleatório (sem misturar motos)",
+      opcoes.temCarro,
+    ) +
+    btn(
+      "data-dst-moto-exclusiva-aleatoria",
+      "Moto exclusiva aleatória",
+      "Abrir uma moto exclusiva aleatória (sem misturar carros)",
+      opcoes.temMoto,
+    ) +
+    `</div></section>`
+  );
+}
