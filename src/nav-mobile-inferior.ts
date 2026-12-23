@@ -1,0 +1,57 @@
+/**
+ * Barra de navegação inferior no mobile (≤768px): Mapa, Pesquisa, Rankings,
+ * Exclusivos e Buscar (abre a busca global Ctrl+K).
+ */
+
+import type { Rota } from "./rotas";
+
+/** Itens com destino de rota na barra inferior. */
+export type PaginaNavMobile = "mapa" | "pesquisa" | "ranking" | "exclusivos";
+
+/** Qual item da barra corresponde à rota (ou null se nenhum). */
+export function paginaNavMobileAtiva(
+  pagina: Rota["pagina"],
+): PaginaNavMobile | null {
+  switch (pagina) {
+    case "mapa":
+      return "mapa";
+    case "pesquisa":
+      return "pesquisa";
+    case "ranking":
+    case "ranking-municipios":
+    case "ranking-estados":
+      return "ranking";
+    case "exclusivos":
+      return "exclusivos";
+    default:
+      return null;
+  }
+}
+
+interface ItemNavMobile {
+  dataset: { navMobile?: string };
+  setAttribute(nome: string, valor: string): void;
+  removeAttribute(nome: string): void;
+}
+
+interface NavMobileInferior {
+  querySelectorAll(sel: string): Iterable<ItemNavMobile>;
+}
+
+/**
+ * Atualiza aria-current nos links com data-nav-mobile.
+ * O botão "Buscar" não é rota e nunca recebe aria-current="page".
+ */
+export function atualizarNavMobileInferior(
+  nav: NavMobileInferior,
+  ativa: PaginaNavMobile | null,
+): void {
+  for (const el of nav.querySelectorAll("[data-nav-mobile]")) {
+    const chave = el.dataset.navMobile;
+    if (chave && chave === ativa) {
+      el.setAttribute("aria-current", "page");
+    } else {
+      el.removeAttribute("aria-current");
+    }
+  }
+}

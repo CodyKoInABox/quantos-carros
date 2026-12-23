@@ -1,0 +1,193 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  atualizarNavMobileInferior,
+  paginaNavMobileAtiva,
+} from "./nav-mobile-inferior";
+
+const css = () => readFileSync(new URL("./style.css", import.meta.url), "utf8");
+const html = () =>
+  readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+describe("paginaNavMobileAtiva", () => {
+  it("mapeia as rotas dos 4 itens com destino", () => {
+    expect(paginaNavMobileAtiva("mapa")).toBe("mapa");
+    expect(paginaNavMobileAtiva("pesquisa")).toBe("pesquisa");
+    expect(paginaNavMobileAtiva("ranking")).toBe("ranking");
+    expect(paginaNavMobileAtiva("ranking-municipios")).toBe("ranking");
+    expect(paginaNavMobileAtiva("ranking-estados")).toBe("ranking");
+    expect(paginaNavMobileAtiva("exclusivos")).toBe("exclusivos");
+  });
+
+  it("não marca itens em páginas só do nav-topo", () => {
+    expect(paginaNavMobileAtiva("brasil")).toBeNull();
+    expect(paginaNavMobileAtiva("comparar")).toBeNull();
+    expect(paginaNavMobileAtiva("sobre")).toBeNull();
+    expect(paginaNavMobileAtiva("destaques")).toBeNull();
+    expect(paginaNavMobileAtiva("municipio")).toBeNull();
+    expect(paginaNavMobileAtiva("marca")).toBeNull();
+  });
+});
+
+describe("atualizarNavMobileInferior", () => {
+  function navFalso(chaves: string[]) {
+    const itens = chaves.map((chave) => {
+      const attrs = new Map<string, string>();
+      return {
+        dataset: { navMobile: chave },
+        attrs,
+        setAttribute: (n: string, v: string) => void attrs.set(n, v),
+        removeAttribute: (n: string) => void attrs.delete(n),
+        getAttribute: (n: string) => attrs.get(n) ?? null,
+        hasAttribute: (n: string) => attrs.has(n),
+      };
+    });
+    return {
+      itens,
+      querySelectorAll: () => itens,
+    };
+  }
+
+  it("define aria-current=page só no item de rota ativo", () => {
+    const nav = navFalso([
+      "mapa",
+      "pesquisa",
+      "ranking",
+      "exclusivos",
+      "buscar",
+    ]);
+    atualizarNavMobileInferior(nav, "ranking");
+    expect(
+      nav.itens.map((a) => [
+        a.dataset.navMobile,
+        a.getAttribute("aria-current"),
+      ]),
+    ).toEqual([
+      ["mapa", null],
+      ["pesquisa", null],
+      ["ranking", "page"],
+      ["exclusivos", null],
+      ["buscar", null],
+    ]);
+  });
+
+  it("nunca marca Buscar com aria-current mesmo com ativa null", () => {
+    const nav = navFalso(["mapa", "buscar"]);
+    atualizarNavMobileInferior(nav, "mapa");
+    atualizarNavMobileInferior(nav, null);
+    expect(nav.itens[0]!.hasAttribute("aria-current")).toBe(false);
+    expect(nav.itens[1]!.hasAttribute("aria-current")).toBe(false);
+  });
+
+  it("troca o item marcado ao mudar de rota", () => {
+    const nav = navFalso(["mapa", "pesquisa", "exclusivos", "buscar"]);
+    atualizarNavMobileInferior(nav, "mapa");
+    atualizarNavMobileInferior(nav, "pesquisa");
+    expect(nav.itens[0]!.getAttribute("aria-current")).toBeNull();
+    expect(nav.itens[1]!.getAttribute("aria-current")).toBe("page");
+    expect(nav.itens[3]!.getAttribute("aria-current")).toBeNull();
+  });
+});
+
+describe("markup e abertura da Busca Global", () => {
+  it("index.html tem a barra com 5 alvos e data-busca-global em Buscar", () => {
+    const markup = html();
+    expect(markup).toContain(
+      'class="nav-mobile-inferior" aria-label="Navegação rápida"',
+    );
+    expect(markup).toContain('data-nav-mobile="mapa"');
+    expect(markup).toContain('href="#/"');
+    expect(markup).toContain('data-nav-mobile="pesquisa"');
+    expect(markup).toContain('href="#/pesquisa"');
+    expect(markup).toContain('data-nav-mobile="ranking"');
+    expect(markup).toContain('href="#/ranking"');
+    expect(markup).toContain('data-nav-mobile="exclusivos"');
+    expect(markup).toContain('href="#/exclusivos"');
+    expect(markup).toContain('data-nav-mobile="buscar"');
+    expect(markup).toMatch(
+      /data-nav-mobile="buscar"[\s\S]*?data-busca-global|data-busca-global[\s\S]*?data-nav-mobile="buscar"/,
+    );
+    expect(markup).toContain(">Buscar</span>");
+  });
+
+  it("clique em Buscar usa data-busca-global (mesmo contrato do Ctrl+K)", () => {
+    const markup = html();
+    // O listener em ligarAtalhos trata closest("[data-busca-global]").
+    expect(markup).toMatch(
+      /<button[\s\S]*?data-nav-mobile="buscar"[\s\S]*?data-busca-global|<button[\s\S]*?data-busca-global[\s\S]*?data-nav-mobile="buscar"/,
+    );
+    const atalhos = readFileSync(
+      new URL("./atalhos.ts", import.meta.url),
+      "utf8",
+    );
+    expect(atalhos).toContain('closest?.("[data-busca-global]")');
+  });
+});
+
+describe("nav-mobile-inferior no stylesheet", () => {
+  it("só aparece em ≤768px, usa safe-area e some na impressão", () => {
+    const texto = css();
+    expect(texto).toMatch(/--altura-nav-mobile:\s*0px/);
+    expect(texto).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*?--altura-nav-mobile:\s*58px/,
+    );
+    expect(texto).toMatch(/\.nav-mobile-inferior\s*\{[\s\S]*?display:\s*none/s);
+    expect(texto).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*?\.nav-mobile-inferior\s*\{[\s\S]*?position:\s*fixed/s,
+    );
+    expect(texto).toContain("env(safe-area-inset-bottom");
+    expect(texto).toMatch(/@media print[\s\S]*\.nav-mobile-inferior/s);
+  });
+
+  it("coordena cartão, onboarding, toast, legenda e padding das páginas", () => {
+    const texto = css();
+    expect(texto).toMatch(
+      /\.info\s*\{[\s\S]*?var\(--altura-nav-mobile\)[\s\S]*?safe-area-inset-bottom/s,
+    );
+    expect(texto).toMatch(
+      /\.onboarding-mapa\s*\{[\s\S]*?var\(--altura-nav-mobile\)[\s\S]*?safe-area-inset-bottom/s,
+    );
+    expect(texto).toMatch(
+      /\.qc-toast-regiao\s*\{[\s\S]*?var\(--altura-nav-mobile\)[\s\S]*?safe-area-inset-bottom/s,
+    );
+    expect(texto).toMatch(
+      /\.legenda\s*\{[\s\S]*?var\(--altura-nav-mobile\)[\s\S]*?safe-area-inset-bottom/s,
+    );
+    expect(texto).toMatch(
+      /\.pagina,[\s\S]*?#pagina-municipio[\s\S]*?var\(--altura-nav-mobile\)/s,
+    );
+    expect(texto).toMatch(/\.rodape\s*\{[\s\S]*?var\(--altura-nav-mobile\)/s);
+  });
+
+  it("garante alvos de toque ≥44px e contraste via tokens AA", () => {
+    const texto = css();
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a,[\s\S]*?min-height:\s*44px/s,
+    );
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a,[\s\S]*?color:\s*var\(--cor-texto-suave\)/s,
+    );
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a\[aria-current="page"\]\s*\{[\s\S]*?color:\s*var\(--cor-texto\)/s,
+    );
+    // Indicador além da cor (WCAG 1.4.1).
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a\[aria-current="page"\]\s*\{[\s\S]*?box-shadow:\s*inset/s,
+    );
+  });
+
+  it("respeita prefers-reduced-motion", () => {
+    const texto = css();
+    expect(texto).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.nav-mobile-inferior/s,
+    );
+  });
+
+  it("main.ts sincroniza a barra com a rota", () => {
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+    expect(main).toContain('"./nav-mobile-inferior"');
+    expect(main).toContain("atualizarNavMobileInferior");
+    expect(main).toContain("paginaNavMobileAtiva");
+    expect(main).toContain(".nav-mobile-inferior");
+  });
+});
