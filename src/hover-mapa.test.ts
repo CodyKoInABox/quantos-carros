@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  MARGEM_DICA_ESTREITA,
+  MARGEM_DICA_PADRAO,
   agruparPorQuadro,
   criarDestaqueDeduplicado,
+  dicaDentroDaArea,
+  htmlConteudoDica,
   posicaoDica,
+  prepararDicaMapa,
 } from "./hover-mapa";
 
 describe("criarDestaqueDeduplicado", () => {
@@ -136,6 +141,42 @@ describe("posicaoDica", () => {
       reservarLegenda: false,
     });
     expect(pos).toEqual({ esquerda: 688, topo: 62 });
+  });
+
+  it("usa margem estreita por padrão em área ≤360px", () => {
+    const comPadrao = posicaoDica(100, 50, 180, 80, 360, 640);
+    expect(comPadrao).toEqual({
+      esquerda: 100 + MARGEM_DICA_ESTREITA,
+      topo: 50 + MARGEM_DICA_ESTREITA,
+    });
+    expect(MARGEM_DICA_ESTREITA).toBeLessThan(MARGEM_DICA_PADRAO);
+    expect(dicaDentroDaArea(comPadrao, 180, 80, 360, 640)).toBe(true);
+  });
+
+  it("htmlConteudoDica e prepararDicaMapa cobrem conteúdo e a11y", () => {
+    const html = htmlConteudoDica({
+      nome: "Natal",
+      uf: "RN",
+      linhas: ["Total: 10"],
+    });
+    expect(html).toContain("<strong>Natal – RN</strong>");
+    expect(html).toContain("dica-acao");
+
+    const attrs = new Map<string, string>();
+    const classes = new Set<string>();
+    prepararDicaMapa({
+      classList: {
+        add(...tokens: string[]) {
+          for (const t of tokens) classes.add(t);
+        },
+      },
+      setAttribute(nome, valor) {
+        attrs.set(nome, valor);
+      },
+    });
+    expect(classes.has("dica")).toBe(true);
+    expect(attrs.get("role")).toBe("status");
+    expect(attrs.get("aria-atomic")).toBe("true");
   });
 });
 
