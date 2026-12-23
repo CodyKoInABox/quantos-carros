@@ -21,10 +21,13 @@ export function tamanhoCacheDadosMmParaTestes(): number {
 /**
  * Busca um JSON em `mm/…` (ou caminho relativo a `data/`), reutilizando a
  * Promise em voo e guardando o resultado num LRU limitado (mobile-safe).
- * Em erro, remove do mapa em voo para permitir retry.
+ * `cacheResolvido: false` no fetch base deixa a retenção só no LRU (expulsão
+ * libera memória). Em erro, remove do mapa em voo para permitir retry.
  */
 export function carregarJsonMm<T>(caminho: string): Promise<T> {
-  return cache.obter(caminho, () => buscarJson<T>(caminho)) as Promise<T>;
+  return cache.obter(caminho, () =>
+    buscarJson<T>(caminho, { cacheResolvido: false }),
+  ) as Promise<T>;
 }
 
 /** Nome canônico da entrada genérica do RENAVAM. */
