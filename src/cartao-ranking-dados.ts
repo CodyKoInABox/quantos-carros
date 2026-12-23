@@ -493,6 +493,7 @@ function formatarValorLinhaMM(
   switch (estado.ordenarPor) {
     case "nome":
     case "qtd":
+    case "modelos":
       return formatarInteiro(valor);
     case "idade":
       return `${umaCasa.format(valor)} anos`;

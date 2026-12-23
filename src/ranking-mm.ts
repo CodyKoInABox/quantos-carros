@@ -24,6 +24,12 @@ import { esc } from "./html";
 import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
 import type { Histograma, IndiceMM } from "./mm";
 import {
+  aplicarOrdemMarcasEmParams,
+  ehOrdemMarcas,
+  estadoDeOrdemMarcas,
+  ordemMarcasDeEstado,
+} from "./marcas-ordenacao";
+import {
   aplicarOrdEmParams,
   formatarOrdUrl,
   parseOrdUrl,
@@ -48,7 +54,7 @@ export type DirecaoOrdemMM = "asc" | "desc";
  * `nome` = Marca ou Modelo; `qtd` = Quantidade.
  */
 export type ColunaOrdemRankingMM =
-  "nome" | "qtd" | "idade" | "importados" | "municipios";
+  "nome" | "qtd" | "modelos" | "idade" | "importados" | "municipios";
 
 /** Ordenação padrão da tabela (`?ord=` omitido): quantidade desc. */
 export const ORD_RANKING_MM_PADRAO: EstadoOrdUrl<ColunaOrdemRankingMM> = {
@@ -59,6 +65,7 @@ export const ORD_RANKING_MM_PADRAO: EstadoOrdUrl<ColunaOrdemRankingMM> = {
 const COLUNAS_ORD_RANKING_MM: readonly ColunaOrdemRankingMM[] = [
   "nome",
   "qtd",
+  "modelos",
   "idade",
   "importados",
   "municipios",
@@ -107,8 +114,17 @@ export const ORDENS_COLUNAS_MM: {
   ordem: DirecaoOrdemMM;
   /** Precisa dos detalhes nacionais (indisponível em UF). */
   detalhes: boolean;
+  /** Só faz sentido na aba Marcas (contagem no índice). */
+  soMarcas?: boolean;
 }[] = [
   { valor: "qtd", rotulo: "Quantidade", ordem: "desc", detalhes: false },
+  {
+    valor: "modelos",
+    rotulo: "Mais modelos",
+    ordem: "desc",
+    detalhes: false,
+    soMarcas: true,
+  },
   { valor: "idade", rotulo: "Idade média", ordem: "desc", detalhes: true },
   {
     valor: "importados",
@@ -428,24 +444,35 @@ export function lerEstadoRankingMM(hash: string): EstadoRankingMM {
     e.ordenarPor = lido.coluna;
     e.ordem = lido.direcao;
   } else {
-    // Legado: `?ordenar=` + `?ordem=asc|desc`, ou `?ordem=mais-novos` etc.
-    const ordenar = p.get("ordenar") ?? "";
+    // Atalho da listagem de marcas: `?ordem=frota|modelos|nome`.
     const ordemParam = p.get("ordem");
-    if (ehColunaOrdemRankingMM(ordenar)) {
-      e.ordenarPor = ordenar;
-      if (ordemParam === "asc" || ordemParam === "desc") e.ordem = ordemParam;
-      else e.ordem = direcaoPadraoColunaRankingMM(ordenar);
-    } else if (
-      ordemParam &&
-      ordensDisponiveis(uf).some((o) => o.chave === ordemParam)
-    ) {
-      Object.assign(e, deOrdemLegadaMM(ordemParam as OrdemRankingMM));
-    } else if (ordemParam === "asc" || ordemParam === "desc") {
-      e.ordem = ordemParam;
+    if (ordemParam && ehOrdemMarcas(ordemParam)) {
+      Object.assign(e, estadoDeOrdemMarcas(ordemParam));
+      if (e.tipo === null) e.tipo = "marcas";
+    } else {
+      // Legado: `?ordenar=` + `?ordem=asc|desc`, ou `?ordem=mais-novos` etc.
+      const ordenar = p.get("ordenar") ?? "";
+      if (ehColunaOrdemRankingMM(ordenar)) {
+        e.ordenarPor = ordenar;
+        if (ordemParam === "asc" || ordemParam === "desc") e.ordem = ordemParam;
+        else e.ordem = direcaoPadraoColunaRankingMM(ordenar);
+      } else if (
+        ordemParam &&
+        ordensDisponiveis(uf).some((o) => o.chave === ordemParam)
+      ) {
+        Object.assign(e, deOrdemLegadaMM(ordemParam as OrdemRankingMM));
+      } else if (ordemParam === "asc" || ordemParam === "desc") {
+        e.ordem = ordemParam;
+      }
     }
   }
   // Em UF, colunas de detalhe não existem — volta para quantidade.
   if (uf && colunaPrecisaDetalhesMM(e.ordenarPor)) {
+    e.ordenarPor = ESTADO_MM_PADRAO.ordenarPor;
+    e.ordem = ESTADO_MM_PADRAO.ordem;
+  }
+  // "Mais modelos" só na aba marcas.
+  if (e.ordenarPor === "modelos" && e.tipo !== "marcas") {
     e.ordenarPor = ESTADO_MM_PADRAO.ordenarPor;
     e.ordem = ESTADO_MM_PADRAO.ordem;
   }
@@ -481,30 +508,41 @@ export function minimoAutomaticoAplicado(e: EstadoRankingMM): boolean {
   return e.min === null && minimoEfetivo(e) > 0;
 }
 
-/** Hash do ranking; só escreve o que difere do padrão (`?ord=` omitido). */
+/** Hash do ranking; só escreve o que difere do padrão (`?ord=` / `?ordem=` omitidos). */
 export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
   const base = uf ? "#/ranking/" + uf.toLowerCase() : "#/ranking";
   if (e.tipo === null) return base;
   const p = new URLSearchParams();
   p.set("tipo", e.tipo);
-  const ordenarPor =
+  let ordenarPor =
     uf && colunaPrecisaDetalhesMM(e.ordenarPor)
       ? ESTADO_MM_PADRAO.ordenarPor
       : ehColunaOrdemRankingMM(e.ordenarPor)
         ? e.ordenarPor
         : ESTADO_MM_PADRAO.ordenarPor;
-  const ordem =
+  let ordem =
     uf && colunaPrecisaDetalhesMM(e.ordenarPor)
       ? ESTADO_MM_PADRAO.ordem
       : e.ordem;
-  aplicarOrdEmParams(
-    p,
-    formatarOrdUrl(
-      { coluna: ordenarPor, direcao: ordem },
-      ORD_RANKING_MM_PADRAO,
-      direcaoPadraoColunaRankingMM,
-    ),
-  );
+  if (ordenarPor === "modelos" && e.tipo !== "marcas") {
+    ordenarPor = ESTADO_MM_PADRAO.ordenarPor;
+    ordem = ESTADO_MM_PADRAO.ordem;
+  }
+  // Aba marcas + atalho simples → `?ordem=` (omite frota); senão `?ord=`.
+  const atalho =
+    e.tipo === "marcas" ? ordemMarcasDeEstado({ ordenarPor, ordem }) : null;
+  if (atalho !== null) {
+    aplicarOrdemMarcasEmParams(p, atalho);
+  } else {
+    aplicarOrdEmParams(
+      p,
+      formatarOrdUrl(
+        { coluna: ordenarPor, direcao: ordem },
+        ORD_RANKING_MM_PADRAO,
+        direcaoPadraoColunaRankingMM,
+      ),
+    );
+  }
   if (e.min !== null) p.set("min", String(e.min));
   const exc = valorQueryExclusivasMM(e.exclusivas);
   if (exc) p.set("exclusivas", exc);
@@ -562,6 +600,11 @@ export interface ItemRankingMM {
   /** Chave no comparador: slug da marca ou "marca/modelo". */
   chave: string;
   qtd: number;
+  /**
+   * Contagem de modelos no índice (só marcas). Usada por `ordenarPor:
+   * "modelos"`; ausente ou 0 quando não calculada.
+   */
+  nModelos?: number;
 }
 
 /** Slug da marca: a própria `chave` (marcas) ou o prefixo antes de `/` (modelos). */
@@ -608,6 +651,8 @@ export function valorDaColunaMM(
       return null;
     case "qtd":
       return l.qtd;
+    case "modelos":
+      return l.nModelos ?? 0;
     case "idade":
       return d?.idade ?? null;
     case "importados":
@@ -1051,6 +1096,9 @@ export function rotuloOrdemAtivaMM(
 ): string {
   const legado = paraOrdemLegadaMM(e);
   if (legado) return infoOrdemMM(legado).rotulo;
+  if (e.ordenarPor === "modelos") {
+    return e.ordem === "asc" ? "Menos modelos" : "Mais modelos";
+  }
   if (e.ordenarPor === "nome") {
     const quem = e.tipo === "marcas" ? "Marca" : "Modelo";
     return e.ordem === "asc" ? `${quem} A–Z` : `${quem} Z–A`;

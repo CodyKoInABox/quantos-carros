@@ -1,0 +1,103 @@
+/**
+ * Seletor compacto de ordenação na listagem de marcas (`#/ranking?tipo=marcas`).
+ * Importado por `marcas-ordenacao.ts` — sem editar `style.css`.
+ */
+
+.marcas-ord-seletor {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  font: inherit;
+  color: var(--cor-texto, #1f2328);
+}
+
+.marcas-ord-seletor .marcas-ord-rotulo {
+  flex: 0 0 auto;
+  font-size: 0.85rem;
+  color: var(--cor-texto-suave, #57606a);
+  white-space: nowrap;
+}
+
+.marcas-ord-seletor #rmm-ordem-marcas {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 14rem;
+  min-height: 44px;
+  padding: 0.4rem 1.8rem 0.4rem 0.65rem;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda, #d0d7de);
+  border-radius: var(--raio-sm, 6px);
+  background-color: var(--cor-fundo, #fff);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2357606a' d='M1.4.3 6 4.9 10.6.3 12 1.7 6 7.7 0 1.7z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.7rem;
+  color: var(--cor-texto, #1f2328);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  cursor: pointer;
+  appearance: none;
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.marcas-ord-seletor #rmm-ordem-marcas:hover:not(:disabled) {
+  border-color: var(--cor-borda-forte, #afb8c1);
+}
+
+.marcas-ord-seletor #rmm-ordem-marcas:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento, #c2410c));
+  outline-offset: 2px;
+  border-color: var(--cor-acento, #c2410c);
+}
+
+.marcas-ord-seletor #rmm-ordem-marcas:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Encaixa o seletor ao lado da busca na barra do ranking. */
+.rm-barra-direita .marcas-ord-seletor {
+  flex: 0 1 11rem;
+}
+
+@media (max-width: 720px) {
+  .rm-barra-direita .marcas-ord-seletor {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .marcas-ord-seletor #rmm-ordem-marcas {
+    max-width: none;
+    width: 100%;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .marcas-ord-seletor #rmm-ordem-marcas {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%238b949e' d='M1.4.3 6 4.9 10.6.3 12 1.7 6 7.7 0 1.7z'/%3E%3C/svg%3E");
+  }
+}
+
+html[data-tema="escuro"] .marcas-ord-seletor #rmm-ordem-marcas {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%238b949e' d='M1.4.3 6 4.9 10.6.3 12 1.7 6 7.7 0 1.7z'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marcas-ord-seletor #rmm-ordem-marcas {
+    transition: none;
+  }
+}
+
+@media print {
+  .marcas-ord-seletor {
+    display: none !important;
+  }
+}
