@@ -1,0 +1,389 @@
+/**
+ * Polimento UX do modal de atalhos (?) e do botão Imprimir / PDF.
+ * Importado por atalhos-teclado.ts / atalhos-ajuda.ts / imprimir.ts —
+ * depois dos CSS base. Não editar style.css nem main.ts.
+ * Contraste AA claro/escuro, :focus-visible, 360px sem overflow-x,
+ * prefers-reduced-motion e ocultação total em @media print.
+ */
+
+/* ─── Modal de atalhos: calmo, escaneável, teclas nítidas ─────────────────── */
+
+.atalhos-ajuda.atalhos-ajuda-moderna,
+.atalhos-ajuda.atalhos-ajuda-ux {
+  --aux-borda: color-mix(
+    in oklab,
+    var(--cor-borda, #d0d7de) 88%,
+    var(--cor-texto, #1f2328) 8%
+  );
+  --aux-superficie: var(--ds-card-bg, var(--cor-fundo, #ffffff));
+  --aux-texto: var(--cor-texto, #1f2328);
+  --aux-suave: var(--cor-texto-suave, #57606a);
+  --aux-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento, #d9480f)));
+  --aux-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --aux-kbd-bg-top: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 70%,
+    #ffffff 30%
+  );
+  --aux-kbd-bg-bot: var(--cor-superficie-2, var(--cor-superficie, #eef1f4));
+  --aux-kbd-borda: color-mix(
+    in oklab,
+    var(--cor-borda, #d0d7de) 82%,
+    var(--cor-texto, #1f2328) 14%
+  );
+  --aux-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, opacity 0.14s ease;
+  box-sizing: border-box;
+  max-width: min(26rem, calc(100vw - 1.5rem));
+  width: 100%;
+  color: var(--aux-texto);
+  overflow-x: clip;
+}
+
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-caixa,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-caixa {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-cabecalho,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-cabecalho {
+  gap: 0.75rem;
+}
+
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-titulo-bloco,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-titulo-bloco {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-cabecalho h2,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-cabecalho h2 {
+  color: var(--aux-texto);
+  letter-spacing: -0.022em;
+  font-weight: 700;
+}
+
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-lead,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-lead {
+  color: var(--aux-suave);
+  max-width: 36ch;
+}
+
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-corpo,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-corpo {
+  gap: 0.95rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+/* Agrupamento: título discreto + separador suave entre seções. */
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-grupo,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-grupo {
+  padding-top: 0.15rem;
+  border-top: 1px solid color-mix(in oklab, var(--aux-borda) 55%, transparent);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-grupo:first-child,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-grupo:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-grupo-titulo,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-grupo-titulo {
+  color: var(--aux-suave);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-lista li,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-lista li {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-desc,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-desc {
+  color: var(--aux-texto);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* <kbd> com relevo sutil (borda inferior + highlight inset). */
+.atalhos-ajuda.atalhos-ajuda-moderna kbd,
+.atalhos-ajuda.atalhos-ajuda-ux kbd {
+  box-sizing: border-box;
+  min-width: 1.4rem;
+  min-height: 1.4rem;
+  padding: 0.16rem 0.42rem;
+  border: 1px solid var(--aux-kbd-borda);
+  border-bottom-width: 2.5px;
+  border-radius: 7px;
+  background: linear-gradient(
+    180deg,
+    var(--aux-kbd-bg-top) 0%,
+    var(--aux-kbd-bg-bot) 100%
+  );
+  color: var(--aux-texto);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  line-height: 1.15;
+  box-shadow:
+    0 1px 0
+      color-mix(
+        in oklab,
+        var(--cor-sombra, rgba(0, 0, 0, 0.12)) 60%,
+        transparent
+      ),
+    inset 0 1px 0 color-mix(in oklab, #ffffff 55%, transparent);
+}
+
+.atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-fechar:focus-visible,
+.atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-fechar:focus-visible {
+  outline: 2px solid var(--aux-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--aux-anel-halo);
+}
+
+:root[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-moderna,
+:root[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-ux,
+html[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-moderna,
+html[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-ux {
+  --aux-borda: color-mix(
+    in oklab,
+    var(--cor-borda, rgba(255, 255, 255, 0.12)) 80%,
+    #fff 8%
+  );
+  --aux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #111827) 62%,
+    var(--cor-fundo, #0b1120) 38%
+  );
+  --aux-texto: var(--cor-texto, #f1f5f9);
+  --aux-suave: var(--cor-texto-suave, #94a3b8);
+  --aux-anel: var(--cor-anel-foco, var(--cor-foco, #fb923c));
+  --aux-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+  --aux-kbd-bg-top: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #1e293b) 72%,
+    #fff 8%
+  );
+  --aux-kbd-bg-bot: var(--cor-superficie, #111827);
+  --aux-kbd-borda: color-mix(in srgb, #fff 14%, transparent);
+}
+
+:root[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-moderna kbd,
+:root[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-ux kbd,
+html[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-moderna kbd,
+html[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-ux kbd {
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent);
+}
+
+@media (max-width: 360px) {
+  .atalhos-ajuda.atalhos-ajuda-moderna,
+  .atalhos-ajuda.atalhos-ajuda-ux {
+    max-width: calc(100vw - 0.85rem);
+    margin-inline: auto;
+    overflow-x: clip;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-cabecalho,
+  .atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-corpo,
+  .atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-cabecalho,
+  .atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-corpo {
+    padding-left: 0.8rem;
+    padding-right: 0.8rem;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-lista li,
+  .atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-lista li {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.4rem 0.55rem;
+    padding-inline: 0.3rem;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-teclas,
+  .atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-teclas {
+    min-width: 0;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-desc,
+  .atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-desc {
+    flex-basis: 100%;
+    text-align: left;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-lead,
+  .atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-lead {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atalhos-ajuda.atalhos-ajuda-moderna,
+  .atalhos-ajuda.atalhos-ajuda-moderna::backdrop,
+  .atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-fechar,
+  .atalhos-ajuda.atalhos-ajuda-moderna .atalhos-ajuda-lista li,
+  .atalhos-ajuda.atalhos-ajuda-ux,
+  .atalhos-ajuda.atalhos-ajuda-ux::backdrop,
+  .atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-fechar,
+  .atalhos-ajuda.atalhos-ajuda-ux .atalhos-ajuda-lista li {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-moderna::backdrop,
+  .atalhos-ajuda.atalhos-ajuda-ux::backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media print {
+  .atalhos-ajuda,
+  .atalhos-ajuda.atalhos-ajuda-moderna,
+  .atalhos-ajuda.atalhos-ajuda-ux,
+  .atalhos-ajuda::backdrop,
+  .atalhos-ajuda.atalhos-ajuda-moderna::backdrop,
+  .atalhos-ajuda.atalhos-ajuda-ux::backdrop,
+  .atalhos-ajuda-caixa {
+    display: none !important;
+  }
+}
+
+/* ─── Botão Imprimir / PDF: ação secundária discreta ─────────────────────── */
+
+.btn-imprimir,
+[data-imprimir] {
+  --aux-imp-anel: var(
+    --cor-anel-foco,
+    var(--cor-foco, var(--cor-acento, #d9480f))
+  );
+  --aux-imp-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --aux-imp-texto: var(--cor-texto-suave, #57606a);
+  --aux-imp-hover: var(--cor-link-hover, #1d68b2);
+  --aux-imp-link: var(--cor-link, #0969da);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/*
+ * Tom secundário discreto (alinhado a Baixar CSV / Copiar resumo):
+ * não compete com KPIs / CTAs. Menus/mun-acao ficam intactos.
+ */
+.copiar-link.btn-imprimir:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):not(.rm-mais-item),
+.copiar-link[data-imprimir]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):not(.rm-mais-item) {
+  color: var(--aux-imp-texto);
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.14em;
+  border-radius: var(--ds-controle-raio, var(--raio-md, 8px));
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease,
+    outline-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.copiar-link.btn-imprimir:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):not(.rm-mais-item):hover,
+.copiar-link[data-imprimir]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):not(.rm-mais-item):hover {
+  color: var(--aux-imp-hover);
+}
+
+.btn-imprimir:focus-visible,
+[data-imprimir]:focus-visible {
+  outline: 2px solid var(--aux-imp-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--aux-imp-anel-halo);
+}
+
+.btn-imprimir .imprimir-icone,
+[data-imprimir] .imprimir-icone {
+  flex: none;
+  opacity: 0.92;
+}
+
+:root[data-tema="escuro"] .btn-imprimir,
+:root[data-tema="escuro"] [data-imprimir],
+html[data-tema="escuro"] .btn-imprimir,
+html[data-tema="escuro"] [data-imprimir] {
+  --aux-imp-anel: var(--cor-anel-foco, var(--cor-foco, #fb923c));
+  --aux-imp-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+  --aux-imp-texto: var(--cor-texto-suave, #a3b1c2);
+  --aux-imp-hover: var(--cor-link-hover, #93c5fd);
+  --aux-imp-link: var(--cor-link, #60a5fa);
+}
+
+:root[data-tema="escuro"]
+  .copiar-link.btn-imprimir:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):not(.rm-mais-item),
+:root[data-tema="escuro"]
+  .copiar-link[data-imprimir]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):not(.rm-mais-item),
+html[data-tema="escuro"]
+  .copiar-link.btn-imprimir:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):not(.rm-mais-item),
+html[data-tema="escuro"]
+  .copiar-link[data-imprimir]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):not(.rm-mais-item) {
+  color: var(--aux-imp-texto);
+}
+
+@media (max-width: 360px) {
+  .btn-imprimir,
+  [data-imprimir] {
+    max-width: 100%;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .copiar-link.btn-imprimir:not(.mun-acao),
+  .copiar-link[data-imprimir]:not(.mun-acao) {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-imprimir,
+  [data-imprimir],
+  .copiar-link.btn-imprimir,
+  .copiar-link[data-imprimir] {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .btn-imprimir,
+  [data-imprimir],
+  .copiar-link.btn-imprimir,
+  .copiar-link[data-imprimir] {
+    display: none !important;
+  }
+}

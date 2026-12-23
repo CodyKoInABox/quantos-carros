@@ -17,6 +17,7 @@ describe("atalhos-moderno.css", () => {
     const modulo = ler("atalhos-teclado.ts");
     const css = ler("atalhos-moderno.css");
     expect(modulo).toContain('import "./atalhos-moderno.css"');
+    expect(modulo).toContain('import "./atalhos-ux-moderno.css"');
     expect(css).toContain(".atalhos-ajuda-moderna");
     expect(css).toContain("::backdrop");
     expect(css).toContain("prefers-reduced-motion");
@@ -30,7 +31,9 @@ describe("atalhos-moderno.css", () => {
 describe("markupAjudaAtalhos — agrupamento moderno", () => {
   it("expõe dialog moderno com grupos enxutos e teclas <kbd>", () => {
     const html = markupAjudaAtalhos();
-    expect(html).toContain('class="atalhos-ajuda atalhos-ajuda-moderna"');
+    expect(html).toContain(
+      'class="atalhos-ajuda atalhos-ajuda-moderna atalhos-ajuda-ux"',
+    );
     expect(html).toContain('role="dialog"');
     expect(html).toContain('aria-modal="true"');
     expect(html).toContain('closedby="any"');
@@ -122,7 +125,7 @@ function docModal() {
 
   const dialog = {
     open: false,
-    className: "atalhos-ajuda atalhos-ajuda-moderna",
+    className: "atalhos-ajuda atalhos-ajuda-moderna atalhos-ajuda-ux",
     tagName: "DIALOG",
     showModal() {
       this.open = true;
