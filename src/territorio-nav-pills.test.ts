@@ -52,7 +52,9 @@ describe("htmlNavPillsRegiao", () => {
   it("lista exatamente as 5 Grandes Regiões com links corretos", () => {
     const html = htmlNavPillsRegiao("sudeste");
     expect(html).toContain('aria-label="Outras regiões do Brasil"');
-    expect(html).toMatch(/<nav class="lug-pilulas lug-nav-pills"/);
+    expect(html).toMatch(
+      /<nav class="lug-pilulas lug-nav-pills lug-ux-moderno"/,
+    );
 
     const nomes = REGIOES.map((r) => r.nome);
     expect(nomes).toEqual([
@@ -176,8 +178,11 @@ describe("CSS moderno da faixa lug-nav-pills", () => {
     expect(moduloPills()).toContain(
       'import "./territorio-nav-pills-moderno.css"',
     );
+    expect(moduloPills()).toContain('import "./territorio-ux-moderno.css"');
     expect(style()).not.toContain("territorio-nav-pills-moderno.css");
+    expect(style()).not.toContain("territorio-ux-moderno.css");
     expect(main()).not.toContain("territorio-nav-pills-moderno.css");
+    expect(main()).not.toContain("territorio-ux-moderno.css");
   });
 
   it("scroll/wrap mobile 360px, alvos ≥44px e oculto na impressão", () => {

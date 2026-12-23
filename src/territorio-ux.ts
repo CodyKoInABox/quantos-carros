@@ -4,6 +4,7 @@
  */
 
 import "./territorio-nav-pills-moderno.css";
+import "./territorio-ux-moderno.css";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
@@ -220,7 +221,7 @@ export function htmlMaisAcoesLugar(itens: readonly string[]): string {
   const corpo = itens.map(itemMaisAcoesLugar).filter(Boolean).join("");
   if (!corpo) return "";
   return (
-    `<div class="lug-mais-acoes">` +
+    `<div class="lug-mais-acoes lug-ux-moderno">` +
     `<button type="button" class="mun-acao lug-mais-acoes-btn" ` +
     `popovertarget="${ID_MAIS_ACOES_LUGAR}" aria-expanded="false" ` +
     `aria-controls="${ID_MAIS_ACOES_LUGAR}" data-lug-mais-acoes-btn>` +
@@ -423,7 +424,7 @@ export function htmlNavSecoesTerritorio(escopo: EscopoTerritorio): string {
     )
     .join("");
   return (
-    `<nav class="mun-nav-secoes lug-nav-secoes" aria-label="Seções desta página">` +
+    `<nav class="mun-nav-secoes lug-nav-secoes lug-ux-moderno" aria-label="Seções desta página">` +
     `<div class="mun-nav-secoes-rolagem">${pills}</div>` +
     `</nav>`
   );

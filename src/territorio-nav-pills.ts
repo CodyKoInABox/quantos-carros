@@ -4,6 +4,7 @@
  */
 
 import "./territorio-nav-pills-moderno.css";
+import "./territorio-ux-moderno.css";
 import { esc } from "./html";
 import { REGIOES, regiaoDaUf } from "./regiao-estado-base";
 import { hashEstado, hashRegiao } from "./rotas";
@@ -20,7 +21,7 @@ export function htmlNavPillsRegiao(slugAtual: string): string {
     );
   }).join("");
   return (
-    `<nav class="lug-pilulas lug-nav-pills" aria-label="Outras regiões do Brasil">` +
+    `<nav class="lug-pilulas lug-nav-pills lug-ux-moderno" aria-label="Outras regiões do Brasil">` +
     `<div class="lug-nav-pills-rolagem">${pills}</div>` +
     `</nav>`
   );
@@ -57,7 +58,7 @@ export function htmlNavPillsEstado(
     .join("");
 
   return (
-    `<nav class="lug-pilulas lug-nav-pills" aria-label="Estados da região ${esc(regiao.nome)}">` +
+    `<nav class="lug-pilulas lug-nav-pills lug-ux-moderno" aria-label="Estados da região ${esc(regiao.nome)}">` +
     linkRegiao +
     `<div class="lug-nav-pills-rolagem">${pills}</div>` +
     `</nav>`

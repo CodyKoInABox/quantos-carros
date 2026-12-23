@@ -31,6 +31,8 @@ const cssModerno = () =>
     new URL("./territorio-nav-pills-moderno.css", import.meta.url),
     "utf8",
   );
+const cssUxModerno = () =>
+  readFileSync(new URL("./territorio-ux-moderno.css", import.meta.url), "utf8");
 const moduloUx = () =>
   readFileSync(new URL("./territorio-ux.ts", import.meta.url), "utf8");
 
@@ -243,6 +245,7 @@ describe("ações rápidas territoriais", () => {
       '<button type="button">Outro</button>',
     ]);
     expect(html).toContain("Mais ações");
+    expect(html).toContain('class="lug-mais-acoes lug-ux-moderno"');
     expect(html).toContain('popover="auto"');
     expect(html).toContain("lug-mais-acoes-item");
     expect(html).toContain('href="#/x"');
@@ -273,7 +276,9 @@ describe("navegação rápida por seções (território)", () => {
   it("renderiza botões com aria-pressed (não âncoras href=#) para o hash SPA", () => {
     const html = htmlNavSecoesTerritorio("regiao");
     expect(html).toContain('aria-label="Seções desta página"');
-    expect(html).toContain('class="mun-nav-secoes lug-nav-secoes"');
+    expect(html).toContain(
+      'class="mun-nav-secoes lug-nav-secoes lug-ux-moderno"',
+    );
     expect(html).toContain('data-lug-secao="lug-visao"');
     expect(html).toContain('data-lug-secao="lug-tipos"');
     expect(html).toContain('data-lug-secao="lug-cor-combustivel"');
@@ -436,8 +441,9 @@ describe("navegação rápida por seções (território)", () => {
 });
 
 describe("CSS moderno das pills de seção (territorio-ux)", () => {
-  it("territorio-ux importa o CSS dedicado das pills", () => {
+  it("territorio-ux importa o CSS dedicado das pills e o UX moderno", () => {
     expect(moduloUx()).toContain('import "./territorio-nav-pills-moderno.css"');
+    expect(moduloUx()).toContain('import "./territorio-ux-moderno.css"');
   });
 
   it("cobre aria-pressed, dark, mobile 360, focus-visible, motion e print", () => {
@@ -461,6 +467,19 @@ describe("CSS moderno das pills de seção (territorio-ux)", () => {
     );
     expect(texto).toMatch(
       /@media print[\s\S]*?\.lug-nav-secoes[\s\S]*?display:\s*none !important/,
+    );
+  });
+
+  it("territorio-ux-moderno reforça tabular-nums, 44px, escuro e print", () => {
+    const texto = cssUxModerno();
+    expect(texto).toContain(".lug-bench.lug-ux-moderno");
+    expect(texto).toContain("font-variant-numeric: tabular-nums");
+    expect(texto).toContain("min-height: 44px");
+    expect(texto).toContain('data-tema="escuro"');
+    expect(texto).toContain("@media (max-width: 360px)");
+    expect(texto).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(texto).toMatch(
+      /@media print[\s\S]*\.lug-mais-acoes\.lug-ux-moderno[\s\S]*display:\s*none !important/s,
     );
   });
 });

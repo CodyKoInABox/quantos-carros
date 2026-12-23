@@ -88,7 +88,9 @@ describe("renderizarComposicaoTerritorio", () => {
 
   it("gera barra, frase e legenda clicável no estado", () => {
     const html = renderizarComposicaoTerritorio(VALORES, 1000, "estado", "SP");
-    expect(html).toContain('class="composicao-frota mun-comp lug-comp"');
+    expect(html).toContain(
+      'class="composicao-frota mun-comp lug-comp lug-ux-moderno"',
+    );
     expect(html).toContain("da frota do estado");
     expect(html).toContain(
       'href="#/pesquisa?local=uf%3Asp&amp;tipo=automovel"',
@@ -100,6 +102,8 @@ describe("renderizarComposicaoTerritorio", () => {
     expect(html).toContain("neste estado");
     expect(html).toContain("mun-comp-link");
     expect(html.match(/mun-comp-item/g)?.length).toBe(5);
+    expect(html).toContain("mun-comp-mais");
+    expect(html).toContain("Ver mais");
   });
 
   it("gera barra e links de região", () => {
@@ -157,6 +161,7 @@ describe("renderizarComposicaoTerritorio", () => {
 describe("territorio-composicao-moderno.css", () => {
   it("módulo importa o CSS dedicado e não edita style.css", () => {
     expect(modulo).toContain('import "./territorio-composicao-moderno.css"');
+    expect(modulo).toContain('import "./territorio-ux-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
     expect(modulo).not.toContain('import "./main.ts"');
     expect(modulo).not.toContain('import "./a11y-navegacao"');
