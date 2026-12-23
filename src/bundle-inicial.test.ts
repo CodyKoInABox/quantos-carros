@@ -191,9 +191,13 @@ describe("prefetch e skeleton ficam leves no chunk inicial", () => {
     for (const mod of [
       "./pagina-brasil",
       "./pagina-ranking",
+      "./pagina-ranking-municipios",
+      "./pagina-ranking-estados",
       "./pagina-exclusivos",
       "./pagina-comparar",
       "./pagina-pesquisa",
+      "./pagina-favoritos",
+      "./pagina-destaques",
       "./pagina-sobre",
       "./busca-global",
     ]) {
@@ -203,6 +207,54 @@ describe("prefetch e skeleton ficam leves no chunk inicial", () => {
 
   it("skeleton.ts não importa módulos de página", () => {
     expect(importsDeValor("./skeleton.ts")).toEqual([]);
+  });
+});
+
+describe("rodada 8: CSS crítico da Home e prefetch ocioso", () => {
+  it("main.ts não importa estaticamente offline-banner (PWA CSS fora do index)", () => {
+    const imports = importsDeValor("./main.ts");
+    expect(imports).not.toContain("./offline-banner");
+    expect(imports).not.toContain("./pwa");
+    expect(ler("./main.ts")).toContain('import("./offline-banner")');
+    expect(ler("./main.ts")).toContain("agendarPrefetchOcioso");
+  });
+
+  it("style.css não embute a palette da busca global nem a ajuda dos atalhos", () => {
+    const css = ler("./style.css");
+    // Botão Ctrl+K permanece no CSS crítico; o dialog fica em busca-global-ui.css.
+    expect(css).toContain(".busca-global-botao");
+    expect(css).not.toContain("/* Palette de busca global (dialog) */");
+    expect(css).not.toContain(
+      "/* Janela de ajuda dos atalhos de teclado (?). */",
+    );
+    expect(ler("./busca-global-ui.css")).toContain(".busca-global");
+    expect(ler("./atalhos-teclado.css")).toContain(".atalhos-ajuda");
+  });
+
+  it("após build, index-*.css fica abaixo do teto e pwa/busca-global em chunks", () => {
+    const assets = join(raiz, "dist", "assets");
+    if (!existsSync(assets)) return;
+    const nomes = readdirSync(assets);
+    const indexCss = nomes.filter((n) => /^index-.*\.css$/.test(n));
+    expect(indexCss.length).toBeGreaterThanOrEqual(1);
+    for (const nome of indexCss) {
+      // Após a rodada 8: CSS crítico sem dialog Ctrl+K / ajuda / PWA flutuante.
+      expect(statSync(join(assets, nome)).size, nome).toBeLessThan(275_000);
+      const fonte = readFileSync(join(assets, nome), "utf8");
+      // Regras de layout do banner vivem em pwa-ui.css (chunk dinâmico).
+      expect(fonte).not.toContain(".qc-offline-banner-fechar");
+      expect(fonte).not.toContain(".atalhos-ajuda-lista");
+      expect(fonte).not.toContain(".busca-global-lista");
+    }
+    expect(nomes.some((n) => /^busca-global-.*\.css$/.test(n))).toBe(true);
+    expect(
+      nomes.some(
+        (n) =>
+          /^pwa-ui-.*\.css$/.test(n) ||
+          /^offline-banner-.*\.css$/.test(n) ||
+          /^pwa-.*\.css$/.test(n),
+      ),
+    ).toBe(true);
   });
 });
 

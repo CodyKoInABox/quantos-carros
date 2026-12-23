@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { agendarAquecimentoOcioso } from "./prefetch";
+import {
+  agendarAquecimentoOcioso,
+  agendarPrefetchOcioso,
+  chavesPrefetchedParaTestes,
+  resetPrefetchParaTestes,
+} from "./prefetch";
 
 afterEach(() => {
   vi.useRealTimers();
+  resetPrefetchParaTestes();
 });
 
 describe("agendarAquecimentoOcioso", () => {
@@ -84,5 +90,72 @@ describe("agendarAquecimentoOcioso", () => {
       }),
     ).not.toThrow();
     await vi.waitFor(() => expect(tarefa).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("agendarPrefetchOcioso", () => {
+  it("não agenda em saveData ou 2g", () => {
+    const loader = vi.fn(() => Promise.resolve());
+    expect(
+      agendarPrefetchOcioso({
+        conexao: { saveData: true },
+        chaves: ["pesquisa"],
+        loaders: { pesquisa: loader },
+      }),
+    ).toBeNull();
+    expect(
+      agendarPrefetchOcioso({
+        conexao: { effectiveType: "slow-2g" },
+        chaves: ["pesquisa"],
+        loaders: { pesquisa: loader },
+      }),
+    ).toBeNull();
+    expect(loader).not.toHaveBeenCalled();
+  });
+
+  it("pré-carrega uma chave por idle e respeita dedupe", () => {
+    const pesquisa = vi.fn(() => Promise.resolve());
+    const ranking = vi.fn(() => Promise.resolve());
+    const fila: Array<() => void> = [];
+    const ric = vi.fn((cb: () => void) => {
+      fila.push(cb);
+      return fila.length;
+    });
+
+    agendarPrefetchOcioso({
+      conexao: { effectiveType: "4g" },
+      chaves: ["pesquisa", "ranking"],
+      loaders: { pesquisa, ranking },
+      agendar: { requestIdleCallback: ric },
+    });
+
+    expect(pesquisa).not.toHaveBeenCalled();
+    expect(fila).toHaveLength(1);
+    fila.shift()!();
+    expect(pesquisa).toHaveBeenCalledTimes(1);
+    expect(ranking).not.toHaveBeenCalled();
+    expect(fila).toHaveLength(1);
+    fila.shift()!();
+    expect(ranking).toHaveBeenCalledTimes(1);
+    expect(chavesPrefetchedParaTestes().has("pesquisa")).toBe(true);
+    expect(chavesPrefetchedParaTestes().has("ranking")).toBe(true);
+  });
+
+  it("cancelar interrompe a fila ociosa", () => {
+    const loader = vi.fn(() => Promise.resolve());
+    const fila: Array<() => void> = [];
+    const ric = vi.fn((cb: () => void) => {
+      fila.push(cb);
+      return 1;
+    });
+    const cancel = agendarPrefetchOcioso({
+      conexao: {},
+      chaves: ["pesquisa", "ranking"],
+      loaders: { pesquisa: loader, ranking: loader },
+      agendar: { requestIdleCallback: ric },
+    });
+    cancel?.();
+    fila.shift()?.();
+    expect(loader).not.toHaveBeenCalled();
   });
 });
