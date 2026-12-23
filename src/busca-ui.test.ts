@@ -30,6 +30,16 @@ import {
   ligarBotoesFavorito,
   rotuloAcessivelFavorito,
 } from "./favoritos";
+import {
+  ARIA_LIMPAR_RECENTES,
+  SUGESTOES_RAPIDAS,
+  htmlCabecalhoRecentes,
+  htmlCabecalhoSugestoes,
+  htmlChipRecente,
+  htmlFaixaRecentes,
+  htmlFaixaSugestoesRapidas,
+  type ItemRecente,
+} from "./recentes-busca";
 
 const SP = { codigo: "3550308", nome: "São Paulo", uf: "SP" };
 const RJ = { codigo: "3304557", nome: "Rio de Janeiro", uf: "RJ" };
@@ -497,6 +507,70 @@ describe("sortearDueloFavoritas", () => {
         BH.codigo,
       ]),
     ).toEqual([SP.codigo, RJ.codigo, BH.codigo]);
+  });
+});
+
+describe("painel Recentes / Sugestões rápidas (chips modernos)", () => {
+  const sp: ItemRecente = {
+    tipo: "cidade",
+    nome: "São Paulo",
+    detalhe: "SP",
+    href: "#/municipio/3550308-sao-paulo",
+  };
+
+  it("integra helpers de recentes-busca com ARIA pt-BR e Limpar só com histórico", () => {
+    const recentes = htmlFaixaRecentes([sp]);
+    expect(recentes).toContain("rb-chip");
+    expect(recentes).toContain(`aria-label="${ARIA_LIMPAR_RECENTES}"`);
+    expect(recentes).toContain("data-busca-limpar");
+    expect(htmlCabecalhoRecentes(true)).toContain(ARIA_LIMPAR_RECENTES);
+    expect(htmlCabecalhoSugestoes()).not.toContain("data-busca-limpar");
+
+    const sugestoes = htmlFaixaSugestoesRapidas();
+    expect(sugestoes).toContain("Sugestões rápidas");
+    expect(sugestoes).not.toContain("data-busca-limpar");
+    expect(sugestoes.match(/data-rb-chip/g)).toHaveLength(
+      SUGESTOES_RAPIDAS.length,
+    );
+
+    const chip = htmlChipRecente(sp, 0);
+    expect(chip).toContain('role="option"');
+    expect(chip).toContain('aria-label="São Paulo — SP"');
+    expect(chip).toContain("rb-chip-nome");
+  });
+
+  it("busca-ui importa CSS isolado e usa chips no painel vazio (não style.css)", () => {
+    const modulo = readFileSync(
+      new URL("./busca-ui.ts", import.meta.url),
+      "utf8",
+    );
+    expect(modulo).toContain('import "./recentes-busca-moderno.css"');
+    expect(modulo).toContain("htmlCabecalhoRecentes");
+    expect(modulo).toContain("htmlCabecalhoSugestoes");
+    expect(modulo).toContain("htmlChipRecente");
+    expect(modulo).toContain('classList.toggle("rb-lista"');
+    expect(modulo).toContain('classList.remove("rb-lista")');
+    expect(modulo).toMatch(
+      /recentes\.length[\s\S]*htmlCabecalhoRecentes\(true\)[\s\S]*htmlChipRecente/,
+    );
+    expect(modulo).toMatch(
+      /htmlCabecalhoSugestoes\(\)[\s\S]*SUGESTOES_RAPIDAS[\s\S]*htmlChipRecente/,
+    );
+
+    const css = readFileSync(
+      new URL("./recentes-busca-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(css).toContain(".rb-chip");
+    expect(css).toMatch(/@media \(max-width: 360px\)/);
+    expect(css).toMatch(/:focus-visible/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce/);
+    expect(css).toMatch(/@media print[\s\S]*\.rb-chip/);
+    expect(css).toContain('data-tema="escuro"');
+
+    const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(style).not.toContain("recentes-busca-moderno");
+    expect(style).not.toContain(".rb-chip-nome");
   });
 });
 
