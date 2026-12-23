@@ -1,0 +1,375 @@
+/**
+ * Polimento mobile (≤640px, alvo 360×800) das páginas internas.
+ * Importado por `nav-mobile-inferior.ts` — não editar style.css / main.ts.
+ * Complementa o overhaul em style.css e os *-moderno.css por página.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Utilitário: trilho horizontal limpo (toque + sem scrollbar poluída)         */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  body.em-pagina,
+  body:has(#pagina-municipio:not([hidden])),
+  body.em-pagina .pagina,
+  body.em-pagina #pagina-municipio,
+  body:has(#pagina-municipio:not([hidden])) #pagina-municipio {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  /*
+   * Folga inferior: vence o shorthand de ≤480px em style.css que zera a
+   * reserva da barra fixa. Specificity alinhada a auditoria-visual-r4.css.
+   */
+  body.em-pagina .pagina,
+  body.em-pagina #pagina-municipio,
+  body:has(#pagina-municipio:not([hidden])) #pagina-municipio {
+    padding-bottom: calc(
+      1.5rem + var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px)
+    );
+    box-sizing: border-box;
+  }
+
+  body.em-pagina .rodape,
+  body:has(#pagina-municipio:not([hidden])) .rodape {
+    padding-bottom: calc(
+      0.75rem + var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  /* —— Cabeçalhos / ações: quebra limpa, sem botões esmagados —— */
+
+  body.em-pagina .municipio-sub,
+  body.em-pagina .mun-hero-meta,
+  #pagina-municipio .municipio-sub,
+  #pagina-municipio .mun-hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.55rem;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.em-pagina .mun-hero-topo,
+  #pagina-municipio .mun-hero-topo,
+  body.em-pagina .rm-chrome-topo,
+  body.em-pagina .cmp-topo-acoes,
+  body.em-pagina .df-hero-acoes,
+  body.em-pagina .br-atalhos,
+  body.em-pagina .mun-acoes-rapidas,
+  body.em-pagina .rm-acoes,
+  body.em-pagina .exc-acoes,
+  body.em-pagina .dst-acoes,
+  body.em-pagina .pq-acoes,
+  body.em-pagina .acoes-pagina {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.em-pagina .mun-acoes-rapidas,
+  #pagina-municipio .mun-acoes-rapidas,
+  body.em-pagina .df-hero-acoes,
+  body.em-pagina .br-atalhos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: stretch;
+  }
+
+  body.em-pagina .mun-acoes-rapidas > .mun-acao,
+  body.em-pagina .mun-acoes-rapidas > .mun-mais-wrap,
+  #pagina-municipio .mun-acoes-rapidas > .mun-acao,
+  #pagina-municipio .mun-acoes-rapidas > .mun-mais-wrap,
+  body.em-pagina .df-hero-acoes > .mun-acao,
+  body.em-pagina .df-hero-acoes > .dst-me-surpreenda,
+  body.em-pagina .df-hero-acoes > .df-mais-acoes,
+  body.em-pagina .br-atalhos > .mun-acao {
+    flex: 1 1 calc(50% - 0.4rem);
+    min-width: min(100%, 9.5rem);
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  body.em-pagina .mun-acoes-rapidas .mun-acao,
+  body.em-pagina .mun-mais-wrap .mun-mais-trigger,
+  #pagina-municipio .mun-acoes-rapidas .mun-acao,
+  #pagina-municipio .mun-mais-wrap .mun-mais-trigger,
+  body.em-pagina .df-hero-acoes .mun-acao,
+  body.em-pagina .df-hero-acoes .dst-me-surpreenda,
+  body.em-pagina .df-hero-acoes .df-mais-acoes-btn,
+  body.em-pagina .br-atalhos .mun-acao {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    min-height: 44px;
+  }
+
+  /* Links de ação em cartões: área de toque sem largura esmagada. */
+  body.em-pagina .dst-acoes,
+  body.em-pagina .exc-acoes,
+  body.em-pagina .pq-acoes,
+  body.em-pagina .rm-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.55rem;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.em-pagina .dst-acoes a,
+  body.em-pagina .dst-acao-rapida,
+  body.em-pagina .exc-acoes a,
+  body.em-pagina .exc-acoes button,
+  body.em-pagina .pq-acoes a,
+  body.em-pagina .pq-acoes button,
+  body.em-pagina .rm-acoes a,
+  body.em-pagina .rm-acoes button {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 40px;
+    padding-inline: 0.35rem;
+    box-sizing: border-box;
+  }
+
+  body.em-pagina .df-acoes-sep {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding-inline: 0.1rem;
+  }
+
+  /* Controles de seção (título + CSV) não estouram a linha. */
+  body.em-pagina .secao-cabecalho,
+  body.em-pagina .mun-bloco-summary,
+  #pagina-municipio .mun-bloco-summary {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.em-pagina .rm-filtros,
+  body.em-pagina .rm-filtros-botao {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  /* —— KPIs: 2 colunas confortáveis; números sem quebra no meio —— */
+
+  body.em-pagina .mun-kpis,
+  #pagina-municipio .mun-kpis,
+  body.em-pagina .resumo,
+  body.em-pagina .br-retrato-grade,
+  body.em-pagina .exc-det-kpi,
+  body.em-pagina .exc-perfil-kpis,
+  body.em-pagina .rm-moderno .rm-kpis,
+  body.em-pagina .rmm .rm-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.em-pagina .mun-kpis > div,
+  #pagina-municipio .mun-kpis > div,
+  body.em-pagina .resumo > div,
+  body.em-pagina .exc-det-kpi > div,
+  body.em-pagina .br-retrato-card {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  body.em-pagina .mun-kpis dd,
+  #pagina-municipio .mun-kpis dd,
+  body.em-pagina .resumo dd,
+  body.em-pagina .exc-det-kpi dd,
+  body.em-pagina .exc-perfil-kpis dd,
+  body.em-pagina .br-retrato-numero,
+  body.em-pagina .dst-numero,
+  body.em-pagina .rm-moderno .rm-kpis dd,
+  body.em-pagina .rmm .rm-kpis dd {
+    overflow-wrap: normal;
+    word-break: normal;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(1rem, 4.1vw, 1.35rem);
+    max-width: 100%;
+  }
+
+  body.em-pagina .mun-kpi-de,
+  #pagina-municipio .mun-kpi-de,
+  body.em-pagina .mun-kpi-posicoes,
+  #pagina-municipio .mun-kpi-posicoes {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  /* —— Abas / filtros / pílulas: trilho horizontal suave —— */
+  /* Rola o trilho interno; o wrapper .mun-nav-secoes só limita a largura. */
+
+  body.em-pagina .mun-nav-secoes,
+  #pagina-municipio .mun-nav-secoes,
+  body.em-pagina .dst-temas.mun-nav-secoes,
+  body.em-pagina .fav-filtros,
+  body.em-pagina .fav-filtros-uf {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.em-pagina .abas-ranking:not(.abas-comparar),
+  body.em-pagina .mun-nav-secoes-rolagem,
+  #pagina-municipio .mun-nav-secoes-rolagem,
+  body.em-pagina .lug-pilulas,
+  body.em-pagina .lug-pilulas-rolagem,
+  body.em-pagina .lug-nav-pills-rolagem,
+  body.em-pagina .br-cat-seletor,
+  body.em-pagina .rm-presets,
+  body.em-pagina .dst-temas .mun-nav-secoes-rolagem,
+  body.em-pagina .dst-regioes .mun-nav-secoes-rolagem,
+  body.em-pagina .fav-filtros .mun-nav-secoes-rolagem,
+  body.em-pagina .fav-filtros-uf .mun-nav-secoes-rolagem,
+  body.em-pagina .exc-raridade-chips,
+  body.em-pagina .pq-chips,
+  body.em-pagina .pesquisa-chips {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+
+  body.em-pagina .abas-ranking:not(.abas-comparar)::-webkit-scrollbar,
+  body.em-pagina .mun-nav-secoes-rolagem::-webkit-scrollbar,
+  #pagina-municipio .mun-nav-secoes-rolagem::-webkit-scrollbar,
+  body.em-pagina .lug-pilulas::-webkit-scrollbar,
+  body.em-pagina .lug-pilulas-rolagem::-webkit-scrollbar,
+  body.em-pagina .lug-nav-pills-rolagem::-webkit-scrollbar,
+  body.em-pagina .br-cat-seletor::-webkit-scrollbar,
+  body.em-pagina .rm-presets::-webkit-scrollbar,
+  body.em-pagina .dst-temas .mun-nav-secoes-rolagem::-webkit-scrollbar,
+  body.em-pagina .dst-regioes .mun-nav-secoes-rolagem::-webkit-scrollbar,
+  body.em-pagina .fav-filtros .mun-nav-secoes-rolagem::-webkit-scrollbar,
+  body.em-pagina .fav-filtros-uf .mun-nav-secoes-rolagem::-webkit-scrollbar,
+  body.em-pagina .exc-raridade-chips::-webkit-scrollbar,
+  body.em-pagina .pq-chips::-webkit-scrollbar,
+  body.em-pagina .pesquisa-chips::-webkit-scrollbar {
+    display: none;
+    height: 0;
+  }
+
+  /* dst-regioes no monolito força wrap — reafirma trilho em faixa estreita. */
+  body.em-pagina .dst-regioes .mun-nav-secoes-rolagem {
+    flex-wrap: nowrap;
+  }
+
+  body.em-pagina .aba-ranking,
+  body.em-pagina .mun-nav-pill,
+  body.em-pagina .preset-chip,
+  body.em-pagina .lug-pilula,
+  body.em-pagina .fav-filtro,
+  body.em-pagina .fav-filtro-uf,
+  body.em-pagina .pq-chip-filtro,
+  body.em-pagina .exc-chip-filtro,
+  body.em-pagina .exc-raridade-chip,
+  body.em-pagina .br-cat-pill,
+  #pagina-municipio .mun-nav-pill {
+    flex: 0 0 auto;
+    min-height: 40px;
+    min-width: 40px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  body.em-pagina .mun-nav-secoes,
+  #pagina-municipio .mun-nav-secoes {
+    margin-inline: -0.7rem;
+    padding-inline: 0.7rem;
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* Em ~360px, KPIs muito densos (4+) podem ir a 1 coluna se o cartão for largo. */
+@media (max-width: 360px) {
+  body.em-pagina .mun-kpis > div,
+  #pagina-municipio .mun-kpis > div,
+  body.em-pagina .resumo > div,
+  body.em-pagina .exc-det-kpi > div {
+    padding-inline: 0.55rem;
+  }
+
+  body.em-pagina .mun-kpis dd,
+  #pagina-municipio .mun-kpis dd,
+  body.em-pagina .resumo dd,
+  body.em-pagina .br-retrato-numero,
+  body.em-pagina .dst-numero {
+    font-size: clamp(0.95rem, 4.6vw, 1.2rem);
+  }
+
+  body.em-pagina .mun-acoes-rapidas > .mun-acao,
+  body.em-pagina .mun-acoes-rapidas > .mun-mais-wrap,
+  #pagina-municipio .mun-acoes-rapidas > .mun-acao,
+  #pagina-municipio .mun-acoes-rapidas > .mun-mais-wrap,
+  body.em-pagina .df-hero-acoes > .mun-acao,
+  body.em-pagina .df-hero-acoes > .dst-me-surpreenda,
+  body.em-pagina .df-hero-acoes > .df-mais-acoes,
+  body.em-pagina .br-atalhos > .mun-acao {
+    min-width: min(100%, 8.5rem);
+  }
+}
+
+/* Tema escuro: só tokens (nada de cor hardcoded). */
+:root[data-tema="escuro"] body.em-pagina .mun-kpis > div,
+:root[data-tema="escuro"] #pagina-municipio .mun-kpis > div {
+  background: var(--ds-card-bg, var(--cor-superficie));
+  border-color: var(--ds-card-borda, var(--cor-borda));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão: sem chrome mobile / sem reserva da barra                         */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  body.em-pagina .pagina,
+  body.em-pagina #pagina-municipio,
+  body:has(#pagina-municipio:not([hidden])) #pagina-municipio {
+    padding-bottom: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.em-pagina .rodape,
+  body:has(#pagina-municipio:not([hidden])) .rodape {
+    padding-bottom: 0 !important;
+  }
+
+  body.em-pagina .abas-ranking,
+  body.em-pagina .mun-nav-secoes,
+  body.em-pagina .mun-nav-secoes-rolagem,
+  body.em-pagina .lug-pilulas,
+  body.em-pagina .lug-pilulas-rolagem,
+  body.em-pagina .br-cat-seletor,
+  body.em-pagina .rm-presets,
+  body.em-pagina .dst-temas,
+  body.em-pagina .fav-filtros {
+    overflow: visible !important;
+    flex-wrap: wrap !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+  }
+
+  .nav-mobile-inferior {
+    display: none !important;
+  }
+}

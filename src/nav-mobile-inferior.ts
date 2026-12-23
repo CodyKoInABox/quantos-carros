@@ -4,6 +4,7 @@
  */
 
 import "./nav-mobile-ui.css";
+import "./mobile-polish.css";
 import type { Rota } from "./rotas";
 
 /** Itens com destino de rota na barra inferior. */
