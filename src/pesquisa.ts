@@ -16,17 +16,20 @@ import {
 } from "./dim";
 import type { MapaDim } from "./dim-mapa";
 import { valoresDaCategoria, totaisDaDimensao } from "./dim-mapa";
-import { escreverEstadoMapa } from "./estado-url-mapa";
-import type { Foco } from "./foco-mapa";
-import { PERIODO_ATUAL } from "./linha-tempo";
 import type { ArquivoMarca, IndiceMM, ModeloDaMarca } from "./mm";
 import { somarCidades, type Geografia } from "./mm-geo-base";
 import { eModeloSemInformacao } from "./dados-mm";
 import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado-base";
 import { pctDaFrota, porMilHabitantes, slugTipo } from "./selecao";
-import type { Selecao } from "./selecao";
 import type { FaixaAnoParser, FiltrosParser } from "./pesquisa-parser";
 import { HASH_PESQUISA } from "./rotas";
+
+/** Ponte Pesquisa → Mapa (`#/`); reexportada para consumidores legados. */
+export {
+  buscaMapaDaPesquisa,
+  hashMapaDaPesquisa,
+  ponteMapaDaPesquisa,
+} from "./ponte-mapa";
 
 export type FaixaAno = FaixaAnoParser;
 export { HASH_PESQUISA };
@@ -1295,61 +1298,6 @@ export function calcularResultadoPesquisa(
 /** Nota transparente sobre planilhas separadas. */
 export const NOTA_PLANILHAS_SEPARADAS =
   "O SENATRAN publica cada dimensão (tipo, cor, combustível, ano, potência, espécie, eixos, restrição, marca/modelo) em planilhas separadas, sem microdado individual cruzado. Por isso mostramos o total oficial de cada filtro lado a lado, sem inventar a interseção entre eles.";
-
-/** Query do mapa compatível com o critério único ativo (ou null). */
-export function buscaMapaDaPesquisa(
-  e: EstadoPesquisa,
-  criterios: readonly CriterioAtivo[],
-): string | null {
-  if (criterios.length !== 1) return null;
-  const c = criterios[0]!;
-  let selecao: Selecao;
-  if (c.id === "tipo") {
-    selecao = {
-      tipo: c.valor,
-      metrica: "total",
-      veiculo: null,
-      dimensao: null,
-    };
-  } else if (c.id === "marca") {
-    selecao = {
-      tipo: "TOTAL",
-      metrica: "total",
-      veiculo: { marca: e.marca!, modelo: e.modelo },
-      dimensao: null,
-    };
-  } else if (
-    c.id === "cor" ||
-    c.id === "combustivel" ||
-    c.id === "potencia" ||
-    c.id === "especie" ||
-    c.id === "eixos" ||
-    c.id === "restricao"
-  ) {
-    selecao = {
-      tipo: "TOTAL",
-      metrica: "pct",
-      veiculo: null,
-      dimensao: { dim: c.id, valor: c.valor },
-    };
-  } else {
-    // Anos não têm camada de mapa.
-    return null;
-  }
-
-  let foco: Foco | null = null;
-  if (e.local.tipo === "uf") foco = { tipo: "uf", uf: e.local.uf };
-  else if (e.local.tipo === "regiao")
-    foco = { tipo: "regiao", slug: e.local.slug };
-  else if (e.local.tipo === "municipio")
-    foco = { tipo: "municipio", codigo: e.local.codigo };
-
-  return escreverEstadoMapa({
-    selecao,
-    periodo: PERIODO_ATUAL,
-    foco,
-  });
-}
 
 export function csvResultadoPesquisa(
   _e: EstadoPesquisa,
