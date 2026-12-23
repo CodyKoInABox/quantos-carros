@@ -24,6 +24,8 @@
   --ds-controle-altura: 2.25rem;
   --ds-controle-raio: 10px;
   --ds-select-seta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  /* Texto sobre fundo primário sólido (--cor-acento) — WCAG AA+ em claro/escuro. */
+  --cor-texto-sobre-primaria: #ffffff;
   --raio-md: 10px;
   --sombra-suave: var(--ds-card-sombra);
 }
@@ -45,6 +47,7 @@
   --ds-card-sombra: 0 1px 2px rgba(0, 0, 0, 0.35);
   --ds-card-sombra-hover: 0 2px 10px rgba(0, 0, 0, 0.45);
   --ds-select-seta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  --cor-texto-sobre-primaria: #ffffff;
 }
 
 html {
@@ -78,6 +81,33 @@ a:hover,
 a:focus-visible {
   color: var(--cor-link-hover);
   text-decoration: underline;
+}
+
+/*
+ * Botões <a> com fundo primário sólido: `a:link` / `a:visited` / `a[data-voltar]`
+ * acima têm especificidade maior que `.mun-acao-destaque` e pintavam azul sobre
+ * azul (--cor-link em --cor-acento). Reforça branco em todos os estados.
+ */
+a.mun-acao-destaque,
+a.mun-acao-destaque:link,
+a.mun-acao-destaque:visited,
+a.mun-acao-destaque:hover,
+a.mun-acao-destaque:active,
+a.mun-acao-destaque:focus-visible,
+a.mun-acao-destaque[data-voltar],
+a.mun-acao-destaque[data-voltar]:link,
+a.mun-acao-destaque[data-voltar]:visited,
+a.mun-acao-destaque[data-voltar]:hover,
+a.mun-acao-destaque[data-voltar]:active,
+a.mun-acao-destaque[data-voltar]:focus-visible,
+a.onboarding-mapa-acao--primaria,
+a.onboarding-mapa-acao--primaria:link,
+a.onboarding-mapa-acao--primaria:visited,
+a.onboarding-mapa-acao--primaria:hover,
+a.onboarding-mapa-acao--primaria:active,
+a.onboarding-mapa-acao--primaria:focus-visible {
+  color: var(--cor-texto-sobre-primaria, var(--cor-sobre-acento, #ffffff));
+  text-decoration: none;
 }
 
 /* Nav / marca / KPIs / abas: sem sublinhado em descanso; cor do chrome. */
