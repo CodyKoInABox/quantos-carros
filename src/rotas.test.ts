@@ -118,6 +118,15 @@ describe("rotas de marca e modelo", () => {
   });
 });
 
+describe("rota de pesquisa", () => {
+  it("lê #/pesquisa com ou sem query", () => {
+    expect(lerRota("#/pesquisa")).toEqual({ pagina: "pesquisa" });
+    expect(lerRota("#/pesquisa?cor=vermelha&local=uf:sp")).toEqual({
+      pagina: "pesquisa",
+    });
+  });
+});
+
 describe("rotas de ranking", () => {
   it("lê Brasil e UF", () => {
     expect(lerRota("#/ranking")).toEqual({ pagina: "ranking", uf: null });

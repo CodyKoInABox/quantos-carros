@@ -95,6 +95,13 @@ export function metaPorRota(rota: Rota): MetaSeo {
           "Marcas exclusivas e superesportivos registrados no Brasil: onde estão e quantos há, com dados oficiais da SENATRAN.",
         url: urlHash("#/exclusivos"),
       };
+    case "pesquisa":
+      return {
+        titulo: tituloPagina("Pesquisa avançada"),
+        descricao:
+          "Pesquisa avançada da frota brasileira: combine localização com tipo, marca, cor, combustível, ano, potência e outras dimensões oficiais da SENATRAN.",
+        url: urlHash("#/pesquisa"),
+      };
     case "ranking":
       return {
         titulo: tituloPagina(

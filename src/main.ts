@@ -1676,6 +1676,7 @@ async function iniciar(): Promise<void> {
       sincronizarQueryRota(rota.pagina === "mapa");
       if (rota.pagina !== "ranking-municipios") delete pagina.dataset.rmAba;
       if (rota.pagina !== "ranking-estados") delete pagina.dataset.reAba;
+      if (rota.pagina !== "pesquisa") delete pagina.dataset.pqAba;
       if (rota.pagina !== "mapa") {
         if (rota.pagina === "municipio") {
           const codigo = rota.codigo;
@@ -1821,6 +1822,19 @@ async function iniciar(): Promise<void> {
               const atual = lerRota(window.location.hash);
               if (atual.pagina === "exclusivos")
                 m.renderizarExclusivos(pagina, dados);
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
+            },
+          );
+        } else if (rota.pagina === "pesquisa") {
+          void import("./pagina-pesquisa").then(
+            (m) => {
+              const atual = lerRota(window.location.hash);
+              if (atual.pagina === "pesquisa")
+                void m.renderizarPesquisa(pagina, dados);
             },
             (erro: unknown) => {
               console.error(erro);

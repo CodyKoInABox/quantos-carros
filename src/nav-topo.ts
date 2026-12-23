@@ -6,7 +6,13 @@ import type { Rota } from "./rotas";
 
 /** Páginas com link dedicado no nav-topo. */
 export type PaginaNav =
-  "mapa" | "brasil" | "ranking" | "exclusivos" | "comparar" | "sobre";
+  | "mapa"
+  | "brasil"
+  | "ranking"
+  | "exclusivos"
+  | "comparar"
+  | "pesquisa"
+  | "sobre";
 
 /** Qual item do nav corresponde à rota (ou null se nenhum). */
 export function paginaNavAtiva(pagina: Rota["pagina"]): PaginaNav | null {
@@ -23,6 +29,8 @@ export function paginaNavAtiva(pagina: Rota["pagina"]): PaginaNav | null {
       return "exclusivos";
     case "comparar":
       return "comparar";
+    case "pesquisa":
+      return "pesquisa";
     case "sobre":
       return "sobre";
     default:

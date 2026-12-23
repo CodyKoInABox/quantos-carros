@@ -194,6 +194,11 @@ describe("seo-meta — metadados por rota", () => {
         url: URL_CANONICA + "#/exclusivos",
       },
       {
+        hash: "#/pesquisa",
+        titulo: /Pesquisa/,
+        url: URL_CANONICA + "#/pesquisa",
+      },
+      {
         hash: "#/ranking",
         titulo: /Marcas e modelos/,
         url: URL_CANONICA + "#/ranking",
