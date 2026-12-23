@@ -6,8 +6,7 @@
 import "./pwa-ui.css";
 import { ligarPwaAtualizacao, type JanelaPwa } from "./pwa";
 
-export const TEXTO_OFFLINE =
-  "Sem conexão — páginas abertas seguem disponíveis.";
+export const TEXTO_OFFLINE = "Sem conexão — conteúdo aberto disponível.";
 export const TEXTO_ONLINE = "Conexão restabelecida.";
 export const TEMPO_ONLINE_MS = 3000;
 
