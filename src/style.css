@@ -9120,6 +9120,106 @@ input:disabled {
   font-weight: 700;
 }
 
+/* Pódio compacto Top 3 (#/ranking?tipo=marcas|modelos). */
+.mm-podio {
+  margin: 0.75rem 0 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.mm-podio-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  margin-bottom: 0.45rem;
+  min-width: 0;
+}
+
+.mm-podio-titulo {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.mm-podio-duelo {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  touch-action: manipulation;
+}
+
+.mm-podio-lista {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.mm-podio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  overflow-wrap: anywhere;
+}
+
+.mm-podio-medalha {
+  align-self: flex-start;
+}
+
+.mm-podio-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 0;
+  color: var(--cor-link);
+  text-decoration: none;
+  font-weight: 600;
+  line-height: 1.25;
+  touch-action: manipulation;
+}
+
+.mm-podio-link:hover .mm-podio-nome {
+  text-decoration: underline;
+}
+
+.mm-podio-nome {
+  overflow-wrap: anywhere;
+}
+
+.mm-podio-qtd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  font-size: 1.02rem;
+  color: var(--cor-texto);
+}
+
+.mm-podio-pct {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  color: var(--cor-texto-suave);
+}
+
+@media (max-width: 640px) {
+  .mm-podio-lista {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Link "Ver ranking" do mapa (ao lado de salvar/copiar imagem). */
 .controles .ver-ranking {
   display: inline-flex;
@@ -13420,6 +13520,8 @@ input:disabled {
   .mm-duelo-top,
   [data-mm-duelo-top-wrap],
   [data-mm-modelos-sorteios],
+  .mm-podio-duelo,
+  [data-mm-podio-duelo],
   .lug-mun-controles,
   .lug-mun-uf-filtro,
   .ranking-mun-controles,
