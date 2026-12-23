@@ -11,22 +11,31 @@ import {
   listarFavoritos,
   type Favorito,
 } from "./favoritos";
+import { MAX_CIDADES } from "./comparar";
 import {
   HASH_FAVORITOS,
   botaoLimparTodosConfirmando,
   botaoLimparTodosFavoritos,
+  categoriasComFavoritos,
   chavesModelosFavoritos,
   codigosMunicipiosFavoritos,
   contagensFavoritos,
+  deveExibirFiltrosTipo,
+  deveExibirFiltrosUf,
   filtrarFavoritos,
+  filtrarFavoritosPorUf,
   hrefCompararEstadosFavoritos,
   hrefCompararMunicipiosFavoritos,
   hrefDueloModelosFavoritos,
+  htmlCompararRapidoFavoritos,
   htmlEstadoVazioFavoritos,
   htmlPaginaFavoritos,
+  qtdCompararMunicipiosFavoritos,
   renderizarFavoritos,
+  rotuloCompararMunicipiosFavoritos,
   sincronizarBotaoLimparTodos,
   ufsEstadosFavoritos,
+  ufsMunicipiosFavoritos,
 } from "./pagina-favoritos";
 import { HASH_EXCLUSIVOS, HASH_PESQUISA, lerRota } from "./rotas";
 import { metaPorRota, breadcrumbPorRota, URL_CANONICA } from "./seo-meta";
@@ -155,38 +164,106 @@ describe("filtragem e contagens", () => {
     expect(html).toContain('data-fav-id="municipio:3550308"');
     expect(html).not.toContain('data-fav-id="estado:SP"');
   });
+
+  it("omite filtros por tipo com uma só categoria", () => {
+    const store = armazem();
+    alternarFavoritoItem(itemFavoritoMunicipio(SP, "São Paulo", "SP")!, store);
+    alternarFavoritoItem(
+      itemFavoritoMunicipio(RJ, "Rio de Janeiro", "RJ")!,
+      store,
+    );
+    const soMun = listarFavoritos(store);
+    expect(deveExibirFiltrosTipo(contagensFavoritos(soMun))).toBe(false);
+    expect(categoriasComFavoritos(contagensFavoritos(soMun))).toEqual([
+      "municipio",
+    ]);
+    const html = htmlPaginaFavoritos(soMun);
+    expect(html).not.toContain('data-fav-filtro="municipio"');
+    expect(html).not.toContain("Marcas/Modelos");
+  });
+
+  it("filtro por UF só com municípios em 2+ estados", () => {
+    const store = armazem();
+    alternarFavoritoItem(itemFavoritoMunicipio(SP, "São Paulo", "SP")!, store);
+    alternarFavoritoItem(
+      itemFavoritoMunicipio(RJ, "Rio de Janeiro", "RJ")!,
+      store,
+    );
+    alternarFavoritoItem(
+      itemFavoritoMunicipio(BH, "Belo Horizonte", "MG")!,
+      store,
+    );
+    const soMun = listarFavoritos(store);
+    expect(deveExibirFiltrosUf(soMun)).toBe(true);
+    expect(ufsMunicipiosFavoritos(soMun)).toEqual(["MG", "RJ", "SP"]);
+    const html = htmlPaginaFavoritos(soMun, "todos", { filtroUf: "SP" });
+    expect(html).toContain('data-fav-filtro-uf="SP"');
+    expect(html).toContain('data-fav-filtro-uf=""');
+    expect(html).toContain("São Paulo (SP)");
+    expect(html).not.toContain("Rio de Janeiro (RJ)");
+    expect(filtrarFavoritosPorUf(soMun, "RJ")).toHaveLength(1);
+
+    // Uma só UF → sem pílulas.
+    const umEstado = armazem();
+    alternarFavoritoItem(
+      itemFavoritoMunicipio(SP, "São Paulo", "SP")!,
+      umEstado,
+    );
+    alternarFavoritoItem(
+      itemFavoritoMunicipio("3509502", "Campinas", "SP")!,
+      umEstado,
+    );
+    expect(deveExibirFiltrosUf(listarFavoritos(umEstado))).toBe(false);
+    expect(htmlPaginaFavoritos(listarFavoritos(umEstado))).not.toContain(
+      "data-fav-filtro-uf",
+    );
+  });
+
+  it("não mistura filtro por UF com múltiplos tipos", () => {
+    expect(deveExibirFiltrosUf(lista)).toBe(false);
+    expect(htmlPaginaFavoritos(lista)).not.toContain("data-fav-filtro-uf");
+    expect(deveExibirFiltrosTipo(contagensFavoritos(lista))).toBe(true);
+  });
 });
 
 describe("atalhos Comparar / Duelar", () => {
-  it("gera link Comparar com os 2 primeiros municípios", () => {
+  it("gera link Comparar com até MAX_CIDADES municípios", () => {
     const lista = amostraFavoritos();
     const codigos = codigosMunicipiosFavoritos(lista);
     expect(codigos.length).toBeGreaterThanOrEqual(2);
+    const qtd = qtdCompararMunicipiosFavoritos(lista);
+    expect(qtd).toBe(Math.min(codigos.length, MAX_CIDADES));
     const href = hrefCompararMunicipiosFavoritos(lista);
-    expect(href).toBe(`#/comparar?cidades=${codigos[0]},${codigos[1]}`);
+    expect(href).toBe(
+      `#/comparar?cidades=${codigos.slice(0, MAX_CIDADES).join(",")}`,
+    );
+    const rotulo = rotuloCompararMunicipiosFavoritos(qtd);
+    expect(rotulo).toBe(
+      qtd === 2 ? "Comparar 2 primeiras" : `Comparar ${qtd} primeiras`,
+    );
     const html = htmlPaginaFavoritos(lista);
-    expect(html).toContain("Comparar meus municípios favoritos");
+    expect(html).toContain(rotulo);
     expect(html).toContain(`href="${href}"`);
+    expect(html).toContain("data-fav-comparar-rapido");
+    expect(htmlCompararRapidoFavoritos(lista)).toContain(rotulo);
   });
 
-  it("gera link Comparar com os 2 primeiros estados", () => {
+  it("gera link Comparar com os estados favoritos (máx. do comparador)", () => {
     const lista = amostraFavoritos();
     const ufs = ufsEstadosFavoritos(lista);
     expect(ufs).toEqual(["SP", "RJ"]);
     const href = hrefCompararEstadosFavoritos(lista);
     expect(href).toBe("#/comparar/estados?itens=SP,RJ");
-    expect(htmlPaginaFavoritos(lista)).toContain(
-      "Comparar meus estados favoritos",
-    );
+    expect(htmlPaginaFavoritos(lista)).toContain("Comparar 2 estados");
   });
 
-  it("gera link Duelar com os 2 primeiros modelos", () => {
+  it("gera link Duelar com os modelos favoritos (máx. do comparador)", () => {
     const lista = amostraFavoritos();
     const modelos = chavesModelosFavoritos(lista);
     expect(modelos.length).toBeGreaterThanOrEqual(2);
     const href = hrefDueloModelosFavoritos(lista);
     expect(href).toBe(`#/comparar/modelos?itens=${modelos[0]},${modelos[1]}`);
-    expect(htmlPaginaFavoritos(lista)).toContain("Duelar modelos favoritos");
+    expect(htmlPaginaFavoritos(lista)).toContain("Duelar 2 modelos");
     expect(htmlPaginaFavoritos(lista)).toContain(`href="${href}"`);
   });
 
@@ -203,8 +280,10 @@ describe("atalhos Comparar / Duelar", () => {
     expect(hrefCompararEstadosFavoritos(lista)).toBeNull();
     expect(hrefDueloModelosFavoritos(lista)).toBeNull();
     const html = htmlPaginaFavoritos(lista);
-    expect(html).not.toContain("Comparar meus municípios favoritos");
-    expect(html).not.toContain("Duelar modelos favoritos");
+    expect(html).not.toContain("Comparar 2 primeiras");
+    expect(html).not.toContain("data-fav-comparar-rapido");
+    expect(html).not.toContain("Duelar 2 modelos");
+    expect(htmlCompararRapidoFavoritos(lista)).toBe("");
   });
 });
 
@@ -295,8 +374,10 @@ describe("estado vazio", () => {
     const html = htmlPaginaFavoritos([]);
     expect(html).toContain("Nenhum favorito ainda");
     expect(html).not.toContain("data-fav-filtro");
+    expect(html).not.toContain("data-fav-filtro-uf");
     expect(html).not.toContain("data-fav-limpar");
-    expect(html).not.toContain("Comparar meus municípios");
+    expect(html).not.toContain("data-fav-comparar-rapido");
+    expect(html).not.toContain("Comparar 2 primeiras");
   });
 });
 
@@ -346,6 +427,10 @@ describe("CSS da página favoritos", () => {
       new URL("./destaques-favoritos-ui.css", import.meta.url),
       "utf8",
     );
+    const fav = readFileSync(
+      new URL("./pagina-favoritos.css", import.meta.url),
+      "utf8",
+    );
     expect(css).toContain(".fav-lista");
     expect(css).toContain(".fav-atalho--destaque");
     expect(css).toContain(".fav-vazio");
@@ -363,9 +448,17 @@ describe("CSS da página favoritos", () => {
     expect(ui).toContain(".df-fav-toolbar");
     expect(ui).toContain(".df-mais-acoes");
     expect(ui).toMatch(/@media print[\s\S]*\.df-mais-acoes/);
+    expect(fav).toContain(".fav-comparar-rapido");
+    expect(fav).toContain(".fav-filtros-uf");
+    expect(fav).toMatch(/\.fav-comparar-rapido\s*\{[^}]*min-height:\s*44px/);
+    expect(fav).toMatch(/\.fav-filtro[,\s][^}]*min-height:\s*44px/);
+    expect(fav).toMatch(/@media \(max-width:\s*360px\)/);
+    expect(fav).toMatch(/prefers-reduced-motion:\s*reduce/);
+    expect(fav).toMatch(/@media print[\s\S]*\.fav-comparar-rapido/);
+    expect(fav).toMatch(/@media print[\s\S]*\.fav-filtros/);
   });
 
-  it("HTML enxuto: busca + Mais ações, sem barra de export no topo", () => {
+  it("HTML enxuto: busca + Mais ações + atalho Comparar discreto", () => {
     const html = htmlPaginaFavoritos(amostraFavoritos());
     expect(html).toContain("Mais ações");
     expect(html).toContain("data-df-mais-acoes");
@@ -373,6 +466,7 @@ describe("CSS da página favoritos", () => {
     expect(html).toContain("data-fav-ordem");
     expect(html).toContain("Copiar lista");
     expect(html).toContain("data-fav-limpar");
-    expect(html).toContain("Comparar meus municípios favoritos");
+    expect(html).toContain("Comparar 3 primeiras");
+    expect(html).toContain("data-fav-comparar-rapido");
   });
 });
