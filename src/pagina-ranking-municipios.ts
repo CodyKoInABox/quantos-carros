@@ -49,6 +49,7 @@ import {
   montarRankingMunicipios,
   nomeArquivoCsv,
   normalizarOrdemMunicipios,
+  ORDEM_MUNICIPIOS_PADRAO,
   presetRankingMunicipiosAtivo,
   proximaOrdemMunicipios,
   reconciliarRegiaoUf,
@@ -197,6 +198,13 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
   // Sem favoritas: desliga o toggle para não filtrar "no vazio" na próxima visita.
   if (favs.length === 0) somenteFavoritasLocal = false;
   const sel = (v: boolean) => (v ? " selected" : "");
+  const ordem = normalizarOrdemMunicipios(e.ordem);
+  const maisFiltrosAtivos =
+    e.porte !== "" ||
+    e.pop > 0 ||
+    ordem.coluna !== ORDEM_MUNICIPIOS_PADRAO.coluna ||
+    ordem.crescente !== ORDEM_MUNICIPIOS_PADRAO.crescente ||
+    somenteFavoritasLocal;
   return (
     faixaPresets(e) +
     '<div class="lista-controles ranking-mun-controles">' +
@@ -258,6 +266,16 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
       )
       .join("") +
     "</select></label>" +
+    '<label class="sr-only" for="rm-busca">Filtrar município ou UF</label>' +
+    '<input type="search" id="rm-busca" placeholder="Filtrar município ou UF..." aria-label="Filtrar município ou UF" autocomplete="off" value="' +
+    esc(consultaLocal) +
+    '" />' +
+    '<div class="pagina-filtros-mais">' +
+    '<input type="checkbox" id="rm-mais-filtros" class="pagina-filtros-mais-toggle"' +
+    (maisFiltrosAtivos ? " checked" : "") +
+    " />" +
+    '<label class="pagina-filtros-mais-summary" for="rm-mais-filtros">Mais filtros</label>' +
+    '<div class="pagina-filtros-mais-corpo">' +
     '<label>Porte <select id="rm-porte">' +
     FAIXAS_PORTE.map(
       (f) =>
@@ -286,10 +304,6 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
     '<select id="rm-ordem" aria-label="Ordenar municípios">' +
     opcoesOrdemMunicipios(e, tipos) +
     "</select></label>" +
-    '<label class="sr-only" for="rm-busca">Filtrar município ou UF</label>' +
-    '<input type="search" id="rm-busca" placeholder="Filtrar município ou UF..." aria-label="Filtrar município ou UF" autocomplete="off" value="' +
-    esc(consultaLocal) +
-    '" />' +
     (favs.length > 0
       ? '<label class="rm-favoritas"><input type="checkbox" id="rm-favoritas"' +
         (somenteFavoritasLocal ? " checked" : "") +
@@ -297,6 +311,7 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
         formatarInteiro(favs.length) +
         ")</label>"
       : "") +
+    "</div></div>" +
     "</div>"
   );
 }

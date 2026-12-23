@@ -1226,7 +1226,30 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 
 .tabela-rolagem {
   position: relative; /* prende o .sr-only do cabeçalho, senão alarga a página no celular */
+  max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  /* Dica sutil de rolagem horizontal sem gerar scroll na página. */
+  background:
+    linear-gradient(to right, var(--cor-fundo) 85%, transparent) left center /
+      0.85rem 100% local no-repeat,
+    linear-gradient(to left, var(--cor-fundo) 85%, transparent) right center /
+      0.85rem 100% local no-repeat,
+    radial-gradient(
+        farthest-side at 0 50%,
+        color-mix(in srgb, var(--cor-texto) 14%, transparent),
+        transparent
+      )
+      left center / 0.65rem 100% local no-repeat,
+    radial-gradient(
+        farthest-side at 100% 50%,
+        color-mix(in srgb, var(--cor-texto) 14%, transparent),
+        transparent
+      )
+      right center / 0.65rem 100% local no-repeat;
+  background-attachment: local, local, scroll, scroll;
 }
 
 .tabela {
@@ -6438,6 +6461,551 @@ input:disabled {
 
   .pq-fieldset {
     padding: 0.65rem 0.7rem 0.75rem;
+  }
+}
+
+/*
+ * Páginas internas (#/brasil, rankings, comparar, destaques, mm, exclusivos,
+ * pesquisa, sobre, ficha de município): mobile 360–430 e tablet até 768.
+ * Não altera o shell do mapa (gaveta de filtros em ≤600px).
+ */
+@media (max-width: 768px) {
+  body.em-pagina,
+  body:has(#pagina-municipio:not([hidden])) {
+    overflow-x: clip;
+  }
+
+  .pagina,
+  #pagina-municipio {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0.85rem 0.85rem 1.4rem;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .municipio-titulo {
+    font-size: clamp(1.25rem, 5.2vw, 1.55rem);
+    overflow-wrap: anywhere;
+  }
+
+  .municipio-sub {
+    gap: 0.35rem 0.25rem;
+    font-size: 0.86rem;
+  }
+
+  .municipio-sub a,
+  .municipio-sub button,
+  .municipio-sub .copiar-link,
+  .municipio-sub .btn-imprimir,
+  .municipio-sub .btn-favorito,
+  .municipio-sub .baixar-csv,
+  .municipio-sub .baixar-cartao,
+  .municipio-sub .copiar-cartao,
+  .rm-acoes a,
+  .rm-acoes button,
+  .acoes-pagina a,
+  .acoes-pagina button,
+  .exc-acoes a,
+  .exc-acoes button,
+  .dst-acoes a,
+  .dst-acoes button,
+  .exc-vizinhas-acoes a,
+  .exc-vizinhas-acoes button,
+  .exc-geo-acoes a,
+  .exc-geo-acoes button,
+  .exc-modelos-acoes a,
+  .exc-modelos-acoes button,
+  .pq-acoes a,
+  .pq-acoes button,
+  .pq-voltar a,
+  .cmp-voltar a,
+  p:has(> a[data-voltar]) a,
+  p:has(> a[data-voltar]) button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    padding-block: 0.35rem;
+  }
+
+  .resumo,
+  .cmp-crescimento,
+  .exc-det-resumo {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  }
+
+  .resumo dd,
+  .cmp-cartao-cresc dd {
+    font-size: clamp(1.15rem, 4.5vw, 1.35rem);
+    overflow-wrap: anywhere;
+  }
+
+  /* Filtros: grade 1–2 colunas, alvos confortáveis, sem zoom iOS. */
+  .lista-controles,
+  .ranking-mun-controles,
+  .ranking-controles,
+  .dst-controles,
+  .exc-controles,
+  .br-estados-controles,
+  .lug-mun-controles,
+  .lug-estados-controles,
+  .lug-tipos-controles,
+  .mm-uf-ordem,
+  .cmp-seletor,
+  .ev-controles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 0.65rem;
+    align-items: end;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Pesquisa já usa grid próprio; só garante colunas estreitas no tablet. */
+  .pq-controles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lista-controles > label,
+  .ranking-mun-controles > label,
+  .ranking-controles > label,
+  .dst-controles > label,
+  .exc-controles > label,
+  .br-estados-controles > label,
+  .lug-mun-controles > label,
+  .lug-estados-controles > label,
+  .lug-tipos-controles > label,
+  .mm-uf-ordem > label,
+  .cmp-seletor > label,
+  .ev-controles > label {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.28rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .lista-controles input[type="search"],
+  .lista-controles input[type="text"],
+  .lista-controles select,
+  .ranking-mun-controles input[type="search"],
+  .ranking-mun-controles select,
+  .dst-controles input[type="search"],
+  .dst-controles select,
+  .exc-controles input[type="search"],
+  .exc-controles select,
+  .br-estados-controles input[type="search"],
+  .br-estados-controles select,
+  .cmp-busca,
+  .cmp-busca input,
+  .cmp-seletor select,
+  .cmp-seletor input,
+  .ev-controles select,
+  .pq-fieldset select,
+  .pq-fieldset input[type="text"],
+  .pq-busca-rapida,
+  .pagina input[type="search"],
+  .pagina input[type="text"],
+  .pagina select,
+  #pagina-municipio input[type="search"],
+  #pagina-municipio input[type="text"],
+  #pagina-municipio select {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  .lista-controles input[type="search"],
+  .ranking-mun-controles #rm-busca,
+  .ranking-mun-controles #re-busca,
+  .dst-controles #dst-busca,
+  .exc-controles #exc-busca,
+  .br-estados-controles #br-estados-busca,
+  .cmp-busca,
+  .cmp-fichas,
+  .cmp-limite,
+  .pq-busca-rapida-wrap {
+    grid-column: 1 / -1;
+    flex: none;
+    max-width: none;
+  }
+
+  .ev-controles .ev-visao,
+  .ev-controles .ev-tipo {
+    grid-column: 1 / -1;
+  }
+
+  .rm-favoritas,
+  .ranking-controles label:has(input[type="checkbox"]),
+  .exc-controles .rm-favoritas {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    min-height: 44px;
+    gap: 0.45rem;
+  }
+
+  .botao-mais,
+  button.rm-csv,
+  .preset-chip,
+  .cmp-exemplo,
+  .filtro-limpar,
+  .aba-ranking,
+  .abas-comparar .aba-ranking,
+  .lug-pilula,
+  .dst-temas a.preset-chip,
+  .rm-presets .preset-chip,
+  .exc-filtros .preset-chip,
+  .exc-comparativos .preset-chip,
+  .pq-chip-filtro,
+  .br-ordenar,
+  .rm-ordenar,
+  .exc-ordenar {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  .aba-ranking,
+  .abas-comparar .aba-ranking {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 0.55rem;
+  }
+
+  .abas-ranking:not(.abas-comparar) {
+    gap: 0.25rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    scrollbar-width: thin;
+    max-width: 100%;
+  }
+
+  .abas-ranking:not(.abas-comparar) .aba-ranking {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .lug-pilulas {
+    gap: 0.4rem;
+  }
+
+  .lug-pilula {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.7rem;
+  }
+
+  .tabela-rolagem {
+    margin-inline: 0;
+    padding-bottom: 0.15rem;
+  }
+
+  .tabela .num,
+  .tabela td.num,
+  .tabela th.num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .cmp-fichas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  .cmp-ficha {
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0.35rem 0.45rem 0.35rem 0.55rem;
+    box-sizing: border-box;
+  }
+
+  .cmp-ficha-acoes button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .cmp-barra,
+  .barra,
+  .composicao-barra,
+  .exc-det-barra,
+  .lug-barra {
+    max-width: 100%;
+  }
+
+  .cmp-mm-cartoes,
+  .pagina-colunas,
+  .lug-mm-colunas:has(> div + div) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ev-grafico,
+  .cmp-grafico,
+  .ev-svg,
+  .pagina svg,
+  #pagina-municipio svg,
+  .localizador-figura svg,
+  .foto-modelo,
+  .foto-modelo img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .ev-rotulo-y,
+  .ev-rotulo-x {
+    font-size: 10px;
+  }
+
+  /* Tabelas cartão também em tablets estreitos (até 768). */
+  .tabela-cartoes,
+  .tabela-cartoes tbody,
+  .tabela-cartoes tfoot {
+    display: block;
+  }
+
+  .tabela-cartoes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .tabela-cartoes tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.9rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--cor-linha);
+  }
+
+  .tabela-cartoes th,
+  .tabela-cartoes td {
+    display: block;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .tabela-cartoes tbody th,
+  .tabela-cartoes tfoot th {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
+  }
+
+  .tabela-cartoes td.num:nth-of-type(1) {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .tabela-cartoes td[data-rotulo] {
+    text-align: left;
+    color: var(--cor-texto-suave);
+    font-size: 0.85rem;
+    font-weight: 400;
+  }
+
+  .tabela-cartoes td[data-rotulo]::before {
+    content: attr(data-rotulo) ": ";
+  }
+
+  .tabela-cartoes td.num:nth-of-type(2) {
+    margin-left: 0;
+  }
+
+  .tabela-cartoes td.num:nth-of-type(1) + td[data-rotulo],
+  .tabela-cartoes tbody th + td[data-rotulo] {
+    flex-basis: 100%;
+  }
+
+  .tabela-cartoes .barra-celula {
+    flex: 1 0 100%;
+    width: auto;
+    min-width: 0;
+    margin-top: 0.2rem;
+  }
+
+  .tabela-cartoes tfoot tr {
+    border-top: 2px solid var(--cor-borda);
+    border-bottom: 0;
+  }
+
+  .secao .tabela:not(.tabela-cartoes) th,
+  .secao .tabela:not(.tabela-cartoes) td {
+    white-space: normal;
+  }
+
+  .cmp-tabela {
+    font-size: 0.85rem;
+  }
+
+  .cmp-tabela th,
+  .cmp-tabela td {
+    padding: 0.35rem 0.4rem;
+    white-space: normal;
+  }
+
+  .cmp-tabela th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--cor-fundo);
+    z-index: 1;
+    box-shadow: 1px 0 0 var(--cor-linha);
+  }
+
+  .info {
+    max-width: 100%;
+  }
+
+  .pagina-filtros-mais {
+    grid-column: 1 / -1;
+    margin: 0.1rem 0 0;
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio-md);
+    background: var(--cor-superficie);
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .pagina-filtros-mais-toggle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .pagina-filtros-mais-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0.35rem 0.75rem;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--cor-link);
+    overflow: hidden;
+  }
+
+  .pagina-filtros-mais-summary::after {
+    content: " ▾";
+    margin-left: auto;
+    color: var(--cor-texto-suave);
+    font-weight: 400;
+  }
+
+  .pagina-filtros-mais-toggle:checked + .pagina-filtros-mais-summary::after {
+    content: " ▴";
+  }
+
+  .pagina-filtros-mais-summary:focus-visible,
+  .pagina-filtros-mais-toggle:focus-visible + .pagina-filtros-mais-summary {
+    outline: 2px solid var(--cor-foco);
+    outline-offset: 1px;
+  }
+
+  .pagina-filtros-mais-corpo {
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 0.65rem;
+    padding: 0.15rem 0.75rem 0.75rem;
+    border-top: 1px solid var(--cor-linha);
+  }
+
+  .pagina-filtros-mais-toggle:checked ~ .pagina-filtros-mais-corpo {
+    display: grid;
+  }
+
+  .pagina-filtros-mais-corpo > label {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.28rem;
+    min-width: 0;
+  }
+
+  .pagina-filtros-mais-corpo .rm-favoritas {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .lista-controles,
+  .ranking-mun-controles,
+  .ranking-controles,
+  .dst-controles,
+  .exc-controles,
+  .br-estados-controles,
+  .lug-mun-controles,
+  .lug-estados-controles,
+  .lug-tipos-controles,
+  .mm-uf-ordem,
+  .cmp-seletor,
+  .ev-controles,
+  .pq-controles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pagina,
+  #pagina-municipio {
+    padding: 0.7rem 0.7rem 1.25rem;
+  }
+
+  .abas-comparar .aba-ranking {
+    font-size: 0.82rem;
+    padding-inline: 0.28rem;
+  }
+
+  .pagina-filtros-mais-corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Desktop: "Mais filtros" fica sempre visível e sem chrome de gaveta. */
+@media (min-width: 769px) {
+  .pagina-filtros-mais {
+    display: contents;
+    border: 0;
+    background: transparent;
+    margin: 0;
+  }
+
+  .pagina-filtros-mais-toggle,
+  .pagina-filtros-mais-summary {
+    display: none;
+  }
+
+  .pagina-filtros-mais-corpo {
+    display: contents;
+    padding: 0;
+    border: 0;
   }
 }
 

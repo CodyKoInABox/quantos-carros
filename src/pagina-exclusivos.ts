@@ -587,6 +587,13 @@ function controles(
   paises: readonly PaisExclusivo[],
 ): string {
   const contagem = qtdRaras > 0 ? ` (${formatarInteiro(qtdRaras)})` : "";
+  const padrao = ESTADO_EXCLUSIVOS_PADRAO;
+  const maisFiltrosAtivos =
+    (estado.faixaRaridade ?? "todos") !== (padrao.faixaRaridade ?? "todos") ||
+    estado.raras ||
+    estado.comModelo ||
+    estado.ordem.coluna !== padrao.ordem.coluna ||
+    estado.ordem.crescente !== padrao.ordem.crescente;
   return (
     `<div class="lista-controles ranking-mun-controles exc-controles">` +
     `<input type="search" id="exc-busca" placeholder="Buscar marca, modelo ou cidade…" ` +
@@ -600,6 +607,11 @@ function controles(
     `<label>Estado <select id="exc-uf" aria-label="Estado">` +
     opcoesUf(estado.uf, estado.regiao) +
     `</select></label>` +
+    `<div class="pagina-filtros-mais">` +
+    `<input type="checkbox" id="exc-mais-filtros" class="pagina-filtros-mais-toggle"` +
+    `${maisFiltrosAtivos ? " checked" : ""} />` +
+    `<label class="pagina-filtros-mais-summary" for="exc-mais-filtros">Mais filtros</label>` +
+    `<div class="pagina-filtros-mais-corpo">` +
     `<label>Raridade <select id="exc-faixa-raridade" aria-label="Faixa de raridade">` +
     opcoesFaixaRaridade(estado.faixaRaridade) +
     `</select></label>` +
@@ -613,6 +625,7 @@ function controles(
     `<label class="rm-favoritas"><input type="checkbox" id="exc-com-modelo"` +
     (estado.comModelo ? " checked" : "") +
     ` /> Ignorar &quot;Sem modelo informado&quot;</label>` +
+    `</div></div>` +
     `</div>`
   );
 }
@@ -2463,12 +2476,22 @@ function desenhar(
     }
 
     const ctrls = container.querySelector(".exc-controles");
-    if (ctrls)
+    if (ctrls) {
+      const maisAberto = !!container.querySelector<HTMLInputElement>(
+        ".pagina-filtros-mais-toggle",
+      )?.checked;
       ctrls.outerHTML = controles(
         proximo,
         base.resumo.raridades.length,
         listaPaises,
       );
+      if (maisAberto) {
+        const toggle = container.querySelector<HTMLInputElement>(
+          ".pagina-filtros-mais-toggle",
+        );
+        if (toggle) toggle.checked = true;
+      }
+    }
 
     const totalSemBusca = proximo.busca.trim()
       ? montarFiltradoComGeo(base, { ...proximo, busca: "" }, geoPorSlug).marcas
