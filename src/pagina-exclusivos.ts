@@ -16,7 +16,6 @@ import { baixarCsv, botaoBaixarCsv } from "./csv";
 import {
   CATALOGO_EXCLUSIVOS,
   ESTADO_EXCLUSIVOS_PADRAO,
-  FAIXAS_RARIDADE_EXCLUSIVOS,
   LIMIAR_RARIDADE,
   LIMITE_MODELOS_EXPANDIDO,
   LIMITE_MODELOS_PADRAO,
@@ -27,6 +26,7 @@ import {
   botaoSortearDueloExclusivos,
   botaoSortearDueloModelosExclusivos,
   chipsCategoriaExclusivos,
+  chipsRaridadeExclusivos,
   composicaoCategoriasExclusivas,
   composicaoPaisesExclusivos,
   csvLinhasModelosExclusivos,
@@ -38,6 +38,7 @@ import {
   ehColunaOrdemExclusivos,
   ehColunaOrdemModelosExclusivos,
   ehFaixaRaridadeExclusivos,
+  filtrandoListagemExclusivos,
   filtrarModelosExclusivos,
   filtrarOrdenarExclusivos,
   formatarOrdModelosExclusivos,
@@ -661,11 +662,25 @@ function opcoesUf(selecionado: string, regiao: string): string {
   );
 }
 
-function opcoesFaixaRaridade(selecionado: string): string {
-  return FAIXAS_RARIDADE_EXCLUSIVOS.map(
-    (f) =>
-      `<option value="${esc(f.valor)}"${f.valor === selecionado ? " selected" : ""}>${esc(f.rotulo)}</option>`,
-  ).join("");
+/**
+ * Chips rápidos de raridade (Todos · 1 único · 2 a 5 · 6 a 10).
+ * `aria-pressed` + alvo ≥ 44px (CSS). Sincroniza com `?raridade=`.
+ */
+function chipsRaridadeHtml(estado: EstadoExclusivos): string {
+  return (
+    `<div class="exc-raridade-chips" role="group" aria-label="Filtrar por faixa de raridade">` +
+    chipsRaridadeExclusivos(estado)
+      .map((c) => {
+        return (
+          `<button type="button" class="exc-raridade-chip${c.ativo ? " ativo" : ""}" ` +
+          `id="exc-raridade-${esc(c.id)}" data-exc-raridade="${esc(c.id)}"` +
+          (c.ativo ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+          `>${esc(c.rotulo)}</button>`
+        );
+      })
+      .join("") +
+    `</div>`
+  );
 }
 
 function opcoesOrdemExclusivosComRaros(ordem: EstadoOrdemExclusivos): string {
@@ -692,15 +707,24 @@ function controles(
   const contagem = qtdRaras > 0 ? ` (${formatarInteiro(qtdRaras)})` : "";
   const padrao = ESTADO_EXCLUSIVOS_PADRAO;
   const maisFiltrosAtivos =
-    (estado.faixaRaridade ?? "todos") !== (padrao.faixaRaridade ?? "todos") ||
     estado.raras ||
     estado.comModelo ||
     estado.ordem.coluna !== padrao.ordem.coluna ||
     estado.ordem.crescente !== padrao.ordem.crescente;
+  const tipo = tipoExclusivoDaCategoria(estado.categoria);
+  const placeholder =
+    tipo === "motos"
+      ? "Buscar moto exclusiva (marca ou modelo)…"
+      : "Buscar carro exclusivo (marca ou modelo)…";
+  const ariaBusca =
+    tipo === "motos"
+      ? "Buscar marca ou modelo em Motos exclusivas"
+      : "Buscar marca ou modelo em Carros exclusivos";
   return (
     `<div class="lista-controles ranking-mun-controles exc-controles">` +
-    `<input type="search" id="exc-busca" placeholder="Buscar marca, modelo ou cidade…" ` +
-    `aria-label="Buscar marca, modelo ou cidade" autocomplete="off" value="${esc(estado.busca)}" />` +
+    `<input type="search" id="exc-busca" placeholder="${esc(placeholder)}" ` +
+    `aria-label="${esc(ariaBusca)}" autocomplete="off" value="${esc(estado.busca)}" />` +
+    chipsRaridadeHtml(estado) +
     `<label>País <select id="exc-pais" aria-label="País de origem">` +
     opcoesPais(paises, estado.pais) +
     `</select></label>` +
@@ -715,9 +739,6 @@ function controles(
     `${maisFiltrosAtivos ? " checked" : ""} />` +
     `<label class="pagina-filtros-mais-summary" for="exc-mais-filtros">Mais filtros</label>` +
     `<div class="pagina-filtros-mais-corpo">` +
-    `<label>Raridade <select id="exc-faixa-raridade" aria-label="Faixa de raridade">` +
-    opcoesFaixaRaridade(estado.faixaRaridade) +
-    `</select></label>` +
     `<label class="controle br-ordem-seletor exc-ordem-seletor"><span>Ordenar por</span>` +
     `<select id="exc-ordem" aria-label="Ordenar marcas">` +
     opcoesOrdemExclusivosComRaros(estado.ordem) +
@@ -943,13 +964,31 @@ function contagemMarcasCatalogo(
   )}</p>`;
 }
 
+/**
+ * Total de referência da contagem ao vivo: sem `?q=` nem `?raridade=` quando
+ * a listagem está filtrada por busca/raridade; mantém país/geo/`raras`/etc.
+ */
+function totalReferenciaListagemExclusivos(
+  base: ExclusivosMontados,
+  estado: EstadoExclusivos,
+  geoPorSlug: ReadonlyMap<string, IndiceGeoMarcaExclusivo>,
+  filtradoLen: number,
+): number {
+  if (!filtrandoListagemExclusivos(estado)) return filtradoLen;
+  return montarFiltradoComGeo(
+    base,
+    { ...estado, busca: "", faixaRaridade: "todos" },
+    geoPorSlug,
+  ).marcas.length;
+}
+
 function corpo(
   m: ExclusivosMontados,
   estado: EstadoExclusivos,
   totalSemBusca: number,
   ctxVazio: { ufCidade: string | null } = { ufCidade: null },
 ): string {
-  const filtrando = Boolean(estado.busca.trim());
+  const filtrando = filtrandoListagemExclusivos(estado);
   const contagem = contagemMarcasCatalogo(
     m.marcas.length,
     totalSemBusca,
@@ -1788,10 +1827,12 @@ function desenhar(
   let itemDetalheAtual: ItemModeloExclusivo | null = null;
 
   const m = montarFiltradoComGeo(base, estado, geoPorSlug);
-  const totalSemBuscaInicial = estado.busca.trim()
-    ? montarFiltradoComGeo(base, { ...estado, busca: "" }, geoPorSlug).marcas
-        .length
-    : m.marcas.length;
+  const totalSemBuscaInicial = totalReferenciaListagemExclusivos(
+    base,
+    estado,
+    geoPorSlug,
+    m.marcas.length,
+  );
   const ctxLugar = ctxLugarExclusivos(estado, dados.municipios);
   const tituloSeo = tituloSeoExclusivos(estado, ctxLugar);
   const titulo = tituloExclusivos(estado.categoria);
@@ -2114,10 +2155,12 @@ function desenhar(
     const filtrado = montarFiltradoComGeo(base, est, geoPorSlug);
     recorteAtual = filtrado;
     const ctxGeo = ctxLugarExclusivos(est, dados.municipios);
-    const totalSemBusca = est.busca.trim()
-      ? montarFiltradoComGeo(base, { ...est, busca: "" }, geoPorSlug).marcas
-          .length
-      : filtrado.marcas.length;
+    const totalSemBusca = totalReferenciaListagemExclusivos(
+      base,
+      est,
+      geoPorSlug,
+      filtrado.marcas.length,
+    );
     const din = container.querySelector<HTMLElement>("[data-exc-dinamico]");
     if (din) {
       din.innerHTML = blocoDinamico(
@@ -2741,10 +2784,12 @@ function desenhar(
       }
     }
 
-    const totalSemBusca = proximo.busca.trim()
-      ? montarFiltradoComGeo(base, { ...proximo, busca: "" }, geoPorSlug).marcas
-          .length
-      : filtrado.marcas.length;
+    const totalSemBusca = totalReferenciaListagemExclusivos(
+      base,
+      proximo,
+      geoPorSlug,
+      filtrado.marcas.length,
+    );
     const din = container.querySelector<HTMLElement>("[data-exc-dinamico]");
     if (din) {
       din.innerHTML = blocoDinamico(
@@ -2856,15 +2901,17 @@ function desenhar(
         atualizar({ ...estadoAtual(), uf }, false, "exc-uf");
       });
     container
-      .querySelector<HTMLSelectElement>("#exc-faixa-raridade")
-      ?.addEventListener("change", (ev) => {
-        const v = (ev.target as HTMLSelectElement).value;
-        const faixaRaridade = ehFaixaRaridadeExclusivos(v) ? v : "todos";
-        atualizar(
-          { ...estadoAtual(), faixaRaridade },
-          false,
-          "exc-faixa-raridade",
-        );
+      .querySelectorAll<HTMLButtonElement>("[data-exc-raridade]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = btn.dataset.excRaridade ?? "";
+          const faixaRaridade = ehFaixaRaridadeExclusivos(v) ? v : "todos";
+          atualizar(
+            { ...estadoAtual(), faixaRaridade },
+            false,
+            `exc-raridade-${faixaRaridade}`,
+          );
+        });
       });
     container
       .querySelector<HTMLSelectElement>("#exc-ordem")
@@ -2959,10 +3006,12 @@ function desenhar(
           );
           if (din) {
             const est = estadoAtual();
-            const totalSemBuscaComp = est.busca.trim()
-              ? montarFiltradoComGeo(base, { ...est, busca: "" }, geoPorSlug)
-                  .marcas.length
-              : recorteAtual.marcas.length;
+            const totalSemBuscaComp = totalReferenciaListagemExclusivos(
+              base,
+              est,
+              geoPorSlug,
+              recorteAtual.marcas.length,
+            );
             din.innerHTML = blocoDinamico(
               indice,
               recorteAtual,

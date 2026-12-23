@@ -19,6 +19,7 @@ import {
   type EstadoOrdUrl,
 } from "./ordenacao-url";
 import {
+  CHIPS_RARIDADE_EXCLUSIVOS,
   ehFaixaRaridadeExclusivos,
   passaFaixaRaridadeExclusivos,
   rotuloFaixaRaridadeExclusivos,
@@ -30,9 +31,11 @@ import { HASH_EXCLUSIVOS, hashMarca, hashModelo, slugNome } from "./rotas";
 export { eSemModeloInformado } from "./dados-mm";
 export type { FaixaRaridadeExclusivos } from "./exclusivos-raridade";
 export {
+  CHIPS_RARIDADE_EXCLUSIVOS,
   FAIXAS_RARIDADE_EXCLUSIVOS,
   badgeRaridadeExclusivos,
   badgesPegadaGeografica,
+  ehChipRaridadeExclusivos,
   ehFaixaRaridadeExclusivos,
   nivelRaridadeExclusivos,
   passaFaixaRaridadeExclusivos,
@@ -253,7 +256,8 @@ export function ehCodigoIbgeMunicipio(v: string): boolean {
 
 /**
  * Aliases pt-BR de `?raridade=` → faixa canônica.
- * Aceita `unica`/`ultrarrara`/`rara` além de `unico`/`ate5`/`ate20`/`acima20`.
+ * Chips: `unico` / `de2a5` / `de6a10`. Legado: `ate5` / `ate20` / `acima20`.
+ * Aceita `unica`/`ultrarrara`/`rara` e sinônimos dos chips (`2a5`, `6a10`).
  */
 const ALIASES_RARIDADE_EXCLUSIVOS: Readonly<
   Record<string, FaixaRaridadeExclusivos>
@@ -262,6 +266,10 @@ const ALIASES_RARIDADE_EXCLUSIVOS: Readonly<
   unico: "unico",
   ultrarrara: "ate5",
   ultrararo: "ate5",
+  "2a5": "de2a5",
+  de2a5: "de2a5",
+  "6a10": "de6a10",
+  de6a10: "de6a10",
   rara: "ate20",
   raro: "ate20",
   ate5: "ate5",
@@ -2005,6 +2013,14 @@ export interface ChipCategoriaExclusivos {
   ativo: boolean;
 }
 
+/** Chip rápido de faixa de raridade (`?raridade=`). */
+export interface ChipRaridadeExclusivos {
+  id: FaixaRaridadeExclusivos;
+  rotulo: string;
+  href: string;
+  ativo: boolean;
+}
+
 /**
  * Chips de subcategoria da aba **Carros** (sem "Motos exclusivas").
  * Na aba Motos a UI não exibe estes chips.
@@ -2033,6 +2049,35 @@ export function chipsCategoriaExclusivos(
       ativo: atual.categoria === c.id,
     })),
   ];
+}
+
+/**
+ * Chips rápidos de raridade da listagem principal (Todos · 1 · 2–5 · 6–10).
+ * Preserva os demais filtros da aba ativa; nunca mistura carros e motos
+ * (a categoria já está no `estado`).
+ */
+export function chipsRaridadeExclusivos(
+  estado: EstadoExclusivos,
+): ChipRaridadeExclusivos[] {
+  const atual = estado.faixaRaridade ?? "todos";
+  return CHIPS_RARIDADE_EXCLUSIVOS.map((f) => ({
+    id: f.valor,
+    rotulo: f.rotulo,
+    href: hashExclusivosEstado({ ...estado, faixaRaridade: f.valor }),
+    // Legado (ate5/ate20/acima20) não marca chip rápido — só "Todos" quando
+    // a faixa ativa é exatamente um dos chips.
+    ativo: atual === f.valor,
+  }));
+}
+
+/**
+ * Busca textual e/ou faixa de raridade ativos? Usado na contagem ao vivo
+ * (`aria-live`) da listagem principal.
+ */
+export function filtrandoListagemExclusivos(estado: EstadoExclusivos): boolean {
+  return (
+    estado.busca.trim() !== "" || (estado.faixaRaridade ?? "todos") !== "todos"
+  );
 }
 
 const COLUNAS_CSV_EXCLUSIVOS = [

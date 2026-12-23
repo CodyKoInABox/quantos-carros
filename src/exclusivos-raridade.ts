@@ -3,19 +3,37 @@
  * Totais vêm do índice SENATRAN — nada é inventado aqui.
  */
 
-/** Filtro de faixa de unidades no Brasil (URL `?raridade=`). */
+/**
+ * Filtro de faixa de unidades no Brasil (URL `?raridade=`).
+ * Chips rápidos: `todos` | `unico` | `de2a5` | `de6a10` (limiar editorial 10).
+ * Legado (ainda lido/escrito): `ate5` | `ate20` | `acima20`.
+ */
 export type FaixaRaridadeExclusivos =
-  "todos" | "unico" | "ate5" | "ate20" | "acima20";
+  "todos" | "unico" | "de2a5" | "de6a10" | "ate5" | "ate20" | "acima20";
 
 /** Nível de selo visual (só para totais ≤ 20). */
 export type NivelRaridadeExclusivos = "unico" | "ultrararo" | "raro";
 
+/**
+ * Chips rápidos da listagem principal de `#/exclusivos`
+ * (Todos · 1 único · 2 a 5 · 6 a 10 — alinhado ao limiar editorial de 10).
+ */
+export const CHIPS_RARIDADE_EXCLUSIVOS: readonly {
+  valor: FaixaRaridadeExclusivos;
+  rotulo: string;
+}[] = [
+  { valor: "todos", rotulo: "Todos" },
+  { valor: "unico", rotulo: "1 único no Brasil" },
+  { valor: "de2a5", rotulo: "2 a 5 unidades" },
+  { valor: "de6a10", rotulo: "6 a 10 unidades" },
+];
+
+/** Todas as faixas válidas (chips + legado na URL). */
 export const FAIXAS_RARIDADE_EXCLUSIVOS: readonly {
   valor: FaixaRaridadeExclusivos;
   rotulo: string;
 }[] = [
-  { valor: "todos", rotulo: "Todas as faixas" },
-  { valor: "unico", rotulo: "Único no Brasil (1)" },
+  ...CHIPS_RARIDADE_EXCLUSIVOS,
   { valor: "ate5", rotulo: "Até 5 unidades" },
   { valor: "ate20", rotulo: "Até 20 unidades" },
   { valor: "acima20", rotulo: "Acima de 20" },
@@ -25,10 +43,21 @@ const SET_FAIXAS = new Set<string>(
   FAIXAS_RARIDADE_EXCLUSIVOS.map((f) => f.valor),
 );
 
+const SET_CHIPS = new Set<string>(
+  CHIPS_RARIDADE_EXCLUSIVOS.map((f) => f.valor),
+);
+
 export function ehFaixaRaridadeExclusivos(
   v: string,
 ): v is FaixaRaridadeExclusivos {
   return SET_FAIXAS.has(v);
+}
+
+/** Valor usado nos chips rápidos (exclui legado `ate5`/`ate20`/`acima20`). */
+export function ehChipRaridadeExclusivos(
+  v: string,
+): v is "todos" | "unico" | "de2a5" | "de6a10" {
+  return SET_CHIPS.has(v);
 }
 
 /**
@@ -70,6 +99,8 @@ export function passaFaixaRaridadeExclusivos(
   if (faixa === "todos") return true;
   if (!(total > 0) || !Number.isFinite(total)) return false;
   if (faixa === "unico") return total === 1;
+  if (faixa === "de2a5") return total >= 2 && total <= 5;
+  if (faixa === "de6a10") return total >= 6 && total <= 10;
   if (faixa === "ate5") return total <= 5;
   if (faixa === "ate20") return total <= 20;
   return total > 20;

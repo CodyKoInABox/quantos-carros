@@ -8669,6 +8669,56 @@ input:disabled {
   flex: 1 1 12rem;
   min-width: 8rem;
   max-width: 22rem;
+  font-size: 1rem; /* evita zoom iOS em ≤16px */
+}
+
+.exc-raridade-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-raridade-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.exc-raridade-chip:hover {
+  border-color: var(--cor-acento);
+  color: var(--cor-acento);
+}
+
+.exc-raridade-chip:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.exc-raridade-chip.ativo,
+.exc-raridade-chip[aria-pressed="true"] {
+  border-color: var(--cor-acento);
+  background: color-mix(in srgb, var(--cor-acento) 14%, var(--cor-superficie));
+  color: var(--cor-texto);
 }
 
 .exc-atalhos {
@@ -9508,10 +9558,15 @@ input:disabled {
   }
 
   .exc-controles #exc-busca,
+  .exc-controles .exc-raridade-chips,
   .exc-controles label,
   .exc-controles select {
     max-width: none;
     width: 100%;
+  }
+
+  .exc-raridade-chip {
+    flex: 1 1 calc(50% - 0.4rem);
   }
 
   .exc-det-barra-item {
@@ -11061,7 +11116,8 @@ input:disabled {
   .pq-sugestao,
   .pq-chip-filtro,
   .pq-busca-sugestoes,
-  .exc-chip-filtro {
+  .exc-chip-filtro,
+  .exc-raridade-chip {
     transition: none !important;
     animation: none !important;
   }
@@ -11279,6 +11335,7 @@ input:disabled {
   .ranking-mun-controles #re-busca,
   .dst-controles #dst-busca,
   .exc-controles #exc-busca,
+  .exc-controles .exc-raridade-chips,
   .br-estados-controles #br-estados-busca,
   .cmp-busca,
   .cmp-fichas,

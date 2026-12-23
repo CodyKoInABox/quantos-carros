@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHIPS_RARIDADE_EXCLUSIVOS,
   badgeRaridadeExclusivos,
   badgesPegadaGeografica,
+  ehChipRaridadeExclusivos,
   ehFaixaRaridadeExclusivos,
   nivelRaridadeExclusivos,
   passaFaixaRaridadeExclusivos,
@@ -29,10 +31,23 @@ describe("nivelRaridadeExclusivos", () => {
 });
 
 describe("passaFaixaRaridadeExclusivos", () => {
-  it("filtra por faixa de unidades", () => {
+  it("filtra chips rápidos (1 · 2–5 · 6–10) de forma exclusiva", () => {
     expect(passaFaixaRaridadeExclusivos(1, "todos")).toBe(true);
     expect(passaFaixaRaridadeExclusivos(1, "unico")).toBe(true);
     expect(passaFaixaRaridadeExclusivos(2, "unico")).toBe(false);
+
+    expect(passaFaixaRaridadeExclusivos(1, "de2a5")).toBe(false);
+    expect(passaFaixaRaridadeExclusivos(2, "de2a5")).toBe(true);
+    expect(passaFaixaRaridadeExclusivos(5, "de2a5")).toBe(true);
+    expect(passaFaixaRaridadeExclusivos(6, "de2a5")).toBe(false);
+
+    expect(passaFaixaRaridadeExclusivos(5, "de6a10")).toBe(false);
+    expect(passaFaixaRaridadeExclusivos(6, "de6a10")).toBe(true);
+    expect(passaFaixaRaridadeExclusivos(10, "de6a10")).toBe(true);
+    expect(passaFaixaRaridadeExclusivos(11, "de6a10")).toBe(false);
+  });
+
+  it("mantém faixas legadas cumulativas", () => {
     expect(passaFaixaRaridadeExclusivos(5, "ate5")).toBe(true);
     expect(passaFaixaRaridadeExclusivos(6, "ate5")).toBe(false);
     expect(passaFaixaRaridadeExclusivos(20, "ate20")).toBe(true);
@@ -41,9 +56,20 @@ describe("passaFaixaRaridadeExclusivos", () => {
     expect(passaFaixaRaridadeExclusivos(20, "acima20")).toBe(false);
   });
 
-  it("valida valores de URL", () => {
+  it("valida valores de URL e chips", () => {
     expect(ehFaixaRaridadeExclusivos("unico")).toBe(true);
+    expect(ehFaixaRaridadeExclusivos("de2a5")).toBe(true);
+    expect(ehFaixaRaridadeExclusivos("de6a10")).toBe(true);
+    expect(ehFaixaRaridadeExclusivos("ate5")).toBe(true);
     expect(ehFaixaRaridadeExclusivos("xyz")).toBe(false);
+    expect(ehChipRaridadeExclusivos("de2a5")).toBe(true);
+    expect(ehChipRaridadeExclusivos("ate20")).toBe(false);
+    expect(CHIPS_RARIDADE_EXCLUSIVOS.map((c) => c.valor)).toEqual([
+      "todos",
+      "unico",
+      "de2a5",
+      "de6a10",
+    ]);
   });
 });
 
