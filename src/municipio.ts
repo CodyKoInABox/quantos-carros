@@ -1003,15 +1003,14 @@ export function renderizarMunicipio(
   conectarCopiarResumo(container, () => {
     const totalMap = valoresPorCodigo(dados.frota, "TOTAL");
     const total = totalMap.get(codigo) ?? 0;
+    const pred = tipoPredominanteMunicipio(dados, codigo, ctx.tipos);
     return resumoTextoMunicipio({
       nome: m.nome,
       uf: m.uf,
       mes: dados.frota.mes,
       total,
       porMil: porMilHabitantes(total, m.populacao),
-      posicaoBrasil: posicao(totalMap, codigo),
-      posicaoEstado: posicao(totalMap, codigo, mesmaUf(codigo)),
-      populacao: m.populacao,
+      tipoLider: pred?.rotulo ?? null,
       url: window.location.href,
     });
   });

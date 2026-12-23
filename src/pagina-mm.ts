@@ -2624,22 +2624,14 @@ export async function renderizarMarca(
       });
     conectarCopiarResumo(container, () => {
       const frotaBase = comModelo ? totalCartao : marca.total;
-      const pctBrasil = c.frotaBr > 0 ? (frotaBase / c.frotaBr) * 100 : null;
-      const pctImportados =
-        marca.total > 0 ? (alvo.importados / marca.total) * 100 : null;
+      const ufLider = c.ufs.find((u) => u.qtd > 0)?.chave ?? null;
       return resumoTextoMarca({
         nome: marca.nome,
         mes: indice.mes,
         total: frotaBase,
-        pctBrasil,
-        posicaoRanking: {
-          posicao: marca.id + 1,
-          de: indice.marcas.length,
-        },
         modelos: visModelos.modelos.length,
         municipios: cidadesVis.length,
-        idadeMedia: r.idadeMedia,
-        pctImportados,
+        ufLider,
         comModelo,
         url: window.location.href,
       });
@@ -2792,24 +2784,13 @@ export async function renderizarModelo(
         );
       });
     conectarCopiarResumo(container, () => {
-      const pctBrasil = c.frotaBr > 0 ? (modelo.total / c.frotaBr) * 100 : null;
-      const pctMarca =
-        marca.total > 0 ? (modelo.total / marca.total) * 100 : null;
-      const pctImportados =
-        modelo.total > 0 ? (m.importados / modelo.total) * 100 : null;
+      const ufLider = c.ufs.find((u) => u.qtd > 0)?.chave ?? null;
       return resumoTextoModelo({
         nome: alvo.nome,
         mes: indice.mes,
         total: modelo.total,
-        pctBrasil,
-        pctMarca,
-        posicaoRanking: {
-          posicao: modelo.id + 1,
-          de: indice.modelos.length,
-        },
         municipios: c.cidades.length,
-        idadeMedia: r.idadeMedia,
-        pctImportados,
+        ufLider,
         url: window.location.href,
       });
     });
