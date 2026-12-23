@@ -648,7 +648,7 @@ describe("sortearEstadoRegiao / botaoEstadoAleatorioRegiao", () => {
     expect(sortearEstadoRegiao(uma, () => 0)).toBe(hashEstado("SP"));
     expect(sortearEstadoRegiao(uma, () => 0)).toBe("#/estado/SP");
     const html = botaoEstadoAleatorioRegiao(uma);
-    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain('class="copiar-link rp-ux-controle"');
     expect(html).toContain("data-lug-est-aleatorio");
     expect(html).toContain("Estado aleatório");
     expect(html).toContain('type="button"');
@@ -759,7 +759,7 @@ describe("sortearDueloEstadosRegiao / botaoSortearDueloEstadosRegiao", () => {
 
   it("botão HTML com classe, data-lug-est-duelo e data-sortear-duelo", () => {
     const html = botaoSortearDueloEstadosRegiao(["SP", "RJ"]);
-    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain('class="copiar-link rp-ux-controle"');
     expect(html).toContain("data-lug-est-duelo");
     expect(html).toContain("data-sortear-duelo");
     expect(html).toContain("Sortear duelo");
