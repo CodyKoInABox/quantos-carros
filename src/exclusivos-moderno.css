@@ -186,6 +186,56 @@ html[data-tema="escuro"] .exc-migalhas a:hover {
   margin-top: 0.65rem;
 }
 
+/*
+ * Tabela de marcas: em ~1280px a coluna Cidades cortava na borda direita.
+ * Compacta padding e a barra proporcional sem perder legibilidade.
+ * (Carros e motos continuam em tabelas/abas separadas.)
+ */
+@media (min-width: 1000px) {
+  .exc-tabela-marcas {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .exc-tabela-marcas th,
+  .exc-tabela-marcas td {
+    padding-inline: 0.32rem;
+  }
+
+  .exc-tabela-marcas thead th {
+    padding-inline: 0.28rem 0.32rem;
+  }
+
+  .exc-tabela-marcas th:first-child,
+  .exc-tabela-marcas td:first-child,
+  .exc-tabela-marcas tbody th {
+    width: 28%;
+    padding-inline: 0.4rem 0.35rem;
+  }
+
+  .exc-tabela-marcas th.num,
+  .exc-tabela-marcas td.num {
+    width: 7.5%;
+    padding-inline: 0.22rem 0.3rem;
+    overflow: visible;
+  }
+
+  .exc-tabela-marcas th:nth-child(2),
+  .exc-tabela-marcas td:nth-child(2) {
+    width: 11%;
+  }
+
+  .exc-tabela-marcas .barra-celula {
+    width: 12%;
+    min-width: 3.25rem;
+    padding-inline: 0.25rem 0.35rem;
+  }
+
+  .exc-tabela-marcas .barra {
+    height: 0.55rem;
+  }
+}
+
 .exc-barra-secundaria + [data-exc-corpo] > .nota {
   margin-top: 0.15rem;
   margin-bottom: 0.35rem;
