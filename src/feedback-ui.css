@@ -45,8 +45,8 @@
   border-radius: var(--raio-lg, 14px);
   background: color-mix(
     in oklab,
-    var(--cor-painel, rgba(255, 255, 255, 0.94)) 82%,
-    transparent
+    var(--cor-painel, rgba(255, 255, 255, 0.97)) 94%,
+    var(--cor-fundo, #ffffff) 6%
   );
   color: var(--cor-texto, #1f2328);
   font: inherit;
