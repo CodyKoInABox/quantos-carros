@@ -104,11 +104,25 @@ export function rotuloFiltrosParser(
   const partes: string[] = [];
   if (f.tipo) partes.push(rotuloTipo(f.tipo, ctx));
   if (f.marca) {
-    const nome = f.marca
+    const nomeMarca = f.marca
       .split("-")
       .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
       .join("-");
-    partes.push(nome);
+    if (f.modelo) {
+      const nomeModelo = f.modelo
+        .split("-")
+        .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+        .join("-");
+      partes.push(nomeMarca + " " + nomeModelo);
+    } else {
+      partes.push(nomeMarca);
+    }
+  } else if (f.modelo) {
+    const nomeModelo = f.modelo
+      .split("-")
+      .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+      .join("-");
+    partes.push(nomeModelo);
   }
   if (f.cor) partes.push(rotuloDim("cor", f.cor, ctx, "Cor"));
   if (f.combustivel)
@@ -246,6 +260,9 @@ export function gerarSugestoesPesquisa(
           (prefixoId === "comb" && filtros.combustivel === slug) ||
           (prefixoId === "tipo" && filtros.tipo === slug) ||
           (prefixoId === "marca" && filtros.marca === slug) ||
+          (prefixoId === "modelo" &&
+            filtros.modelo === slug.slice(slug.indexOf("/") + 1) &&
+            filtros.marca === slug.slice(0, slug.indexOf("/"))) ||
           (prefixoId === "uf" &&
             filtros.local?.tipo === "uf" &&
             filtros.local.valor === slug) ||
@@ -261,6 +278,7 @@ export function gerarSugestoesPesquisa(
         if (ja) continue;
       }
       const m = montar(slug);
+      if (!m.rotulo) continue;
       cands.push({
         id: `${prefixoId}:${slug}`,
         rotulo: m.rotulo,
@@ -335,6 +353,43 @@ export function gerarSugestoesPesquisa(
       };
     },
     "marca",
+  );
+
+  addCat(
+    catalogo.modelos,
+    (chave) => {
+      const barra = chave.indexOf("/");
+      const marcaSlug = barra > 0 ? chave.slice(0, barra) : "";
+      const modeloSlug = barra > 0 ? chave.slice(barra + 1) : chave;
+      if (
+        /sem-modelo|sem-informacao/i.test(chave) ||
+        /sem modelo informado/i.test(modeloSlug)
+      ) {
+        return {
+          rotulo: "",
+          filtros: { resto: [] },
+          texto: q,
+        };
+      }
+      const rotuloModelo = modeloSlug
+        .split("-")
+        .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+        .join("-");
+      const rotuloMarca = marcaSlug
+        .split("-")
+        .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+        .join("-");
+      return {
+        rotulo: "Modelo: " + rotuloMarca + " " + rotuloModelo,
+        filtros: {
+          resto: [],
+          marca: marcaSlug || undefined,
+          modelo: modeloSlug,
+        },
+        texto: completarTexto(q, rotuloModelo),
+      };
+    },
+    "modelo",
   );
 
   addCat(

@@ -20,10 +20,17 @@ import { carregarMapaDim } from "./dim-mapa";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
+import { eModeloSemInformacao } from "./dados-mm";
+import {
+  buscarCatalogoExclusivo,
+  hashExclusivosDoGrupo,
+  tipoExclusivoDaCategoria,
+} from "./exclusivos";
 import { carregarIndice, carregarMarca, type IndiceMM } from "./mm";
 import { montarGeografia } from "./mm-geo-base";
 import {
   catalogoPadraoParser,
+  chaveModeloParser,
   parsearBuscaRapida,
   type CatalogoParser,
 } from "./pesquisa-parser";
@@ -142,6 +149,10 @@ function tituloFavoritoPesquisa(
   return local || "Consulta salva";
 }
 
+/**
+ * Catálogo do parser/autocomplete enriquecido com municípios e, quando
+ * disponível, marcas/modelos reais do índice `mm` (sem “Sem modelo informado”).
+ */
 function catalogoComMunicipios(
   dados: Dados,
   indice: IndiceMM | null,
@@ -155,13 +166,38 @@ function catalogoComMunicipios(
     ]);
   }
   const marcas = new Map(base.marcas);
+  const modelos = new Map(base.modelos);
   if (indice) {
     for (const m of indice.marcas) {
+      if (
+        m.grupo === "sem_informacao" ||
+        m.slug === "sem-informacao" ||
+        eModeloSemInformacao(m)
+      )
+        continue;
       if (!marcas.has(m.slug))
         marcas.set(m.slug, [normalizar(m.nome), normalizar(m.slug)]);
     }
+    for (const mod of indice.modelos) {
+      if (eModeloSemInformacao(mod) || mod.grupo === "sem_informacao") continue;
+      const marca = indice.marcas[mod.marca];
+      if (
+        !marca ||
+        marca.grupo === "sem_informacao" ||
+        marca.slug === "sem-informacao" ||
+        eModeloSemInformacao(marca)
+      )
+        continue;
+      const chave = chaveModeloParser(marca.slug, mod.slug);
+      if (modelos.has(chave)) continue;
+      modelos.set(chave, [
+        normalizar(mod.nome),
+        normalizar(mod.slug),
+        normalizar(marca.nome + " " + mod.nome),
+      ]);
+    }
   }
-  return { ...base, municipios, marcas };
+  return { ...base, municipios, marcas, modelos };
 }
 
 function ufParaLocal(local: LocalPesquisa, dados: Dados): string | null {
@@ -171,9 +207,14 @@ function ufParaLocal(local: LocalPesquisa, dados: Dados): string | null {
   return null;
 }
 
+/**
+ * Carrega dimensões SENATRAN e, sob demanda, o índice/arquivo de marca-modelo.
+ * O índice `mm` só é buscado quando há filtro de marca (evita atrasar o 1º render).
+ */
 async function carregarExtras(
   e: EstadoPesquisa,
   dados: Dados,
+  indicePrevio: IndiceMM | null = null,
 ): Promise<DadosPesquisaExtras> {
   const precisaDim = !!(
     e.cor ||
@@ -193,7 +234,11 @@ async function carregarExtras(
     precisaDim
       ? carregarNacionalDim().catch(() => null)
       : Promise.resolve(null),
-    carregarIndice().catch(() => null),
+    precisaMm
+      ? indicePrevio
+        ? Promise.resolve(indicePrevio)
+        : carregarIndice().catch(() => null)
+      : Promise.resolve(indicePrevio),
   ]);
 
   const precisaUfDim = (local: LocalPesquisa) =>
@@ -599,6 +644,70 @@ function htmlKpi(
   );
 }
 
+/**
+ * Card destacado de marca/modelo com contagem oficial do escopo e links
+ * para `#/marca`, `#/modelo` e `#/exclusivos` (quando a marca é curada).
+ */
+function htmlCardMarcaModelo(
+  e: EstadoPesquisa,
+  total: number,
+  pct: number | null,
+  porMil: number | null,
+  localTxt: string,
+  nomeMarca: string,
+  nomeModelo: string | null,
+): string {
+  const titulo = nomeModelo ? nomeMarca + " " + nomeModelo : nomeMarca;
+  const hrefDetalhe = nomeModelo
+    ? hashModelo(e.marca!, e.modelo!)
+    : hashMarca(e.marca!, { comModelo: e.comModelo });
+  const rotuloDetalhe = nomeModelo ? "Página do modelo" : "Página da marca";
+  const exc = e.marca ? buscarCatalogoExclusivo(e.marca) : null;
+  let linkExc = "";
+  if (exc) {
+    const grupo = tipoExclusivoDaCategoria(exc.categoria);
+    const hrefGrupo = hashExclusivosDoGrupo(grupo);
+    linkExc =
+      '<a class="botao-mais pq-mm-link" href="' +
+      esc(exc.hrefCategoria) +
+      '">' +
+      esc(exc.rotuloCategoria) +
+      "</a> " +
+      '<a class="botao-mais pq-mm-link" href="' +
+      esc(hrefGrupo) +
+      '">' +
+      (grupo === "motos" ? "Motos exclusivas" : "Carros exclusivos") +
+      "</a>";
+  }
+  const notaComModelo = e.comModelo
+    ? '<p class="nota pq-mm-nota-modelo">Ignorando entradas “Sem modelo informado”.</p>'
+    : "";
+  return (
+    '<article class="pq-card-mm" aria-label="' +
+    esc(titulo) +
+    " em " +
+    esc(localTxt) +
+    '">' +
+    '<header class="pq-card-mm-cabecalho">' +
+    '<p class="pq-card-mm-eyebrow">Marca/modelo · dados oficiais SENATRAN</p>' +
+    "<h3>" +
+    esc(titulo) +
+    " em " +
+    esc(localTxt) +
+    "</h3></header>" +
+    htmlKpi(total, pct, porMil) +
+    notaComModelo +
+    '<div class="pq-card-mm-acoes">' +
+    '<a class="botao-mais pq-mm-link" href="' +
+    esc(hrefDetalhe) +
+    '">' +
+    esc(rotuloDetalhe) +
+    "</a> " +
+    linkExc +
+    "</div></article>"
+  );
+}
+
 function diffRelTxt(v: number | null): string {
   if (v === null) return "–";
   return pctRel.format(v) + "%";
@@ -904,15 +1013,10 @@ function htmlResultado(
   );
 
   let linkDetalhe = "";
-  if (crits.length === 1 && crits[0]!.id === "marca" && e.marca) {
-    linkDetalhe = e.modelo
-      ? '<a class="botao-mais" href="' +
-        esc(hashModelo(e.marca, e.modelo)) +
-        '">Página do modelo</a>'
-      : '<a class="botao-mais" href="' +
-        esc(hashMarca(e.marca, { comModelo: e.comModelo })) +
-        '">Página da marca</a>';
-  } else if (e.local.tipo === "municipio") {
+  if (
+    e.local.tipo === "municipio" &&
+    !(crits.length === 1 && crits[0]!.id === "marca")
+  ) {
     const m = dados.municipios[e.local.codigo];
     linkDetalhe =
       '<a class="botao-mais" href="' +
@@ -947,7 +1051,35 @@ function htmlResultado(
       ? htmlCartogramaPesquisa(cartouf, dados, resultado.kpi.criterio.rotulo)
       : "";
 
+  const nomeMarca =
+    indice?.marcas.find((m) => m.slug === e.marca)?.nome ?? e.marca ?? "";
+  const nomeModelo = e.modelo
+    ? (indice?.modelos.find((m) => m.slug === e.modelo)?.nome ?? e.modelo)
+    : null;
+
   if (resultado.modo === "multiplo") {
+    const kpisHtml = resultado.kpis
+      .map((k) => {
+        if (k.criterio.id === "marca" && e.marca) {
+          return htmlCardMarcaModelo(
+            e,
+            k.total,
+            k.pct,
+            k.porMil,
+            localTxt,
+            nomeMarca,
+            nomeModelo,
+          );
+        }
+        return (
+          '<article class="pq-card-criterio"><h3>' +
+          esc(k.criterio.rotulo) +
+          "</h3>" +
+          htmlKpi(k.total, k.pct, k.porMil) +
+          "</article>"
+        );
+      })
+      .join("");
     return (
       '<div class="pq-resultado" data-pq-resultado>' +
       '<p class="pq-escopo-rotulo">Resultados oficiais em <strong>' +
@@ -957,21 +1089,25 @@ function htmlResultado(
       '<p class="nota pq-nota-planilhas" role="note">' +
       esc(NOTA_PLANILHAS_SEPARADAS) +
       '</p><div class="pq-grade-multi">' +
-      resultado.kpis
-        .map(
-          (k) =>
-            '<article class="pq-card-criterio"><h3>' +
-            esc(k.criterio.rotulo) +
-            "</h3>" +
-            htmlKpi(k.total, k.pct, k.porMil) +
-            "</article>",
-        )
-        .join("") +
+      kpisHtml +
       "</div>" +
       blocoCmp +
       "</div>"
     );
   }
+
+  const blocoMm =
+    resultado.kpi.criterio.id === "marca" && e.marca
+      ? htmlCardMarcaModelo(
+          e,
+          resultado.kpi.total,
+          resultado.kpi.pct,
+          resultado.kpi.porMil,
+          localTxt,
+          nomeMarca,
+          nomeModelo,
+        )
+      : htmlKpi(resultado.kpi.total, resultado.kpi.pct, resultado.kpi.porMil);
 
   return (
     '<div class="pq-resultado" data-pq-resultado>' +
@@ -981,7 +1117,7 @@ function htmlResultado(
     esc(localTxt) +
     "</strong></p>" +
     acoes +
-    htmlKpi(resultado.kpi.total, resultado.kpi.pct, resultado.kpi.porMil) +
+    blocoMm +
     blocoCmp +
     blocoGraf +
     blocoCartouf +
@@ -1046,6 +1182,7 @@ function ligarControles(
   e: EstadoPesquisa,
   extras: DadosPesquisaExtras,
   resultado: ResultadoPesquisa,
+  comparativo: ComparativoPesquisa | null = null,
 ): void {
   const aoMudar = () => irPara(estadoDosControles(e, container));
 
@@ -1217,9 +1354,18 @@ function ligarControles(
       ufs: dados.meta.ufs,
       municipios: dados.municipios,
     });
+    const rotuloB = e.comparar
+      ? rotuloLocalPesquisa(e.comparar, {
+          ufs: dados.meta.ufs,
+          municipios: dados.municipios,
+        })
+      : null;
     baixarCsv(
       nomeArquivoCsvPesquisa(e),
-      csvResultadoPesquisa(e, resultado, rotulo),
+      csvResultadoPesquisa(e, resultado, rotulo, {
+        comparativo,
+        rotuloComparar: rotuloB,
+      }),
     );
   });
 
@@ -1297,7 +1443,8 @@ function ligarBuscaRapidaAutocomplete(
   ) as HTMLElement | null;
   if (!buscaRapida || !lista) return;
 
-  const cat = catalogoComMunicipios(dados, extras.indice);
+  /** Catálogo vivo: incorpora marcas/modelos do índice mm quando ele chega. */
+  const catDe = () => catalogoComMunicipios(dados, extras.indice);
   const ctxSug = ctxRotulosSugestao(dados, extras.metaDim);
   let sugestoes: SugestaoPesquisa[] = [];
   let ativo = -1;
@@ -1311,7 +1458,7 @@ function ligarBuscaRapidaAutocomplete(
   const aplicarTexto = (texto: string) => {
     const t = texto.trim();
     if (!t) return;
-    const filtros = parsearBuscaRapida(t, cat);
+    const filtros = parsearBuscaRapida(t, catDe());
     const proximo = aplicarFiltrosParser(e, filtros, ctxParser);
     proximo.q = t.slice(0, 120);
     irPara(proximo);
@@ -1326,7 +1473,7 @@ function ligarBuscaRapidaAutocomplete(
     }
     const texto = s.texto ?? buscaRapida.value;
     // Completar: mescla o que já foi digitado com o filtro da sugestão.
-    const ja = parsearBuscaRapida(buscaRapida.value, cat);
+    const ja = parsearBuscaRapida(buscaRapida.value, catDe());
     const mesclado = aplicarFiltrosParser(
       aplicarFiltrosParser(e, ja, ctxParser),
       s.filtros,
@@ -1381,7 +1528,7 @@ function ligarBuscaRapidaAutocomplete(
   };
 
   const atualizarSugestoes = () => {
-    sugestoes = gerarSugestoesPesquisa(buscaRapida.value, cat, ctxSug);
+    sugestoes = gerarSugestoesPesquisa(buscaRapida.value, catDe(), ctxSug);
     ativo = sugestoes.length ? 0 : -1;
     pintarLista();
   };
@@ -1606,5 +1753,46 @@ export async function renderizarPesquisa(
     controles(dados, e, extras.metaDim, extras.indice) +
     htmlResultado(e, dados, resultado, extras, comparativo, grafico, cartouf);
 
-  ligarControles(container, dados, e, extras, resultado);
+  ligarControles(container, dados, e, extras, resultado, comparativo);
+
+  // Pré-aquece o índice mm em segundo plano (selects/autocomplete) sem
+  // bloquear o primeiro render quando a consulta não usa marca/modelo.
+  if (!extras.indice) {
+    void carregarIndice()
+      .then((indice) => {
+        if (container.dataset.pqAba !== String(id)) return;
+        const sel = container.querySelector(
+          "#pq-marca",
+        ) as HTMLSelectElement | null;
+        if (!sel || sel.options.length > 1) return;
+        const atual = sel.value;
+        const marcas = indice.marcas
+          .filter(
+            (m) =>
+              m.grupo !== "sem_informacao" &&
+              m.slug !== "sem-informacao" &&
+              !eModeloSemInformacao(m),
+          )
+          .slice()
+          .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+        sel.innerHTML =
+          '<option value="">Qualquer marca</option>' +
+          marcas
+            .map(
+              (m) =>
+                '<option value="' +
+                esc(m.slug) +
+                '"' +
+                (m.slug === atual ? " selected" : "") +
+                ">" +
+                esc(m.nome) +
+                "</option>",
+            )
+            .join("");
+        extras.indice = indice;
+      })
+      .catch(() => {
+        /* silencioso: autocomplete continua com catálogo embutido */
+      });
+  }
 }

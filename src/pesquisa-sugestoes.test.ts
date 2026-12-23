@@ -74,6 +74,24 @@ describe("gerarSugestoesPesquisa", () => {
     ).toBe(true);
   });
 
+  it("sugere modelo Civic com marca honda", () => {
+    // Prefixo incompleto → autocompletar modelo (não só "Aplicar").
+    const s = gerarSugestoesPesquisa("civi", cat, ctx);
+    const modelo = s.find((x) => x.id === "modelo:honda/civic");
+    expect(modelo).toBeDefined();
+    expect(modelo!.filtros.marca).toBe("honda");
+    expect(modelo!.filtros.modelo).toBe("civic");
+    expect(modelo!.rotulo).toMatch(/Civic/i);
+  });
+
+  it("prévia Aplicar inclui marca+modelo", () => {
+    const s = gerarSugestoesPesquisa("Civic no Brasil", cat, ctx);
+    expect(s[0]!.tipo).toBe("aplicar");
+    expect(s[0]!.filtros.marca).toBe("honda");
+    expect(s[0]!.filtros.modelo).toBe("civic");
+    expect(s[0]!.rotulo).toMatch(/Honda Civic/i);
+  });
+
   it("limita a no máximo 8 sugestões", () => {
     const s = gerarSugestoesPesquisa("a", cat, ctx, 8);
     expect(s.length).toBeLessThanOrEqual(8);
