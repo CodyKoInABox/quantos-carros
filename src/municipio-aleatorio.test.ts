@@ -94,9 +94,9 @@ describe("sortearMunicipioAleatorio", () => {
   });
 
   it("permite repetir o único município quando ele é o excluído", () => {
-    expect(sortearMunicipioAleatorio(lista(["3550308"]), "3550308")?.codigo).toBe(
-      "3550308",
-    );
+    expect(
+      sortearMunicipioAleatorio(lista(["3550308"]), "3550308")?.codigo,
+    ).toBe("3550308");
   });
 
   it("exclui excluirCodigo entre várias opções (sem repetição consecutiva)", () => {

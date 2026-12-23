@@ -39,9 +39,7 @@ export function sortearEstadoAleatorio(
   let candidatos = [...lista];
   if (excluirUf !== undefined && candidatos.length >= 2) {
     const excluir = normalizarUf(excluirUf);
-    const filtrados = candidatos.filter(
-      (e) => normalizarUf(e.uf) !== excluir,
-    );
+    const filtrados = candidatos.filter((e) => normalizarUf(e.uf) !== excluir);
     if (filtrados.length) candidatos = filtrados;
   }
 
