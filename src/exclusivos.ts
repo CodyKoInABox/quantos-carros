@@ -18,9 +18,29 @@ import {
   type DirecaoOrdUrl,
   type EstadoOrdUrl,
 } from "./ordenacao-url";
+import {
+  ehFaixaRaridadeExclusivos,
+  passaFaixaRaridadeExclusivos,
+  type FaixaRaridadeExclusivos,
+} from "./exclusivos-raridade";
+import { REGIOES } from "./regiao-estado-base";
 import { HASH_EXCLUSIVOS, hashMarca, hashModelo, slugNome } from "./rotas";
 
 export { eSemModeloInformado } from "./dados-mm";
+export type { FaixaRaridadeExclusivos } from "./exclusivos-raridade";
+export {
+  FAIXAS_RARIDADE_EXCLUSIVOS,
+  badgeRaridadeExclusivos,
+  badgesPegadaGeografica,
+  ehFaixaRaridadeExclusivos,
+  nivelRaridadeExclusivos,
+  passaFaixaRaridadeExclusivos,
+  rotuloFaixaRaridadeExclusivos,
+  rotuloNivelRaridadeExclusivos,
+} from "./exclusivos-raridade";
+
+const SLUGS_REGIAO = new Set(REGIOES.map((r) => r.slug));
+const UFS_BRASIL = new Set(REGIOES.flatMap((r) => r.ufs));
 
 /** Marcas com menos unidades que este limiar ganham o selo de raridade. */
 export const LIMIAR_RARIDADE = 10;
@@ -77,7 +97,14 @@ export type OrdemExclusivos = "frota" | "raras" | "nome";
 
 /** Colunas ordenáveis da tabela de marcas em `#/exclusivos`. */
 export type ColunaOrdemExclusivos =
-  "marca" | "pais" | "veiculos" | "pct" | "modelos" | "raridade";
+  | "marca"
+  | "pais"
+  | "veiculos"
+  | "pct"
+  | "modelos"
+  | "raridade"
+  /** Quantidade de cidades com registro (preencher via geo). */
+  | "cidades";
 
 export type EstadoOrdemExclusivos = {
   coluna: ColunaOrdemExclusivos;
@@ -91,11 +118,12 @@ export const ORDENS_EXCLUSIVOS: {
   /** true = A–Z / menor → maior; false = maior → menor. */
   crescente: boolean;
 }[] = [
-  { valor: "veiculos", rotulo: "Veículos", crescente: false },
+  { valor: "veiculos", rotulo: "Maior frota", crescente: false },
+  { valor: "cidades", rotulo: "Mais espalhados (cidades)", crescente: false },
   { valor: "pct", rotulo: "% do segmento", crescente: false },
   { valor: "modelos", rotulo: "Modelos", crescente: false },
-  { valor: "raridade", rotulo: "Raridade", crescente: false },
-  { valor: "marca", rotulo: "Marca (A–Z)", crescente: true },
+  { valor: "raridade", rotulo: "Raridade (selo)", crescente: false },
+  { valor: "marca", rotulo: "Ordem alfabética", crescente: true },
   { valor: "pais", rotulo: "País (A–Z)", crescente: true },
 ];
 
@@ -182,6 +210,20 @@ export interface EstadoExclusivos {
    * (`?com_modelo=1`). Desligado por padrão (total oficial SENATRAN).
    */
   comModelo: boolean;
+  /** Slug da região IBGE (`""` = todas). Requer geo carregada. */
+  regiao: string;
+  /** UF (`""` = todos). Requer geo carregada. */
+  uf: string;
+  /**
+   * Faixa de unidades no Brasil (`?raridade=`). Independente de `raras`
+   * (limiar editorial &lt; 10).
+   */
+  faixaRaridade: FaixaRaridadeExclusivos;
+  /**
+   * Painel de detalhe aberto: `marcaSlug/modeloSlug` (`?detalhe=`).
+   * Vazio = nenhum painel.
+   */
+  detalhe: string;
 }
 
 export const ESTADO_EXCLUSIVOS_PADRAO: EstadoExclusivos = {
@@ -191,6 +233,10 @@ export const ESTADO_EXCLUSIVOS_PADRAO: EstadoExclusivos = {
   busca: "",
   pais: "",
   comModelo: false,
+  regiao: "",
+  uf: "",
+  faixaRaridade: "todos",
+  detalhe: "",
 };
 
 /** País listado no filtro de `#/exclusivos`. */
@@ -565,6 +611,13 @@ export interface MarcaExclusiva {
   topModelos: TopModeloExclusivo[];
   /** Quantidade de modelos válidos (não genéricos) no índice. */
   qtdModelos: number;
+  /**
+   * Municípios com ≥ 1 veículo desta marca no recorte (preenchido quando a
+   * geo de exclusivos já carregou o arquivo da marca). Ausente = desconhecido.
+   */
+  qtdCidades?: number;
+  /** UFs com ≥ 1 veículo (mesmo critério de `qtdCidades`). */
+  qtdUfs?: number;
 }
 
 export interface GrupoExclusivos {
@@ -645,6 +698,15 @@ export function lerEstadoExclusivos(hash: string): EstadoExclusivos {
   const pais = (p.get("pais") ?? "").trim().toLowerCase();
   if (pais && SLUGS_PAIS_CATALOGO.has(pais)) e.pais = pais;
   e.comModelo = p.get("com_modelo") === "1";
+  const regiao = (p.get("regiao") ?? "").trim().toLowerCase();
+  if (regiao && SLUGS_REGIAO.has(regiao)) e.regiao = regiao;
+  const uf = (p.get("uf") ?? "").trim().toUpperCase();
+  if (uf && UFS_BRASIL.has(uf)) e.uf = uf;
+  const faixa = (p.get("raridade") ?? "").trim().toLowerCase();
+  if (ehFaixaRaridadeExclusivos(faixa) && faixa !== "todos")
+    e.faixaRaridade = faixa;
+  const detalhe = (p.get("detalhe") ?? "").trim().toLowerCase();
+  if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(detalhe)) e.detalhe = detalhe;
   return e;
 }
 
@@ -712,7 +774,7 @@ function resolverOrdTabelaUrl(
 /**
  * Hash canônico de `#/exclusivos` com query só quando difere do padrão
  * (`cat`, `ordem`, `dir`, `raras=1`, `q`, `pais`, `com_modelo=1`,
- * `ord_cidades`, `ord_modelos`).
+ * `regiao`, `uf`, `raridade`, `detalhe`, `ord_cidades`, `ord_modelos`).
  */
 export function hashExclusivosEstado(
   estado: EstadoExclusivos,
@@ -730,6 +792,15 @@ export function hashExclusivosEstado(
   const pais = (estado.pais ?? "").trim();
   if (pais && SLUGS_PAIS_CATALOGO.has(pais)) p.set("pais", pais);
   if (estado.comModelo) p.set("com_modelo", "1");
+  const regiao = (estado.regiao ?? "").trim().toLowerCase();
+  if (regiao && SLUGS_REGIAO.has(regiao)) p.set("regiao", regiao);
+  const uf = (estado.uf ?? "").trim().toUpperCase();
+  if (uf && UFS_BRASIL.has(uf)) p.set("uf", uf.toLowerCase());
+  const faixa = estado.faixaRaridade ?? "todos";
+  if (faixa !== "todos" && ehFaixaRaridadeExclusivos(faixa))
+    p.set("raridade", faixa);
+  const detalhe = (estado.detalhe ?? "").trim().toLowerCase();
+  if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(detalhe)) p.set("detalhe", detalhe);
   if (opts) {
     aplicarOrdEmParams(
       p,
@@ -934,6 +1005,8 @@ export function ordenarLinhasMarcasExclusivos(
     if (coluna === "veiculos") return m.total;
     if (coluna === "modelos") return m.qtdModelos;
     if (coluna === "raridade") return m.raridade ? 1 : 0;
+    if (coluna === "cidades")
+      return m.qtdCidades !== undefined ? m.qtdCidades : null;
     if (coluna === "pct") return pctSegmentoExclusivo(m.total, totalSegmento);
     return null;
   };
@@ -964,16 +1037,17 @@ function ordenarMarcas(
 }
 
 /**
- * Filtro instantâneo por nome de marca, origem e/ou top modelos (catálogo de
- * marcas em `#/exclusivos`). Insensível a maiúsculas e acentos (NFD). Texto
- * vazio = tudo (cópia rasa). Opera só sobre a lista recebida (já restrita ao
- * modo Carros/Motos e aos demais filtros do recorte).
+ * Filtro instantâneo por nome de marca, origem, top modelos e/ou local
+ * (cidade/UF via `textoLocal` opcional, preenchido pela geo). Insensível a
+ * maiúsculas e acentos (NFD). Texto vazio = tudo (cópia rasa).
  */
 export function filtrarMarcasExclusivos<
   T extends {
     nome: string;
     origem: string;
     topModelos: readonly { nome: string }[];
+    /** Texto normalizado de cidades/UFs/regiões (opcional). */
+    textoLocal?: string;
   },
 >(linhas: readonly T[], texto: string): T[] {
   const q = normalizar(texto);
@@ -981,6 +1055,7 @@ export function filtrarMarcasExclusivos<
   return linhas.filter((m) => {
     if (normalizar(m.nome).includes(q)) return true;
     if (normalizar(m.origem).includes(q)) return true;
+    if (m.textoLocal && m.textoLocal.includes(q)) return true;
     return m.topModelos.some((mod) => normalizar(mod.nome).includes(q));
   });
 }
@@ -1108,9 +1183,21 @@ export function filtrarOrdenarExclusivos(
     raras: boolean;
     busca: string;
     pais: string;
+    faixaRaridade?: FaixaRaridadeExclusivos;
+    /**
+     * Predicado geo opcional (região/UF). Quando ausente e o filtro geo
+     * estiver na URL, o chamador decide se restringe ou espera a geo.
+     */
+    passaGeo?: (slug: string) => boolean;
+    /**
+     * Texto local normalizado por slug (cidades/UFs) para a busca `q`
+     * também achar exclusivos por município (ex.: "Curitiba", "SC").
+     */
+    textoLocalPorSlug?: ReadonlyMap<string, string>;
   },
 ): ExclusivosMontados {
   const pais = (estado.pais ?? "").trim();
+  const faixa = estado.faixaRaridade ?? "todos";
   const ordem = normalizarOrdemExclusivos(
     estado.ordem ?? ORDEM_EXCLUSIVOS_PADRAO,
   );
@@ -1123,9 +1210,17 @@ export function filtrarOrdenarExclusivos(
     const semBusca = g.marcas.filter((m) => {
       if (pais && slugPaisOrigem(m.origem) !== pais) return false;
       if (estado.raras && !m.raridade) return false;
+      if (!passaFaixaRaridadeExclusivos(m.total, faixa)) return false;
+      if (estado.passaGeo && !estado.passaGeo(m.slug)) return false;
       return true;
     });
-    const marcas = filtrarMarcasExclusivos(semBusca, estado.busca);
+    const comLocal = estado.textoLocalPorSlug
+      ? semBusca.map((m) => ({
+          ...m,
+          textoLocal: estado.textoLocalPorSlug!.get(m.slug),
+        }))
+      : semBusca;
+    const marcas = filtrarMarcasExclusivos(comLocal, estado.busca);
     if (!marcas.length) continue;
     filtradosPorGrupo.push({ id: g.id, rotulo: g.rotulo, marcas });
   }

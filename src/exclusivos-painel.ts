@@ -1,0 +1,262 @@
+/**
+ * HTML do painel expansível de modelo exclusivo (localização + ações).
+ * O perfil dim é injetado depois (slot `[data-exc-perfil-slot]`).
+ */
+
+import {
+  acoesRapidasDetalheExclusivo,
+  badgesModeloExclusivo,
+  dicasVersaoModelo,
+  filtrarCidadesDetalheExclusivo,
+  htmlBarrasDistribuicao,
+  type PegadaExclusivo,
+} from "./exclusivos-detalhe";
+import { badgeRaridadeExclusivos } from "./exclusivos-raridade";
+import { formatarInteiro } from "./format";
+import { esc } from "./html";
+import type { ModeloDaMarca } from "./mm";
+import { hashMunicipio, hashRegiao } from "./rotas";
+
+function htmlPerfilSlotCarregando(lugar: string): string {
+  return (
+    `<section class="exc-perfil-local" aria-busy="true">` +
+    `<h4 class="exc-perfil-titulo">Perfil oficial da frota em ${esc(lugar)}</h4>` +
+    `<p class="carregando-mm">Carregando cor, ano, potência e combustível…</p>` +
+    `</section>`
+  );
+}
+
+const pct1 = new Intl.NumberFormat("pt-BR", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+export interface DadosPainelModeloExclusivo {
+  marcaSlug: string;
+  marcaNome: string;
+  modeloSlug: string;
+  modeloNome: string;
+  total: number;
+  comModelo: boolean;
+  pegada: PegadaExclusivo;
+  bloco: ModeloDaMarca | null;
+  /** Filtro da lista de cidades no painel. */
+  buscaCidades?: string;
+  /** Código IBGE / `uf:XX` selecionado para o perfil dim. */
+  sedePerfil?: string;
+}
+
+/** Opções do seletor de sede do perfil (cidade líder, UF líder, outras). */
+export function opcoesSedePerfil(pegada: PegadaExclusivo): {
+  valor: string;
+  rotulo: string;
+}[] {
+  const out: { valor: string; rotulo: string }[] = [];
+  if (pegada.cidadeLider) {
+    out.push({
+      valor: pegada.cidadeLider.codigo,
+      rotulo: `${pegada.cidadeLider.nome} (${pegada.cidadeLider.uf}) — cidade líder`,
+    });
+  }
+  if (pegada.ufLider) {
+    out.push({
+      valor: `uf:${pegada.ufLider.uf}`,
+      rotulo: `${pegada.ufLider.nome} (${pegada.ufLider.uf}) — UF líder`,
+    });
+  }
+  for (const c of pegada.cidades.slice(0, 40)) {
+    if (pegada.cidadeLider && c.codigo === pegada.cidadeLider.codigo) continue;
+    out.push({
+      valor: c.codigo,
+      rotulo: `${c.nome} (${c.uf}) — ${formatarInteiro(c.total)}`,
+    });
+  }
+  return out;
+}
+
+function sedePadrao(pegada: PegadaExclusivo): string {
+  return (
+    pegada.cidadeLider?.codigo ??
+    (pegada.ufLider ? `uf:${pegada.ufLider.uf}` : "")
+  );
+}
+
+function rotuloSede(valor: string, pegada: PegadaExclusivo): string {
+  if (valor.startsWith("uf:")) {
+    const uf = valor.slice(3);
+    const e = pegada.estados.find((x) => x.uf === uf);
+    return e ? `${e.nome} (${e.uf})` : uf;
+  }
+  const c = pegada.cidades.find((x) => x.codigo === valor);
+  return c ? `${c.nome}, ${c.uf}` : valor;
+}
+
+/** HTML completo do painel (sem o conteúdo dim — só o slot). */
+export function htmlPainelModeloExclusivo(
+  d: DadosPainelModeloExclusivo,
+): string {
+  const { pegada } = d;
+  const badges = badgesModeloExclusivo(d.total, pegada);
+  const badgesHtml = badges
+    .map((b) => {
+      const raro = badgeRaridadeExclusivos(d.total);
+      const cls =
+        raro && b === raro.rotulo
+          ? `exc-badge-raridade exc-badge-raridade--${raro.nivel}`
+          : "exc-badge-geo";
+      return `<span class="${cls}">${esc(b)}</span>`;
+    })
+    .join(" ");
+
+  const acoes = acoesRapidasDetalheExclusivo({
+    marcaSlug: d.marcaSlug,
+    modeloSlug: d.modeloSlug,
+    comModelo: d.comModelo,
+    cidadeLider: pegada.cidadeLider,
+    ufLider: pegada.ufLider,
+  });
+
+  const dicas = dicasVersaoModelo({
+    modeloNome: d.modeloNome,
+    bloco: d.bloco,
+  });
+
+  const busca = d.buscaCidades ?? "";
+  const cidades = filtrarCidadesDetalheExclusivo(pegada.cidades, busca);
+
+  const regioesBarras = htmlBarrasDistribuicao(
+    pegada.regioes.map((r) => ({
+      rotulo: r.nome,
+      href: hashRegiao(r.slug),
+      total: r.total,
+      pct: r.pct,
+    })),
+    "Distribuição por região",
+  );
+  const ufsBarras = htmlBarrasDistribuicao(
+    pegada.estados.map((e) => ({
+      rotulo: `${e.nome} (${e.uf})`,
+      href:
+        acoes.estado && e.uf === pegada.ufLider?.uf ? acoes.estado : undefined,
+      total: e.total,
+      pct: e.pct,
+    })),
+    "Distribuição por estado",
+  );
+
+  const sede = d.sedePerfil || sedePadrao(pegada);
+  const optsSede = opcoesSedePerfil(pegada)
+    .map(
+      (o) =>
+        `<option value="${esc(o.valor)}"${o.valor === sede ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+    )
+    .join("");
+
+  const linhasCid = cidades
+    .map((c) => {
+      const pct = pct1.format(c.pct);
+      return (
+        `<tr>` +
+        `<th scope="row"><a href="${esc(hashMunicipio(c.codigo))}">${esc(c.nome)}</a></th>` +
+        `<td data-rotulo="UF">${esc(c.uf)}</td>` +
+        `<td class="num" data-rotulo="Qtd">${esc(formatarInteiro(c.total))}</td>` +
+        `<td class="num" data-rotulo="%">${esc(pct)}</td>` +
+        `</tr>`
+      );
+    })
+    .join("");
+
+  const acoesHtml =
+    `<p class="exc-det-acoes" role="group" aria-label="Ações rápidas">` +
+    `<a class="preset-chip" href="${esc(acoes.marca)}">Página da marca</a>` +
+    `<a class="preset-chip" href="${esc(acoes.modelo)}">Página do modelo</a>` +
+    (acoes.municipio
+      ? `<a class="preset-chip" href="${esc(acoes.municipio)}">Cidade líder</a>`
+      : "") +
+    (acoes.pesquisaCidade
+      ? `<a class="preset-chip" href="${esc(acoes.pesquisaCidade)}">Pesquisar na cidade</a>`
+      : "") +
+    (acoes.pesquisaUf
+      ? `<a class="preset-chip" href="${esc(acoes.pesquisaUf)}">Pesquisar na UF</a>`
+      : "") +
+    `<button type="button" class="copiar-link" data-exc-det-copiar>Copiar resumo</button>` +
+    `<button type="button" class="copiar-link baixar-csv" data-exc-det-csv>Exportar CSV</button>` +
+    `</p>`;
+
+  return (
+    `<article class="exc-detalhe" tabindex="-1" data-exc-detalhe="${esc(d.marcaSlug + "/" + d.modeloSlug)}" ` +
+    `aria-label="Detalhe de ${esc(d.marcaNome)} ${esc(d.modeloNome)}">` +
+    `<header class="exc-det-cabeca">` +
+    `<h4 class="exc-det-titulo">${esc(d.marcaNome)} ${esc(d.modeloNome)}</h4>` +
+    `<p class="exc-det-total">${esc(formatarInteiro(d.total))} ` +
+    `${d.total === 1 ? "veículo" : "veículos"} no Brasil</p>` +
+    (badgesHtml ? `<p class="exc-det-badges">${badgesHtml}</p>` : "") +
+    `<button type="button" class="filtro-limpar" data-exc-det-fechar>Fechar detalhe</button>` +
+    `</header>` +
+    acoesHtml +
+    (dicas.length
+      ? `<ul class="exc-det-dicas">${dicas.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
+      : "") +
+    `<section class="exc-det-geo">` +
+    `<h5>Onde está no Brasil</h5>` +
+    `<dl class="exc-det-resumo">` +
+    `<div><dt>Municípios</dt><dd>${esc(formatarInteiro(pegada.qtdCidades))}</dd></div>` +
+    `<div><dt>UFs</dt><dd>${esc(formatarInteiro(pegada.qtdUfs))}</dd></div>` +
+    `<div><dt>% na cidade líder</dt><dd>${esc(pct1.format(pegada.pctCidadeLider))}</dd></div>` +
+    `<div><dt>% na UF líder</dt><dd>${esc(pct1.format(pegada.pctUfLider))}</dd></div>` +
+    `</dl>` +
+    (regioesBarras
+      ? `<h6 class="exc-det-sub">Por região</h6>${regioesBarras}`
+      : "") +
+    (ufsBarras ? `<h6 class="exc-det-sub">Por estado</h6>${ufsBarras}` : "") +
+    `<h6 class="exc-det-sub">Todas as cidades</h6>` +
+    `<div class="lista-controles">` +
+    `<label class="sr-only" for="exc-det-cidades-busca">Filtrar cidade ou UF</label>` +
+    `<input id="exc-det-cidades-busca" type="search" data-exc-det-cidades-busca ` +
+    `placeholder="Filtrar cidade ou UF…" autocomplete="off" ` +
+    `aria-label="Filtrar cidade ou UF" value="${esc(busca)}" />` +
+    `</div>` +
+    (cidades.length
+      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes exc-det-cidades">` +
+        `<thead><tr><th scope="col">Município</th><th scope="col">UF</th>` +
+        `<th scope="col" class="num">Qtd</th><th scope="col" class="num">%</th></tr></thead>` +
+        `<tbody>${linhasCid}</tbody></table></div>`
+      : `<p class="rm-vazio">Nenhuma cidade corresponde a este filtro.</p>`) +
+    `</section>` +
+    `<section class="exc-det-perfil-wrap">` +
+    `<div class="exc-det-sede">` +
+    `<label for="exc-det-sede">Sede do perfil da frota ` +
+    `<select id="exc-det-sede" data-exc-det-sede aria-label="Localidade do perfil oficial">${optsSede}</select>` +
+    `</label></div>` +
+    `<div data-exc-perfil-slot>${
+      sede
+        ? htmlPerfilSlotCarregando(rotuloSede(sede, pegada))
+        : `<p class="nota">Sem localidade para carregar o perfil oficial.</p>`
+    }</div>` +
+    `</section></article>`
+  );
+}
+
+/** Badges compactos para a linha da tabela de modelos. */
+export function htmlBadgesLinhaModelo(
+  total: number,
+  pegada: PegadaExclusivo | null,
+): string {
+  const badges = badgesModeloExclusivo(total, pegada).slice(0, 3);
+  if (!badges.length) return "";
+  return (
+    `<p class="exc-modelo-badges">` +
+    badges
+      .map((b) => {
+        const raro = badgeRaridadeExclusivos(total);
+        const cls =
+          raro && b === raro.rotulo
+            ? `exc-badge-raridade exc-badge-raridade--${raro.nivel}`
+            : "exc-badge-geo";
+        return `<span class="${cls}">${esc(b)}</span>`;
+      })
+      .join(" ") +
+    `</p>`
+  );
+}

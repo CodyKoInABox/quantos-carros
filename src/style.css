@@ -5197,7 +5197,7 @@ input:disabled {
 
 .exc-badge-raridade {
   display: inline-block;
-  padding: 0.05rem 0.45rem;
+  padding: 0.15rem 0.45rem;
   border: 1px solid var(--cor-borda-forte);
   border-radius: 4px;
   background: var(--cor-realce);
@@ -5205,6 +5205,313 @@ input:disabled {
   font-size: 0.7rem;
   font-weight: 650;
   letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.exc-badge-raridade--unico {
+  border-color: color-mix(
+    in srgb,
+    var(--cor-acento) 55%,
+    var(--cor-borda-forte)
+  );
+  background: color-mix(in srgb, var(--cor-acento) 12%, var(--cor-realce));
+}
+
+.exc-badge-raridade--ultrararo {
+  border-color: color-mix(in srgb, var(--cor-acento) 35%, var(--cor-borda));
+}
+
+.exc-badge-geo {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 4px;
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.exc-modelo-detalhe-btn {
+  appearance: none;
+  margin: 0;
+  padding: 0.2rem 0.15rem;
+  min-height: 44px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cor-link);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  cursor: pointer;
+}
+
+.exc-modelo-detalhe-btn:hover,
+.exc-modelo-detalhe-btn:focus-visible {
+  color: var(--cor-acento);
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.exc-modelo-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0;
+}
+
+.exc-modelo-linha--aberta {
+  background: color-mix(in srgb, var(--cor-acento) 6%, transparent);
+}
+
+.exc-detalhe {
+  margin: 0.85rem 0 0.35rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  min-width: 0;
+}
+
+.exc-detalhe:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.exc-det-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin: 0 0 0.55rem;
+}
+
+.exc-det-titulo {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  flex: 1 1 12rem;
+}
+
+.exc-det-total {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+}
+
+.exc-det-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  width: 100%;
+}
+
+.exc-det-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+}
+
+.exc-det-acoes .preset-chip,
+.exc-det-acoes .copiar-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.exc-det-dicas {
+  margin: 0 0 0.75rem;
+  padding-left: 1.1rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+}
+
+.exc-det-geo h5,
+.exc-det-perfil-wrap h4,
+.exc-perfil-titulo {
+  margin: 0 0 0.45rem;
+  font-size: 0.95rem;
+}
+
+.exc-det-sub {
+  margin: 0.65rem 0 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--cor-texto-suave);
+}
+
+.exc-det-resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.45rem 0.75rem;
+  margin: 0 0 0.65rem;
+}
+
+.exc-det-resumo dt {
+  font-size: 0.75rem;
+  color: var(--cor-texto-suave);
+}
+
+.exc-det-resumo dd {
+  margin: 0.1rem 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.exc-det-barras {
+  list-style: none;
+  margin: 0 0 0.55rem;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.exc-det-barra-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.65rem;
+  align-items: center;
+}
+
+.exc-det-barra-rotulo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.exc-det-barra-nums {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+  white-space: nowrap;
+}
+
+.exc-det-barra {
+  grid-column: 1 / -1;
+}
+
+.exc-det-sede {
+  margin: 0 0 0.55rem;
+}
+
+.exc-det-sede select {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.exc-perfil-local {
+  margin-top: 0.35rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.exc-perfil-legenda {
+  margin: 0 0 0.65rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  max-width: 42rem;
+}
+
+.exc-perfil-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.45rem 0.75rem;
+  margin: 0 0 0.65rem;
+}
+
+.exc-perfil-kpis dt {
+  font-size: 0.75rem;
+  color: var(--cor-texto-suave);
+}
+
+.exc-perfil-kpis dd {
+  margin: 0.1rem 0 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.exc-perfil-sub {
+  margin: 0.35rem 0 0.3rem;
+  font-size: 0.82rem;
+}
+
+.exc-perfil-cores {
+  list-style: none;
+  margin: 0 0 0.55rem;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.exc-perfil-cores li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+}
+
+.exc-perfil-qtd {
+  margin-left: auto;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+}
+
+.exc-perfil-extras {
+  margin: 0 0 0.55rem;
+  padding-left: 1.1rem;
+  font-size: 0.88rem;
+}
+
+.exc-perfil-acoes {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.exc-controles {
+  row-gap: 0.45rem;
+}
+
+.exc-controles label {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.exc-controles select,
+.exc-controles input[type="search"] {
+  min-height: 44px;
+}
+
+@media (max-width: 430px) {
+  .exc-controles {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .exc-controles #exc-busca,
+  .exc-controles label,
+  .exc-controles select {
+    max-width: none;
+    width: 100%;
+  }
+
+  .exc-det-barra-item {
+    grid-template-columns: 1fr;
+  }
+
+  .exc-det-acoes .preset-chip,
+  .exc-det-acoes .copiar-link {
+    flex: 1 1 calc(50% - 0.4rem);
+    justify-content: center;
+  }
 }
 
 .exc-vizinhas {
@@ -6507,6 +6814,8 @@ input:disabled {
   .exc-barra-preenchida,
   .exc-selo,
   .exc-badge-raridade,
+  .exc-badge-geo,
+  .exc-det-barra .exc-barra-preenchida,
   .exc-vizinha-chip,
   .exc-vizinha,
   .exc-modelos-ranking-item .exc-barra-preenchida,
