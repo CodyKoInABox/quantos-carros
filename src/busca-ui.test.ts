@@ -546,7 +546,10 @@ describe("painel Recentes / Sugestões rápidas (chips modernos)", () => {
     );
     expect(modulo).toContain('import "./busca-global-moderno.css"');
     expect(modulo).toContain('import "./recentes-busca-moderno.css"');
-    expect(modulo).toContain('classList.add("busca", "busca-moderna")');
+    expect(modulo).toContain('import("./autocomplete-busca-moderno.css")');
+    expect(modulo).toContain(
+      'classList.add("busca", "busca-moderna", "ac-busca")',
+    );
     expect(modulo).toContain("htmlCabecalhoRecentes");
     expect(modulo).toContain("htmlCabecalhoSugestoes");
     expect(modulo).toContain("htmlChipRecente");

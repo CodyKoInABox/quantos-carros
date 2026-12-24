@@ -205,6 +205,7 @@ describe("htmlListaSugestoesPesquisa / partesSugestaoPesquisa", () => {
     );
     expect(fonte).toContain('import "./pesquisa-ux-moderno.css"');
     expect(fonte).toContain('import "./pesquisa-descoberta-moderno.css"');
+    expect(fonte).toContain('import "./autocomplete-busca-moderno.css"');
     expect(fonte).toContain("htmlListaSugestoesPesquisa");
   });
 

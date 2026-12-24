@@ -5,6 +5,7 @@
 
 import "./pesquisa-ux-moderno.css";
 import "./pesquisa-descoberta-moderno.css";
+import "./autocomplete-busca-moderno.css";
 import { normalizar } from "./busca";
 import { esc } from "./html";
 import {

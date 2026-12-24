@@ -126,10 +126,40 @@ import {
   ligarMaisAcoes,
 } from "./comparar-ui";
 import "./comparar-duelo-moderno.css";
+import "./autocomplete-busca-moderno.css";
 
 /** Cores das cidades (azul, laranja, roxo), com traços diferentes para não depender só da cor. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
 const TRACOS = ["", "7 4", "2 3"];
+
+/** Mensagem do listbox quando a busca de cidades não encontra resultados. */
+export const TEXTO_BUSCA_VAZIA_COMPARAR = "Nenhuma cidade encontrada";
+
+/**
+ * Item do autocomplete de municípios no comparador
+ * (nome em destaque + UF tabular discreta).
+ */
+export function htmlItemSugestaoCompararMunicipio(
+  r: Pick<ItemBusca, "nome" | "detalhe">,
+  i: number,
+  idPrefix = "cmp-op",
+): string {
+  return (
+    `<li id="${esc(idPrefix)}-${i}" role="option" aria-selected="false" data-i="${i}">` +
+    `<span class="busca-nome">${esc(r.nome)}</span>` +
+    `<span class="busca-direita">` +
+    `<span class="busca-uf busca-badge" data-busca-badge>${esc(r.detalhe)}</span>` +
+    `</span></li>`
+  );
+}
+
+/** Estado vazio discreto do listbox de cidades do comparador. */
+export function htmlBuscaVaziaCompararMunicipio(): string {
+  return (
+    `<li class="busca-vazio" role="option" aria-disabled="true">` +
+    `${TEXTO_BUSCA_VAZIA_COMPARAR}</li>`
+  );
+}
 
 const EXEMPLOS: [string, string][] = PARES_COMPARAR_MUNICIPIOS.map((p) => [
   p.codigos[0],
@@ -207,11 +237,11 @@ function seletor(cs: Cidade[], codigos: string[]): string {
   );
   const campo =
     codigos.length < MAX_CIDADES
-      ? `<div class="cmp-busca busca">` +
+      ? `<div class="cmp-busca busca ac-busca">` +
         `<label class="sr-only" for="cmp-busca">${cs.length ? "Adicionar cidade" : "Escolher cidade"}</label>` +
         `<input id="cmp-busca" type="search" placeholder="${cs.length ? "Adicionar cidade…" : "Escolher cidade…"}" autocomplete="off" spellcheck="false"` +
         ` role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cmp-busca-lista" />` +
-        `<ul id="cmp-busca-lista" class="busca-lista" role="listbox" aria-label="Cidades encontradas" hidden></ul></div>`
+        `<ul id="cmp-busca-lista" class="busca-lista ac-lista" role="listbox" aria-label="Cidades encontradas" hidden></ul></div>`
       : `<p class="nota cmp-limite">Limite de ${MAX_CIDADES} cidades. Remova uma para trocar.</p>`;
   return (
     `<div class="cmp-seletor">` +
@@ -380,12 +410,9 @@ function ligarSeletor(
     ativo = -1;
     lista.innerHTML = resultados.length
       ? resultados
-          .map(
-            (r, i) =>
-              `<li id="cmp-op-${i}" role="option" aria-selected="false" data-i="${i}"><span>${esc(r.nome)}</span> <span class="busca-uf">${esc(r.detalhe)}</span></li>`,
-          )
+          .map((r, i) => htmlItemSugestaoCompararMunicipio(r, i))
           .join("")
-      : `<li class="busca-vazio" role="option" aria-disabled="true">Nenhuma cidade encontrada</li>`;
+      : htmlBuscaVaziaCompararMunicipio();
     lista.hidden = false;
     input.setAttribute("aria-expanded", "true");
     marcar();
