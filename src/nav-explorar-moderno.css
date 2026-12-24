@@ -3,8 +3,9 @@
  * Importado por `nav-explorar.ts`, `nav-favoritos-badge.ts` e `nav-topo.ts`.
  * Não editar style.css / main.ts — evita conflitos com PRs paralelos.
  *
- * Foco: cabeçalho aéreo, menu com grupos escaneáveis, badge discreto,
- * contraste AA claro/escuro, :focus-visible, mobile 360px sem overflow,
+ * Foco: painel com elevação + hairline, ritmo de itens/divisores, estados
+ * hover / rota ativa / :focus-visible, alinhamento seguro à direita em
+ * 601px–1440px (sem overflow), contraste AA claro/escuro, mobile 360px,
  * prefers-reduced-motion e @media print.
  */
 
@@ -18,9 +19,28 @@
   --ne-texto-suave: var(--cor-texto-suave);
   --ne-superficie: var(--cor-superficie, var(--cor-painel));
   --ne-painel: var(--cor-painel);
-  --ne-borda: var(--cor-borda);
+  --ne-borda: color-mix(in oklab, var(--cor-borda) 82%, transparent);
+  --ne-borda-div: color-mix(in oklab, var(--cor-borda) 68%, transparent);
   --ne-acento: var(--cor-acento);
   --ne-sobre-acento: var(--cor-sobre-acento);
+  --ne-item-pad-y: 0.5rem;
+  --ne-item-pad-x: 0.7rem;
+  --ne-menu-gap: 0.28rem;
+  --ne-menu-pad: 0.38rem;
+  --ne-sombra:
+    0 0 0 1px color-mix(in oklab, var(--cor-borda) 55%, transparent),
+    0 1px 2px
+      color-mix(
+        in oklab,
+        var(--cor-sombra, rgba(15, 23, 42, 0.08)) 75%,
+        transparent
+      ),
+    0 12px 30px
+      color-mix(
+        in oklab,
+        var(--cor-sombra-forte, rgba(15, 23, 42, 0.14)) 58%,
+        transparent
+      );
 }
 
 :root[data-tema="escuro"] .nav-topo,
@@ -33,7 +53,24 @@ html[data-tema="escuro"] .nav-favoritos-badge,
 [data-tema="escuro"] .nav-explorar,
 [data-tema="escuro"] .nav-favoritos-badge {
   --ne-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
-  --ne-borda: var(--cor-borda-forte, var(--cor-borda));
+  --ne-borda: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 78%,
+    #fff 10%
+  );
+  --ne-borda-div: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 70%,
+    #fff 8%
+  );
+  --ne-texto-suave: color-mix(
+    in oklab,
+    var(--cor-texto-suave) 88%,
+    var(--cor-texto) 12%
+  );
+  --ne-sombra:
+    0 0 0 1px color-mix(in oklab, #fff 12%, transparent),
+    0 1px 2px rgba(0, 0, 0, 0.38), 0 16px 40px rgba(0, 0, 0, 0.48);
 }
 
 /* —— Barra superior: aéreo, tipografia estável, alvos confortáveis —— */
@@ -157,19 +194,25 @@ html[data-tema="escuro"] .nav-favoritos-badge,
 .nav-explorar-menu {
   position: absolute;
   z-index: 40;
-  top: calc(100% + 0.4rem);
+  top: calc(100% + 0.42rem);
   right: 0;
+  left: auto;
+  inset-inline-end: 0;
+  inset-inline-start: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  min-width: min(12.5rem, calc(100vw - 1.5rem));
-  max-width: min(17rem, calc(100vw - 1rem));
-  padding: 0.4rem;
+  gap: var(--ne-menu-gap);
+  min-width: min(12.75rem, calc(100vw - 1.5rem));
+  max-width: min(16.75rem, calc(100vw - 1.25rem));
+  padding: var(--ne-menu-pad);
   border: 1px solid var(--ne-borda);
   border-radius: var(--raio-md, 10px);
   background: var(--ne-painel);
-  box-shadow: var(--sombra-elevada, 0 10px 28px rgba(15, 23, 42, 0.12));
+  color: var(--ne-texto);
+  box-shadow: var(--ne-sombra);
   box-sizing: border-box;
+  overflow-x: clip;
+  overscroll-behavior: contain;
 }
 
 .nav-explorar-menu[hidden] {
@@ -179,27 +222,28 @@ html[data-tema="escuro"] .nav-favoritos-badge,
 .nav-explorar-grupo {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.12rem;
   margin: 0;
-  padding: 0;
+  padding: 0.06rem 0;
   border: 0;
   min-width: 0;
 }
 
 .nav-explorar-grupo + .nav-explorar-grupo {
-  padding-top: 0.35rem;
-  border-top: 1px solid color-mix(in srgb, var(--ne-borda) 85%, transparent);
+  margin-top: 0.12rem;
+  padding-top: 0.42rem;
+  border-top: 1px solid var(--ne-borda-div);
 }
 
 .nav-explorar-grupo-rotulo {
   margin: 0;
-  padding: 0.2rem 0.65rem 0.28rem;
-  font-size: 0.68rem;
+  padding: 0.22rem var(--ne-item-pad-x) 0.3rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--ne-texto-suave);
-  line-height: 1.2;
+  line-height: 1.25;
   user-select: none;
   pointer-events: none;
 }
@@ -207,21 +251,29 @@ html[data-tema="escuro"] .nav-favoritos-badge,
 .nav-explorar-menu a {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
+  box-sizing: border-box;
   min-height: 44px;
-  padding: 0.45rem 0.65rem;
+  padding: var(--ne-item-pad-y) var(--ne-item-pad-x);
   border-radius: var(--raio-sm, 6px);
   color: var(--ne-texto);
   text-decoration: none;
   font-weight: 550;
+  line-height: 1.25;
   white-space: nowrap;
   transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
+    color 0.14s ease,
+    background-color 0.14s ease,
+    box-shadow 0.14s ease;
 }
 
 .nav-explorar-menu a:hover {
-  background: var(--ne-superficie);
+  color: var(--ne-texto);
+  background: color-mix(
+    in oklab,
+    var(--ne-superficie) 88%,
+    var(--ne-acento) 8%
+  );
   text-decoration: none;
 }
 
@@ -231,19 +283,33 @@ html[data-tema="escuro"] .nav-favoritos-badge,
 
 .nav-explorar-menu a:focus-visible {
   outline: 2px solid var(--ne-anel);
-  outline-offset: 2px;
-  background: var(--ne-superficie);
+  outline-offset: 1px;
+  color: var(--ne-texto);
+  background: color-mix(
+    in oklab,
+    var(--ne-superficie) 86%,
+    var(--ne-acento) 10%
+  );
 }
 
 .nav-explorar-menu a[aria-current="page"] {
   color: var(--ne-texto);
   font-weight: 700;
   background: color-mix(
-    in srgb,
-    var(--ne-acento) 14%,
-    var(--ne-superficie) 86%
+    in oklab,
+    var(--ne-acento) 16%,
+    var(--ne-superficie) 84%
   );
   box-shadow: inset 3px 0 0 var(--ne-acento);
+}
+
+.nav-explorar-menu a[aria-current="page"]:hover,
+.nav-explorar-menu a[aria-current="page"]:focus-visible {
+  background: color-mix(
+    in oklab,
+    var(--ne-acento) 22%,
+    var(--ne-superficie) 78%
+  );
 }
 
 /* —— Badge de favoritos: discreto, tabular-nums, oculto em zero —— */
@@ -309,13 +375,13 @@ html[data-tema="escuro"] .nav-explorar-menu,
 [data-tema="escuro"] .nav-explorar-menu {
   background: var(--ne-painel);
   border-color: var(--ne-borda);
-  box-shadow: var(--sombra-elevada, 0 14px 36px rgba(0, 0, 0, 0.45));
+  box-shadow: var(--ne-sombra);
 }
 
 :root[data-tema="escuro"] .nav-explorar-grupo + .nav-explorar-grupo,
 html[data-tema="escuro"] .nav-explorar-grupo + .nav-explorar-grupo,
 [data-tema="escuro"] .nav-explorar-grupo + .nav-explorar-grupo {
-  border-top-color: color-mix(in srgb, var(--ne-borda) 90%, transparent);
+  border-top-color: var(--ne-borda-div);
 }
 
 :root[data-tema="escuro"] .nav-explorar-grupo-rotulo,
@@ -330,11 +396,36 @@ html[data-tema="escuro"] .nav-explorar-menu a,
   color: var(--ne-texto);
 }
 
+:root[data-tema="escuro"] .nav-explorar-menu a:hover,
+html[data-tema="escuro"] .nav-explorar-menu a:hover,
+[data-tema="escuro"] .nav-explorar-menu a:hover {
+  background: color-mix(in oklab, var(--ne-acento) 18%, transparent);
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
+html[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
+[data-tema="escuro"] .nav-explorar-menu a:focus-visible {
+  background: color-mix(in oklab, var(--ne-acento) 20%, transparent);
+}
+
 :root[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"],
 html[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"],
 [data-tema="escuro"] .nav-explorar-menu a[aria-current="page"] {
   color: var(--ne-texto);
-  background: color-mix(in srgb, var(--ne-acento) 24%, transparent);
+  background: color-mix(in oklab, var(--ne-acento) 26%, transparent);
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"]:hover,
+:root[data-tema="escuro"]
+  .nav-explorar-menu
+  a[aria-current="page"]:focus-visible,
+html[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"]:hover,
+html[data-tema="escuro"]
+  .nav-explorar-menu
+  a[aria-current="page"]:focus-visible,
+[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"]:hover,
+[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"]:focus-visible {
+  background: color-mix(in oklab, var(--ne-acento) 32%, transparent);
 }
 
 :root[data-tema="escuro"] .nav-favoritos-badge,
@@ -356,6 +447,34 @@ html[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
 [data-tema="escuro"] .nav-topo .nav-explorar-botao:focus-visible,
 [data-tema="escuro"] .nav-explorar-menu a:focus-visible {
   outline-color: var(--ne-anel);
+}
+
+/*
+ * Desktop / tablet (601px–1440px): ancora à direita do gatilho, gutter de
+ * viewport + safe-area — o painel não extrapola a borda direita da tela.
+ */
+@media (min-width: 601px) and (max-width: 1440px) {
+  .nav-explorar-menu {
+    right: 0;
+    left: auto;
+    inset-inline-end: 0;
+    inset-inline-start: auto;
+    margin-inline-end: max(0px, env(safe-area-inset-right, 0px));
+    min-width: min(
+      12.75rem,
+      calc(
+        100vw - 1.75rem - env(safe-area-inset-right, 0px) -
+          env(safe-area-inset-left, 0px)
+      )
+    );
+    max-width: min(
+      16.5rem,
+      calc(
+        100vw - 1.5rem - env(safe-area-inset-right, 0px) -
+          env(safe-area-inset-left, 0px)
+      )
+    );
+  }
 }
 
 /* —— Mobile / 360px: sem overflow horizontal —— */
@@ -394,8 +513,14 @@ html[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
   .nav-explorar-menu {
     right: 0;
     left: auto;
+    inset-inline-end: 0;
+    inset-inline-start: auto;
+    margin-inline-end: max(0px, env(safe-area-inset-right, 0px));
     min-width: min(12rem, calc(100vw - 1.25rem));
-    max-width: calc(100vw - 1rem);
+    max-width: calc(
+      100vw - 1rem - env(safe-area-inset-right, 0px) -
+        env(safe-area-inset-left, 0px)
+    );
   }
 }
 
@@ -415,19 +540,24 @@ html[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
 
   .nav-explorar-menu {
     min-width: 0;
-    max-width: calc(100vw - 0.75rem);
+    max-width: calc(
+      100vw - 0.75rem - env(safe-area-inset-right, 0px) -
+        env(safe-area-inset-left, 0px)
+    );
     padding: 0.3rem;
-    gap: 0.28rem;
+    gap: 0.22rem;
+    --ne-item-pad-y: 0.42rem;
+    --ne-item-pad-x: 0.55rem;
   }
 
   .nav-explorar-grupo-rotulo {
-    padding: 0.15rem 0.55rem 0.22rem;
+    padding: 0.15rem var(--ne-item-pad-x) 0.22rem;
     font-size: 0.62rem;
   }
 
   .nav-explorar-menu a {
     min-height: 44px;
-    padding: 0.4rem 0.55rem;
+    padding: var(--ne-item-pad-y) var(--ne-item-pad-x);
   }
 
   .nav-favoritos-badge {
