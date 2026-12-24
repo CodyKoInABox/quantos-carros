@@ -1,0 +1,208 @@
+/*
+ * Polimento visual do rodapé nas páginas internas (`body.em-pagina`).
+ * Município, Estado, Brasil, Rankings, Comparar, Marcas, Exclusivos,
+ * Destaques, Pesquisa, Favoritos, Região, Sobre — etc.
+ *
+ * Importado por `rodape.ts`. NÃO altera o rodapé compacto da Home
+ * (`body:not(.em-pagina)` em `rodape-moderno.css` / PR #783).
+ * Não editar style.css / main.ts.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Desktop / tablet: respiro, borda sutil, blocos bem separados                */
+/* -------------------------------------------------------------------------- */
+
+body.em-pagina .rodape.rodape-moderno {
+  gap: 0.7rem;
+  padding: 1rem 1.25rem 1.1rem;
+  border-top: 1px solid var(--cor-borda);
+  background: var(--cor-fundo);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-fontes {
+  padding-bottom: 0.15rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-fontes a {
+  overflow-wrap: anywhere;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  /* Row gap generoso + coluna clara: competência | nav | Atalhos. */
+  gap: 0.55rem 1.15rem;
+  row-gap: 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-competencia {
+  flex: 1 1 12rem;
+  min-width: 0;
+  gap: 0.3rem 0.45rem;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-nav {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-nav a {
+  white-space: nowrap;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-legal {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+body.em-pagina .rodape.rodape-moderno .atalhos-rodape-area {
+  flex: 0 0 auto;
+  margin-inline-start: 0.15rem;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tema escuro: contraste AA nos blocos do rodapé interno                      */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno,
+html[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno {
+  border-top-color: var(--cor-borda);
+  background: var(--cor-fundo);
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-competencia,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-competencia {
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-competencia-mes,
+:root[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno .rodape-sep,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-competencia-mes,
+html[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno .rodape-sep {
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno .rodape-nav a,
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-nav
+  a:visited,
+html[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno .rodape-nav a,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-nav
+  a:visited {
+  color: var(--cor-link);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile ≤600px / 360px: empilhamento limpo + folga da barra inferior         */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  body.em-pagina .rodape.rodape-moderno {
+    gap: 0.65rem;
+    padding: 0.85rem 0.85rem
+      calc(
+        0.9rem + 3.25rem + var(--altura-nav-mobile, 58px) +
+          env(safe-area-inset-bottom, 0px)
+      );
+    font-size: 0.76rem;
+    line-height: 1.5;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-resumo {
+    flex-direction: column;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 0.55rem;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-competencia {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-nav {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    width: 100%;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-nav a {
+    white-space: normal;
+    max-width: 100%;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-legal,
+  body.em-pagina .rodape.rodape-moderno .atalhos-rodape-area {
+    margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  body.em-pagina .rodape.rodape-moderno {
+    padding-inline: 0.7rem;
+    padding-bottom: calc(
+      1rem + 3.5rem + var(--altura-nav-mobile, 58px) +
+        env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-competencia {
+    gap: 0.2rem 0.35rem;
+  }
+
+  /* Gap do flex substitui o "·" no wrap estreito. */
+  body.em-pagina .rodape.rodape-moderno .rodape-competencia .rodape-sep {
+    display: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão: só competência/mês — sem nav nem Atalhos                         */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  body.em-pagina .rodape.rodape-moderno .rodape-fontes,
+  body.em-pagina .rodape.rodape-moderno .rodape-nav,
+  body.em-pagina .rodape.rodape-moderno .rodape-legal,
+  body.em-pagina .rodape.rodape-moderno .atalhos-rodape-area,
+  body.em-pagina .rodape.rodape-moderno .atalhos-rodape {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.em-pagina .rodape.rodape-moderno * {
+    transition: none !important;
+  }
+}

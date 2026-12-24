@@ -102,12 +102,15 @@ function rodapeLegadoFalso(op: OpcoesRodape = OPCOES) {
 describe("rodape-moderno.css", () => {
   it("é importado por rodape.ts / a11y-navegacao e não por style.css/main.ts", () => {
     expect(ler("rodape.ts")).toContain('import "./rodape-moderno.css"');
+    expect(ler("rodape.ts")).toContain('import "./rodape-interno-moderno.css"');
     expect(ler("rodape.ts")).toContain('import "./layout-chrome-moderno.css"');
     expect(ler("rodape.ts")).toContain('import "./impressao-moderno.css"');
     expect(ler("a11y-navegacao.ts")).toContain('from "./rodape"');
     expect(ler("a11y-navegacao.ts")).toContain("ligarRodapeModerno");
     expect(ler("style.css")).not.toContain("rodape-moderno");
     expect(ler("main.ts")).not.toContain("rodape-moderno");
+    expect(ler("style.css")).not.toContain("rodape-interno-moderno");
+    expect(ler("main.ts")).not.toContain("rodape-interno-moderno");
     expect(ler("style.css")).not.toContain("layout-chrome-moderno");
     expect(ler("main.ts")).not.toContain("layout-chrome-moderno");
     expect(ler("style.css")).not.toContain("impressao-moderno");
