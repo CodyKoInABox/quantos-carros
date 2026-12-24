@@ -231,6 +231,7 @@ describe("toast no stylesheet", () => {
       "utf8",
     );
     expect(modulo).toContain('import "./feedback-ux-moderno.css"');
+    expect(modulo).toContain('import "./estados-feedback-ux-moderno.css"');
     expect(ux).toMatch(/@media \(max-width: 360px\)[\s\S]*\.qc-toast-regiao/);
     expect(ux).toMatch(/@media print[\s\S]*\.qc-toast-regiao/);
     expect(ux).toContain(":focus-visible");
