@@ -163,6 +163,39 @@ describe("rodape-moderno.css", () => {
       /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s+\.rodape-resumo\s*\{[^}]*gap:\s*0\.5rem\s+1rem/s,
     );
   });
+
+  it("não espreme a nav da Home desktop: resumo sem width 100% e nav sem shrink", () => {
+    const css = ler("rodape-moderno.css");
+    const bloco601 = css.match(
+      /@media \(min-width:\s*601px\)\s*\{([\s\S]*?)\n\}/,
+    );
+    expect(bloco601).not.toBeNull();
+    const desktop = bloco601![1];
+
+    const resumo = desktop.match(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s+\.rodape-resumo\s*\{([^}]*)\}/,
+    );
+    expect(resumo).not.toBeNull();
+    expect(resumo![1]).not.toMatch(/width:\s*100%/);
+    expect(resumo![1]).toMatch(/width:\s*auto/);
+    expect(resumo![1]).toMatch(/flex:\s*1\s+1\s+auto/);
+    expect(resumo![1]).toMatch(/min-width:\s*0/);
+
+    const nav = desktop.match(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s+\.rodape-nav\s*\{([^}]*)\}/,
+    );
+    expect(nav).not.toBeNull();
+    expect(nav![1]).toMatch(/flex:\s*0\s+0\s+auto/);
+    expect(nav![1]).toMatch(/flex-shrink:\s*0/);
+    expect(nav![1]).not.toMatch(/min-width:\s*0/);
+
+    const navLinks = desktop.match(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s+\.rodape-nav\s+a[\s,][\s\S]*?\{([^}]*)\}/,
+    );
+    expect(navLinks).not.toBeNull();
+    expect(navLinks![1]).toMatch(/flex:\s*0\s+0\s+auto/);
+    expect(navLinks![1]).toMatch(/flex-shrink:\s*0/);
+  });
 });
 
 describe("htmlRodape / sepRodape", () => {
