@@ -2,12 +2,13 @@
  * Placeholders de carregamento (skeletons) e helper de estado vazio.
  * Acessíveis via role="status" + aria-busy; animação em CSS (.esqueleto-shimmer).
  * Polimento: feedback-ux-moderno.css + estados-feedback-ux-moderno.css
- * (não editar style.css / main.ts).
+ * + feedback-toast-moderno.css (não editar style.css / main.ts).
  */
 import "./feedback-ui.css";
 import "./feedback-moderno.css";
 import "./feedback-ux-moderno.css";
 import "./estados-feedback-ux-moderno.css";
+import "./feedback-toast-moderno.css";
 
 export type VarianteSkeleton = "pagina" | "lista" | "cards";
 
