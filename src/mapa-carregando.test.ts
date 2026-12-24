@@ -113,11 +113,13 @@ describe("ligarMapaCarregando", () => {
     const el = montarOverlay();
     const c = ligarMapaCarregando(el, { reduzirMovimento: true });
     c.mostrar();
+    expect(el.getAttribute("aria-live")).toBe("polite");
     c.erro(TEXTO_ERRO_MAPA);
     expect(c.estado()).toBe("erro");
     expect(el.hidden).toBe(false);
     expect(el.classList.contains("mapa-carregando--erro")).toBe(true);
     expect(el.getAttribute("aria-busy")).toBe("false");
+    expect(el.getAttribute("aria-live")).toBe("assertive");
     expect(el.querySelector(".mapa-carregando-texto")!.textContent).toBe(
       TEXTO_ERRO_MAPA,
     );
@@ -129,6 +131,10 @@ describe("CSS do overlay do mapa", () => {
   it("reserva espaço no palco e some em print / reduced-motion", async () => {
     const { readFileSync } = await import("node:fs");
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const ux = readFileSync(
+      new URL("./mapa-leitura-ux-moderno.css", import.meta.url),
+      "utf8",
+    );
     expect(css).toMatch(/\.mapa-palco\s*\{[^}]*min-height:\s*min\(72vh/s);
     expect(css).toMatch(
       /\.resumo-mapa\[hidden\]\s*\{\s*display:\s*none\s*!important/s,
@@ -140,5 +146,18 @@ describe("CSS do overlay do mapa", () => {
     expect(css).toMatch(
       /@media\s+print\s*\{[\s\S]*?\.mapa-carregando[\s\S]*?display:\s*none\s*!important/s,
     );
+    expect(ux).toContain(".mapa-palco .mapa-carregando");
+    expect(ux).toMatch(
+      /@media print[\s\S]*?\.mapa-carregando[\s\S]*?display:\s*none\s*!important/s,
+    );
+  });
+
+  it("mapa-carregando importa o CSS UX isolado", async () => {
+    const { readFileSync } = await import("node:fs");
+    const fonte = readFileSync(
+      new URL("./mapa-carregando.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./mapa-leitura-ux-moderno.css"');
   });
 });
