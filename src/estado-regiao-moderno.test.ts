@@ -22,6 +22,7 @@ describe("CSS dedicado de estado/região (moderno)", () => {
   it("pagina-regiao-estado importa estado-regiao-moderno.css e não edita style.css", () => {
     expect(pagina).toContain('import "./estado-regiao-moderno.css"');
     expect(pagina).toContain('import "./estado-regiao-busca.css"');
+    expect(pagina).toContain('import "./pagina-regiao-ux-moderno.css"');
     expect(pagina).not.toContain('import "./style.css"');
     expect(css).toContain(".lug-hero-topo");
     expect(css).toContain(".lug-hero-identidade");
@@ -54,8 +55,10 @@ describe("CSS dedicado de estado/região (moderno)", () => {
     expect(kpisIdx).toBeGreaterThan(acoesIdx);
   });
 
-  it("renderizar marca a página com classe lug-moderno", () => {
-    expect(pagina).toContain('container.classList.add("lug-moderno")');
+  it("renderizar marca a página com classe lug-moderno e lug-pagina-ux", () => {
+    expect(pagina).toContain(
+      'container.classList.add("lug-moderno", "lug-pagina-ux")',
+    );
   });
 
   it("busca rápida permanece isolada em estado-regiao-busca.css", () => {

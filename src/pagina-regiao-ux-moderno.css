@@ -1,0 +1,545 @@
+/**
+ * Polimento UX das páginas `#/estado/...` e `#/regiao/...` + card do
+ * município selecionado no mapa (`.info` / `.info-selecao-ux`).
+ *
+ * Importado por pagina-regiao-estado.ts, selecao.ts, link-mapa.ts e
+ * estado-url-mapa.ts — não editar style.css / main.ts.
+ */
+
+/* —— Tokens locais (contraste AA claro + escuro) —— */
+
+.lug-moderno.lug-pagina-ux,
+.mapa-palco .info.info-selecao-ux,
+.mapa-palco .info {
+  --prux-gap: 0.7rem;
+  --prux-gap-lg: 1.15rem;
+  --prux-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --prux-texto: var(--cor-texto, #1f2328);
+  --prux-suave: var(--cor-texto-suave, #57606a);
+  --prux-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 82%, transparent);
+  --prux-fundo: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 52%,
+    var(--cor-fundo, #fff)
+  );
+  --prux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 72%,
+    var(--cor-fundo, #fff)
+  );
+  --prux-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --prux-transicao:
+    border-color 0.15s ease, background-color 0.15s ease, color 0.14s ease,
+    box-shadow 0.15s ease;
+}
+
+html[data-tema="escuro"] .lug-moderno.lug-pagina-ux,
+html[data-tema="escuro"] .mapa-palco .info,
+html[data-tema="escuro"] .mapa-palco .info.info-selecao-ux,
+:root[data-tema="escuro"] .lug-moderno.lug-pagina-ux,
+:root[data-tema="escuro"] .mapa-palco .info,
+:root[data-tema="escuro"] .mapa-palco .info.info-selecao-ux {
+  --prux-texto: var(--cor-texto, #e2e8f0);
+  --prux-suave: var(--cor-texto-suave, #a3b1c2);
+  --prux-borda: color-mix(in oklab, var(--cor-borda, #334155) 88%, transparent);
+  --prux-fundo: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 68%,
+    var(--cor-fundo, #0f172a)
+  );
+  --prux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 78%,
+    var(--cor-fundo, #0f172a)
+  );
+}
+
+/* —— Página estado/região: cabeçalho territorial limpo —— */
+
+.lug-moderno.lug-pagina-ux {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+  color: var(--prux-texto);
+}
+
+.lug-moderno.lug-pagina-ux .lug-hero {
+  margin-bottom: var(--prux-gap);
+  padding-bottom: 0.2rem;
+}
+
+.lug-moderno.lug-pagina-ux .lug-hero .municipio-titulo {
+  color: var(--prux-texto);
+  letter-spacing: -0.028em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.lug-moderno.lug-pagina-ux .lug-hero .lug-hero-meta,
+.lug-moderno.lug-pagina-ux .lug-hero .mun-hero-meta {
+  color: var(--prux-suave);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.lug-moderno.lug-pagina-ux .mun-breadcrumb {
+  color: var(--prux-suave);
+}
+
+.lug-moderno.lug-pagina-ux .mun-breadcrumb a:focus-visible,
+.lug-moderno.lug-pagina-ux .lug-hero .mun-acao:focus-visible,
+.lug-moderno.lug-pagina-ux .lug-hero .lug-mais-acoes-btn:focus-visible,
+.lug-moderno.lug-pagina-ux .lug-hero .mun-nav-pill:focus-visible,
+.lug-moderno.lug-pagina-ux .lug-nav-pills .lug-pilula:focus-visible,
+.lug-moderno.lug-pagina-ux .lug-painel-sumario:focus-visible,
+.lug-moderno.lug-pagina-ux a.link-mapa-ux:focus-visible,
+.lug-moderno.lug-pagina-ux .resumo-posicao-link:focus-visible {
+  outline: 2px solid var(--prux-foco);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.lug-moderno.lug-pagina-ux .mun-breadcrumb a:focus:not(:focus-visible),
+.lug-moderno.lug-pagina-ux .lug-hero .mun-acao:focus:not(:focus-visible),
+.lug-moderno.lug-pagina-ux .lug-painel-sumario:focus:not(:focus-visible),
+.lug-moderno.lug-pagina-ux a.link-mapa-ux:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* —— KPIs: tipografia tabular, respiro, contraste —— */
+
+.lug-moderno.lug-pagina-ux .lug-hero .mun-kpis,
+.lug-moderno.lug-pagina-ux .lug-kpis-ux .mun-kpis {
+  gap: 0.65rem;
+  margin: 0 0 var(--prux-gap-lg);
+}
+
+.lug-moderno.lug-pagina-ux .lug-hero .mun-kpis > div,
+.lug-moderno.lug-pagina-ux .lug-kpis-ux .mun-kpis > div {
+  min-height: 5.5rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--prux-borda);
+  border-radius: var(--prux-raio);
+  background: var(--prux-superficie);
+  box-shadow: none;
+  transition: var(--prux-transicao);
+}
+
+.lug-moderno.lug-pagina-ux .lug-hero .mun-kpis dt,
+.lug-moderno.lug-pagina-ux .lug-kpis-ux .mun-kpis dt {
+  color: var(--prux-suave);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.lug-moderno.lug-pagina-ux .lug-hero .mun-kpis dd,
+.lug-moderno.lug-pagina-ux .lug-kpis-ux .mun-kpis dd {
+  color: var(--prux-texto);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  font-size: clamp(1.22rem, 2vw, 1.48rem);
+  overflow-wrap: anywhere;
+}
+
+/* —— Seções secundárias: divulgação progressiva sem ruído —— */
+
+.lug-moderno.lug-pagina-ux .lug-painel.lug-painel-ux,
+.lug-moderno.lug-pagina-ux details.lug-painel {
+  margin: 0 0 var(--prux-gap-lg);
+  padding: 0;
+  border: 1px solid var(--prux-borda);
+  border-radius: var(--prux-raio);
+  background: var(--prux-fundo);
+  box-shadow: none;
+  overflow-x: clip;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.lug-moderno.lug-pagina-ux .lug-painel-sumario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.85rem;
+  padding: 0.9rem 1.05rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--prux-texto);
+  min-height: 44px;
+  box-sizing: border-box;
+  transition: var(--prux-transicao);
+}
+
+.lug-moderno.lug-pagina-ux .lug-painel-sumario::-webkit-details-marker {
+  display: none;
+}
+
+.lug-moderno.lug-pagina-ux .lug-painel-sumario:hover {
+  background: color-mix(in oklab, var(--prux-superficie) 70%, transparent);
+}
+
+.lug-moderno.lug-pagina-ux .lug-painel-titulo {
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--prux-texto);
+}
+
+.lug-moderno.lug-pagina-ux .lug-painel-resumo {
+  color: var(--prux-suave);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  line-height: 1.4;
+}
+
+.lug-moderno.lug-pagina-ux .lug-painel-corpo {
+  padding: 0 1.05rem 1.1rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.lug-moderno.lug-pagina-ux .lug-secao-aberta.secao {
+  margin: 0 0 var(--prux-gap-lg);
+  padding: 0.95rem 1.05rem 1.1rem;
+  border: 1px solid var(--prux-borda);
+  border-radius: var(--prux-raio);
+  background: var(--prux-fundo);
+  box-shadow: none;
+  overflow-x: clip;
+}
+
+.lug-moderno.lug-pagina-ux .lug-resumo-titulo {
+  margin: 0 0 0.45rem;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--prux-texto);
+}
+
+.lug-moderno.lug-pagina-ux .lug-resumo-texto,
+.lug-moderno.lug-pagina-ux .resumo.resumo-lugar {
+  color: var(--prux-texto);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.lug-moderno.lug-pagina-ux .resumo.resumo-lugar > div {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--prux-borda);
+  border-radius: calc(var(--prux-raio) - 2px);
+  background: var(--prux-superficie);
+  box-shadow: none;
+}
+
+.lug-moderno.lug-pagina-ux .resumo.resumo-lugar dt {
+  color: var(--prux-suave);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.lug-moderno.lug-pagina-ux .resumo.resumo-lugar dd {
+  color: var(--prux-texto);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.lug-moderno.lug-pagina-ux .resumo.resumo-lugar .sub {
+  color: var(--prux-suave);
+  font-weight: 500;
+}
+
+.lug-moderno.lug-pagina-ux a.link-mapa-ux,
+.lug-moderno.lug-pagina-ux a.link-mapa-ux:visited {
+  color: var(--cor-link, #0969da);
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 0.12em;
+}
+
+.lug-moderno.lug-pagina-ux a.link-mapa-ux:hover {
+  color: var(--cor-link-hover, var(--cor-link, #0969da));
+  text-decoration: underline;
+}
+
+/* —— Palco com seleção/recorte ativo —— */
+
+.mapa-palco.mapa-selecao-ux .info,
+.mapa-palco.mapa-selecao-ux .info.info-selecao-ux {
+  /* herda o bloco aéreo abaixo; reforça quando o palco está marcado */
+  box-shadow:
+    0 1px 2px color-mix(in oklab, var(--cor-sombra, #1f2328) 10%, transparent),
+    0 12px 32px
+      color-mix(in oklab, var(--cor-sombra-forte, #1f2328) 16%, transparent);
+}
+
+/* —— Card do município selecionado no mapa: aéreo e legível —— */
+
+.mapa-palco .info,
+.mapa-palco .info.info-selecao-ux {
+  max-width: min(26.5rem, calc(100% - 1rem));
+  padding: 0.85rem 0.95rem 0.9rem;
+  border: 1px solid var(--prux-borda);
+  border-radius: calc(var(--prux-raio) + 4px);
+  background: var(--prux-superficie);
+  color: var(--prux-texto);
+  box-shadow:
+    0 1px 2px color-mix(in oklab, var(--cor-sombra, #1f2328) 8%, transparent),
+    0 10px 28px
+      color-mix(in oklab, var(--cor-sombra-forte, #1f2328) 14%, transparent);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  transition: var(--prux-transicao);
+}
+
+.mapa-palco .info .info-nome,
+.mapa-palco .info-selecao-ux .info-nome {
+  color: var(--prux-texto);
+  font-size: 1.08rem;
+  font-weight: 750;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+}
+
+.mapa-palco .info .info-local,
+.mapa-palco .info-selecao-ux .info-local {
+  color: var(--prux-suave);
+  font-size: 0.78rem;
+  font-weight: 550;
+  margin-top: 0.15rem;
+}
+
+.mapa-palco .info .info-principal,
+.mapa-palco .info-selecao-ux .info-principal {
+  margin-top: 0.7rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--prux-borda);
+  border-radius: var(--prux-raio);
+  background: color-mix(in oklab, var(--prux-fundo) 88%, transparent);
+}
+
+.mapa-palco .info .info-principal-rotulo,
+.mapa-palco .info-selecao-ux .info-principal-rotulo {
+  color: var(--prux-suave);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.mapa-palco .info .info-principal-valor,
+.mapa-palco .info .info-metrica-valor,
+.mapa-palco .info-selecao-ux .info-principal-valor,
+.mapa-palco .info-selecao-ux .info-metrica-valor {
+  color: var(--prux-texto);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.mapa-palco .info .info-principal-valor,
+.mapa-palco .info-selecao-ux .info-principal-valor {
+  font-size: clamp(1.28rem, 3.5vw, 1.7rem);
+  line-height: 1.15;
+}
+
+.mapa-palco .info .info-complementares,
+.mapa-palco .info-selecao-ux .info-complementares {
+  gap: 0.55rem 1.1rem;
+  margin-top: 0.65rem;
+}
+
+.mapa-palco .info .info-metrica-rotulo,
+.mapa-palco .info-selecao-ux .info-metrica-rotulo {
+  color: var(--prux-suave);
+  font-size: 0.68rem;
+  font-weight: 550;
+}
+
+.mapa-palco .info .info-acoes,
+.mapa-palco .info-selecao-ux .info-acoes {
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.mapa-palco .info .info-acoes .info-link,
+.mapa-palco .info-selecao-ux .info-acoes .info-link {
+  min-height: 44px;
+  border-radius: var(--prux-raio);
+  font-weight: 650;
+  transition: var(--prux-transicao);
+}
+
+.mapa-palco .info .info-fechar:focus-visible,
+.mapa-palco .info .info-link:focus-visible,
+.mapa-palco .info .info-mais > summary:focus-visible,
+.mapa-palco .info-selecao-ux .info-fechar:focus-visible,
+.mapa-palco .info-selecao-ux .info-link:focus-visible,
+.mapa-palco .info-selecao-ux .info-mais > summary:focus-visible {
+  outline: 2px solid var(--prux-foco);
+  outline-offset: 2px;
+}
+
+.mapa-palco .info .info-fechar:focus:not(:focus-visible),
+.mapa-palco .info .info-link:focus:not(:focus-visible),
+.mapa-palco .info-selecao-ux .info-fechar:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.mapa-palco .info .info-mais > summary,
+.mapa-palco .info-selecao-ux .info-mais > summary {
+  min-height: 44px;
+  color: var(--prux-suave);
+  font-weight: 550;
+}
+
+/* —— Mobile 360px: zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .lug-moderno.lug-pagina-ux,
+  .lug-moderno.lug-pagina-ux .lug-hero,
+  .lug-moderno.lug-pagina-ux .lug-painel,
+  .lug-moderno.lug-pagina-ux .lug-secao-aberta,
+  .lug-moderno.lug-pagina-ux .lug-nav-pills,
+  .lug-moderno.lug-pagina-ux .lug-mun-controles {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .lug-moderno.lug-pagina-ux .lug-hero .municipio-titulo {
+    font-size: 1.32rem;
+  }
+
+  .lug-moderno.lug-pagina-ux .lug-hero .mun-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .lug-moderno.lug-pagina-ux .lug-hero .mun-kpis > div {
+    min-height: 4.6rem;
+    padding: 0.65rem 0.7rem;
+  }
+
+  .lug-moderno.lug-pagina-ux .lug-hero .mun-kpis dd {
+    font-size: 1.1rem;
+  }
+
+  .lug-moderno.lug-pagina-ux .lug-painel-sumario,
+  .lug-moderno.lug-pagina-ux .lug-painel-corpo {
+    padding-inline: 0.8rem;
+  }
+
+  .mapa-palco .info,
+  .mapa-palco .info.info-selecao-ux {
+    max-width: calc(100% - 0.5rem);
+    padding: 0.7rem 0.75rem 0.75rem;
+    overflow-x: clip;
+  }
+
+  .mapa-palco .info .info-nome {
+    font-size: 1rem;
+  }
+
+  .mapa-palco .info .info-principal-valor {
+    font-size: 1.2rem;
+  }
+}
+
+/* —— Reduced motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .lug-moderno.lug-pagina-ux .lug-hero .mun-kpis > div,
+  .lug-moderno.lug-pagina-ux .lug-painel-sumario,
+  .lug-moderno.lug-pagina-ux .lug-nav-pills .lug-pilula,
+  .lug-moderno.lug-pagina-ux .lug-tabela-municipios tbody tr,
+  .mapa-palco .info,
+  .mapa-palco .info .info-acoes .info-link,
+  .mapa-palco .info.info-selecao-ux {
+    transition: none !important;
+  }
+
+  .lug-moderno.lug-pagina-ux .lug-hero .mun-nav-secoes-rolagem,
+  .lug-moderno.lug-pagina-ux .lug-nav-pills-rolagem {
+    scroll-behavior: auto;
+  }
+}
+
+/* —— Print: layout limpo —— */
+
+@media print {
+  .lug-moderno.lug-pagina-ux .lug-hero .mun-acoes-rapidas,
+  .lug-moderno.lug-pagina-ux .lug-hero .mun-nav-secoes,
+  .lug-moderno.lug-pagina-ux .lug-nav-pills,
+  .lug-moderno.lug-pagina-ux .lug-mun-controles,
+  .lug-moderno.lug-pagina-ux .lug-mun-busca-wrap {
+    display: none !important;
+  }
+
+  .lug-moderno.lug-pagina-ux .lug-hero .mun-kpis > div,
+  .lug-moderno.lug-pagina-ux .resumo.resumo-lugar > div,
+  .lug-moderno.lug-pagina-ux .lug-painel,
+  .lug-moderno.lug-pagina-ux .lug-secao-aberta.secao {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: #999 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .lug-moderno.lug-pagina-ux details.lug-painel {
+    break-inside: avoid;
+  }
+
+  .mapa-palco .info .info-fechar,
+  .mapa-palco .info .info-acoes,
+  .mapa-palco .info .info-mais,
+  .mapa-palco .info-selecao-ux .info-fechar,
+  .mapa-palco .info-selecao-ux .info-acoes,
+  .mapa-palco .info-selecao-ux .info-mais {
+    display: none !important;
+  }
+
+  .mapa-palco .info,
+  .mapa-palco .info.info-selecao-ux {
+    box-shadow: none !important;
+    background: transparent !important;
+    border-color: #999 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* —— Forced colors —— */
+
+@media (forced-colors: active) {
+  .lug-moderno.lug-pagina-ux .lug-hero .mun-kpis > div,
+  .lug-moderno.lug-pagina-ux .lug-painel,
+  .lug-moderno.lug-pagina-ux .resumo.resumo-lugar > div,
+  .mapa-palco .info,
+  .mapa-palco .info.info-selecao-ux {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  .lug-moderno.lug-pagina-ux .lug-painel-sumario:focus-visible,
+  .mapa-palco .info .info-link:focus-visible,
+  .mapa-palco .info .info-fechar:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

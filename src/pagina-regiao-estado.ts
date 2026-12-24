@@ -2,6 +2,7 @@
 
 import "./estado-regiao-busca.css";
 import "./estado-regiao-moderno.css";
+import "./pagina-regiao-ux-moderno.css";
 import type { Dados } from "./dados";
 import {
   formatarCompacto,
@@ -35,7 +36,7 @@ import {
   hrefRankingTipoVeiculo,
 } from "./ranking-municipios";
 import type { PorteMunicipio } from "./ranking-municipios";
-import { linkMapa } from "./link-mapa";
+import { CLASSE_LINK_MAPA_UX, linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoTerritorio } from "./copiar-resumo-paginas";
@@ -292,7 +293,7 @@ function painelLugar(
   aberto = false,
 ): string {
   return (
-    `<details class="lug-painel mun-secao-alvo" id="${esc(id)}"${aberto ? " open" : ""}>` +
+    `<details class="lug-painel lug-painel-ux mun-secao-alvo" id="${esc(id)}"${aberto ? " open" : ""}>` +
     `<summary class="lug-painel-sumario">` +
     `<span class="lug-painel-titulo">${esc(titulo)}</span>` +
     (resumo ? `<span class="lug-painel-resumo">${esc(resumo)}</span>` : "") +
@@ -363,7 +364,9 @@ function secaoHeroLugar(
     `</div>` +
     acoes +
     `</div>` +
+    `<div class="lug-kpis-ux">` +
     htmlKpisTerritorio(agregado, brasil, dados.frota.colunas, tipos) +
+    `</div>` +
     htmlNavSecoesTerritorio(lugar.tipo === "estado" ? "estado" : "regiao") +
     (lugar.tipo === "estado" || lugar.tipo === "regiao"
       ? htmlNavPillsTerritorio(
@@ -2833,7 +2836,7 @@ function naoEncontrado(
   mes: string,
 ): void {
   container.innerHTML = comCabecalhoImpressao(
-    `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>` +
+    `<p><a href="${esc(linkMapa())}" class="${CLASSE_LINK_MAPA_UX}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>` +
       `<h2>${esc(oque)} ${oque === "Região" ? "não encontrada" : "não encontrado"}</h2><p>Não há página para "${esc(valor)}".</p>` +
       htmlNavPillsRegiao(""),
     mes,
@@ -2910,7 +2913,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     botaoOutroEstado,
     botaoOutraRegiao,
   ].filter((s) => !!s && s.trim());
-  container.classList.add("lug-moderno");
+  container.classList.add("lug-moderno", "lug-pagina-ux");
   container.innerHTML = comCabecalhoImpressao(
     secaoHeroLugar(c, titulo, extrasAcoes) +
       secaoVisaoGeralLugar(c) +
