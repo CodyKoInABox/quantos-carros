@@ -247,6 +247,14 @@ body:not(.em-pagina) .barra-mapa-flutuante .controle--barra select {
   font-weight: 600;
 }
 
+/*
+ * "Todos os veículos" no #tipo (desambigua métrica "Total") precisa de um
+ * pouco mais de largura; a barra permanece ~56px de altura.
+ */
+body:not(.em-pagina) .barra-mapa-flutuante .controle--barra-tipo select {
+  max-width: min(14.5rem, 42vw);
+}
+
 body:not(.em-pagina) .barra-mapa-flutuante .metrica--barra {
   display: inline-flex;
   flex-wrap: nowrap;

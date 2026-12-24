@@ -123,6 +123,7 @@ import {
   ordenarTipos,
   pctDaFrota,
   porMilHabitantes,
+  rotuloOpcaoTipoMapa,
 } from "./selecao";
 import type { Selecao, Tipo } from "./selecao";
 import type { MetaDim } from "./dados-dim";
@@ -438,7 +439,7 @@ function montarControles(
     select.innerHTML = tipos
       .map(
         (t) =>
-          `<option value="${escapar(t.coluna)}">${escapar(t.rotulo)}</option>`,
+          `<option value="${escapar(t.coluna)}">${escapar(rotuloOpcaoTipoMapa(t))}</option>`,
       )
       .join("");
     opcoesTipoMontadas = true;
