@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { BOM_UTF8 } from "./csv";
 import type { Dados } from "./dados";
 import {
+  LIMITE_TIPOS_TABELA_MUNICIPIO,
+  ROTULO_RECOLHER_TIPOS,
+  rotuloMostrarTodosTipos,
+} from "./municipio-composicao";
+import {
   csvTiposMunicipio,
   direcaoInicialOrdemTiposMun,
   ehColunaOrdemTiposMun,
@@ -11,6 +16,7 @@ import {
   ORDEM_PADRAO_TIPOS_MUNICIPIO,
   ordenarLinhasTiposMunicipio,
   proximaOrdemTiposMunicipio,
+  tabelaTiposMunicipioHtml,
   type LinhaTipoMunCsv,
 } from "./municipio";
 import { lerEstadoRankingMunicipios } from "./ranking-municipios";
@@ -292,5 +298,71 @@ describe("ehColunaOrdemTiposMun / direcaoInicialOrdemTiposMun", () => {
     expect(direcaoInicialOrdemTiposMun("pct")).toBe(false);
     expect(direcaoInicialOrdemTiposMun("porMil")).toBe(false);
     expect(direcaoInicialOrdemTiposMun("tipo")).toBe(true);
+  });
+});
+
+describe("tabelaTiposMunicipioHtml (divulgação progressiva)", () => {
+  const muitosTipos = (): LinhaTipoMunCsv[] =>
+    Array.from({ length: 21 }, (_, i) => ({
+      coluna: `T${i}`,
+      rotulo: `Tipo ${i + 1}`,
+      qtd: 21 - i,
+      pct: ((21 - i) / 231) * 100,
+      porMil: 21 - i,
+    }));
+
+  it("recolhida: marca cauda, botão Mostrar todos e aria-expanded=false", () => {
+    const html = tabelaTiposMunicipioHtml(
+      muitosTipos(),
+      ORDEM_PADRAO_TIPOS_MUNICIPIO,
+      231,
+      1000,
+      "SP",
+    );
+    expect(html).toContain('data-mun-tipos-expandido="false"');
+    expect(html).toContain("mun-tabela-tipos");
+    expect(html).toContain('class="mun-tipo-extra"');
+    expect(html.match(/mun-tipo-extra/g)?.length).toBe(
+      21 - LIMITE_TIPOS_TABELA_MUNICIPIO,
+    );
+    expect(html).toContain(rotuloMostrarTodosTipos(21));
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain("data-mun-tipos-mais");
+    expect(html).toContain('data-mun-tipos-total="21"');
+    expect(html).not.toContain(ROTULO_RECOLHER_TIPOS);
+    // Todas as 21 linhas estão no HTML (print / expand via CSS).
+    expect(html.match(/<tr(?:\s[^>]*)?>/g)?.length).toBe(23); // thead + 21 + tfoot
+  });
+
+  it("expandida: botão Recolher e aria-expanded=true", () => {
+    const html = tabelaTiposMunicipioHtml(
+      muitosTipos(),
+      ORDEM_PADRAO_TIPOS_MUNICIPIO,
+      231,
+      1000,
+      "SP",
+      true,
+    );
+    expect(html).toContain('data-mun-tipos-expandido="true"');
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain(ROTULO_RECOLHER_TIPOS);
+    expect(html).not.toContain(rotuloMostrarTodosTipos(21));
+    expect(html.match(/mun-tipo-extra/g)?.length).toBe(
+      21 - LIMITE_TIPOS_TABELA_MUNICIPIO,
+    );
+  });
+
+  it("sem botão quando a lista cabe no limite", () => {
+    const html = tabelaTiposMunicipioHtml(
+      baseTipos(),
+      ORDEM_PADRAO_TIPOS_MUNICIPIO,
+      500,
+      1000,
+      "SP",
+    );
+    expect(html).toContain("mun-tabela-tipos");
+    expect(html).not.toContain("data-mun-tipos-mais");
+    expect(html).not.toContain("mun-tipo-extra");
+    expect(html).toContain('data-mun-tipos-expandido="false"');
   });
 });

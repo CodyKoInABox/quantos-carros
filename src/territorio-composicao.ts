@@ -105,7 +105,7 @@ export function renderizarComposicaoTerritorio(
     hrefGrupo: (grupo) => hashPesquisaGrupoTerritorio(escopo, chave, grupo),
     ariaExplorar: (tip) => `Explorar ${tip} ${onde}`,
     classeExtra: "lug-comp lug-ux-moderno",
-    // Principais (automóveis/motos) visíveis; restantes sob “Ver mais N tipos”.
+    // Principais (automóveis/motos) visíveis; restantes sob “Ver mais N grupos”.
     legendaProgressiva: true,
   });
 }
