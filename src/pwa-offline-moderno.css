@@ -2,56 +2,77 @@
  * Polimento visual + a11y do banner offline e do aviso PWA (atualização).
  * Importado por offline-banner.ts / pwa.ts — sem editar style.css / main.ts.
  *
- * Foco: pílulas discretas (não empurram o mapa), contraste AA claro/escuro,
- * fechar com :focus-visible e alvo ≥44px, safe-area, 360px sem overflow,
- * prefers-reduced-motion e ocultação total em @media print.
+ * Foco: superfície flutuante compacta com hairline 1px, contraste AA
+ * claro/escuro (`[data-tema="escuro"]`), hierarquia clara dispensar vs.
+ * instalar/atualizar, folga da nav inferior (58px + safe-area) em ≤600px,
+ * 360px sem overflow, prefers-reduced-motion e ocultação em @media print.
  */
 
-/* ─── Tokens locais (superfície calma, sem neon) ─────────────────────────── */
+/* ─── Tokens locais (superfície calma, hairline, sem neon) ───────────────── */
 
 .qc-offline-banner,
 .qc-pwa-atualizacao {
   --qc-pwa-mod-borda: color-mix(
     in oklab,
-    var(--cor-borda, #d0d7de) 68%,
-    var(--cor-texto, #0f172a) 10%
+    var(--cor-borda, #d0d7de) 72%,
+    var(--cor-texto, #0f172a) 8%
+  );
+  --qc-pwa-mod-borda-hairline: color-mix(
+    in oklab,
+    var(--qc-pwa-mod-borda) 88%,
+    transparent
   );
   --qc-pwa-mod-fundo: color-mix(
     in oklab,
-    var(--cor-painel, rgba(255, 255, 255, 0.97)) 92%,
-    var(--cor-superficie, #ffffff) 8%
+    var(--cor-painel, rgba(255, 255, 255, 0.97)) 90%,
+    var(--cor-superficie, #ffffff) 10%
   );
+  --qc-pwa-mod-texto: var(--cor-texto, #0f172a);
+  --qc-pwa-mod-suave: var(--cor-texto-suave, #475569);
+  --qc-pwa-mod-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --qc-pwa-mod-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --qc-pwa-mod-blur: blur(12px) saturate(1.1);
   --qc-pwa-mod-sombra:
     0 1px 2px
       color-mix(
         in oklab,
-        var(--cor-sombra, rgba(15, 23, 42, 0.08)) 75%,
+        var(--cor-sombra, rgba(15, 23, 42, 0.08)) 70%,
         transparent
       ),
-    0 10px 28px
+    0 8px 24px
       color-mix(
         in oklab,
-        var(--cor-sombra-forte, rgba(15, 23, 42, 0.12)) 42%,
+        var(--cor-sombra-forte, rgba(15, 23, 42, 0.12)) 38%,
         transparent
       );
+  --qc-pwa-mod-transicao:
+    color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease,
+    box-shadow 0.16s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
-/* ─── Banner offline: discreto, legível, fora do fluxo do mapa ───────────── */
+/* ─── Banner offline: pílula compacta, legível, fora do fluxo do mapa ─────── */
 
 .qc-offline-banner {
-  border-color: var(--qc-pwa-mod-borda);
+  border: 1px solid var(--qc-pwa-mod-borda-hairline);
   background: var(--qc-pwa-mod-fundo);
-  color: var(--cor-texto, #0f172a);
+  color: var(--qc-pwa-mod-texto);
   box-shadow: var(--qc-pwa-mod-sombra);
+  backdrop-filter: var(--qc-pwa-mod-blur);
+  -webkit-backdrop-filter: var(--qc-pwa-mod-blur);
   /* Fixed: não altera layout do mapa/nav. */
   pointer-events: auto;
   overflow-x: clip;
-  max-width: min(26.5rem, calc(100vw - 1.5rem));
+  max-width: min(25.5rem, calc(100vw - 1.5rem));
+  gap: 0.3rem 0.45rem;
+  padding: 0.35rem 0.25rem 0.35rem 0.8rem;
   letter-spacing: -0.011em;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  transition: var(--qc-pwa-mod-transicao);
 }
 
 .qc-offline-banner-texto {
-  color: var(--cor-texto, #0f172a);
+  color: var(--qc-pwa-mod-texto);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -59,37 +80,42 @@
 .qc-offline-banner-fechar {
   min-width: 44px;
   min-height: 44px;
-  color: var(--cor-texto-suave, #475569);
+  color: var(--qc-pwa-mod-suave);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    color 0.16s ease,
-    background-color 0.16s ease;
+  transition: var(--qc-pwa-mod-transicao);
 }
 
 .qc-offline-banner-fechar:hover {
-  color: var(--cor-texto, #0f172a);
+  color: var(--qc-pwa-mod-texto);
   background: color-mix(
     in oklab,
-    var(--cor-superficie-2, #f1f5f9) 78%,
+    var(--cor-superficie-2, #f1f5f9) 72%,
     transparent
   );
 }
 
+.qc-offline-banner-fechar:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
 .qc-offline-banner-fechar:focus-visible {
-  outline: 2px solid var(--cor-foco, #d9480f);
+  outline: 2px solid var(--qc-pwa-mod-anel);
   outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--qc-pwa-mod-anel-halo) 70%, transparent);
 }
 
 .qc-offline-banner--online {
   border-color: color-mix(
     in oklab,
-    var(--cor-positivo, #1a7f37) 40%,
-    var(--cor-borda, #d0d7de) 60%
+    var(--cor-positivo, #1a7f37) 38%,
+    var(--qc-pwa-mod-borda-hairline) 62%
   );
   background: color-mix(
     in oklab,
-    var(--cor-positivo, #1a7f37) 7%,
+    var(--cor-positivo, #1a7f37) 6%,
     var(--qc-pwa-mod-fundo)
   );
 }
@@ -97,158 +123,219 @@
 /* ─── Aviso PWA (atualização / “instalar” nova versão do SW) ─────────────── */
 
 .qc-pwa-atualizacao {
-  border-color: var(--qc-pwa-mod-borda);
+  border: 1px solid var(--qc-pwa-mod-borda-hairline);
   background: var(--qc-pwa-mod-fundo);
-  color: var(--cor-texto, #0f172a);
+  color: var(--qc-pwa-mod-texto);
   box-shadow: var(--qc-pwa-mod-sombra);
+  backdrop-filter: var(--qc-pwa-mod-blur);
+  -webkit-backdrop-filter: var(--qc-pwa-mod-blur);
   overflow-x: clip;
-  max-width: min(26.5rem, calc(100vw - 1.5rem));
+  max-width: min(25.5rem, calc(100vw - 1.5rem));
   letter-spacing: -0.011em;
-  gap: 0.4rem 0.5rem;
-  padding: 0.4rem 0.3rem 0.4rem 0.85rem;
+  gap: 0.35rem 0.45rem;
+  padding: 0.35rem 0.25rem 0.35rem 0.8rem;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  transition: var(--qc-pwa-mod-transicao);
 }
 
 .qc-pwa-atualizacao-texto {
-  color: var(--cor-texto, #0f172a);
+  color: var(--qc-pwa-mod-texto);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
+/*
+ * Hierarquia: ação (Atualizar/instalar) = CTA primário sólido;
+ * fechar = secundário quieto, sem competir com o CTA.
+ */
 .qc-pwa-atualizacao-acao {
   min-height: 44px;
   min-width: 44px;
-  padding: 0 0.9rem;
-  border-color: color-mix(
-    in oklab,
-    var(--cor-acento, #2171b5) 42%,
-    var(--cor-borda, #d0d7de)
-  );
-  background: color-mix(in oklab, var(--cor-acento, #2171b5) 11%, transparent);
-  color: var(--cor-acento, #2171b5);
+  padding: 0 0.95rem;
+  border: 1px solid
+    color-mix(
+      in oklab,
+      var(--cor-acento, #2171b5) 78%,
+      var(--cor-borda, #d0d7de)
+    );
+  background: var(--cor-acento, #2171b5);
+  color: var(--cor-sobre-acento, #ffffff);
   font-weight: 650;
+  letter-spacing: -0.01em;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease;
+  transition: var(--qc-pwa-mod-transicao);
 }
 
 .qc-pwa-atualizacao-acao:hover {
-  background: color-mix(in oklab, var(--cor-acento, #2171b5) 18%, transparent);
-  color: var(--cor-link-hover, #1d68b2);
+  background: color-mix(in oklab, var(--cor-acento, #2171b5) 86%, #0f172a 14%);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 70%,
+    #0f172a 30%
+  );
+  color: var(--cor-sobre-acento, #ffffff);
+}
+
+.qc-pwa-atualizacao-acao:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
 }
 
 .qc-pwa-atualizacao-acao:focus-visible {
-  outline: 2px solid var(--cor-foco, #d9480f);
+  outline: 2px solid var(--qc-pwa-mod-anel);
   outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--qc-pwa-mod-anel-halo) 70%, transparent);
 }
 
 .qc-pwa-atualizacao-fechar {
   min-width: 44px;
   min-height: 44px;
-  color: var(--cor-texto-suave, #475569);
+  color: var(--qc-pwa-mod-suave);
+  opacity: 0.92;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    color 0.16s ease,
-    background-color 0.16s ease;
+  transition: var(--qc-pwa-mod-transicao);
 }
 
 .qc-pwa-atualizacao-fechar:hover {
-  color: var(--cor-texto, #0f172a);
+  color: var(--qc-pwa-mod-texto);
+  opacity: 1;
   background: color-mix(
     in oklab,
-    var(--cor-superficie-2, #f1f5f9) 78%,
+    var(--cor-superficie-2, #f1f5f9) 72%,
     transparent
   );
 }
 
+.qc-pwa-atualizacao-fechar:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
 .qc-pwa-atualizacao-fechar:focus-visible {
-  outline: 2px solid var(--cor-foco, #d9480f);
+  outline: 2px solid var(--qc-pwa-mod-anel);
   outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--qc-pwa-mod-anel-halo) 70%, transparent);
 }
 
 /* ─── Tema escuro: contraste AA sem brilho excessivo ─────────────────────── */
 
 :root[data-tema="escuro"] .qc-offline-banner,
-:root[data-tema="escuro"] .qc-pwa-atualizacao {
+:root[data-tema="escuro"] .qc-pwa-atualizacao,
+html[data-tema="escuro"] .qc-offline-banner,
+html[data-tema="escuro"] .qc-pwa-atualizacao {
   --qc-pwa-mod-borda: color-mix(
     in oklab,
-    var(--cor-borda, rgba(255, 255, 255, 0.14)) 72%,
-    #94a3b8 28%
+    var(--cor-borda, rgba(255, 255, 255, 0.14)) 70%,
+    #94a3b8 30%
+  );
+  --qc-pwa-mod-borda-hairline: color-mix(
+    in oklab,
+    var(--qc-pwa-mod-borda) 90%,
+    transparent
   );
   --qc-pwa-mod-fundo: color-mix(
     in oklab,
     var(--cor-painel, rgba(17, 24, 39, 0.96)) 92%,
     #0b1120 8%
   );
+  --qc-pwa-mod-texto: var(--cor-texto, #f1f5f9);
+  --qc-pwa-mod-suave: var(--cor-texto-suave, #94a3b8);
+  --qc-pwa-mod-anel-halo: color-mix(
+    in oklab,
+    var(--cor-fundo, #0f172a) 72%,
+    #ffffff
+  );
   --qc-pwa-mod-sombra:
-    0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.4);
-  color: var(--cor-texto, #f1f5f9);
-  border-color: var(--qc-pwa-mod-borda);
+    0 1px 0 color-mix(in oklab, #ffffff 5%, transparent) inset,
+    0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.4);
+  color: var(--qc-pwa-mod-texto);
+  border: 1px solid var(--qc-pwa-mod-borda-hairline);
   background: var(--qc-pwa-mod-fundo);
   box-shadow: var(--qc-pwa-mod-sombra);
 }
 
 :root[data-tema="escuro"] .qc-offline-banner-texto,
-:root[data-tema="escuro"] .qc-pwa-atualizacao-texto {
-  color: var(--cor-texto, #f1f5f9);
+:root[data-tema="escuro"] .qc-pwa-atualizacao-texto,
+html[data-tema="escuro"] .qc-offline-banner-texto,
+html[data-tema="escuro"] .qc-pwa-atualizacao-texto {
+  color: var(--qc-pwa-mod-texto);
 }
 
 :root[data-tema="escuro"] .qc-offline-banner-fechar,
-:root[data-tema="escuro"] .qc-pwa-atualizacao-fechar {
-  color: var(--cor-texto-suave, #94a3b8);
+:root[data-tema="escuro"] .qc-pwa-atualizacao-fechar,
+html[data-tema="escuro"] .qc-offline-banner-fechar,
+html[data-tema="escuro"] .qc-pwa-atualizacao-fechar {
+  color: var(--qc-pwa-mod-suave);
 }
 
 :root[data-tema="escuro"] .qc-offline-banner-fechar:hover,
-:root[data-tema="escuro"] .qc-pwa-atualizacao-fechar:hover {
-  color: var(--cor-texto, #f1f5f9);
+:root[data-tema="escuro"] .qc-pwa-atualizacao-fechar:hover,
+html[data-tema="escuro"] .qc-offline-banner-fechar:hover,
+html[data-tema="escuro"] .qc-pwa-atualizacao-fechar:hover {
+  color: var(--qc-pwa-mod-texto);
   background: color-mix(
     in oklab,
-    var(--cor-superficie-2, #1e293b) 82%,
+    var(--cor-superficie-2, #1e293b) 78%,
     transparent
   );
 }
 
-:root[data-tema="escuro"] .qc-offline-banner--online {
+:root[data-tema="escuro"] .qc-offline-banner--online,
+html[data-tema="escuro"] .qc-offline-banner--online {
   background: color-mix(
     in oklab,
-    var(--cor-positivo, #4ade80) 12%,
+    var(--cor-positivo, #4ade80) 11%,
     var(--qc-pwa-mod-fundo)
   );
   border-color: color-mix(
     in oklab,
-    var(--cor-positivo, #4ade80) 46%,
-    var(--cor-borda, rgba(255, 255, 255, 0.14))
+    var(--cor-positivo, #4ade80) 42%,
+    var(--qc-pwa-mod-borda-hairline)
   );
 }
 
-:root[data-tema="escuro"] .qc-pwa-atualizacao-acao {
+:root[data-tema="escuro"] .qc-pwa-atualizacao-acao,
+html[data-tema="escuro"] .qc-pwa-atualizacao-acao {
   border-color: color-mix(
     in oklab,
-    var(--cor-acento, #2563eb) 55%,
+    var(--cor-acento, #2563eb) 70%,
     rgba(255, 255, 255, 0.22)
   );
-  background: color-mix(in oklab, var(--cor-acento, #2563eb) 18%, transparent);
-  color: color-mix(in oklab, var(--cor-acento, #60a5fa) 70%, #ffffff 30%);
+  background: color-mix(in oklab, var(--cor-acento, #2563eb) 88%, #1e3a8a 12%);
+  color: #f8fafc;
 }
 
-:root[data-tema="escuro"] .qc-pwa-atualizacao-acao:hover {
-  background: color-mix(in oklab, var(--cor-acento, #2563eb) 26%, transparent);
-  color: #93c5fd;
+:root[data-tema="escuro"] .qc-pwa-atualizacao-acao:hover,
+html[data-tema="escuro"] .qc-pwa-atualizacao-acao:hover {
+  background: color-mix(in oklab, var(--cor-acento, #2563eb) 78%, #60a5fa 22%);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #60a5fa) 55%,
+    #ffffff 20%
+  );
+  color: #ffffff;
 }
 
-/* ─── Mobile: folga da nav + safe-area; 360px sem overflow ───────────────── */
-
-@media (max-width: 768px) {
+/*
+ * Mobile ≤600px: folga acima da barra inferior fixa (~58px) + safe-area.
+ * Garante que a pílula nunca cubra a nav; mantém a regra depois da base.
+ */
+@media (max-width: 600px) {
   .qc-offline-banner,
   .qc-pwa-atualizacao {
     --qc-pwa-folga-base: calc(
-      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) + 0.9rem
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.85rem
     );
-    max-width: min(26rem, calc(100vw - 1.15rem));
+    max-width: min(24.5rem, calc(100vw - 1.1rem));
     font-size: 0.84rem;
+    gap: 0.28rem 0.4rem;
+    padding: 0.32rem 0.2rem 0.32rem 0.72rem;
   }
 
   .qc-offline-banner-texto,
@@ -256,15 +343,23 @@
     white-space: normal;
     line-height: 1.35;
   }
+
+  .qc-pwa-atualizacao-acao {
+    padding-inline: 0.85rem;
+  }
 }
 
 @media (max-width: 360px) {
   .qc-offline-banner,
   .qc-pwa-atualizacao {
+    --qc-pwa-folga-base: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.95rem
+    );
     width: min(100%, calc(100vw - 0.85rem));
     max-width: calc(100vw - 0.85rem);
-    gap: 0.28rem 0.38rem;
-    padding-inline: 0.7rem 0.2rem;
+    gap: 0.26rem 0.35rem;
+    padding-inline: 0.65rem 0.15rem;
     overflow-x: clip;
   }
 
@@ -300,6 +395,8 @@
     background: Canvas;
     color: CanvasText;
     box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .qc-pwa-atualizacao-acao {

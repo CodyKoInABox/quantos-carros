@@ -346,9 +346,16 @@ describe("pwa-offline-moderno.css (isolamento)", () => {
     expect(pwaModulo).not.toContain('import "./style.css"');
   });
 
-  it("cobre offline + PWA: contraste, foco, safe-area, 360px, motion e print", () => {
+  it("cobre offline + PWA: hairline, hierarquia, 600px/nav, foco, motion e print", () => {
     expect(css).toContain(".qc-offline-banner");
     expect(css).toContain(".qc-pwa-atualizacao");
+    expect(css).toContain("--qc-pwa-mod-borda-hairline");
+    expect(css).toMatch(
+      /\.qc-offline-banner\s*\{[^}]*border:\s*1px solid var\(--qc-pwa-mod-borda-hairline\)/s,
+    );
+    expect(css).toMatch(
+      /\.qc-pwa-atualizacao\s*\{[^}]*border:\s*1px solid var\(--qc-pwa-mod-borda-hairline\)/s,
+    );
     expect(css).toContain(".qc-offline-banner-fechar:focus-visible");
     expect(css).toContain(".qc-pwa-atualizacao-fechar:focus-visible");
     expect(css).toContain(".qc-pwa-atualizacao-acao:focus-visible");
@@ -367,8 +374,19 @@ describe("pwa-offline-moderno.css (isolamento)", () => {
     expect(css).toMatch(
       /\.qc-pwa-atualizacao-acao\s*\{[^}]*min-height:\s*44px/s,
     );
+    /* CTA primário sólido vs. dispensar secundário. */
+    expect(css).toMatch(
+      /\.qc-pwa-atualizacao-acao\s*\{[^}]*background:\s*var\(--cor-acento/s,
+    );
+    expect(css).toMatch(
+      /\.qc-pwa-atualizacao-acao\s*\{[^}]*color:\s*var\(--cor-sobre-acento/s,
+    );
     expect(css).toContain("safe-area-inset-bottom");
-    expect(css).toContain("--altura-nav-mobile");
+    expect(css).toContain("var(--altura-nav-mobile, 58px)");
+    expect(css).toContain("@media (max-width: 600px)");
+    expect(css).toMatch(
+      /@media \(max-width:\s*600px\)[\s\S]*?--qc-pwa-folga-base:\s*calc\(\s*var\(--altura-nav-mobile,\s*58px\)\s*\+\s*env\(safe-area-inset-bottom,\s*0px\)/s,
+    );
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("overflow-x: clip");
@@ -380,7 +398,6 @@ describe("pwa-offline-moderno.css (isolamento)", () => {
       /@media print[\s\S]*?\.qc-pwa-atualizacao[\s\S]*?display:\s*none\s*!important/,
     );
     expect(css).toContain("var(--cor-texto");
-    expect(css).toContain("var(--cor-foco");
     expect(css).toContain("var(--cor-positivo");
     expect(css).toContain("var(--cor-acento");
   });
