@@ -81,6 +81,39 @@ describe("rodape-interno-moderno.css (import isolado)", () => {
     expect(css).toContain("prefers-reduced-motion");
   });
 
+  it("alinha o rodapé interno à coluna 64rem de .pagina (Home intacta)", () => {
+    const css = ler("rodape-interno-moderno.css");
+    const tela = css.split("@media print")[0] ?? css;
+    // Footer: mesma coluna centralizada que body.em-pagina .pagina.
+    expect(tela).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s*\{[^}]*max-width:\s*min\(64rem,\s*100%\)/s,
+    );
+    expect(tela).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s*\{[^}]*margin-inline:\s*auto/s,
+    );
+    expect(tela).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s*\{[^}]*padding-inline:\s*clamp\(1rem,\s*3vw,\s*2rem\)/s,
+    );
+    // Conteúdo interno: override do max-width: 72rem da base moderna.
+    expect(tela).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-linha[\s\S]*?max-width:\s*min\(64rem,\s*100%\)/,
+    );
+    expect(tela).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site[\s\S]*?max-width:\s*min\(64rem,\s*100%\)/,
+    );
+    expect(tela).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-bloco[\s\S]*?max-width:\s*min\(64rem,\s*100%\)/,
+    );
+    // 360px: mesmo padding-inline de .pagina (layout-chrome).
+    expect(tela).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?body\.em-pagina\s+\.rodape\.rodape-moderno\s*\{[\s\S]*?padding-inline:\s*0\.75rem/,
+    );
+    // Não reintroduz max-width: 100% no footer interno (quebrava a coluna).
+    expect(tela).not.toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s*\{[^}]*max-width:\s*100%/s,
+    );
+  });
+
   it("oculta .rodape-mapa-site na Home e estiliza em body.em-pagina", () => {
     const css = ler("rodape-interno-moderno.css");
     // Home: regra base — não infla o rodapé compacto de 1 linha.
