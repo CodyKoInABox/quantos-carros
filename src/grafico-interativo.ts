@@ -8,6 +8,7 @@ import "./graficos-ui.css";
 import "./evolucao-moderno.css";
 import "./grafico-interativo-moderno.css";
 import "./graficos-export-ux-moderno.css";
+import "./graficos-leitura-moderno.css";
 
 import { formatarInteiro, formatarMes, formatarVariacaoPct } from "./format";
 import { esc } from "./html";
