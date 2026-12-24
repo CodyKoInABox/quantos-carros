@@ -102,6 +102,19 @@ describe("acoes-compartilhar-ux-moderno.css (isolamento)", () => {
       /\.mun-mais-menu\s*\{[^}]*position-anchor:\s*--mun-mais/,
     );
   });
+
+  it("limita a altura do menu Mais ações no mobile acima da nav (~58px)", () => {
+    expect(css).toContain("@media (max-width: 600px)");
+    expect(css).toMatch(
+      /@media \(max-width:\s*600px\)\s*\{[\s\S]*?\.mun-mais-menu:popover-open\s*\{[^}]*overscroll-behavior:\s*contain/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*600px\)\s*\{[\s\S]*?\.mun-mais-menu:popover-open\s*\{[^}]*max-height:\s*calc\(\s*100dvh\s*-\s*var\(--altura-nav-mobile,\s*58px\)\s*-[\s\S]*?safe-area-inset-bottom[\s\S]*?24px/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*600px\)\s*\{[\s\S]*?@supports\s*\(\s*anchor-name:\s*--x\s*\)\s*\{[\s\S]*?\.mun-mais-menu:popover-open\s*\{[^}]*max-height:\s*calc\(\s*100dvh\s*-\s*anchor\(bottom\)/s,
+    );
+  });
 });
 
 describe("markup acessível das ações secundárias", () => {
