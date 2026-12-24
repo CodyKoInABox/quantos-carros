@@ -368,22 +368,26 @@ export function htmlKpisMunicipio(
 
 /** Classe extra nos botões reutilizados dentro do menu "Mais ações". */
 function comClasseMenu(html: string): string {
-  return html
-    .replace(
-      /class="copiar-link-area"/g,
-      'class="copiar-link-area" role="none"',
-    )
-    .replace(/<(button|a)(\s)/g, '<$1 role="menuitem" tabindex="-1"$2')
-    .replace(/\bclass="([^"]*)"/g, (_m, classes: string) => {
-      if (
-        classes.includes("copiar-link-status") ||
-        classes.includes("copiar-link-area") ||
-        classes.includes("mun-mais-item")
-      ) {
-        return `class="${classes}"`;
-      }
-      return `class="${classes} mun-mais-item"`;
-    });
+  return (
+    html
+      .replace(
+        /class="copiar-link-area"/g,
+        'class="copiar-link-area" role="none"',
+      )
+      .replace(/<(button|a)(\s)/g, '<$1 role="menuitem" tabindex="-1"$2')
+      // Só no elemento raiz (`button`/`a`) — nunca em filhos como
+      // `<svg class="imprimir-icone">` (senão `width: 100%` de `.mun-mais-item`
+      // explode o ícone no popover).
+      .replace(
+        /<(button|a)\b([^>]*?)\bclass="([^"]*)"/g,
+        (_m, tag: string, attrs: string, classes: string) => {
+          if (classes.includes("mun-mais-item")) {
+            return `<${tag}${attrs}class="${classes}"`;
+          }
+          return `<${tag}${attrs}class="${classes} mun-mais-item"`;
+        },
+      )
+  );
 }
 
 /** Menu "Mais ações": secundárias agrupadas (popover nativo + teclado). */

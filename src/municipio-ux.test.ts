@@ -186,6 +186,20 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     expect(html).toContain('popovertarget="mun-mais-menu"');
     vi.unstubAllGlobals();
   });
+
+  it("mun-mais-item só no botão Imprimir, não no SVG interno", () => {
+    vi.stubGlobal("window", {
+      location: { pathname: "/quantos-carros/", search: "", hash: "" },
+    });
+    const html = htmlMaisAcoesMunicipio("3550308");
+    expect(html).toMatch(
+      /<button\b[^>]*\bclass="[^"]*\bbtn-imprimir\b[^"]*\bmun-mais-item\b/,
+    );
+    expect(html).toContain('<svg class="imprimir-icone"');
+    expect(html).not.toContain('class="imprimir-icone mun-mais-item"');
+    expect(html).not.toContain('class="imprimir-rotulo mun-mais-item"');
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("atalhos contextuais: Comparar com Minha cidade", () => {
