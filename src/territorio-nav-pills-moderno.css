@@ -3,9 +3,10 @@
  * Importado por `territorio-nav-pills.ts` e `territorio-ux.ts`.
  * Não editar style.css / main.ts — evita conflitos com PRs paralelos.
  *
- * Foco: espaçamento generoso, tipografia legível, estado ativo nítido
- * (aria-current / aria-pressed), contraste AA claro/escuro, mobile 360px
- * sem overflow horizontal, :focus-visible, prefers-reduced-motion e print.
+ * Foco: sticky das seções com blur + hairline, estado ativo nítido
+ * (aria-current / aria-pressed), hover/focus-visible, contraste AA
+ * claro/escuro, rolagem horizontal suave em 360–768px sem overflow
+ * da página, prefers-reduced-motion e print.
  */
 
 /* —— Faixa região / UFs irmãs —— */
@@ -120,12 +121,39 @@
   color: var(--cor-sobre-acento);
 }
 
-/* —— Seções da página (botões em territorio-ux) —— */
+/* —— Seções da página (sticky + botões em territorio-ux) —— */
 
 .lug-nav-secoes {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  margin: 0.75rem -0.1rem 0.2rem;
+  padding: 0.4rem 0.15rem 0.45rem;
+  /* Fundo translúcido + blur: conteúdo sobe por baixo sem “fantasma”. */
+  background: color-mix(in oklab, var(--cor-fundo) 86%, transparent);
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cor-linha) 88%, var(--cor-borda) 12%);
+  backdrop-filter: blur(12px) saturate(1.08);
+  -webkit-backdrop-filter: blur(12px) saturate(1.08);
+  /* Contém a faixa rolável; evita overflow horizontal da página. */
+  overflow-x: clip;
+}
+
+@supports not (
+  (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+) {
+  .lug-nav-secoes {
+    background: color-mix(
+      in oklab,
+      var(--cor-fundo) 96%,
+      var(--cor-superficie)
+    );
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .lug-nav-secoes .mun-nav-secoes-rolagem {
@@ -136,8 +164,9 @@
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: 0.15rem 0 0.2rem;
+  padding: 0.15rem 0.1rem 0.2rem;
   overflow-x: visible;
+  scrollbar-width: thin;
 }
 
 .lug-nav-secoes .mun-nav-pill {
@@ -149,9 +178,9 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0.4rem 0.9rem;
-  border: 1px solid var(--cor-borda);
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 88%, transparent);
   border-radius: 999px;
-  background: var(--cor-superficie);
+  background: color-mix(in oklab, var(--cor-superficie) 78%, var(--cor-fundo));
   color: var(--cor-texto);
   font: inherit;
   font-size: 0.9rem;
@@ -162,13 +191,15 @@
   transition:
     color 0.16s ease,
     background-color 0.16s ease,
-    border-color 0.16s ease;
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .lug-nav-secoes .mun-nav-pill:hover {
   background: var(--cor-superficie-2);
-  border-color: color-mix(in oklab, var(--cor-acento) 35%, var(--cor-borda));
+  border-color: color-mix(in oklab, var(--cor-acento) 40%, var(--cor-borda));
   color: var(--cor-link);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--cor-acento) 12%, transparent);
 }
 
 .lug-nav-secoes .mun-nav-pill:focus:not(:focus-visible) {
@@ -178,19 +209,41 @@
 .lug-nav-secoes .mun-nav-pill:focus-visible {
   outline: 2px solid var(--cor-foco, var(--cor-acento));
   outline-offset: 2px;
+  border-color: color-mix(
+    in oklab,
+    var(--cor-foco, var(--cor-acento)) 45%,
+    var(--cor-borda)
+  );
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--cor-foco, var(--cor-acento)) 22%, transparent);
 }
 
+/* Ativo: indicador nítido (preenchimento + anel sutil). */
 .lug-nav-secoes .mun-nav-pill[aria-pressed="true"] {
   background: var(--cor-acento);
   border-color: var(--cor-acento);
   color: var(--cor-sobre-acento);
   font-weight: 700;
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--cor-acento) 55%, transparent),
+    0 1px 2px color-mix(in oklab, var(--cor-acento) 28%, transparent);
 }
 
 .lug-nav-secoes .mun-nav-pill[aria-pressed="true"]:hover {
   background: var(--cor-acento);
   border-color: var(--cor-acento);
   color: var(--cor-sobre-acento);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--cor-acento) 55%, transparent),
+    0 1px 2px color-mix(in oklab, var(--cor-acento) 28%, transparent);
+}
+
+.lug-nav-secoes .mun-nav-pill[aria-pressed="true"]:focus-visible {
+  outline-color: var(--cor-foco, var(--cor-acento));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--cor-acento) 55%, transparent),
+    0 0 0 3px
+      color-mix(in oklab, var(--cor-foco, var(--cor-acento)) 26%, transparent);
 }
 
 /* —— Tema escuro (WCAG AA via tokens + reforço local) —— */
@@ -227,11 +280,29 @@ html[data-tema="escuro"] .lug-nav-pills-regiao:hover,
   color: var(--cor-texto);
 }
 
+html[data-tema="escuro"] .lug-nav-secoes,
+:root[data-tema="escuro"] .lug-nav-secoes {
+  background: color-mix(in oklab, var(--cor-fundo) 78%, transparent);
+  border-bottom-color: color-mix(
+    in oklab,
+    var(--cor-borda) 55%,
+    var(--cor-linha) 45%
+  );
+}
+
 html[data-tema="escuro"] .lug-nav-secoes .mun-nav-pill,
 :root[data-tema="escuro"] .lug-nav-secoes .mun-nav-pill {
-  background: var(--cor-superficie);
-  border-color: color-mix(in oklab, var(--cor-borda) 85%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 72%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-borda) 82%, transparent);
   color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .lug-nav-secoes .mun-nav-pill:hover,
+:root[data-tema="escuro"] .lug-nav-secoes .mun-nav-pill:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 42%, var(--cor-borda));
+  color: var(--cor-link);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--cor-acento) 18%, transparent);
 }
 
 html[data-tema="escuro"] .lug-nav-secoes .mun-nav-pill[aria-pressed="true"],
@@ -239,9 +310,83 @@ html[data-tema="escuro"] .lug-nav-secoes .mun-nav-pill[aria-pressed="true"],
   background: var(--cor-acento);
   border-color: var(--cor-acento);
   color: var(--cor-sobre-acento);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--cor-acento) 70%, transparent),
+    0 1px 3px color-mix(in oklab, #000 35%, transparent);
 }
 
-/* —— Mobile 360px: faixa rolável contida, sem overflow da página —— */
+/* —— Estreito 360–768px: faixa rolável contida, sem overflow da página —— */
+
+@media (max-width: 768px) {
+  .lug-nav-pills {
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .lug-nav-pills-rolagem {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    padding-inline: 0.05rem 1.25rem;
+    mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 1.75rem),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 1.75rem),
+      transparent 100%
+    );
+  }
+
+  .lug-nav-secoes {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    padding-inline: 0.1rem;
+  }
+
+  .lug-nav-secoes .mun-nav-secoes-rolagem {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    padding-inline: 0.05rem 1.25rem;
+    mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 1.75rem),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 1.75rem),
+      transparent 100%
+    );
+  }
+}
+
+/* —— Mobile 360px: pills um pouco mais compactas —— */
 
 @media (max-width: 360px) {
   .lug-nav-pills {

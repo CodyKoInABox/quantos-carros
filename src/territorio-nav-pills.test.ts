@@ -185,7 +185,7 @@ describe("CSS moderno da faixa lug-nav-pills", () => {
     expect(main()).not.toContain("territorio-ux-moderno.css");
   });
 
-  it("scroll/wrap mobile 360px, alvos ≥44px e oculto na impressão", () => {
+  it("scroll/wrap mobile 360–768px, alvos ≥44px e oculto na impressão", () => {
     const texto = cssModerno();
     expect(texto).toMatch(
       /\.lug-nav-pills-rolagem \{[\s\S]*?max-width:\s*100%/,
@@ -196,12 +196,42 @@ describe("CSS moderno da faixa lug-nav-pills", () => {
     expect(texto).toMatch(
       /\.lug-nav-pills \.lug-pilula \{[\s\S]*?min-width:\s*44px/,
     );
+    expect(texto).toMatch(/@media \(max-width: 768px\)/);
+    expect(texto).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*?\.lug-nav-pills-rolagem \{[\s\S]*?overflow-x:\s*auto/,
+    );
     expect(texto).toMatch(/@media \(max-width: 360px\)/);
     expect(texto).toMatch(
       /@media \(max-width: 360px\)[\s\S]*?\.lug-nav-pills-rolagem \{[\s\S]*?overflow-x:\s*auto/,
     );
     expect(texto).toMatch(
       /@media print[\s\S]*?\.lug-nav-pills[\s\S]*?display:\s*none !important/,
+    );
+  });
+
+  it("sticky das seções: blur, hairline, ativo nítido e scroll 768px", () => {
+    const texto = cssModerno();
+    expect(texto).toMatch(/\.lug-nav-secoes \{[\s\S]*?position:\s*sticky/);
+    expect(texto).toMatch(
+      /\.lug-nav-secoes \{[\s\S]*?backdrop-filter:\s*blur\(12px\)/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-secoes \{[\s\S]*?border-bottom:\s*1px solid/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-secoes \.mun-nav-pill\[aria-pressed="true"\] \{[\s\S]*?background:\s*var\(--cor-acento\)/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-secoes \.mun-nav-pill:focus-visible \{[\s\S]*?outline:\s*2px solid/,
+    );
+    expect(texto).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*?\.lug-nav-secoes \.mun-nav-secoes-rolagem \{[\s\S]*?overflow-x:\s*auto/,
+    );
+    expect(texto).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*?\.lug-nav-secoes \{[\s\S]*?overflow-x:\s*hidden/,
+    );
+    expect(texto).toMatch(
+      /html\[data-tema="escuro"\][\s\S]*?\.lug-nav-secoes[\s\S]*?border-bottom-color/,
     );
   });
 
