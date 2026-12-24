@@ -57,6 +57,9 @@ describe("mapa-mobile-ux-moderno.css (isolamento)", () => {
 
   it("cobre divulgação progressiva, sheet, cartão, Minha cidade, 360px, escuro, motion e print", () => {
     expect(css).toContain("--mmux-anel");
+    expect(css).toContain("--mmux-anel-halo");
+    expect(css).toContain("--mmux-borda-forte");
+    expect(css).toContain("--mmux-fundo-campo");
     expect(css).toMatch(/@media \(max-width:\s*600px\)/);
     expect(css).toContain(".filtros-mapa-abrir");
     expect(css).toContain("data-filtros-ativos");
@@ -88,9 +91,36 @@ describe("mapa-mobile-ux-moderno.css (isolamento)", () => {
     expect(css).toMatch(/@media print[\s\S]*\.filtros-mapa-abrir/);
     expect(css).toMatch(/@media print[\s\S]*\.info\.info--sheet/);
     expect(css).toMatch(/@media print[\s\S]*\.mc-painel/);
+    expect(css).toMatch(/@media print[\s\S]*\.mc-busca/);
     expect(css).toMatch(/@media print[\s\S]*#mc-painel-host/);
     expect(css).toContain("env(safe-area-inset-bottom");
     expect(css).toContain("--altura-nav-mobile");
+  });
+
+  it("barra de busca de município: superfície, placeholder AA, focus-visible e 360px", () => {
+    expect(css).toMatch(
+      /\.mc-busca\s*\{[\s\S]*?min-height:\s*44px[\s\S]*?border:\s*1px solid\s+var\(--mmux-borda-forte\)/s,
+    );
+    expect(css).toMatch(
+      /\.mc-busca\s*\{[\s\S]*?background:\s*var\(--mmux-fundo-campo\)/s,
+    );
+    expect(css).toMatch(/\.mc-busca::placeholder\s*\{[\s\S]*?opacity:\s*1/s);
+    expect(css).toMatch(
+      /\.mc-busca:focus(?:-visible)?[\s\S]*?outline:\s*2px solid\s+var\(--mmux-anel\)/s,
+    );
+    expect(css).toMatch(
+      /\.mc-busca:focus(?:-visible)?[\s\S]*?box-shadow:\s*0 0 0 3px/s,
+    );
+    expect(css).toContain(".mc-busca-label");
+    expect(css).toMatch(
+      /data-tema="escuro"[\s\S]*?\.mc-busca\s*\{[\s\S]*?--mmux-fundo-campo/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?\.mc-busca\s*\{[\s\S]*?min-height:\s*44px/s,
+    );
+    // Sem novos painéis empilhados nem mexer no full-bleed do SVG.
+    expect(css).not.toMatch(/#mapa\s*\{/);
+    expect(css).not.toMatch(/position:\s*fixed[\s\S]*?\.mc-busca/s);
   });
 });
 
