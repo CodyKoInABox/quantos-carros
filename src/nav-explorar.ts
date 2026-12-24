@@ -6,6 +6,7 @@
 import "./nav-topo-moderno.css";
 import "./header-busca-global-moderno.css";
 import "./nav-explorar-moderno.css";
+import "./header-tablet-responsivo.css";
 
 /** Id do botão que abre o menu. */
 export const ID_NAV_EXPLORAR_BOTAO = "nav-explorar-botao";
