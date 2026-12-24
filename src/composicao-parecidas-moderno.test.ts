@@ -109,7 +109,7 @@ describe("renderização + a11y dos blocos polidos", () => {
     expect(html).toContain("composicao-seg--automoveis");
     expect(html).toContain("composicao-seg--caminhonetes");
     expect(html).toContain('<details class="cp-mais">');
-    expect(html).toContain("Ver mais 3 tipos");
+    expect(html).toContain("Ver mais 3 grupos");
     expect(html).toContain("Caminhonetes e utilitários");
   });
 

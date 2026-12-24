@@ -8,10 +8,18 @@ import {
   fatiasVisiveisComposicao,
   fraseResumoComposicaoMunicipio,
   hashPesquisaGrupoMunicipio,
+  LIMITE_TIPOS_TABELA_MUNICIPIO,
+  partirTiposTabelaMunicipio,
   renderizarComposicaoMapaCompacta,
   renderizarComposicaoMunicipio,
+  ROTULO_RECOLHER_TIPOS,
+  rotuloMostrarTodosTipos,
+  rotuloVerMaisGrupos,
   TIPO_PESQUISA_POR_GRUPO,
 } from "./municipio-composicao";
+
+const lerCss = (nome: string): string =>
+  readFileSync(new URL("./" + nome, import.meta.url), "utf8");
 
 const ler = <T>(p: string): T =>
   JSON.parse(
@@ -139,6 +147,56 @@ describe("hashPesquisaGrupoMunicipio", () => {
       "#/pesquisa?local=municipio%3A2211001&tipo=motocicleta",
     );
     expect(TIPO_PESQUISA_POR_GRUPO.caminhoes).toBe("CAMINHAO");
+  });
+});
+
+describe("rótulo Ver mais N grupos", () => {
+  it("singular e plural via rotuloVerMaisGrupos", () => {
+    expect(rotuloVerMaisGrupos(1)).toBe("Ver mais 1 grupo");
+    expect(rotuloVerMaisGrupos(3)).toBe("Ver mais 3 grupos");
+  });
+
+  it("renderizarComposicaoMunicipio usa 'grupos' no summary", () => {
+    const html = renderizarComposicaoMunicipio(
+      {
+        AUTOMOVEL: 564,
+        MOTOCICLETA: 231,
+        CAMINHONETE: 100,
+        CAMINHAO: 55,
+        REBOQUE: 50,
+      },
+      1000,
+      "3550308",
+    );
+    expect(html).toContain("<summary>Ver mais 3 grupos</summary>");
+    expect(html).not.toContain("Ver mais 3 tipos");
+  });
+});
+
+describe("divulgação progressiva da tabela de tipos", () => {
+  it("LIMITE_TIPOS_TABELA_MUNICIPIO é 8", () => {
+    expect(LIMITE_TIPOS_TABELA_MUNICIPIO).toBe(8);
+  });
+
+  it("partirTiposTabelaMunicipio separa topo e cauda", () => {
+    const itens = Array.from({ length: 21 }, (_, i) => i + 1);
+    const { visiveis, resto } = partirTiposTabelaMunicipio(itens);
+    expect(visiveis).toHaveLength(8);
+    expect(resto).toHaveLength(13);
+    expect(visiveis[0]).toBe(1);
+    expect(resto[0]).toBe(9);
+  });
+
+  it("partirTiposTabelaMunicipio sem cauda quando cabe no limite", () => {
+    const { visiveis, resto } = partirTiposTabelaMunicipio([1, 2, 3]);
+    expect(visiveis).toEqual([1, 2, 3]);
+    expect(resto).toEqual([]);
+  });
+
+  it("rótulos Mostrar todos / Recolher", () => {
+    expect(rotuloMostrarTodosTipos(21)).toBe("Mostrar todos os 21 tipos");
+    expect(rotuloMostrarTodosTipos(1)).toBe("Mostrar todos os 1 tipos");
+    expect(ROTULO_RECOLHER_TIPOS).toBe("Recolher tipos");
   });
 });
 
@@ -277,5 +335,35 @@ describe("renderizarComposicaoMapaCompacta", () => {
     expect(html).not.toContain("composicao-seg--pesados");
     expect(html).not.toContain("Motos");
     expect(html).not.toContain("Pesados/Outros");
+  });
+});
+
+describe("municipio-tipos-tabela-moderno.css", () => {
+  const css = lerCss("municipio-tipos-tabela-moderno.css");
+  const mod = lerCss("municipio-composicao.ts");
+  const style = lerCss("style.css");
+  const main = lerCss("main.ts");
+
+  it("é importado por municipio-composicao e não toca style.css / main.ts", () => {
+    expect(mod).toContain('import "./municipio-tipos-tabela-moderno.css"');
+    expect(main).not.toContain("municipio-tipos-tabela-moderno");
+    expect(style).not.toContain("municipio-tipos-tabela-moderno");
+    expect(style).not.toContain("mun-tipos-mais");
+    expect(css).not.toMatch(/@import\s+["'].*style\.css/);
+  });
+
+  it("esconde cauda, preserva print e tabular-nums", () => {
+    expect(css).toContain("mun-tipo-extra");
+    expect(css).toContain('data-mun-tipos-expandido="false"');
+    expect(css).toContain("display: none");
+    expect(css).toContain("@media print");
+    expect(css).toMatch(
+      /@media print[\s\S]*mun-tipo-extra[\s\S]*display:\s*table-row\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.mun-tipos-mais[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain(":focus-visible");
   });
 });

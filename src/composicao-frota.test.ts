@@ -9,6 +9,7 @@ import {
   partirLegendaComposicao,
   renderizarComposicaoComparativa,
   renderizarComposicaoFrota,
+  rotuloVerMaisGrupos,
   totalDaFrota,
   valoresPorTipoDeLinha,
   type FatiaComposicao,
@@ -143,6 +144,13 @@ describe("calcularComposicaoFrota", () => {
   });
 });
 
+describe("rotuloVerMaisGrupos", () => {
+  it("usa singular e plural em pt-BR", () => {
+    expect(rotuloVerMaisGrupos(1)).toBe("Ver mais 1 grupo");
+    expect(rotuloVerMaisGrupos(3)).toBe("Ver mais 3 grupos");
+  });
+});
+
 describe("partirLegendaComposicao", () => {
   const fatia = (
     id: FatiaComposicao["id"],
@@ -215,7 +223,7 @@ describe("renderizarComposicaoFrota", () => {
     expect(html).not.toContain("Trator");
     // Divulgação progressiva: secundários sob details.
     expect(html).toContain('<details class="cp-mais">');
-    expect(html).toContain("<summary>Ver mais 3 tipos</summary>");
+    expect(html).toContain("<summary>Ver mais 3 grupos</summary>");
     expect(html).toContain('class="cp-mais-corpo"');
   });
 

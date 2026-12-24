@@ -34,10 +34,15 @@ export type IdGrupoComposicao =
 
 /**
  * Grupos principais (carros × motos) — sempre visíveis na legenda quando a
- * divulgação progressiva está ativa. Demais tipos vão sob `<details>`.
+ * divulgação progressiva está ativa. Demais grupos vão sob `<details>`.
  */
 export const GRUPOS_LEGENDA_PRINCIPAIS: ReadonlySet<IdGrupoComposicao> =
   new Set(["automoveis", "motos"]);
+
+/** Summary do `<details>` com os grupos secundários da composição. */
+export function rotuloVerMaisGrupos(n: number): string {
+  return n === 1 ? "Ver mais 1 grupo" : `Ver mais ${n} grupos`;
+}
 
 export interface GrupoComposicaoDef {
   id: IdGrupoComposicao;
@@ -226,8 +231,7 @@ function htmlLegendaProgressiva(visiveis: readonly FatiaComposicao[]): string {
     legVis.map(htmlItemLegenda).join("") +
     `</ul>`;
   if (!legResto.length) return listaPrincipal;
-  const n = legResto.length;
-  const summary = n === 1 ? "Ver mais 1 tipo" : `Ver mais ${n} tipos`;
+  const summary = rotuloVerMaisGrupos(legResto.length);
   return (
     listaPrincipal +
     `<details class="cp-mais">` +
@@ -244,7 +248,7 @@ function htmlLegendaProgressiva(visiveis: readonly FatiaComposicao[]): string {
 /**
  * HTML da barra empilhada + legenda compacta (omite faixas com 0 veículos).
  * Legenda com divulgação progressiva: automóveis/motos à vista; demais sob
- * “Ver mais N tipos”. A barra empilhada continua completa.
+ * “Ver mais N grupos”. A barra empilhada continua completa.
  */
 export function renderizarComposicaoFrota(
   valoresPorTipo: Readonly<Record<string, number>>,

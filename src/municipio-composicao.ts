@@ -7,8 +7,10 @@
 
 import "./municipio-blocos-moderno.css";
 import "./municipio-detalhes-ux-moderno.css";
+import "./municipio-tipos-tabela-moderno.css";
 import {
   calcularComposicaoFrota,
+  rotuloVerMaisGrupos,
   type FatiaComposicao,
   type IdGrupoComposicao,
   valoresPorTipoDeLinha,
@@ -21,15 +23,44 @@ import {
   type EstadoPesquisa,
 } from "./pesquisa";
 
-export { valoresPorTipoDeLinha };
+export { rotuloVerMaisGrupos, valoresPorTipoDeLinha };
 export type { FatiaComposicao, IdGrupoComposicao };
 
 /**
  * Grupos principais da frota (carros × motos) — sempre visíveis na legenda
- * quando a divulgação progressiva está ativa. Demais tipos vão sob `<details>`.
+ * quando a divulgação progressiva está ativa. Demais grupos vão sob `<details>`.
  */
 export const GRUPOS_LEGENDA_PRINCIPAIS: ReadonlySet<IdGrupoComposicao> =
   new Set(["automoveis", "motos"]);
+
+/**
+ * Quantas linhas da tabela `mun-tabela-tipos` ficam visíveis antes do
+ * controle “Mostrar todos os N tipos” (divulgação progressiva no mobile).
+ */
+export const LIMITE_TIPOS_TABELA_MUNICIPIO = 8;
+
+/** Rótulo do botão recolhido: revela o restante da tabela de tipos. */
+export function rotuloMostrarTodosTipos(total: number): string {
+  return `Mostrar todos os ${formatarInteiro(total)} tipos`;
+}
+
+/** Rótulo do botão expandido: volta ao topo limitado. */
+export const ROTULO_RECOLHER_TIPOS = "Recolher tipos";
+
+/**
+ * Parte tipos em destaque + cauda longa (recolhida sob demanda).
+ * Sem cauda quando a lista cabe no limite.
+ */
+export function partirTiposTabelaMunicipio<T>(
+  itens: readonly T[],
+  limite = LIMITE_TIPOS_TABELA_MUNICIPIO,
+): { visiveis: T[]; resto: T[] } {
+  if (itens.length <= limite) return { visiveis: [...itens], resto: [] };
+  return {
+    visiveis: itens.slice(0, limite) as T[],
+    resto: itens.slice(limite) as T[],
+  };
+}
 
 /** Coluna SENATRAN usada no link `#/pesquisa?tipo=` de cada grupo. */
 export const TIPO_PESQUISA_POR_GRUPO: Readonly<
@@ -169,7 +200,7 @@ export interface OpcoesComposicaoInterativa {
   /** Classe extra no container (ex.: `"lug-comp"`). */
   classeExtra?: string;
   /**
-   * Recolhe tipos secundários (caminhonetes / caminhões / outros) sob
+   * Recolhe grupos secundários (caminhonetes / caminhões / outros) sob
    * `<details>`, mantendo automóveis e motos sempre visíveis.
    */
   legendaProgressiva?: boolean;
@@ -265,8 +296,7 @@ export function renderizarComposicaoInterativa(
     if (!legResto.length) {
       htmlLegenda = listaPrincipal;
     } else {
-      const n = legResto.length;
-      const summary = n === 1 ? "Ver mais 1 tipo" : `Ver mais ${n} tipos`;
+      const summary = rotuloVerMaisGrupos(legResto.length);
       htmlLegenda =
         listaPrincipal +
         `<details class="mun-blocos-mais mun-comp-mais">` +

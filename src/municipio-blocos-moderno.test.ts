@@ -229,7 +229,7 @@ describe("divulgação progressiva — composição", () => {
     );
     expect(html).toContain("mun-comp mun-blocos-moderno");
     expect(html).toContain("mun-blocos-mais mun-comp-mais");
-    expect(html).toMatch(/Ver mais \d+ tipos/);
+    expect(html).toMatch(/Ver mais \d+ grupos/);
     expect(html).toContain("composicao-seg--automoveis");
     expect(html).toContain("composicao-seg--motos");
     expect(html).toContain("composicao-seg--caminhonetes");

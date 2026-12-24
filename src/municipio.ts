@@ -42,7 +42,10 @@ import {
 } from "./seo-meta";
 import { valoresPorCodigo } from "./dados";
 import {
+  LIMITE_TIPOS_TABELA_MUNICIPIO,
+  ROTULO_RECOLHER_TIPOS,
   renderizarComposicaoMunicipio,
+  rotuloMostrarTodosTipos,
   valoresPorTipoDeLinha,
 } from "./municipio-composicao";
 import {
@@ -875,14 +878,17 @@ function seletorOrdemTipos(ordem: EstadoOrdemTiposMun): string {
 function corpoTabelaTiposMunicipio(
   linhas: readonly LinhaTipoMunCsv[],
   uf: string,
+  /** Índice a partir do qual a linha recebe `mun-tipo-extra` (cauda). */
+  inicioExtra: number = Number.POSITIVE_INFINITY,
 ): string {
   const maior = Math.max(1, ...linhas.map((l) => l.qtd));
   return linhas
-    .map((l) => {
+    .map((l, i) => {
       const href = hrefRankingTipoVeiculo(l.coluna, { uf });
       const title = `Ver ranking de municípios por ${l.rotulo}`;
+      const extra = i >= inicioExtra ? ' class="mun-tipo-extra"' : "";
       return (
-        `<tr><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
+        `<tr${extra}><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
         `<td class="num">${formatarInteiro(l.qtd)}</td>` +
         `<td class="num" data-rotulo="% do total">${l.pct === null ? "–" : `${formatarDecimal(l.pct)}%`}</td>` +
         `<td class="num" data-rotulo="Por 1.000 hab.">${taxa(l.porMil)}</td>` +
@@ -898,9 +904,23 @@ export function tabelaTiposMunicipioHtml(
   total: number,
   populacao: number,
   uf: string,
+  expandido = false,
 ): string {
   const ordenadas = ordenarLinhasTiposMunicipio(linhas, ordem);
+  const temCauda = ordenadas.length > LIMITE_TIPOS_TABELA_MUNICIPIO;
+  const inicioExtra = temCauda
+    ? LIMITE_TIPOS_TABELA_MUNICIPIO
+    : Number.POSITIVE_INFINITY;
+  const expandAttr = expandido ? "true" : "false";
+  const botao = temCauda
+    ? `<button type="button" class="mun-tipos-mais" data-mun-tipos-mais ` +
+      `aria-expanded="${expandAttr}" ` +
+      `data-mun-tipos-total="${ordenadas.length}">` +
+      `${esc(expandido ? ROTULO_RECOLHER_TIPOS : rotuloMostrarTodosTipos(ordenadas.length))}` +
+      `</button>`
+    : "";
   return (
+    `<div class="mun-tipos-tabela" data-mun-tipos-expandido="${expandAttr}">` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes mun-tabela-tipos">` +
     `<thead><tr>` +
     botaoOrdemTipos("tipo", ordem, "Tipo", false) +
@@ -909,9 +929,11 @@ export function tabelaTiposMunicipioHtml(
     botaoOrdemTipos("porMil", ordem, "Por 1.000 hab.") +
     `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
     `</tr></thead>` +
-    `<tbody>${corpoTabelaTiposMunicipio(ordenadas, uf)}</tbody>` +
+    `<tbody>${corpoTabelaTiposMunicipio(ordenadas, uf, inicioExtra)}</tbody>` +
     `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(total)}</td><td class="num">${pct(total, total)}</td><td class="num">${taxa(porMilHabitantes(total, populacao))}</td><td></td></tr></tfoot>` +
-    `</table></div>`
+    `</table></div>` +
+    botao +
+    `</div>`
   );
 }
 
@@ -1286,6 +1308,7 @@ function ligarOrdenacaoTipos(
   const total = linha[dados.frota.colunas.indexOf("TOTAL")] ?? 0;
   const base = linhasTiposMunicipio(dados, codigo, tipos);
   let ordem: EstadoOrdemTiposMun = { ...ORDEM_PADRAO_TIPOS_MUNICIPIO };
+  let tiposExpandido = false;
 
   const redesenhar = (manterFoco?: string) => {
     const area = secao.querySelector<HTMLElement>("[data-mun-tipos]");
@@ -1296,6 +1319,7 @@ function ligarOrdenacaoTipos(
         total,
         m.populacao,
         m.uf,
+        tiposExpandido,
       );
     }
     const sel = secao.querySelector<HTMLSelectElement>(".mun-tipos-ordem");
@@ -1316,6 +1340,19 @@ function ligarOrdenacaoTipos(
         nomeArquivoCsvTiposMunicipio(slugNome(m.nome), m.uf),
         csvTiposMunicipio(ordenarLinhasTiposMunicipio(base, ordem)),
       );
+      return;
+    }
+    const mais = t?.closest?.("[data-mun-tipos-mais]");
+    if (mais instanceof HTMLButtonElement) {
+      tiposExpandido = !tiposExpandido;
+      const wrap = mais.closest<HTMLElement>(".mun-tipos-tabela");
+      const attr = tiposExpandido ? "true" : "false";
+      wrap?.setAttribute("data-mun-tipos-expandido", attr);
+      mais.setAttribute("aria-expanded", attr);
+      const n = Number(mais.getAttribute("data-mun-tipos-total") || "0");
+      mais.textContent = tiposExpandido
+        ? ROTULO_RECOLHER_TIPOS
+        : rotuloMostrarTodosTipos(n);
       return;
     }
     const b = t?.closest?.(".mun-tipos-ordenar");
