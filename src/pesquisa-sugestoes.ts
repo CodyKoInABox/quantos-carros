@@ -113,6 +113,9 @@ export function rotuloFiltrosParser(
   ctx: CtxRotulosSugestao = {},
 ): string {
   const partes: string[] = [];
+  // Exclusivos primeiro: deixa claro o recorte (carros ≠ motos) na prévia.
+  if (f.exclusivos === "motos") partes.push("Motos exclusivas");
+  else if (f.exclusivos === "carros") partes.push("Carros exclusivos");
   if (f.tipo) partes.push(rotuloTipo(f.tipo, ctx));
   if (f.marca) {
     const nomeMarca = f.marca

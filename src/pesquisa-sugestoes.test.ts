@@ -144,6 +144,35 @@ describe("gerarSugestoesPesquisa", () => {
       ),
     ).toBe("Automóvel · Cor: Vermelha · Curitiba (PR)");
   });
+
+  it("rotuloFiltrosParser separa carros e motos exclusivos", () => {
+    expect(
+      rotuloFiltrosParser(
+        {
+          resto: [],
+          exclusivos: "carros",
+          local: { tipo: "municipio", valor: "4106902" },
+        },
+        ctx,
+      ),
+    ).toBe("Carros exclusivos · Curitiba (PR)");
+    expect(
+      rotuloFiltrosParser(
+        {
+          resto: [],
+          exclusivos: "motos",
+          local: { tipo: "uf", valor: "SC" },
+        },
+        ctx,
+      ),
+    ).toBe("Motos exclusivas · SC");
+    expect(rotuloFiltrosParser({ resto: [], exclusivos: "carros" }, ctx)).toBe(
+      "Carros exclusivos",
+    );
+    expect(rotuloFiltrosParser({ resto: [], exclusivos: "motos" }, ctx)).toBe(
+      "Motos exclusivas",
+    );
+  });
 });
 
 describe("htmlListaSugestoesPesquisa / partesSugestaoPesquisa", () => {
