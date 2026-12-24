@@ -1,0 +1,557 @@
+/**
+ * Polimento visual do chrome superior: nav-topo, indicador aria-current,
+ * menu Explorar e gatilho/modal da Busca Global (Ctrl+K).
+ *
+ * Importado por `nav-topo.ts` e `nav-explorar.ts` (chrome crítico).
+ * Não editar style.css / main.ts — evita conflitos com PRs paralelos.
+ *
+ * Header compacto (~56px), contraste AA claro/escuro, alvos ≥44px no
+ * mobile, 0 overflow em 360px, prefers-reduced-motion e @media print.
+ * Seletores da palette usam [role="listbox"] — sem a classe da lista
+ * (canary do CSS crítico / bundle-inicial).
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+.cabecalho,
+.nav-topo,
+.nav-explorar,
+.busca-global-botao,
+.busca-global.busca-global-moderna {
+  --hbg-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --hbg-borda: var(--ds-card-borda, var(--cor-borda));
+  --hbg-superficie: var(--cor-superficie, var(--cor-painel));
+  --hbg-painel: var(--ds-card-bg, var(--cor-painel, var(--cor-fundo)));
+  --hbg-texto: var(--cor-texto);
+  --hbg-suave: var(--cor-texto-suave);
+  --hbg-sombra: var(
+    --ds-card-sombra,
+    var(--sombra-elevada, 0 8px 24px rgba(15, 23, 42, 0.12))
+  );
+  --hbg-transicao:
+    color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease,
+    box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+:root[data-tema="escuro"] .cabecalho,
+:root[data-tema="escuro"] .nav-topo,
+:root[data-tema="escuro"] .nav-explorar,
+:root[data-tema="escuro"] .busca-global-botao,
+:root[data-tema="escuro"] .busca-global.busca-global-moderna,
+html[data-tema="escuro"] .cabecalho,
+html[data-tema="escuro"] .nav-topo,
+html[data-tema="escuro"] .nav-explorar,
+html[data-tema="escuro"] .busca-global-botao,
+html[data-tema="escuro"] .busca-global.busca-global-moderna {
+  --hbg-anel: var(--cor-anel-foco, #fb923c);
+  --hbg-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --hbg-sombra: var(--sombra-elevada, 0 12px 32px rgba(0, 0, 0, 0.45));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cabeçalho compacto (~56px) — preserva área útil do mapa                     */
+/* -------------------------------------------------------------------------- */
+
+.cabecalho {
+  box-sizing: border-box;
+  min-height: 3.5rem; /* 56px */
+  max-height: none;
+  padding-block: 0.35rem;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.cabecalho-acoes {
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+}
+
+.cabecalho h1 {
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Nav superior — hover / focus / rota ativa                                   */
+/* -------------------------------------------------------------------------- */
+
+.nav-topo a,
+.nav-topo .nav-explorar-botao {
+  position: relative;
+  transition: var(--hbg-transicao);
+}
+
+.nav-topo a:hover,
+.nav-topo .nav-explorar-botao:hover {
+  color: var(--hbg-texto);
+  background: color-mix(in oklab, var(--hbg-superficie) 88%, transparent);
+}
+
+.nav-topo a:active,
+.nav-topo .nav-explorar-botao:active {
+  background: color-mix(in oklab, var(--cor-acento) 10%, var(--hbg-superficie));
+}
+
+.nav-topo a:focus:not(:focus-visible),
+.nav-topo .nav-explorar-botao:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.nav-topo a:focus-visible,
+.nav-topo .nav-explorar-botao:focus-visible {
+  outline: 2px solid var(--hbg-anel);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+/*
+ * Rota ativa: cor + peso + barra inferior (WCAG 1.4.1 — não só cor).
+ * Sem aumentar a altura do item / do header.
+ */
+.nav-topo a[aria-current="page"] {
+  color: var(--hbg-texto);
+  font-weight: 700;
+  background: color-mix(
+    in oklab,
+    var(--cor-acento) 14%,
+    var(--hbg-superficie) 86%
+  );
+  box-shadow: inset 0 -2px 0 var(--cor-acento);
+  text-decoration: none;
+}
+
+.nav-topo a[aria-current="page"]:hover {
+  color: var(--hbg-texto);
+  background: color-mix(
+    in oklab,
+    var(--cor-acento) 18%,
+    var(--hbg-superficie) 82%
+  );
+}
+
+.nav-topo a[aria-current="page"]:focus-visible {
+  outline-color: var(--hbg-anel);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Menu Explorar — borda sutil, sombra moderna, alvos confortáveis             */
+/* -------------------------------------------------------------------------- */
+
+.nav-explorar-botao[aria-expanded="true"],
+.nav-explorar[data-explorar-ativo] .nav-explorar-botao {
+  color: var(--hbg-texto);
+  background: color-mix(in oklab, var(--hbg-superficie) 92%, transparent);
+}
+
+.nav-explorar-botao[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--hbg-borda) 70%, transparent);
+}
+
+.nav-explorar[data-explorar-ativo] .nav-explorar-botao {
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--cor-acento);
+}
+
+.nav-explorar[data-explorar-ativo] .nav-explorar-botao:focus-visible {
+  outline: 2px solid var(--hbg-anel);
+  outline-offset: 2px;
+}
+
+.nav-explorar-menu {
+  border: 1px solid color-mix(in oklab, var(--hbg-borda) 92%, transparent);
+  border-radius: var(--raio-md, 10px);
+  background: var(--hbg-painel);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 55%, transparent) inset,
+    var(--hbg-sombra);
+  padding: 0.4rem;
+  transform-origin: top right;
+}
+
+.nav-explorar-menu a {
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--raio-sm, 6px);
+  color: var(--hbg-texto);
+  transition: var(--hbg-transicao);
+}
+
+.nav-explorar-menu a:hover {
+  background: color-mix(in oklab, var(--hbg-superficie) 90%, transparent);
+  text-decoration: none;
+}
+
+.nav-explorar-menu a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.nav-explorar-menu a:focus-visible {
+  outline: 2px solid var(--hbg-anel);
+  outline-offset: 2px;
+  background: color-mix(in oklab, var(--hbg-superficie) 90%, transparent);
+}
+
+.nav-explorar-menu a[aria-current="page"] {
+  font-weight: 700;
+  color: var(--hbg-texto);
+  background: color-mix(
+    in oklab,
+    var(--cor-acento) 14%,
+    var(--hbg-superficie) 86%
+  );
+  box-shadow: inset 3px 0 0 var(--cor-acento);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Gatilho Ctrl+K — pílula discreta no desktop                                 */
+/* -------------------------------------------------------------------------- */
+
+.busca-global-botao {
+  box-sizing: border-box;
+  min-height: 2.25rem;
+  max-height: 2.5rem;
+  border: 1px solid color-mix(in oklab, var(--hbg-borda) 95%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--hbg-superficie) 72%, var(--cor-fundo));
+  color: var(--hbg-suave);
+  box-shadow: none;
+  transition: var(--hbg-transicao);
+}
+
+.busca-global-botao:hover {
+  color: var(--hbg-texto);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--hbg-borda)) 75%,
+    transparent
+  );
+  background: var(--hbg-superficie);
+  box-shadow: 0 1px 2px
+    color-mix(
+      in oklab,
+      var(--cor-sombra, rgba(15, 23, 42, 0.08)) 80%,
+      transparent
+    );
+}
+
+.busca-global-botao:active {
+  background: color-mix(in oklab, var(--cor-acento) 8%, var(--hbg-superficie));
+}
+
+.busca-global-botao:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.busca-global-botao:focus-visible {
+  outline: 2px solid var(--hbg-anel);
+  outline-offset: 2px;
+  color: var(--hbg-texto);
+}
+
+.busca-global-botao-texto {
+  color: inherit;
+  opacity: 0.92;
+}
+
+.busca-global-botao-atalho {
+  margin-left: auto;
+  padding: 0.1rem 0.36rem;
+  border: 1px solid color-mix(in oklab, var(--hbg-borda) 88%, transparent);
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--cor-fundo) 82%, transparent);
+  color: var(--hbg-suave);
+  font-size: 0.62rem;
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
+}
+
+.busca-global-botao:hover .busca-global-botao-atalho {
+  opacity: 0.92;
+  color: var(--hbg-texto);
+  border-color: color-mix(in oklab, var(--hbg-borda) 95%, transparent);
+}
+
+/* Atalho só com ponteiro fino (desktop); touch / estreito esconde. */
+@media (hover: none), (max-width: 600px) {
+  .busca-global-botao-atalho {
+    display: none;
+  }
+}
+
+@media (min-width: 601px) and (hover: hover) {
+  .busca-global-botao-atalho {
+    display: inline-block;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Modal Busca Global — borda/sombra e itens com respiro                       */
+/* (palette lazy: não referenciar a classe da listbox no CSS crítico)          */
+/* -------------------------------------------------------------------------- */
+
+.busca-global.busca-global-moderna {
+  border: 1px solid color-mix(in oklab, var(--hbg-borda) 94%, transparent);
+  border-radius: var(--raio-lg, 14px);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 40%, transparent) inset,
+    0 1px 2px var(--cor-sombra, rgba(15, 23, 42, 0.06)),
+    0 18px 44px var(--cor-sombra-forte, rgba(15, 23, 42, 0.16));
+}
+
+.busca-global-moderna .busca-global-campo {
+  transition: var(--hbg-transicao);
+}
+
+.busca-global-moderna .busca-global-campo:focus-within {
+  border-color: color-mix(in oklab, var(--cor-acento) 48%, var(--hbg-borda));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cor-acento) 20%, transparent);
+}
+
+.busca-global-moderna .busca-global-item {
+  min-height: 44px;
+  padding-block: 0.55rem;
+  border-radius: var(--raio-sm, 6px);
+  transition: var(--hbg-transicao);
+}
+
+.busca-global-moderna .busca-global-item:hover,
+.busca-global-moderna .busca-global-item.is-ativo,
+.busca-global-moderna .busca-global-item[aria-selected="true"] {
+  background: color-mix(in oklab, var(--hbg-superficie) 88%, transparent);
+}
+
+.busca-global-moderna .busca-global-item.is-ativo,
+.busca-global-moderna .busca-global-item[aria-selected="true"],
+.busca-global-moderna .busca-global-item:focus-visible {
+  outline: 2px solid var(--hbg-anel);
+  outline-offset: -2px;
+}
+
+.busca-global-moderna .busca-global-limpar:focus-visible,
+.busca-global-moderna .busca-global-limpar-recentes:focus-visible,
+.busca-global-moderna .busca-global-remover-fav:focus-visible,
+.busca-global-moderna .busca-global-minha-cidade:focus-visible {
+  outline: 2px solid var(--hbg-anel);
+  outline-offset: 2px;
+}
+
+.busca-global-moderna .busca-global-rodape kbd {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tema escuro — contraste AA                                                  */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] .nav-topo a,
+:root[data-tema="escuro"] .nav-topo .nav-explorar-botao,
+html[data-tema="escuro"] .nav-topo a,
+html[data-tema="escuro"] .nav-topo .nav-explorar-botao {
+  color: var(--hbg-suave);
+}
+
+:root[data-tema="escuro"] .nav-topo a[aria-current="page"],
+html[data-tema="escuro"] .nav-topo a[aria-current="page"] {
+  color: var(--hbg-texto);
+  background: color-mix(in oklab, var(--cor-acento) 22%, transparent);
+  box-shadow: inset 0 -2px 0 var(--cor-acento);
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu,
+html[data-tema="escuro"] .nav-explorar-menu {
+  background: var(--hbg-painel);
+  border-color: var(--cor-borda-forte, var(--hbg-borda));
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 6%, transparent) inset,
+    var(--hbg-sombra);
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu a,
+html[data-tema="escuro"] .nav-explorar-menu a {
+  color: var(--hbg-texto);
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"],
+html[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"] {
+  background: color-mix(in oklab, var(--cor-acento) 24%, transparent);
+  color: var(--hbg-texto);
+}
+
+:root[data-tema="escuro"] .busca-global-botao,
+html[data-tema="escuro"] .busca-global-botao {
+  color: var(--hbg-suave);
+  background: color-mix(in oklab, var(--hbg-superficie) 70%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--hbg-borda) 90%, transparent);
+}
+
+:root[data-tema="escuro"] .busca-global-botao:hover,
+html[data-tema="escuro"] .busca-global-botao:hover {
+  color: var(--hbg-texto);
+  background: var(--hbg-superficie);
+}
+
+:root[data-tema="escuro"] .busca-global-botao-atalho,
+html[data-tema="escuro"] .busca-global-botao-atalho {
+  color: var(--hbg-suave);
+  background: color-mix(in oklab, var(--cor-fundo) 70%, transparent);
+  border-color: color-mix(in oklab, var(--hbg-borda) 80%, transparent);
+}
+
+:root[data-tema="escuro"] .busca-global.busca-global-moderna,
+html[data-tema="escuro"] .busca-global.busca-global-moderna {
+  background: color-mix(in oklab, var(--hbg-superficie) 58%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--hbg-borda) 85%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 5%, transparent) inset,
+    0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-tema="escuro"] .busca-global-moderna .busca-global-item-titulo,
+html[data-tema="escuro"] .busca-global-moderna .busca-global-item-titulo {
+  color: var(--hbg-texto);
+}
+
+:root[data-tema="escuro"] .nav-topo a:focus-visible,
+:root[data-tema="escuro"] .nav-topo .nav-explorar-botao:focus-visible,
+:root[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
+:root[data-tema="escuro"] .busca-global-botao:focus-visible,
+html[data-tema="escuro"] .nav-topo a:focus-visible,
+html[data-tema="escuro"] .nav-topo .nav-explorar-botao:focus-visible,
+html[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
+html[data-tema="escuro"] .busca-global-botao:focus-visible {
+  outline-color: var(--hbg-anel);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile / 360px — alvos ≥44px, zero overflow horizontal                      */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .cabecalho {
+    min-height: 3.5rem;
+    padding-block: 0.3rem;
+    padding-inline: 0.55rem;
+    overflow-x: clip;
+  }
+
+  .busca-global-botao {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    max-width: 44px;
+    max-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .busca-global-botao-texto {
+    display: none;
+  }
+
+  .nav-topo a,
+  .nav-topo .nav-explorar-botao {
+    min-height: 44px;
+  }
+
+  .nav-explorar-menu {
+    max-width: calc(100vw - 1rem);
+  }
+
+  .nav-explorar-menu a {
+    min-height: 44px;
+  }
+
+  .busca-global-moderna .busca-global-item {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .cabecalho {
+    padding-inline: 0.45rem;
+    gap: 0.25rem 0.4rem;
+    overflow-x: clip;
+  }
+
+  .cabecalho-acoes {
+    gap: 0.25rem;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .nav-topo {
+    gap: 0.05rem;
+    max-width: 100%;
+  }
+
+  .nav-topo a,
+  .nav-topo .nav-explorar-botao {
+    min-height: 44px;
+    padding-inline: 0.4rem;
+  }
+
+  .nav-explorar-menu {
+    min-width: 0;
+    max-width: calc(100vw - 0.75rem);
+    padding: 0.3rem;
+  }
+
+  .nav-explorar-menu a {
+    min-height: 44px;
+    padding: 0.45rem 0.55rem;
+  }
+
+  .busca-global.busca-global-moderna {
+    max-width: calc(100vw - 0.75rem);
+    overflow-x: hidden;
+  }
+
+  .busca-global-moderna .busca-global-item {
+    gap: 0.4rem;
+    min-height: 44px;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion                                                              */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-topo a,
+  .nav-topo .nav-explorar-botao,
+  .nav-explorar-menu a,
+  .nav-explorar-seta,
+  .busca-global-botao,
+  .busca-global-moderna .busca-global-campo,
+  .busca-global-moderna .busca-global-item,
+  .busca-global-moderna .busca-global-limpar,
+  .busca-global-moderna .busca-global-limpar-recentes {
+    transition: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão — chrome de navegação / busca fora do relatório                   */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  .cabecalho-acoes,
+  .nav-topo,
+  .nav-explorar,
+  .nav-explorar-menu,
+  .nav-explorar-botao,
+  .busca-global-botao,
+  .busca-global.busca-global-moderna,
+  .busca-global-moderna,
+  .busca-global-moderna::backdrop {
+    display: none !important;
+  }
+}
