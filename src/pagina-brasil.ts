@@ -2,6 +2,7 @@
 
 import "./brasil-moderno.css";
 import "./pagina-brasil-cat-moderno.css";
+import "./brasil-dimensoes-moderno.css";
 
 import type { Dados } from "./dados";
 import {
@@ -177,6 +178,7 @@ import {
 } from "./dim";
 import type { DimensoesMunicipio, MetaDim } from "./dim";
 import {
+  classesLinhaDim,
   htmlAmostraCor,
   htmlBarraDim,
   htmlCabecalhoExplorar,
@@ -1477,9 +1479,9 @@ function tabelaPerfil(
 ): string {
   const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
   const explorar = Boolean(op.dim);
-  const montar = (recorte: LinhaPerfil[]): string => {
+  const montar = (recorte: LinhaPerfil[], topoAbsoluto = false): string => {
     const corpo = recorte
-      .map((l) => {
+      .map((l, i) => {
         const th =
           `<th scope="row">` +
           (op.cores && l.slug ? htmlAmostraCor(l.slug) : "") +
@@ -1496,8 +1498,9 @@ function tabelaPerfil(
             : explorar
               ? `<td class="dim-explorar-celula"></td>`
               : "";
+        const cls = classesLinhaDim({ topo: topoAbsoluto && i === 0 });
         return (
-          `<tr>${th}` +
+          `<tr${cls}>${th}` +
           `<td class="num">${pctTxt(l.pct)}</td>` +
           `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
           htmlBarraDim(max > 0 && l.pct !== null ? (l.pct / max) * 100 : 0) +
@@ -1521,7 +1524,7 @@ function tabelaPerfil(
   return (
     `<div class="subsecao"><h4>${esc(titulo)}</h4>` +
     htmlComDimMais(
-      montar(visiveis),
+      montar(visiveis, true),
       resto.length > 0 ? montar(resto) : null,
       `Ver todos (${formatarInteiro(linhas.length)})`,
     ) +
@@ -1628,6 +1631,9 @@ export function secaoPerfil(
       { dim: "potencia", progressiva: false },
     ) +
     `</div>` +
+    `<details class="br-dim-secundarias">` +
+    `<summary>Espécie, eixos e restrições</summary>` +
+    `<div class="br-dim-secundarias-corpo">` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Espécie", especie, "", { dim: "especie" }) +
     tabelaPerfil("Eixos", eixos, "", { dim: "eixos", progressiva: false }) +
@@ -1640,6 +1646,7 @@ export function secaoPerfil(
       { dim: "restricao" },
     ) +
     `</div>` +
+    `</div></details>` +
     `<p class="nota">Idade com referência em ${anoRef}. Fonte: SENATRAN, ${esc(formatarMes(meta.mes))}.</p>` +
     `</section></div>`
   );

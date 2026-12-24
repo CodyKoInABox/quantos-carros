@@ -1902,8 +1902,9 @@ describe("Perfil da frota brasileira: tabela Eixos (#/brasil)", () => {
   const titulos = [...html.matchAll(/<h4>([^<]+)<\/h4>/g)].map((m) => m[1]);
   const blocoEixos =
     html.split("<h4>Eixos</h4>")[1]?.split("</table>")[0] ?? "";
+  // Aceita `<tr>` e `<tr class="dim-topo">` (destaque da linha líder).
   const linhasEixos = blocoEixos
-    .split("<tr>")
+    .split(/<tr\b[^>]*>/)
     .slice(2)
     .map((tr) => {
       const celulas = [...tr.matchAll(/<(?:th|td)\b[^>]*>(.*?)<\/(?:th|td)>/g)];
@@ -1943,10 +1944,13 @@ describe("Perfil da frota brasileira: tabela Eixos (#/brasil)", () => {
     );
   });
 
-  it("layout: Espécie | Eixos numa linha e Restrições na linha seguinte", () => {
+  it("layout: Espécie | Eixos numa linha e Restrições na linha seguinte (sob details)", () => {
+    const secundarias = html.indexOf('class="br-dim-secundarias"');
     const especie = html.indexOf("<h4>Espécie</h4>");
     const eixos = html.indexOf("<h4>Eixos</h4>");
     const restr = html.indexOf("<h4>Restrições</h4>");
+    expect(secundarias).toBeGreaterThan(-1);
+    expect(especie).toBeGreaterThan(secundarias);
     const entre = html.slice(especie, eixos);
     expect(entre).not.toContain('<div class="pagina-colunas">');
     expect(html.slice(eixos, restr)).toContain('<div class="pagina-colunas">');
