@@ -1,7 +1,13 @@
 /**
  * Testes do gerador de páginas SEO estáticas (scripts/gerar-seo-estatico.mjs).
  */
-import { mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  existsSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -16,6 +22,7 @@ import {
   NOME_SEM_MODELO_INFORMADO,
   REGIOES,
   TOP_CIDADES,
+  TOP_CIDADES_POR_MARCA,
   URL_BASE,
   agregarCidadesDoBlocoMarca,
   agregarEstadosDaMarca,
@@ -497,6 +504,11 @@ describe("eModeloSemInformacao / topModelos / exclusivos", () => {
     expect(TOP_CIDADES).toBe(1000);
   });
 
+  it("TOP_CIDADES_POR_MARCA amplia cobertura Marca × Cidade", () => {
+    expect(TOP_CIDADES_POR_MARCA).toBe(25);
+    expect(TOP_CIDADES_POR_MARCA).toBeGreaterThan(20);
+  });
+
   it("linksMarcaCidadeDeExclusivos só usa marcas do catálogo e slugs reais", () => {
     const topPorSlug = new Map([
       [
@@ -951,7 +963,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       dirDist,
       topCidades: 30,
       topMarcas: 20,
-      topCidadesPorMarca: 15,
+      topCidadesPorMarca: TOP_CIDADES_POR_MARCA,
       topEstadosPorMarca: 15,
       topModelos: 40,
       topModelosPorIconica: 2,
@@ -965,8 +977,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.marcas).toBeGreaterThanOrEqual(20);
     expect(stats.modelos).toBeGreaterThanOrEqual(40);
     expect(stats.modelos).toBeLessThanOrEqual(40 + 30 * 5);
-    expect(stats.marcaCidades).toBeGreaterThanOrEqual(15 * 10);
-    expect(stats.marcaCidades).toBeLessThanOrEqual(30 * 20);
+    // Cobertura Marca × Cidade com teto ampliado (25 cidades/marca)
+    expect(stats.marcaCidades).toBeGreaterThanOrEqual(
+      TOP_CIDADES_POR_MARCA * 10,
+    );
+    expect(stats.marcaCidades).toBeLessThanOrEqual(35 * TOP_CIDADES_POR_MARCA);
     expect(stats.marcaEstados).toBeGreaterThanOrEqual(150);
     expect(stats.marcaEstados).toBeLessThanOrEqual(450);
 
@@ -1286,9 +1301,40 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(meVwMg).not.toMatch(/\bNaN\b/);
     expect(meVwMg).not.toContain("undefined");
 
-    // Cross-links em /estado/sp/ para Marca × Estado
+    // Cross-links em /estado/sp/: Marca×Estado, municípios, região e exclusivos
     expect(sp).toContain("../../marca/ferrari/sp/");
     expect(sp).toMatch(/Marcas em destaque/);
+    expect(sp).toContain("Principais municípios em São Paulo");
+    expect(sp).toContain("../../cidade/sao-paulo/");
+    expect(sp).toContain("../../regiao/sudeste/");
+    expect(sp).toContain("../../exclusivos/carros/");
+    expect(sp).toContain("../../exclusivos/motos/");
+    expect(sp).not.toMatch(/\bNaN\b/);
+    expect(sp).not.toContain("undefined");
+    expect(sp).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    // Todos os alvos internos estáticos existem no output gerado
+    const hrefsEstadoSp = [
+      ...sp.matchAll(/href="(\.\.\/\.\.\/[^"#][^"]*)"/g),
+    ].map((m) => m[1]!);
+    expect(hrefsEstadoSp.length).toBeGreaterThan(0);
+    for (const href of hrefsEstadoSp) {
+      const rel = href.replace(/^\.\.\/\.\.\//, "").replace(/\/$/, "");
+      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
+
+    const sc = readFileSync(join(dirDist, "estado/sc/index.html"), "utf8");
+    expect(sc).toContain("Santa Catarina");
+    expect(sc).toContain("../../regiao/sul/");
+    expect(sc).toContain("../../exclusivos/carros/");
+    expect(sc).toContain("../../exclusivos/motos/");
+    expect(sc).toContain("Principais municípios em Santa Catarina");
+    const hrefsEstadoSc = [
+      ...sc.matchAll(/href="(\.\.\/\.\.\/[^"#][^"]*)"/g),
+    ].map((m) => m[1]!);
+    for (const href of hrefsEstadoSc) {
+      const rel = href.replace(/^\.\.\/\.\.\//, "").replace(/\/$/, "");
+      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
 
     // BYD × Brasília (busca real típica)
     expect(existsSync(join(dirDist, "marca/byd/brasilia/index.html"))).toBe(
@@ -1343,6 +1389,25 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(locs.filter((l) => l?.includes("/modelo/")).length).toBe(
       stats.modelos,
     );
+    expect(
+      locs.filter((l) => /\/marca\/[^/]+\/[^/]+\/$/.test(l ?? "")).length,
+    ).toBe(stats.marcaCidades + stats.marcaEstados);
+    // sitemap 100% sincronizado com todos os index.html gerados
+    const listarIndexRel = (dir: string, base = ""): string[] => {
+      const out: string[] = [];
+      for (const ent of readdirSync(dir, { withFileTypes: true })) {
+        const rel = base ? `${base}/${ent.name}` : ent.name;
+        if (ent.isDirectory()) {
+          out.push(...listarIndexRel(join(dir, ent.name), rel));
+        } else if (ent.name === "index.html") {
+          out.push(`${URL_BASE}/${base ? `${base}/` : ""}`);
+        }
+      }
+      return out;
+    };
+    const urlsHtml = listarIndexRel(dirDist);
+    const locsPaginas = locs.filter((l) => l !== `${URL_BASE}/`);
+    expect(new Set(urlsHtml)).toEqual(new Set(locsPaginas));
 
     // ——— 4 páginas de alta intenção ———
     expect(stats.exclusivosCarros).toBe(1);
