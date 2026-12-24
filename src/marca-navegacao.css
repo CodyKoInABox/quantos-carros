@@ -1,0 +1,316 @@
+/**
+ * Orientação das fichas `#/marca/:slug` e `#/modelo/...`:
+ * breadcrumb + barra de atalhos na coluna centralizada (máx. 64rem).
+ * Importado só por `marca-navegacao.ts` — não edita style.css.
+ */
+
+.marca-navegacao {
+  --mn-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento, #d9480f)));
+  --mn-texto: var(--cor-texto, #1f2328);
+  --mn-suave: var(--cor-texto-suave, #57606a);
+  --mn-apagado: color-mix(in oklab, var(--mn-suave) 72%, transparent);
+  --mn-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 82%, transparent);
+  --mn-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 78%,
+    var(--cor-fundo, #fff)
+  );
+  --mn-raio: var(--raio-sm, 6px);
+  --mn-transicao:
+    color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+  box-sizing: border-box;
+  max-width: min(64rem, 100%);
+  min-width: 0;
+  margin: 0 0 0.85rem;
+  padding: 0;
+  overflow-x: clip;
+}
+
+/* —— Breadcrumb (complementa tipografia-interna `.mun-breadcrumb`) —— */
+
+.marca-navegacao .marca-navegacao-bc {
+  margin: 0 0 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--mn-suave);
+}
+
+.marca-navegacao .marca-navegacao-bc ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.05rem 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.marca-navegacao .marca-navegacao-bc li {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.marca-navegacao .marca-navegacao-bc li + li::before {
+  content: "›" / "";
+  margin: 0 0.42rem;
+  flex-shrink: 0;
+  color: var(--mn-apagado);
+  font-weight: 500;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.marca-navegacao .marca-navegacao-bc a,
+.marca-navegacao .marca-navegacao-bc a:visited {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.15rem 0.1rem;
+  border-radius: var(--mn-raio);
+  color: var(--mn-suave);
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: var(--mn-transicao);
+}
+
+.marca-navegacao .marca-navegacao-bc a:hover {
+  color: var(--cor-link, #0969da);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.marca-navegacao .marca-navegacao-bc a:focus-visible {
+  color: var(--cor-link, #0969da);
+  outline: 2px solid var(--mn-anel);
+  outline-offset: 2px;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  position: relative;
+  z-index: 1;
+}
+
+.marca-navegacao .marca-navegacao-bc a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.marca-navegacao .marca-navegacao-bc a[aria-current="page"] {
+  color: var(--mn-texto);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: default;
+}
+
+.marca-navegacao .marca-navegacao-bc a[aria-current="page"]:hover {
+  color: var(--mn-texto);
+  text-decoration: none;
+}
+
+/* —— Barra de atalhos —— */
+
+.marca-navegacao .marca-navegacao-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.marca-navegacao .marca-navegacao-atalho,
+.marca-navegacao .marca-navegacao-atalho:visited {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 36px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid var(--mn-borda);
+  border-radius: var(--mn-raio);
+  background: var(--mn-superficie);
+  color: var(--mn-texto);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: var(--mn-transicao);
+}
+
+.marca-navegacao .marca-navegacao-atalho:hover {
+  color: var(--cor-link, #0969da);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 38%,
+    var(--cor-borda, #d0d7de)
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 7%,
+    var(--mn-superficie)
+  );
+  text-decoration: none;
+}
+
+.marca-navegacao .marca-navegacao-atalho:focus-visible {
+  outline: 2px solid var(--mn-anel);
+  outline-offset: 2px;
+  color: var(--cor-link, #0969da);
+  position: relative;
+  z-index: 1;
+}
+
+.marca-navegacao .marca-navegacao-atalho:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* —— Tema escuro (contraste AA) —— */
+
+html[data-tema="escuro"] .marca-navegacao,
+:root[data-tema="escuro"] .marca-navegacao {
+  --mn-texto: var(--cor-texto, #e6edf3);
+  --mn-suave: var(--cor-texto-suave, #9da7b3);
+  --mn-apagado: color-mix(in oklab, var(--mn-suave) 68%, transparent);
+  --mn-borda: color-mix(in oklab, var(--cor-borda, #3d444d) 88%, transparent);
+  --mn-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #21262d) 82%,
+    var(--cor-fundo, #0d1117)
+  );
+}
+
+html[data-tema="escuro"] .marca-navegacao .marca-navegacao-bc a:hover,
+html[data-tema="escuro"] .marca-navegacao .marca-navegacao-bc a:focus-visible,
+html[data-tema="escuro"] .marca-navegacao .marca-navegacao-atalho:hover,
+html[data-tema="escuro"] .marca-navegacao .marca-navegacao-atalho:focus-visible,
+:root[data-tema="escuro"] .marca-navegacao .marca-navegacao-bc a:hover,
+:root[data-tema="escuro"] .marca-navegacao .marca-navegacao-bc a:focus-visible,
+:root[data-tema="escuro"] .marca-navegacao .marca-navegacao-atalho:hover,
+:root[data-tema="escuro"]
+  .marca-navegacao
+  .marca-navegacao-atalho:focus-visible {
+  color: var(--cor-link-hover, var(--cor-link, #58a6ff));
+}
+
+/* —— Desktop na coluna 64rem —— */
+
+@media (min-width: 64rem) {
+  .marca-navegacao {
+    margin-bottom: 1rem;
+  }
+
+  .marca-navegacao .marca-navegacao-atalhos {
+    gap: 0.4rem 0.55rem;
+  }
+
+  .marca-navegacao .marca-navegacao-atalho,
+  .marca-navegacao .marca-navegacao-atalho:visited {
+    min-height: 34px;
+    font-size: 0.8rem;
+    padding: 0.22rem 0.65rem;
+  }
+}
+
+/* —— Mobile estreito: 0 overflow —— */
+
+@media (max-width: 360px) {
+  .marca-navegacao,
+  .marca-navegacao .marca-navegacao-bc,
+  .marca-navegacao .marca-navegacao-atalhos {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .marca-navegacao .marca-navegacao-bc a,
+  .marca-navegacao .marca-navegacao-bc a:visited {
+    min-height: 40px;
+    font-size: 0.8rem;
+  }
+
+  .marca-navegacao .marca-navegacao-atalho,
+  .marca-navegacao .marca-navegacao-atalho:visited {
+    flex: 1 1 calc(50% - 0.45rem);
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    min-height: 40px;
+    font-size: 0.78rem;
+    padding: 0.3rem 0.45rem;
+  }
+}
+
+/* —— Reduced motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .marca-navegacao,
+  .marca-navegacao .marca-navegacao-bc a,
+  .marca-navegacao .marca-navegacao-atalho {
+    transition: none;
+  }
+}
+
+/* —— Forced colors —— */
+
+@media (forced-colors: active) {
+  .marca-navegacao .marca-navegacao-bc a[aria-current="page"] {
+    text-decoration: underline;
+    font-weight: 700;
+  }
+
+  .marca-navegacao .marca-navegacao-atalho,
+  .marca-navegacao .marca-navegacao-atalho:visited {
+    border: 1px solid ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .marca-navegacao .marca-navegacao-bc a:focus-visible,
+  .marca-navegacao .marca-navegacao-atalho:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* —— Impressão: trilha útil, atalhos fora —— */
+
+@media print {
+  .marca-navegacao {
+    margin: 0 0 0.4rem;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .marca-navegacao .marca-navegacao-bc a,
+  .marca-navegacao .marca-navegacao-bc a:visited {
+    min-height: 0;
+    color: #000;
+    text-decoration: none;
+  }
+
+  .marca-navegacao .marca-navegacao-bc li + li::before {
+    color: #666;
+  }
+
+  .marca-navegacao .marca-navegacao-atalhos {
+    display: none !important;
+  }
+}
