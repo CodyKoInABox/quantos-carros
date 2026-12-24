@@ -335,11 +335,12 @@ describe("aoTrocarPaginaA11y", () => {
 });
 
 describe("integração CSS e main.ts", () => {
-  it("a11y-navegacao importa CSS isolado (focus + moderno + print)", () => {
+  it("a11y-navegacao importa CSS isolado (focus + moderno + print + sobre-a11y)", () => {
     const fonte = readFileSync(join(raiz, "src/a11y-navegacao.ts"), "utf8");
     expect(fonte).toContain('import "./a11y-focus.css"');
     expect(fonte).toContain('import "./a11y-navegacao-moderno.css"');
     expect(fonte).toContain('import "./print-polish.css"');
+    expect(fonte).toContain('import "./sobre-a11y-ux-moderno.css"');
     expect(fonte).not.toContain('import "./style.css"');
   });
 

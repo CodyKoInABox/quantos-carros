@@ -9,6 +9,7 @@
 import "./a11y-focus.css";
 import "./a11y-navegacao-moderno.css";
 import "./print-polish.css";
+import "./sobre-a11y-ux-moderno.css";
 
 import {
   anunciarTituloRota,
@@ -56,6 +57,66 @@ export type AlvoFocoRota = {
   setAttribute(nome: string, valor: string): void;
   focus(opcoes?: { preventScroll?: boolean }): void;
 };
+
+/** Classe temporária no landmark após troca de rota (anel de foco nítido). */
+export const CLASSE_FOCO_ROTA = "a11y-foco-rota";
+
+/** Duração do anel visual após troca de rota (ms). */
+export const FOCO_ROTA_MS = 1200;
+
+type AlvoFocoRotaComClasse = AlvoFocoRota & {
+  classList?: {
+    add(token: string): void;
+    remove(token: string): void;
+  };
+  addEventListener?(tipo: string, fn: () => void): void;
+  removeEventListener?(tipo: string, fn: () => void): void;
+};
+
+let timerFocoRota: ReturnType<typeof setTimeout> | null = null;
+let ultimoAlvoFocoRota: AlvoFocoRotaComClasse | null = null;
+
+function limparFocoRotaNoBlur(): void {
+  limparFocoTrocaRota();
+}
+
+/**
+ * Marca o landmark com `a11y-foco-rota` por um instante, para o anel
+ * permanecer visível mesmo com foco programático (sem :focus-visible).
+ * Idempotente; limpa o alvo anterior.
+ */
+export function marcarFocoTrocaRota(
+  alvo: AlvoFocoRotaComClasse | null | undefined,
+  ms: number = FOCO_ROTA_MS,
+): void {
+  limparFocoTrocaRota();
+  if (!alvo?.classList) return;
+
+  alvo.classList.add(CLASSE_FOCO_ROTA);
+  ultimoAlvoFocoRota = alvo;
+  if (alvo.addEventListener) {
+    alvo.addEventListener("blur", limparFocoRotaNoBlur);
+  }
+  timerFocoRota = setTimeout(() => {
+    limparFocoTrocaRota();
+  }, ms);
+}
+
+/** Remove a classe de foco de rota e cancela o timer. */
+export function limparFocoTrocaRota(): void {
+  if (timerFocoRota !== null) {
+    clearTimeout(timerFocoRota);
+    timerFocoRota = null;
+  }
+  const anterior = ultimoAlvoFocoRota;
+  ultimoAlvoFocoRota = null;
+  if (anterior?.classList) {
+    anterior.classList.remove(CLASSE_FOCO_ROTA);
+  }
+  if (anterior?.removeEventListener) {
+    anterior.removeEventListener("blur", limparFocoRotaNoBlur);
+  }
+}
 
 type DocSkip = {
   querySelector(sel: string): (HTMLElement & { href?: string }) | null;
@@ -170,5 +231,6 @@ export function aoTrocarPaginaA11y(
   if (!alvo) return { focou: false, anunciou };
 
   focarAlvoPularConteudo(alvo);
+  marcarFocoTrocaRota(alvo as AlvoFocoRotaComClasse);
   return { focou: true, anunciou };
 }

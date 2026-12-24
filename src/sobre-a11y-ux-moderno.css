@@ -1,0 +1,568 @@
+/**
+ * Camada UX/a11y unificada: `#/sobre` + foco na troca de rota SPA.
+ * Importado por pagina-sobre.ts, acessibilidade-rota.ts, a11y-navegacao.ts
+ * e contraste.ts — não editar style.css / main.ts.
+ *
+ * Complementa sobre-pagina-moderno.css e a11y-navegacao-moderno.css com
+ * leitura arejada, divulgação progressiva, contraste AA claro/escuro,
+ * foco de teclado nítido, zero overflow em 360px e impressão limpa.
+ */
+
+/* —— Tokens locais (sobre + landmarks de rota) —— */
+
+.sobre-ui.sobre-a11y-ux {
+  --sa11y-anel: var(--cor-anel-foco, #d9480f);
+  --sa11y-halo: var(--cor-anel-foco-halo, #ffffff);
+  --sa11y-borda: color-mix(in oklab, var(--cor-borda) 82%, transparent);
+  --sa11y-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 58%,
+    var(--cor-fundo)
+  );
+  --sa11y-selo-fg: #57606a;
+  --sa11y-selo-bg: #f6f8fa;
+  --sa11y-hint: #656d76;
+  --sa11y-transicao:
+    border-color 0.15s ease, background-color 0.15s ease, color 0.12s ease,
+    box-shadow 0.15s ease, outline-offset 0.15s ease;
+  max-width: min(46rem, 100%);
+  min-width: 0;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+html[data-tema="escuro"] .sobre-ui.sobre-a11y-ux,
+:root[data-tema="escuro"] .sobre-ui.sobre-a11y-ux,
+[data-tema="escuro"] .sobre-ui.sobre-a11y-ux {
+  --sa11y-anel: var(--cor-anel-foco, #fb923c);
+  --sa11y-halo: var(--cor-anel-foco-halo, #0f172a);
+  --sa11y-borda: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+  --sa11y-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 48%,
+    var(--cor-fundo)
+  );
+  --sa11y-selo-fg: #a3b1c2;
+  --sa11y-selo-bg: #1e293b;
+  --sa11y-hint: #94a3b8;
+}
+
+/* —— Hero e seções: respiro, um propósito —— */
+
+.sobre-a11y-ux .sobre-ui-hero {
+  margin-bottom: 1.35rem;
+  padding-bottom: 1rem;
+}
+
+.sobre-a11y-ux .sobre-ui-titulo {
+  text-wrap: balance;
+  letter-spacing: -0.028em;
+}
+
+.sobre-a11y-ux .sobre-ui-lead,
+.sobre-a11y-ux .sobre-ui-secao-lead {
+  max-width: 36rem;
+  text-wrap: pretty;
+  line-height: 1.55;
+}
+
+.sobre-a11y-ux .sobre-ui-secao {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 12rem;
+  scroll-margin-top: 4.75rem;
+  margin-bottom: 1.6rem;
+}
+
+.sobre-a11y-ux .sobre-ui-secao > h3 {
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.sobre-a11y-ux .sobre-ui-metricas {
+  gap: 0.55rem;
+}
+
+.sobre-a11y-ux .sobre-ui-metrica {
+  border-color: var(--sa11y-borda);
+  background: var(--sa11y-superficie);
+  box-shadow: none;
+}
+
+.sobre-a11y-ux .sobre-ui-metrica-valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  color: var(--cor-texto);
+}
+
+.sobre-a11y-ux .sobre-ui-metrica-rotulo {
+  color: var(--cor-texto-suave);
+}
+
+/* —— Nav de seções: alvo ≥44px e foco AA —— */
+
+.sobre-a11y-ux .mun-nav-pill {
+  min-height: 44px;
+  border-color: var(--sa11y-borda);
+  background: var(--cor-fundo);
+  color: var(--cor-texto-suave);
+  font-weight: 550;
+  transition: var(--sa11y-transicao);
+}
+
+.sobre-a11y-ux .mun-nav-pill:hover {
+  color: var(--cor-texto);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 60%,
+    var(--cor-acento) 40%
+  );
+}
+
+.sobre-a11y-ux .mun-nav-pill:focus-visible {
+  outline: 2px solid var(--sa11y-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--sa11y-halo);
+}
+
+/* —— Fontes SENATRAN / IBGE: grade escaneável —— */
+
+.sobre-a11y-ux .sobre-fontes-grade {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.sobre-a11y-ux .sobre-fonte-card {
+  min-width: 0;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--sa11y-borda);
+  border-radius: var(--raio-lg, 14px);
+  background: var(--sa11y-superficie);
+  box-shadow: none;
+  transition: var(--sa11y-transicao);
+}
+
+.sobre-a11y-ux .sobre-fonte-selo {
+  display: inline-block;
+  margin: 0 0 0.35rem;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--sa11y-borda);
+  border-radius: var(--raio-sm, 6px);
+  background: var(--sa11y-selo-bg);
+  color: var(--sa11y-selo-fg);
+  font-size: 0.66rem;
+  font-weight: 650;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+.sobre-a11y-ux .sobre-fonte-titulo {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--cor-texto);
+  text-wrap: balance;
+}
+
+.sobre-a11y-ux .sobre-fonte-titulo a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sobre-a11y-ux .sobre-fonte-titulo a:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.sobre-a11y-ux .sobre-fonte-desc {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.sobre-a11y-ux .sobre-fonte-meta {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--sa11y-hint);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.sobre-a11y-ux .sobre-fonte-titulo a:focus-visible,
+.sobre-a11y-ux .sobre-fonte-desc a:focus-visible,
+.sobre-a11y-ux .sobre-lista a:focus-visible,
+.sobre-a11y-ux .sobre-ui-detalhe-corpo a:focus-visible,
+.sobre-a11y-ux .sobre-ui-codigo a:focus-visible,
+.sobre-a11y-ux .sobre-ui-topo a:focus-visible,
+.sobre-a11y-ux .sobre-atalho-desc a:focus-visible,
+.sobre-a11y-ux .sobre-atalho-link:focus-visible {
+  outline: 2px solid var(--sa11y-anel);
+  outline-offset: 2px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 3px var(--sa11y-halo);
+}
+
+/* —— Atalhos “Por onde começar” —— */
+
+.sobre-a11y-ux .sobre-atalho-link,
+.sobre-a11y-ux .sobre-atalho-teclado {
+  min-height: 44px;
+  border-color: var(--sa11y-borda);
+  background: var(--cor-fundo);
+  box-shadow: none;
+  transition: var(--sa11y-transicao);
+}
+
+.sobre-a11y-ux .sobre-atalho-link:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 55%,
+    var(--cor-acento) 45%
+  );
+}
+
+.sobre-a11y-ux .sobre-atalho-titulo {
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.sobre-a11y-ux .sobre-atalho-desc {
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.sobre-a11y-ux .sobre-atalho-teclado {
+  border-style: dashed;
+  background: color-mix(in oklab, var(--cor-superficie) 48%, var(--cor-fundo));
+}
+
+.sobre-a11y-ux kbd {
+  display: inline-block;
+  min-width: 1.1em;
+  padding: 0.08rem 0.32rem;
+  border: 1px solid var(--sa11y-borda);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.78em;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* —— Details: divulgação progressiva limpa —— */
+
+.sobre-a11y-ux .sobre-ui-detalhe {
+  margin: 0.75rem 0 0;
+  border: 1px solid var(--sa11y-borda);
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  background: color-mix(in oklab, var(--cor-superficie) 36%, var(--cor-fundo));
+  overflow: clip;
+}
+
+.sobre-a11y-ux .sobre-ui-detalhe + .sobre-ui-detalhe {
+  margin-top: 0.55rem;
+}
+
+.sobre-a11y-ux .sobre-ui-detalhe-sumario {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.55rem;
+  row-gap: 0.12rem;
+  min-height: 44px;
+  padding: 0.78rem 0.95rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--cor-texto);
+  transition: background-color 0.14s ease;
+}
+
+.sobre-a11y-ux .sobre-ui-detalhe-sumario::-webkit-details-marker {
+  display: none;
+}
+
+.sobre-a11y-ux .sobre-ui-detalhe-sumario::before {
+  content: "";
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(-45deg);
+  transition: transform 0.16s ease;
+}
+
+.sobre-a11y-ux .sobre-ui-detalhe[open] > .sobre-ui-detalhe-sumario::before {
+  transform: rotate(45deg);
+}
+
+.sobre-a11y-ux .sobre-ui-detalhe-sumario:hover {
+  background: color-mix(
+    in oklab,
+    var(--cor-realce, var(--cor-superficie)) 52%,
+    transparent
+  );
+}
+
+.sobre-a11y-ux .sobre-ui-detalhe-sumario:focus-visible {
+  outline: 2px solid var(--sa11y-anel);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 3px var(--sa11y-halo);
+}
+
+.sobre-a11y-ux .sobre-ui-detalhe-titulo {
+  grid-column: 2;
+  min-width: 0;
+  font-size: 0.96rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.sobre-a11y-ux .sobre-ui-detalhe-hint {
+  grid-column: 2;
+  min-width: 0;
+  color: var(--sa11y-hint);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.sobre-a11y-ux .sobre-ui-detalhe-corpo {
+  padding: 0 0.95rem 0.95rem;
+  color: var(--cor-texto);
+  line-height: 1.55;
+}
+
+.sobre-a11y-ux .sobre-lista {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.sobre-a11y-ux .sobre-lista li + li {
+  margin-top: 0.5rem;
+}
+
+@supports (interpolate-size: allow-keywords) {
+  .sobre-a11y-ux .sobre-ui-detalhe {
+    interpolate-size: allow-keywords;
+  }
+
+  .sobre-a11y-ux .sobre-ui-detalhe::details-content {
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height 0.2s ease,
+      opacity 0.16s ease,
+      content-visibility 0.2s allow-discrete;
+  }
+
+  .sobre-a11y-ux .sobre-ui-detalhe[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+
+/* —— Código aberto —— */
+
+.sobre-a11y-ux .sobre-ui-codigo {
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--sa11y-borda);
+  border-radius: var(--raio-lg, 14px);
+  background: var(--sa11y-superficie);
+  box-shadow: none;
+}
+
+.sobre-a11y-ux .sobre-ui-codigo p {
+  margin: 0;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* —— Foco nítido na troca de rota SPA —— */
+
+#conteudo-principal.a11y-foco-rota,
+#mapa-area.a11y-foco-rota,
+#pagina-municipio.a11y-foco-rota {
+  outline: 2px solid var(--cor-anel-foco, #d9480f);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 3px var(--cor-anel-foco-halo, #ffffff);
+  scroll-margin-top: 0.5rem;
+}
+
+#conteudo-principal.a11y-foco-rota:focus:not(:focus-visible),
+#mapa-area.a11y-foco-rota:focus:not(:focus-visible),
+#pagina-municipio.a11y-foco-rota:focus:not(:focus-visible) {
+  /* Mantém o anel só enquanto a classe de troca de rota está ativa. */
+  outline: 2px solid var(--cor-anel-foco, #d9480f);
+  outline-offset: -2px;
+}
+
+html[data-tema="escuro"] #conteudo-principal.a11y-foco-rota,
+html[data-tema="escuro"] #mapa-area.a11y-foco-rota,
+html[data-tema="escuro"] #pagina-municipio.a11y-foco-rota,
+:root[data-tema="escuro"] #conteudo-principal.a11y-foco-rota,
+:root[data-tema="escuro"] #mapa-area.a11y-foco-rota,
+:root[data-tema="escuro"] #pagina-municipio.a11y-foco-rota,
+[data-tema="escuro"] #conteudo-principal.a11y-foco-rota,
+[data-tema="escuro"] #mapa-area.a11y-foco-rota,
+[data-tema="escuro"] #pagina-municipio.a11y-foco-rota {
+  outline-color: var(--cor-anel-foco, #fb923c);
+  box-shadow: inset 0 0 0 3px var(--cor-anel-foco-halo, #0f172a);
+}
+
+/* Skip-link: reforço de contraste no teclado (camada sobre a11y-navegacao). */
+.pular-conteudo:focus-visible {
+  outline: 3px solid var(--cor-anel-foco, #d9480f);
+  outline-offset: 3px;
+}
+
+html[data-tema="escuro"] .pular-conteudo:focus-visible,
+:root[data-tema="escuro"] .pular-conteudo:focus-visible,
+[data-tema="escuro"] .pular-conteudo:focus-visible {
+  outline-color: var(--cor-anel-foco, #fb923c);
+}
+
+@media (min-width: 640px) {
+  .sobre-a11y-ux .sobre-fontes-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+}
+
+/* Zero overflow horizontal em viewports estreitos (360px). */
+@media (max-width: 360px) {
+  .sobre-a11y-ux {
+    padding-inline: 0;
+  }
+
+  .sobre-a11y-ux .sobre-ui-metricas {
+    grid-template-columns: 1fr;
+  }
+
+  .sobre-a11y-ux .sobre-ui-titulo {
+    font-size: 1.28rem;
+  }
+
+  .sobre-a11y-ux .sobre-fonte-card,
+  .sobre-a11y-ux .sobre-atalho-link,
+  .sobre-a11y-ux .sobre-atalho-teclado,
+  .sobre-a11y-ux .sobre-ui-codigo,
+  .sobre-a11y-ux .sobre-ui-detalhe-sumario {
+    padding-inline: 0.75rem;
+  }
+
+  .sobre-a11y-ux .sobre-ui-detalhe-corpo {
+    padding-inline: 0.75rem;
+  }
+
+  .sobre-a11y-ux .mun-nav-pill {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sobre-a11y-ux .sobre-atalho-link,
+  .sobre-a11y-ux .sobre-fonte-card,
+  .sobre-a11y-ux .mun-nav-pill,
+  .sobre-a11y-ux .sobre-ui-detalhe-sumario,
+  .sobre-a11y-ux .sobre-ui-detalhe-sumario::before,
+  .pular-conteudo {
+    transition: none !important;
+  }
+
+  .sobre-a11y-ux .sobre-ui-detalhe::details-content {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .sobre-a11y-ux .mun-nav-pill:focus-visible,
+  .sobre-a11y-ux .sobre-ui-detalhe-sumario:focus-visible,
+  .sobre-a11y-ux .sobre-atalho-link:focus-visible,
+  #conteudo-principal.a11y-foco-rota {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* Impressão: conteúdo útil aberto; esconde chrome interativo. */
+@media print {
+  .sobre-a11y-ux .mun-nav-secoes,
+  .sobre-a11y-ux .mun-nav-pill,
+  .sobre-a11y-ux .btn-imprimir,
+  .sobre-a11y-ux [data-copiar-link],
+  .sobre-a11y-ux [data-imprimir],
+  .sobre-a11y-ux .sobre-ui-detalhe-hint {
+    display: none !important;
+  }
+
+  .sobre-a11y-ux .sobre-fonte-card,
+  .sobre-a11y-ux .sobre-ui-metrica,
+  .sobre-a11y-ux .sobre-atalho-link,
+  .sobre-a11y-ux .sobre-atalho-teclado,
+  .sobre-a11y-ux .sobre-ui-codigo,
+  .sobre-a11y-ux .sobre-ui-detalhe {
+    box-shadow: none !important;
+    background: transparent !important;
+    border-color: #bbb;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .sobre-a11y-ux .sobre-ui-detalhe-sumario::before {
+    display: none;
+  }
+
+  .sobre-a11y-ux a,
+  .sobre-a11y-ux a:visited {
+    color: inherit !important;
+    text-decoration: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .sobre-a11y-ux .sobre-ui-metricas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sobre-a11y-ux .sobre-ui-secao {
+    content-visibility: visible;
+  }
+
+  .pular-conteudo,
+  #qc-anuncio-rota,
+  #conteudo-principal.a11y-foco-rota,
+  #mapa-area.a11y-foco-rota,
+  #pagina-municipio.a11y-foco-rota {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .pular-conteudo,
+  #qc-anuncio-rota {
+    display: none !important;
+  }
+}
