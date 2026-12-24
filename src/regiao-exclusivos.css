@@ -1,0 +1,482 @@
+/**
+ * Ranking “Exclusivos da região” em `#/regiao/:slug`.
+ * Importado só por regiao-exclusivos.ts — não editar style.css / main.ts.
+ * Tokens: design-system (`--cor-*`, `--ds-*`).
+ * Carros e motos permanecem estritamente separados.
+ */
+
+/* —— Escopo / tokens —— */
+
+.reg-exc {
+  --rex-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --rex-raio-sm: var(--raio-sm, 6px);
+  --rex-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --rex-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 70%,
+    transparent
+  );
+  --rex-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 68%,
+    var(--cor-fundo)
+  );
+  --rex-superficie-2: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #f6f8fa) 88%,
+    transparent
+  );
+  --rex-texto: var(--cor-texto, #1f2328);
+  --rex-suave: var(--cor-texto-suave, #57606a);
+  --rex-acento: var(--cor-acento, #0969da);
+  --rex-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --rex-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, font-weight 0.14s ease;
+  max-width: min(64rem, 100%);
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+  margin-block: 1.15rem 1.35rem;
+  margin-inline: auto;
+}
+
+:root[data-tema="escuro"] .reg-exc,
+html[data-tema="escuro"] .reg-exc {
+  --rex-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --rex-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 82%,
+    transparent
+  );
+  --rex-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 55%,
+    var(--cor-fundo)
+  );
+  --rex-superficie-2: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #161b22) 80%,
+    #000
+  );
+  --rex-texto: var(--cor-texto, #e6edf3);
+  --rex-suave: var(--cor-texto-suave, #8b949e);
+  --rex-acento: var(--cor-acento, #58a6ff);
+}
+
+.reg-exc > h3 {
+  margin: 0 0 0.35rem;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--rex-texto);
+}
+
+.reg-exc-criterio {
+  margin: 0 0 0.75rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--rex-suave);
+  max-width: 42rem;
+}
+
+.reg-exc-unico {
+  margin: 0 0 0.65rem;
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--rex-texto);
+}
+
+/* —— Abas Carros | Motos —— */
+
+.reg-exc-abas {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.2rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 0 0.75rem;
+  padding: 0.25rem;
+  box-sizing: border-box;
+  border: 1px solid var(--rex-borda);
+  border-radius: var(--rex-raio);
+  background: var(--rex-superficie-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+}
+
+.reg-exc-abas::-webkit-scrollbar {
+  display: none;
+}
+
+.reg-exc-aba {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.45rem 0.9rem;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: calc(var(--rex-raio) - 3px);
+  background: transparent;
+  color: var(--rex-suave);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: var(--rex-transicao);
+}
+
+.reg-exc-aba:hover {
+  color: var(--rex-texto);
+  background: color-mix(in oklab, var(--rex-superficie) 72%, transparent);
+}
+
+/* Ativo: peso + superfície + underline — não só cor (WCAG 1.4.1). */
+.reg-exc-aba.reg-exc-aba-ativa,
+.reg-exc-aba[aria-selected="true"] {
+  background: var(--rex-superficie);
+  color: var(--rex-texto);
+  font-weight: 700;
+  border-color: var(--rex-borda-forte);
+  box-shadow: 0 1px 2px color-mix(in oklab, #000 7%, transparent);
+}
+
+.reg-exc-aba.reg-exc-aba-ativa::after,
+.reg-exc-aba[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.55rem 0.2rem;
+  border-block-end: 2.5px solid var(--rex-acento);
+}
+
+.reg-exc-aba:focus-visible {
+  outline: 2px solid var(--rex-foco);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+@media (min-width: 40rem) {
+  .reg-exc-abas {
+    width: auto;
+    max-width: min(100%, 24rem);
+    overflow-x: clip;
+  }
+
+  .reg-exc-aba {
+    flex: 1 1 auto;
+    padding-inline: 1.05rem;
+    white-space: nowrap;
+  }
+}
+
+/* —— Painéis: mesma célula de grade (hidden=until-found) —— */
+
+.reg-exc-paineis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.reg-exc-painel {
+  grid-area: 1 / 1;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reg-exc-painel-interno {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reg-exc-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  counter-reset: none;
+}
+
+.reg-exc-item {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.55rem 0.65rem;
+  align-items: start;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--rex-borda);
+  border-radius: var(--rex-raio);
+  background: var(--rex-superficie);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.reg-exc-pos {
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: var(--rex-suave);
+  line-height: 1.5;
+  text-align: end;
+  padding-top: 0.1rem;
+}
+
+.reg-exc-corpo {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reg-exc-titulo {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.reg-exc-marca-link,
+.reg-exc-modelo {
+  color: var(--rex-texto);
+  text-decoration: none;
+  border-radius: 2px;
+}
+
+.reg-exc-marca-link {
+  font-weight: 650;
+  color: var(--rex-suave);
+}
+
+.reg-exc-modelo {
+  font-weight: 700;
+}
+
+.reg-exc-marca-link:hover,
+.reg-exc-modelo:hover {
+  color: var(--cor-link, var(--rex-acento));
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.reg-exc-marca-link:focus-visible,
+.reg-exc-modelo:focus-visible,
+.reg-exc-ver:focus-visible,
+.reg-exc-mais > summary:focus-visible {
+  outline: 2px solid var(--rex-foco);
+  outline-offset: 2px;
+}
+
+.reg-exc-meta {
+  margin: 0.2rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--rex-suave);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  overflow-wrap: anywhere;
+}
+
+.reg-exc-dot {
+  margin-inline: 0.35rem;
+  opacity: 0.7;
+}
+
+.reg-exc-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.4rem;
+  margin: 0.35rem 0 0;
+  max-width: 100%;
+}
+
+.reg-exc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.4rem;
+  border-radius: var(--rex-raio-sm);
+  border: 1px solid var(--rex-borda-forte);
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--rex-texto);
+  background: color-mix(in oklab, var(--rex-superficie-2) 80%, transparent);
+}
+
+.reg-exc-badge-local {
+  border-color: color-mix(in oklab, var(--rex-acento) 35%, var(--rex-borda));
+}
+
+.reg-exc-acoes {
+  margin: 0.7rem 0 0;
+  font-size: 0.9rem;
+}
+
+.reg-exc-ver {
+  color: var(--cor-link, var(--rex-acento));
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 2px;
+}
+
+.reg-exc-ver:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+/* —— Divulgação progressiva —— */
+
+.reg-exc-mais {
+  margin: 0.55rem 0 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.reg-exc-mais > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.15rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--rex-texto);
+  list-style: none;
+  border-radius: var(--rex-raio-sm);
+}
+
+.reg-exc-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.reg-exc-mais > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-inline-end: 0.45rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.14s ease;
+}
+
+.reg-exc-mais[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.reg-exc-mais-corpo {
+  margin-top: 0.4rem;
+}
+
+.reg-exc-mais-corpo .reg-exc-lista {
+  margin-top: 0;
+}
+
+/* —— Desktop coluna 64rem / mobile 360px —— */
+
+@media (min-width: 40rem) {
+  .reg-exc-item {
+    padding: 0.6rem 0.8rem;
+    gap: 0.55rem 0.85rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .reg-exc,
+  .reg-exc-abas,
+  .reg-exc-item,
+  .reg-exc-lista,
+  .reg-exc-painel,
+  .reg-exc-painel-interno {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .reg-exc-aba {
+    padding-inline: 0.5rem;
+    font-size: 0.84rem;
+  }
+
+  .reg-exc-item {
+    grid-template-columns: 1.35rem minmax(0, 1fr);
+    padding: 0.5rem 0.55rem;
+  }
+
+  .reg-exc-titulo {
+    font-size: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reg-exc-aba,
+  .reg-exc-mais > summary::before {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .reg-exc-abas {
+    display: none !important;
+  }
+
+  .reg-exc-painel,
+  .reg-exc-painel[hidden] {
+    display: block !important;
+    grid-area: auto;
+    margin-bottom: 0.75rem;
+  }
+
+  .reg-exc-mais {
+    display: block;
+  }
+
+  .reg-exc-mais > summary {
+    display: none;
+  }
+
+  .reg-exc-mais-corpo {
+    display: block !important;
+  }
+
+  .reg-exc-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .reg-exc-aba:focus-visible,
+  .reg-exc-marca-link:focus-visible,
+  .reg-exc-modelo:focus-visible,
+  .reg-exc-ver:focus-visible,
+  .reg-exc-mais > summary:focus-visible {
+    outline: 2px solid CanvasText;
+  }
+
+  .reg-exc-aba.reg-exc-aba-ativa,
+  .reg-exc-aba[aria-selected="true"] {
+    outline: 2px solid CanvasText;
+    font-weight: 700;
+  }
+
+  .reg-exc-aba.reg-exc-aba-ativa::after,
+  .reg-exc-aba[aria-selected="true"]::after {
+    border-block-end-color: CanvasText;
+  }
+}

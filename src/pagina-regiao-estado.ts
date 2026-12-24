@@ -198,13 +198,13 @@ import {
 } from "./grafico-interativo";
 import { marcasEixo } from "./municipio-historico";
 import {
-  exclusivosDoLugar,
-  renderizarSecoesExclusivosLugar,
-} from "./exclusivos";
-import {
   ligarExclusivosEstado,
   secaoExclusivosEstado,
 } from "./estado-exclusivos";
+import {
+  ligarExclusivosRegiao,
+  secaoExclusivosRegiao,
+} from "./regiao-exclusivos";
 import {
   carregarIndice,
   carregarUfMM,
@@ -2347,17 +2347,17 @@ async function preencherMM(
       lugar.tipo === "estado"
         ? `<p class="nota"><a href="${esc(hashRanking(lugar.chave))}">Ver o ranking completo de marcas e modelos ${doLugar(lugar)}</a></p>`
         : `<p class="nota"><a href="#/ranking">Ver o ranking de marcas e modelos do Brasil</a></p>`;
+    const porUf =
+      lugar.tipo === "regiao"
+        ? lugar.ufs.map((uf, i) => ({
+            uf,
+            modelos: lugares[i]!.modelos,
+          }))
+        : undefined;
     const secaoExclusivos =
       lugar.tipo === "estado"
         ? secaoExclusivosEstado(indice, modelosLugar, lugar.chave)
-        : renderizarSecoesExclusivosLugar(
-            exclusivosDoLugar(indice, tops.mapaPorMarca),
-            {
-              lugar: "na região",
-              complemento: "nesta região",
-              regiao: lugar.chave,
-            },
-          );
+        : secaoExclusivosRegiao(indice, modelosLugar, lugar.chave, porUf);
     el.innerHTML =
       `<section class="secao" data-lug-mm-secao><h2>Marcas e modelos</h2>` +
       `<div class="lug-mm-colunas" data-lug-mm-colunas>${htmlTabelas()}</div>` +
@@ -2369,6 +2369,7 @@ async function preencherMM(
       secaoExclusivos;
     el.removeAttribute("aria-busy");
     if (lugar.tipo === "estado") ligarExclusivosEstado(el);
+    else ligarExclusivosRegiao(el);
 
     const lugarCsv = {
       tipo: (lugar.tipo === "regiao" ? "regiao" : "estado") as

@@ -3485,7 +3485,7 @@ describe("integração em municipio-mm", () => {
 });
 
 describe("integração em pagina-regiao-estado", () => {
-  it("estado usa ranking dedicado; região mantém seções por marca", () => {
+  it("estado e região usam rankings dedicados (sem seções por marca)", () => {
     const src = readFileSync(
       new URL("./pagina-regiao-estado.ts", import.meta.url),
       "utf8",
@@ -3493,10 +3493,11 @@ describe("integração em pagina-regiao-estado", () => {
     expect(src).toContain("secaoExclusivosEstado");
     expect(src).toContain("ligarExclusivosEstado");
     expect(src).toContain('from "./estado-exclusivos"');
-    expect(src).toContain("exclusivosDoLugar");
-    expect(src).toContain("renderizarSecoesExclusivosLugar");
-    expect(src).toContain("na região");
-    expect(src).toContain("nesta região");
+    expect(src).toContain("secaoExclusivosRegiao");
+    expect(src).toContain("ligarExclusivosRegiao");
+    expect(src).toContain('from "./regiao-exclusivos"');
+    expect(src).not.toContain("exclusivosDoLugar");
+    expect(src).not.toContain("renderizarSecoesExclusivosLugar");
   });
 });
 
