@@ -37,15 +37,24 @@ describe("busca-global-moderno.css — imports isolados", () => {
 });
 
 describe("busca-global-moderno.css — cobertura visual / a11y", () => {
-  it("polimenta Ctrl+K: campo, badge, item ativo via aria-selected e focus-visible", () => {
+  it("polimenta Ctrl+K: spotlight, campo sticky, grupos, badge e item ativo", () => {
     expect(css).toContain(".busca-global.busca-global-moderna");
+    expect(css).toContain("dialog.busca-global.busca-global-moderna");
+    expect(css).toContain("dialog.busca-global-moderna::backdrop");
+    expect(css).toContain("backdrop-filter");
+    expect(css).toContain("--bgm-hairline");
+    expect(css).toContain(".busca-global-cabecalho");
+    expect(css).toContain("position: sticky");
     expect(css).toContain(".busca-global-campo");
     expect(css).toContain(".busca-global-campo:focus-within");
+    expect(css).toContain(".busca-global-grupo-titulo");
+    expect(css).toContain("text-transform: uppercase");
     expect(css).toContain(".busca-global-item-detalhe");
     expect(css).toContain("[data-busca-badge]");
     expect(css).toContain('aria-selected="true"');
     expect(css).toContain(".busca-global-item:focus-visible");
     expect(css).toContain(".busca-global-limpar-recentes:focus-visible");
+    expect(css).toContain(".busca-global-rodape kbd");
     expect(css).toContain("font-variant-numeric: tabular-nums");
     expect(css).toContain("min-height: 44px");
   });
