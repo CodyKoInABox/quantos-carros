@@ -216,6 +216,7 @@ describe("CSS isolado e página", () => {
     );
     expect(mod).toContain('import "./ranking-destaque.css"');
     expect(mod).toContain('import "./ranking-territorio-moderno.css"');
+    expect(mod).toContain('import "./ranking-estados-ux-moderno.css"');
     expect(pagina).toContain("htmlFaixaMinhaCidadeRanking");
     expect(pagina).toContain("ligarReatividadeDestaqueRanking");
     expect(pagina).toContain("classesLinhaDestaqueRanking");

@@ -168,10 +168,12 @@ describe("HTML dos chips, busca e vazio", () => {
       dataPrefixo: "re",
     });
     expect(html).toContain('aria-label="Filtrar por Grande Região"');
+    expect(html).toContain("reux-filtro-regiao");
     expect(html).toContain("rf-chips");
     expect(html).toContain("mun-nav-secoes-rolagem");
     expect(html).toContain('data-re-regiao-chip="sudeste"');
     expect(html).toContain('data-re-regiao-chip=""');
+    expect(html).toMatch(/<details class="reux-filtro-regiao" open/);
     expect(html).toMatch(
       /data-re-regiao-chip="sudeste"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-re-regiao-chip="sudeste"/,
     );
@@ -189,6 +191,7 @@ describe("HTML dos chips, busca e vazio", () => {
       placeholder: "Filtrar estado ou UF...",
     });
     expect(vazio).toContain("rf-busca-wrap");
+    expect(vazio).toContain("reux-busca");
     expect(vazio).toContain('id="re-busca"');
     expect(vazio).toContain("data-re-busca-limpar");
     expect(vazio).toContain(" hidden");
@@ -225,5 +228,7 @@ describe("HTML dos chips, busca e vazio", () => {
     expect(html).toContain("Limpar filtros");
     expect(html).toContain("frm-limpar-filtros");
     expect(html).toContain("data-rm-limpar");
+    expect(html).toContain("reux-mostrando");
+    expect(html).toContain('aria-live="polite"');
   });
 });

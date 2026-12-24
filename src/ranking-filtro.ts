@@ -2,12 +2,22 @@
  * Filtro rápido dos rankings `#/ranking/estados` e `#/ranking/municipios`:
  * chips de Grande Região + busca instantânea sem acento, preservando a
  * posição oficial `#N` do ranking completo. Contas e HTML puros — sem DOM.
+ * Estilos em `ranking-estados-ux-moderno.css`.
  */
+
+import "./ranking-estados-ux-moderno.css";
 
 import { normalizar } from "./busca";
 import { botaoLimparFiltrosRanking } from "./filtros-ranking-moderno";
 import { esc } from "./html";
 import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado-base";
+
+/** Classe do `<details>` de Grande Região (divulgação progressiva). */
+export const CLASSE_FILTRO_REGIAO_RECOLHIVEL = "reux-filtro-regiao";
+/** Classe do wrap de busca textual. */
+export const CLASSE_BUSCA_RANKING_UX = "reux-busca";
+/** Classe da contagem filtrada (`aria-live`). */
+export const CLASSE_CONTAGEM_FILTRO_UX = "reux-mostrando";
 
 /** Slug IBGE de Grande Região, ou `null` (= Todas / Brasil). */
 export type SlugGrandeRegiao =
@@ -124,7 +134,8 @@ export interface OpcoesHtmlChipsGrandeRegiao {
 }
 
 /**
- * Chips acessíveis de Grande Região (`aria-pressed`, alvo ≥ 44px via CSS).
+ * Chips acessíveis de Grande Região (`aria-pressed`, alvo ≥ 44px via CSS),
+ * dentro de `<details>` leve: fechado no padrão, aberto com região ativa.
  * Botões com `data-<prefixo>-regiao-chip="<slug|"|>"`.
  */
 export function htmlChipsGrandeRegiao(
@@ -135,6 +146,8 @@ export function htmlChipsGrandeRegiao(
   const ativo = normalizarSlugGrandeRegiao(opcoes.ativo);
   const attr = `data-${prefixo}-regiao-chip`;
   const aria = opcoes.ariaLabel ?? "Filtrar por Grande Região";
+  const resumo =
+    CHIPS_GRANDE_REGIAO.find((c) => c.slug === ativo)?.rotulo ?? "Todas";
   const itens = CHIPS_GRANDE_REGIAO.map((c) => {
     const ligado = c.slug === ativo;
     const valor = c.slug ?? "";
@@ -148,10 +161,17 @@ export function htmlChipsGrandeRegiao(
     );
   }).join("");
   return (
+    `<details class="${CLASSE_FILTRO_REGIAO_RECOLHIVEL}"` +
+    (ativo ? " open" : "") +
+    ` data-reux-filtro-regiao>` +
+    `<summary class="reux-filtro-sumario">` +
+    `<span>Região</span>` +
+    `<span class="reux-filtro-resumo">${esc(resumo)}</span>` +
+    `</summary>` +
     `<nav class="rf-chips rm-presets" aria-label="${esc(aria)}">` +
     `<div class="mun-nav-secoes-rolagem rf-chips-rolagem" role="group">` +
     itens +
-    `</div></nav>`
+    `</div></nav></details>`
   );
 }
 
@@ -174,6 +194,7 @@ export interface OpcoesHtmlCampoBuscaRanking {
 /**
  * Campo de busca instantânea com botão limpar (`×`).
  * O botão fica `hidden` quando o valor está vazio.
+ * Classe `reux-busca` para tipografia/foco no CSS dedicado.
  */
 export function htmlCampoBuscaRanking(
   opcoes: OpcoesHtmlCampoBuscaRanking,
@@ -187,7 +208,7 @@ export function htmlCampoBuscaRanking(
   const placeholder = opcoes.placeholder ?? "Filtrar…";
   const temValor = valor.trim().length > 0;
   return (
-    `<div class="rf-busca-wrap">` +
+    `<div class="rf-busca-wrap ${CLASSE_BUSCA_RANKING_UX}" data-reux-busca>` +
     `<label class="sr-only" for="${esc(id)}">${esc(label)}</label>` +
     `<input type="search" id="${esc(id)}" class="rf-busca" ` +
     `placeholder="${esc(placeholder)}" aria-label="${esc(label)}" ` +
@@ -232,7 +253,8 @@ export function htmlContagemFiltroRanking(opcoes: {
       ? " " + botaoLimparFiltrosRanking(opcoes.dataAttrLimpar, "Limpar filtros")
       : "";
   return (
-    `<p class="rm-mostrando rf-mostrando" aria-live="polite">` +
+    `<p class="rm-mostrando rf-mostrando ${CLASSE_CONTAGEM_FILTRO_UX}" ` +
+    `aria-live="polite" data-reux-mostrando>` +
     esc(opcoes.texto + nota) +
     limpar +
     `</p>`

@@ -1,10 +1,12 @@
 /**
  * Filtro por porte populacional (faixas IBGE) no ranking de municípios.
- * Contas puras + markup do `<select>`; estilos base em `ranking-porte.css`
- * e polimento em `ranking-territorio-moderno.css`.
+ * Contas puras + markup do `<select>` recolhível; estilos base em
+ * `ranking-porte.css` e polimento em `ranking-territorio-moderno.css` /
+ * `ranking-estados-ux-moderno.css`.
  */
 
 import "./ranking-territorio-moderno.css";
+import "./ranking-estados-ux-moderno.css";
 
 import { esc } from "./html";
 import type {
@@ -13,6 +15,9 @@ import type {
 } from "./ranking-municipios-estado";
 
 export type { PorteMunicipio };
+
+/** Classe do `<details>` de porte (divulgação progressiva). */
+export const CLASSE_PORTE_RECOLHIVEL = "reux-porte";
 
 /**
  * Recorte de porte / população mínima / UF / região ativo?
@@ -98,7 +103,8 @@ export function rotuloPorte(porte: PorteMunicipio): string | null {
 }
 
 /**
- * `<label>` + `<select>` compacto (pílula) para a barra/painel de filtros.
+ * Porte populacional em `<details>` leve: fechado no padrão, aberto quando
+ * há faixa ativa — sem poluir o topo do painel de filtros.
  * `id` padrão: `rm-porte` (ranking de municípios).
  */
 export function htmlSelectPorteRanking(opcoes: {
@@ -109,19 +115,29 @@ export function htmlSelectPorteRanking(opcoes: {
 }): string {
   const id = opcoes.id ?? "rm-porte";
   const aria = opcoes.ariaLabel ?? "Filtrar por porte populacional";
-  const classe = opcoes.className
+  const classeLabel = opcoes.className
     ? `rm-porte-filtro ${opcoes.className}`
     : "rm-porte-filtro";
   const sel = (v: boolean) => (v ? " selected" : "");
+  const ativo = !!opcoes.valor;
+  const resumo = rotuloPorte(opcoes.valor) ?? "Todos os portes";
   return (
-    `<label class="${esc(classe)}" for="${esc(id)}">` +
-    `<span class="rm-porte-filtro-rotulo">Porte</span> ` +
+    `<details class="${CLASSE_PORTE_RECOLHIVEL}"` +
+    (ativo ? " open" : "") +
+    ` data-reux-porte>` +
+    `<summary class="reux-porte-sumario">` +
+    `<span class="rm-porte-filtro-rotulo">Porte</span>` +
+    `<span class="reux-porte-resumo">${esc(resumo)}</span>` +
+    `</summary>` +
+    `<div class="reux-porte-corpo">` +
+    `<label class="${esc(classeLabel)}" for="${esc(id)}">` +
+    `<span class="sr-only">${esc(aria)}</span> ` +
     `<select id="${esc(id)}" aria-label="${esc(aria)}">` +
     FAIXAS_PORTE.map(
       (f) =>
         `<option value="${esc(f.slug)}"${sel(f.slug === opcoes.valor)}>` +
         `${esc(f.rotulo)}</option>`,
     ).join("") +
-    `</select></label>`
+    `</select></label></div></details>`
   );
 }

@@ -110,6 +110,7 @@ describe("renderização — porte populacional", () => {
     });
     expect(html).toContain('class="rm-porte-filtro"');
     expect(html).toContain('class="rm-porte-filtro-rotulo"');
+    expect(html).toContain('class="reux-porte"');
     expect(html).toContain('for="rm-porte"');
     expect(html).toContain('id="rm-porte"');
     expect(html).toContain('aria-label="Filtrar por porte populacional"');
