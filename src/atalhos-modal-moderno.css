@@ -304,14 +304,15 @@ html[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-modal kbd {
 
   .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista li {
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    column-gap: 0.55rem;
+    align-items: center;
+    column-gap: 0.5rem;
     padding-inline: 0.28rem;
   }
 
   .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-teclas {
+    flex-wrap: nowrap;
     justify-content: flex-end;
-    max-width: 42%;
+    max-width: none;
   }
 
   .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-desc {
