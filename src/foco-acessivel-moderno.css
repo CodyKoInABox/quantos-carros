@@ -1,0 +1,298 @@
+/**
+ * Foco de teclado moderno — skip-link em pílula + anéis :focus-visible.
+ * Importado por `tema.ts` (todas as rotas). Não editar style.css / main.ts /
+ * rodape-moderno.css.
+ *
+ * Mouse e toque: zero ruído (só :focus-visible). Tab: anel nítido e elegante
+ * em claro e escuro. Impressão oculta o skip-link; respeita prefers-reduced-motion.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais (claro / escuro)                                              */
+/* -------------------------------------------------------------------------- */
+
+:root {
+  --fam-anel: var(--cor-anel-foco, #d9480f);
+  --fam-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --fam-skip-bg: var(--cor-fundo, #ffffff);
+  --fam-skip-fg: var(--cor-texto, #1f2328);
+  --fam-skip-borda: var(--cor-anel-foco, #d9480f);
+  --fam-offset: 2px;
+  --fam-offset-denso: 3px;
+}
+
+:root[data-tema="escuro"],
+html[data-tema="escuro"],
+[data-tema="escuro"] {
+  --fam-anel: var(--cor-anel-foco, #fb923c);
+  --fam-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+  --fam-skip-bg: var(--cor-superficie, #1e293b);
+  --fam-skip-fg: var(--cor-texto, #f8fafc);
+  --fam-skip-borda: var(--cor-anel-foco, #fb923c);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Skip-link: pílula de alto contraste, fora do fluxo até o Tab                */
+/* -------------------------------------------------------------------------- */
+
+.pular-conteudo {
+  position: absolute;
+  inset-inline-start: max(0.75rem, env(safe-area-inset-left, 0px));
+  inset-block-start: max(0.75rem, env(safe-area-inset-top, 0px));
+  z-index: 1300;
+  box-sizing: border-box;
+  padding: 0.55rem 1.15rem;
+  border: 2px solid var(--fam-skip-borda);
+  border-radius: 999px;
+  background: var(--fam-skip-bg);
+  color: var(--fam-skip-fg);
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-decoration: none;
+  box-shadow: 0 0 0 1px var(--cor-borda-forte, #afb8c1);
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    box-shadow 0.15s ease,
+    outline-offset 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+/* Clique com mouse: sem anel residual no skip-link. */
+.pular-conteudo:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.pular-conteudo:focus-visible {
+  position: fixed;
+  clip-path: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: min(100vw - 1.5rem, 28rem);
+  overflow: visible;
+  outline: 3px solid var(--fam-anel);
+  outline-offset: var(--fam-offset-denso);
+  box-shadow:
+    0 0 0 3px var(--fam-anel-halo),
+    0 10px 28px
+      color-mix(
+        in oklab,
+        var(--cor-sombra-forte, rgba(15, 23, 42, 0.16)) 72%,
+        transparent
+      );
+}
+
+:root[data-tema="escuro"] .pular-conteudo:focus-visible,
+html[data-tema="escuro"] .pular-conteudo:focus-visible,
+[data-tema="escuro"] .pular-conteudo:focus-visible {
+  background: var(--cor-painel, rgba(15, 23, 42, 0.97));
+  color: var(--fam-skip-fg);
+  border-color: var(--fam-skip-borda);
+  outline-color: var(--fam-anel);
+  box-shadow:
+    0 0 0 3px var(--fam-anel-halo),
+    0 12px 32px
+      color-mix(
+        in oklab,
+        var(--cor-sombra-forte, rgba(0, 0, 0, 0.55)) 80%,
+        transparent
+      );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Anéis :focus-visible — links, botões, campos, chips e abas                  */
+/* -------------------------------------------------------------------------- */
+
+:where(a, button, input, select, textarea, summary):focus:not(:focus-visible) {
+  outline: none;
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--fam-anel);
+  outline-offset: var(--fam-offset);
+}
+
+:where(input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--fam-anel);
+  outline-offset: var(--fam-offset);
+}
+
+/* Chips / pílulas / abas de navegação — offset um pouco maior no contorno. */
+:where(
+  .mun-nav-pill,
+  .lug-pilula,
+  .preset-chip,
+  .rf-chip,
+  .exc-chip-filtro,
+  .exc-raridade-chip,
+  .exc-vizinha-chip,
+  .pq-exemplo-chip,
+  .pq-chip-filtro,
+  .pq-recente-chip,
+  .fav-filtro,
+  .fav-filtro-uf,
+  .aba-ranking,
+  .mun-comp-seg,
+  .exc-comp-seg,
+  .exc-comp-modo,
+  .exc-tipo-seg-item
+):focus-visible {
+  outline: 2px solid var(--fam-anel);
+  outline-offset: var(--fam-offset-denso);
+}
+
+:root[data-tema="escuro"]
+  :where(a, button, input, select, textarea, summary):focus-visible,
+html[data-tema="escuro"]
+  :where(a, button, input, select, textarea, summary):focus-visible,
+[data-tema="escuro"]
+  :where(a, button, input, select, textarea, summary):focus-visible {
+  outline-color: var(--fam-anel);
+}
+
+:root[data-tema="escuro"]
+  :where(
+    .mun-nav-pill,
+    .lug-pilula,
+    .preset-chip,
+    .rf-chip,
+    .exc-chip-filtro,
+    .exc-raridade-chip,
+    .exc-vizinha-chip,
+    .pq-exemplo-chip,
+    .pq-chip-filtro,
+    .pq-recente-chip,
+    .fav-filtro,
+    .fav-filtro-uf,
+    .aba-ranking,
+    .mun-comp-seg,
+    .exc-comp-seg,
+    .exc-comp-modo,
+    .exc-tipo-seg-item
+  ):focus-visible,
+html[data-tema="escuro"]
+  :where(
+    .mun-nav-pill,
+    .lug-pilula,
+    .preset-chip,
+    .rf-chip,
+    .exc-chip-filtro,
+    .exc-raridade-chip,
+    .exc-vizinha-chip,
+    .pq-exemplo-chip,
+    .pq-chip-filtro,
+    .pq-recente-chip,
+    .fav-filtro,
+    .fav-filtro-uf,
+    .aba-ranking,
+    .mun-comp-seg,
+    .exc-comp-seg,
+    .exc-comp-modo,
+    .exc-tipo-seg-item
+  ):focus-visible,
+[data-tema="escuro"]
+  :where(
+    .mun-nav-pill,
+    .lug-pilula,
+    .preset-chip,
+    .rf-chip,
+    .exc-chip-filtro,
+    .exc-raridade-chip,
+    .exc-vizinha-chip,
+    .pq-exemplo-chip,
+    .pq-chip-filtro,
+    .pq-recente-chip,
+    .fav-filtro,
+    .fav-filtro-uf,
+    .aba-ranking,
+    .mun-comp-seg,
+    .exc-comp-seg,
+    .exc-comp-modo,
+    .exc-tipo-seg-item
+  ):focus-visible {
+  outline-color: var(--fam-anel);
+}
+
+/* Landmarks: foco programático sem anel no mouse; teclado mantém o anel. */
+#conteudo-principal:focus:not(:focus-visible),
+#mapa-area:focus:not(:focus-visible),
+#pagina-municipio:focus:not(:focus-visible) {
+  outline: none;
+}
+
+#conteudo-principal:focus-visible,
+#mapa-area:focus-visible,
+#pagina-municipio:focus-visible {
+  outline: 2px solid var(--fam-anel);
+  outline-offset: -2px;
+}
+
+:root[data-tema="escuro"] #conteudo-principal:focus-visible,
+:root[data-tema="escuro"] #mapa-area:focus-visible,
+:root[data-tema="escuro"] #pagina-municipio:focus-visible,
+html[data-tema="escuro"] #conteudo-principal:focus-visible,
+html[data-tema="escuro"] #mapa-area:focus-visible,
+html[data-tema="escuro"] #pagina-municipio:focus-visible,
+[data-tema="escuro"] #conteudo-principal:focus-visible,
+[data-tema="escuro"] #mapa-area:focus-visible,
+[data-tema="escuro"] #pagina-municipio:focus-visible {
+  outline-color: var(--fam-anel);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Viewport estreita (360px): sem overflow horizontal                          */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  .pular-conteudo:focus-visible {
+    inset-inline-start: max(0.5rem, env(safe-area-inset-left, 0px));
+    inset-inline-end: max(0.5rem, env(safe-area-inset-right, 0px));
+    inset-block-start: max(0.5rem, env(safe-area-inset-top, 0px));
+    max-width: calc(100vw - 1rem);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion / forced colors / impressão                                  */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pular-conteudo {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pular-conteudo:focus-visible {
+    border: 2px solid CanvasText;
+    outline: 3px solid Highlight;
+    outline-offset: 3px;
+    forced-color-adjust: none;
+  }
+
+  :where(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+@media print {
+  .pular-conteudo,
+  #qc-anuncio-rota {
+    display: none !important;
+  }
+}
