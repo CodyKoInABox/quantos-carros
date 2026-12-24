@@ -137,10 +137,13 @@ describe("exemplos × pesquisa-parser / estado", () => {
     },
   );
 
-  it("Curitiba → município IBGE", () => {
+  it("Curitiba (pergunta natural) → município IBGE", () => {
     const ex = EXEMPLOS_PESQUISA.find((e) => e.id === "cidade-curitiba")!;
+    expect(ex.texto.toLowerCase()).toContain("quantos carros");
     const f = filtrosDoExemplo(ex, catalogo);
     expect(f.local).toEqual({ tipo: "municipio", valor: "4106902" });
+    expect(f.tipo).toBe("AUTOMOVEL");
+    expect(f.resto).not.toContain("quantos");
   });
 
   it("Fortaleza → município IBGE", () => {
@@ -177,11 +180,14 @@ describe("exemplos × pesquisa-parser / estado", () => {
     expect(f.local).toEqual({ tipo: "municipio", valor: "4106902" });
   });
 
-  it("Ferrari / Porsche / Yamaha → marca reconhecida", () => {
+  it("Ferrari / Porsche / Yamaha → marca reconhecida (incl. plural)", () => {
     const ferrari = EXEMPLOS_PESQUISA.find((e) => e.id === "mm-ferrari-br")!;
     const porsche = EXEMPLOS_PESQUISA.find((e) => e.id === "mm-porsche-bc")!;
     const yamaha = EXEMPLOS_PESQUISA.find((e) => e.id === "mm-yamaha-br")!;
-    expect(filtrosDoExemplo(ferrari, catalogo).marca).toBe("ferrari");
+    expect(ferrari.texto.toLowerCase()).toContain("ferraris");
+    const fFerrari = filtrosDoExemplo(ferrari, catalogo);
+    expect(fFerrari.marca).toBe("ferrari");
+    expect(fFerrari.local).toEqual({ tipo: "brasil", valor: "brasil" });
     expect(filtrosDoExemplo(porsche, catalogo).marca).toBe("porsche");
     expect(filtrosDoExemplo(porsche, catalogo).local).toEqual({
       tipo: "municipio",

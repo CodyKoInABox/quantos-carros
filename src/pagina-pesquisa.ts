@@ -34,6 +34,7 @@ import { montarGeografia } from "./mm-geo-base";
 import {
   catalogoPadraoParser,
   chaveModeloParser,
+  hrefExclusivosDoParser,
   parsearBuscaRapida,
   type CatalogoParser,
 } from "./pesquisa-parser";
@@ -1580,20 +1581,29 @@ function ligarBuscaRapidaAutocomplete(
     municipios: dados.municipios,
   };
 
+  const aplicarFiltrosOuExclusivos = (
+    filtros: ReturnType<typeof parsearBuscaRapida>,
+    q: string,
+  ) => {
+    const hrefExc = hrefExclusivosDoParser(filtros);
+    if (hrefExc) {
+      if (window.location.hash !== hrefExc) window.location.hash = hrefExc;
+      return;
+    }
+    const proximo = aplicarFiltrosParser(e, filtros, ctxParser);
+    proximo.q = q.slice(0, 120);
+    irPara(proximo);
+  };
+
   const aplicarTexto = (texto: string) => {
     const t = texto.trim();
     if (!t) return;
-    const filtros = parsearBuscaRapida(t, catDe());
-    const proximo = aplicarFiltrosParser(e, filtros, ctxParser);
-    proximo.q = t.slice(0, 120);
-    irPara(proximo);
+    aplicarFiltrosOuExclusivos(parsearBuscaRapida(t, catDe()), t);
   };
 
   const aplicarSugestao = (s: SugestaoPesquisa) => {
     if (s.tipo === "aplicar") {
-      const proximo = aplicarFiltrosParser(e, s.filtros, ctxParser);
-      proximo.q = buscaRapida.value.trim().slice(0, 120);
-      irPara(proximo);
+      aplicarFiltrosOuExclusivos(s.filtros, buscaRapida.value.trim());
       return;
     }
     const texto = s.texto ?? buscaRapida.value;
@@ -1604,6 +1614,16 @@ function ligarBuscaRapidaAutocomplete(
       s.filtros,
       ctxParser,
     );
+    const hrefExc = hrefExclusivosDoParser({
+      ...ja,
+      ...s.filtros,
+      resto: [],
+      exclusivos: s.filtros.exclusivos ?? ja.exclusivos,
+    });
+    if (hrefExc) {
+      if (window.location.hash !== hrefExc) window.location.hash = hrefExc;
+      return;
+    }
     mesclado.q = texto.slice(0, 120);
     irPara(mesclado);
   };

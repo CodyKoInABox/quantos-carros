@@ -152,7 +152,7 @@ export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
     id: "cidade-curitiba",
     categoria: "cidade",
     rotulo: "Curitiba",
-    texto: "Curitiba",
+    texto: "Quantos carros em Curitiba",
   },
   {
     id: "cidade-fortaleza",
@@ -194,7 +194,7 @@ export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
     id: "mm-ferrari-br",
     categoria: "marcaModelo",
     rotulo: "Ferrari no Brasil",
-    texto: "Ferrari no Brasil",
+    texto: "Quantas Ferraris no Brasil",
   },
   {
     id: "mm-yamaha-br",
