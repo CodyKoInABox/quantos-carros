@@ -63,6 +63,7 @@ const municipios = {
   "2504009": { nome: "Campina Grande", uf: "PB", populacao: 400_000 },
   "5300108": { nome: "Brasília", uf: "DF", populacao: 3_000_000 },
   "3500001": { nome: "Paulo Afonso", uf: "BA", populacao: 100_000 },
+  "4202008": { nome: "Balneário Camboriú", uf: "SC", populacao: 150_000 },
 };
 
 const ufs = {
@@ -871,5 +872,181 @@ describe("item recente aceita categorias de resultado", () => {
     adicionarRecenteGlobal(item, store);
     expect(lerRecentesGlobal(store)[0]?.categoria).toBe("recente");
     expect(lerRecentesGlobal(store)[0]?.href).toBe(item.href);
+  });
+});
+
+describe("intenção em linguagem natural (pt-BR)", () => {
+  const mmNl = {
+    marcas: [
+      {
+        id: 0,
+        nome: "Ferrari",
+        slug: "ferrari",
+        grupo: "veiculo" as const,
+        total: 100,
+        arquivo: -1,
+      },
+      {
+        id: 1,
+        nome: "Porsche",
+        slug: "porsche",
+        grupo: "veiculo" as const,
+        total: 200,
+        arquivo: -1,
+      },
+      {
+        id: 2,
+        nome: "Volkswagen",
+        slug: "volkswagen",
+        grupo: "veiculo" as const,
+        total: 1000,
+        arquivo: -1,
+      },
+      {
+        id: 3,
+        nome: "BMW",
+        slug: "bmw",
+        grupo: "veiculo" as const,
+        total: 300,
+        arquivo: -1,
+      },
+    ],
+    modelos: [] as {
+      id: number;
+      nome: string;
+      slug: string;
+      marca: number;
+      grupo: "veiculo";
+      total: number;
+    }[],
+  };
+  const marcasNl = criarIndiceVeiculos(mmNl).filter((m) => m.tipo === "marca");
+  const ctxNl: ContextoBuscaGlobal = { ...ctxBase, marcas: marcasNl };
+
+  it("quantos carros em curitiba → município no topo", () => {
+    for (const q of [
+      "quantos carros em curitiba",
+      "quantos carros tem em curitiba?",
+      "frota de curitiba",
+    ]) {
+      const r = buscarGlobal(q, ctxNl);
+      expect(r[0]?.categoria, q).toBe("municipio");
+      expect(r[0]?.titulo, q).toBe("Curitiba");
+      expect(r[0]?.href, q).toContain("4106902");
+    }
+  });
+
+  it("frota de campinas / florianopolis sem acento", () => {
+    expect(buscarGlobal("frota de campinas", ctxNl)[0]?.titulo).toBe(
+      "Campinas",
+    );
+    expect(
+      buscarGlobal("quantos carros tem em florianopolis", ctxNl)[0]?.titulo,
+    ).toBe("Florianópolis");
+  });
+
+  it("quantos carros no brasil → #/brasil no topo", () => {
+    for (const q of [
+      "quantos carros no brasil",
+      "frota do brasil",
+      "total de veiculos no brasil",
+    ]) {
+      const r = buscarGlobal(q, ctxNl);
+      expect(
+        r.some((i) => i.href === "#/brasil"),
+        q,
+      ).toBe(true);
+      expect(r[0]?.href, q).toBe("#/brasil");
+    }
+  });
+
+  it("quantos carros em sp / minas gerais / paraná → estado", () => {
+    expect(buscarGlobal("quantos carros em sp", ctxNl)[0]?.href).toBe(
+      "#/estado/SP",
+    );
+    expect(buscarGlobal("quantos carros em minas gerais", ctxNl)[0]?.href).toBe(
+      "#/estado/MG",
+    );
+    expect(buscarGlobal("frota do parana", ctxNl)[0]?.href).toBe("#/estado/PR");
+  });
+
+  it("quantas ferraris / porsches / volkswagen → marca no topo", () => {
+    expect(buscarGlobal("quantas ferraris no brasil", ctxNl)[0]?.href).toBe(
+      "#/marca/ferrari",
+    );
+    expect(
+      buscarGlobal("quantas ferraris no brasil", ctxNl).some(
+        (i) => i.href === "#/brasil",
+      ),
+    ).toBe(true);
+    expect(buscarGlobal("quantas porsches", ctxNl)[0]?.href).toBe(
+      "#/marca/porsche",
+    );
+    expect(buscarGlobal("carros da volkswagen", ctxNl)[0]?.href).toBe(
+      "#/marca/volkswagen",
+    );
+    expect(buscarGlobal("quantas bmws", ctxNl)[0]?.href).toBe("#/marca/bmw");
+  });
+
+  it("marca + cidade: ferrari em são paulo / porsche em balneário", () => {
+    const a = buscarGlobal("quantas ferraris em sao paulo", ctxNl);
+    expect(a.some((i) => i.href === "#/marca/ferrari")).toBe(true);
+    expect(a.some((i) => i.href.includes("3550308"))).toBe(true);
+    expect(
+      Math.min(
+        a.findIndex((i) => i.href === "#/marca/ferrari"),
+        a.findIndex((i) => i.href.includes("3550308")),
+      ),
+    ).toBeLessThanOrEqual(1);
+
+    const b = buscarGlobal("porsche em balneario camboriu", ctxNl);
+    expect(b.some((i) => i.href === "#/marca/porsche")).toBe(true);
+    expect(b.some((i) => i.href.includes("4202008"))).toBe(true);
+  });
+
+  it("exclusivos / raros / motos exclusivas separados", () => {
+    const ex = buscarGlobal("exclusivos em curitiba", ctxNl);
+    expect(ex.some((i) => i.href === "#/exclusivos")).toBe(true);
+    expect(ex.some((i) => i.href.includes("4106902"))).toBe(true);
+
+    expect(
+      buscarGlobal("carros exclusivos", ctxNl).some(
+        (i) => i.href === "#/exclusivos",
+      ),
+    ).toBe(true);
+    expect(
+      buscarGlobal("motos exclusivas", ctxNl).some(
+        (i) => i.href === "#/exclusivos?cat=motos-exclusivas",
+      ),
+    ).toBe(true);
+    expect(
+      buscarGlobal("carros raros", ctxNl).some(
+        (i) => i.href === "#/exclusivos",
+      ),
+    ).toBe(true);
+  });
+
+  it("comparar e ranking em frases naturais", () => {
+    expect(buscarGlobal("comparar sp e rj", ctxNl)[0]?.href).toBe("#/comparar");
+    expect(buscarGlobal("comparar cidades", ctxNl)[0]?.href).toBe("#/comparar");
+    expect(buscarGlobal("ranking de cidades", ctxNl)[0]?.href).toBe(
+      "#/ranking",
+    );
+    expect(buscarGlobal("cidades com mais carros", ctxNl)[0]?.href).toBe(
+      "#/ranking",
+    );
+  });
+
+  it("não regressa busca exata/prefixo (curitiba, SP, volkswagen)", () => {
+    expect(buscarGlobal("curitiba", ctxNl)[0]?.titulo).toBe("Curitiba");
+    expect(buscarGlobal("SP", ctxNl)[0]?.href).toBe("#/estado/SP");
+    expect(
+      buscarGlobal("volkswagen", ctxNl).some(
+        (i) => i.href === "#/marca/volkswagen",
+      ),
+    ).toBe(true);
+    expect(buscarGlobal("vermelha Curitiba", ctxNl)[0]?.categoria).toBe(
+      "consulta",
+    );
   });
 });
