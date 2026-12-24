@@ -91,7 +91,7 @@ export const MARCAS_ICONICAS = Object.freeze([
   "harley-davidson",
 ]);
 
-export const TOP_CIDADES = 500;
+export const TOP_CIDADES = 1000;
 export const TOP_MARCAS = 150;
 export const TOP_DESTAQUES = 8;
 /** Top cidades/estados na página `/rankings/`. */
@@ -681,6 +681,43 @@ export function linksPaginasSeoAltaIntencao(profundidade = 2) {
     { href: `${prefix}rankings/`, rotulo: "Rankings" },
     { href: `${prefix}comparar/`, rotulo: "Comparar frotas" },
   ];
+}
+
+/**
+ * Links relativos para páginas `/marca/<marca>/<cidade>/` já geradas no build,
+ * restritas às marcas do catálogo passado (carros OU motos — nunca misturar).
+ * Só inclui (marca, cidade) com slug e quantidade > 0.
+ *
+ * @param {{
+ *   marcas: { slug: string, nome: string }[],
+ *   topPorSlug: Map<string, { codigo: string, nome: string, uf: string, qtd: number }[]>,
+ *   slugPorCodigo: Map<string, string>,
+ *   prefixo?: string,
+ * }} args
+ * @returns {{ href: string, rotulo: string }[]}
+ */
+export function linksMarcaCidadeDeExclusivos({
+  marcas,
+  topPorSlug,
+  slugPorCodigo,
+  prefixo = "../../",
+}) {
+  const links = [];
+  for (const marca of marcas ?? []) {
+    const top = topPorSlug?.get(marca.slug) ?? [];
+    for (const cid of top) {
+      const qtd = Number(cid?.qtd) || 0;
+      if (qtd <= 0 || !cid?.codigo) continue;
+      const slugCid = slugPorCodigo?.get(cid.codigo);
+      if (!slugCid) continue;
+      const uf = cid.uf ? ` (${cid.uf})` : "";
+      links.push({
+        href: `${prefixo}marca/${marca.slug}/${slugCid}/`,
+        rotulo: `${marca.nome} em ${cid.nome}${uf}`,
+      });
+    }
+  }
+  return links;
 }
 
 /** Id do `<script type="application/ld+json">` de BreadcrumbList. */
@@ -1588,6 +1625,23 @@ export function gerarSeoEstatico({
       },
     ];
 
+    const linksEstados = [...porUf.values()]
+      .sort(
+        (a, b) =>
+          a.nome.localeCompare(b.nome, "pt-BR") || a.uf.localeCompare(b.uf),
+      )
+      .map((e) => ({
+        href: `../estado/${e.uf.toLowerCase()}/`,
+        rotulo: `${e.nome} (${e.uf})`,
+      }));
+    const linksCidades = [...cidadesSel]
+      .sort((a, b) => b.total - a.total || a.codigo.localeCompare(b.codigo))
+      .slice(0, Math.max(TOP_RANKINGS * 2, TOP_DESTAQUES))
+      .map((c) => ({
+        href: `../cidade/${c.slug}/`,
+        rotulo: `${c.nome} (${c.uf})`,
+      }));
+
     const html = montarHtmlPagina({
       profundidade: 1,
       titulo: `${h1} – ${NOME_SITE}`,
@@ -1610,6 +1664,32 @@ export function gerarSeoEstatico({
             href: `../regiao/${r.slug}/`,
             rotulo: `Região ${r.nome}`,
           })),
+        },
+        {
+          titulo: "Estados do Brasil",
+          links: linksEstados,
+        },
+        {
+          titulo: "Principais municípios",
+          links: linksCidades,
+        },
+        {
+          titulo: "Exclusivos, rankings e comparativos",
+          links: [
+            {
+              href: "../exclusivos/carros/",
+              rotulo: "Carros exclusivos no Brasil",
+            },
+            {
+              href: "../exclusivos/motos/",
+              rotulo: "Motos exclusivas no Brasil",
+            },
+            {
+              href: "../rankings/",
+              rotulo: "Rankings de cidades e estados",
+            },
+            { href: "../comparar/", rotulo: "Comparar frotas" },
+          ],
         },
       ],
       links: [
@@ -2509,6 +2589,28 @@ export function gerarSeoEstatico({
           "Não. Modelos sem nome útil no RENAVAM são omitidos das listas de destaque. Os totais de marca seguem o índice oficial SENATRAN.",
       },
     ];
+    const linksMcCarros = linksMarcaCidadeDeExclusivos({
+      marcas: exclusivosCarros,
+      topPorSlug: topCidadesPorSlugMarca,
+      slugPorCodigo,
+      prefixo: "../../",
+    });
+    const secoesExtraCarros = [];
+    if (linksMcCarros.length > 0) {
+      secoesExtraCarros.push({
+        titulo: "Carros exclusivos por cidade",
+        links: linksMcCarros,
+      });
+    }
+    if (modelosEx.length > 0) {
+      secoesExtraCarros.push({
+        titulo: "Modelos em destaque (sem genéricos)",
+        links: modelosEx.slice(0, TOP_DESTAQUES).map((m) => ({
+          href: `../../#/exclusivos`,
+          rotulo: `${m.rotulo} (${formatarNumero(m.total)})`,
+        })),
+      });
+    }
     const html = montarHtmlPagina({
       profundidade: 2,
       titulo,
@@ -2527,16 +2629,7 @@ export function gerarSeoEstatico({
         breadcrumbInicio(),
         { nome: "Carros exclusivos", url: canonical },
       ],
-      secaoExtra:
-        modelosEx.length > 0
-          ? {
-              titulo: "Modelos em destaque (sem genéricos)",
-              links: modelosEx.slice(0, TOP_DESTAQUES).map((m) => ({
-                href: `../../#/exclusivos`,
-                rotulo: `${m.rotulo} (${formatarNumero(m.total)})`,
-              })),
-            }
-          : undefined,
+      secoesExtra: secoesExtraCarros,
       links: [
         { href: "../../brasil/", rotulo: "Brasil" },
         { href: "../motos/", rotulo: "Motos exclusivas" },
@@ -2605,6 +2698,28 @@ export function gerarSeoEstatico({
           "Não. Modelos sem nome útil no RENAVAM são omitidos das listas de destaque. Os totais de marca seguem o índice oficial SENATRAN.",
       },
     ];
+    const linksMcMotos = linksMarcaCidadeDeExclusivos({
+      marcas: exclusivosMotos,
+      topPorSlug: topCidadesPorSlugMarca,
+      slugPorCodigo,
+      prefixo: "../../",
+    });
+    const secoesExtraMotos = [];
+    if (linksMcMotos.length > 0) {
+      secoesExtraMotos.push({
+        titulo: "Motos exclusivas por cidade",
+        links: linksMcMotos,
+      });
+    }
+    if (modelosEx.length > 0) {
+      secoesExtraMotos.push({
+        titulo: "Modelos em destaque (sem genéricos)",
+        links: modelosEx.slice(0, TOP_DESTAQUES).map((m) => ({
+          href: `../../${HASH_EXCLUSIVOS_MOTOS}`,
+          rotulo: `${m.rotulo} (${formatarNumero(m.total)})`,
+        })),
+      });
+    }
     const html = montarHtmlPagina({
       profundidade: 2,
       titulo,
@@ -2623,16 +2738,7 @@ export function gerarSeoEstatico({
         breadcrumbInicio(),
         { nome: "Motos exclusivas", url: canonical },
       ],
-      secaoExtra:
-        modelosEx.length > 0
-          ? {
-              titulo: "Modelos em destaque (sem genéricos)",
-              links: modelosEx.slice(0, TOP_DESTAQUES).map((m) => ({
-                href: `../../${HASH_EXCLUSIVOS_MOTOS}`,
-                rotulo: `${m.rotulo} (${formatarNumero(m.total)})`,
-              })),
-            }
-          : undefined,
+      secoesExtra: secoesExtraMotos,
       links: [
         { href: "../../brasil/", rotulo: "Brasil" },
         { href: "../carros/", rotulo: "Carros exclusivos" },
