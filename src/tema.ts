@@ -9,6 +9,7 @@
 
 import "./dark-mode-polish.css";
 import "./foco-acessivel-moderno.css";
+import "./botoes-chips-moderno.css";
 
 export type Tema = "claro" | "escuro";
 
