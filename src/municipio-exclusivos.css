@@ -1,0 +1,481 @@
+/**
+ * Ranking “Exclusivos da cidade” em `#/municipio/:ibge`.
+ * Importado só por municipio-exclusivos.ts — não editar style.css / main.ts.
+ * Tokens: design-system (`--cor-*`, `--ds-*`).
+ * Carros e motos permanecem estritamente separados.
+ */
+
+/* —— Escopo / tokens —— */
+
+.mun-exc {
+  --mex-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mex-raio-sm: var(--raio-sm, 6px);
+  --mex-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --mex-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 70%,
+    transparent
+  );
+  --mex-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 68%,
+    var(--cor-fundo)
+  );
+  --mex-superficie-2: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #f6f8fa) 88%,
+    transparent
+  );
+  --mex-texto: var(--cor-texto, #1f2328);
+  --mex-suave: var(--cor-texto-suave, #57606a);
+  --mex-acento: var(--cor-acento, #0969da);
+  --mex-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --mex-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, font-weight 0.14s ease;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+  margin-block: 1.15rem 1.35rem;
+}
+
+:root[data-tema="escuro"] .mun-exc,
+html[data-tema="escuro"] .mun-exc {
+  --mex-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --mex-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 82%,
+    transparent
+  );
+  --mex-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 55%,
+    var(--cor-fundo)
+  );
+  --mex-superficie-2: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #161b22) 80%,
+    #000
+  );
+  --mex-texto: var(--cor-texto, #e6edf3);
+  --mex-suave: var(--cor-texto-suave, #8b949e);
+  --mex-acento: var(--cor-acento, #58a6ff);
+}
+
+.mun-exc > h3 {
+  margin: 0 0 0.35rem;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--mex-texto);
+}
+
+.mun-exc-criterio {
+  margin: 0 0 0.75rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--mex-suave);
+  max-width: 42rem;
+}
+
+.mun-exc-unico {
+  margin: 0 0 0.65rem;
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--mex-texto);
+}
+
+/* —— Abas Carros | Motos —— */
+
+.mun-exc-abas {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.2rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 0 0.75rem;
+  padding: 0.25rem;
+  box-sizing: border-box;
+  border: 1px solid var(--mex-borda);
+  border-radius: var(--mex-raio);
+  background: var(--mex-superficie-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+}
+
+.mun-exc-abas::-webkit-scrollbar {
+  display: none;
+}
+
+.mun-exc-aba {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.45rem 0.9rem;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: calc(var(--mex-raio) - 3px);
+  background: transparent;
+  color: var(--mex-suave);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: var(--mex-transicao);
+}
+
+.mun-exc-aba:hover {
+  color: var(--mex-texto);
+  background: color-mix(in oklab, var(--mex-superficie) 72%, transparent);
+}
+
+/* Ativo: peso + superfície + underline — não só cor (WCAG 1.4.1). */
+.mun-exc-aba.mun-exc-aba-ativa,
+.mun-exc-aba[aria-selected="true"] {
+  background: var(--mex-superficie);
+  color: var(--mex-texto);
+  font-weight: 700;
+  border-color: var(--mex-borda-forte);
+  box-shadow: 0 1px 2px color-mix(in oklab, #000 7%, transparent);
+}
+
+.mun-exc-aba.mun-exc-aba-ativa::after,
+.mun-exc-aba[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.55rem 0.2rem;
+  border-block-end: 2.5px solid var(--mex-acento);
+}
+
+.mun-exc-aba:focus-visible {
+  outline: 2px solid var(--mex-foco);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+@media (min-width: 40rem) {
+  .mun-exc-abas {
+    width: auto;
+    max-width: min(100%, 24rem);
+    overflow-x: clip;
+  }
+
+  .mun-exc-aba {
+    flex: 1 1 auto;
+    padding-inline: 1.05rem;
+    white-space: nowrap;
+  }
+}
+
+/* —— Painéis: mesma célula de grade (hidden=until-found) —— */
+
+.mun-exc-paineis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mun-exc-painel {
+  grid-area: 1 / 1;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mun-exc-painel-interno {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mun-exc-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  counter-reset: none;
+}
+
+.mun-exc-item {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.55rem 0.65rem;
+  align-items: start;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--mex-borda);
+  border-radius: var(--mex-raio);
+  background: var(--mex-superficie);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mun-exc-pos {
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: var(--mex-suave);
+  line-height: 1.5;
+  text-align: end;
+  padding-top: 0.1rem;
+}
+
+.mun-exc-corpo {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mun-exc-titulo {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.mun-exc-marca-link,
+.mun-exc-modelo {
+  color: var(--mex-texto);
+  text-decoration: none;
+  border-radius: 2px;
+}
+
+.mun-exc-marca-link {
+  font-weight: 650;
+  color: var(--mex-suave);
+}
+
+.mun-exc-modelo {
+  font-weight: 700;
+}
+
+.mun-exc-marca-link:hover,
+.mun-exc-modelo:hover {
+  color: var(--cor-link, var(--mex-acento));
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.mun-exc-marca-link:focus-visible,
+.mun-exc-modelo:focus-visible,
+.mun-exc-ver:focus-visible,
+.mun-exc-mais > summary:focus-visible {
+  outline: 2px solid var(--mex-foco);
+  outline-offset: 2px;
+}
+
+.mun-exc-meta {
+  margin: 0.2rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--mex-suave);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  overflow-wrap: anywhere;
+}
+
+.mun-exc-dot {
+  margin-inline: 0.35rem;
+  opacity: 0.7;
+}
+
+.mun-exc-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.4rem;
+  margin: 0.35rem 0 0;
+  max-width: 100%;
+}
+
+.mun-exc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.4rem;
+  border-radius: var(--mex-raio-sm);
+  border: 1px solid var(--mex-borda-forte);
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--mex-texto);
+  background: color-mix(in oklab, var(--mex-superficie-2) 80%, transparent);
+}
+
+.mun-exc-badge-local {
+  border-color: color-mix(in oklab, var(--mex-acento) 35%, var(--mex-borda));
+}
+
+.mun-exc-acoes {
+  margin: 0.7rem 0 0;
+  font-size: 0.9rem;
+}
+
+.mun-exc-ver {
+  color: var(--cor-link, var(--mex-acento));
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 2px;
+}
+
+.mun-exc-ver:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+/* —— Divulgação progressiva —— */
+
+.mun-exc-mais {
+  margin: 0.55rem 0 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mun-exc-mais > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.15rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--mex-texto);
+  list-style: none;
+  border-radius: var(--mex-raio-sm);
+}
+
+.mun-exc-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mun-exc-mais > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-inline-end: 0.45rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.14s ease;
+}
+
+.mun-exc-mais[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.mun-exc-mais-corpo {
+  margin-top: 0.4rem;
+}
+
+.mun-exc-mais-corpo .mun-exc-lista {
+  margin-top: 0;
+}
+
+/* —— Desktop coluna 64rem / mobile 360px —— */
+
+@media (min-width: 40rem) {
+  .mun-exc-item {
+    padding: 0.6rem 0.8rem;
+    gap: 0.55rem 0.85rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .mun-exc,
+  .mun-exc-abas,
+  .mun-exc-item,
+  .mun-exc-lista,
+  .mun-exc-painel,
+  .mun-exc-painel-interno {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .mun-exc-aba {
+    padding-inline: 0.5rem;
+    font-size: 0.84rem;
+  }
+
+  .mun-exc-item {
+    grid-template-columns: 1.35rem minmax(0, 1fr);
+    padding: 0.5rem 0.55rem;
+  }
+
+  .mun-exc-titulo {
+    font-size: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mun-exc-aba,
+  .mun-exc-mais > summary::before {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .mun-exc-abas {
+    display: none !important;
+  }
+
+  .mun-exc-painel,
+  .mun-exc-painel[hidden] {
+    display: block !important;
+    grid-area: auto;
+    margin-bottom: 0.75rem;
+  }
+
+  .mun-exc-mais {
+    display: block;
+  }
+
+  .mun-exc-mais > summary {
+    display: none;
+  }
+
+  .mun-exc-mais-corpo {
+    display: block !important;
+  }
+
+  .mun-exc-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .mun-exc-aba:focus-visible,
+  .mun-exc-marca-link:focus-visible,
+  .mun-exc-modelo:focus-visible,
+  .mun-exc-ver:focus-visible,
+  .mun-exc-mais > summary:focus-visible {
+    outline: 2px solid CanvasText;
+  }
+
+  .mun-exc-aba.mun-exc-aba-ativa,
+  .mun-exc-aba[aria-selected="true"] {
+    outline: 2px solid CanvasText;
+    font-weight: 700;
+  }
+
+  .mun-exc-aba.mun-exc-aba-ativa::after,
+  .mun-exc-aba[aria-selected="true"]::after {
+    border-block-end-color: CanvasText;
+  }
+}
