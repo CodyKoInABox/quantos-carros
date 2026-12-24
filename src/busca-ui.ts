@@ -371,13 +371,15 @@ export function criarBusca(
   indiceInicial: ItemBusca[],
   opcoes: OpcoesBusca = {},
 ): { limpar: () => void } {
+  // CSS das listas de sugestões em chunk próprio (fora do index-*.css crítico).
+  void import("./autocomplete-busca-moderno.css");
   const id = opcoes.id ?? "busca-cidades";
   const rotulo = opcoes.rotulo ?? "Buscar cidade, marca ou modelo";
   const painelVazio = !!opcoes.painelQuandoVazio;
   const municipios = opcoes.municipios;
   const frota = opcoes.frota;
   let indice = indiceInicial;
-  container.classList.add("busca", "busca-moderna");
+  container.classList.add("busca", "busca-moderna", "ac-busca");
   container.innerHTML =
     `<label class="sr-only" for="${id}">${esc(rotulo)}</label>` +
     `<input id="${id}" type="search" placeholder="${esc(rotulo)}…" autocomplete="off" spellcheck="false"` +
@@ -387,7 +389,7 @@ export function criarBusca(
     (opcoes.dicaAtalho
       ? `<kbd class="busca-atalho" aria-hidden="true" title="Aperte / para buscar">/</kbd>`
       : "") +
-    `<ul id="${id}-lista" class="busca-lista" role="listbox" aria-label="Resultados da busca" hidden></ul>`;
+    `<ul id="${id}-lista" class="busca-lista ac-lista" role="listbox" aria-label="Resultados da busca" hidden></ul>`;
   const input = container.querySelector<HTMLInputElement>("input")!;
   const lista = container.querySelector<HTMLUListElement>("ul")!;
   let resultados: ItemLista[] = [];

@@ -145,7 +145,9 @@ describe("barra do mapa e recentes — badge, ARIA e divulgação progressiva", 
 
   it("criarBusca marca o container como busca-moderna", () => {
     const modulo = ler("busca-ui.ts");
-    expect(modulo).toContain('classList.add("busca", "busca-moderna")');
+    expect(modulo).toContain(
+      'classList.add("busca", "busca-moderna", "ac-busca")',
+    );
   });
 
   it("Limpar recentes só com histórico e aria-label claro", () => {

@@ -1966,7 +1966,7 @@ export async function renderizarPesquisa(
     '<input type="search" id="pq-busca-rapida" class="pq-busca-rapida" placeholder="Ex.: elétricos Curitiba, vermelhos SP" value="' +
     esc(e.q) +
     '" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pq-busca-sugestoes" aria-haspopup="listbox">' +
-    '<div id="pq-busca-sugestoes" class="pq-busca-sugestoes" role="listbox" aria-label="Sugestões de busca" hidden></div>' +
+    '<div id="pq-busca-sugestoes" class="pq-busca-sugestoes ac-lista" role="listbox" aria-label="Sugestões de busca" hidden></div>' +
     "</div>" +
     '<button type="button" class="pq-buscar-btn" data-pq-aplicar-busca>Buscar</button>' +
     "</div>" +
