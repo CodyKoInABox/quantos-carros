@@ -135,6 +135,34 @@ describe("rodape-moderno.css", () => {
     expect(css).toContain("var(--cor-texto-suave)");
     expect(css).toContain("var(--cor-link)");
   });
+
+  it("compacta o rodapé do mapa em uma linha no desktop (~32–40px)", () => {
+    const css = ler("rodape-moderno.css");
+    expect(css).toMatch(
+      /@media \(min-width:\s*601px\)[\s\S]*?body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno/,
+    );
+    expect(css).toMatch(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s+\.rodape-resumo\s*\{[^}]*flex-wrap:\s*nowrap/s,
+    );
+    expect(css).toMatch(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s+\.rodape-nav\s*\{[^}]*flex-wrap:\s*nowrap/s,
+    );
+    expect(css).toMatch(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s+\.rodape-nav\s+a[\s\S]*?min-height:\s*1\.75rem/,
+    );
+    expect(css).toMatch(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s+\.atalhos-rodape[\s\S]*?min-height:\s*1\.75rem/,
+    );
+    expect(css).toMatch(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s*\{[^}]*min-height:\s*2rem/s,
+    );
+    expect(css).toMatch(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s+\.rodape-resumo\s*\{[^}]*align-items:\s*center/s,
+    );
+    expect(css).toMatch(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s+\.rodape-resumo\s*\{[^}]*gap:\s*0\.5rem\s+1rem/s,
+    );
+  });
 });
 
 describe("htmlRodape / sepRodape", () => {

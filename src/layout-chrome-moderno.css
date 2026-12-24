@@ -226,7 +226,9 @@ html[data-tema="escuro"] .pular-conteudo:focus-visible,
 
 .rodape.rodape-moderno .rodape-nav a,
 .rodape.rodape-moderno .atalhos-rodape {
-  min-height: 44px;
+  /* Desktop: ≥24×24 (WCAG 2.5.8); mobile/touch sobe para 44px. */
+  min-height: 24px;
+  min-width: 24px;
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
@@ -239,6 +241,14 @@ html[data-tema="escuro"] .pular-conteudo:focus-visible,
   outline: 2px solid var(--lc-anel);
   outline-offset: 2px;
   border-radius: var(--raio-sm, 6px);
+}
+
+/* Touch / mobile estreito: alvos confortáveis de 44px (WCAG 2.5.5). */
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
+  .rodape.rodape-moderno .rodape-nav a,
+  .rodape.rodape-moderno .atalhos-rodape {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 360px) {
