@@ -4,10 +4,18 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { markupBuscaGlobal, markupVazioBuscaGlobal } from "./busca-global";
 import {
+  markupBuscaGlobal,
+  markupItensBuscaGlobal,
+  markupVazioBuscaGlobal,
+} from "./busca-global";
+import {
+  ATALHOS_PADRAO_PAINEL_VAZIO,
   DICA_VAZIO_BUSCA_GLOBAL,
   interpretarTeclaBuscaGlobal,
+  itensPainelVazioLimpo,
+  PLACEHOLDER_BUSCA_GLOBAL,
+  rotuloCategoriaBuscaGlobal,
 } from "./busca-global-motor";
 
 describe("markupBuscaGlobal", () => {
@@ -17,6 +25,8 @@ describe("markupBuscaGlobal", () => {
     expect(html).toContain('aria-labelledby="busca-global-titulo"');
     expect(html).toContain('closedby="any"');
     expect(html).toContain('id="busca-global-input"');
+    expect(html).toContain(`placeholder="${PLACEHOLDER_BUSCA_GLOBAL}"`);
+    expect(html).toContain("cidades, estados, marcas, modelos ou páginas");
     expect(html).toContain('role="combobox"');
     expect(html).toContain('aria-controls="busca-global-lista"');
     expect(html).toContain('role="listbox"');
@@ -34,6 +44,59 @@ describe("markupBuscaGlobal", () => {
     // Sem dicas legadas no cabeçalho (Esc moderno usa .busca-global-esc).
     expect(html).not.toContain("busca-global-dica-esc");
     expect(html).not.toContain("busca-global-atalho-hint");
+  });
+});
+
+describe("painel vazio — atalhos com descrições", () => {
+  it("renderiza seção Ir direto para com descrições sob cada atalho", () => {
+    const storeVazio = {
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: () => {},
+    };
+    const itens = itensPainelVazioLimpo(storeVazio);
+    expect(itens).toEqual([...ATALHOS_PADRAO_PAINEL_VAZIO]);
+    const html = markupItensBuscaGlobal(itens, 0);
+    expect(html).toContain(rotuloCategoriaBuscaGlobal("pagina"));
+    expect(html).toContain("Ir direto para");
+    expect(html).toContain("busca-global-item--desc");
+    expect(html).toContain("busca-global-item-desc");
+    expect(html).toContain("filtrar por tipo, cor, combustível e ano");
+    expect(html).toContain("maiores frotas, marcas e modelos");
+    expect(html).toContain("modelos raros no Brasil");
+    expect(html).toContain("cidades, estados ou modelos lado a lado");
+    expect(html).toContain("panorama nacional e por estado");
+    expect(html).toContain("visão interativa dos 5.570 municípios");
+    expect(html).toContain("Carros e motos exclusivos");
+    // Descrições não vão para o badge lateral.
+    expect(html).not.toContain("data-busca-badge");
+  });
+
+  it("mantém badge curto em resultados (não-atalho descritivo)", () => {
+    const html = markupItensBuscaGlobal(
+      [
+        {
+          id: "mun:1",
+          categoria: "municipio",
+          titulo: "Curitiba",
+          detalhe: "PR",
+          href: "#/municipio/4106902-curitiba",
+        },
+        {
+          id: "pagina:#/sobre",
+          categoria: "pagina",
+          titulo: "Sobre",
+          detalhe: "página",
+          href: "#/sobre",
+        },
+      ],
+      0,
+    );
+    expect(html).toContain("data-busca-badge");
+    expect(html).toContain(">PR</span>");
+    expect(html).toContain(">página</span>");
+    expect(html).not.toContain("busca-global-item--desc");
+    expect(html).not.toContain("busca-global-item-desc");
   });
 });
 

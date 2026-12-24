@@ -28,10 +28,12 @@ import {
   moverAtivo,
   notaRelevanciaBusca,
   ATALHOS_PADRAO_PAINEL_VAZIO,
+  ehDescricaoAtalhoBuscaGlobal,
   itensPainelVazioLimpo,
   MAX_ATALHOS_PAINEL_VAZIO,
   PAGINAS_BUSCA_GLOBAL,
   painelVazioGlobal,
+  PLACEHOLDER_BUSCA_GLOBAL,
   preencherComDestaque,
   resumoFiltrosParser,
   rotuloCategoriaBuscaGlobal,
@@ -628,6 +630,51 @@ describe("recentes e painel vazio", () => {
     expect(limpo.filter((i) => i.categoria === "acao")).toHaveLength(0);
     expect(limpo.filter((i) => i.categoria === "sugestao")).toHaveLength(0);
   });
+
+  it("atalhos do painel vazio trazem descrições úteis de wayfinding", () => {
+    const porTitulo = Object.fromEntries(
+      ATALHOS_PADRAO_PAINEL_VAZIO.map((a) => [a.titulo, a]),
+    );
+    expect(porTitulo["Pesquisa avançada"]?.detalhe).toBe(
+      "filtrar por tipo, cor, combustível e ano",
+    );
+    expect(porTitulo["Rankings"]?.detalhe).toBe(
+      "maiores frotas, marcas e modelos",
+    );
+    expect(porTitulo["Carros e motos exclusivos"]?.detalhe).toBe(
+      "modelos raros no Brasil",
+    );
+    expect(porTitulo["Carros e motos exclusivos"]?.href).toBe("#/exclusivos");
+    expect(porTitulo["Comparar"]?.detalhe).toBe(
+      "cidades, estados ou modelos lado a lado",
+    );
+    expect(porTitulo["Brasil"]?.detalhe).toBe("panorama nacional e por estado");
+    expect(porTitulo["Brasil"]?.href).toBe("#/brasil");
+    expect(porTitulo["Mapa"]?.detalhe).toBe(
+      "visão interativa dos 5.570 municípios",
+    );
+    expect(porTitulo["Mapa"]?.href).toBe("#/");
+    expect(
+      ATALHOS_PADRAO_PAINEL_VAZIO.every(ehDescricaoAtalhoBuscaGlobal),
+    ).toBe(true);
+    expect(
+      ehDescricaoAtalhoBuscaGlobal({
+        id: "p",
+        categoria: "pagina",
+        titulo: "Sobre",
+        detalhe: "página",
+        href: "#/sobre",
+      }),
+    ).toBe(false);
+  });
+
+  it("placeholder da busca global menciona o que se pode digitar", () => {
+    expect(PLACEHOLDER_BUSCA_GLOBAL).toMatch(/cidades/i);
+    expect(PLACEHOLDER_BUSCA_GLOBAL).toMatch(/estados/i);
+    expect(PLACEHOLDER_BUSCA_GLOBAL).toMatch(/marcas/i);
+    expect(PLACEHOLDER_BUSCA_GLOBAL).toMatch(/modelos/i);
+    expect(PLACEHOLDER_BUSCA_GLOBAL).toMatch(/páginas/i);
+  });
 });
 
 describe("navegação por índice", () => {
@@ -682,8 +729,8 @@ describe("rótulos de categoria", () => {
     expect(rotuloCategoriaBuscaGlobal("municipio")).toBe("Municípios");
     expect(rotuloCategoriaBuscaGlobal("lugar")).toBe("Estados e regiões");
     expect(rotuloCategoriaBuscaGlobal("marca")).toBe("Marcas");
-    expect(rotuloCategoriaBuscaGlobal("pagina")).toBe("Páginas");
-    expect(rotuloCategoriaBuscaGlobal("recente")).toBe("Buscas recentes");
+    expect(rotuloCategoriaBuscaGlobal("pagina")).toBe("Ir direto para");
+    expect(rotuloCategoriaBuscaGlobal("recente")).toBe("Recentes");
     expect(rotuloCategoriaBuscaGlobal("sugestao")).toBe("Sugestões rápidas");
     expect(rotuloCategoriaBuscaGlobal("acao")).toBe("Ações rápidas");
   });
