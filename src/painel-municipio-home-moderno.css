@@ -8,7 +8,8 @@
  *
  * Meta: cabeçalho limpo, KPIs com hierarquia e tabular-nums, CTA primário
  * evidente, secundárias discretas/recolhidas, sheet confortável em ≤600px
- * acima da nav (~58px), cartão compacto em >600px (incl. toque) com folga
+ * acima da nav (~58px; ~52dvh no open inicial p/ caber "Mais opções" sem
+ * scroll em 360×800), cartão compacto em >600px (incl. toque) com folga
  * ≥44px do rodapé, claro/escuro AA, 0 overflow horizontal, print sem controles.
  */
 
@@ -401,8 +402,8 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
     max-width: 100%;
     margin-inline: 0;
     padding-inline: 0.85rem;
-    /* Folga interna: "Mais opções" não cola na borda inferior do sheet. */
-    padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
+    /* Folga interna enxuta: cabe "Mais opções" no open inicial sem scroll. */
+    padding-bottom: max(0.55rem, env(safe-area-inset-bottom, 0px));
     /* Acima da nav fixa (~58px) + safe-area — fallback 58px se a var sumir. */
     bottom: calc(
       var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px)
@@ -410,11 +411,26 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
     /* Cap: sheet + nav cabem na viewport; conteúdo rola por dentro. */
     max-height: calc(
       100dvh - var(--altura-nav-mobile, 58px) -
-        env(safe-area-inset-bottom, 0px) - 0.75rem
+        env(safe-area-inset-bottom, 0px) - 0.5rem
     );
     border-radius: 1.05rem 1.05rem 0 0;
     overflow-x: clip;
     overflow-y: hidden;
+  }
+
+  /*
+   * Open inicial (Mais opções fechado): ~52dvh (+56px vs 45dvh base) para
+   * scrollHeight ≤ clientHeight em 360×800; mapa ainda fica visível acima.
+   */
+  .mapa-palco .info.info--sheet.info--expandido {
+    --info-sheet-altura: min(
+      52dvh,
+      calc(
+        100dvh - var(--altura-nav-mobile, 58px) -
+          env(safe-area-inset-bottom, 0px) - 0.5rem
+      ),
+      25rem
+    );
   }
 
   .mapa-palco .info.info--sheet.info--expandido:has(.info-mais[open]) {
@@ -422,7 +438,7 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
       58dvh,
       calc(
         100dvh - var(--altura-nav-mobile, 58px) -
-          env(safe-area-inset-bottom, 0px) - 0.75rem
+          env(safe-area-inset-bottom, 0px) - 0.5rem
       ),
       28rem
     );
@@ -435,8 +451,8 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    /* Respiro para summary + Comparar/Pesquisar acima da nav. */
-    padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
+    /* Respiro enxuto no corpo rolável (Comparar/Pesquisar ainda cabem). */
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
   }
 
   .mapa-palco .info-nome {
@@ -444,8 +460,8 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
   }
 
   .mapa-palco .info.info--sheet .info-principal {
-    margin-top: 0.55rem;
-    padding-bottom: 0.5rem;
+    margin-top: 0.45rem;
+    padding-bottom: 0.4rem;
   }
 
   .mapa-palco .info-principal-valor {
@@ -453,12 +469,12 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
   }
 
   .mapa-palco .info-complementares {
-    gap: 0.5rem 1.1rem;
-    margin-top: 0.55rem;
+    gap: 0.45rem 1.1rem;
+    margin-top: 0.45rem;
   }
 
   .mapa-palco .info-acoes {
-    margin-top: 0.8rem;
+    margin-top: 0.65rem;
   }
 
   .mapa-palco .info-acoes .info-link {
@@ -466,8 +482,12 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
     font-size: 0.86rem;
   }
 
+  .mapa-palco .info-mais {
+    margin-top: 0.2rem;
+  }
+
   .mapa-palco .info-mais > summary {
-    min-height: 2.65rem;
+    min-height: 2.5rem;
   }
 
   .mapa-palco .info-mais-corpo .info-link {
@@ -478,11 +498,11 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
 @media (max-width: 360px) {
   .mapa-palco .info.info--sheet {
     padding-inline: 0.75rem;
-    padding-bottom: max(0.8rem, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
   }
 
   .mapa-palco .info.info--sheet > .info-conteudo {
-    padding-bottom: max(0.8rem, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(0.45rem, env(safe-area-inset-bottom, 0px));
   }
 
   .mapa-palco .info-cabecalho {

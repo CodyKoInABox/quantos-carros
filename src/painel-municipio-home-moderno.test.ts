@@ -122,7 +122,11 @@ describe("painel-municipio-home-moderno.css (visual)", () => {
       /@media \(max-width:\s*600px\)[\s\S]*?\.info-conteudo[\s\S]*?overflow-y:\s*auto/s,
     );
     expect(css).toMatch(
-      /@media \(max-width:\s*600px\)[\s\S]*?\.info-conteudo[\s\S]*?padding-bottom:\s*max\(0\.85rem/s,
+      /@media \(max-width:\s*600px\)[\s\S]*?\.info-conteudo[\s\S]*?padding-bottom:\s*max\(0\.5rem/s,
+    );
+    // Open inicial ~52dvh (+56px vs 45dvh) p/ caber "Mais opções" sem scroll.
+    expect(css).toMatch(
+      /@media \(max-width:\s*600px\)[\s\S]*?\.info--expandido\s*\{[\s\S]*?--info-sheet-altura:\s*min\(\s*52dvh/s,
     );
   });
 
