@@ -42,6 +42,8 @@ const podioTs = ler("src/mm-podio.ts");
 const paginaTs = ler("src/pagina-mm.ts");
 const styleCss = ler("src/style.css");
 const mainTs = ler("src/main.ts");
+const filtrosTs = ler("src/marcas-filtros.ts");
+const buscaTs = ler("src/marcas-busca.ts");
 
 const TOTAL_FROTA = 1_000_000;
 
@@ -68,6 +70,19 @@ const itensRanking: ItemRankingMM[] = [
   },
   { id: 3, nome: "Honda CG 160", chave: "honda/cg-160", qtd: 4000 },
 ];
+
+describe("descoberta de marcas (busca natural + chips)", () => {
+  it("vista importa chips/busca e CSS reserva faixa dos atalhos", () => {
+    expect(vistaTs).toContain("htmlChipsDescobertaMarcas");
+    expect(vistaTs).toContain("quantas ferraris");
+    expect(filtrosTs).toContain("Mais emplacadas");
+    expect(filtrosTs).toContain("Carros exclusivos");
+    expect(filtrosTs).toContain("Motos exclusivas");
+    expect(buscaTs).toContain("formasTokenMarca");
+    expect(buscaTs).not.toContain('import "./busca-ui"');
+    expect(css).toContain(".rmm.marcas-leitura > .cat-mm-filtro-chips");
+  });
+});
 
 describe("marcas-leitura-moderno.css (isolamento)", () => {
   it("é importado pelos módulos de marcas e não toca style.css / main.ts", () => {

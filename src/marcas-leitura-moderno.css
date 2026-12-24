@@ -72,6 +72,13 @@ html[data-tema="escuro"] .mm-detalhe.marcas-leitura,
   );
 }
 
+/* —— Chips de descoberta (Todas / Mais emplacadas / exclusivas) —— */
+.rmm.marcas-leitura > .cat-mm-filtro-chips {
+  margin: 0.45rem 0 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
 /* —— Contagem / resumo: menos ruído acima do pódio —— */
 .rmm.marcas-leitura .rmm-resumo,
 .rmm.marcas-leitura .rmm-contagem {
