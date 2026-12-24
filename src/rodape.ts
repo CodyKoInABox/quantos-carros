@@ -1,10 +1,12 @@
 /**
  * Rodapé global (`footer.rodape`): markup moderno + polimento visual.
- * CSS isolado em `rodape-moderno.css` + `layout-chrome-moderno.css`
- * + `impressao-moderno.css` — não edita style.css / main.ts.
+ * CSS isolado em `rodape-moderno.css` + `rodape-interno-moderno.css`
+ * + `layout-chrome-moderno.css` + `impressao-moderno.css`
+ * — não edita style.css / main.ts.
  */
 
 import "./rodape-moderno.css";
+import "./rodape-interno-moderno.css";
 import "./layout-chrome-moderno.css";
 import "./impressao-moderno.css";
 
