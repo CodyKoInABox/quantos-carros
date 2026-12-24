@@ -992,28 +992,51 @@ describe("grafico-interativo-moderno.css", () => {
       /\.ev-dica\s*\{[\s\S]*?font-variant-numeric:\s*tabular-nums/s,
     );
     expect(css).toContain(".ev-dica--aberta");
+    expect(css).toContain("--ev-int-dica-borda");
+    expect(css).toContain("--ev-int-dica-fundo");
     expect(css).toMatch(/opacity:\s*0/);
     expect(css).toMatch(/visibility:\s*hidden/);
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("--ev-int-dica-max");
   });
 
-  it("guia e ponto ativo com contraste claro/escuro", () => {
+  it("card wrapper, grade/eixos e pílulas com contraste claro/escuro", () => {
     const css = cssInterativoModerno();
+    expect(css).toContain("--ev-int-superficie");
+    expect(css).toContain("--ev-int-borda");
+    expect(css).toContain("--ev-int-grade-opacidade");
+    expect(css).toContain("--ev-int-eixo-opacidade");
+    expect(css).toMatch(/\.ev-grafico\s+\.ev-grade/);
+    expect(css).toMatch(/\.ev-eixo-x/);
+    expect(css).toMatch(/\.ev-eixo-y/);
+    expect(css).toContain(".ev-janela-pilula");
+    expect(css).toMatch(
+      /\.ev-janela-pilula\[aria-pressed="true"\][\s\S]*?color:\s*var\(--cor-link\)/,
+    );
     expect(css).toContain(".ev-guia");
     expect(css).toContain("--ev-int-guia");
     expect(css).toMatch(/\.ev-ponto\.ativo/);
     expect(css).toContain('data-tema="escuro"');
   });
 
-  it("a11y: focus-visible, reduced-motion, print e legendas", () => {
+  it("a11y: focus-visible, reduced-motion, print, legendas e 360 sem overflow", () => {
     const css = cssInterativoModerno();
     expect(css).toContain(":focus-visible");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toMatch(/@media print[\s\S]*?\.ev-dica/);
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.ev-grafico[\s\S]*?box-shadow:\s*none/,
+    );
     expect(css).toContain(".composicao-legenda");
+    expect(css).toContain(".cmp-legenda");
     expect(css).toMatch(
       /\.composicao-legenda[\s\S]*?font-variant-numeric:\s*tabular-nums/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?overflow-x:\s*clip/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?\.ev-janela-pilula[\s\S]*?min-height:\s*44px/,
     );
   });
 });
