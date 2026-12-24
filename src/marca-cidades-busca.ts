@@ -156,3 +156,38 @@ export function htmlResultadoBuscaCidadesMarca(
     `</div>`
   );
 }
+
+/**
+ * Aplica o filtro rápido no painel da seção (in-place): atualiza HTML do
+ * resultado, botão Limpar e URL via callback (replaceState), e garante que o
+ * painel recolhível «Cidades com mais» fique aberto quando há `q`.
+ *
+ * Não abre «Ver todas as N cidades» — isso disparava o acordeão e fechava o
+ * painel pai, tirando o foco do input na primeira letra.
+ */
+export function aplicarBuscaCidadesSecaoMm(opcoes: {
+  valor: string;
+  ranqueadas: readonly CidadeBuscaMarca[];
+  painel: { innerHTML: string } | null;
+  /** Aceita `HTMLButtonElement.hidden` (`boolean | string` no DOM tipado). */
+  btnLimpar: { hidden: boolean | string } | null;
+  /** `<details class="mm-painel">` que envolve a seção (marca). */
+  painelSecao: { open: boolean } | null;
+  sincronizarUrl: (valor: string) => void;
+  atualizarListaMontada?: () => void;
+}): void {
+  const valor = opcoes.valor;
+  const filtrando = Boolean(valor.trim());
+  if (opcoes.btnLimpar) opcoes.btnLimpar.hidden = !filtrando;
+  if (opcoes.painel) {
+    const filtradas = filtrarCidadesMarca(opcoes.ranqueadas, valor);
+    opcoes.painel.innerHTML = htmlResultadoBuscaCidadesMarca(filtradas, valor, {
+      totalLista: opcoes.ranqueadas.length,
+    });
+  }
+  opcoes.sincronizarUrl(valor);
+  if (filtrando && opcoes.painelSecao && !opcoes.painelSecao.open) {
+    opcoes.painelSecao.open = true;
+  }
+  opcoes.atualizarListaMontada?.();
+}

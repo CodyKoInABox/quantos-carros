@@ -818,6 +818,14 @@ html[data-tema="escuro"] .mm-detalhe.marca-modelo-detalhe,
   box-sizing: border-box;
 }
 
+/* Botão limpar próprio — oculta o cancel nativo do type=search. */
+.mm-detalhe.marca-modelo-detalhe
+  [data-mm-cidades-secao]
+  .mm-cidades-busca::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .mm-detalhe.marca-modelo-detalhe [data-mm-cidades-busca-painel] {
   max-width: min(64rem, 100%);
   min-width: 0;

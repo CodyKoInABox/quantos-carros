@@ -172,9 +172,8 @@ import {
   ufsDasCidadesMm,
 } from "./mm-enriquecido";
 import {
-  filtrarCidadesMarca,
+  aplicarBuscaCidadesSecaoMm,
   htmlBuscaCidadesMarca,
-  htmlResultadoBuscaCidadesMarca,
 } from "./marca-cidades-busca";
 import {
   htmlCartogramaUf,
@@ -1461,6 +1460,11 @@ function ligarOrdenacaoCidades(
   const painelBusca = secao.querySelector<HTMLElement>(
     "[data-mm-cidades-busca-painel]",
   );
+  // Painel recolhível «Cidades com mais» (só em #/marca; em #/modelo a
+  // seção já fica aberta via secaoAbertaMmDetalhe).
+  const painelSecao =
+    secao.closest<HTMLDetailsElement>("details.mm-painel") ??
+    el.querySelector<HTMLDetailsElement>("#mm-cidades");
 
   const atualizarListaSeMontada = () => {
     if (det.dataset.montada !== "1") return;
@@ -1489,21 +1493,21 @@ function ligarOrdenacaoCidades(
   };
 
   const atualizarBuscaSecao = () => {
-    const valor = buscaSecao?.value ?? "";
-    const filtrando = Boolean(valor.trim());
-    if (btnLimparSecao) btnLimparSecao.hidden = !filtrando;
-    if (painelBusca) {
-      const filtradas = filtrarCidadesMarca(ranqueadas, valor);
-      painelBusca.innerHTML = htmlResultadoBuscaCidadesMarca(filtradas, valor, {
-        totalLista: ranqueadas.length,
-      });
-    }
-    sincronizarUrlMmCidades(escopoUrl, valor, {
-      ord: persisteOrd ? formatarOrdMmCidades(ordem) : undefined,
+    // In-place: painel rápido + replaceState. Não abre «Ver todas» ao
+    // digitar — isso fechava o mm-painel via acordeão e tirava o foco.
+    aplicarBuscaCidadesSecaoMm({
+      valor: buscaSecao?.value ?? "",
+      ranqueadas,
+      painel: painelBusca,
+      btnLimpar: btnLimparSecao,
+      painelSecao,
+      sincronizarUrl: (valor) => {
+        sincronizarUrlMmCidades(escopoUrl, valor, {
+          ord: persisteOrd ? formatarOrdMmCidades(ordem) : undefined,
+        });
+      },
+      atualizarListaMontada: atualizarListaSeMontada,
     });
-    if (filtrando && !det.open) det.open = true;
-    montarSeAbertoComBusca();
-    atualizarListaSeMontada();
   };
 
   // Substitui montarSeAberto para reutilizar a busca da seção.
@@ -1518,10 +1522,12 @@ function ligarOrdenacaoCidades(
     buscaSecao?.focus({ preventScroll: true });
   });
 
-  // Link compartilhável com ?q= ou ?ord= válido: abre a lista e aplica.
+  // Link compartilhável com ?q= ou ?ord= válido: abre o painel (e a lista
+  // completa quando há ord / q compartilhado) e aplica o filtro.
   const hash = window.location.hash;
   const qInicial = lerBuscaMmCidades(hash);
   if (qInicial || (persisteOrd && temOrdMmCidadesValido(hash))) {
+    if (painelSecao) painelSecao.open = true;
     det.open = true;
     montarSeAbertoComBusca();
     if (qInicial) atualizarBuscaSecao();
@@ -2825,6 +2831,12 @@ export async function renderizarMarca(
         "Cidades com mais",
         `${formatarInteiro(cidadesVis.length)} municípios · filtro por UF`,
         secaoCidades(c, comModelo),
+        // ?q= compartilhável: painel já aberto no primeiro paint.
+        Boolean(
+          lerBuscaMmCidades(
+            typeof window !== "undefined" ? window.location.hash : "",
+          ),
+        ),
       ) +
       painelMmDetalhe(
         "mm-perfil",

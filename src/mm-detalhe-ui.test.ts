@@ -375,6 +375,9 @@ describe("acordeão de painéis (divulgação progressiva)", () => {
         matches(sel: string) {
           return sel.includes("mm-painel");
         },
+        contains() {
+          return false;
+        },
       };
       return det as unknown as HTMLDetailsElement;
     };
@@ -412,6 +415,66 @@ describe("acordeão de painéis (divulgação progressiva)", () => {
       a.open = true;
       for (const fn of listeners.get(a) ?? []) fn({} as Event);
       expect(b.open).toBe(true);
+    } finally {
+      if (prevWin === undefined) delete g.window;
+      else g.window = prevWin;
+    }
+  });
+
+  it("não fecha o painel pai ao abrir lista-completa aninhada", () => {
+    const listeners = new Map<HTMLDetailsElement, EventListener[]>();
+    const makeDet = (open: boolean) => {
+      const det = {
+        open,
+        addEventListener(tipo: string, fn: EventListener) {
+          if (tipo !== "toggle") return;
+          const arr = listeners.get(det as unknown as HTMLDetailsElement) ?? [];
+          arr.push(fn);
+          listeners.set(det as unknown as HTMLDetailsElement, arr);
+        },
+        contains() {
+          return false;
+        },
+      };
+      return det as unknown as HTMLDetailsElement;
+    };
+
+    const painel = makeDet(true);
+    const lista = makeDet(false);
+    // pai contém filho; filho não contém pai.
+    (
+      painel as unknown as { contains: (o: HTMLDetailsElement) => boolean }
+    ).contains = (o) => o === lista;
+    (
+      lista as unknown as { contains: (o: HTMLDetailsElement) => boolean }
+    ).contains = () => false;
+
+    const outroPainel = makeDet(true);
+    (
+      outroPainel as unknown as { contains: (o: HTMLDetailsElement) => boolean }
+    ).contains = () => false;
+
+    const dets = [painel, lista, outroPainel];
+    const container = {
+      dataset: {} as Record<string, string>,
+      querySelectorAll() {
+        return dets;
+      },
+    } as unknown as HTMLElement;
+
+    const g = globalThis as unknown as {
+      window?: { matchMedia?: (q: string) => { matches: boolean } };
+    };
+    const prevWin = g.window;
+    g.window = { matchMedia: () => ({ matches: false }) };
+
+    try {
+      ligarPaineisAcordeaoMm(container);
+      lista.open = true;
+      for (const fn of listeners.get(lista) ?? []) fn({} as Event);
+      // Pai permanece aberto (ancestro); irmão fecha.
+      expect(painel.open).toBe(true);
+      expect(outroPainel.open).toBe(false);
     } finally {
       if (prevWin === undefined) delete g.window;
       else g.window = prevWin;
