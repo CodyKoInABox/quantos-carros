@@ -1,0 +1,689 @@
+/**
+ * Respiro visual, filtros secundários e leitura dos resultados em `#/pesquisa`.
+ * Importado por pagina-pesquisa.ts — sem editar style.css nem main.ts.
+ *
+ * Escopo: `.pq-moderna` (+ classes `pq-res-*` / `pq-rank-*`).
+ * Ortogonal a pesquisa-moderna / pesquisa-ux / pesquisa-descoberta / chips.
+ */
+
+/* —— Tokens locais —— */
+.pq-moderna {
+  --pq-res-gap: 0.7rem;
+  --pq-res-gap-lg: 1.15rem;
+  --pq-res-raio: var(--raio-md, 10px);
+  --pq-res-raio-sm: var(--raio-sm, 6px);
+  --pq-res-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --pq-res-linha: color-mix(
+    in oklab,
+    var(--cor-linha, var(--cor-borda, #d0d7de)) 88%,
+    transparent
+  );
+  --pq-res-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 82%,
+    transparent
+  );
+  --pq-res-nome: var(--cor-texto, #1f2328);
+  --pq-res-meta: var(--cor-texto-suave, #57606a);
+  --pq-res-qtd: var(--cor-texto, #1f2328);
+  --pq-res-transicao:
+    border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease,
+    box-shadow 0.14s ease;
+  min-width: 0;
+  max-width: 100%;
+}
+
+html[data-tema="escuro"] .pq-moderna,
+:root[data-tema="escuro"] .pq-moderna {
+  --pq-res-linha: color-mix(
+    in oklab,
+    var(--cor-borda, #484f58) 90%,
+    transparent
+  );
+  --pq-res-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 88%,
+    transparent
+  );
+  --pq-res-nome: var(--cor-texto, #e6edf3);
+  --pq-res-meta: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #a3b1c2) 92%,
+    var(--cor-texto, #e6edf3)
+  );
+  --pq-res-qtd: var(--cor-texto, #e6edf3);
+}
+
+/* —— Filtros: essenciais protagonistas; secundários discretos —— */
+.pq-moderna .pq-filtros-topo.pq-filtros-mod {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0 0 var(--pq-res-gap);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pq-moderna .pq-filtros-mod .pq-essenciais {
+  gap: 0.5rem 0.65rem;
+}
+
+.pq-moderna .pq-filtros-mod .pq-mais-filtros {
+  border-style: dashed;
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte, #afb8c1) 70%,
+    transparent
+  );
+  background: transparent;
+  box-shadow: none;
+}
+
+.pq-moderna .pq-filtros-mod .pq-mais-filtros[open] {
+  border-style: solid;
+  border-color: var(--cor-borda-forte, #afb8c1);
+  background: var(--pq-res-superficie);
+  box-shadow: 0 0.25rem 0.85rem
+    color-mix(in oklab, var(--cor-texto, #1f2328) 6%, transparent);
+}
+
+.pq-moderna .pq-filtros-mod .pq-mais-filtros-summary {
+  gap: 0.45rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--pq-res-meta);
+  touch-action: manipulation;
+}
+
+.pq-moderna .pq-filtros-mod .pq-mais-filtros-summary:hover {
+  color: var(--cor-acento, #2171b5);
+}
+
+.pq-moderna .pq-filtros-mod .pq-mais-filtros-summary:focus-visible {
+  outline: 2px solid var(--pq-res-anel);
+  outline-offset: 2px;
+}
+
+.pq-moderna .pq-filtros-mod .pq-mais-badge {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.pq-moderna .pq-filtros-mod .pq-mais-filtros-corpo {
+  gap: 0.85rem;
+  padding-block: 0.55rem 0.85rem;
+}
+
+.pq-moderna .pq-filtros-mod .pq-fieldset-suave legend {
+  color: var(--pq-res-meta);
+}
+
+.pq-moderna .pq-filtros-mod .pq-fieldset select,
+.pq-moderna .pq-filtros-mod .pq-fieldset input[type="text"] {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.pq-moderna .pq-filtros-mod .pq-fieldset select:focus-visible,
+.pq-moderna .pq-filtros-mod .pq-fieldset input[type="text"]:focus-visible,
+.pq-moderna .pq-filtros-mod .pq-minha-cidade:focus-visible {
+  outline: 2px solid var(--pq-res-anel);
+  outline-offset: 2px;
+}
+
+/* —— Resultados: respiro + hierarquia nome / meta / contagem —— */
+.pq-moderna .pq-resultado.pq-resultados-mod {
+  margin: 0;
+  padding: var(--pq-res-gap) 0 0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+.pq-moderna .pq-resultados-mod .pq-resultado-cabecalho {
+  gap: 0.7rem 1.1rem;
+  margin: 0 0 var(--pq-res-gap-lg);
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--pq-res-linha);
+}
+
+.pq-moderna .pq-resultados-mod .pq-escopo-rotulo {
+  font-size: clamp(1.02rem, 1.6vw, 1.18rem);
+  font-weight: 550;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color: var(--pq-res-nome);
+}
+
+.pq-moderna .pq-resultados-mod .pq-escopo-rotulo strong {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.pq-moderna .pq-resultados-mod .pq-acoes {
+  gap: 0.45rem;
+}
+
+.pq-moderna .pq-resultados-mod .pq-acoes .botao-mais,
+.pq-moderna .pq-resultados-mod .pq-mais-acoes-trigger,
+.pq-moderna .pq-resultados-mod .pq-ver-mapa {
+  min-height: 44px;
+  min-width: 44px;
+  touch-action: manipulation;
+}
+
+.pq-moderna .pq-resultados-mod .pq-mais-acoes-trigger:focus-visible,
+.pq-moderna .pq-resultados-mod .pq-ver-mapa:focus-visible,
+.pq-moderna .pq-resultados-mod .pq-mais-item:focus-visible {
+  outline: 2px solid var(--pq-res-anel);
+  outline-offset: 2px;
+}
+
+/* KPI: rótulo suave, número tabular dominante */
+.pq-moderna .pq-resultados-mod .pq-resumo.pq-kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.65rem 1rem;
+  margin: 0 0 var(--pq-res-gap-lg);
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--pq-res-linha);
+  border-radius: var(--pq-res-raio);
+  background: var(--pq-res-superficie);
+  min-width: 0;
+}
+
+.pq-moderna .pq-resultados-mod .pq-kpi > div {
+  min-width: 0;
+}
+
+.pq-moderna .pq-resultados-mod .pq-kpi dt {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--pq-res-meta);
+  line-height: 1.3;
+}
+
+.pq-moderna .pq-resultados-mod .pq-kpi dd {
+  margin: 0.2rem 0 0;
+  font-size: clamp(1.15rem, 2.4vw, 1.45rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--pq-res-qtd);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.pq-moderna .pq-resultados-mod .pq-grade-multi {
+  gap: 0.95rem;
+  margin: 0 0 var(--pq-res-gap-lg);
+}
+
+.pq-moderna .pq-resultados-mod .pq-card-criterio {
+  padding: 0.9rem 1rem;
+  border-color: var(--pq-res-linha);
+  background: var(--pq-res-superficie);
+}
+
+.pq-moderna .pq-resultados-mod .pq-card-criterio h3 {
+  margin: 0 0 0.65rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--pq-res-nome);
+}
+
+.pq-moderna .pq-resultados-mod .pq-card-mm {
+  margin-bottom: var(--pq-res-gap-lg);
+  border-color: var(--pq-res-linha);
+}
+
+.pq-moderna .pq-resultados-mod .pq-card-mm-eyebrow {
+  color: var(--pq-res-meta);
+}
+
+.pq-moderna .pq-resultados-mod .pq-card-mm h3 {
+  color: var(--pq-res-nome);
+  letter-spacing: -0.02em;
+}
+
+.pq-moderna .pq-resultados-mod .pq-mm-link {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.pq-moderna .pq-resultados-mod .pq-mm-link:focus-visible {
+  outline: 2px solid var(--pq-res-anel);
+  outline-offset: 2px;
+}
+
+.pq-moderna .pq-resultados-mod .pq-nota-planilhas {
+  margin: 0 0 var(--pq-res-gap-lg);
+}
+
+/* Ranking: alinhamento tabular e hierarquia escaneável */
+.pq-moderna .pq-resultados-mod .pq-ranking {
+  margin: 0 0 var(--pq-res-gap-lg);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pq-moderna .pq-resultados-mod .pq-ranking h3 {
+  margin: 0 0 0.65rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--pq-res-nome);
+}
+
+.pq-moderna .pq-resultados-mod .pq-tabela.pq-rank-tabela {
+  width: 100%;
+  min-width: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.pq-moderna .pq-resultados-mod .pq-rank-tabela th {
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--pq-res-meta);
+}
+
+.pq-moderna .pq-resultados-mod .pq-rank-linha td {
+  vertical-align: middle;
+  padding-block: 0.55rem;
+}
+
+.pq-moderna .pq-resultados-mod .pq-rank-pos {
+  width: 2.25rem;
+  color: var(--pq-res-meta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.pq-moderna .pq-resultados-mod .pq-rank-nome {
+  min-width: 0;
+  color: var(--pq-res-nome);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.pq-moderna .pq-resultados-mod .pq-rank-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--pq-res-raio-sm);
+}
+
+.pq-moderna .pq-resultados-mod .pq-rank-link:hover {
+  color: var(--cor-acento, #2171b5);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.pq-moderna .pq-resultados-mod .pq-rank-link:focus-visible {
+  outline: 2px solid var(--pq-res-anel);
+  outline-offset: 2px;
+}
+
+.pq-moderna .pq-resultados-mod .pq-rank-meta,
+.pq-moderna .pq-resultados-mod .pq-uf.pq-rank-meta {
+  margin-inline-start: 0.35rem;
+  color: var(--pq-res-meta);
+  font-size: 0.86em;
+  font-weight: 550;
+  letter-spacing: 0.02em;
+}
+
+.pq-moderna .pq-resultados-mod .pq-rank-qtd {
+  color: var(--pq-res-qtd);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+
+.pq-moderna .pq-resultados-mod .pq-rank-pct,
+.pq-moderna .pq-resultados-mod .pq-rank-pormil {
+  color: var(--pq-res-meta);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+
+.pq-moderna .pq-resultados-mod .pq-rank-barra .barra {
+  min-height: 0.4rem;
+  border-radius: 999px;
+}
+
+/* Placar comparativo: números tabulares e respiro */
+.pq-moderna .pq-resultados-mod .pq-comparativo {
+  margin: 0 0 var(--pq-res-gap-lg);
+}
+
+.pq-moderna .pq-resultados-mod .pq-placar {
+  gap: 0.75rem;
+}
+
+.pq-moderna .pq-resultados-mod .pq-placar-linha {
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--pq-res-linha);
+  border-radius: var(--pq-res-raio);
+  background: var(--pq-res-superficie);
+}
+
+.pq-moderna .pq-resultados-mod .pq-placar-local {
+  color: var(--pq-res-meta);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.pq-moderna .pq-resultados-mod .pq-placar-total,
+.pq-moderna .pq-resultados-mod .pq-placar-pct,
+.pq-moderna .pq-resultados-mod .pq-placar-diff-abs,
+.pq-moderna .pq-resultados-mod .pq-placar-diff-rel {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.pq-moderna .pq-resultados-mod .pq-placar-total {
+  color: var(--pq-res-qtd);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.pq-moderna .pq-resultados-mod .pq-placar-pct,
+.pq-moderna .pq-resultados-mod .pq-placar-diff-rel {
+  color: var(--pq-res-meta);
+}
+
+.pq-moderna .pq-resultados-mod .pq-grafico {
+  margin: 0 0 var(--pq-res-gap-lg);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.pq-moderna .pq-resultados-mod .pq-barra-qtd {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Com resultado: atalhos secundários mais compactos (menos ruído acima) */
+.pq-moderna .pq-atalhos-com-resultado {
+  margin-bottom: 0.45rem;
+  padding-block: 0.3rem 0.1rem;
+}
+
+.pq-moderna .pq-atalhos-com-resultado .pq-exemplos.pq-exemplos-recolhido {
+  margin: 0;
+  padding: 0.2rem 0;
+  border: 0;
+  background: transparent;
+}
+
+/* —— Desktop ~1440: grade arejada, colunas numéricas alinhadas —— */
+@media (min-width: 1100px) {
+  .pq-moderna .pq-filtros-mod .pq-essenciais {
+    flex-wrap: nowrap;
+    gap: 0.65rem 0.85rem;
+  }
+
+  .pq-moderna .pq-filtros-mod .pq-essencial {
+    flex: 1 1 0;
+  }
+
+  .pq-moderna .pq-filtros-mod .pq-mais-filtros:not([open]) {
+    flex: 0 0 auto;
+    align-self: end;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-kpi {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+    padding: 1rem 1.15rem;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-rank-tabela th.num,
+  .pq-moderna .pq-resultados-mod .pq-rank-tabela td.num {
+    text-align: end;
+    padding-inline: 0.75rem;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-rank-linha td {
+    padding-block: 0.65rem;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-grade-multi {
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1.1rem;
+  }
+}
+
+/* —— Mobile: secundários full-width recolhidos; resultados tocáveis —— */
+@media (max-width: 600px) {
+  .pq-moderna .pq-filtros-mod .pq-mais-filtros:not([open]) {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .pq-moderna
+    .pq-filtros-mod
+    .pq-mais-filtros:not([open])
+    > .pq-mais-filtros-summary {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .pq-moderna
+    .pq-filtros-mod
+    .pq-mais-filtros[open]
+    > .pq-mais-filtros-summary {
+    min-height: 44px;
+  }
+
+  .pq-moderna .pq-resultados-mod {
+    padding-top: 0.55rem;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-resultado-cabecalho {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-acoes {
+    justify-content: stretch;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-acoes .botao-mais,
+  .pq-moderna .pq-resultados-mod .pq-mais-acoes-wrap,
+  .pq-moderna .pq-resultados-mod .pq-ver-mapa {
+    flex: 1 1 auto;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-mais-acoes-trigger {
+    width: 100%;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-kpi {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+    padding: 0.8rem 0.85rem;
+  }
+
+  /* Cartões do ranking: nome + contagem na 1ª linha; metas abaixo */
+  .pq-moderna
+    .pq-resultados-mod
+    .pq-rank-tabela.tabela-cartoes
+    tr.pq-rank-linha {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "pos nome qtd"
+      "meta meta meta"
+      "barra barra barra";
+    align-items: baseline;
+    column-gap: 0.55rem;
+    row-gap: 0.28rem;
+    padding: 0.7rem 0.15rem;
+    min-height: 52px;
+    border-bottom: 1px solid var(--pq-res-linha);
+  }
+
+  .pq-moderna
+    .pq-resultados-mod
+    .pq-rank-tabela.tabela-cartoes
+    .pq-rank-pos::before,
+  .pq-moderna
+    .pq-resultados-mod
+    .pq-rank-tabela.tabela-cartoes
+    .pq-rank-nome::before,
+  .pq-moderna
+    .pq-resultados-mod
+    .pq-rank-tabela.tabela-cartoes
+    .pq-rank-qtd::before {
+    content: none;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-rank-pos {
+    grid-area: pos;
+    width: auto;
+    font-size: 0.85rem;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-rank-nome {
+    grid-area: nome;
+    min-width: 0;
+    color: var(--pq-res-nome);
+    font-size: 0.95rem;
+    font-weight: 650;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-rank-qtd {
+    grid-area: qtd;
+    margin-left: 0;
+    font-size: 1.02rem;
+    text-align: end;
+    color: var(--pq-res-qtd);
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-rank-pct,
+  .pq-moderna .pq-resultados-mod .pq-rank-pormil {
+    grid-area: meta;
+    display: inline;
+    font-size: 0.82rem;
+    color: var(--pq-res-meta);
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-rank-pormil {
+    margin-inline-start: 0.75rem;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-rank-barra {
+    grid-area: barra;
+    flex: none;
+    width: auto;
+    margin-top: 0.15rem;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-rank-link {
+    display: inline-block;
+    max-width: 100%;
+    padding-block: 0.1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .pq-moderna .pq-atalhos-com-resultado {
+    margin-bottom: 0.35rem;
+  }
+}
+
+/* —— 360px: zero overflow horizontal —— */
+@media (max-width: 360px) {
+  .pq-moderna .pq-filtros-topo.pq-filtros-mod,
+  .pq-moderna .pq-resultado.pq-resultados-mod,
+  .pq-moderna .pq-resultados-mod .pq-ranking,
+  .pq-moderna .pq-resultados-mod .tabela-rolagem,
+  .pq-moderna .pq-resultados-mod .pq-grafico-wrap,
+  .pq-moderna .pq-resultados-mod .pq-placar {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-kpi {
+    padding: 0.7rem 0.75rem;
+  }
+
+  .pq-moderna
+    .pq-resultados-mod
+    .pq-rank-tabela.tabela-cartoes
+    tr.pq-rank-linha {
+    column-gap: 0.4rem;
+    padding-inline: 0;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-rank-qtd {
+    font-size: 0.98rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pq-moderna .pq-filtros-mod .pq-mais-filtros,
+  .pq-moderna .pq-resultados-mod .pq-rank-link,
+  .pq-moderna .pq-resultados-mod .pq-mm-link,
+  .pq-moderna .pq-resultados-mod .pq-mais-item {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .pq-moderna .pq-resultados-mod .pq-kpi,
+  .pq-moderna .pq-resultados-mod .pq-placar-linha,
+  .pq-moderna .pq-filtros-mod .pq-mais-filtros {
+    border: 1px solid CanvasText;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-rank-link:focus-visible,
+  .pq-moderna .pq-filtros-mod .pq-mais-filtros-summary:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* —— Print: esconde controles interativos; mantém leitura dos totais —— */
+@media print {
+  .pq-moderna .pq-filtros-topo.pq-filtros-mod,
+  .pq-moderna .pq-filtros-mod .pq-mais-filtros,
+  .pq-moderna .pq-resultados-mod .pq-acoes,
+  .pq-moderna .pq-resultados-mod .pq-mais-acoes-wrap,
+  .pq-moderna .pq-resultados-mod .pq-mais-acoes-menu,
+  .pq-moderna .pq-resultados-mod .pq-card-mm-acoes,
+  .pq-moderna .pq-resultados-mod .pq-ver-mapa,
+  .pq-moderna .pq-atalhos-com-resultado {
+    display: none !important;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-resultado-cabecalho {
+    border-bottom-color: #999;
+  }
+
+  .pq-moderna .pq-resultados-mod .pq-kpi,
+  .pq-moderna .pq-resultados-mod .pq-placar-linha {
+    background: transparent;
+    box-shadow: none;
+  }
+}
