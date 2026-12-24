@@ -122,7 +122,7 @@ describe("selecionarPodioMM", () => {
     expect(html).toContain("Duelar #1 × #2");
     expect(html).toContain("data-mm-podio-duelo");
     expect(html).toContain(podio.hrefDuelo!);
-    expect(html).toContain('class="mm-podio mm-ranking-ux"');
+    expect(html).toContain('class="mm-podio mm-ranking-ux marcas-leitura"');
 
     expect(
       hrefDueloPodioMM("modelos", [
