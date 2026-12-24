@@ -312,11 +312,14 @@ describe("htmlSeletorOrdemMarcas", () => {
     expect(html).toContain("selected disabled");
   });
 
-  it("importa mm-filtros-moderno.css sem tocar style.css/main.ts", () => {
+  it("importa mm-filtros-moderno.css e mm-ranking-ux-moderno.css sem tocar style.css/main.ts", () => {
     expect(moduloOrdem).toContain('import "./mm-filtros-moderno.css"');
+    expect(moduloOrdem).toContain('import "./mm-ranking-ux-moderno.css"');
     const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
     const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
     expect(style).not.toContain("mm-filtros-moderno");
+    expect(style).not.toContain("mm-ranking-ux-moderno");
     expect(main).not.toContain("mm-filtros-moderno");
+    expect(main).not.toContain("mm-ranking-ux-moderno");
   });
 });

@@ -1,10 +1,12 @@
 /**
  * UX do catálogo `#/ranking` (Marcas e Modelos): KPIs do índice, hero e
  * atalhos para Exclusivos / Duelo / Pesquisa. Contas e HTML puros.
- * Estilos do explorador em `ranking-mm-moderno.css`.
+ * Estilos do explorador em `ranking-mm-moderno.css` +
+ * `mm-ranking-ux-moderno.css`.
  */
 
 import "./ranking-mm-moderno.css";
+import "./mm-ranking-ux-moderno.css";
 
 import {
   botaoLimparFiltroRanking,
@@ -86,7 +88,7 @@ export function htmlKpisCatalogoMM(k: KpisCatalogoMM): string {
       : SUFIXO_COM_MODELO_ATIVO
     : "com município informado";
   return (
-    `<dl class="resumo mun-kpis cat-mm-kpis" aria-label="Resumo do catálogo">` +
+    `<dl class="resumo mun-kpis cat-mm-kpis mm-ranking-ux" aria-label="Resumo do catálogo">` +
     `<div><dt>Marcas</dt><dd>${formatarInteiro(k.marcas)}</dd></div>` +
     `<div><dt>Modelos</dt><dd>${formatarInteiro(k.modelos)}</dd></div>` +
     `<div><dt>Frota classificada</dt><dd>${formatarInteiro(k.frota)}` +
@@ -142,7 +144,7 @@ export function htmlAcoesRapidasCatalogoMM(
   hrefPesquisa: string = HASH_PESQUISA,
 ): string {
   return (
-    `<div class="mun-acoes-rapidas cat-mm-acoes" role="group" aria-label="Ações rápidas do catálogo">` +
+    `<div class="mun-acoes-rapidas cat-mm-acoes mm-ranking-ux" role="group" aria-label="Ações rápidas do catálogo">` +
     htmlAcaoPrimariaCatalogoMM(hrefPesquisa) +
     `</div>`
   );
@@ -179,7 +181,7 @@ export function htmlChipsFiltroCatalogoMM(
     })
     .join("");
   return (
-    `<div class="rm-presets cat-mm-filtro-chips" role="group" aria-label="Filtros rápidos">` +
+    `<div class="rm-presets cat-mm-filtro-chips mm-ranking-ux" role="group" aria-label="Filtros rápidos">` +
     itens +
     `</div>`
   );

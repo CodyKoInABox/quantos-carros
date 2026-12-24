@@ -122,6 +122,7 @@ describe("selecionarPodioMM", () => {
     expect(html).toContain("Duelar #1 × #2");
     expect(html).toContain("data-mm-podio-duelo");
     expect(html).toContain(podio.hrefDuelo!);
+    expect(html).toContain('class="mm-podio mm-ranking-ux"');
 
     expect(
       hrefDueloPodioMM("modelos", [
@@ -129,6 +130,24 @@ describe("selecionarPodioMM", () => {
         { chave: "fiat/uno" },
       ]),
     ).toBe("#/comparar/modelos?itens=volkswagen/gol,fiat/uno");
+  });
+
+  it("preserva ?com_modelo=1 no duelo de marcas e exclui Sem modelo do atalho", () => {
+    const com = selecionarPodioMM("marcas", marcas, TOTAL_FROTA, {
+      comModelo: true,
+    })!;
+    expect(com.hrefDuelo).toBe(
+      "#/comparar/marcas?itens=volkswagen,fiat&com_modelo=1",
+    );
+    expect(hrefDueloPodioMM("marcas", marcas, true)).toBe(
+      "#/comparar/marcas?itens=volkswagen,fiat&com_modelo=1",
+    );
+
+    const podioModelos = selecionarPodioMM("modelos", modelos, TOTAL_FROTA)!;
+    expect(podioModelos.hrefDuelo).toBe(
+      "#/comparar/modelos?itens=volkswagen/gol,fiat/uno",
+    );
+    expect(podioModelos.hrefDuelo).not.toContain(SLUG_SEM_MODELO_INFORMADO);
   });
 
   it("adapta o pódio quando o filtro deixa 1–2 itens", () => {

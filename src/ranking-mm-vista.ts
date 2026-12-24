@@ -3,10 +3,11 @@ import { baixarCsv } from "./csv";
  * Parte interativa do ranking explorável de marcas e modelos (controles, tabela,
  * "Mostrar mais", "Comparar top 2/3", "Exportar CSV", "Marca aleatória",
  * "Modelo aleatório" e "Sortear duelo"). Carregada sob demanda.
- * Estilos em `ranking-mm-moderno.css`.
+ * Estilos em `ranking-mm-moderno.css` + `mm-ranking-ux-moderno.css`.
  */
 import "./marcas-ordenacao.css";
 import "./ranking-mm-moderno.css";
+import "./mm-ranking-ux-moderno.css";
 import {
   atualizarCacheCartaoRanking,
   limparCacheCartaoRanking,
@@ -377,7 +378,7 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
       `</details>`
     : "";
   return (
-    `<section class="secao rmm rmm-moderno" id="rmm">` +
+    `<section class="secao rmm rmm-moderno mm-ranking-ux" id="rmm">` +
     htmlBarraRanking({
       abasHtml: abasRanking(abaAtiva, uf),
       buscaHtml: busca,
