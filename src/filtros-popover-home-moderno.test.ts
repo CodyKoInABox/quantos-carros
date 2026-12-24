@@ -133,6 +133,24 @@ describe("filtros-popover-home-moderno.css (visual)", () => {
     expect(css).toContain("overflow-wrap: anywhere");
     expect(css).toContain("white-space: normal");
   });
+
+  it('desktop: "Marca ou modelo" ganha largura para o placeholder completo', () => {
+    expect(css).toMatch(
+      /@media \(min-width:\s*601px\)[\s\S]*?\.controle\.filtro-veiculo\s*\{[\s\S]*?flex:\s*1\s+1\s+240px/s,
+    );
+    expect(css).toMatch(
+      /@media \(min-width:\s*601px\)[\s\S]*?\.filtro-veiculo\s*\.busca\s*\{[\s\S]*?min-width:\s*min\(240px,\s*100%\)/s,
+    );
+    expect(css).toMatch(
+      /@media \(min-width:\s*601px\)[\s\S]*?\.filtro-veiculo\s*\.busca\s*\{[\s\S]*?max-width:\s*none/s,
+    );
+    expect(css).toMatch(
+      /@media \(min-width:\s*601px\)[\s\S]*?\.controle\.mais-filtros\s*\{[\s\S]*?flex:\s*0\s+1\s+auto/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*600px\)[\s\S]*?\.filtro-veiculo\s*\.busca\s*\{[\s\S]*?min-width:\s*0/s,
+    );
+  });
 });
 
 describe("filtros-popover-home-moderno.css (pt-BR / estrutura HTML)", () => {
