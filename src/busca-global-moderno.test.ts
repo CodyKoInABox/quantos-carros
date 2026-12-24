@@ -4,9 +4,15 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { markupBuscaGlobal, markupVazioBuscaGlobal } from "./busca-global";
 import {
+  markupBuscaGlobal,
+  markupItensBuscaGlobal,
+  markupVazioBuscaGlobal,
+} from "./busca-global";
+import {
+  ATALHOS_PADRAO_PAINEL_VAZIO,
   interpretarTeclaBuscaGlobal,
+  PLACEHOLDER_BUSCA_GLOBAL,
   rotuloCategoriaBuscaGlobal,
 } from "./busca-global-motor";
 import { htmlItemSugestaoBusca } from "./busca-ui";
@@ -103,6 +109,7 @@ describe("markup Busca Global — renderização e teclado", () => {
   it("dialog moderno com combobox, limpar e rodapé de atalhos", () => {
     const html = markupBuscaGlobal();
     expect(html).toContain('class="busca-global busca-global-moderna"');
+    expect(html).toContain(`placeholder="${PLACEHOLDER_BUSCA_GLOBAL}"`);
     expect(html).toContain('role="combobox"');
     expect(html).toContain('aria-controls="busca-global-lista"');
     expect(html).toContain('role="listbox"');
@@ -128,7 +135,20 @@ describe("markup Busca Global — renderização e teclado", () => {
     expect(interpretarTeclaBuscaGlobal("Escape", 0, 3)).toEqual({
       tipo: "fechar",
     });
-    expect(rotuloCategoriaBuscaGlobal("recente")).toBeTruthy();
+    expect(rotuloCategoriaBuscaGlobal("recente")).toBe("Recentes");
+    expect(rotuloCategoriaBuscaGlobal("pagina")).toBe("Ir direto para");
+  });
+
+  it("atalhos vazios: Ir direto para + descrições escaneáveis", () => {
+    const html = markupItensBuscaGlobal([...ATALHOS_PADRAO_PAINEL_VAZIO], 0);
+    expect(html).toContain("Ir direto para");
+    expect(css).toContain(".busca-global-item--desc");
+    expect(css).toContain(".busca-global-item-desc");
+    expect(css).toContain(".busca-global-item-corpo");
+    for (const atalho of ATALHOS_PADRAO_PAINEL_VAZIO) {
+      expect(html).toContain(atalho.titulo);
+      expect(html).toContain(atalho.detalhe);
+    }
   });
 });
 

@@ -31,7 +31,7 @@ const catalogo = catalogoExemplosPesquisa();
 
 describe("EXEMPLOS_PESQUISA (lista curada)", () => {
   it("não está vazia e cobre todas as categorias didáticas", () => {
-    expect(EXEMPLOS_PESQUISA.length).toBeGreaterThanOrEqual(6);
+    expect(EXEMPLOS_PESQUISA.length).toBeGreaterThanOrEqual(8);
     const cats = new Set(EXEMPLOS_PESQUISA.map((e) => e.categoria));
     for (const cat of ORDEM_CATEGORIAS_EXEMPLO) {
       expect(cats.has(cat)).toBe(true);
@@ -91,11 +91,13 @@ describe("exemplos × pesquisa-parser / estado", () => {
     },
   );
 
-  it("Carros pretos em Curitiba → cor preta + automóvel + município", () => {
-    const ex = EXEMPLOS_PESQUISA.find((e) => e.id === "cor-pretos-curitiba")!;
+  it("Corolla em Curitiba → modelo + município", () => {
+    const ex = EXEMPLOS_PESQUISA.find(
+      (e) => e.id === "modelo-corolla-curitiba",
+    )!;
     const f = filtrosDoExemplo(ex, catalogo);
-    expect(f.cor).toBe("preta");
-    expect(f.tipo).toBe("AUTOMOVEL");
+    expect(f.marca).toBe("toyota");
+    expect(f.modelo).toBe("corolla");
     expect(f.local).toEqual({ tipo: "municipio", valor: "4106902" });
   });
 
@@ -104,6 +106,31 @@ describe("exemplos × pesquisa-parser / estado", () => {
     const f = filtrosDoExemplo(ex, catalogo);
     expect(f.combustivel).toBe("eletrico");
     expect(f.local).toEqual({ tipo: "uf", valor: "SP" });
+  });
+
+  it("Flex em Minas Gerais → combustível flex + UF MG", () => {
+    const ex = EXEMPLOS_PESQUISA.find((e) => e.id === "comb-flex-mg")!;
+    const f = filtrosDoExemplo(ex, catalogo);
+    expect(f.combustivel).toBe("alcool-gasolina");
+    expect(f.local).toEqual({ tipo: "uf", valor: "MG" });
+  });
+
+  it("Carros pretos em Curitiba → cor preta + automóvel + município", () => {
+    const ex = EXEMPLOS_PESQUISA.find((e) => e.id === "cor-pretos-curitiba")!;
+    const f = filtrosDoExemplo(ex, catalogo);
+    expect(f.cor).toBe("preta");
+    expect(f.tipo).toBe("AUTOMOVEL");
+    expect(f.local).toEqual({ tipo: "municipio", valor: "4106902" });
+  });
+
+  it("Motos pretas em Curitiba → cor preta + motocicleta + município", () => {
+    const ex = EXEMPLOS_PESQUISA.find(
+      (e) => e.id === "cor-motos-pretas-curitiba",
+    )!;
+    const f = filtrosDoExemplo(ex, catalogo);
+    expect(f.cor).toBe("preta");
+    expect(f.tipo).toBe("MOTOCICLETA");
+    expect(f.local).toEqual({ tipo: "municipio", valor: "4106902" });
   });
 
   it("Veículos de 2024 no Brasil → ano 2024 + Brasil", () => {
@@ -120,15 +147,24 @@ describe("exemplos × pesquisa-parser / estado", () => {
     expect(f.local).toEqual({ tipo: "municipio", valor: "2304400" });
   });
 
-  it("Ferrari / Porsche → marca reconhecida", () => {
+  it("Automóveis no Ceará → automóvel + UF CE", () => {
+    const ex = EXEMPLOS_PESQUISA.find((e) => e.id === "tipo-autos-ce")!;
+    const f = filtrosDoExemplo(ex, catalogo);
+    expect(f.tipo).toBe("AUTOMOVEL");
+    expect(f.local).toEqual({ tipo: "uf", valor: "CE" });
+  });
+
+  it("Ferrari / Porsche / Yamaha → marca reconhecida", () => {
     const ferrari = EXEMPLOS_PESQUISA.find((e) => e.id === "marca-ferrari-br")!;
     const porsche = EXEMPLOS_PESQUISA.find((e) => e.id === "marca-porsche-bc")!;
+    const yamaha = EXEMPLOS_PESQUISA.find((e) => e.id === "marca-yamaha-br")!;
     expect(filtrosDoExemplo(ferrari, catalogo).marca).toBe("ferrari");
     expect(filtrosDoExemplo(porsche, catalogo).marca).toBe("porsche");
     expect(filtrosDoExemplo(porsche, catalogo).local).toEqual({
       tipo: "municipio",
       valor: "4202008",
     });
+    expect(filtrosDoExemplo(yamaha, catalogo).marca).toBe("yamaha");
   });
 
   it("comparação Curitiba × São Paulo tem segundo município", () => {
@@ -141,34 +177,45 @@ describe("exemplos × pesquisa-parser / estado", () => {
 });
 
 describe("EXEMPLOS_GALERIA_PESQUISA", () => {
-  it("expõe 5–6 sugestões curadas sem comparação", () => {
-    expect(EXEMPLOS_GALERIA_PESQUISA.length).toBeGreaterThanOrEqual(5);
-    expect(EXEMPLOS_GALERIA_PESQUISA.length).toBeLessThanOrEqual(6);
+  it("expõe sugestões curadas por categoria sem comparação", () => {
+    expect(EXEMPLOS_GALERIA_PESQUISA.length).toBeGreaterThanOrEqual(8);
+    expect(EXEMPLOS_GALERIA_PESQUISA.length).toBeLessThanOrEqual(14);
     for (const ex of EXEMPLOS_GALERIA_PESQUISA) {
       expect(ex.categoria).not.toBe("comparacao");
       expect(EXEMPLOS_PESQUISA.some((e) => e.id === ex.id)).toBe(true);
     }
+    const cats = new Set(EXEMPLOS_GALERIA_PESQUISA.map((e) => e.categoria));
+    expect(cats.has("modelo")).toBe(true);
+    expect(cats.has("combustivel")).toBe(true);
+    expect(cats.has("cor")).toBe(true);
+    expect(cats.has("ano")).toBe(true);
+    expect(cats.has("tipo")).toBe(true);
+    expect(cats.has("marca")).toBe(true);
   });
 });
 
 describe("htmlGaleriaExemplosPesquisa", () => {
-  it("renderiza uma grade única com as sugestões da galeria", () => {
+  it("renderiza seções por categoria com chips da galeria", () => {
     const html = htmlGaleriaExemplosPesquisa(ESTADO_PESQUISA_PADRAO, {
       aberto: true,
       ctx,
       catalogo,
     });
     expect(html).toContain("data-pq-exemplos");
-    expect(html).toContain("Experimente um toque");
-    expect(html).toContain('class="pq-exemplos-chips"');
-    expect(html).not.toContain("pq-exemplos-grupos");
-    expect(html).not.toContain("pq-exemplos-grupo");
+    expect(html).toContain("O que dá para pesquisar");
+    expect(html).toContain("Cidades, estados, marcas, modelos");
+    expect(html).toContain('class="pq-exemplos-grupos"');
+    expect(html).toContain('class="pq-exemplos-grupo"');
+    expect(html).toContain('class="pq-exemplos-cat"');
+    expect(html).toContain("Carros e motos");
+    expect(html).toContain("Modelo");
+    expect(html).toContain("Combustível");
     for (const ex of EXEMPLOS_GALERIA_PESQUISA) {
       expect(html).toContain(`data-pq-exemplo="${ex.id}"`);
       expect(html).toContain(ex.rotulo);
-      expect(html).toContain(ROTULOS_CATEGORIA_EXEMPLO[ex.categoria]);
     }
     expect(html).not.toContain('data-pq-exemplo="cmp-curitiba-sp"');
+    expect(html).not.toContain("pq-exemplo-chip-cat");
   });
 
   it("recolhe por padrão quando já há filtros e mostra toggle", () => {
@@ -226,7 +273,9 @@ describe("htmlGaleriaExemplosPesquisa", () => {
     });
     expect(html).toContain('aria-label="Exemplos de busca"');
     expect(html).toContain('aria-label="Exemplo: Carros pretos em Curitiba"');
+    expect(html).toContain('aria-label="Exemplo: Corolla em Curitiba"');
     expect(html).toContain('id="pq-exemplos-titulo"');
+    expect(html).toContain('id="pq-ex-cat-modelo"');
   });
 });
 
@@ -234,6 +283,10 @@ describe("CSS galeria exemplos (pesquisa-moderna + ux-moderno)", () => {
   const dir = dirname(fileURLToPath(import.meta.url));
   const css = readFileSync(join(dir, "pesquisa-moderna.css"), "utf8");
   const ux = readFileSync(join(dir, "pesquisa-ux-moderno.css"), "utf8");
+  const disc = readFileSync(
+    join(dir, "pesquisa-descoberta-moderno.css"),
+    "utf8",
+  );
   const fonte = readFileSync(join(dir, "pesquisa-exemplos.ts"), "utf8");
 
   it("define chips tocáveis ≥ 44px com wrap (sem corte horizontal)", () => {
@@ -241,6 +294,14 @@ describe("CSS galeria exemplos (pesquisa-moderna + ux-moderno)", () => {
     expect(css).toContain(".pq-exemplos-chips");
     expect(css).toMatch(/\.pq-exemplos-chips[\s\S]*?flex-wrap:\s*wrap/);
     expect(css).toMatch(/\.pq-exemplos-chips[\s\S]*?overflow:\s*visible/);
+  });
+
+  it("descoberta agrupa por categoria com wrap (sem scroll-x)", () => {
+    expect(disc).toContain(".pq-exemplos-grupos");
+    expect(disc).toContain(".pq-exemplos-grupo");
+    expect(disc).toContain(".pq-exemplos-cat");
+    expect(disc).toMatch(/\.pq-exemplos-chips[\s\S]*?flex-wrap:\s*wrap/);
+    expect(disc).toMatch(/overflow-x:\s*clip/);
   });
 
   it("respeita prefers-reduced-motion e some em @media print", () => {

@@ -42,12 +42,16 @@ html[data-tema="escuro"] .pular-conteudo,
 }
 
 /* -------------------------------------------------------------------------- */
-/* Páginas: ritmo vertical calmo + sem overflow em 360px                       */
+/* Páginas: coluna central 64rem + ritmo vertical + sem overflow em 360px      */
 /* -------------------------------------------------------------------------- */
 
 body.em-pagina .pagina,
 body.em-pagina #pagina-municipio {
-  max-width: 100%;
+  width: 100%;
+  max-width: min(64rem, 100%);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2rem);
+  padding-block: 1.5rem 3rem;
   min-width: 0;
   box-sizing: border-box;
   overflow-x: clip;
@@ -210,6 +214,12 @@ html[data-tema="escuro"] .pular-conteudo:focus-visible,
   min-width: 0;
   box-sizing: border-box;
   overflow-x: clip;
+}
+
+/* Páginas internas: alinha o rodapé à coluna de 64rem (Home permanece full-bleed). */
+body.em-pagina .rodape.rodape-moderno {
+  max-width: min(64rem, 100%);
+  margin-inline: auto;
 }
 
 .rodape.rodape-moderno .rodape-competencia-mes,

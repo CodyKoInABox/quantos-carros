@@ -40,6 +40,8 @@ describe("nav-explorar-moderno.css — cobertura visual / a11y", () => {
     const texto = css();
     expect(texto).toContain(".nav-explorar-grupo");
     expect(texto).toContain(".nav-explorar-grupo-rotulo");
+    expect(texto).toContain(".nav-explorar-item-titulo");
+    expect(texto).toContain(".nav-explorar-item-desc");
     expect(texto).toContain(".nav-explorar[data-explorar-ativo]");
     expect(texto).toMatch(/\.nav-topo a\[aria-current="page"\]\s*\{/);
     expect(texto).toMatch(
@@ -57,9 +59,20 @@ describe("nav-explorar-moderno.css — cobertura visual / a11y", () => {
     expect(texto).toMatch(/--ne-sombra:/);
     expect(texto).toMatch(/0 0 0 1px/);
     expect(texto).toMatch(/--ne-borda-div:/);
+    expect(texto).toMatch(/--ne-menu-min:\s*16\.25rem/);
+    expect(texto).toMatch(/--ne-menu-max:\s*17\.5rem/);
+    expect(texto).toMatch(
+      /\.nav-explorar-menu a\s*\{[\s\S]*?flex-direction:\s*column/,
+    );
+    expect(texto).toMatch(
+      /\.nav-explorar-item-desc\s*\{[\s\S]*?color:\s*var\(--ne-texto-suave\)/,
+    );
     expect(texto).toMatch(/@media \(max-width:\s*360px\)/);
     expect(texto).toMatch(
       /@media \(max-width:\s*360px\)[\s\S]*\.nav-favoritos-badge/,
+    );
+    expect(texto).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*\.nav-explorar-item-desc/,
     );
     expect(texto).toMatch(
       /@media \(min-width:\s*601px\) and \(max-width:\s*1440px\)/,
@@ -103,6 +116,43 @@ describe("markup Explorar — divulgação progressiva", () => {
     expect(pagina).toContain('class="nav-favoritos-badge"');
     expect(pagina).toContain("data-favoritos-badge");
     expect(ROTULO_NAV_EXPLORAR).toBe("Explorar");
+  });
+
+  it("mostra título + descrição escaneável em cada item do menu", () => {
+    const pagina = html();
+    const menu = pagina.match(
+      /id="nav-explorar-menu"[\s\S]*?<\/div>\s*<\/div>\s*<\/nav>/,
+    )?.[0];
+    expect(menu).toBeTruthy();
+    expect(menu!).toContain('class="nav-explorar-item-titulo"');
+    expect(menu!).toContain('class="nav-explorar-item-desc"');
+    expect(menu!).toContain(">Exclusivos</span>");
+    expect(menu!).toContain("Carros e motos raros no Brasil");
+    expect(menu!).toContain(">Comparar</span>");
+    expect(menu!).toContain("Cidades, estados ou modelos lado a lado");
+    expect(menu!).toContain("data-favoritos-badge");
+    expect(menu!).toContain("Suas cidades e modelos salvos");
+    expect(menu!).toContain(">Sobre</span>");
+    expect(menu!).toContain("Fontes SENATRAN/IBGE e metodologia");
+  });
+
+  it("esclarece as abas principais com title nativo", () => {
+    const pagina = html();
+    expect(pagina).toMatch(
+      /data-nav="mapa"[\s\S]*?title="Mapa interativo da frota por município"/,
+    );
+    expect(pagina).toContain(
+      'title="Filtrar frota por tipo, cor, combustível, ano e lugar"',
+    );
+    expect(pagina).toMatch(
+      /data-nav="pesquisa"[\s\S]*?title="Filtrar frota por tipo, cor, combustível, ano e lugar"/,
+    );
+    expect(pagina).toMatch(
+      /data-nav="ranking"[\s\S]*?title="Maiores e menores frotas por município e estado"/,
+    );
+    expect(pagina).toMatch(
+      /data-nav="brasil"[\s\S]*?title="Visão nacional da frota e indicadores oficiais"/,
+    );
   });
 });
 

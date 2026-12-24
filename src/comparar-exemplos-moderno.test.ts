@@ -248,4 +248,26 @@ describe("contrato CSS / imports", () => {
     expect(paginaComparar).not.toContain('import "./style.css"');
     expect(paginaDuelo).not.toContain('import "./style.css"');
   });
+
+  it("CSS usa coluna 64rem, foco, motion e grade escaneável sem overflow", () => {
+    const css = ler("comparar-exemplos-moderno.css");
+
+    expect(css).toContain("max-width: 100%");
+    expect(css).toContain("@media (min-width: 64rem)");
+    expect(css).toContain("@media (min-width: 520px)");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain(".cmp-ex-moderno-chip");
+    expect(css).toContain(".cmp-ex-moderno-rotulo");
+    expect(css).toMatch(
+      /\.cmp-ex-moderno-lista[\s\S]*grid-template-columns:\s*repeat\(auto-fit/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*\.cmp-ex-moderno[\s\S]*overflow-x:\s*clip/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.cmp-ex-moderno[\s\S]*display:\s*none\s*!important/,
+    );
+  });
 });

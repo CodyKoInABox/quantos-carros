@@ -26,9 +26,9 @@ import {
   type FiltrosParser,
 } from "./pesquisa-parser";
 
-/** Categoria didática do exemplo (rótulo na galeria). */
+/** Categoria didática do exemplo (rótulo de seção na galeria). */
 export type CategoriaExemploPesquisa =
-  "cor" | "combustivel" | "ano" | "tipo" | "marca" | "comparacao";
+  "modelo" | "cor" | "combustivel" | "ano" | "tipo" | "marca" | "comparacao";
 
 export interface ExemploPesquisa {
   id: string;
@@ -44,29 +44,30 @@ export interface ExemploPesquisa {
   comparar?: LocalPesquisa;
 }
 
-/** Rótulos de categoria na UI. */
+/** Rótulos de categoria na UI (títulos de seção). */
 export const ROTULOS_CATEGORIA_EXEMPLO: Record<
   CategoriaExemploPesquisa,
   string
 > = {
+  modelo: "Modelo",
   cor: "Cor",
   combustivel: "Combustível",
   ano: "Ano",
-  tipo: "Tipo",
+  tipo: "Carros e motos",
   marca: "Marca",
   comparacao: "Comparação",
 };
 
 /** Ordem de exibição das categorias na galeria. */
 export const ORDEM_CATEGORIAS_EXEMPLO: readonly CategoriaExemploPesquisa[] = [
-  "cor",
+  "modelo",
   "combustivel",
+  "cor",
   "ano",
   "tipo",
   "marca",
   "comparacao",
 ];
-
 /**
  * Municípios usados pelos exemplos curados (código IBGE → sinônimos).
  * Mantidos aqui para o parser/testes resolverem sem carregar `municipios.json`.
@@ -98,8 +99,34 @@ export const MUNICIPIOS_EXEMPLOS_PESQUISA: ReadonlyMap<
 /**
  * Lista curada: frases naturais que o parser resolve em filtros válidos.
  * Zero exemplos quebrados — cobertos por `pesquisa-exemplos.test.ts`.
+ * Mostram o poder da busca: modelo+cidade, combustível+estado, cor, ano,
+ * carros vs motos e marcas exclusivas — só dados reais da SENATRAN.
  */
 export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
+  {
+    id: "modelo-corolla-curitiba",
+    categoria: "modelo",
+    rotulo: "Corolla em Curitiba",
+    texto: "Corolla em Curitiba",
+  },
+  {
+    id: "modelo-hb20-fortaleza",
+    categoria: "modelo",
+    rotulo: "HB20 em Fortaleza",
+    texto: "HB20 em Fortaleza",
+  },
+  {
+    id: "comb-eletricos-sp",
+    categoria: "combustivel",
+    rotulo: "Elétricos em São Paulo",
+    texto: "Elétricos em São Paulo",
+  },
+  {
+    id: "comb-flex-mg",
+    categoria: "combustivel",
+    rotulo: "Flex em Minas Gerais",
+    texto: "Flex em Minas Gerais",
+  },
   {
     id: "cor-pretos-curitiba",
     categoria: "cor",
@@ -107,10 +134,10 @@ export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
     texto: "Carros pretos em Curitiba",
   },
   {
-    id: "comb-eletricos-sp",
-    categoria: "combustivel",
-    rotulo: "Elétricos em São Paulo",
-    texto: "Elétricos em São Paulo",
+    id: "cor-motos-pretas-curitiba",
+    categoria: "cor",
+    rotulo: "Motos pretas em Curitiba",
+    texto: "Motos pretas em Curitiba",
   },
   {
     id: "ano-2024-br",
@@ -125,6 +152,12 @@ export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
     texto: "Motos em Fortaleza",
   },
   {
+    id: "tipo-autos-ce",
+    categoria: "tipo",
+    rotulo: "Automóveis no Ceará",
+    texto: "Automóveis no Ceará",
+  },
+  {
     id: "marca-ferrari-br",
     categoria: "marca",
     rotulo: "Ferrari no Brasil",
@@ -137,6 +170,12 @@ export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
     texto: "Porsche em Balneário Camboriú",
   },
   {
+    id: "marca-yamaha-br",
+    categoria: "marca",
+    rotulo: "Yamaha no Brasil",
+    texto: "Yamaha no Brasil",
+  },
+  {
     id: "cmp-curitiba-sp",
     categoria: "comparacao",
     rotulo: "Curitiba × São Paulo",
@@ -146,12 +185,11 @@ export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
 ];
 
 /**
- * Sugestões da UI: uma grade única (5–6 itens), sem a fileira antiga de presets
- * nem rótulos de categoria que forçavam rolagem horizontal.
+ * Sugestões da UI: exemplos por categoria (sem comparação), com wrap
+ * vertical — títulos de seção + chips, sem rolagem horizontal.
  */
 export const EXEMPLOS_GALERIA_PESQUISA: readonly ExemploPesquisa[] =
-  EXEMPLOS_PESQUISA.filter((ex) => ex.categoria !== "comparacao").slice(0, 6);
-
+  EXEMPLOS_PESQUISA.filter((ex) => ex.categoria !== "comparacao");
 const CHAVE_ABERTO = "pq-exemplos-aberto";
 const CHAVE_SCROLL = "pq-exemplo-scroll";
 
@@ -187,6 +225,7 @@ export const CTX_HREF_EXEMPLOS_PESQUISA: CtxEstadoExemplo = {
     PR: "Paraná",
     CE: "Ceará",
     SC: "Santa Catarina",
+    MG: "Minas Gerais",
   },
   municipios: {
     "4106902": { nome: "Curitiba", uf: "PR", populacao: 0 },
@@ -195,7 +234,6 @@ export const CTX_HREF_EXEMPLOS_PESQUISA: CtxEstadoExemplo = {
     "4202008": { nome: "Balneário Camboriú", uf: "SC", populacao: 0 },
   },
 };
-
 /** Aplica o texto do exemplo (e `comparar`, se houver) sobre o estado padrão. */
 export function estadoDoExemplo(
   exemplo: ExemploPesquisa,
@@ -332,7 +370,7 @@ function exemploPorId(id: string): ExemploPesquisa | undefined {
   return EXEMPLOS_PESQUISA.find((ex) => ex.id === id);
 }
 
-/** HTML da galeria: uma grade/wrap única de sugestões curadas. */
+/** HTML da galeria: seções por categoria + chips com wrap (sem corte). */
 export function htmlGaleriaExemplosPesquisa(
   e: EstadoPesquisa,
   opcoes: {
@@ -349,26 +387,49 @@ export function htmlGaleriaExemplosPesquisa(
   const ctx = opcoes.ctx ?? CTX_HREF_EXEMPLOS_PESQUISA;
   const catalogo = opcoes.catalogo ?? catalogoExemplosPesquisa();
 
-  const chips = EXEMPLOS_GALERIA_PESQUISA.map((ex) => {
-    const href = hashPesquisa(estadoDoExemplo(ex, ctx, catalogo));
-    // href é fallback acessível; o clique via JS aplica com catálogo completo.
+  const porCat = new Map<CategoriaExemploPesquisa, ExemploPesquisa[]>();
+  for (const cat of ORDEM_CATEGORIAS_EXEMPLO) porCat.set(cat, []);
+  for (const ex of EXEMPLOS_GALERIA_PESQUISA) {
+    porCat.get(ex.categoria)?.push(ex);
+  }
+
+  const grupos = ORDEM_CATEGORIAS_EXEMPLO.map((cat) => {
+    const itens = porCat.get(cat) ?? [];
+    if (itens.length === 0) return "";
+    const catId = "pq-ex-cat-" + cat;
+    const chips = itens
+      .map((ex) => {
+        const href = hashPesquisa(estadoDoExemplo(ex, ctx, catalogo));
+        // href é fallback acessível; o clique via JS aplica com catálogo completo.
+        return (
+          '<a class="pq-exemplo-chip" role="listitem" href="' +
+          esc(href) +
+          '" data-pq-exemplo="' +
+          esc(ex.id) +
+          '" title="' +
+          esc(ex.texto) +
+          '" aria-label="Exemplo: ' +
+          esc(ex.rotulo) +
+          '">' +
+          '<span class="pq-exemplo-chip-rotulo">' +
+          esc(ex.rotulo) +
+          "</span>" +
+          "</a>"
+        );
+      })
+      .join("");
     return (
-      '<a class="pq-exemplo-chip" role="listitem" href="' +
-      esc(href) +
-      '" data-pq-exemplo="' +
-      esc(ex.id) +
-      '" title="' +
-      esc(ex.texto) +
-      '" aria-label="Exemplo: ' +
-      esc(ex.rotulo) +
+      '<div class="pq-exemplos-grupo" role="group" aria-labelledby="' +
+      esc(catId) +
       '">' +
-      '<span class="pq-exemplo-chip-cat">' +
-      esc(ROTULOS_CATEGORIA_EXEMPLO[ex.categoria]) +
-      "</span>" +
-      '<span class="pq-exemplo-chip-rotulo">' +
-      esc(ex.rotulo) +
-      "</span>" +
-      "</a>"
+      '<h3 class="pq-exemplos-cat" id="' +
+      esc(catId) +
+      '">' +
+      esc(ROTULOS_CATEGORIA_EXEMPLO[cat]) +
+      "</h3>" +
+      '<div class="pq-exemplos-chips" role="list">' +
+      chips +
+      "</div></div>"
     );
   }).join("");
 
@@ -392,7 +453,7 @@ export function htmlGaleriaExemplosPesquisa(
     (aberto ? "" : " pq-exemplos-recolhido") +
     '" data-pq-exemplos aria-label="Exemplos de busca">' +
     '<div class="pq-exemplos-cabecalho">' +
-    '<p class="pq-exemplos-titulo" id="pq-exemplos-titulo">Experimente um toque</p>' +
+    '<p class="pq-exemplos-titulo" id="pq-exemplos-titulo">O que dá para pesquisar</p>' +
     toggle +
     "</div>" +
     '<span class="sr-only" role="status" aria-live="polite" data-pq-exemplos-status>' +
@@ -401,13 +462,12 @@ export function htmlGaleriaExemplosPesquisa(
     '<div id="pq-exemplos-corpo" class="pq-exemplos-corpo"' +
     (aberto ? "" : " hidden") +
     ' aria-labelledby="pq-exemplos-titulo">' +
-    '<p class="pq-exemplos-dica">Toque num exemplo para preencher a busca e ver o total oficial.</p>' +
-    '<div class="pq-exemplos-chips" role="list">' +
-    chips +
+    '<p class="pq-exemplos-dica">Cidades, estados, marcas, modelos, cores, combustíveis e anos — toque num exemplo para ver o total oficial.</p>' +
+    '<div class="pq-exemplos-grupos">' +
+    grupos +
     "</div></div></section>"
   );
 }
-
 /**
  * Texto curto para `aria-live` da galeria
  * (ex.: "6 exemplos visíveis" / "Exemplos ocultos").

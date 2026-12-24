@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CLASSE_RODAPE_DATA,
   CLASSE_RODAPE_MODERNO,
+  LINKS_RODAPE_MAPA_SITE,
   aplicarRodapeModerno,
   extrairOpcoesRodape,
   htmlRodape,
@@ -14,7 +15,14 @@ import {
   sepRodape,
   type OpcoesRodape,
 } from "./rodape";
-import { HASH_DESTAQUES, HASH_SOBRE } from "./rotas";
+import {
+  HASH_BRASIL,
+  HASH_DESTAQUES,
+  HASH_EXCLUSIVOS,
+  HASH_PESQUISA,
+  HASH_SOBRE,
+  hashRanking,
+} from "./rotas";
 
 const ler = (nome: string) =>
   readFileSync(new URL(`./${nome}`, import.meta.url), "utf8");
@@ -254,6 +262,31 @@ describe("htmlRodape / sepRodape", () => {
     expect(html).not.toMatch(/<\/a>\s*·\s*<a/);
     expect(sepRodape()).toContain('class="rodape-sep"');
     expect(html).toContain(sepRodape());
+  });
+
+  it("inclui nav rodape-mapa-site com links curtos das seções principais", () => {
+    const html = htmlRodape(OPCOES);
+    expect(html).toContain(
+      '<nav class="rodape-mapa-site" aria-label="Explorar o site">',
+    );
+    expect(LINKS_RODAPE_MAPA_SITE).toEqual([
+      { rotulo: "Mapa", href: "#/" },
+      { rotulo: "Pesquisa", href: HASH_PESQUISA },
+      { rotulo: "Rankings", href: hashRanking(null) },
+      { rotulo: "Brasil", href: HASH_BRASIL },
+      { rotulo: "Exclusivos", href: HASH_EXCLUSIVOS },
+      { rotulo: "Comparar", href: "#/comparar" },
+      { rotulo: "Destaques", href: HASH_DESTAQUES },
+      { rotulo: "Sobre", href: HASH_SOBRE },
+    ]);
+    for (const link of LINKS_RODAPE_MAPA_SITE) {
+      expect(html).toContain(`href="${link.href}"`);
+      expect(html).toContain(`>${link.rotulo}</a>`);
+    }
+    // Nav dedicada fica fora do resumo compacto (Home de 1 linha).
+    expect(html).toMatch(
+      /<\/div>\s*<nav class="rodape-mapa-site" aria-label="Explorar o site">/,
+    );
   });
 
   it("escapa URLs e rótulos perigosos", () => {

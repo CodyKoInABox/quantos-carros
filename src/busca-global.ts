@@ -12,11 +12,13 @@ import {
   adicionarRecenteGlobal,
   buscarGlobal,
   DICA_VAZIO_BUSCA_GLOBAL,
+  ehDescricaoAtalhoBuscaGlobal,
   hrefMunicipio,
   hrefsFavoritos,
   interpretarTeclaBuscaGlobal,
   itensPainelVazioLimpo,
   limparRecentesGlobal,
+  PLACEHOLDER_BUSCA_GLOBAL,
   preencherComDestaque,
   rotuloCategoriaBuscaGlobal,
   type CategoriaBuscaGlobal,
@@ -72,7 +74,7 @@ export function markupBuscaGlobal(): string {
     `stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
     `<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>` +
     `<input type="search" id="${ID_INPUT}" class="busca-global-input" ` +
-    `placeholder="Buscar municípios, marcas, páginas…" autocomplete="off" ` +
+    `placeholder="${PLACEHOLDER_BUSCA_GLOBAL}" autocomplete="off" ` +
     `autocapitalize="off" spellcheck="false" enterkeyhint="go" ` +
     `role="combobox" aria-autocomplete="list" aria-expanded="true" ` +
     `aria-controls="${ID_LISTA}" aria-haspopup="listbox" />` +
@@ -121,7 +123,8 @@ export function markupVazioBuscaGlobal(consulta = ""): string {
   );
 }
 
-function renderItens(
+/** Markup da lista (grupos + opções) — exportado para testes do estado vazio. */
+export function markupItensBuscaGlobal(
   itens: ItemBuscaGlobal[],
   ativo: number,
   extras?: {
@@ -155,6 +158,7 @@ function renderItens(
     }
     const selected = i === ativo ? "true" : "false";
     const ehFav = it.categoria === "favorito";
+    const descLinha = ehDescricaoAtalhoBuscaGlobal(it);
     const marcado =
       !ehFav && favHrefs && favHrefs.has(it.href)
         ? `<span class="busca-global-item-estrela" aria-hidden="true" title="Nos favoritos">★</span>`
@@ -164,20 +168,35 @@ function renderItens(
         `data-busca-global-remover-fav="${esc(it.id)}" ` +
         `aria-label="Remover ${esc(it.titulo)} dos favoritos" title="Remover dos favoritos">×</button>`
       : "";
-    html +=
-      `<div role="option" id="${idOpcao(i)}" class="busca-global-item` +
-      (i === ativo ? " is-ativo" : "") +
-      `" data-indice="${i}" aria-selected="${selected}">` +
+    const titulo =
       `<span class="busca-global-item-titulo">` +
       `<span data-busca-titulo>${esc(it.titulo)}</span>` +
       marcado +
-      `</span>` +
-      `<span class="busca-global-item-lado">` +
-      (it.detalhe
-        ? `<span class="busca-global-item-detalhe" data-busca-badge>${esc(it.detalhe)}</span>`
-        : "") +
-      remover +
-      `</span>` +
+      `</span>`;
+    const corpo = descLinha
+      ? `<span class="busca-global-item-corpo">` +
+        titulo +
+        `<span class="busca-global-item-desc">${esc(it.detalhe)}</span>` +
+        `</span>`
+      : titulo;
+    const lado =
+      !descLinha && (it.detalhe || remover)
+        ? `<span class="busca-global-item-lado">` +
+          (it.detalhe
+            ? `<span class="busca-global-item-detalhe" data-busca-badge>${esc(it.detalhe)}</span>`
+            : "") +
+          remover +
+          `</span>`
+        : remover
+          ? `<span class="busca-global-item-lado">${remover}</span>`
+          : "";
+    html +=
+      `<div role="option" id="${idOpcao(i)}" class="busca-global-item` +
+      (descLinha ? " busca-global-item--desc" : "") +
+      (i === ativo ? " is-ativo" : "") +
+      `" data-indice="${i}" aria-selected="${selected}">` +
+      corpo +
+      lado +
       `</div>`;
     const prox = itens[i + 1];
     if (!prox || prox.categoria !== catAtual) html += `</div>`;
@@ -295,17 +314,21 @@ export function criarBuscaGlobal(
       // Campo vazio: destaca o 1º atalho para Enter abrir algo útil.
       if (ativo < 0 && itens.length) ativo = 0;
       else if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
-      lista.innerHTML = renderItens(itens, ativo < itens.length ? ativo : -1, {
-        mostrarLimparRecentes: temRecentes,
-        hrefsFavoritos: favHrefs,
-        mostrarMinhaLocalizacao: podeMinhaLocalizacao,
-      });
+      lista.innerHTML = markupItensBuscaGlobal(
+        itens,
+        ativo < itens.length ? ativo : -1,
+        {
+          mostrarLimparRecentes: temRecentes,
+          hrefsFavoritos: favHrefs,
+          mostrarMinhaLocalizacao: podeMinhaLocalizacao,
+        },
+      );
     } else {
       itens = buscarGlobal(q, ctx());
       // Com consulta: destaca o 1º resultado (relevância natural no topo).
       if (ativo < 0 && itens.length) ativo = 0;
       else if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
-      lista.innerHTML = renderItens(itens, ativo, {
+      lista.innerHTML = markupItensBuscaGlobal(itens, ativo, {
         hrefsFavoritos: favHrefs,
         consulta: q,
       });

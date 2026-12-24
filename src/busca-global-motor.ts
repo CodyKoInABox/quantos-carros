@@ -1060,46 +1060,72 @@ export function painelVazioGlobal(
 export const MAX_ATALHOS_PAINEL_VAZIO = 6;
 
 /**
+ * Placeholder do campo Ctrl+K — deixa claro o que se pode digitar.
+ */
+export const PLACEHOLDER_BUSCA_GLOBAL =
+  "Buscar cidades, estados, marcas, modelos ou páginas…";
+
+/**
  * Páginas principais exibidas com o campo vazio (após favoritos/recentes).
  * Ordem = prioridade de preenchimento até {@link MAX_ATALHOS_PAINEL_VAZIO}.
+ * `detalhe` é a descrição de 1 linha (wayfinding), não o badge "página".
  */
 export const ATALHOS_PADRAO_PAINEL_VAZIO: readonly ItemBuscaGlobal[] = [
-  {
-    id: "atalho:mapa",
-    categoria: "pagina",
-    titulo: "Mapa",
-    detalhe: "página",
-    href: HASH_MAPA,
-  },
   {
     id: "atalho:pesquisa",
     categoria: "pagina",
     titulo: "Pesquisa avançada",
-    detalhe: "página",
+    detalhe: "filtrar por tipo, cor, combustível e ano",
     href: HASH_PESQUISA,
   },
   {
     id: "atalho:rankings",
     categoria: "pagina",
     titulo: "Rankings",
-    detalhe: "página",
+    detalhe: "maiores frotas, marcas e modelos",
     href: HASH_RANKING,
   },
   {
     id: "atalho:exclusivos",
     categoria: "pagina",
-    titulo: "Carros exclusivos",
-    detalhe: "página",
+    titulo: "Carros e motos exclusivos",
+    detalhe: "modelos raros no Brasil",
     href: HASH_EXCLUSIVOS,
   },
   {
     id: "atalho:comparar",
     categoria: "pagina",
     titulo: "Comparar",
-    detalhe: "página",
+    detalhe: "cidades, estados ou modelos lado a lado",
     href: "#/comparar",
   },
+  {
+    id: "atalho:brasil",
+    categoria: "pagina",
+    titulo: "Brasil",
+    detalhe: "panorama nacional e por estado",
+    href: HASH_BRASIL,
+  },
+  {
+    id: "atalho:mapa",
+    categoria: "pagina",
+    titulo: "Mapa",
+    detalhe: "visão interativa dos 5.570 municípios",
+    href: HASH_MAPA,
+  },
 ];
+
+/**
+ * Detalhe longo de atalho de página (painel vazio) → linha sob o título,
+ * não badge lateral.
+ */
+export function ehDescricaoAtalhoBuscaGlobal(item: ItemBuscaGlobal): boolean {
+  return (
+    item.categoria === "pagina" &&
+    !!item.detalhe.trim() &&
+    item.detalhe.trim() !== "página"
+  );
+}
 
 /**
  * Lista enxuta (4–6 itens) para o campo vazio: até 2 favoritos, recentes
@@ -1138,9 +1164,9 @@ export function rotuloCategoriaBuscaGlobal(cat: CategoriaBuscaGlobal): string {
     case "marca":
       return "Marcas";
     case "pagina":
-      return "Páginas";
+      return "Ir direto para";
     case "recente":
-      return "Buscas recentes";
+      return "Recentes";
     case "sugestao":
       return "Sugestões rápidas";
     case "acao":

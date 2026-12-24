@@ -165,6 +165,10 @@ describe("exclusivos-controles-moderno.css (isolamento)", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
     expect(css).toContain("@media (forced-colors: active)");
+    expect(css).toMatch(/64rem/);
+    expect(css).toMatch(
+      /@media \(min-width:\s*40rem\)[\s\S]*\.exc-toolbar-ordem\.exc-ctrl-ordem/,
+    );
   });
 
   it("esconde controles secundários na impressão", () => {

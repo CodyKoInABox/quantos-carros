@@ -29,9 +29,18 @@ describe("CSS dedicado de #/ranking (moderno)", () => {
     expect(css).toContain(".rm-kpis");
     expect(css).toContain(".rm-notas-colunas");
     expect(css).toContain("width: max-content");
-    expect(css).toContain("color-mix(in oklab, var(--cor-acento) 18%");
+    expect(css).toContain(".rm-abas-bloco");
+    expect(css).toContain(".rm-abas-orientacao");
+    expect(css).toContain("aba-ranking.aba-ativa::after");
+    expect(css).toContain("var(--cor-acento)");
+    expect(css).toContain("var(--cor-sobre-acento");
+    expect(css).toContain("font-weight: 750");
+    expect(css).toContain("border-block-end");
+    expect(css).toContain(":focus-visible");
     expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("overflow-x: clip");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media (forced-colors: active)");
     expect(css).toContain("@media print");
   });
 

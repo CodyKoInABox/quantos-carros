@@ -262,10 +262,30 @@
           <kbd class="busca-global-botao-atalho" aria-hidden="true">Ctrl K</kbd>
         </button>
         <nav class="nav-topo" aria-label="Páginas">
-          <a href="#/" data-nav="mapa">Mapa</a>
-          <a href="#/pesquisa" data-nav="pesquisa">Pesquisa</a>
-          <a href="#/ranking" data-nav="ranking">Rankings</a>
-          <a href="#/brasil" data-nav="brasil">Brasil</a>
+          <a
+            href="#/"
+            data-nav="mapa"
+            title="Mapa interativo da frota por município"
+            >Mapa</a
+          >
+          <a
+            href="#/pesquisa"
+            data-nav="pesquisa"
+            title="Filtrar frota por tipo, cor, combustível, ano e lugar"
+            >Pesquisa</a
+          >
+          <a
+            href="#/ranking"
+            data-nav="ranking"
+            title="Maiores e menores frotas por município e estado"
+            >Rankings</a
+          >
+          <a
+            href="#/brasil"
+            data-nav="brasil"
+            title="Visão nacional da frota e indicadores oficiais"
+            >Brasil</a
+          >
           <div class="nav-explorar">
             <button
               type="button"
@@ -296,12 +316,18 @@
                 >
                   Descobrir
                 </p>
-                <a href="#/exclusivos" data-nav="exclusivos" role="menuitem"
-                  >Exclusivos</a
-                >
-                <a href="#/comparar" data-nav="comparar" role="menuitem"
-                  >Comparar</a
-                >
+                <a href="#/exclusivos" data-nav="exclusivos" role="menuitem">
+                  <span class="nav-explorar-item-titulo">Exclusivos</span>
+                  <span class="nav-explorar-item-desc"
+                    >Carros e motos raros no Brasil</span
+                  >
+                </a>
+                <a href="#/comparar" data-nav="comparar" role="menuitem">
+                  <span class="nav-explorar-item-titulo">Comparar</span>
+                  <span class="nav-explorar-item-desc"
+                    >Cidades, estados ou modelos lado a lado</span
+                  >
+                </a>
               </div>
               <div
                 class="nav-explorar-grupo"
@@ -321,14 +347,25 @@
                   class="nav-favoritos"
                   role="menuitem"
                   aria-label="Favoritos"
-                  >Favoritos<span
-                    class="nav-favoritos-badge"
-                    data-favoritos-badge
-                    hidden
-                    aria-hidden="true"
-                  ></span
-                ></a>
-                <a href="#/sobre" data-nav="sobre" role="menuitem">Sobre</a>
+                >
+                  <span class="nav-explorar-item-titulo"
+                    >Favoritos<span
+                      class="nav-favoritos-badge"
+                      data-favoritos-badge
+                      hidden
+                      aria-hidden="true"
+                    ></span
+                  ></span>
+                  <span class="nav-explorar-item-desc"
+                    >Suas cidades e modelos salvos</span
+                  >
+                </a>
+                <a href="#/sobre" data-nav="sobre" role="menuitem">
+                  <span class="nav-explorar-item-titulo">Sobre</span>
+                  <span class="nav-explorar-item-desc"
+                    >Fontes SENATRAN/IBGE e metodologia</span
+                  >
+                </a>
               </div>
             </div>
           </div>

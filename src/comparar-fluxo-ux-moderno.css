@@ -123,9 +123,101 @@ html[data-tema="escuro"] .cmp-fluxo-ux {
 .cmp-fluxo-ux .cmp-tabela a:focus-visible,
 .cmp-fluxo-ux .mun-acao:focus-visible,
 .cmp-fluxo-ux .cmp-placar-inverter:focus-visible,
-.cmp-fluxo-ux .cmp-detalhe-resumo:focus-visible {
+.cmp-fluxo-ux .cmp-detalhe-resumo:focus-visible,
+.cmp-fluxo-ux .abas-comparar .aba-ranking:focus-visible,
+.cmp-topo.cmp-fluxo-ux ~ .abas-comparar .aba-ranking:focus-visible {
   outline: 2px solid var(--cmp-fluxo-anel);
   outline-offset: 2px;
+}
+
+/*
+ * Seletor de modo (Municípios | Estados | Regiões | Marcas | Modelos).
+ * Escopo: container `.cmp-fluxo-ux` (MM/territórios) ou irmão de
+ * `.cmp-topo.cmp-fluxo-ux` (municípios). Ativo inconfundível além da cor
+ * (peso + fundo + traço inferior — WCAG 1.4.1).
+ */
+.cmp-fluxo-ux .abas-comparar,
+.cmp-topo.cmp-fluxo-ux ~ .abas-comparar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.3rem;
+  margin: 0 0 1rem;
+  padding: 0.3rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--cmp-fluxo-borda);
+  border-radius: var(--cmp-fluxo-raio-lg);
+  background: var(--cmp-fluxo-superficie);
+  overflow-x: clip;
+}
+
+.cmp-fluxo-ux .abas-comparar .aba-ranking,
+.cmp-topo.cmp-fluxo-ux ~ .abas-comparar .aba-ranking {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: var(--cmp-fluxo-raio);
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+  transition: var(--cmp-fluxo-transicao);
+}
+
+.cmp-fluxo-ux .abas-comparar .aba-ranking:hover,
+.cmp-topo.cmp-fluxo-ux ~ .abas-comparar .aba-ranking:hover {
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie-2) 72%, transparent);
+  text-decoration: none;
+}
+
+.cmp-fluxo-ux .abas-comparar .aba-ranking.aba-ativa,
+.cmp-fluxo-ux .abas-comparar .aba-ranking[aria-current="page"],
+.cmp-topo.cmp-fluxo-ux ~ .abas-comparar .aba-ranking.aba-ativa,
+.cmp-topo.cmp-fluxo-ux ~ .abas-comparar .aba-ranking[aria-current="page"] {
+  color: var(--cor-texto);
+  font-weight: 750;
+  background: var(--cor-fundo);
+  border-color: var(--cmp-fluxo-borda-forte);
+  box-shadow: inset 0 -2.5px 0 var(--cor-acento, var(--cor-link));
+  text-decoration: none;
+}
+
+.cmp-fluxo-ux .abas-comparar .aba-ranking.aba-ativa:hover,
+.cmp-fluxo-ux .abas-comparar .aba-ranking[aria-current="page"]:hover,
+.cmp-topo.cmp-fluxo-ux ~ .abas-comparar .aba-ranking.aba-ativa:hover,
+.cmp-topo.cmp-fluxo-ux
+  ~ .abas-comparar
+  .aba-ranking[aria-current="page"]:hover {
+  color: var(--cor-texto);
+  background: var(--cor-fundo);
+  border-color: color-mix(in oklab, var(--cor-acento) 32%, var(--cor-borda));
+}
+
+/* Respiro do bloco de entrada sob o seletor de modo (coluna 64rem). */
+.cmp-fluxo-ux > .municipio-cabecalho,
+.cmp-topo.cmp-fluxo-ux ~ .municipio-cabecalho {
+  margin-bottom: 1rem;
+}
+
+.cmp-fluxo-ux .cmp-seletor {
+  margin-top: 0.15rem;
+  margin-bottom: 0.55rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* —— Details: divulgação progressiva —— */
@@ -338,6 +430,73 @@ html[data-tema="escuro"] .cmp-topo.cmp-fluxo-ux .cmp-voltar {
   color: color-mix(in oklab, var(--cor-texto-suave) 92%, var(--cor-texto));
 }
 
+:root[data-tema="escuro"] .cmp-fluxo-ux .abas-comparar,
+html[data-tema="escuro"] .cmp-fluxo-ux .abas-comparar,
+:root[data-tema="escuro"] .cmp-topo.cmp-fluxo-ux ~ .abas-comparar,
+html[data-tema="escuro"] .cmp-topo.cmp-fluxo-ux ~ .abas-comparar {
+  background: color-mix(in oklab, var(--cor-superficie) 58%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+}
+
+:root[data-tema="escuro"] .cmp-fluxo-ux .abas-comparar .aba-ranking.aba-ativa,
+:root[data-tema="escuro"]
+  .cmp-fluxo-ux
+  .abas-comparar
+  .aba-ranking[aria-current="page"],
+html[data-tema="escuro"] .cmp-fluxo-ux .abas-comparar .aba-ranking.aba-ativa,
+html[data-tema="escuro"]
+  .cmp-fluxo-ux
+  .abas-comparar
+  .aba-ranking[aria-current="page"],
+:root[data-tema="escuro"]
+  .cmp-topo.cmp-fluxo-ux
+  ~ .abas-comparar
+  .aba-ranking.aba-ativa,
+:root[data-tema="escuro"]
+  .cmp-topo.cmp-fluxo-ux
+  ~ .abas-comparar
+  .aba-ranking[aria-current="page"],
+html[data-tema="escuro"]
+  .cmp-topo.cmp-fluxo-ux
+  ~ .abas-comparar
+  .aba-ranking.aba-ativa,
+html[data-tema="escuro"]
+  .cmp-topo.cmp-fluxo-ux
+  ~ .abas-comparar
+  .aba-ranking[aria-current="page"] {
+  background: color-mix(in oklab, var(--cor-superficie) 82%, var(--cor-fundo));
+  color: var(--cor-texto);
+  border-color: color-mix(in oklab, var(--cor-borda-forte) 75%, transparent);
+  box-shadow: inset 0 -2.5px 0
+    color-mix(in oklab, var(--cor-acento, var(--cor-link)) 88%, transparent);
+}
+
+/* —— Desktop amplo (≈1440px): respiro na coluna 64rem —— */
+
+@media (min-width: 64rem) {
+  .cmp-fluxo-ux .abas-comparar,
+  .cmp-topo.cmp-fluxo-ux ~ .abas-comparar {
+    gap: 0.4rem;
+    padding: 0.35rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .cmp-fluxo-ux .abas-comparar .aba-ranking,
+  .cmp-topo.cmp-fluxo-ux ~ .abas-comparar .aba-ranking {
+    padding: 0.55rem 0.75rem;
+    font-size: 0.94rem;
+  }
+
+  .cmp-fluxo-ux > .municipio-cabecalho,
+  .cmp-topo.cmp-fluxo-ux ~ .municipio-cabecalho {
+    margin-bottom: 1.15rem;
+  }
+
+  .cmp-fluxo-ux .cmp-mm-cartoes {
+    gap: 0.9rem 1rem;
+  }
+}
+
 /* —— Mobile 360px: zero overflow horizontal —— */
 
 @media (max-width: 360px) {
@@ -352,10 +511,27 @@ html[data-tema="escuro"] .cmp-topo.cmp-fluxo-ux .cmp-voltar {
   .cmp-fluxo-ux .cmp-reg-resumo,
   .cmp-fluxo-ux .cmp-est-resumo,
   .cmp-fluxo-ux .tabela-rolagem,
-  .cmp-fluxo-ux .cmp-seletor {
+  .cmp-fluxo-ux .cmp-seletor,
+  .cmp-fluxo-ux .abas-comparar,
+  .cmp-topo.cmp-fluxo-ux ~ .abas-comparar {
     max-width: 100%;
     min-width: 0;
     overflow-x: clip;
+  }
+
+  .cmp-fluxo-ux .abas-comparar,
+  .cmp-topo.cmp-fluxo-ux ~ .abas-comparar {
+    gap: 0.15rem;
+    padding: 0.2rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .cmp-fluxo-ux .abas-comparar .aba-ranking,
+  .cmp-topo.cmp-fluxo-ux ~ .abas-comparar .aba-ranking {
+    padding: 0.35rem 0.12rem;
+    font-size: 0.72rem;
+    letter-spacing: -0.02em;
+    min-height: 40px;
   }
 
   .cmp-fluxo-ux .cmp-mm-cartoes {
@@ -388,7 +564,9 @@ html[data-tema="escuro"] .cmp-topo.cmp-fluxo-ux .cmp-voltar {
   .cmp-fluxo-ux .cmp-inverter-selecao,
   .cmp-fluxo-ux .cmp-placar-barra-a,
   .cmp-fluxo-ux .cmp-placar-barra-b,
-  .cmp-fluxo-ux .cmp-barra > span {
+  .cmp-fluxo-ux .cmp-barra > span,
+  .cmp-fluxo-ux .abas-comparar .aba-ranking,
+  .cmp-topo.cmp-fluxo-ux ~ .abas-comparar .aba-ranking {
     transition: none !important;
   }
 
@@ -404,6 +582,8 @@ html[data-tema="escuro"] .cmp-topo.cmp-fluxo-ux .cmp-voltar {
   .cmp-mais-acoes.cmp-fluxo-ux,
   .cmp-mais-acoes.cmp-fluxo-ux .cmp-mais-acoes-painel,
   .cmp-fluxo-ux .cmp-seletor,
+  .cmp-fluxo-ux .abas-comparar,
+  .cmp-topo.cmp-fluxo-ux ~ .abas-comparar,
   .cmp-fluxo-ux .lista-controles,
   .cmp-fluxo-ux .cmp-duelo-acoes,
   .cmp-fluxo-ux .cmp-placar-acoes,

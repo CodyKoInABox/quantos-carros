@@ -65,7 +65,9 @@ describe("sobre-leitura-moderno.css", () => {
     expect(css).toContain(".sobre-leitura-fontes-linha");
     expect(css).toContain(".sobre-leitura-dica");
     expect(css).toContain(".sobre-leitura-secao");
-    expect(css).toContain("65ch");
+    // Medida confortável (~68–72ch) harmonizada na coluna de 64rem.
+    expect(css).toMatch(/--sl-medida:\s*min\(\s*7[0-2]ch/);
+    expect(css).toContain("64rem");
     expect(css).toContain("tabular-nums");
     expect(css).toContain(":focus-visible");
     expect(css).toContain("@media (max-width: 360px)");
@@ -76,6 +78,13 @@ describe("sobre-leitura-moderno.css", () => {
       /@media print[\s\S]*?\.sobre-leitura-dica[\s\S]*?display:\s*none/,
     );
     expect(css).toContain("overflow-x: clip");
+    // Separação limpa entre blocos de metodologia / fontes / perguntas.
+    expect(css).toMatch(
+      /\.sobre-leitura-secao\s*\{[\s\S]*?border-top:\s*1px solid/,
+    );
+    expect(css).toMatch(
+      /\.sobre-lista li \+ li[\s\S]*?border-top:\s*1px solid/,
+    );
   });
 });
 

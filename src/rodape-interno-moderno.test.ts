@@ -81,6 +81,38 @@ describe("rodape-interno-moderno.css (import isolado)", () => {
     expect(css).toContain("prefers-reduced-motion");
   });
 
+  it("oculta .rodape-mapa-site na Home e estiliza em body.em-pagina", () => {
+    const css = ler("rodape-interno-moderno.css");
+    // Home: regra base — não infla o rodapé compacto de 1 linha.
+    expect(css).toMatch(/\.rodape-mapa-site\s*\{\s*display:\s*none\s*;/);
+    // Internas: flex centralizado, wrap, alvos confortáveis, focus-visible.
+    expect(css).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s*\{[^}]*display:\s*flex/s,
+    );
+    expect(css).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s*\{[^}]*justify-content:\s*center/s,
+    );
+    expect(css).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s*\{[^}]*flex-wrap:\s*wrap/s,
+    );
+    expect(css).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s+a\s*\{[^}]*min-height:\s*2\.25rem/s,
+    );
+    expect(css).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s+a:focus-visible/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?\.rodape-mapa-site\s+a\s*\{[^}]*min-height:\s*2\.5rem/s,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.rodape-mapa-site[\s\S]*display:\s*none\s*!important/,
+    );
+    // Tema escuro: contraste AA nos links do mapa do site.
+    expect(css).toMatch(
+      /data-tema="escuro"[\s\S]*\.rodape-mapa-site[\s\S]*var\(--cor-link\)/,
+    );
+  });
+
   it("alinha linhas do rodapé à coluna de 64rem (igual .pagina / cabecalho)", () => {
     const css = ler("rodape-interno-moderno.css");
     const blocoRodape = css.match(
@@ -93,6 +125,16 @@ describe("rodape-interno-moderno.css (import isolado)", () => {
     expect(blocoRodape![1]).toMatch(/padding-inline:\s*0/);
     expect(blocoRodape![1]).not.toMatch(/max-width:\s*100%/);
     expect(blocoRodape![1]).not.toMatch(/max-width:\s*72rem/);
+    expect(blocoRodape![1]).not.toMatch(/max-width:\s*min\(64rem/);
+
+    // #rodape vence o max-width 64rem de layout-chrome (importado depois).
+    const blocoId = css.match(
+      /body\.em-pagina\s+#rodape\.rodape\.rodape-moderno\s*\{([^}]*)\}/,
+    );
+    expect(blocoId).not.toBeNull();
+    expect(blocoId![1]).toMatch(/max-width:\s*none/);
+    expect(blocoId![1]).toMatch(/padding-inline:\s*0/);
+    expect(blocoId![1]).toMatch(/margin-inline:\s*0/);
 
     const blocoLinhas = css.match(
       /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-linha\s*,\s*body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s*\{([^}]*)\}/,
@@ -106,6 +148,19 @@ describe("rodape-interno-moderno.css (import isolado)", () => {
     expect(blocoLinhas![1]).toMatch(/box-sizing:\s*border-box/);
     // Não reintroduz a coluna larga de 72rem das linhas base.
     expect(blocoLinhas![1]).not.toMatch(/72rem/);
+
+    // O bloco display:flex do mapa do site não pode resetar a coluna.
+    const blocoMapa = css.match(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s*\{[^}]*display:\s*flex[^}]*\}/s,
+    );
+    expect(blocoMapa).not.toBeNull();
+    expect(blocoMapa![0]).toMatch(/max-width:\s*min\(64rem,\s*100%\)/);
+    expect(blocoMapa![0]).toMatch(/margin-inline:\s*auto/);
+    expect(blocoMapa![0]).toMatch(
+      /padding-inline:\s*clamp\(1rem,\s*3vw,\s*2rem\)/,
+    );
+    expect(blocoMapa![0]).not.toMatch(/max-width:\s*100%/);
+    expect(blocoMapa![0]).not.toMatch(/margin:\s*0/);
 
     // Em ≤360px o padding das linhas aperta (0.7rem), sem padding no pai.
     expect(css).toMatch(

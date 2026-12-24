@@ -3,10 +3,13 @@
  * menu Explorar e gatilho/modal da Busca Global (Ctrl+K).
  *
  * Importado por `nav-topo.ts` e `nav-explorar.ts` (chrome crítico).
- * Não editar style.css / main.ts — evita conflitos com PRs paralelos.
+ * Não editar style.css / main.ts / layout-chrome-moderno.css —
+ * evita conflitos com PRs paralelos.
  *
  * Header compacto (~56px), contraste AA claro/escuro, alvos ≥44px no
  * mobile, 0 overflow em 360px, prefers-reduced-motion e @media print.
+ * Em `body.em-pagina` (≥68rem) o conteúdo interno alinha à coluna de
+ * 64rem das páginas; Home do mapa (`body:not(.em-pagina)`) fica full-bleed.
  * Seletores da palette usam [role="listbox"] — sem a classe da lista
  * (canary do CSS crítico / bundle-inicial).
  */
@@ -72,6 +75,48 @@ html[data-tema="escuro"] .busca-global.busca-global-moderna {
 .cabecalho h1 {
   line-height: 1.15;
   letter-spacing: -0.03em;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Páginas internas: chrome do header alinhado à coluna de 64rem               */
+/* Fundo/borda inferior continuam full-bleed; Home do mapa permanece intacta.  */
+/* -------------------------------------------------------------------------- */
+
+@media (min-width: 68rem) {
+  /*
+   * Espelha o padding da coluna centrada em layout-chrome-moderno.css
+   * (max 64rem + clamp). O max() evita padding negativo se 100% < 64rem.
+   */
+  body.em-pagina header.cabecalho {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-x: clip;
+    padding-inline: max(
+      clamp(1rem, 3vw, 2rem),
+      calc((100% - 64rem) / 2 + clamp(1rem, 3vw, 2rem))
+    );
+  }
+
+  /*
+   * Pílula Ctrl+K mais contida (~60rem úteis = 64rem − paddings da coluna)
+   * para .nav-topo não quebrar linha nem estourar no desktop largo.
+   */
+  body.em-pagina header.cabecalho .busca-global-botao {
+    flex: 1 1 12rem;
+    max-width: 16rem;
+    min-width: 0;
+  }
+
+  body.em-pagina header.cabecalho .nav-topo {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    min-width: 0;
+  }
+
+  body.em-pagina header.cabecalho .nav-topo a,
+  body.em-pagina header.cabecalho .nav-topo .nav-explorar-botao {
+    white-space: nowrap;
+  }
 }
 
 /* -------------------------------------------------------------------------- */

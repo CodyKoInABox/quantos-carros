@@ -17,6 +17,8 @@
  * Conteúdo das linhas alinha à coluna de 64rem de `.pagina` /
  * `header.cabecalho` (em 1440px: conteúdo em x=240..1200).
  * Não usa o max-width: 72rem de rodape-moderno.css nas internas.
+ * `#rodape` vence o max-width 64rem de layout-chrome-moderno.css
+ * (importado depois de rodape-interno-moderno.css).
  */
 body.em-pagina .rodape.rodape-moderno {
   gap: 0.7rem;
@@ -29,6 +31,14 @@ body.em-pagina .rodape.rodape-moderno {
   min-width: 0;
   box-sizing: border-box;
   overflow-x: clip;
+}
+
+/* layout-chrome-moderno.css entra depois e estreita o rodapé a 64rem. */
+body.em-pagina #rodape.rodape.rodape-moderno {
+  max-width: none;
+  width: 100%;
+  margin-inline: 0;
+  padding-inline: 0;
 }
 
 body.em-pagina .rodape.rodape-moderno .rodape-linha,
@@ -89,6 +99,62 @@ body.em-pagina .rodape.rodape-moderno .atalhos-rodape-area {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Mapa do site: oculto na Home; limpo e centralizado em body.em-pagina        */
+/* -------------------------------------------------------------------------- */
+
+/* Home do mapa: não infla nem altera a altura compacta de 1 linha. */
+.rodape-mapa-site {
+  display: none;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
+  max-width: min(64rem, 100%);
+  margin-inline: auto;
+  padding-block: 0.15rem 0;
+  padding-inline: clamp(1rem, 3vw, 2rem);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.35rem;
+  color: var(--cor-link);
+  text-decoration: none;
+  text-underline-offset: 0.14em;
+  white-space: nowrap;
+  border-radius: 0.25rem;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a:visited {
+  color: var(--cor-link);
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a:focus {
+  outline: none;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+  outline: 2px solid var(--cor-foco, var(--cor-link));
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------------------------------- */
 /* Tema escuro: contraste AA nos blocos do rodapé interno                      */
 /* -------------------------------------------------------------------------- */
 
@@ -138,6 +204,52 @@ html[data-tema="escuro"]
   color: var(--cor-link);
 }
 
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a,
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:visited,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:visited {
+  color: var(--cor-link);
+}
+
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:hover,
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:focus-visible,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:hover,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:focus-visible {
+  color: var(--cor-link-hover);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Mobile ≤600px / 360px: empilhamento limpo + folga da barra inferior         */
 /* -------------------------------------------------------------------------- */
@@ -183,6 +295,12 @@ html[data-tema="escuro"]
   body.em-pagina .rodape.rodape-moderno .atalhos-rodape-area {
     margin-inline-start: 0;
   }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-mapa-site {
+    justify-content: flex-start;
+    gap: 0.3rem 0.7rem;
+    width: 100%;
+  }
 }
 
 @media (max-width: 360px) {
@@ -207,6 +325,15 @@ html[data-tema="escuro"]
   body.em-pagina .rodape.rodape-moderno .rodape-competencia .rodape-sep {
     display: none;
   }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-mapa-site {
+    gap: 0.25rem 0.55rem;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a {
+    min-height: 2.5rem;
+    padding-inline: 0.3rem;
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -216,9 +343,14 @@ html[data-tema="escuro"]
 @media print {
   body.em-pagina .rodape.rodape-moderno .rodape-fontes,
   body.em-pagina .rodape.rodape-moderno .rodape-nav,
+  body.em-pagina .rodape.rodape-moderno .rodape-mapa-site,
   body.em-pagina .rodape.rodape-moderno .rodape-legal,
   body.em-pagina .rodape.rodape-moderno .atalhos-rodape-area,
   body.em-pagina .rodape.rodape-moderno .atalhos-rodape {
+    display: none !important;
+  }
+
+  .rodape-mapa-site {
     display: none !important;
   }
 }

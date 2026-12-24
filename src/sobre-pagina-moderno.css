@@ -2,17 +2,30 @@
  * Polimento tipográfico e de divulgação progressiva de `#/sobre`.
  * Importado só por pagina-sobre.ts — não editar style.css / main.ts.
  * Complementa sobre-ui.css e sobre-busca-moderno.css.
+ *
+ * Coluna da página: 64rem (`.pagina`). Prosa: ~68–72ch; sumário e blocos
+ * com separação limpa (metodologia / fontes / perguntas sob demanda).
  */
 
 .sobre-ui.sobre-pagina {
+  --spg-medida: min(70ch, 100%);
+  --spg-espaco: 1.85rem;
   --spg-anel: var(--cor-anel-foco, var(--cor-foco, #2563eb));
+  --spg-borda: color-mix(
+    in oklab,
+    var(--cor-linha, var(--cor-borda)) 90%,
+    transparent
+  );
   --spg-transicao:
     border-color 0.16s ease, background-color 0.16s ease, color 0.14s ease,
     box-shadow 0.16s ease, transform 0.16s ease;
-  max-width: min(46rem, 100%);
+  /* Harmoniza com a coluna centralizada de 64rem. */
+  max-width: min(64rem, 100%);
   min-width: 0;
+  margin-inline: auto;
   overflow-x: clip;
   overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 
 /* —— Cabeçalho conciso —— */
@@ -22,21 +35,21 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.2rem 0.35rem;
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.85rem;
   font-size: 0.88rem;
   line-height: 1.45;
   color: var(--cor-texto-suave);
 }
 
 .sobre-pagina .sobre-ui-hero {
-  margin: 0 0 1.5rem;
-  padding: 0 0 1.1rem;
-  border-bottom: 1px solid
-    color-mix(in oklab, var(--cor-linha, var(--cor-borda)) 92%, transparent);
+  margin: 0 0 1.35rem;
+  padding: 0 0 1.2rem;
+  border-bottom: 1px solid var(--spg-borda);
 }
 
 .sobre-pagina .sobre-ui-titulo {
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.4rem;
+  max-width: var(--spg-medida);
   font-size: clamp(1.38rem, 2.2vw + 0.7rem, 1.78rem);
   font-weight: 750;
   letter-spacing: -0.028em;
@@ -47,17 +60,17 @@
 
 .sobre-pagina .sobre-ui-lead {
   margin: 0;
-  max-width: 36rem;
+  max-width: var(--spg-medida);
   color: var(--cor-texto-suave);
   font-size: 0.97rem;
   font-weight: 450;
-  line-height: 1.5;
+  line-height: 1.55;
   text-wrap: pretty;
 }
 
 .sobre-pagina .sobre-ui-metricas {
-  gap: 0.5rem;
-  margin: 0.95rem 0 0.75rem;
+  gap: 0.55rem;
+  margin: 1rem 0 0.85rem;
 }
 
 .sobre-pagina .sobre-ui-metrica {
@@ -80,18 +93,28 @@
   line-height: 1.35;
 }
 
-/* —— Nav de seções: foco visível AA —— */
+/* —— Nav / sumário de seções: clareza visual + foco AA —— */
 
 .sobre-pagina .mun-nav-secoes {
-  margin-top: 0.55rem;
+  margin: 0.35rem 0 1.15rem;
+  padding: 0.45rem 0.2rem 0.55rem;
+  border-bottom: 1px solid var(--spg-borda);
+  background: color-mix(in oklab, var(--cor-fundo) 94%, transparent);
+}
+
+.sobre-pagina .mun-nav-secoes-rolagem {
+  gap: 0.45rem;
+  padding-bottom: 0.1rem;
 }
 
 .sobre-pagina .mun-nav-pill {
-  min-height: 40px;
+  min-height: 44px;
+  padding-inline: 0.9rem;
   border-color: var(--ds-card-borda, var(--cor-borda));
   background: var(--cor-fundo);
   color: var(--cor-texto-suave);
   font-weight: 550;
+  letter-spacing: -0.01em;
   transition: var(--spg-transicao);
 }
 
@@ -110,16 +133,25 @@
   outline-offset: 2px;
 }
 
-/* —— Seções: um propósito, respiro —— */
+/* —— Seções: um propósito, separação limpa entre blocos —— */
 
 .sobre-pagina .sobre-ui-secao {
-  margin: 0 0 1.55rem;
+  margin: 0 0 var(--spg-espaco);
+  padding: 1.25rem 0 0;
+  border-top: 1px solid var(--spg-borda);
   scroll-margin-top: 4.75rem;
 }
 
+.sobre-pagina .sobre-ui-hero + .sobre-ui-secao,
+.sobre-pagina .mun-nav-secoes + .sobre-ui-secao {
+  padding-top: 0.25rem;
+  border-top: none;
+}
+
 .sobre-pagina .sobre-ui-secao > h3 {
-  margin: 0 0 0.3rem;
-  font-size: 1.1rem;
+  margin: 0 0 0.35rem;
+  max-width: var(--spg-medida);
+  font-size: 1.12rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -128,19 +160,19 @@
 }
 
 .sobre-pagina .sobre-ui-secao-lead {
-  margin: 0 0 0.8rem;
-  max-width: 36rem;
+  margin: 0 0 0.9rem;
+  max-width: var(--spg-medida);
   color: var(--cor-texto-suave);
   font-size: 0.93rem;
-  line-height: 1.5;
+  line-height: 1.55;
   text-wrap: pretty;
 }
 
 /* —— Atalhos / cartões: interação clara —— */
 
 .sobre-pagina .sobre-atalhos {
-  gap: 0.65rem;
-  margin: 0 0 0.85rem;
+  gap: 0.7rem;
+  margin: 0 0 1rem;
 }
 
 .sobre-pagina .sobre-atalho-link,
@@ -215,8 +247,8 @@
 .sobre-pagina .sobre-fontes-grade {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.65rem;
-  margin: 0 0 0.85rem;
+  gap: 0.7rem;
+  margin: 0 0 1rem;
   padding: 0;
   list-style: none;
   min-width: 0;
@@ -225,7 +257,7 @@
 .sobre-pagina .sobre-fonte-card {
   min-width: 0;
   margin: 0;
-  padding: 0.9rem 1rem;
+  padding: 0.95rem 1.05rem;
   border: 1px solid var(--ds-card-borda, var(--cor-borda));
   border-radius: var(--raio-lg, 14px);
   background: var(--ds-card-bg, var(--cor-fundo));
@@ -298,25 +330,27 @@
 
 .sobre-pagina .sobre-fonte-desc {
   margin: 0;
+  max-width: var(--spg-medida);
   color: var(--cor-texto-suave);
   font-size: 0.88rem;
-  line-height: 1.5;
+  line-height: 1.55;
   text-wrap: pretty;
 }
 
 .sobre-pagina .sobre-fonte-meta {
   display: block;
   margin-top: 0.4rem;
+  max-width: var(--spg-medida);
   color: var(--cor-apagado, var(--cor-texto-suave));
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
 }
 
-/* —— Details: divulgação progressiva acessível —— */
+/* —— Details / perguntas sob demanda: divulgação progressiva —— */
 
 .sobre-pagina .sobre-ui-detalhe {
-  margin: 0.75rem 0 0;
+  margin: 0.85rem 0 0;
   border: 1px solid var(--ds-card-borda, var(--cor-borda));
   border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
   background: color-mix(in oklab, var(--cor-superficie) 38%, var(--cor-fundo));
@@ -324,7 +358,7 @@
 }
 
 .sobre-pagina .sobre-ui-detalhe + .sobre-ui-detalhe {
-  margin-top: 0.55rem;
+  margin-top: 0.65rem;
 }
 
 .sobre-pagina .sobre-ui-detalhe-sumario {
@@ -333,7 +367,8 @@
   align-items: start;
   column-gap: 0.55rem;
   row-gap: 0.1rem;
-  padding: 0.78rem 0.95rem;
+  min-height: 44px;
+  padding: 0.82rem 1rem;
   cursor: pointer;
   list-style: none;
   color: var(--cor-texto);
@@ -394,21 +429,25 @@
 }
 
 .sobre-pagina .sobre-ui-detalhe-corpo {
-  padding: 0 0.95rem 0.95rem;
+  max-width: var(--spg-medida);
+  padding: 0 1rem 1rem;
   color: var(--cor-texto);
-  line-height: 1.55;
+  line-height: 1.65;
 }
 
 .sobre-pagina .sobre-lista {
   margin: 0;
-  padding-left: 1.1rem;
+  max-width: var(--spg-medida);
+  padding-left: 1.15rem;
   font-variant-numeric: tabular-nums;
-  line-height: 1.55;
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
 
 .sobre-pagina .sobre-lista li + li {
-  margin-top: 0.5rem;
+  margin-top: 0.7rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid color-mix(in oklab, var(--spg-borda) 75%, transparent);
 }
 
 /* Animação suave ao abrir (navegadores com ::details-content). */
@@ -436,7 +475,7 @@
 /* —— Código aberto —— */
 
 .sobre-pagina .sobre-ui-codigo {
-  padding: 0.95rem 1rem;
+  padding: 1.05rem 1.1rem;
   border: 1px solid var(--ds-card-borda, var(--cor-borda));
   border-radius: var(--raio-lg, 14px);
   background: var(--ds-card-bg, var(--cor-fundo));
@@ -449,30 +488,51 @@
 
 .sobre-pagina .sobre-ui-codigo p {
   margin: 0;
+  max-width: var(--spg-medida);
   color: var(--cor-texto);
-  line-height: 1.55;
+  line-height: 1.6;
   text-wrap: pretty;
 }
 
 @media (min-width: 640px) {
   .sobre-pagina .sobre-fontes-grade {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.8rem;
+    gap: 0.85rem;
   }
 
   .sobre-pagina .sobre-atalhos {
-    gap: 0.75rem;
+    gap: 0.8rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .sobre-pagina .sobre-ui-secao {
+    margin-bottom: 2.15rem;
+    padding-top: 1.5rem;
+  }
+
+  .sobre-pagina .mun-nav-secoes {
+    margin-bottom: 1.35rem;
   }
 }
 
 /* Zero overflow horizontal em viewports estreitos. */
 @media (max-width: 360px) {
+  .sobre-ui.sobre-pagina {
+    overflow-x: clip;
+  }
+
   .sobre-pagina .sobre-ui-metricas {
     grid-template-columns: 1fr;
   }
 
   .sobre-pagina .sobre-ui-titulo {
     font-size: 1.28rem;
+  }
+
+  .sobre-pagina .mun-nav-secoes {
+    margin-inline: 0;
+    padding-inline: 0;
   }
 
   .sobre-pagina .sobre-fonte-card,
@@ -489,6 +549,11 @@
 
   .sobre-pagina .mun-nav-pill {
     min-height: 44px;
+    padding-inline: 0.75rem;
+  }
+
+  .sobre-pagina .sobre-lista {
+    padding-left: 1.05rem;
   }
 }
 
@@ -516,14 +581,29 @@ html[data-tema="escuro"] .sobre-pagina .mun-nav-pill,
 :root[data-tema="escuro"] .sobre-pagina .sobre-fonte-selo,
 :root[data-tema="escuro"] .sobre-pagina .mun-nav-pill {
   background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
-  color: var(--cor-texto-suave);
+  color: color-mix(in oklab, var(--cor-texto-suave) 88%, var(--cor-texto));
+}
+
+html[data-tema="escuro"] .sobre-pagina .mun-nav-secoes,
+:root[data-tema="escuro"] .sobre-pagina .mun-nav-secoes {
+  background: color-mix(in oklab, var(--cor-fundo) 92%, transparent);
+  border-color: color-mix(in oklab, var(--cor-borda) 90%, transparent);
 }
 
 html[data-tema="escuro"] .sobre-pagina .sobre-fonte-meta,
 html[data-tema="escuro"] .sobre-pagina .sobre-ui-topo .sub-data,
+html[data-tema="escuro"] .sobre-pagina .sobre-ui-detalhe-hint,
+html[data-tema="escuro"] .sobre-pagina .sobre-ui-secao-lead,
 :root[data-tema="escuro"] .sobre-pagina .sobre-fonte-meta,
-:root[data-tema="escuro"] .sobre-pagina .sobre-ui-topo .sub-data {
+:root[data-tema="escuro"] .sobre-pagina .sobre-ui-topo .sub-data,
+:root[data-tema="escuro"] .sobre-pagina .sobre-ui-detalhe-hint,
+:root[data-tema="escuro"] .sobre-pagina .sobre-ui-secao-lead {
   color: color-mix(in oklab, var(--cor-texto-suave) 88%, var(--cor-texto));
+}
+
+html[data-tema="escuro"] .sobre-pagina .sobre-ui-secao,
+:root[data-tema="escuro"] .sobre-pagina .sobre-ui-secao {
+  border-color: color-mix(in oklab, var(--cor-borda) 88%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -551,6 +631,12 @@ html[data-tema="escuro"] .sobre-pagina .sobre-ui-topo .sub-data,
     display: none !important;
   }
 
+  .sobre-pagina .sobre-ui-secao {
+    border-color: #bbb;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   .sobre-pagina .sobre-fonte-card,
   .sobre-pagina .sobre-ui-metrica,
   .sobre-pagina .sobre-atalho-link,
@@ -566,6 +652,10 @@ html[data-tema="escuro"] .sobre-pagina .sobre-ui-topo .sub-data,
 
   .sobre-pagina .sobre-ui-detalhe-sumario::before {
     display: none;
+  }
+
+  .sobre-pagina .sobre-lista li + li {
+    border-top-color: #ddd;
   }
 
   .sobre-pagina a,

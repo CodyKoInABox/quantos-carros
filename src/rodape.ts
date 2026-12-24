@@ -12,7 +12,38 @@ import "./impressao-moderno.css";
 
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
-import { HASH_DESTAQUES, HASH_SOBRE } from "./rotas";
+import {
+  HASH_BRASIL,
+  HASH_DESTAQUES,
+  HASH_EXCLUSIVOS,
+  HASH_PESQUISA,
+  HASH_SOBRE,
+  hashRanking,
+} from "./rotas";
+
+/** Hash do mapa (Home). */
+const HASH_MAPA = "#/";
+
+/** Hash do comparador (aba cidades, sem seleção). */
+const HASH_COMPARAR = "#/comparar";
+
+/**
+ * Links curtos do mapa do site no rodapé interno (`body.em-pagina`).
+ * Ocultos na Home do mapa via CSS (`.rodape-mapa-site { display: none }`).
+ */
+export const LINKS_RODAPE_MAPA_SITE: ReadonlyArray<{
+  rotulo: string;
+  href: string;
+}> = [
+  { rotulo: "Mapa", href: HASH_MAPA },
+  { rotulo: "Pesquisa", href: HASH_PESQUISA },
+  { rotulo: "Rankings", href: hashRanking(null) },
+  { rotulo: "Brasil", href: HASH_BRASIL },
+  { rotulo: "Exclusivos", href: HASH_EXCLUSIVOS },
+  { rotulo: "Comparar", href: HASH_COMPARAR },
+  { rotulo: "Destaques", href: HASH_DESTAQUES },
+  { rotulo: "Sobre", href: HASH_SOBRE },
+];
 
 /** Classe marcada após o markup legado ser modernizado. */
 export const CLASSE_RODAPE_MODERNO = "rodape-moderno";
@@ -98,7 +129,13 @@ export function htmlRodape(op: OpcoesRodape): string {
     `<button type="button" class="atalhos-rodape" data-atalhos-ajuda` +
     ` aria-label="Atalhos de teclado" title="Atalhos de teclado (?)">Atalhos</button>` +
     `</span>` +
-    `</div>`
+    `</div>` +
+    // Nav de seções: só visível em body.em-pagina (CSS oculta na Home).
+    `<nav class="rodape-mapa-site" aria-label="Explorar o site">` +
+    LINKS_RODAPE_MAPA_SITE.map(
+      (l) => `<a href="${esc(l.href)}">${esc(l.rotulo)}</a>`,
+    ).join("") +
+    `</nav>`
   );
 }
 

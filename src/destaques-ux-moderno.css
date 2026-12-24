@@ -1,22 +1,33 @@
 /**
  * Polimento visual e acessibilidade de Destaques / Descoberta (`#/destaques`).
- * Cards limpos, hierarquia clara, tabular-nums e divulgação progressiva.
+ * Ritmo vertical e hierarquia tipográfica na coluna de 64rem: recorde →
+ * cidade/UF/modelo legíveis de imediato; cards com respiro; tabular-nums.
  * Importado por `destaques-ux.ts`, `destaques-descoberta.ts` e
  * `destaques-temas.ts` — não editar `style.css`.
+ *
+ * Seletores `.df-ui .dst-cartao …` / `.df-ui .df-painel.dst-secao …` elevam
+ * a especificidade para vencer cards/favoritos-moderno no cascade.
  */
 
 /* ---- Tokens locais (claro; escuro reforça abaixo) ---- */
 
 .dst-cartao,
-.dst-descoberta {
-  --dst-ux-gap: 0.7rem;
-  --dst-ux-gap-lg: 1.05rem;
+.dst-descoberta,
+.df-ui .dst-cartao,
+.df-ui .dst-descoberta {
+  --dst-ux-gap: 0.75rem;
+  --dst-ux-gap-lg: 1.2rem;
+  --dst-ux-pad-y: 1.05rem;
+  --dst-ux-pad-x: 1.15rem;
   --dst-ux-borda: color-mix(in oklab, var(--cor-borda) 90%, transparent);
   --dst-ux-borda-hover: color-mix(
     in oklab,
     var(--cor-borda-forte) 65%,
     var(--cor-acento) 35%
   );
+  --dst-ux-texto: var(--cor-texto, #1f2328);
+  --dst-ux-suave: var(--cor-texto-suave, #57606a);
+  --dst-ux-apagado: var(--cor-apagado, #6e7781);
   --dst-ux-transicao:
     border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease,
     color 0.14s ease, transform 0.14s ease;
@@ -33,31 +44,31 @@
 }
 
 .dst-descoberta-cabecalho {
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.55rem;
   min-width: 0;
 }
 
 .dst-descoberta-titulo {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.25;
-  color: var(--cor-texto);
+  color: var(--dst-ux-texto, var(--cor-texto));
 }
 
 .dst-descoberta-sub {
-  margin: 0.18rem 0 0;
-  color: var(--cor-texto-suave);
-  font-size: 0.86rem;
-  line-height: 1.4;
+  margin: 0.22rem 0 0;
+  color: var(--dst-ux-suave, var(--cor-texto-suave));
+  font-size: 0.88rem;
+  line-height: 1.45;
   font-weight: 450;
 }
 
 .dst-descoberta-acoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.45rem;
   min-width: 0;
   max-width: 100%;
 }
@@ -71,7 +82,7 @@
   border: 1px solid var(--dst-ux-borda, var(--cor-borda-forte));
   border-radius: var(--raio-md, 10px);
   background: var(--cor-fundo);
-  color: var(--cor-texto);
+  color: var(--dst-ux-texto, var(--cor-texto));
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
@@ -86,12 +97,12 @@
   flex: 1 1 100%;
   border-color: color-mix(in oklab, var(--cor-acento) 55%, var(--cor-borda));
   background: color-mix(in oklab, var(--cor-acento) 10%, var(--cor-fundo));
-  color: var(--cor-texto);
+  color: var(--dst-ux-texto, var(--cor-texto));
 }
 
 .dst-descoberta-btn:hover:not(:disabled) {
   border-color: var(--dst-ux-borda-hover);
-  color: var(--cor-texto);
+  color: var(--dst-ux-texto, var(--cor-texto));
 }
 
 .dst-descoberta-btn.dst-me-surpreenda:hover:not(:disabled) {
@@ -103,7 +114,10 @@
 .dst-acao-rapida:focus-visible,
 .dst-cartao a:focus-visible,
 .dst-acoes a:focus-visible,
-.df-mais-sorteios > summary:focus-visible {
+.df-mais-sorteios > summary:focus-visible,
+.df-ui .dst-descoberta-btn:focus-visible,
+.df-ui .dst-cartao a:focus-visible,
+.df-ui .dst-acoes a:focus-visible {
   outline: 2px solid var(--cor-foco, var(--cor-acento));
   outline-offset: 2px;
 }
@@ -115,14 +129,14 @@
 }
 
 .df-mais-sorteios {
-  margin: 0.35rem 0 0;
+  margin: 0.4rem 0 0;
   min-width: 0;
   max-width: 100%;
 }
 
 .df-mais-sorteios > summary {
   cursor: pointer;
-  color: var(--cor-texto-suave);
+  color: var(--dst-ux-suave, var(--cor-texto-suave));
   font-size: 0.86rem;
   font-weight: 600;
   line-height: 1.35;
@@ -138,21 +152,35 @@
 }
 
 .df-mais-sorteios[open] > summary {
-  color: var(--cor-texto);
+  color: var(--dst-ux-texto, var(--cor-texto));
   margin-bottom: 0.35rem;
 }
 
-/* ---- Cards de tema: respiro, hierarquia, números tabulares ---- */
+/* ---- Seções / grade: respiro na coluna 64rem ---- */
 
-.dst-secao .dst-grade {
-  gap: var(--dst-ux-gap-lg, 1.05rem);
+.dst-secao .dst-grade,
+.df-ui .dst-secao .dst-grade,
+.df-ui .df-painel.dst-secao .dst-grade {
+  gap: var(--dst-ux-gap-lg, 1.2rem);
   align-items: start;
   min-width: 0;
   max-width: 100%;
 }
 
-.dst-cartao {
-  padding: 0.95rem 1.05rem;
+.df-ui .df-painel.dst-secao .dst-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+/* ---- Cards: hierarquia rótulo → destaque → número → cidade/UF ---- */
+
+.dst-cartao,
+.df-ui .dst-cartao,
+.df-ui .dst-grade .dst-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: var(--dst-ux-pad-y, 1.05rem) var(--dst-ux-pad-x, 1.15rem);
   border: 1px solid var(--dst-ux-borda, var(--cor-borda));
   border-radius: var(--raio-md, 10px);
   background: var(--cor-superficie, var(--cor-fundo));
@@ -162,47 +190,70 @@
   transition: var(--dst-ux-transicao);
 }
 
-.dst-cartao:hover {
+.dst-cartao:hover,
+.df-ui .dst-cartao:hover,
+.df-ui .dst-grade .dst-cartao:hover {
   border-color: var(--dst-ux-borda-hover);
 }
 
-.dst-cartao-topo {
-  margin: 0 0 0.4rem;
+.dst-cartao-topo,
+.df-ui .dst-cartao .dst-cartao-topo {
+  margin: 0 0 0.35rem;
+  line-height: 1.2;
 }
 
-.dst-cartao-titulo {
-  margin: 0 0 0.5rem;
-  font-size: 0.95rem;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  color: var(--cor-texto);
+.dst-cartao-titulo,
+.df-ui .dst-cartao .dst-cartao-titulo {
+  margin: 0 0 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  color: var(--dst-ux-suave, var(--cor-texto-suave));
 }
 
-.dst-cartao-corpo {
+.dst-cartao-corpo,
+.df-ui .dst-cartao .dst-cartao-corpo {
   min-width: 0;
-  color: var(--cor-texto);
+  max-width: 100%;
+  color: var(--dst-ux-texto, var(--cor-texto));
 }
 
-.dst-badge {
+.dst-badge,
+.df-ui .dst-cartao .dst-badge {
   display: inline-block;
+  max-width: 100%;
   padding: 0.12rem 0.45rem;
   border: 1px solid var(--dst-ux-borda, var(--cor-borda));
   border-radius: var(--raio-sm, 6px);
   background: color-mix(in oklab, var(--cor-superficie-2) 80%, transparent);
-  color: var(--cor-texto-suave);
+  color: var(--dst-ux-apagado, var(--cor-texto-suave));
   font-size: 0.68rem;
   font-weight: 650;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
-.dst-contexto {
-  margin: 0.45rem 0 0;
-  color: var(--cor-texto-suave);
-  font-size: 0.8rem;
-  line-height: 1.4;
+/* Cidade / modelo: âncora de leitura imediata */
+.dst-destaque,
+.df-ui .dst-cartao .dst-destaque {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 650;
+  letter-spacing: -0.018em;
+  line-height: 1.3;
+  color: var(--dst-ux-texto, var(--cor-texto));
+  overflow-wrap: anywhere;
+}
+
+.dst-contexto,
+.df-ui .dst-cartao .dst-contexto {
+  margin: 0.5rem 0 0;
+  color: var(--dst-ux-apagado, var(--cor-texto-suave));
+  font-size: 0.78rem;
+  line-height: 1.45;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
@@ -211,55 +262,105 @@
 .dst-valor,
 .dst-valor-lider,
 .dst-pos,
-.dst-tema-contagem {
+.dst-tema-contagem,
+.df-ui .dst-cartao .dst-numero,
+.df-ui .dst-cartao .dst-valor,
+.df-ui .dst-cartao .dst-valor-lider {
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
-.dst-numero {
-  margin: 0.15rem 0 0;
-  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+/* Número do recorde: herói tipográfico */
+.dst-numero,
+.df-ui .dst-cartao .dst-numero {
+  margin: 0.35rem 0 0;
+  font-size: clamp(1.5rem, 2.4vw, 1.95rem);
   font-weight: 750;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: var(--cor-texto);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  color: var(--dst-ux-texto, var(--cor-texto));
 }
 
-.dst-numero-unidade {
-  font-size: 0.68em;
+.dst-numero-unidade,
+.df-ui .dst-cartao .dst-numero-unidade {
+  margin-inline-start: 0.12em;
+  font-size: 0.55em;
   font-weight: 550;
-  color: var(--cor-texto-suave);
+  color: var(--dst-ux-suave, var(--cor-texto-suave));
   letter-spacing: 0;
+  font-variant-numeric: normal;
+  font-feature-settings: normal;
 }
 
-.dst-valor {
+/* População · UF / meta do modelo */
+.dst-subtitulo,
+.df-ui .dst-cartao .dst-subtitulo {
+  margin: 0.35rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--dst-ux-suave, var(--cor-texto-suave));
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.dst-meta,
+.dst-uf,
+.df-ui .dst-cartao .dst-meta,
+.df-ui .dst-cartao .dst-uf {
+  color: var(--dst-ux-apagado, var(--cor-texto-suave));
+  font-size: 0.84rem;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.dst-meta,
+.df-ui .dst-cartao .dst-meta {
+  display: block;
+  margin-top: 0.14rem;
+}
+
+.dst-valor,
+.df-ui .dst-cartao .dst-valor {
+  display: block;
+  margin-top: 0.12rem;
   font-weight: 650;
+  font-size: 1.02rem;
+  line-height: 1.3;
+  color: var(--dst-ux-texto, var(--cor-texto));
 }
 
-.dst-valor-lider {
-  color: var(--cor-texto);
+.dst-valor-lider,
+.df-ui .dst-cartao .dst-valor-lider {
+  color: var(--dst-ux-texto, var(--cor-texto));
   font-weight: 750;
+  font-size: 1.2rem;
   letter-spacing: -0.02em;
 }
 
-.dst-acoes {
-  margin-top: 0.55rem;
+.dst-acoes,
+.df-ui .dst-cartao .dst-acoes {
+  margin-top: 0.7rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.1rem 0.2rem;
+  gap: 0.12rem 0.28rem;
   font-size: 0.8rem;
   min-width: 0;
   max-width: 100%;
 }
 
 .dst-acoes a,
-.dst-acao-rapida {
+.dst-acao-rapida,
+.df-ui .dst-cartao .dst-acoes a,
+.df-ui .dst-cartao .dst-acao-rapida {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   box-sizing: border-box;
   padding-block: 0.15rem;
-  color: var(--cor-texto-suave);
+  color: var(--dst-ux-suave, var(--cor-texto-suave));
   text-decoration: none;
   font-weight: 550;
   border-radius: var(--raio-sm, 6px);
@@ -267,26 +368,63 @@
 }
 
 .dst-acoes a:hover,
-.dst-acao-rapida:hover {
+.dst-acao-rapida:hover,
+.df-ui .dst-cartao .dst-acoes a:hover,
+.df-ui .dst-cartao .dst-acao-rapida:hover {
   color: var(--cor-link-hover, var(--cor-link));
   text-decoration: underline;
   text-underline-offset: 0.12em;
 }
 
+/* ---- Desktop amplo (~64rem coluna): colunas confortáveis ---- */
+
+@media (min-width: 1200px) {
+  .df-ui .df-painel.dst-secao .dst-grade {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr));
+    gap: 1.3rem;
+  }
+
+  .dst-cartao,
+  .df-ui .dst-cartao,
+  .df-ui .dst-grade .dst-cartao {
+    --dst-ux-pad-y: 1.15rem;
+    --dst-ux-pad-x: 1.25rem;
+  }
+
+  .dst-numero,
+  .df-ui .dst-cartao .dst-numero {
+    font-size: clamp(1.7rem, 1.55vw, 2.1rem);
+  }
+
+  .dst-destaque,
+  .df-ui .dst-cartao .dst-destaque {
+    font-size: 1.12rem;
+  }
+}
+
 /* ---- Modo escuro: contraste WCAG AA via tokens do tema ---- */
 
 html[data-tema="escuro"] .dst-cartao,
-:root[data-tema="escuro"] .dst-cartao {
+html[data-tema="escuro"] .df-ui .dst-cartao,
+html[data-tema="escuro"] .df-ui .dst-grade .dst-cartao,
+:root[data-tema="escuro"] .dst-cartao,
+:root[data-tema="escuro"] .df-ui .dst-cartao,
+:root[data-tema="escuro"] .df-ui .dst-grade .dst-cartao {
+  --dst-ux-texto: var(--cor-texto, #e6edf3);
+  --dst-ux-suave: var(--cor-texto-suave, #8b949e);
+  --dst-ux-apagado: var(--cor-apagado, #8b949e);
   background: color-mix(in oklab, var(--cor-superficie) 42%, var(--cor-fundo));
   border-color: color-mix(in oklab, var(--cor-borda) 80%, transparent);
-  color: var(--cor-texto);
+  color: var(--dst-ux-texto);
 }
 
 html[data-tema="escuro"] .dst-badge,
-:root[data-tema="escuro"] .dst-badge {
+html[data-tema="escuro"] .df-ui .dst-cartao .dst-badge,
+:root[data-tema="escuro"] .dst-badge,
+:root[data-tema="escuro"] .df-ui .dst-cartao .dst-badge {
   background: color-mix(in oklab, var(--cor-superficie-2) 55%, transparent);
   border-color: color-mix(in oklab, var(--cor-borda) 75%, transparent);
-  color: var(--cor-texto-suave);
+  color: var(--dst-ux-suave, var(--cor-texto-suave));
 }
 
 html[data-tema="escuro"] .dst-descoberta-btn,
@@ -306,10 +444,33 @@ html[data-tema="escuro"] .dst-descoberta-btn.dst-me-surpreenda,
 html[data-tema="escuro"] .dst-contexto,
 html[data-tema="escuro"] .dst-descoberta-sub,
 html[data-tema="escuro"] .dst-numero-unidade,
+html[data-tema="escuro"] .dst-subtitulo,
+html[data-tema="escuro"] .dst-cartao-titulo,
+html[data-tema="escuro"] .df-ui .dst-cartao .dst-contexto,
+html[data-tema="escuro"] .df-ui .dst-cartao .dst-subtitulo,
+html[data-tema="escuro"] .df-ui .dst-cartao .dst-cartao-titulo,
+html[data-tema="escuro"] .df-ui .dst-cartao .dst-numero-unidade,
 :root[data-tema="escuro"] .dst-contexto,
 :root[data-tema="escuro"] .dst-descoberta-sub,
-:root[data-tema="escuro"] .dst-numero-unidade {
-  color: var(--cor-texto-suave);
+:root[data-tema="escuro"] .dst-numero-unidade,
+:root[data-tema="escuro"] .dst-subtitulo,
+:root[data-tema="escuro"] .dst-cartao-titulo,
+:root[data-tema="escuro"] .df-ui .dst-cartao .dst-contexto,
+:root[data-tema="escuro"] .df-ui .dst-cartao .dst-subtitulo,
+:root[data-tema="escuro"] .df-ui .dst-cartao .dst-cartao-titulo,
+:root[data-tema="escuro"] .df-ui .dst-cartao .dst-numero-unidade {
+  color: var(--dst-ux-suave, var(--cor-texto-suave));
+}
+
+html[data-tema="escuro"] .dst-destaque,
+html[data-tema="escuro"] .dst-numero,
+html[data-tema="escuro"] .df-ui .dst-cartao .dst-destaque,
+html[data-tema="escuro"] .df-ui .dst-cartao .dst-numero,
+:root[data-tema="escuro"] .dst-destaque,
+:root[data-tema="escuro"] .dst-numero,
+:root[data-tema="escuro"] .df-ui .dst-cartao .dst-destaque,
+:root[data-tema="escuro"] .df-ui .dst-cartao .dst-numero {
+  color: var(--dst-ux-texto, var(--cor-texto));
 }
 
 /* ---- Mobile 360px: zero overflow horizontal ---- */
@@ -320,18 +481,27 @@ html[data-tema="escuro"] .dst-numero-unidade,
   .dst-secao,
   .dst-secao .dst-grade,
   .dst-descoberta-acoes,
-  .dst-acoes {
+  .dst-acoes,
+  .df-ui .dst-cartao,
+  .df-ui .dst-secao .dst-grade,
+  .df-ui .df-painel.dst-secao .dst-grade,
+  .df-ui .dst-acoes {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
   }
 
-  .dst-secao .dst-grade {
+  .dst-secao .dst-grade,
+  .df-ui .dst-secao .dst-grade,
+  .df-ui .df-painel.dst-secao .dst-grade {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.95rem;
   }
 
-  .dst-cartao {
-    padding: 0.8rem 0.85rem;
+  .dst-cartao,
+  .df-ui .dst-cartao,
+  .df-ui .dst-grade .dst-cartao {
+    padding: 0.9rem 0.95rem;
   }
 
   .dst-descoberta-btn {
@@ -339,11 +509,23 @@ html[data-tema="escuro"] .dst-numero-unidade,
     flex: 1 1 100%;
   }
 
-  .dst-numero {
-    font-size: 1.3rem;
+  .dst-destaque,
+  .df-ui .dst-cartao .dst-destaque {
+    font-size: 1.02rem;
   }
 
-  .dst-badge {
+  .dst-numero,
+  .df-ui .dst-cartao .dst-numero {
+    font-size: 1.4rem;
+  }
+
+  .dst-subtitulo,
+  .df-ui .dst-cartao .dst-subtitulo {
+    font-size: 0.84rem;
+  }
+
+  .dst-badge,
+  .df-ui .dst-cartao .dst-badge {
     font-size: 0.64rem;
     letter-spacing: 0.02em;
   }
@@ -355,7 +537,9 @@ html[data-tema="escuro"] .dst-numero-unidade,
   .dst-cartao,
   .dst-descoberta-btn,
   .dst-acoes a,
-  .dst-acao-rapida {
+  .dst-acao-rapida,
+  .df-ui .dst-cartao,
+  .df-ui .dst-descoberta-btn {
     transition: none;
   }
 
@@ -379,7 +563,8 @@ html[data-tema="escuro"] .dst-numero-unidade,
     display: none !important;
   }
 
-  .dst-cartao {
+  .dst-cartao,
+  .df-ui .dst-cartao {
     border-color: #bbb;
     box-shadow: none !important;
     background: transparent !important;
@@ -390,7 +575,9 @@ html[data-tema="escuro"] .dst-numero-unidade,
   .dst-numero,
   .dst-valor,
   .dst-valor-lider,
-  .dst-cartao-titulo {
+  .dst-cartao-titulo,
+  .dst-destaque,
+  .dst-subtitulo {
     color: #000 !important;
   }
 }

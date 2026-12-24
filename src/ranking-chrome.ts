@@ -1,11 +1,12 @@
 /**
  * Chrome compartilhado das páginas de Rankings: abas segmentadas,
- * painel "Filtros" recolhível (com badge) e menu "Mais ações"
- * (teclado, Escape, clique fora). HTML puro + wiring DOM mínimo.
- * Polimento visual do ranking de municípios: `ranking-municipios-moderno.css`.
+ * orientação curta, painel "Filtros" recolhível (com badge) e menu
+ * "Mais ações" (teclado, Escape, clique fora). HTML puro + wiring DOM
+ * mínimo. Visual: `ranking-municipios-moderno.css` + `ranking-moderno.css`.
  */
 
 import "./ranking-municipios-moderno.css";
+import "./ranking-moderno.css";
 import "./mais-acoes-menu-moderno.css";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
@@ -20,6 +21,9 @@ export const CLASSE_CHROME_RANKING_MODERNO = "rm-chrome rmm-chrome";
 /** Classe da barra (abas + busca + Filtros) no layout moderno. */
 export const CLASSE_BARRA_RANKING_MODERNO = "rm-barra rmm-barra";
 
+/** Id estável do texto de orientação sob as abas. */
+export const ID_RM_ABAS_ORIENTACAO = "rm-abas-orientacao";
+
 /** Aba ativa do seletor principal (ou `resumo` = visão geral MM). */
 export type AbaRankingAtiva =
   "estados" | "municipios" | "marcas" | "modelos" | "resumo";
@@ -31,6 +35,34 @@ export const ID_RM_MAIS_ACOES_MENU = "rm-mais-acoes-menu";
 /** Prefixo estável do painel Filtros. */
 export const ID_RM_FILTROS_BOTAO = "rm-filtros-botao";
 export const ID_RM_FILTROS_PAINEL = "rm-filtros-painel";
+
+/** Dica curta por aba (title / aria; linguagem direta). */
+const DICA_ABA_RANKING: Record<Exclude<AbaRankingAtiva, "resumo">, string> = {
+  estados: "Compare a frota dos estados",
+  municipios: "Veja as maiores cidades",
+  marcas: "Veja as marcas mais comuns",
+  modelos: "Veja os modelos mais presentes",
+};
+
+/**
+ * Orientação sob as abas: em ~2s fica claro o que a página mostra e
+ * para onde ir (cidades, estados, marcas ou modelos). Sem jargão.
+ */
+export function textoOrientacaoRanking(ativa: AbaRankingAtiva): string {
+  switch (ativa) {
+    case "municipios":
+      return "Cidades com mais veículos. Outras abas: estados, marcas ou modelos.";
+    case "estados":
+      return "Estados com mais veículos. Outras abas: cidades, marcas ou modelos.";
+    case "marcas":
+      return "Marcas mais comuns na frota. Outras abas: modelos, cidades ou estados.";
+    case "modelos":
+      return "Modelos mais presentes na frota. Outras abas: marcas, cidades ou estados.";
+    case "resumo":
+    default:
+      return "Escolha uma aba: maiores cidades, estados, marcas ou modelos.";
+  }
+}
 
 /** Hash canônico de Marcas / Modelos (sem puxar `ranking-mm`). */
 export function hashAbaRankingMM(
@@ -44,6 +76,7 @@ export function hashAbaRankingMM(
 /**
  * Seletor segmentado: Estados | Municípios | Marcas | Modelos.
  * Em `resumo` (visão geral `#/ranking`), nenhuma aba fica `aria-current`.
+ * Inclui texto de orientação e indicador visual na aba ativa.
  */
 export function abasRanking(ativa: AbaRankingAtiva, uf: string | null): string {
   const aba = (
@@ -52,6 +85,10 @@ export function abasRanking(ativa: AbaRankingAtiva, uf: string | null): string {
     texto: string,
   ) => {
     const ligada = chave === ativa;
+    const dica = DICA_ABA_RANKING[chave];
+    const rotuloAria = ligada
+      ? `${texto} (página atual). ${dica}`
+      : `${texto}. ${dica}`;
     return (
       '<a class="aba-ranking' +
       (ligada ? " aba-ativa" : "") +
@@ -59,13 +96,21 @@ export function abasRanking(ativa: AbaRankingAtiva, uf: string | null): string {
       esc(href) +
       '"' +
       (ligada ? ' aria-current="page"' : "") +
-      ">" +
+      ' title="' +
+      esc(dica) +
+      '"' +
+      ' aria-label="' +
+      esc(rotuloAria) +
+      '">' +
       texto +
       "</a>"
     );
   };
+  const orientacao = textoOrientacaoRanking(ativa);
   return (
-    '<nav class="abas-ranking abas-ranking-segmento" aria-label="Tipo de ranking">' +
+    '<div class="rm-abas-bloco">' +
+    '<nav class="abas-ranking abas-ranking-segmento" aria-label="Tipo de ranking"' +
+    ` aria-describedby="${ID_RM_ABAS_ORIENTACAO}">` +
     aba("estados", "#/ranking/estados", "Estados") +
     aba(
       "municipios",
@@ -74,7 +119,10 @@ export function abasRanking(ativa: AbaRankingAtiva, uf: string | null): string {
     ) +
     aba("marcas", hashAbaRankingMM("marcas", uf), "Marcas") +
     aba("modelos", hashAbaRankingMM("modelos", uf), "Modelos") +
-    "</nav>"
+    "</nav>" +
+    `<p class="rm-abas-orientacao" id="${ID_RM_ABAS_ORIENTACAO}">` +
+    esc(orientacao) +
+    "</p></div>"
   );
 }
 
@@ -174,7 +222,11 @@ export function htmlBarraRanking(opcoes: {
   );
 }
 
-/** Cabeçalho enxuto: voltar + mais ações | título | subtítulo. */
+/**
+ * Cabeçalho enxuto: voltar + mais ações | título | subtítulo.
+ * Prefira subtítulos curtos e concretos (o que a lista mostra),
+ * sem siglas técnicas — a orientação das abas completa o “para onde ir”.
+ */
 export function htmlTopoRanking(opcoes: {
   titulo: string;
   subtitulo?: string;
@@ -183,7 +235,7 @@ export function htmlTopoRanking(opcoes: {
   classCabecalho?: string;
 }): string {
   const sub = opcoes.subtitulo
-    ? `<p class="municipio-sub">${opcoes.subtitulo}</p>`
+    ? `<p class="municipio-sub rm-chrome-sub">${opcoes.subtitulo}</p>`
     : "";
   const cls = opcoes.classCabecalho
     ? `municipio-cabecalho ${opcoes.classCabecalho}`

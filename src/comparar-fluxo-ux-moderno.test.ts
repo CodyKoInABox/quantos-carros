@@ -80,6 +80,33 @@ describe("comparar-fluxo-ux-moderno.css (isolamento)", () => {
       /@media print[\s\S]*\.cmp-fluxo-ux \.cmp-seletor[\s\S]*display:\s*none\s*!important/,
     );
   });
+
+  it("seletor de modo com ativo além da cor, 64rem, 360px e print", () => {
+    expect(css).toContain(".cmp-fluxo-ux .abas-comparar");
+    expect(css).toContain(".cmp-topo.cmp-fluxo-ux ~ .abas-comparar");
+    expect(css).toContain('aria-current="page"');
+    expect(css).toContain(".aba-ranking.aba-ativa");
+    // Indicador ativo além da cor (traço inset + peso).
+    expect(css).toMatch(
+      /\.abas-comparar[\s\S]*aria-current="page"[\s\S]*box-shadow:\s*inset 0 -2\.5px 0/,
+    );
+    expect(css).toMatch(
+      /\.abas-comparar[\s\S]*aria-current="page"[\s\S]*font-weight:\s*750/,
+    );
+    expect(css).toContain("@media (min-width: 64rem)");
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*\.abas-comparar[\s\S]*overflow-x:\s*clip/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.cmp-fluxo-ux \.abas-comparar[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /\.abas-comparar \.aba-ranking:focus-visible[\s\S]*outline:\s*2px solid/,
+    );
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.abas-comparar \.aba-ranking[\s\S]*transition:\s*none/,
+    );
+  });
 });
 
 describe("marcação observável do escopo cmp-fluxo-ux", () => {
