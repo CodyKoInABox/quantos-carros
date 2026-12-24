@@ -506,11 +506,19 @@ html[data-tema="escuro"] .br-cat-tipos-mais > summary,
 /* —— Tablet/estreito (≤860px): wrap em vez de cortar o último chip ——
    Em 601–768px o nowrap + overflow-x:auto cortava "Utilitário" na borda
    (fade/máscara). Wrap compacto evita metade de chip sem voltar aos
-   blocos gigantes do flex-basis 12rem em coluna (PR #753 / #775). */
+   blocos gigantes do flex-basis 12rem em coluna (PR #753 / #775).
+
+   Importante: mobile-polish.css (≤640px) força
+   `body.em-pagina .br-cat-seletor { flex-wrap: nowrap; overflow-x: auto }`
+   com especificidade (0,2,1) e pode carregar depois deste arquivo.
+   Precisamos de seletores ≥ body.em-pagina (.br-moderno) .br-cat-seletor
+   para o wrap vencer em 601px (auditoria Playwright v7 pós-PR #784). */
 
 @media (max-width: 860px) {
   .br-cat-seletor,
-  .br-moderno .br-cat-seletor {
+  .br-moderno .br-cat-seletor,
+  body.em-pagina .br-cat-seletor,
+  body.em-pagina .br-moderno .br-cat-seletor {
     flex-wrap: wrap;
     overflow-x: clip;
     overflow-y: visible;
@@ -520,12 +528,20 @@ html[data-tema="escuro"] .br-cat-tipos-mais > summary,
     scroll-padding-inline: 0;
     row-gap: 0.35rem;
     column-gap: 0.35rem;
+    /* mobile-polish define pan-x no trilho; com wrap o pan vertical importa. */
+    touch-action: manipulation;
   }
 
   .br-cat-pill,
-  .br-moderno .br-cat-pill {
+  .br-moderno .br-cat-pill,
+  body.em-pagina .br-cat-pill,
+  body.em-pagina .br-moderno .br-cat-pill {
     /* Mantém tamanho intrínseco; não estica para preencher a fileira. */
     flex: 0 0 auto;
+    /* Respiro um pouco mais apertado: ajuda a caber 6 chips em ~601–768px
+       quando a fileira ainda cabe numa linha; se não couber, o wrap acima
+       garante "Utilitário" 100% visível (sem clip na borda). */
+    padding-inline: 0.7rem;
   }
 }
 
