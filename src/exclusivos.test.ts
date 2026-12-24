@@ -3471,17 +3471,16 @@ describe("renderizarSecaoExclusivosLugar", () => {
 });
 
 describe("integração em municipio-mm", () => {
-  it("usa exclusivosDoLugar e renderizarSecoesExclusivosLugar", () => {
+  it("usa ranking dedicado municipio-exclusivos (carros ≠ motos)", () => {
     const src = readFileSync(
       new URL("./municipio-mm.ts", import.meta.url),
       "utf8",
     );
-    expect(src).toContain("exclusivosDoLugar");
-    expect(src).toContain("renderizarSecoesExclusivosLugar");
-    expect(src).toContain("na cidade");
-    expect(src).toContain("neste município");
-    expect(src).toContain("Carros exclusivos");
-    expect(src).toContain("Motos exclusivas");
+    expect(src).toContain("secaoExclusivosMunicipio");
+    expect(src).toContain("ligarExclusivosMunicipio");
+    expect(src).toContain('from "./municipio-exclusivos"');
+    expect(src).not.toContain("renderizarSecoesExclusivosLugar");
+    expect(src).not.toContain("exclusivosDoLugar");
   });
 });
 

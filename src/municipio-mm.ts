@@ -6,11 +6,13 @@ import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import type { Dados } from "./dados";
 import {
   buscarCatalogoExclusivo,
-  exclusivosDoLugar,
-  renderizarSecoesExclusivosLugar,
   ROTULO_GRUPO_EXCLUSIVOS,
   tipoExclusivoDaCategoria,
 } from "./exclusivos";
+import {
+  ligarExclusivosMunicipio,
+  secaoExclusivosMunicipio,
+} from "./municipio-exclusivos";
 import {
   formatarData,
   formatarInteiro,
@@ -1073,19 +1075,6 @@ function secaoMarcas(
   );
 }
 
-/** Marcas do catálogo de exclusivos presentes na cidade (sem request extra). */
-function secaoExclusivosLugar(
-  indice: IndiceMM,
-  porMarca: ReadonlyMap<number, number>,
-  codigoIbge: string,
-): string {
-  return renderizarSecoesExclusivosLugar(exclusivosDoLugar(indice, porMarca), {
-    lugar: "na cidade",
-    complemento: "neste município",
-    cidade: codigoIbge,
-  });
-}
-
 function secaoModelos(
   c: Ctx,
   todas: readonly { id: number; qtd: number; idade: number | null }[],
@@ -1629,7 +1618,7 @@ export async function preencherMarcasModelos(
         ordens.marcas,
         buscas.qMarcas,
       ) +
-      secaoExclusivosLugar(indice, tops.mapaPorMarca, codigo) +
+      secaoExclusivosMunicipio(indice, cidade.modelos, codigo) +
       secaoModelos(
         c,
         tops.todosModelos,
@@ -1650,6 +1639,7 @@ export async function preencherMarcasModelos(
       tops.mapaPorMarca,
       cidadeModelosLista,
     );
+    ligarExclusivosMunicipio(el);
     ligarOrdenacaoMm(
       el,
       c,
