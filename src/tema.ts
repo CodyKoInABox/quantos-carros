@@ -8,6 +8,7 @@
  */
 
 import "./dark-mode-polish.css";
+import "./foco-acessivel-moderno.css";
 
 export type Tema = "claro" | "escuro";
 
