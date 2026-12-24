@@ -5,6 +5,7 @@
  */
 
 import "./compartilhar-moderno.css";
+import "./acoes-compartilhar-ux-moderno.css";
 import { copiarTexto } from "./clipboard";
 import { lerComModeloDoHash, SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
 import { lerRota } from "./rotas";

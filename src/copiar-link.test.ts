@@ -24,6 +24,7 @@ const css = readFileSync(join(raiz, "src/compartilhar-moderno.css"), "utf8");
 describe("isolamento CSS / módulo", () => {
   it("importa CSS dedicado", () => {
     expect(modulo).toContain('import "./compartilhar-moderno.css"');
+    expect(modulo).toContain('import "./acoes-compartilhar-ux-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
   });
 
@@ -42,6 +43,7 @@ describe("botão e feedback acessível pt-BR", () => {
     expect(h).toContain("data-copiar-link");
     expect(h).toContain('role="status"');
     expect(h).toContain('aria-live="polite"');
+    expect(h).toContain('aria-atomic="true"');
     expect(h).toContain("data-copiar-status");
     expect(h).toMatch(/aria-label="[^"]+"/);
     expect(h).toMatch(/title="[^"]+"/);

@@ -37,6 +37,9 @@ const cssCompartilhar = readFileSync(
 describe("isolamento CSS compartilhar", () => {
   it("importa CSS dedicado e cobre foco / print / tema", () => {
     expect(moduloCompartilhar).toContain('import "./compartilhar-moderno.css"');
+    expect(moduloCompartilhar).toContain(
+      'import "./acoes-compartilhar-ux-moderno.css"',
+    );
     expect(cssCompartilhar).toContain(":focus-visible");
     expect(cssCompartilhar).toContain("@media print");
     expect(cssCompartilhar).toContain('data-tema="escuro"');

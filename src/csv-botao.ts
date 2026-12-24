@@ -6,6 +6,7 @@
  */
 
 import "./acoes-dados-moderno.css";
+import "./acoes-compartilhar-ux-moderno.css";
 import type { Dados } from "./dados";
 import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import { TEMPO_AVISO_MS, mostrarAvisoDiscreto } from "./copiar-link";
@@ -289,6 +290,7 @@ export async function baixarCsvDaPagina(
   hash: string = window.location.hash,
 ): Promise<boolean> {
   const botao = botaoCsvAtivo();
+  botao?.setAttribute("aria-busy", "true");
   try {
     const ok = await montarEBaixarCsvDaPagina(dados, hash);
     mostrarFeedbackCsv(botao, ok);
@@ -296,6 +298,8 @@ export async function baixarCsvDaPagina(
   } catch (erro) {
     mostrarFeedbackCsv(botao, false);
     throw erro;
+  } finally {
+    botao?.removeAttribute("aria-busy");
   }
 }
 
