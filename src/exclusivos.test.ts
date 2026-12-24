@@ -3485,16 +3485,17 @@ describe("integração em municipio-mm", () => {
 });
 
 describe("integração em pagina-regiao-estado", () => {
-  it("usa exclusivosDoLugar e renderizarSecoesExclusivosLugar", () => {
+  it("estado usa ranking dedicado; região mantém seções por marca", () => {
     const src = readFileSync(
       new URL("./pagina-regiao-estado.ts", import.meta.url),
       "utf8",
     );
+    expect(src).toContain("secaoExclusivosEstado");
+    expect(src).toContain("ligarExclusivosEstado");
+    expect(src).toContain('from "./estado-exclusivos"');
     expect(src).toContain("exclusivosDoLugar");
     expect(src).toContain("renderizarSecoesExclusivosLugar");
-    expect(src).toContain("no estado");
     expect(src).toContain("na região");
-    expect(src).toContain("neste estado");
     expect(src).toContain("nesta região");
   });
 });
