@@ -8,6 +8,7 @@
  * a memória do último estado do mapa para os links "Voltar ao mapa".
  */
 
+import "./pagina-regiao-ux-moderno.css";
 import { PARAMETROS_FOCO, escreverFoco, lerFoco } from "./foco-mapa";
 import {
   apenasParametrosMapa,
@@ -17,9 +18,46 @@ import {
 import type { Foco } from "./foco-mapa";
 import { escreverPeriodo, lerPeriodo } from "./periodo-mapa";
 import type { Periodo } from "./periodo-mapa";
-import { escreverSelecao, lerSelecao } from "./selecao";
+import {
+  CLASSE_INFO_SELECAO_UX,
+  escreverSelecao,
+  lerSelecao,
+  SELECAO_PADRAO,
+} from "./selecao";
 import type { Municipios } from "./dados";
 import type { Selecao, Tipo } from "./selecao";
+
+/** Classe no palco quando há seleção/recorte ativo (card mais aéreo). */
+export const CLASSE_MAPA_SELECAO_UX = "mapa-selecao-ux";
+
+/**
+ * True quando a seleção ou o recorte geográfico diferem do padrão —
+ * sinaliza UI do card/mapa com o marcador UX.
+ */
+export function temSelecaoMapaAtiva(estado: {
+  selecao: Selecao;
+  foco: Foco | null;
+}): boolean {
+  const { selecao, foco } = estado;
+  if (foco) return true;
+  if (selecao.tipo !== SELECAO_PADRAO.tipo) return true;
+  if (selecao.metrica !== SELECAO_PADRAO.metrica) return true;
+  if (selecao.veiculo) return true;
+  if (selecao.dimensao) return true;
+  return false;
+}
+
+/**
+ * Classes do palco do mapa quando há seleção/recorte (observável + CSS).
+ * Inclui o marcador do card `#info` para o mesmo pacote visual.
+ */
+export function classesPalcoSelecaoMapa(estado: {
+  selecao: Selecao;
+  foco: Foco | null;
+}): string {
+  if (!temSelecaoMapaAtiva(estado)) return "";
+  return `${CLASSE_MAPA_SELECAO_UX} ${CLASSE_INFO_SELECAO_UX}`;
+}
 
 export const PARAMETROS_SELECAO = [
   "tipo",

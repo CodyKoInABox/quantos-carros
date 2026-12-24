@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  CLASSE_INFO_SELECAO_UX,
   escreverSelecao,
   lerSelecao,
   linkMapaVeiculo,
@@ -8,11 +10,18 @@ import {
   ordenarTipos,
   pctDaFrota,
   porMilHabitantes,
+  prepararInfoSelecaoMapa,
+  rotuloMetricaSelecao,
   slugTipo,
   valoresDaSelecao,
 } from "./selecao";
 import { limitesParaValores } from "./escala";
 import { formatarPorMil } from "./format";
+
+const fonteSelecao = readFileSync(
+  new URL("./selecao.ts", import.meta.url),
+  "utf8",
+);
 
 const tipos = [
   { coluna: "TOTAL", rotulo: "Total" },
@@ -341,5 +350,36 @@ describe("limitesParaValores", () => {
 
   it("não quebra quando todos são zero", () => {
     expect(limitesParaValores([0, 0, 0], 7)).toEqual([]);
+  });
+});
+
+describe("UX card seleção (pagina-regiao-ux-moderno)", () => {
+  it("importa o CSS isolado e exporta marcador do card", () => {
+    expect(fonteSelecao).toContain('import "./pagina-regiao-ux-moderno.css"');
+    expect(CLASSE_INFO_SELECAO_UX).toBe("info-selecao-ux");
+    expect(rotuloMetricaSelecao("pct")).toBe("% da frota");
+  });
+
+  it("prepararInfoSelecaoMapa é observável (classe + region)", () => {
+    const classes: string[] = [];
+    const attrs: Record<string, string> = {};
+    prepararInfoSelecaoMapa({
+      classList: {
+        add(...t: string[]) {
+          classes.push(...t);
+        },
+      },
+      setAttribute(n, v) {
+        attrs[n] = v;
+      },
+      getAttribute(n) {
+        return attrs[n] ?? null;
+      },
+    });
+    expect(classes).toEqual([CLASSE_INFO_SELECAO_UX]);
+    expect(attrs).toEqual({
+      role: "region",
+      "aria-label": "Município selecionado",
+    });
   });
 });

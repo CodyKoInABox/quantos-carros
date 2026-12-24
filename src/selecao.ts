@@ -1,6 +1,10 @@
 /** Tipos de veículo, métrica exibida e estado da seleção na URL. */
 
+import "./pagina-regiao-ux-moderno.css";
 import type { Municipios } from "./dados";
+
+/** Classe CSS do card `#info` (município selecionado no mapa). */
+export const CLASSE_INFO_SELECAO_UX = "info-selecao-ux";
 
 /**
  * "pct" (% da frota do município): tipo específico, ou filtro de marca/modelo/dimensão.
@@ -45,6 +49,37 @@ export const SELECAO_PADRAO: Selecao = {
   veiculo: null,
   dimensao: null,
 };
+
+/** Alvo mínimo do painel `#info` (DOM real ou fake de teste). */
+export interface AlvoInfoSelecao {
+  classList: { add(...tokens: string[]): void };
+  setAttribute(nome: string, valor: string): void;
+  getAttribute?(nome: string): string | null;
+}
+
+/**
+ * Marca o card do município selecionado com a classe UX e a11y de região.
+ * O CSS em `pagina-regiao-ux-moderno.css` reforça tipografia e respiro.
+ */
+export function prepararInfoSelecaoMapa(el: AlvoInfoSelecao): void {
+  el.classList.add(CLASSE_INFO_SELECAO_UX);
+  if (el.getAttribute?.("role") == null || el.getAttribute("role") === "") {
+    el.setAttribute("role", "region");
+  }
+  if (
+    el.getAttribute?.("aria-label") == null ||
+    el.getAttribute("aria-label") === ""
+  ) {
+    el.setAttribute("aria-label", "Município selecionado");
+  }
+}
+
+/** Rótulo curto da métrica (card / filtros / status observável). */
+export function rotuloMetricaSelecao(metrica: Metrica): string {
+  if (metrica === "por1000") return "por 1.000 hab.";
+  if (metrica === "pct") return "% da frota";
+  return "total";
+}
 
 const SLUG = /^[a-z0-9-]+$/;
 const METRICAS_URL: Record<string, Metrica> = {
