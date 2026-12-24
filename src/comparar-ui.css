@@ -913,7 +913,32 @@ html[data-tema="escuro"] .cmp-pagina-limpa .cmp-ficha-acoes button,
 
   .cmp-pagina-limpa .cmp-ficha {
     width: 100%;
+    flex-wrap: nowrap;
     justify-content: space-between;
+    gap: 0.3rem;
+    padding: 0.3rem 0.3rem 0.3rem 0.55rem;
+  }
+
+  .cmp-pagina-limpa .cmp-ficha a {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cmp-pagina-limpa .cmp-ficha > .btn-favorito,
+  .cmp-pagina-limpa .cmp-ficha-acoes {
+    flex: none;
+  }
+
+  .cmp-pagina-limpa .cmp-ficha-acoes {
+    flex-wrap: nowrap;
+  }
+
+  .cmp-pagina-limpa .cmp-ficha-acoes button {
+    min-width: 40px;
+    padding: 0.2rem 0.25rem;
   }
 
   .cmp-inverter-item {
