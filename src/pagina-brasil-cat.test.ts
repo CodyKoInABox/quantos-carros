@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Dados } from "./dados";
 import {
+  CAT_PILLS_DESTAQUE_BRASIL,
   LIMITE_CAT_TIPOS_VISIVEL,
   PARAM_CAT_BRASIL,
   TOP_UFS_BRASIL,
@@ -384,8 +385,53 @@ describe("CSS isolado de #/brasil cat", () => {
     expect(css).toContain(".br-cat-tipos-mais");
     expect(css).toContain(".br-top-ufs-barra");
     expect(css).toContain(".br-cat-mais-select");
+    expect(css).toContain("@media (max-width: 860px)");
     expect(css).toContain("@media (max-width: 768px)");
     expect(css).not.toContain("@media (max-width: 720px)");
+  });
+
+  /** Corpo de um `@media (max-width: Npx)` (respeita chaves aninhadas). */
+  function blocoMediaMaxWidth(fonte: string, px: number): string {
+    const start = fonte.search(
+      new RegExp(`@media\\s*\\(\\s*max-width:\\s*${px}px\\s*\\)`),
+    );
+    expect(start).toBeGreaterThan(-1);
+    const open = fonte.indexOf("{", start);
+    let depth = 0;
+    for (let i = open; i < fonte.length; i++) {
+      if (fonte[i] === "{") depth++;
+      else if (fonte[i] === "}") {
+        depth--;
+        if (depth === 0) return fonte.slice(open + 1, i);
+      }
+    }
+    throw new Error(`bloco @media (max-width: ${px}px) sem fechamento`);
+  }
+
+  it("em ≤860px, fileira de categorias faz wrap (não corta Utilitário)", () => {
+    const css = readFileSync(
+      new URL("./pagina-brasil-cat-moderno.css", import.meta.url),
+      "utf8",
+    );
+    // Base ainda usa nowrap + scroll (desktop largo).
+    const base = readFileSync(
+      new URL("./pagina-brasil-cat.css", import.meta.url),
+      "utf8",
+    );
+    expect(base).toMatch(/\.br-cat-seletor\s*\{[^}]*flex-wrap:\s*nowrap/);
+    expect(base).toContain("overflow-x: auto");
+
+    const tablet = blocoMediaMaxWidth(css, 860);
+    expect(tablet).toMatch(/\.br-cat-seletor[\s\S]*?\{[^}]*flex-wrap:\s*wrap/);
+    expect(tablet).toMatch(/\.br-cat-seletor[\s\S]*?\{[^}]*overflow-x:\s*clip/);
+    expect(tablet).toMatch(/\.br-cat-seletor[\s\S]*?\{[^}]*mask-image:\s*none/);
+    expect(tablet).toMatch(
+      /\.br-cat-seletor[\s\S]*?\{[^}]*scroll-snap-type:\s*none/,
+    );
+    // Chips compactos (não blocos que preenchem a fileira).
+    expect(tablet).toMatch(/\.br-cat-pill[\s\S]*?\{[^}]*flex:\s*0\s+0\s+auto/);
+    // Destaque inclui Utilitário como último pill — alvo do corte em 601–768.
+    expect([...CAT_PILLS_DESTAQUE_BRASIL].at(-1)).toBe("UTILITARIO");
   });
 
   it("em ≤768px, .br-cat-seletor não usa flex-basis que vira altura dos chips", () => {
@@ -394,22 +440,7 @@ describe("CSS isolado de #/brasil cat", () => {
       "utf8",
     );
     expect(css).toMatch(/\.br-cat-seletor\s*\{[^}]*flex:\s*1\s+1\s+12rem/);
-    const start = css.search(/@media\s*\(\s*max-width:\s*768px\s*\)/);
-    expect(start).toBeGreaterThan(-1);
-    const open = css.indexOf("{", start);
-    let depth = 0;
-    let end = -1;
-    for (let i = open; i < css.length; i++) {
-      if (css[i] === "{") depth++;
-      else if (css[i] === "}") {
-        depth--;
-        if (depth === 0) {
-          end = i;
-          break;
-        }
-      }
-    }
-    const mobile = css.slice(open + 1, end);
+    const mobile = blocoMediaMaxWidth(css, 768);
     expect(mobile).toMatch(/\.br-cat-seletor\s*\{[^}]*flex:\s*0\s+0\s+auto/);
     expect(mobile).toMatch(/\.br-cat-seletor\s*\{[^}]*align-self:\s*stretch/);
     expect(mobile).toMatch(/\.br-cat-seletor\s*\{[^}]*height:\s*auto/);

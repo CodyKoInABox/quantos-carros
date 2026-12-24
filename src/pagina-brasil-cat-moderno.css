@@ -503,6 +503,32 @@ html[data-tema="escuro"] .br-cat-tipos-mais > summary,
   color: var(--cor-link, #93c5fd);
 }
 
+/* —— Tablet/estreito (≤860px): wrap em vez de cortar o último chip ——
+   Em 601–768px o nowrap + overflow-x:auto cortava "Utilitário" na borda
+   (fade/máscara). Wrap compacto evita metade de chip sem voltar aos
+   blocos gigantes do flex-basis 12rem em coluna (PR #753 / #775). */
+
+@media (max-width: 860px) {
+  .br-cat-seletor,
+  .br-moderno .br-cat-seletor {
+    flex-wrap: wrap;
+    overflow-x: clip;
+    overflow-y: visible;
+    scroll-snap-type: none;
+    mask-image: none;
+    -webkit-mask-image: none;
+    scroll-padding-inline: 0;
+    row-gap: 0.35rem;
+    column-gap: 0.35rem;
+  }
+
+  .br-cat-pill,
+  .br-moderno .br-cat-pill {
+    /* Mantém tamanho intrínseco; não estica para preencher a fileira. */
+    flex: 0 0 auto;
+  }
+}
+
 /* —— Mobile: 768 / 360, sem overflow horizontal —— */
 
 @media (max-width: 768px) {
