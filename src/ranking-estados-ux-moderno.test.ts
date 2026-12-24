@@ -107,6 +107,11 @@ describe("CSS dedicado ranking-estados-ux-moderno (isolamento)", () => {
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain("min-height: 40px");
     expect(css).toContain("min-width: 44px");
+    expect(css).toContain(".rm-filtros-grade > .reux-porte[open]");
+    expect(css).toContain("grid-column: 1 / -1");
+    expect(css).toMatch(
+      /\.reux-porte\[open\][\s\S]*\.reux-porte-resumo[\s\S]*display:\s*none/s,
+    );
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
     expect(css).toContain("reux-destaque-entrada");

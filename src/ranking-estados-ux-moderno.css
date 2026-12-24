@@ -194,6 +194,12 @@ button.re-ordenar {
 
 .rm-filtros-grade > .reux-porte {
   min-width: 0;
+  align-self: start;
+}
+
+/* Aberto: ocupa a linha inteira para não desalinha os selects vizinhos. */
+.rm-filtros-grade > .reux-porte[open] {
+  grid-column: 1 / -1;
 }
 
 .reux-porte > summary.reux-porte-sumario {
@@ -215,6 +221,11 @@ button.re-ordenar {
   border-radius: var(--raio-sm, 6px);
   box-sizing: border-box;
   touch-action: manipulation;
+}
+
+/* Aberto: some o valor duplicado (o <select> já mostra a faixa). */
+.reux-porte[open] > summary.reux-porte-sumario .reux-porte-resumo {
+  display: none;
 }
 
 .reux-porte > summary.reux-porte-sumario::-webkit-details-marker {
