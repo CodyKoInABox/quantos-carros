@@ -1,6 +1,7 @@
 /**
- * Polimento dos controles flutuantes do mapa (legenda, zoom/reset, tooltip).
- * CSS isolado — não edita style.css / main.ts.
+ * Polimento dos controles flutuantes do mapa (legenda, zoom/reset,
+ * pílula Brasil · Minha cidade, tooltip). CSS isolado — não edita
+ * style.css / main.ts.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -67,9 +68,17 @@ describe("mapa-controles-flutuantes-moderno.css (isolamento)", () => {
     );
   });
 
-  it("zoom: superfície, alvos ≥40/44px, focus-visible, escuro, 360px e print", () => {
+  it("tokens: superfície fosca, hairline, blur e anel de foco", () => {
     expect(css).toContain("--mcf-borda");
+    expect(css).toContain("--mcf-borda-hairline");
     expect(css).toContain("--mcf-sombra");
+    expect(css).toContain("--mcf-blur");
+    expect(css).toContain("--mcf-anel-halo");
+    expect(css).toMatch(/backdrop-filter:\s*var\(--mcf-blur\)/);
+    expect(css).toMatch(/-webkit-backdrop-filter:\s*var\(--mcf-blur\)/);
+  });
+
+  it("zoom: superfície, alvos ≥40/44px, focus-visible, escuro, 360px e print", () => {
     expect(css).toContain(".mapa-zoom-controles");
     expect(css).toContain(".mapa-zoom-btn");
     expect(css).toContain(".mapa-zoom-btn--reset");
@@ -100,6 +109,9 @@ describe("mapa-controles-flutuantes-moderno.css (isolamento)", () => {
     );
     expect(css).toMatch(/\.mapa-palco \.legenda li\s*\{[\s\S]*?tabular-nums/s);
     expect(css).toMatch(
+      /\.mapa-palco \.legenda-faixa-rotulo\s*\{[\s\S]*?tabular-nums/s,
+    );
+    expect(css).toMatch(
       /\.mapa-palco \.legenda-toggle:focus-visible\s*\{[\s\S]*?outline:\s*2px solid/s,
     );
     expect(css).toMatch(/print-color-adjust:\s*exact/);
@@ -107,6 +119,34 @@ describe("mapa-controles-flutuantes-moderno.css (isolamento)", () => {
     expect(css).toContain("overflow-x: clip");
     expect(css).toMatch(
       /@media print[\s\S]*?\.mapa-palco \.legenda-toggle[\s\S]*?display:\s*none\s*!important/s,
+    );
+  });
+
+  it("pílula Brasil · Minha cidade: fosca, nav mobile, fechar e print", () => {
+    expect(css).toContain("body:not(.em-pagina) .mapa-palco .onboarding-mapa");
+    expect(css).toContain(".onboarding-mapa-pilula");
+    expect(css).toContain(".onboarding-mapa-fechar");
+    expect(css).toContain(".onboarding-mapa-acao");
+    expect(css).toMatch(
+      /body:not\(\.em-pagina\)[\s\S]*?\.onboarding-mapa\s*\{[\s\S]*?backdrop-filter:\s*var\(--mcf-blur\)/s,
+    );
+    expect(css).toMatch(
+      /\.onboarding-mapa-fechar:focus-visible\s*\{[\s\S]*?outline:\s*2px solid/s,
+    );
+    expect(css).toMatch(
+      /\.onboarding-mapa-valor\s*\{[\s\S]*?font-variant-numeric:\s*tabular-nums/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?\.onboarding-mapa\s*\{[\s\S]*?var\(--altura-nav-mobile/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*768px\)[\s\S]*?\.onboarding-mapa\s*\{[\s\S]*?var\(--altura-nav-mobile/s,
+    );
+    expect(css).toMatch(
+      /data-tema="escuro"[\s\S]*?\.mapa-palco \.onboarding-mapa/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.onboarding-mapa[\s\S]*?display:\s*none\s*!important/s,
     );
   });
 
