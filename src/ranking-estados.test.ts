@@ -1810,6 +1810,7 @@ describe("CSS territorial moderno (isolamento)", () => {
       "utf8",
     );
     expect(mod).toContain('import "./ranking-territorio-moderno.css"');
+    expect(mod).toContain('import "./ranking-estados-ux-moderno.css"');
     expect(mod).not.toContain('import "./style.css"');
     expect(mod).not.toContain('import "./main.ts"');
   });

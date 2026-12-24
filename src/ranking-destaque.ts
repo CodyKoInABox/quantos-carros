@@ -1,12 +1,13 @@
 /**
  * Destaque discreto de "Minha cidade" e municípios favoritos no ranking
  * `#/ranking/municipios`. Zero ruído quando nada está salvo.
- * Estilos base em `ranking-destaque.css`; polimento territorial em
- * `ranking-territorio-moderno.css`.
+ * Estilos base em `ranking-destaque.css`; polimento em
+ * `ranking-territorio-moderno.css` e `ranking-estados-ux-moderno.css`.
  */
 
 import "./ranking-destaque.css";
 import "./ranking-territorio-moderno.css";
+import "./ranking-estados-ux-moderno.css";
 
 import { CHAVE_FAVORITOS, EVENTO_FAVORITOS, lerFavoritos } from "./favoritos";
 import { formatarInteiro } from "./format";
@@ -28,6 +29,8 @@ type AlvoEventos = {
 export const CLASSE_LINHA_MINHA_CIDADE = "rm-linha-minha-cidade";
 export const CLASSE_LINHA_FAVORITA = "rm-linha-favorita";
 export const CLASSE_FAIXA_MINHA_CIDADE = "rm-destaque-faixa";
+/** Classe UX moderna da faixa (contraste / motion / print). */
+export const CLASSE_FAIXA_DESTAQUE_UX = "reux-destaque";
 export const CLASSE_BADGE_SUA_CIDADE = "rm-destaque-badge";
 export const CLASSE_ESTRELA_FAVORITA = "rm-destaque-estrela";
 
@@ -84,8 +87,8 @@ export function htmlFaixaMinhaCidadeRanking(
   const nomeUf = `${linha.nome} (${linha.uf})`;
   const pos = formatarInteiro(linha.posicao);
   return (
-    `<p class="${CLASSE_FAIXA_MINHA_CIDADE}" role="status" ` +
-    `aria-live="polite" data-rm-destaque-faixa>` +
+    `<p class="${CLASSE_FAIXA_MINHA_CIDADE} ${CLASSE_FAIXA_DESTAQUE_UX}" ` +
+    `role="status" aria-live="polite" data-rm-destaque-faixa>` +
     `<span class="rm-destaque-faixa-rotulo">Sua cidade:</span> ` +
     `<a class="rm-destaque-faixa-link" href="${esc(href)}">${esc(nomeUf)}</a>` +
     `<span class="rm-destaque-faixa-pos" aria-label="posição ${esc(pos)}">` +

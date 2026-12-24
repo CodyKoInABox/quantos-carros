@@ -1,0 +1,679 @@
+/**
+ * Polimento visual, tipográfico e de divulgação progressiva dos rankings
+ * de estados (`#/ranking/estados`), filtro por porte, filtro rápido
+ * (chips/busca) e destaque Minha cidade / favoritas.
+ *
+ * Importado por ranking-estados.ts / ranking-porte.ts / ranking-filtro.ts /
+ * ranking-destaque.ts — não editar style.css / main.ts.
+ */
+
+/* —— Tokens locais —— */
+
+.re-tabela,
+.reux-porte,
+.reux-filtro-regiao,
+.reux-busca,
+.rm-destaque-faixa.reux-destaque,
+.rm-tabela tbody tr.rm-linha-minha-cidade,
+.rm-tabela tbody tr.rm-linha-favorita,
+.rf-mostrando.reux-mostrando {
+  --reux-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --reux-transicao:
+    border-color 0.15s ease, background-color 0.15s ease, color 0.12s ease,
+    box-shadow 0.15s ease;
+  --reux-destaque-bg: color-mix(in oklab, var(--cor-acento) 7%, transparent);
+  --reux-destaque-borda: var(--cor-acento);
+  --reux-favorita-bg: color-mix(in oklab, var(--cor-acento) 3.5%, transparent);
+  --reux-favorita-borda: color-mix(
+    in oklab,
+    var(--cor-acento) 55%,
+    var(--cor-borda)
+  );
+  --reux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 72%,
+    var(--cor-fundo)
+  );
+  --reux-borda: color-mix(in oklab, var(--cor-borda) 82%, transparent);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+html[data-tema="escuro"] .re-tabela,
+html[data-tema="escuro"] .reux-porte,
+html[data-tema="escuro"] .reux-filtro-regiao,
+html[data-tema="escuro"] .reux-busca,
+html[data-tema="escuro"] .rm-destaque-faixa.reux-destaque,
+html[data-tema="escuro"] .rm-tabela tbody tr.rm-linha-minha-cidade,
+html[data-tema="escuro"] .rm-tabela tbody tr.rm-linha-favorita,
+:root[data-tema="escuro"] .re-tabela,
+:root[data-tema="escuro"] .reux-porte,
+:root[data-tema="escuro"] .reux-filtro-regiao,
+:root[data-tema="escuro"] .reux-busca,
+:root[data-tema="escuro"] .rm-destaque-faixa.reux-destaque {
+  --reux-destaque-bg: color-mix(in oklab, var(--cor-acento) 13%, transparent);
+  --reux-favorita-bg: color-mix(in oklab, var(--cor-acento) 7.5%, transparent);
+  --reux-favorita-borda: color-mix(
+    in oklab,
+    var(--cor-acento) 62%,
+    var(--cor-borda)
+  );
+  --reux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 82%,
+    transparent
+  );
+  --reux-borda: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+}
+
+/* —— Tabela de estados: respiro + tabular-nums —— */
+
+.re-tabela {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  overflow-x: clip;
+}
+
+.re-tabela thead th {
+  padding: 0.48rem 0.55rem;
+  border-bottom: 1px solid var(--reux-borda, var(--cor-borda));
+  color: var(--cor-texto-suave);
+  font-size: 0.76rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  vertical-align: bottom;
+  background: transparent;
+}
+
+.re-tabela tbody th,
+.re-tabela tbody td {
+  padding: 0.58rem 0.55rem;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cor-borda) 50%, transparent);
+  vertical-align: middle;
+  min-width: 0;
+}
+
+.re-tabela td.num,
+.re-tabela th.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  text-align: right;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.re-tabela .rm-pos {
+  display: inline-block;
+  min-width: 2.1rem;
+  margin-right: 0.3rem;
+  color: var(--cor-texto-suave);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.02em;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.re-tabela tbody th a,
+.re-tabela tbody th a:link,
+.re-tabela tbody th a:visited {
+  color: var(--cor-texto);
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  border-radius: var(--raio-sm, 6px);
+}
+
+.re-tabela tbody th a:hover,
+.re-tabela tbody th a:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.re-tabela a:focus-visible,
+.re-ordenar:focus-visible,
+button.re-ordenar:focus-visible {
+  outline: 2px solid var(--reux-anel);
+  outline-offset: 2px;
+}
+
+.re-tabela a:focus:not(:focus-visible),
+.re-ordenar:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.re-ordenar,
+button.re-ordenar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0.15rem 0.2rem;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: var(--raio-sm, 6px);
+  touch-action: manipulation;
+}
+
+.re-ordenar.ativo {
+  color: var(--cor-texto);
+}
+
+.re-ordenar:hover {
+  color: var(--cor-link);
+}
+
+/* —— Porte: details leve, aberto só com recorte ativo —— */
+
+.reux-porte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rm-filtros-grade > .reux-porte {
+  min-width: 0;
+}
+
+.reux-porte > summary.reux-porte-sumario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  min-height: 40px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.25rem 0.15rem;
+  list-style: none;
+  cursor: pointer;
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border-radius: var(--raio-sm, 6px);
+  box-sizing: border-box;
+  touch-action: manipulation;
+}
+
+.reux-porte > summary.reux-porte-sumario::-webkit-details-marker {
+  display: none;
+}
+
+.reux-porte > summary.reux-porte-sumario::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.7;
+  transition: transform var(--reux-transicao);
+}
+
+.reux-porte[open] > summary.reux-porte-sumario::after {
+  transform: rotate(-135deg);
+  margin-top: 0.2rem;
+}
+
+.reux-porte > summary.reux-porte-sumario:focus-visible {
+  outline: 2px solid var(--reux-anel);
+  outline-offset: 2px;
+}
+
+.reux-porte > summary.reux-porte-sumario:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.reux-porte-resumo {
+  font-size: 0.84rem;
+  font-weight: 550;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--cor-texto);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.reux-porte-corpo {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reux-porte .rm-porte-filtro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reux-porte .rm-porte-filtro select {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--reux-borda, var(--cor-borda));
+  border-radius: 999px;
+  background: var(--reux-superficie, var(--cor-superficie));
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: var(--reux-transicao);
+}
+
+.reux-porte .rm-porte-filtro select:hover {
+  border-color: color-mix(in oklab, var(--cor-acento) 40%, var(--cor-borda));
+  background: var(--cor-superficie);
+}
+
+.reux-porte .rm-porte-filtro select:focus-visible {
+  outline: 2px solid var(--reux-anel);
+  outline-offset: 2px;
+}
+
+.reux-porte .rm-porte-filtro select:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* —— Região (chips): details recolhível sem poluir o topo —— */
+
+.reux-filtro-regiao {
+  margin: 0.35rem 0 0.15rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.reux-filtro-regiao > summary.reux-filtro-sumario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  min-height: 40px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 0.2rem 0.15rem;
+  list-style: none;
+  cursor: pointer;
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border-radius: var(--raio-sm, 6px);
+  box-sizing: border-box;
+  touch-action: manipulation;
+}
+
+.reux-filtro-regiao > summary.reux-filtro-sumario::-webkit-details-marker {
+  display: none;
+}
+
+.reux-filtro-regiao > summary.reux-filtro-sumario::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.7;
+  transition: transform var(--reux-transicao);
+}
+
+.reux-filtro-regiao[open] > summary.reux-filtro-sumario::after {
+  transform: rotate(-135deg);
+  margin-top: 0.2rem;
+}
+
+.reux-filtro-regiao > summary.reux-filtro-sumario:focus-visible {
+  outline: 2px solid var(--reux-anel);
+  outline-offset: 2px;
+}
+
+.reux-filtro-regiao > summary.reux-filtro-sumario:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.reux-filtro-resumo {
+  font-size: 0.84rem;
+  font-weight: 550;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--cor-texto);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.reux-filtro-regiao .rf-chips {
+  margin: 0.15rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reux-filtro-regiao .rf-chips-rolagem {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.reux-filtro-regiao .rf-chip {
+  min-height: 40px;
+  min-width: 44px;
+  touch-action: manipulation;
+  box-sizing: border-box;
+}
+
+.reux-filtro-regiao .rf-chip:focus-visible,
+.reux-filtro-regiao [data-re-regiao-chip]:focus-visible,
+.reux-filtro-regiao [data-rm-regiao-chip]:focus-visible {
+  outline: 2px solid var(--reux-anel);
+  outline-offset: 2px;
+}
+
+/* —— Busca textual: leve, sem poluir —— */
+
+.reux-busca.rf-busca-wrap,
+.rf-busca-wrap.reux-busca {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.reux-busca .rf-busca,
+.reux-busca input[type="search"] {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.reux-busca .rf-busca:focus-visible,
+.reux-busca input[type="search"]:focus-visible,
+.reux-busca .rf-busca-limpar:focus-visible {
+  outline: 2px solid var(--reux-anel);
+  outline-offset: 2px;
+}
+
+.reux-busca .rf-busca-limpar {
+  min-height: 40px;
+  min-width: 40px;
+  touch-action: manipulation;
+}
+
+/* —— Contagem filtrada (aria-live) —— */
+
+.rf-mostrando.reux-mostrando,
+.rm-mostrando.rf-mostrando.reux-mostrando {
+  margin: 0.4rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* —— Destaque limpo (Minha cidade / favoritas) —— */
+
+.rm-destaque-faixa.reux-destaque {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  margin: 0 0 0.7rem;
+  padding: 0.42rem 0.7rem;
+  border: 1px solid var(--reux-borda, var(--cor-borda));
+  border-left: 3px solid var(--reux-destaque-borda, var(--cor-acento));
+  border-radius: var(--raio-md, 8px);
+  background: color-mix(in oklab, var(--cor-acento) 8%, var(--cor-superficie));
+  color: var(--cor-texto);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  transition: var(--reux-transicao);
+}
+
+.rm-destaque-faixa.reux-destaque .rm-destaque-faixa-pos {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.rm-destaque-faixa.reux-destaque .rm-destaque-faixa-link:focus-visible {
+  outline: 2px solid var(--reux-anel);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.rm-tabela tbody tr.rm-linha-minha-cidade > th,
+.rm-tabela tbody tr.rm-linha-minha-cidade > td {
+  background: var(--reux-destaque-bg);
+}
+
+.rm-tabela tbody tr.rm-linha-favorita:not(.rm-linha-minha-cidade) > th,
+.rm-tabela tbody tr.rm-linha-favorita:not(.rm-linha-minha-cidade) > td {
+  background: var(--reux-favorita-bg);
+}
+
+.rm-tabela tbody tr.rm-linha-minha-cidade > th:first-child {
+  box-shadow: inset 3px 0 0 var(--reux-destaque-borda, var(--cor-acento));
+}
+
+.rm-tabela
+  tbody
+  tr.rm-linha-favorita:not(.rm-linha-minha-cidade)
+  > th:first-child {
+  box-shadow: inset 3px 0 0 var(--reux-favorita-borda);
+}
+
+@keyframes reux-destaque-entrada {
+  from {
+    background-color: color-mix(in oklab, var(--cor-acento) 16%, transparent);
+  }
+  to {
+    background-color: var(--reux-destaque-bg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rm-tabela tbody tr.rm-linha-minha-cidade > th,
+  .rm-tabela tbody tr.rm-linha-minha-cidade > td {
+    animation: reux-destaque-entrada 0.4s ease-out;
+  }
+
+  .rm-destaque-faixa.reux-destaque {
+    animation: reux-destaque-entrada 0.35s ease-out;
+  }
+}
+
+html[data-tema="escuro"] .rm-destaque-faixa.reux-destaque,
+:root[data-tema="escuro"] .rm-destaque-faixa.reux-destaque {
+  background: color-mix(in oklab, var(--cor-acento) 14%, var(--cor-superficie));
+  border-color: color-mix(in oklab, var(--cor-borda) 72%, transparent);
+}
+
+/* —— Controles de estados: foco —— */
+
+.rm-filtros-grade #re-tipo:focus-visible,
+.rm-filtros-grade #re-indicador:focus-visible,
+.rm-filtros-grade #re-ordem:focus-visible,
+.rm-filtros-grade #re-busca:focus-visible,
+[data-re-regiao-chip]:focus-visible,
+[data-re-limpar]:focus-visible,
+[data-re-csv]:focus-visible,
+[data-re-estado-aleatorio]:focus-visible,
+[data-re-sortear-duelo]:focus-visible,
+[data-re-comparar]:focus-visible {
+  outline: 2px solid var(--reux-anel, var(--cor-anel-foco, var(--cor-foco)));
+  outline-offset: 2px;
+}
+
+/* —— Mobile 360px: zero overflow horizontal —— */
+
+@media (max-width: 600px) {
+  .re-tabela thead th,
+  .re-tabela tbody th,
+  .re-tabela tbody td {
+    padding: 0.48rem 0.4rem;
+  }
+
+  .reux-porte .rm-porte-filtro select {
+    min-height: 44px;
+  }
+
+  .reux-busca .rf-busca,
+  .reux-busca input[type="search"] {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .re-tabela,
+  .reux-porte,
+  .reux-filtro-regiao,
+  .reux-busca,
+  .rm-destaque-faixa.reux-destaque,
+  .rf-mostrando.reux-mostrando {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .re-tabela tbody th,
+  .re-tabela tbody td {
+    padding: 0.42rem 0.32rem;
+  }
+
+  .rm-destaque-faixa.reux-destaque {
+    padding: 0.32rem 0.48rem;
+    font-size: 0.85rem;
+  }
+
+  .reux-porte .rm-porte-filtro select {
+    font-size: 0.84rem;
+    padding: 0.28rem 0.7rem;
+  }
+}
+
+/* —— Reduced motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .reux-porte,
+  .reux-porte > summary.reux-porte-sumario,
+  .reux-porte > summary.reux-porte-sumario::after,
+  .reux-porte .rm-porte-filtro select,
+  .reux-filtro-regiao,
+  .reux-filtro-regiao > summary.reux-filtro-sumario,
+  .reux-filtro-regiao > summary.reux-filtro-sumario::after,
+  .reux-busca .rf-busca,
+  .reux-busca .rf-busca-limpar,
+  .rm-destaque-faixa.reux-destaque,
+  .rm-destaque-faixa.reux-destaque .rm-destaque-faixa-link,
+  .rm-tabela tbody tr.rm-linha-minha-cidade > th,
+  .rm-tabela tbody tr.rm-linha-minha-cidade > td,
+  .rm-tabela tbody tr.rm-linha-favorita > th,
+  .rm-tabela tbody tr.rm-linha-favorita > td,
+  .re-ordenar {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* —— Print: ocultar chrome interativo —— */
+
+@media print {
+  .reux-porte,
+  .reux-filtro-regiao,
+  .reux-busca,
+  .rf-chips,
+  .rf-busca-wrap,
+  .rm-porte-filtro,
+  .rm-filtros-grade,
+  .rm-presets,
+  .rm-acoes,
+  [data-re-limpar],
+  [data-re-csv],
+  [data-re-estado-aleatorio],
+  [data-re-sortear-duelo],
+  [data-re-comparar],
+  .re-ordenar,
+  button.re-ordenar,
+  .rm-destaque-badge,
+  .rm-destaque-estrela {
+    display: none !important;
+  }
+
+  .rm-destaque-faixa.reux-destaque {
+    border: 1px solid #999;
+    background: transparent;
+    box-shadow: none;
+    animation: none !important;
+  }
+
+  .rm-tabela tbody tr.rm-linha-minha-cidade > th,
+  .rm-tabela tbody tr.rm-linha-minha-cidade > td,
+  .rm-tabela tbody tr.rm-linha-favorita > th,
+  .rm-tabela tbody tr.rm-linha-favorita > td {
+    background: transparent !important;
+    animation: none !important;
+  }
+
+  .rm-tabela tbody tr.rm-linha-minha-cidade > th:first-child,
+  .rm-tabela tbody tr.rm-linha-favorita > th:first-child {
+    box-shadow: none;
+  }
+
+  .re-tabela tbody th a,
+  .re-tabela .mapa-celula a {
+    color: var(--cor-link);
+    text-decoration: underline;
+  }
+}
