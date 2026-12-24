@@ -160,18 +160,153 @@ export function normalizar(texto: string): string {
     .trim();
 }
 
+/**
+ * Apelidos comuns de cidades (normalizados) → nome normalizado do município.
+ * Espelha a Busca Global com o mínimo necessário na Home (bh, poa, bc…).
+ */
+export const APELIDOS_CIDADE_BUSCA: Readonly<Record<string, string>> = {
+  bh: "belo horizonte",
+  floripa: "florianopolis",
+  poa: "porto alegre",
+  cwb: "curitiba",
+  sampa: "sao paulo",
+  bc: "balneario camboriu",
+};
+
+/** Palavras de pergunta / frota que não ajudam no fuzzy da Home. */
+const RUIDO_PERGUNTA_BUSCA = new Set([
+  "quanto",
+  "quanta",
+  "quantos",
+  "quantas",
+  "tem",
+  "ha",
+  "existem",
+  "existe",
+  "frota",
+  "total",
+  "numero",
+  "quantidade",
+  "qtos",
+  "qts",
+]);
+
+/** Tipos de veículo usados como enchimento em perguntas naturais. */
+const RUIDO_TIPO_VEICULO_BUSCA = new Set([
+  "carro",
+  "carros",
+  "veiculo",
+  "veiculos",
+  "automovel",
+  "automoveis",
+  "auto",
+  "autos",
+  "moto",
+  "motos",
+  "motocicleta",
+  "motocicletas",
+]);
+
+/** Preposições/artigos — só removidos nas pontas após limpar o ruído. */
+const STOPWORDS_BUSCA = new Set([
+  "em",
+  "no",
+  "na",
+  "nos",
+  "nas",
+  "do",
+  "da",
+  "dos",
+  "das",
+  "de",
+  "o",
+  "a",
+  "os",
+  "as",
+  "e",
+  "com",
+  "por",
+  "para",
+  "pelo",
+  "pela",
+  "pelos",
+  "pelas",
+  "um",
+  "uma",
+  "uns",
+  "umas",
+  "ao",
+  "aos",
+]);
+
+/**
+ * Normaliza pontuação de pergunta e acentos: "Curitiba??" → "curitiba".
+ * Espelha o espírito de `normalizarConsultaNatural` (busca-global-intencao),
+ * sem importá-la — o bundle inicial já carrega `busca.ts`.
+ */
+export function normalizarConsultaBusca(consulta: string): string {
+  return normalizar(
+    consulta
+      .replace(/[?!¿¡]+/g, " ")
+      .replace(/[.,;:]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+}
+
+/**
+ * Remove ruído de perguntas naturais em pt-BR antes de pontuar.
+ * Ex.: "quantos carros em curitiba?" → "curitiba"; "frota de campinas" → "campinas".
+ * Sem ruído, devolve a consulta normalizada intacta (busca por nome/UF/código/apelido).
+ */
+export function limparConsultaBusca(consulta: string): string {
+  const n = normalizarConsultaBusca(consulta);
+  if (!n) return "";
+  const tokens = n.split(" ").filter(Boolean);
+  // Só limpa quando há pergunta/frota (“quantos…”, “frota de…”).
+  // Assim “motos exclusivas” / “carros de luxo” continuam intactos.
+  const temPergunta = tokens.some((t) => RUIDO_PERGUNTA_BUSCA.has(t));
+  if (!temPergunta) return n;
+
+  const restos = tokens.filter(
+    (t) => !RUIDO_PERGUNTA_BUSCA.has(t) && !RUIDO_TIPO_VEICULO_BUSCA.has(t),
+  );
+  while (restos.length && STOPWORDS_BUSCA.has(restos[0]!)) restos.shift();
+  while (restos.length && STOPWORDS_BUSCA.has(restos[restos.length - 1]!)) {
+    restos.pop();
+  }
+  const limpo = restos.join(" ");
+  // Se só sobrou ruído, mantém a consulta original (não regressa fuzzy).
+  return limpo || n;
+}
+
+function aliasesDeMunicipio(chaveNome: string): string[] | undefined {
+  const aliases: string[] = [];
+  for (const [apelido, alvo] of Object.entries(APELIDOS_CIDADE_BUSCA)) {
+    if (alvo === chaveNome) aliases.push(apelido);
+  }
+  return aliases.length ? aliases : undefined;
+}
+
 /** Monta o índice de busca a partir de municipios.json. */
 export function criarIndice(municipios: Municipios): ItemBusca[] {
-  return Object.entries(municipios).map(([codigo, m]) => ({
-    tipo: "cidade" as const,
-    codigo,
-    nome: m.nome,
-    uf: m.uf,
-    detalhe: m.uf,
-    hash: hashMunicipio(codigo, m.nome),
-    chave: normalizar(m.nome),
-    peso: 0,
-  }));
+  return Object.entries(municipios).map(([codigo, m]) => {
+    const chave = normalizar(m.nome);
+    const aliases = aliasesDeMunicipio(chave);
+    return {
+      tipo: "cidade" as const,
+      codigo,
+      nome: m.nome,
+      uf: m.uf,
+      detalhe: m.uf,
+      hash: hashMunicipio(codigo, m.nome),
+      chave,
+      // "curitiba pr" / "campinas sp" — mesmo espírito da Busca Global.
+      chave2: normalizar(`${m.nome} ${m.uf}`),
+      ...(aliases ? { aliases } : {}),
+      peso: 0,
+    };
+  });
 }
 
 /** Estados (nome e sigla) e regiões, para a busca do topo. */
@@ -303,21 +438,26 @@ function notaChave(chave: string, q: string): number {
  * Busca itens cujo nome contém a consulta.
  * Ordem: nome igual, nome começa com a consulta, alguma palavra começa com a
  * consulta, resto. Empates: maior peso, depois ordem alfabética.
+ * Aceita perguntas naturais em pt-BR (“quantos carros em…”, “frota de…”).
  */
 export function buscar(
   indice: ItemBusca[],
   consulta: string,
   limite = 8,
 ): ItemBusca[] {
-  const q = normalizar(consulta);
+  const q = limparConsultaBusca(consulta);
   if (!q) return [];
   const achados: { item: ItemBusca; nota: number }[] = [];
   for (const item of indice) {
     let nota = notaChave(item.chave, q);
+    // Código IBGE digitado por inteiro (7 dígitos).
+    if (item.codigo && item.codigo === q) nota = 0;
     // Na forma "marca modelo" só vale acerto no começo de palavra ("chamonix s90" não acha "onix").
+    // Cidades: chave2 é "nome uf" — só exato/prefixo (evita "sp" listar todas as cidades).
     if (item.chave2) {
       const n2 = notaChave(item.chave2, q);
-      if (n2 <= 2) nota = Math.min(nota, n2);
+      const limiar = item.tipo === "cidade" ? 1 : 2;
+      if (n2 <= limiar) nota = Math.min(nota, n2);
     }
     if (item.aliases) {
       for (const a of item.aliases) {

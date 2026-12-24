@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  APELIDOS_CIDADE_BUSCA,
   buscar,
   CATEGORIAS_EXCLUSIVAS,
   criarIndice,
   criarIndiceExclusivos,
   criarIndiceLugares,
   criarIndiceVeiculos,
+  limparConsultaBusca,
   limitarPorTipo,
   moverAtivo,
   normalizar,
+  normalizarConsultaBusca,
   PAISES_EXCLUSIVOS,
 } from "./busca";
 import { CATALOGO_EXCLUSIVOS, slugPaisOrigem } from "./exclusivos";
@@ -22,6 +25,11 @@ const indice = criarIndice({
   "3168705": { nome: "Timóteo", uf: "MG", populacao: 1 },
   "3557105": { nome: "Votuporanga", uf: "SP", populacao: 1 },
   "3500000": { nome: "Paulo Afonso", uf: "BA", populacao: 1 },
+  "4106902": { nome: "Curitiba", uf: "PR", populacao: 1 },
+  "4205407": { nome: "Florianópolis", uf: "SC", populacao: 1 },
+  "3509502": { nome: "Campinas", uf: "SP", populacao: 1 },
+  "3106200": { nome: "Belo Horizonte", uf: "MG", populacao: 1 },
+  "4202008": { nome: "Balneário Camboriú", uf: "SC", populacao: 1 },
 });
 
 describe("normalizar", () => {
@@ -35,6 +43,39 @@ describe("normalizar", () => {
       "alta floresta d oeste",
     );
     expect(normalizar("Embu-Guaçu")).toBe("embu guacu");
+  });
+});
+
+describe("limparConsultaBusca", () => {
+  it("remove interrogação e normaliza acentos", () => {
+    expect(normalizarConsultaBusca("Quantos carros em Curitiba??")).toBe(
+      "quantos carros em curitiba",
+    );
+    expect(limparConsultaBusca("Quantos carros em Curitiba??")).toBe(
+      "curitiba",
+    );
+  });
+
+  it.each([
+    ["quantos carros em curitiba", "curitiba"],
+    ["quantos carros tem em florianopolis", "florianopolis"],
+    ["Quantos carros tem em Florianópolis?", "florianopolis"],
+    ["frota de campinas", "campinas"],
+    ["quantos veiculos em bh", "bh"],
+    ["quantos veículos em BH?", "bh"],
+    ["existem carros em porto alegre", "porto alegre"],
+    ["frota do rio de janeiro", "rio de janeiro"],
+    ["total de veiculos na campinas", "campinas"],
+  ])("limpa “%s” → “%s”", (entrada, saida) => {
+    expect(limparConsultaBusca(entrada)).toBe(saida);
+  });
+
+  it("preserva busca normal sem ruído de pergunta", () => {
+    expect(limparConsultaBusca("sao paulo")).toBe("sao paulo");
+    expect(limparConsultaBusca("bh")).toBe("bh");
+    expect(limparConsultaBusca("sp")).toBe("sp");
+    expect(limparConsultaBusca("3550308")).toBe("3550308");
+    expect(limparConsultaBusca("rio de janeiro")).toBe("rio de janeiro");
   });
 });
 
@@ -63,6 +104,38 @@ describe("buscar", () => {
 
   it("respeita o limite", () => {
     expect(buscar(indice, "a", 2)).toHaveLength(2);
+  });
+
+  it("acha por código IBGE, apelido e Cidade UF", () => {
+    expect(buscar(indice, "3550308")[0]?.nome).toBe("São Paulo");
+    expect(buscar(indice, "bh")[0]?.nome).toBe("Belo Horizonte");
+    expect(buscar(indice, "poa")[0]?.nome).toBe("Porto Alegre");
+    expect(buscar(indice, "bc")[0]?.nome).toBe("Balneário Camboriú");
+    expect(buscar(indice, "floripa")[0]?.nome).toBe("Florianópolis");
+    expect(buscar(indice, "curitiba pr")[0]?.nome).toBe("Curitiba");
+    expect(APELIDOS_CIDADE_BUSCA.bh).toBe("belo horizonte");
+  });
+
+  it("entende perguntas naturais em pt-BR", () => {
+    expect(buscar(indice, "quantos carros em curitiba")[0]?.nome).toBe(
+      "Curitiba",
+    );
+    expect(buscar(indice, "quantos carros tem em florianopolis")[0]?.nome).toBe(
+      "Florianópolis",
+    );
+    expect(
+      buscar(indice, "Quantos carros tem em Florianópolis?")[0]?.nome,
+    ).toBe("Florianópolis");
+    expect(buscar(indice, "frota de campinas")[0]?.nome).toBe("Campinas");
+    expect(buscar(indice, "quantos veiculos em bh")[0]?.nome).toBe(
+      "Belo Horizonte",
+    );
+    expect(buscar(indice, "quantos veículos em BH?")[0]?.nome).toBe(
+      "Belo Horizonte",
+    );
+    expect(buscar(indice, "frota do rio de janeiro")[0]?.nome).toBe(
+      "Rio de Janeiro",
+    );
   });
 });
 
