@@ -57,6 +57,17 @@ describe("CSS dedicado de estado/região (moderno)", () => {
     expect(kpisIdx).toBeGreaterThan(acoesIdx);
   });
 
+  it("mun-nav-secoes fica fora de municipio-cabecalho (sticky no .pagina)", () => {
+    const fn = pagina.indexOf("function secaoHeroLugar(");
+    expect(fn).toBeGreaterThan(-1);
+    const bloco = pagina.slice(fn, fn + 2400);
+    const fechaHeader = bloco.indexOf("`</header>`");
+    const navSecoes = bloco.indexOf("htmlNavSecoesTerritorio");
+    expect(fechaHeader).toBeGreaterThan(-1);
+    expect(navSecoes).toBeGreaterThan(-1);
+    expect(navSecoes).toBeGreaterThan(fechaHeader);
+  });
+
   it("renderizar marca a página com classe lug-moderno e lug-pagina-ux", () => {
     expect(pagina).toContain(
       'container.classList.add("lug-moderno", "lug-pagina-ux")',

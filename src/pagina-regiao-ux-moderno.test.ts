@@ -89,6 +89,16 @@ describe("markup página estado/região (observável)", () => {
     expect(pagina).toContain('class="lug-resumo-titulo"');
     expect(pagina).toContain("<h2>Fontes</h2>");
   });
+
+  it("mun-nav-secoes fica fora do header municipio-cabecalho", () => {
+    const fn = pagina.indexOf("function secaoHeroLugar(");
+    expect(fn).toBeGreaterThan(-1);
+    const bloco = pagina.slice(fn, fn + 2400);
+    const fechaHeader = bloco.indexOf("`</header>`");
+    const navSecoes = bloco.indexOf("htmlNavSecoesTerritorio");
+    expect(fechaHeader).toBeGreaterThan(-1);
+    expect(navSecoes).toBeGreaterThan(fechaHeader);
+  });
 });
 
 describe("contraste AA dos tokens tipográficos", () => {

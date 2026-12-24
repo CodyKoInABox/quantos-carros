@@ -141,6 +141,16 @@ describe("markup do hero / KPIs / ações (estado)", () => {
     expect(bloco).toContain("htmlKpisTerritorio");
   });
 
+  it("nav de seções renderiza como irmão de municipio-cabecalho", () => {
+    const fn = pagina.indexOf("function secaoHeroLugar(");
+    expect(fn).toBeGreaterThan(-1);
+    const bloco = pagina.slice(fn, fn + 2400);
+    const fechaHeader = bloco.indexOf("`</header>`");
+    const navSecoes = bloco.indexOf("htmlNavSecoesTerritorio");
+    expect(fechaHeader).toBeGreaterThan(-1);
+    expect(navSecoes).toBeGreaterThan(fechaHeader);
+  });
+
   it("KPIs mantêm frota, por mil, participação e tipo com estrutura tabular", () => {
     const local = agregarLugar(dados, ["SP"]);
     const brasil = agregarLugar(dados, null);

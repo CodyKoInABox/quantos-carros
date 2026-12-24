@@ -381,14 +381,15 @@ function secaoHeroLugar(
     `<div class="lug-kpis-ux">` +
     htmlKpisTerritorio(agregado, brasil, dados.frota.colunas, tipos) +
     `</div>` +
-    htmlNavSecoesTerritorio(lugar.tipo === "estado" ? "estado" : "regiao") +
     (lugar.tipo === "estado" || lugar.tipo === "regiao"
       ? htmlNavPillsTerritorio(
           { tipo: lugar.tipo, chave: lugar.chave },
           dados.meta.ufs,
         )
       : "") +
-    `</header>`
+    `</header>` +
+    // Fora do <header>: sticky só funciona no bloco contendo (.pagina).
+    htmlNavSecoesTerritorio(lugar.tipo === "estado" ? "estado" : "regiao")
   );
 }
 
