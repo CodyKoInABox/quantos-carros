@@ -42,8 +42,13 @@ describe("nav-explorar-moderno.css — cobertura visual / a11y", () => {
     expect(texto).toContain(".nav-explorar-grupo-rotulo");
     expect(texto).toContain(".nav-explorar[data-explorar-ativo]");
     expect(texto).toMatch(/\.nav-topo a\[aria-current="page"\]\s*\{/);
-    expect(texto).toMatch(/\.nav-explorar-menu a\[aria-current="page"\]/);
-    expect(texto).toMatch(/\.nav-explorar-menu a\[aria-current="page"\]:hover/);
+    expect(texto).toMatch(
+      /\.nav-explorar \.nav-explorar-menu a\[aria-current="page"\]/,
+    );
+    expect(texto).toMatch(
+      /\.nav-explorar \.nav-explorar-menu a\[aria-current="page"\]:hover/,
+    );
+    expect(texto).toMatch(/inset 3px 0 0 var\(--ne-acento\)/);
     expect(texto).toMatch(/:focus-visible/);
     expect(texto).toMatch(/outline:\s*2px solid/);
     expect(texto).toMatch(/font-variant-numeric:\s*tabular-nums/);

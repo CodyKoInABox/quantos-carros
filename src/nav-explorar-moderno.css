@@ -292,7 +292,8 @@ html[data-tema="escuro"] .nav-favoritos-badge,
   );
 }
 
-.nav-explorar-menu a[aria-current="page"] {
+/* Especificidade acima de style.css (box-shadow: none no ativo). */
+.nav-explorar .nav-explorar-menu a[aria-current="page"] {
   color: var(--ne-texto);
   font-weight: 700;
   background: color-mix(
@@ -303,13 +304,14 @@ html[data-tema="escuro"] .nav-favoritos-badge,
   box-shadow: inset 3px 0 0 var(--ne-acento);
 }
 
-.nav-explorar-menu a[aria-current="page"]:hover,
-.nav-explorar-menu a[aria-current="page"]:focus-visible {
+.nav-explorar .nav-explorar-menu a[aria-current="page"]:hover,
+.nav-explorar .nav-explorar-menu a[aria-current="page"]:focus-visible {
   background: color-mix(
     in oklab,
     var(--ne-acento) 22%,
     var(--ne-superficie) 78%
   );
+  box-shadow: inset 3px 0 0 var(--ne-acento);
 }
 
 /* —— Badge de favoritos: discreto, tabular-nums, oculto em zero —— */
@@ -408,24 +410,54 @@ html[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
   background: color-mix(in oklab, var(--ne-acento) 20%, transparent);
 }
 
-:root[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"],
-html[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"],
-[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"] {
+:root[data-tema="escuro"]
+  .nav-explorar
+  .nav-explorar-menu
+  a[aria-current="page"],
+html[data-tema="escuro"]
+  .nav-explorar
+  .nav-explorar-menu
+  a[aria-current="page"],
+[data-tema="escuro"] .nav-explorar .nav-explorar-menu a[aria-current="page"] {
   color: var(--ne-texto);
-  background: color-mix(in oklab, var(--ne-acento) 26%, transparent);
+  background: color-mix(
+    in oklab,
+    var(--ne-acento) 30%,
+    var(--ne-superficie) 70%
+  );
+  box-shadow: inset 3px 0 0 var(--ne-acento);
 }
 
-:root[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"]:hover,
 :root[data-tema="escuro"]
+  .nav-explorar
+  .nav-explorar-menu
+  a[aria-current="page"]:hover,
+:root[data-tema="escuro"]
+  .nav-explorar
   .nav-explorar-menu
   a[aria-current="page"]:focus-visible,
-html[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"]:hover,
 html[data-tema="escuro"]
+  .nav-explorar
+  .nav-explorar-menu
+  a[aria-current="page"]:hover,
+html[data-tema="escuro"]
+  .nav-explorar
   .nav-explorar-menu
   a[aria-current="page"]:focus-visible,
-[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"]:hover,
-[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"]:focus-visible {
-  background: color-mix(in oklab, var(--ne-acento) 32%, transparent);
+[data-tema="escuro"]
+  .nav-explorar
+  .nav-explorar-menu
+  a[aria-current="page"]:hover,
+[data-tema="escuro"]
+  .nav-explorar
+  .nav-explorar-menu
+  a[aria-current="page"]:focus-visible {
+  background: color-mix(
+    in oklab,
+    var(--ne-acento) 38%,
+    var(--ne-superficie) 62%
+  );
+  box-shadow: inset 3px 0 0 var(--ne-acento);
 }
 
 :root[data-tema="escuro"] .nav-favoritos-badge,
