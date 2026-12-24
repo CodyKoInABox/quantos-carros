@@ -30,8 +30,8 @@
   --amm-kbd-bot: var(--cor-superficie-2, var(--cor-superficie, #eef1f4));
   --amm-kbd-borda: color-mix(
     in oklab,
-    var(--cor-borda, #d0d7de) 78%,
-    var(--cor-texto, #1f2328) 18%
+    var(--cor-borda, #d0d7de) 70%,
+    var(--cor-texto, #1f2328) 24%
   );
   --amm-linha-hover: color-mix(
     in oklab,
@@ -141,10 +141,11 @@
 
 .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* Descrição à esquerda, teclas à direita — alinhamento limpo sem vão vazio. */
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 0.9rem;
-  row-gap: 0.28rem;
+  column-gap: 0.85rem;
+  row-gap: 0.3rem;
   padding: 0.42rem 0.55rem;
   border-radius: var(--raio-md, 10px);
   overflow-x: clip;
@@ -160,18 +161,23 @@
   flex: none;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.28rem;
   min-width: 0;
   max-width: 100%;
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-desc {
   color: var(--amm-texto);
-  text-align: right;
+  text-align: left;
   font-weight: 450;
   line-height: 1.4;
   overflow-wrap: anywhere;
   word-break: break-word;
+  grid-column: 1;
+  grid-row: 1;
 }
 
 /* —— Chips <kbd>: borda sutil, elevação discreta, alto contraste —— */
@@ -181,9 +187,9 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 1.45rem;
-  min-height: 1.45rem;
-  padding: 0.18rem 0.44rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0.2rem 0.46rem;
   border: 1px solid var(--amm-kbd-borda);
   border-bottom-width: 2.5px;
   border-radius: 7px;
@@ -204,16 +210,16 @@
     0 1px 0
       color-mix(
         in oklab,
-        var(--cor-sombra, rgba(0, 0, 0, 0.14)) 55%,
+        var(--cor-sombra, rgba(0, 0, 0, 0.16)) 70%,
         transparent
       ),
-    0 1px 2px
+    0 1px 3px
       color-mix(
         in oklab,
-        var(--cor-sombra, rgba(0, 0, 0, 0.1)) 40%,
+        var(--cor-sombra, rgba(0, 0, 0, 0.12)) 55%,
         transparent
       ),
-    inset 0 1px 0 color-mix(in oklab, #ffffff 62%, transparent);
+    inset 0 1px 0 color-mix(in oklab, #ffffff 70%, transparent);
 }
 
 /* —— Tema escuro —— */
@@ -240,7 +246,7 @@ html[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-modal {
     #fff 10%
   );
   --amm-kbd-bot: var(--cor-superficie, #111827);
-  --amm-kbd-borda: color-mix(in srgb, #fff 16%, transparent);
+  --amm-kbd-borda: color-mix(in srgb, #fff 20%, transparent);
   --amm-linha-hover: color-mix(
     in oklab,
     var(--cor-superficie-2, #1e293b) 55%,
@@ -251,9 +257,9 @@ html[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-modal {
 :root[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-modal kbd,
 html[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-modal kbd {
   box-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.45),
-    0 1px 2px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent);
+    0 1px 0 rgba(0, 0, 0, 0.5),
+    0 1px 3px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent);
 }
 
 /* —— Desktop 1440px: respiro e coluna estável —— */
@@ -297,15 +303,20 @@ html[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-modal kbd {
   }
 
   .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista li {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: start;
-    gap: 0.35rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 0.55rem;
     padding-inline: 0.28rem;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-teclas {
+    justify-content: flex-end;
+    max-width: 42%;
   }
 
   .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-desc {
     text-align: left;
-    width: 100%;
+    width: auto;
   }
 
   .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-fechar {
