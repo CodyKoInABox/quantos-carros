@@ -22,6 +22,7 @@ import {
   temFiltrosListagemExclusivosAtivos,
 } from "./exclusivos-filtros";
 import "./exclusivos-celula-moderno.css";
+import "./exclusivos-mobile-moderno.css";
 import "./exclusivos-moderno.css";
 import { htmlCheckboxComModelo } from "./filtro-modelo";
 import {
@@ -1097,8 +1098,8 @@ function cartaoModeloExclusivo(
     `aria-controls="exc-painel-detalhe">` +
     `${esc(item.modeloNome)}</button>` +
     `<a class="exc-cartao-modelo-marca" href="${esc(item.hrefMarca)}">${esc(item.marcaNome)}</a>` +
-    `<p class="exc-cartao-modelo-total">${esc(unidades)}</p>` +
     badges +
+    `<p class="exc-cartao-modelo-total">${esc(unidades)}</p>` +
     `</div></li>`
   );
 }

@@ -1,0 +1,479 @@
+/**
+ * Polimento mobile de `#/exclusivos` (~360px): alternador carros/motos,
+ * cards/linhas escaneáveis e controles secundários discretos.
+ *
+ * Importado por `pagina-exclusivos.ts` — não editar style.css / main.ts.
+ * Preserva a célula de marca desktop (exclusivos-celula-moderno.css).
+ * Carros exclusivos e motos exclusivas permanecem abas estritamente separadas.
+ */
+
+/* —— Tokens locais —— */
+
+.exc-tipo-seg,
+.exc-controles,
+.exc-grade-modelos,
+.exc-cartao-modelo,
+.exc-tabela-marcas,
+.exc-barra-secundaria,
+.exc-resumo {
+  --exc-mob-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --exc-mob-texto: var(--cor-texto, #1f2328);
+  --exc-mob-suave: var(--cor-texto-suave, #57606a);
+  --exc-mob-borda: var(--cor-borda, #d0d7de);
+  --exc-mob-borda-forte: var(--cor-borda-forte, #afb8c1);
+  --exc-mob-fundo: var(--cor-superficie, #ffffff);
+  --exc-mob-fundo-2: var(--cor-superficie-2, #f6f8fa);
+  --exc-mob-acento: var(--cor-acento, #0969da);
+  --exc-mob-raio: var(--raio-md, 10px);
+  --exc-mob-transicao:
+    border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+html[data-tema="escuro"] .exc-tipo-seg,
+html[data-tema="escuro"] .exc-controles,
+html[data-tema="escuro"] .exc-grade-modelos,
+html[data-tema="escuro"] .exc-cartao-modelo,
+html[data-tema="escuro"] .exc-tabela-marcas,
+html[data-tema="escuro"] .exc-barra-secundaria,
+html[data-tema="escuro"] .exc-resumo {
+  --exc-mob-texto: var(--cor-texto, #e6edf3);
+  --exc-mob-suave: var(--cor-texto-suave, #8b949e);
+  --exc-mob-borda: var(--cor-borda, #30363d);
+  --exc-mob-borda-forte: var(--cor-borda-forte, #484f58);
+  --exc-mob-fundo: var(--cor-superficie, #0d1117);
+  --exc-mob-fundo-2: var(--cor-superficie-2, #161b22);
+  --exc-mob-acento: var(--cor-acento, #58a6ff);
+}
+
+/* —— Alternador carros / motos: nítido, tátil, ≥44px —— */
+
+.exc-tipo-seg {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.15rem;
+  margin: 0.4rem 0 0.35rem;
+  padding: 0.2rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--exc-mob-borda);
+  border-radius: var(--exc-mob-raio);
+  background: var(--exc-mob-fundo-2);
+}
+
+.exc-tipo-seg .exc-tipo-seg-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.4rem 0.75rem;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: calc(var(--exc-mob-raio) - 3px);
+  background: transparent;
+  color: var(--exc-mob-suave);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transition: var(--exc-mob-transicao);
+}
+
+.exc-tipo-seg .exc-tipo-seg-item:hover {
+  color: var(--exc-mob-texto);
+  background: color-mix(in oklab, var(--exc-mob-fundo) 70%, transparent);
+}
+
+.exc-tipo-seg .exc-tipo-seg-item.aba-ativa,
+.exc-tipo-seg .exc-tipo-seg-item[aria-current="page"] {
+  background: var(--exc-mob-fundo);
+  color: var(--exc-mob-texto);
+  box-shadow: 0 1px 2px color-mix(in oklab, #000 8%, transparent);
+}
+
+.exc-tipo-seg .exc-tipo-seg-item:focus-visible {
+  outline: 2px solid var(--exc-mob-foco);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+/* —— Cards de modelo: hierarquia escaneável —— */
+
+.exc-cartao-modelo {
+  gap: 0.45rem 0.6rem;
+  padding: 0.8rem 0.85rem;
+  align-items: start;
+}
+
+.exc-cartao-modelo-pos {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--exc-mob-suave);
+  margin-top: 0.55rem;
+  text-align: end;
+}
+
+.exc-cartao-modelo-corpo {
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.exc-cartao-modelo .exc-modelo-detalhe-btn {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.15rem 0;
+  box-sizing: border-box;
+  color: var(--cor-link, var(--exc-mob-acento));
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.exc-cartao-modelo .exc-modelo-detalhe-btn:hover {
+  color: var(--cor-link-hover, var(--exc-mob-acento));
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.exc-cartao-modelo .exc-modelo-detalhe-btn:focus-visible {
+  outline: 2px solid var(--exc-mob-foco);
+  outline-offset: 2px;
+  border-radius: var(--raio-sm, 6px);
+}
+
+.exc-cartao-modelo-marca {
+  display: block;
+  max-width: 100%;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--exc-mob-suave);
+  overflow-wrap: anywhere;
+}
+
+.exc-cartao-modelo-marca:focus-visible {
+  outline: 2px solid var(--exc-mob-foco);
+  outline-offset: 2px;
+  border-radius: var(--raio-sm, 6px);
+}
+
+.exc-cartao-modelo .exc-modelo-badges {
+  margin: 0.15rem 0 0;
+  gap: 0.3rem;
+}
+
+.exc-cartao-modelo .exc-modelo-badges .exc-badge-geo,
+.exc-cartao-modelo .exc-modelo-badges .exc-badge-raridade {
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.exc-cartao-modelo-total {
+  margin: 0.28rem 0 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: var(--exc-mob-texto);
+}
+
+/* —— Tabela de marcas em cartões mobile: números e respiro —— */
+
+@media (max-width: 700px) {
+  .exc-tabela-marcas.tabela-cartoes tbody tr {
+    gap: 0.35rem 0.55rem;
+    padding: 0.75rem 0.8rem;
+  }
+
+  .exc-tabela-marcas.tabela-cartoes tbody th {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+
+  .exc-tabela-marcas.tabela-cartoes td.num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .exc-tabela-marcas.tabela-cartoes td[data-rotulo] {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* —— Controles secundários: discretos, sem empurrar a lista —— */
+
+.exc-barra-secundaria {
+  margin: 0 0 0.4rem;
+  gap: 0.35rem 0.55rem;
+}
+
+.exc-barra-secundaria .exc-bloco-recolhivel-resumo {
+  min-height: 44px;
+  font-size: 0.88rem;
+  color: var(--exc-mob-suave);
+}
+
+.exc-controles {
+  margin: 0.25rem 0 0.45rem;
+}
+
+.exc-resumo {
+  margin: 0.3rem 0 0.45rem;
+}
+
+.exc-modelos-top .mm-subcabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-modelos-top .exc-modelos-sorteios,
+.exc-modelos-top .cmp-link-cidade {
+  font-size: 0.85rem;
+  font-weight: 550;
+  color: var(--cor-link, var(--exc-mob-acento));
+}
+
+.exc-modelos-top .cmp-link-cidade:focus-visible,
+.exc-modelos-top .exc-modelos-sorteios button:focus-visible {
+  outline: 2px solid var(--exc-mob-foco);
+  outline-offset: 2px;
+}
+
+@media (max-width: 430px) {
+  .exc-tipo-seg {
+    display: flex;
+    width: 100%;
+  }
+
+  .exc-tipo-seg .exc-tipo-seg-item {
+    flex: 1 1 0;
+    padding-inline: 0.4rem;
+    font-size: 0.84rem;
+  }
+
+  /*
+   * Toolbar: busca full; ordem full; filtros + mais ações + sorteio
+   * na mesma faixa de 2 colunas (sorteio não toma linha inteira).
+   */
+  .exc-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    align-items: stretch;
+  }
+
+  .exc-toolbar-busca,
+  #exc-busca,
+  .exc-toolbar-ordem,
+  .exc-toolbar-ordem.exc-ctrl-ordem {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .exc-toolbar .exc-filtros-btn,
+  .exc-toolbar .exc-mais-acoes {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .exc-toolbar [data-exc-sorteios] {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .exc-toolbar [data-exc-sorteios] .exc-sortear-exclusivo,
+  .exc-toolbar .exc-sortear-exclusivo {
+    width: auto;
+    max-width: 100%;
+    justify-content: center;
+    padding-inline: 0.55rem;
+    font-size: 0.88rem;
+    font-weight: 550;
+    border-color: transparent;
+    background: transparent;
+    color: var(--cor-link, var(--exc-mob-acento));
+  }
+
+  .exc-barra-secundaria {
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .exc-modelos-top .mm-subcabecalho {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .exc-modelos-top .exc-modelos-sorteios,
+  .exc-modelos-top .cmp-link-cidade {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .exc-grade-modelos {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+}
+
+/* —— 360px: zero overflow; tipografia e respiro —— */
+
+@media (max-width: 360px) {
+  .exc-tipo-seg,
+  .exc-controles,
+  .exc-toolbar,
+  .exc-resumo,
+  .exc-barra-secundaria,
+  .exc-grade-modelos,
+  .exc-cartao-modelo,
+  .exc-tabela-marcas,
+  .exc-modelos-top {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .exc-tipo-seg .exc-tipo-seg-item {
+    min-height: 44px;
+    padding-inline: 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  .exc-cartao-modelo {
+    grid-template-columns: 1.15rem 2.85rem minmax(0, 1fr);
+    padding: 0.7rem 0.7rem;
+    gap: 0.35rem 0.45rem;
+  }
+
+  .exc-cartao-modelo-foto {
+    width: 2.85rem;
+    min-height: 2rem;
+  }
+
+  .exc-cartao-modelo-foto .foto-mini {
+    max-width: 2.85rem;
+    max-height: 2rem;
+  }
+
+  .exc-cartao-modelo .exc-modelo-detalhe-btn {
+    font-size: 0.95rem;
+  }
+
+  .exc-cartao-modelo-total {
+    font-size: 0.92rem;
+  }
+
+  .exc-resumo {
+    gap: 0.5rem;
+  }
+
+  .exc-resumo dd {
+    font-size: 1.2rem;
+  }
+
+  .exc-kpi-valor {
+    font-size: 1.1rem;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .exc-toolbar [data-exc-sorteios] .exc-sortear-exclusivo {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+html[data-tema="escuro"] .exc-tipo-seg,
+html[data-tema="escuro"] .exc-cartao-modelo {
+  background: var(--exc-mob-fundo-2);
+  border-color: var(--exc-mob-borda);
+}
+
+html[data-tema="escuro"] .exc-tipo-seg .exc-tipo-seg-item.aba-ativa,
+html[data-tema="escuro"] .exc-tipo-seg .exc-tipo-seg-item[aria-current="page"] {
+  background: var(--exc-mob-fundo);
+  color: var(--exc-mob-texto);
+  box-shadow: 0 1px 3px color-mix(in oklab, #000 35%, transparent);
+}
+
+html[data-tema="escuro"] .exc-cartao-modelo--aberto {
+  background: var(--cor-realce, var(--exc-mob-fundo));
+  border-color: var(--exc-mob-acento);
+}
+
+html[data-tema="escuro"] .exc-cartao-modelo-marca,
+html[data-tema="escuro"] .exc-barra-secundaria .exc-bloco-recolhivel-resumo {
+  color: var(--exc-mob-suave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exc-tipo-seg .exc-tipo-seg-item,
+  .exc-cartao-modelo,
+  .exc-cartao-modelo .exc-modelo-detalhe-btn,
+  .exc-cartao-modelo-marca,
+  .exc-barra-secundaria .exc-bloco-recolhivel-resumo {
+    transition: none !important;
+  }
+}
+
+/* Controles interativos fora do papel */
+@media print {
+  .exc-tipo-seg,
+  .exc-controles,
+  .exc-toolbar,
+  .exc-mais-acoes,
+  .exc-barra-secundaria .exc-bloco-recolhivel-resumo,
+  .exc-modelos-top .exc-modelos-sorteios,
+  .exc-modelos-top .cmp-link-cidade,
+  [data-exc-sorteios] {
+    display: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .exc-tipo-seg .exc-tipo-seg-item:focus-visible,
+  .exc-cartao-modelo .exc-modelo-detalhe-btn:focus-visible,
+  .exc-cartao-modelo-marca:focus-visible {
+    outline: 2px solid CanvasText;
+  }
+
+  .exc-tipo-seg .exc-tipo-seg-item.aba-ativa,
+  .exc-tipo-seg .exc-tipo-seg-item[aria-current="page"] {
+    outline: 2px solid CanvasText;
+  }
+}
