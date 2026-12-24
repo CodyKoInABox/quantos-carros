@@ -49,6 +49,8 @@ export function sepRodape(): string {
 /**
  * Markup moderno do rodapé: competência SENATRAN+IBGE, mês e link `#/sobre`
  * em evidência; fontes longas na 1ª linha; nav sem `·` soltos no wrap.
+ * No mapa desktop (`body:not(.em-pagina)`), o CSS compacta resumo + nav +
+ * Atalhos numa única linha (~32–40px).
  */
 export function htmlRodape(op: OpcoesRodape): string {
   const mes = esc(op.mesReferenciaRotulo);

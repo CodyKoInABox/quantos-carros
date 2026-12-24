@@ -128,9 +128,9 @@
 /* -------------------------------------------------------------------------- */
 
 body:not(.em-pagina) .rodape.rodape-moderno {
-  padding-block: 0.4rem;
-  font-size: 0.72rem;
-  line-height: 1.4;
+  padding-block: 0.25rem;
+  font-size: 0.7rem;
+  line-height: 1.3;
   gap: 0;
 }
 
@@ -139,11 +139,65 @@ body:not(.em-pagina) .rodape.rodape-moderno .rodape-fontes {
 }
 
 body:not(.em-pagina) .rodape.rodape-moderno .rodape-resumo {
-  gap: 0.3rem 0.7rem;
+  gap: 0.35rem 0.85rem;
 }
 
 body:not(.em-pagina) .rodape.rodape-moderno .rodape-legal {
   display: none;
+}
+
+/*
+ * Desktop (≥601px): uma única linha ~32–40px (resumo + nav + Atalhos),
+ * liberando ~80px de mapa acima da dobra em 1440×900.
+ */
+@media (min-width: 601px) {
+  body:not(.em-pagina) .rodape.rodape-moderno {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    padding-block: 0.2rem;
+    padding-inline: 1rem;
+    font-size: 0.7rem;
+    line-height: 1.25;
+    /* ~32px de piso; altura real fica ~32–40px com alvos 1.75rem. */
+    min-height: 2rem;
+  }
+
+  body:not(.em-pagina) .rodape.rodape-moderno .rodape-resumo {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+
+  body:not(.em-pagina) .rodape.rodape-moderno .rodape-competencia {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  body:not(.em-pagina) .rodape.rodape-moderno .rodape-nav {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    min-width: 0;
+  }
+
+  body:not(.em-pagina) .rodape.rodape-moderno .atalhos-rodape-area {
+    flex: 0 0 auto;
+  }
+
+  body:not(.em-pagina) .rodape.rodape-moderno .rodape-nav a,
+  body:not(.em-pagina) .rodape.rodape-moderno .atalhos-rodape {
+    min-height: 1.75rem;
+    min-width: 1.75rem;
+    padding-block: 0.1rem;
+  }
 }
 
 /* -------------------------------------------------------------------------- */

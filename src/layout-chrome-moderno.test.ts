@@ -83,6 +83,18 @@ describe("layout-chrome-moderno.css (import isolado)", () => {
     expect(css).toContain("var(--cor-texto-suave");
     expect(css).toContain("var(--cor-link");
   });
+
+  it("mantém alvos do rodapé compactos no desktop e 44px no touch/mobile", () => {
+    expect(css).toMatch(
+      /\.rodape\.rodape-moderno \.rodape-nav a,\s*\.rodape\.rodape-moderno \.atalhos-rodape\s*\{[^}]*min-height:\s*24px/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*600px\),\s*\(hover:\s*none\)\s+and\s+\(pointer:\s*coarse\)[\s\S]*?\.rodape\.rodape-moderno \.rodape-nav a[\s\S]*?min-height:\s*44px/,
+    );
+    expect(css).toMatch(
+      /\.rodape\.rodape-moderno \.rodape-nav a:focus-visible[\s\S]*?outline:\s*2px\s+solid\s+var\(--lc-anel\)/,
+    );
+  });
 });
 
 describe("layout-pagina + chrome (renderização)", () => {
