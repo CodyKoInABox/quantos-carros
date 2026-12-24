@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   HASH_EXCLUSIVOS_CARROS,
   HASH_EXCLUSIVOS_MOTOS,
+  ID_JSONLD_BREADCRUMB,
   MARCAS_CARROS_EXCLUSIVOS,
   MARCAS_LUXO_TODOS_ESTADOS,
   MARCAS_MARCA_ESTADO,
@@ -18,6 +19,7 @@ import {
   agregarCidadesDoBlocoMarca,
   agregarEstadosDaMarca,
   atribuirSlugsCidades,
+  breadcrumbInicio,
   desfazerDelta,
   eModeloSemInformacao,
   escapeHtml,
@@ -28,12 +30,15 @@ import {
   incluirTodosEstadosDaMarca,
   lastmodDeMeta,
   linksPaginasSeoAltaIntencao,
+  listarExclusivosNaCidade,
+  montarBreadcrumbList,
   montarH1MarcaEstado,
   montarHtmlPagina,
   montarSitemap,
   montarTituloMarcaEstado,
   porMil,
   rotuloMes,
+  secaoExclusivosCidade,
   selecionarCidades,
   selecionarMarcas,
   selecionarMarcasExclusivas,
@@ -47,6 +52,30 @@ import {
   topModelosDaMarca,
   topModelosNacionais,
 } from "../scripts/gerar-seo-estatico.mjs";
+
+/** Extrai e valida o bloco BreadcrumbList JSON-LD de uma página estática. */
+function lerBreadcrumbList(html: string) {
+  const re = new RegExp(
+    `<script type="application/ld\\+json" id="${ID_JSONLD_BREADCRUMB}">([\\s\\S]*?)</script>`,
+  );
+  const m = html.match(re);
+  expect(m).not.toBeNull();
+  const ld = JSON.parse(m![1]!);
+  expect(ld["@context"]).toBe("https://schema.org");
+  expect(ld["@type"]).toBe("BreadcrumbList");
+  expect(Array.isArray(ld.itemListElement)).toBe(true);
+  expect(ld.itemListElement.length).toBeGreaterThanOrEqual(2);
+  for (let i = 0; i < ld.itemListElement.length; i++) {
+    const item = ld.itemListElement[i];
+    expect(item["@type"]).toBe("ListItem");
+    expect(item.position).toBe(i + 1);
+    expect(typeof item.name).toBe("string");
+    expect(item.name.length).toBeGreaterThan(0);
+    expect(String(item.item)).toMatch(/^https:\/\//);
+  }
+  const ultimo = ld.itemListElement[ld.itemListElement.length - 1];
+  return { ld, ultimo };
+}
 
 const dirsTemp: string[] = [];
 
@@ -521,13 +550,78 @@ describe("selecionarCidades / selecionarMarcas", () => {
   });
 });
 
+describe("montarBreadcrumbList / exclusivos na cidade", () => {
+  it("montarBreadcrumbList numera posições com URLs absolutas", () => {
+    const ld = montarBreadcrumbList([
+      breadcrumbInicio(),
+      { nome: "Brasil", url: `${URL_BASE}/brasil/` },
+      { nome: "São Paulo", url: `${URL_BASE}/cidade/sao-paulo/` },
+    ]);
+    expect(ld["@type"]).toBe("BreadcrumbList");
+    expect(ld.itemListElement).toHaveLength(3);
+    expect(ld.itemListElement[0]).toMatchObject({
+      "@type": "ListItem",
+      position: 1,
+      name: "Início",
+      item: `${URL_BASE}/`,
+    });
+    expect(ld.itemListElement[2]!.item).toBe(`${URL_BASE}/cidade/sao-paulo/`);
+  });
+
+  it("listarExclusivosNaCidade ignora Sem modelo informado e só usa dados reais", () => {
+    const porPos = new Map([
+      [
+        5,
+        {
+          qtd: 10,
+          modelos: new Map([
+            [1, 7],
+            [2, 3],
+          ]),
+        },
+      ],
+    ]);
+    const itens = listarExclusivosNaCidade({
+      marcas: [{ slug: "ferrari", nome: "Ferrari" }],
+      porPosPorSlug: new Map([["ferrari", porPos]]),
+      posicaoGeo: 5,
+      nomesModelos: {
+        1: "458",
+        2: NOME_SEM_MODELO_INFORMADO,
+      },
+    });
+    expect(itens.map((i) => i.rotulo)).toEqual(["Ferrari 458"]);
+    expect(itens[0]!.total).toBe(7);
+    expect(
+      itens.every((i) => !i.rotulo.includes(NOME_SEM_MODELO_INFORMADO)),
+    ).toBe(true);
+  });
+
+  it("secaoExclusivosCidade separa carros e motos sem misturar", () => {
+    const secao = secaoExclusivosCidade({
+      nomeCidade: "São Paulo",
+      carros: [{ rotulo: "Ferrari 458", total: 32 }],
+      motos: [{ rotulo: "Ducati Monster", total: 10 }],
+    });
+    expect(secao).not.toBeNull();
+    expect(secao!.titulo).toBe("Veículos exclusivos em São Paulo");
+    expect(secao!.subsecoes).toHaveLength(2);
+    expect(secao!.subsecoes[0]!.titulo).toBe("Carros exclusivos");
+    expect(secao!.subsecoes[1]!.titulo).toBe("Motos exclusivas");
+    expect(
+      secaoExclusivosCidade({ nomeCidade: "X", carros: [], motos: [] }),
+    ).toBeNull();
+  });
+});
+
 describe("montarHtmlPagina", () => {
-  it("inclui canonical, JSON-LD Dataset+FAQ e CTA sem redirect", () => {
+  it("inclui canonical, JSON-LD Dataset+FAQ+BreadcrumbList e CTA sem redirect", () => {
+    const canonical = `${URL_BASE}/marca/ferrari/`;
     const html = montarHtmlPagina({
       profundidade: 2,
       titulo: "Quantas Ferrari existem no Brasil? – Quantos Carros",
       descricao: "Há 1.731 veículos da marca Ferrari no Brasil.",
-      canonical: `${URL_BASE}/marca/ferrari/`,
+      canonical,
       h1: "Quantas Ferrari existem no Brasil?",
       lead: "Frota oficial.",
       total: 1731,
@@ -537,6 +631,11 @@ describe("montarHtmlPagina", () => {
       ctaHref: "../../#/marca/ferrari",
       destaquesTitulo: "Modelos",
       destaques: [{ rotulo: "458", total: 157 }],
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Ferrari", url: canonical },
+      ],
       links: [{ href: "../../brasil/", rotulo: "Brasil" }],
       faq: [
         {
@@ -578,6 +677,10 @@ describe("montarHtmlPagina", () => {
     );
     expect(dataset.temporalCoverage).toBe("2026-10");
     expect(dataset.url).toBe(`${URL_BASE}/marca/ferrari/`);
+
+    const { ultimo } = lerBreadcrumbList(html);
+    expect(ultimo.item).toBe(canonical);
+    expect(ultimo.name).toBe("Ferrari");
   });
 
   it("escapa HTML perigoso nos campos da página", () => {
@@ -865,6 +968,38 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(cidade).toContain("3550308");
     expect(cidade).toContain("../../#/municipio/3550308");
+
+    // Exclusivos na cidade: carros ≠ motos, sem "Sem modelo informado"
+    expect(cidade).toContain("Veículos exclusivos em São Paulo");
+    expect(cidade).toContain("<h3>Carros exclusivos</h3>");
+    expect(cidade).toContain("<h3>Motos exclusivas</h3>");
+    expect(cidade).toContain("Ferrari");
+    expect(cidade).toContain("Ducati");
+    expect(cidade).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    // Seções estritamente separadas (títulos distintos; sem total misturado)
+    const idxCarrosExc = cidade.indexOf("<h3>Carros exclusivos</h3>");
+    const idxMotosExc = cidade.indexOf("<h3>Motos exclusivas</h3>");
+    expect(idxCarrosExc).toBeGreaterThan(0);
+    expect(idxMotosExc).toBeGreaterThan(idxCarrosExc);
+
+    // Links cruzados só para páginas Marca × Cidade realmente geradas
+    expect(cidade).toContain("Marcas em São Paulo");
+    expect(cidade).toContain('href="../../marca/ferrari/sao-paulo/"');
+    expect(cidade).toContain('href="../../marca/porsche/sao-paulo/"');
+    expect(
+      existsSync(join(dirDist, "marca/ferrari/sao-paulo/index.html")),
+    ).toBe(true);
+    expect(
+      existsSync(join(dirDist, "marca/porsche/sao-paulo/index.html")),
+    ).toBe(true);
+    const hrefsMarcaCid = [
+      ...cidade.matchAll(/href="(\.\.\/\.\.\/marca\/[^"]+\/sao-paulo\/)"/g),
+    ].map((m) => m[1]!);
+    expect(hrefsMarcaCid.length).toBeGreaterThan(0);
+    for (const href of hrefsMarcaCid) {
+      const rel = href.replace("../../", "");
+      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
 
     expect(existsSync(join(dirDist, "marca/ferrari/index.html"))).toBe(true);
     const ferrari = readFileSync(
@@ -1209,5 +1344,38 @@ describe("gerarSeoEstatico (integração leve)", () => {
         (n: { "@type": string }) => n["@type"] === "Dataset",
       ),
     ).toBe(true);
+
+    // BreadcrumbList JSON-LD em cada categoria de página estática
+    const paginasBreadcrumb: { html: string; canonical: string }[] = [
+      { html: brasil, canonical: `${URL_BASE}/brasil/` },
+      { html: nordeste, canonical: `${URL_BASE}/regiao/nordeste/` },
+      { html: sp, canonical: `${URL_BASE}/estado/sp/` },
+      { html: cidade, canonical: `${URL_BASE}/cidade/sao-paulo/` },
+      { html: ferrari, canonical: `${URL_BASE}/marca/ferrari/` },
+      {
+        html: readFileSync(
+          join(dirDist, "marca/ferrari/sp/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/marca/ferrari/sp/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "marca/ferrari/sao-paulo/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/marca/ferrari/sao-paulo/`,
+      },
+      { html: gol, canonical: `${URL_BASE}/modelo/volkswagen/gol/` },
+      { html: excCarros, canonical: `${URL_BASE}/exclusivos/carros/` },
+      { html: excMotos, canonical: `${URL_BASE}/exclusivos/motos/` },
+      { html: rankings, canonical: `${URL_BASE}/rankings/` },
+      { html: comparar, canonical: `${URL_BASE}/comparar/` },
+    ];
+    for (const p of paginasBreadcrumb) {
+      const { ultimo } = lerBreadcrumbList(p.html);
+      expect(ultimo.item).toBe(p.canonical);
+      expect(p.html).toContain(`rel="canonical" href="${p.canonical}"`);
+    }
   });
 });
