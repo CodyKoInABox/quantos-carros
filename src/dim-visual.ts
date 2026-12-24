@@ -6,6 +6,7 @@
 import "./dimensoes-moderno.css";
 import "./dim-visual-moderno.css";
 import "./dimensoes-frota-moderno.css";
+import { htmlBarraProporcionalSparklines } from "./barras-sparklines";
 import { esc } from "./html";
 import {
   ESTADO_PESQUISA_PADRAO,
@@ -161,12 +162,9 @@ export function corCssAmostra(slug: string): string | undefined {
  * A trilha fica em `.barra-trilha` (não no `td`) para não virar pílula alta.
  */
 export function htmlBarraDim(pctLargura: number): string {
-  const w = Number.isFinite(pctLargura)
-    ? Math.max(0, Math.min(100, pctLargura))
-    : 0;
   return (
     `<td class="barra-celula" aria-hidden="true">` +
-    `<span class="barra-trilha"><span class="barra" style="width:${w.toFixed(1)}%"></span></span>` +
+    htmlBarraProporcionalSparklines(pctLargura) +
     `</td>`
   );
 }

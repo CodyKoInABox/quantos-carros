@@ -10,6 +10,7 @@ import "./grafico-interativo-moderno.css";
 import "./graficos-export-ux-moderno.css";
 import "./graficos-leitura-moderno.css";
 
+import { marcarSvgSparkline } from "./barras-sparklines";
 import { formatarInteiro, formatarMes, formatarVariacaoPct } from "./format";
 import { esc } from "./html";
 import {
@@ -375,6 +376,7 @@ export function aprimorarSvgEvolucao(svg: SVGElement): void {
   const doc = svg.ownerDocument;
   if (!doc?.createElementNS) return;
 
+  marcarSvgSparkline(svg);
   garantirGradienteArea(svg, doc);
   afinarRotulosEixoX(svg);
   svg.setAttribute("data-ev-polido", "1");
