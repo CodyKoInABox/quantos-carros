@@ -49,7 +49,7 @@ describe("tipografia-interna-moderno.css (isolamento)", () => {
 });
 
 describe("tipografia-interna-moderno.css (breadcrumbs / trilha)", () => {
-  it("cobre migalhas reais e aliases estruturais", () => {
+  it("cobre migalhas reais e aliases estruturais com › e foco nítido", () => {
     expect(CLASSE_BREADCRUMB).toBe("mun-breadcrumb");
     expect(CLASSE_TRILHA).toBe("trilha");
     expect(css).toContain(`.${CLASSE_BREADCRUMB}`);
@@ -58,26 +58,36 @@ describe("tipografia-interna-moderno.css (breadcrumbs / trilha)", () => {
     expect(css).toContain(".pq-breadcrumb");
     expect(css).toContain(".breadcrumb");
     expect(css).toContain(`.${CLASSE_TRILHA}`);
+    expect(css).toContain(".trilha-nav");
     expect(css).toContain('nav[aria-label="Navegação estrutural"]');
     expect(css).toContain('nav[aria-label="Você está em"]');
-    expect(css).toMatch(/content:\s*"\/"\s*\/\s*""/);
+    expect(css).toMatch(/content:\s*"›"\s*\/\s*""/);
     expect(css).toContain("min-height: 44px");
     expect(css).toContain(":focus-visible");
+    expect(css).toContain("text-decoration: underline");
+    expect(css).toContain("--ti-link");
+    expect(css).toContain("@media (forced-colors: active)");
   });
 });
 
 describe("tipografia-interna-moderno.css (títulos e ritmo)", () => {
-  it("aplica text-wrap balance, tracking e medida ~65ch", () => {
+  it("aplica hierarquia h1>h2>h3, balance, tracking e medida min(65ch, 100%)", () => {
     expect(css).toContain("text-wrap: balance");
     expect(css).toContain("text-wrap: pretty");
     expect(css).toContain("--ti-tracking-h1");
     expect(css).toContain("--ti-tracking-h2");
     expect(css).toContain("--ti-tracking-h3");
+    expect(css).toContain("--ti-peso-h1");
+    expect(css).toContain("--ti-peso-h2");
+    expect(css).toContain("--ti-peso-h3");
     expect(css).toContain("letter-spacing");
-    expect(css).toContain("65ch");
+    expect(css).toContain("max-width: min(65ch, 100%)");
     expect(css).toContain("--ti-medida");
+    expect(css).toContain("--ti-espaco-apos-sub");
     expect(css).toContain(".municipio-titulo");
     expect(css).toContain(".municipio-sub");
+    expect(css).toContain(".pagina-intro");
+    expect(css).toContain(".texto-apoio");
     expect(css).toContain(".secao > h2");
     expect(css).toContain(".secao > h3");
     expect(LARGURA_DESKTOP_EDITORIAL_PX).toBe(1440);
@@ -90,6 +100,7 @@ describe("tipografia-interna-moderno.css (títulos e ritmo)", () => {
     expect(css).toContain("body.em-pagina .pagina > .secao");
     expect(css).toContain("body.em-pagina #pagina-municipio > .mun-bloco");
     expect(css).toContain("--ti-espaco-secao");
+    expect(css).toContain(".mun-hero + .secao");
     expect(css).not.toContain("#mapa");
     expect(css).not.toContain(".controles-principais");
   });
