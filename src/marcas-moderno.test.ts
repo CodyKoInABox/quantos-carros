@@ -106,10 +106,12 @@ describe("HTML da ficha marca/modelo (divulgação progressiva)", () => {
     );
   });
 
-  it("migalha aponta para o catálogo #/ranking (não existe #/marcas)", () => {
-    expect(pagina).toContain("Marcas e modelos");
+  it("migalha usa marca-navegacao (catálogo #/ranking?tipo=marcas; sem #/marcas)", () => {
+    expect(pagina).toContain("htmlNavegacaoMarca");
+    expect(pagina).toContain("htmlNavegacaoModelo");
+    expect(pagina).toContain('from "./marca-navegacao"');
     expect(pagina).toContain("hashRanking(null)");
-    expect(pagina).not.toContain("#/marcas");
+    expect(pagina).not.toContain('href="#/marcas"');
   });
 
   it("impressão abre blocos recolhíveis junto com painéis", () => {

@@ -198,6 +198,7 @@ import {
   hashRanking,
   hashRegiao,
 } from "./rotas";
+import { htmlNavegacaoMarca, htmlNavegacaoModelo } from "./marca-navegacao";
 import {
   htmlAcoesHeroMmDetalhe,
   htmlAtalhoDuelarMaisAcoesMm,
@@ -2507,7 +2508,7 @@ function faixaModelosPorteParecido(indice: IndiceMM, modelo: Modelo): string {
   );
 }
 
-/** Voltar mínimo (erros / skeleton); ações completas ficam no hero. */
+/** Voltar mínimo (erros / skeleton); ficha completa usa marca-navegacao. */
 function voltar(veiculo?: {
   marca: string;
   modelo: string | null;
@@ -2520,15 +2521,19 @@ function voltar(veiculo?: {
       `<span class="sr-only">${botaoCopiarLink()} ${botaoImprimir()}</span>`
     );
   }
-  // Migalha: Ranking · Marca — sem empilhar ações ao lado.
-  const ranking = `<a href="${esc(hashRanking(null))}">Marcas e modelos</a>`;
+  // Breadcrumb Início › Marcas › … + atalhos enxutos (coluna 64rem).
   if (veiculo.modelo) {
-    const marcaNome = veiculo.nomeMarca ?? veiculo.marca;
-    const marcaLink = `<a href="${esc(hashMarca(veiculo.marca))}">${esc(marcaNome)}</a>`;
-    const sep = `<span class="mm-detalhe-sep" aria-hidden="true">·</span>`;
-    return htmlVoltarMmDetalhe(`${ranking} ${sep} ${marcaLink}`);
+    return htmlNavegacaoModelo({
+      marcaSlug: veiculo.marca,
+      nomeMarca: veiculo.nomeMarca ?? veiculo.marca,
+      modeloSlug: veiculo.modelo,
+      nomeModelo: veiculo.nomeModelo ?? veiculo.modelo,
+    });
   }
-  return htmlVoltarMmDetalhe(ranking);
+  return htmlNavegacaoMarca({
+    slug: veiculo.marca,
+    nome: veiculo.nomeMarca ?? veiculo.marca,
+  });
 }
 
 /** Ações secundárias compartilhadas (menu Mais ações). */
