@@ -350,10 +350,13 @@ describe("ligarFiltrosMapaMobile", () => {
 describe("mapa-mobile-moderno.css (filtros)", () => {
   it("é importado pelo módulo de filtros, não por main/style", () => {
     expect(fonteModulo()).toContain('import "./mapa-mobile-moderno.css"');
+    expect(fonteModulo()).toContain('import "./mapa-mobile-ux-moderno.css"');
     const main = readFileSync(join(dir, "main.ts"), "utf8");
     const style = readFileSync(join(dir, "style.css"), "utf8");
     expect(main).not.toContain('import "./mapa-mobile-moderno.css"');
+    expect(main).not.toContain("mapa-mobile-ux-moderno");
     expect(style).not.toContain("mapa-mobile-moderno");
+    expect(style).not.toContain("mapa-mobile-ux-moderno");
   });
 
   it("cobre botão ≥44px, badge, safe-area, reduced-motion e print", () => {

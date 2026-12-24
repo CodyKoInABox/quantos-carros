@@ -10,6 +10,7 @@
 import "./bottom-sheet-ui.css";
 import "./mapa-card-moderno.css";
 import "./mapa-mobile-moderno.css";
+import "./mapa-mobile-ux-moderno.css";
 
 import { hashComparar } from "./comparar";
 import { botaoFavorito } from "./favoritos";

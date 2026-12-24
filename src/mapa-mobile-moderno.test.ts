@@ -18,8 +18,12 @@ describe("mapa-mobile-moderno.css", () => {
   it("é importado pelos módulos do mapa mobile, não por main/style", () => {
     expect(filtros).toContain('import "./mapa-mobile-moderno.css"');
     expect(cartao).toContain('import "./mapa-mobile-moderno.css"');
+    expect(filtros).toContain('import "./mapa-mobile-ux-moderno.css"');
+    expect(cartao).toContain('import "./mapa-mobile-ux-moderno.css"');
     expect(main).not.toContain('import "./mapa-mobile-moderno.css"');
+    expect(main).not.toContain("mapa-mobile-ux-moderno");
     expect(style).not.toContain("mapa-mobile-moderno");
+    expect(style).not.toContain("mapa-mobile-ux-moderno");
   });
 
   it("divulgação progressiva: barra enxuta e indicador de filtros ativos", () => {

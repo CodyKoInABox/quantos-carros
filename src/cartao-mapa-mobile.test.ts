@@ -694,6 +694,7 @@ describe("bottom-sheet-ui.css", () => {
     expect(fonte).toContain('import "./bottom-sheet-ui.css"');
     expect(fonte).toContain('import "./mapa-card-moderno.css"');
     expect(fonte).toContain('import "./mapa-mobile-moderno.css"');
+    expect(fonte).toContain('import "./mapa-mobile-ux-moderno.css"');
   });
 });
 
