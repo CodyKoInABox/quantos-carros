@@ -265,6 +265,7 @@ describe("página e CSS: integração das ações", () => {
     expect(pagina).toContain("acoesCartaoMunicipioDestaques");
     expect(pagina).toContain("acoesCartaoRankingMunicipiosDestaques");
     expect(pagina).toContain("acoesCartaoModelosDestaques");
+    expect(pagina).toContain("htmlAcoesCartaoDestaques");
     expect(pagina).toContain("sortearMeSurpreenda");
     expect(pagina).toContain('"[data-dst-me-surpreenda]"');
   });

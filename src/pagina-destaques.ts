@@ -35,6 +35,7 @@ import {
   acoesCartaoMunicipioDestaques,
   acoesCartaoRankingMunicipiosDestaques,
   coletarDestinosSurpresaDestaques,
+  htmlAcoesCartaoDestaques,
   sortearMeSurpreenda,
   temDestinosMeSurpreenda,
   type DestinoSurpresaDestaques,
@@ -48,6 +49,8 @@ import {
   sortearExclusivoDestaques,
   type ModeloExclusivoParaSorteio,
 } from "./destaques-descoberta";
+/** Hierarquia/respiro dos cartões — depois das ações para ganhar na cascata. */
+import "./destaques-cards-moderno.css";
 import { temMunicipiosParaSortear } from "./municipio-aleatorio";
 import {
   HASH_BRASIL,
@@ -248,10 +251,8 @@ function popTxt(p: number): string {
 }
 
 function acoesCartao(links: string[]): string {
-  const limpos = links.filter((l) => l.length > 0);
-  if (!limpos.length) return "";
-  // Separador tipográfico leve; CSS do df-ui trata o espaçamento.
-  return `<nav class="dst-acoes" aria-label="Ações do destaque">${limpos.join('<span class="df-acoes-sep" aria-hidden="true"> · </span>')}</nav>`;
+  // Divulgação progressiva: 2 primárias visíveis; demais em «Mais».
+  return htmlAcoesCartaoDestaques(links);
 }
 
 function cartaoSimples(opcoes: {
