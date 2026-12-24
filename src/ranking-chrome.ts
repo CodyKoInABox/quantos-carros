@@ -144,7 +144,11 @@ export interface OpcoesPainelFiltrosRanking {
   ativos: number;
   /** Conteúdo interno (selects, chips, presets…). */
   corpo: string;
-  /** Painel começa aberto (ex.: há filtros ativos). */
+  /**
+   * Painel começa aberto. Se omitido, abre só quando `ativos > 0`.
+   * Passe `false` para manter fechado mesmo com badge (ex.: chips rápidos
+   * de `#/ranking?tipo=marcas` não devem abrir o popover sozinhos).
+   */
   aberto?: boolean;
   /** Sufixo de id quando há mais de um painel na página. */
   idSufixo?: string;
@@ -154,6 +158,7 @@ export interface OpcoesPainelFiltrosRanking {
  * Botão "Filtros" + painel recolhível. Badge só aparece com `ativos > 0`.
  * Usa `<details>` nativo (teclado + Esc via UA em alguns browsers; wiring
  * extra em {@link ligarPainelFiltrosRanking} sincroniza `aria-expanded`).
+ * O atributo `open` segue só `aberto` (ou `ativos > 0` se `aberto` omitido).
  */
 export function htmlPainelFiltrosRanking(
   o: OpcoesPainelFiltrosRanking,
@@ -161,13 +166,14 @@ export function htmlPainelFiltrosRanking(
   const sufixo = o.idSufixo ? `-${esc(o.idSufixo)}` : "";
   const idPainel = `${ID_RM_FILTROS_PAINEL}${sufixo}`;
   const n = Math.max(0, Math.trunc(o.ativos));
+  const aberto = o.aberto !== undefined ? !!o.aberto : n > 0;
   const badge =
     n > 0
       ? `<span class="rm-filtros-badge" aria-label="${n} filtro${n === 1 ? "" : "s"} ativo${n === 1 ? "" : "s"}">${n}</span>`
       : "";
   return (
     `<details class="rm-filtros${n > 0 ? " rm-filtros-ativos" : ""}"` +
-    (o.aberto || n > 0 ? " open" : "") +
+    (aberto ? " open" : "") +
     ` id="${idPainel}">` +
     `<summary class="rm-filtros-botao" id="${ID_RM_FILTROS_BOTAO}${sufixo}">` +
     `<span class="rm-filtros-rotulo">Filtros</span>${badge}` +
