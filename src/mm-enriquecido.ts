@@ -61,14 +61,29 @@ export function rotuloPctCidadeNoAlvo(qtd: number, totalAlvo: number): string {
 }
 
 /**
+ * Normaliza consulta textual cidade/UF (vírgulas, acentos, caixa).
+ * Ex.: `"Curitiba, SP"` → `"curitiba sp"`.
+ */
+function normalizarBuscaCidadeMm(texto: string): string {
+  return normalizar(
+    texto
+      .replace(/[?!¿¡]+/g, " ")
+      .replace(/[.,;:]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+}
+
+/**
  * Filtra cidades por busca textual (nome/UF), UF exata e/ou região IBGE.
  * Todos os critérios são AND; vazios são ignorados.
+ * A busca casa nome, sigla ou combinação (`"Curitiba PR"` / `"Curitiba, SP"`).
  */
 export function filtrarCidadesMmEnriquecido<T extends CidadeMmFiltro>(
   cidades: readonly T[],
   opts: { busca?: string; uf?: string; regiao?: string } = {},
 ): T[] {
-  const q = normalizar(opts.busca ?? "");
+  const q = normalizarBuscaCidadeMm(opts.busca ?? "");
   const uf = (opts.uf ?? "").trim().toUpperCase();
   const regiao = (opts.regiao ?? "").trim().toLowerCase();
   const ufsRegiao = regiao
@@ -79,7 +94,10 @@ export function filtrarCidadesMmEnriquecido<T extends CidadeMmFiltro>(
     if (uf && c.uf.toUpperCase() !== uf) return false;
     if (ufsRegiao && !ufsRegiao.has(c.uf.toUpperCase())) return false;
     if (!q) return true;
-    return normalizar(c.nome).includes(q) || normalizar(c.uf).includes(q);
+    const nome = normalizar(c.nome);
+    const sigla = normalizar(c.uf);
+    if (nome.includes(q) || sigla.includes(q)) return true;
+    return normalizar(`${c.nome} ${c.uf}`).includes(q);
   });
 }
 

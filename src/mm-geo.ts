@@ -416,17 +416,36 @@ const COLUNAS_CSV_CIDADES_MM = [
 ] as const;
 
 /**
+ * Normaliza consulta cidade/UF: tira vírgulas (`Curitiba, SP` → `curitiba sp`),
+ * acentos e caixa — alinhado ao filtro rápido da seção de cidades da marca.
+ */
+export function normalizarBuscaCidadesMM(texto: string): string {
+  return normalizar(
+    texto
+      .replace(/[?!¿¡]+/g, " ")
+      .replace(/[.,;:]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+}
+
+/**
  * Filtro instantâneo por município e/ou UF (lista "Ver todas as N cidades").
  * Insensível a maiúsculas e acentos (NFD). Casa nome, sigla ou combinações
- * como `"Curitiba PR"` / `"SC"`. Texto vazio = tudo (cópia rasa).
+ * como `"Curitiba PR"` / `"Curitiba, SP"` / `"SC"`. Texto vazio = tudo (cópia rasa).
  */
 export function filtrarCidadesMM<T extends { nome: string; uf: string }>(
   linhas: readonly T[],
   texto: string,
 ): T[] {
-  const q = normalizar(texto);
+  const q = normalizarBuscaCidadesMM(texto);
   if (!q) return [...linhas];
-  return linhas.filter((l) => normalizar(`${l.nome} ${l.uf}`).includes(q));
+  return linhas.filter((l) => {
+    const nome = normalizar(l.nome);
+    const uf = normalizar(l.uf);
+    if (nome.includes(q) || uf.includes(q)) return true;
+    return normalizar(`${l.nome} ${l.uf}`).includes(q);
+  });
 }
 
 /**
@@ -474,10 +493,10 @@ export function htmlFiltroRapidoBuscaCidadesMM(
   const valor = opcoes.valor ?? "";
   const filtrando = Boolean(valor.trim());
   return (
-    `<label class="sr-only" for="${esc(id)}">Filtrar cidade ou UF</label>` +
+    `<label class="sr-only" for="${esc(id)}">Buscar cidade ou UF</label>` +
     `<input id="${esc(id)}" type="search" class="mm-cidades-busca mm-filtro-rapido-busca" ` +
-    `placeholder="Filtrar cidade ou UF…" autocomplete="off" spellcheck="false" ` +
-    `aria-label="Filtrar cidade ou UF" value="${esc(valor)}" />` +
+    `placeholder="Buscar cidade ou UF (ex.: Curitiba, SP)..." autocomplete="off" spellcheck="false" ` +
+    `aria-label="Buscar cidade ou UF" value="${esc(valor)}" />` +
     `<button type="button" class="filtro-limpar mm-cidades-limpar mm-filtro-rapido-limpar" ` +
     `data-mm-cidades-limpar${filtrando ? "" : " hidden"}>Limpar</button>`
   );

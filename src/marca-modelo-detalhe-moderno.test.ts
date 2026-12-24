@@ -80,6 +80,11 @@ describe("marca-modelo-detalhe-moderno.css (isolamento)", () => {
       /@media print[\s\S]*?\.mm-mais-acoes[\s\S]*?display:\s*none\s*!important/,
     );
     expect(css).toMatch(
+      /@media print[\s\S]*?\.mm-cidades-busca-secao[\s\S]*?display:\s*none\s*!important/,
+    );
+    expect(css).toContain(".mm-cidades-busca-secao");
+    expect(css).toContain("[data-mm-cidades-busca-painel]");
+    expect(css).toMatch(
       /@media print[\s\S]*?\.mm-bloco-recolhivel\s*>\s*summary[\s\S]*?display:\s*none\s*!important/,
     );
     expect(css).toMatch(

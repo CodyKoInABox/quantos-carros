@@ -172,6 +172,11 @@ import {
   ufsDasCidadesMm,
 } from "./mm-enriquecido";
 import {
+  filtrarCidadesMarca,
+  htmlBuscaCidadesMarca,
+  htmlResultadoBuscaCidadesMarca,
+} from "./marca-cidades-busca";
+import {
   htmlCartogramaUf,
   ligarCartogramaUf,
   totalNacionalUf,
@@ -735,8 +740,18 @@ function secaoCidades(c: Ctx, comModelo = false): string {
     .filter((x) => c.geo.populacao[x.posicao]! >= POP_MINIMA_POR_MIL)
     .sort((a, b) => b.porMil - a.porMil)
     .slice(0, 15);
+  const buscaInicial = lerBuscaMmCidades(
+    typeof window !== "undefined" ? window.location.hash : "",
+  );
   return (
     `<section class="secao" data-mm-cidades-secao><h3>Cidades com mais</h3>` +
+    `<div class="lista-controles mm-cidades-busca-secao mm-filtro-rapido" data-mm-cidades-busca-secao role="search" aria-label="Buscar cidade ou UF da marca">` +
+    htmlBuscaCidadesMarca({
+      id: "mm-cidades-busca-secao",
+      valor: buscaInicial,
+    }) +
+    `</div>` +
+    `<div data-mm-cidades-busca-painel></div>` +
     `<div class="pagina-colunas"><div>${cabecalhoCidades("Em quantidade", linkCompararTopCidadesMM(abs))}${tabelaCidades(abs, totalAlvo, rotuloPct)}</div>` +
     `<div>${cabecalhoCidades("Por 1.000 habitantes", linkCompararTopCidadesMM(mil))}${tabelaCidades(mil, totalAlvo, rotuloPct)}` +
     `<p class="nota">Só cidades com pelo menos ${formatarInteiro(POP_MINIMA_POR_MIL)} habitantes. Frotas de locadoras e empresas costumam ser registradas em poucas cidades, o que pode puxar alguns números para cima.</p></div></div>` +
@@ -1106,6 +1121,8 @@ function montarListaCidadesMM(
     modeloSlug?: string;
     comModelo?: boolean;
     rotuloPctAlvo?: string;
+    /** Busca já está na seção (evita campo duplicado dentro do details). */
+    buscaExterna?: HTMLInputElement | null;
   },
 ): void {
   const id = "lista-cidades";
@@ -1136,11 +1153,15 @@ function montarListaCidadesMM(
         .join("")
     );
   };
-  const comFiltroRapido = temFiltroRapidoCidadesMM(linhas.length);
-  const buscaRapida = htmlFiltroRapidoBuscaCidadesMM(linhas.length, {
-    id: `${id}-busca`,
-    valor: buscaInicial,
-  });
+  const usaBuscaExterna = Boolean(opcoes.buscaExterna);
+  const comFiltroRapido =
+    !usaBuscaExterna && temFiltroRapidoCidadesMM(linhas.length);
+  const buscaRapida = usaBuscaExterna
+    ? ""
+    : htmlFiltroRapidoBuscaCidadesMM(linhas.length, {
+        id: `${id}-busca`,
+        valor: buscaInicial,
+      });
   el.innerHTML =
     `<div class="lista-controles mm-cidades-controles${comFiltroRapido ? " mm-filtro-rapido" : ""}"${comFiltroRapido ? " data-mm-filtro-rapido" : ""}>` +
     buscaRapida +
@@ -1160,16 +1181,19 @@ function montarListaCidadesMM(
     `<button type="button" class="botao-mais" hidden>Mostrar mais</button>` +
     `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). A busca preserva a posição oficial no ranking por quantidade. Comparar top e o CSV acompanham o filtro, o cartograma de UFs e a ordem ativa.</p>`;
 
-  const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`);
+  const busca =
+    opcoes.buscaExterna ?? el.querySelector<HTMLInputElement>(`#${id}-busca`);
   const selRegiao = el.querySelector<HTMLSelectElement>(`#${id}-regiao`)!;
   const selGrupo = el.querySelector<HTMLSelectElement>(`#${id}-grupo`)!;
   const chkDestaque = el.querySelector<HTMLInputElement>(`#${id}-destaque`);
   const selOrdem = el.querySelector<HTMLSelectElement>(
     "[data-mm-cidades-ordem-sel]",
   )!;
-  const btnLimpar = el.querySelector<HTMLButtonElement>(
-    ".mm-cidades-limpar[data-mm-cidades-limpar]",
-  );
+  const btnLimpar = usaBuscaExterna
+    ? null
+    : el.querySelector<HTMLButtonElement>(
+        ".mm-cidades-limpar[data-mm-cidades-limpar]",
+      );
   const thead = el.querySelector("thead")!;
   const tbody = el.querySelector("tbody")!;
   const contagem = el.querySelector<HTMLElement>(`#${id}-contagem`)!;
@@ -1271,7 +1295,9 @@ function montarListaCidadesMM(
   };
 
   const aoBuscar = () => {
-    sincronizarUrlMmCidades(escopoUrl, busca?.value ?? "");
+    if (!usaBuscaExterna) {
+      sincronizarUrlMmCidades(escopoUrl, busca?.value ?? "");
+    }
     atualizar();
   };
 
@@ -1280,13 +1306,21 @@ function montarListaCidadesMM(
     selRegiao.value = "";
     selGrupo.innerHTML = htmlOpcoesUf("", "");
     if (chkDestaque) chkDestaque.checked = false;
-    sincronizarUrlMmCidades(escopoUrl, "");
+    if (!usaBuscaExterna) sincronizarUrlMmCidades(escopoUrl, "");
     atualizar();
-    busca?.focus({ preventScroll: true });
+    if (usaBuscaExterna) {
+      // A seção dona do campo sincroniza painel, URL e botão Limpar.
+      busca?.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+      busca?.focus({ preventScroll: true });
+    }
   };
 
-  busca?.addEventListener("input", aoBuscar);
-  busca?.addEventListener("search", aoBuscar);
+  // Com busca na seção, o input/search fica a cargo de ligarOrdenacaoCidades.
+  if (!usaBuscaExterna) {
+    busca?.addEventListener("input", aoBuscar);
+    busca?.addEventListener("search", aoBuscar);
+  }
   selRegiao.addEventListener("change", () => {
     const ufAtual = selGrupo.value;
     const ufsOk = new Set(
@@ -1409,7 +1443,36 @@ function ligarOrdenacaoCidades(
     }
   };
 
-  const montarSeAberto = () => {
+  // Ranking oficial por qtd (respeita ?com_modelo=1 via cidadesParaExibicao).
+  const ranqueadas = ranquearCidadesMmComPosicaoOficial(
+    cidades.map((x) => ({
+      codigo: x.codigo,
+      nome: x.nome,
+      uf: x.uf,
+      qtd: x.qtd,
+    })),
+  );
+  const buscaSecao = secao.querySelector<HTMLInputElement>(
+    "[data-mm-cidades-busca-secao-input]",
+  );
+  const btnLimparSecao = secao.querySelector<HTMLButtonElement>(
+    "[data-mm-cidades-busca-secao-limpar]",
+  );
+  const painelBusca = secao.querySelector<HTMLElement>(
+    "[data-mm-cidades-busca-painel]",
+  );
+
+  const atualizarListaSeMontada = () => {
+    if (det.dataset.montada !== "1") return;
+    const atualizar = (
+      corpo as HTMLElement & {
+        _mmCidadesAtualizar?: (foco?: ColunaOrdemCidadesMM) => void;
+      }
+    )._mmCidadesAtualizar;
+    atualizar?.();
+  };
+
+  const montarSeAbertoComBusca = () => {
     if (!det.open || det.dataset.montada) return;
     det.dataset.montada = "1";
     montarListaCidadesMM(
@@ -1417,16 +1480,53 @@ function ligarOrdenacaoCidades(
       linhas,
       () => ordem,
       (prox, foco) => setOrdem(prox, foco),
-      { ...opcoes, rotuloPctAlvo: rotuloPctAlvoMm(c) },
+      {
+        ...opcoes,
+        rotuloPctAlvo: rotuloPctAlvoMm(c),
+        buscaExterna: buscaSecao,
+      },
     );
   };
 
-  det.addEventListener("toggle", montarSeAberto);
+  const atualizarBuscaSecao = () => {
+    const valor = buscaSecao?.value ?? "";
+    const filtrando = Boolean(valor.trim());
+    if (btnLimparSecao) btnLimparSecao.hidden = !filtrando;
+    if (painelBusca) {
+      const filtradas = filtrarCidadesMarca(ranqueadas, valor);
+      painelBusca.innerHTML = htmlResultadoBuscaCidadesMarca(filtradas, valor, {
+        totalLista: ranqueadas.length,
+      });
+    }
+    sincronizarUrlMmCidades(escopoUrl, valor, {
+      ord: persisteOrd ? formatarOrdMmCidades(ordem) : undefined,
+    });
+    if (filtrando && !det.open) det.open = true;
+    montarSeAbertoComBusca();
+    atualizarListaSeMontada();
+  };
+
+  // Substitui montarSeAberto para reutilizar a busca da seção.
+  det.addEventListener("toggle", montarSeAbertoComBusca);
+  buscaSecao?.addEventListener("input", atualizarBuscaSecao);
+  buscaSecao?.addEventListener("search", atualizarBuscaSecao);
+  secao.addEventListener("click", (ev) => {
+    const t = ev.target as Element | null;
+    if (!t?.closest?.("[data-mm-cidades-busca-secao-limpar]")) return;
+    if (buscaSecao) buscaSecao.value = "";
+    atualizarBuscaSecao();
+    buscaSecao?.focus({ preventScroll: true });
+  });
+
   // Link compartilhável com ?q= ou ?ord= válido: abre a lista e aplica.
   const hash = window.location.hash;
-  if (lerBuscaMmCidades(hash) || (persisteOrd && temOrdMmCidadesValido(hash))) {
+  const qInicial = lerBuscaMmCidades(hash);
+  if (qInicial || (persisteOrd && temOrdMmCidadesValido(hash))) {
     det.open = true;
-    montarSeAberto();
+    montarSeAbertoComBusca();
+    if (qInicial) atualizarBuscaSecao();
+  } else if (buscaSecao?.value.trim()) {
+    atualizarBuscaSecao();
   }
 }
 

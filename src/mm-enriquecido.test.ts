@@ -73,6 +73,18 @@ describe("filtrarCidadesMmEnriquecido", () => {
     ]);
   });
 
+  it("busca aceita cidade + UF com vírgula (Curitiba, PR)", () => {
+    expect(
+      filtrarCidadesMmEnriquecido(cidades, { busca: "Curitiba, PR" }),
+    ).toEqual([cidades[2]]);
+    expect(
+      filtrarCidadesMmEnriquecido(cidades, { busca: "Curitiba, SP" }),
+    ).toEqual([]);
+    expect(
+      filtrarCidadesMmEnriquecido(cidades, { busca: "sao paulo sp" }),
+    ).toEqual([cidades[0]]);
+  });
+
   it("ufsDasCidadesMm respeita a região", () => {
     expect(ufsDasCidadesMm(cidades)).toEqual(["PR", "RJ", "RS", "SP"]);
     expect(ufsDasCidadesMm(cidades, "sul")).toEqual(["PR", "RS"]);
