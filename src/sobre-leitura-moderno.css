@@ -2,12 +2,14 @@
  * Ritmo de leitura e escaneabilidade do bloco fontes/metodologia em `#/sobre`.
  * Importado só por pagina-sobre.ts — não editar style.css / main.ts.
  * Complementa sobre-ui / sobre-busca / sobre-pagina / sobre-a11y-ux.
+ *
+ * Coluna da página: 64rem (`.pagina`). Prosa: ~68–72ch para leitura confortável.
  */
 
 .sobre-ui.sobre-leitura {
-  --sl-medida: min(65ch, 100%);
-  --sl-espaco: 1.75rem;
-  --sl-espaco-sm: 0.85rem;
+  --sl-medida: min(70ch, 100%);
+  --sl-espaco: 2.15rem;
+  --sl-espaco-sm: 0.9rem;
   --sl-borda: color-mix(in oklab, var(--cor-borda) 86%, transparent);
   --sl-fundo: color-mix(in oklab, var(--cor-superficie) 42%, var(--cor-fundo));
   --sl-destaque: color-mix(
@@ -19,8 +21,10 @@
   --sl-anel: var(--cor-anel-foco, var(--cor-foco, #2563eb));
   --sl-transicao:
     border-color 0.15s ease, background-color 0.15s ease, color 0.12s ease;
-  max-width: min(46rem, 100%);
+  /* Harmoniza com a coluna centralizada de 64rem (sem segunda coluna estreita). */
+  max-width: min(64rem, 100%);
   min-width: 0;
+  margin-inline: auto;
   overflow-x: clip;
   overflow-wrap: anywhere;
   box-sizing: border-box;
@@ -46,12 +50,22 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
 /* —— Seções de fontes / cuidados: um propósito, respiro generoso —— */
 
 .sobre-leitura .sobre-leitura-secao {
-  margin-bottom: var(--sl-espaco);
+  margin: 0 0 var(--sl-espaco);
+  padding: 1.35rem 0 0;
+  border-top: 1px solid var(--sl-borda);
   scroll-margin-top: 4.75rem;
 }
 
+.sobre-leitura .sobre-leitura-secao:first-of-type,
+.sobre-leitura .sobre-ui-hero + .sobre-leitura-secao,
+.sobre-leitura .mun-nav-secoes + .sobre-leitura-secao {
+  padding-top: 0.35rem;
+  border-top: none;
+}
+
 .sobre-leitura .sobre-leitura-secao > h3 {
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.4rem;
+  max-width: var(--sl-medida);
   letter-spacing: -0.02em;
   line-height: 1.25;
   text-wrap: balance;
@@ -61,7 +75,7 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
 .sobre-leitura .sobre-leitura-secao > .sobre-ui-secao-lead {
   max-width: var(--sl-medida);
   margin-bottom: var(--sl-espaco-sm);
-  line-height: 1.55;
+  line-height: 1.6;
   text-wrap: pretty;
   color: var(--sl-texto-suave);
 }
@@ -70,9 +84,10 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
 
 .sobre-leitura .sobre-leitura-resumo {
   display: grid;
-  gap: 0.65rem;
-  margin: 0 0 1rem;
-  padding: 0.95rem 1.05rem;
+  gap: 0.7rem;
+  margin: 0 0 1.15rem;
+  padding: 1rem 1.1rem;
+  max-width: min(42rem, 100%);
   border: 1px solid var(--sl-borda);
   border-radius: var(--raio-lg, 14px);
   background:
@@ -123,7 +138,7 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
   max-width: var(--sl-medida);
   color: var(--cor-texto);
   font-size: 0.92rem;
-  line-height: 1.55;
+  line-height: 1.6;
   text-wrap: pretty;
 }
 
@@ -133,18 +148,18 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
 }
 
 .sobre-leitura .sobre-leitura-dica {
-  margin: 0 0 0.55rem;
+  margin: 0.15rem 0 0.7rem;
   max-width: var(--sl-medida);
   color: var(--sl-texto-suave);
   font-size: 0.86rem;
-  line-height: 1.45;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
 /* —— Cartões e listas: medida confortável, ritmo —— */
 
 .sobre-leitura .sobre-leitura-secao .sobre-fontes-grade {
-  margin-bottom: 0.95rem;
+  margin-bottom: 1.05rem;
 }
 
 .sobre-leitura .sobre-leitura-secao .sobre-fonte-desc,
@@ -153,7 +168,7 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
 }
 
 .sobre-leitura .sobre-leitura-secao .sobre-fonte-desc {
-  line-height: 1.55;
+  line-height: 1.6;
   text-wrap: pretty;
 }
 
@@ -162,10 +177,15 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
   font-variant-numeric: tabular-nums;
 }
 
+/* Bloco de metodologia / perguntas sob demanda: agrupado, sem parede de texto. */
 .sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe {
-  margin-top: 0.65rem;
+  margin-top: 0.75rem;
   border-color: var(--sl-borda);
   background: var(--sl-fundo);
+}
+
+.sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe + .sobre-ui-detalhe {
+  margin-top: 0.65rem;
 }
 
 .sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe-sumario {
@@ -180,18 +200,20 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
 
 .sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe-corpo {
   max-width: var(--sl-medida);
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .sobre-leitura .sobre-leitura-secao .sobre-lista {
   max-width: var(--sl-medida);
-  padding-left: 1.15rem;
-  line-height: 1.6;
+  padding-left: 1.2rem;
+  line-height: 1.65;
   font-variant-numeric: tabular-nums;
 }
 
 .sobre-leitura .sobre-leitura-secao .sobre-lista li + li {
-  margin-top: 0.65rem;
+  margin-top: 0.8rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid color-mix(in oklab, var(--sl-borda) 70%, transparent);
 }
 
 .sobre-leitura .sobre-leitura-secao .sobre-lista a:focus-visible,
@@ -201,23 +223,32 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
   border-radius: 3px;
 }
 
-/* Desktop 1440px: coluna de leitura estável, cartões lado a lado. */
+/* Desktop: coluna de leitura estável, cartões lado a lado, mais respiro. */
 @media (min-width: 900px) {
   .sobre-leitura .sobre-leitura-secao {
-    margin-bottom: 2rem;
+    margin-bottom: 2.4rem;
+    padding-top: 1.6rem;
   }
 
   .sobre-leitura .sobre-leitura-resumo {
-    padding: 1.05rem 1.2rem;
+    padding: 1.1rem 1.25rem;
   }
 
   .sobre-leitura .sobre-leitura-secao .sobre-fontes-grade {
-    gap: 0.9rem;
+    gap: 0.95rem;
+  }
+
+  .sobre-leitura .sobre-leitura-secao .sobre-lista li + li {
+    margin-top: 0.9rem;
   }
 }
 
 /* Zero overflow horizontal em 360px. */
 @media (max-width: 360px) {
+  .sobre-ui.sobre-leitura {
+    overflow-x: clip;
+  }
+
   .sobre-leitura .sobre-leitura-resumo {
     padding: 0.8rem 0.85rem;
     border-radius: var(--raio-md, 10px);
@@ -232,9 +263,17 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
     font-size: 0.84rem;
   }
 
+  .sobre-leitura .sobre-leitura-secao {
+    padding-top: 1rem;
+  }
+
   .sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe-sumario,
   .sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe-corpo {
     padding-inline: 0.8rem;
+  }
+
+  .sobre-leitura .sobre-leitura-secao .sobre-lista {
+    padding-left: 1.05rem;
   }
 }
 
@@ -250,6 +289,12 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
     display: none !important;
   }
 
+  .sobre-leitura .sobre-leitura-secao {
+    border-color: #bbb;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   .sobre-leitura .sobre-leitura-resumo {
     background: transparent !important;
     box-shadow: none !important;
@@ -261,5 +306,9 @@ html[data-tema="escuro"] .sobre-ui.sobre-leitura,
   .sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .sobre-leitura .sobre-leitura-secao .sobre-lista li + li {
+    border-top-color: #ddd;
   }
 }
