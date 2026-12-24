@@ -8,6 +8,7 @@ import { slug } from "./png-texto";
 
 import "./salvar-grafico-moderno.css";
 import "./graficos-export-ux-moderno.css";
+import "./graficos-leitura-moderno.css";
 
 export const TEXTO_BOTAO_SALVAR_GRAFICO = "Salvar gráfico";
 export const TEXTO_BOTAO_COPIAR_GRAFICO = "Copiar imagem";

@@ -1,0 +1,589 @@
+/**
+ * Leitura tipográfica dos gráficos de evolução, linha do tempo mensal e
+ * exportação PNG/CSV: eixos, tooltips de ponto, legendas de séries e
+ * controles compactos em 360px / 1440px.
+ *
+ * Importado por `grafico-interativo.ts`, `linha-tempo.ts`, `periodo-mapa.ts`,
+ * `salvar-grafico.ts` e `csv-botao.ts` — não editar style.css / main.ts.
+ * Complementa graficos-ui / evolucao-moderno / grafico-interativo-moderno /
+ * graficos-export-ux-moderno / linha-tempo-moderno / acoes-dados-moderno.
+ */
+
+/* —— Tokens locais —— */
+
+.ev-grafico,
+.cmp-grafico,
+.ev-cabecalho,
+.ev-cabecalho-acoes,
+.ev-controles.ev-barra,
+.ev-janela,
+.linha-tempo,
+.copiar-link-area:has(.salvar-grafico),
+.copiar-link-area:has(.baixar-csv),
+.copiar-link-area:has([data-baixar-csv]) {
+  --glr-texto: var(--cor-texto, #1f2328);
+  --glr-suave: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #57606a) 58%,
+    var(--cor-texto, #1f2328) 42%
+  );
+  --glr-eixo: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #57606a) 48%,
+    var(--cor-texto, #1f2328) 52%
+  );
+  --glr-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 86%, transparent);
+  --glr-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --glr-anel-halo: var(--cor-anel-foco-halo, #fff);
+  --glr-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --glr-transicao:
+    color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+:root[data-tema="escuro"] .ev-grafico,
+:root[data-tema="escuro"] .cmp-grafico,
+:root[data-tema="escuro"] .ev-cabecalho,
+:root[data-tema="escuro"] .ev-cabecalho-acoes,
+:root[data-tema="escuro"] .ev-controles.ev-barra,
+:root[data-tema="escuro"] .ev-janela,
+:root[data-tema="escuro"] .linha-tempo,
+:root[data-tema="escuro"] .copiar-link-area:has(.salvar-grafico),
+:root[data-tema="escuro"] .copiar-link-area:has(.baixar-csv),
+html[data-tema="escuro"] .ev-grafico,
+html[data-tema="escuro"] .cmp-grafico,
+html[data-tema="escuro"] .ev-cabecalho,
+html[data-tema="escuro"] .ev-cabecalho-acoes,
+html[data-tema="escuro"] .ev-controles.ev-barra,
+html[data-tema="escuro"] .ev-janela,
+html[data-tema="escuro"] .linha-tempo,
+html[data-tema="escuro"] .copiar-link-area:has(.salvar-grafico),
+html[data-tema="escuro"] .copiar-link-area:has(.baixar-csv) {
+  --glr-texto: var(--cor-texto, #e2e8f0);
+  --glr-suave: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #a3b1c2) 72%,
+    var(--cor-texto, #e2e8f0) 28%
+  );
+  --glr-eixo: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #a3b1c2) 62%,
+    var(--cor-texto, #f1f5f9) 38%
+  );
+  --glr-borda: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+  --glr-anel: var(--cor-anel-foco, var(--cor-foco, #fb923c));
+  --glr-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+}
+
+/* —— Eixos SVG: contraste + tabular-nums —— */
+
+.ev-grafico .ev-rotulo-y,
+.ev-grafico .ev-rotulo-x,
+.cmp-grafico .ev-rotulo-y,
+.cmp-grafico .ev-rotulo-x {
+  fill: var(--glr-eixo);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  paint-order: stroke fill;
+}
+
+:root[data-tema="escuro"] .ev-grafico .ev-rotulo-y,
+:root[data-tema="escuro"] .ev-grafico .ev-rotulo-x,
+:root[data-tema="escuro"] .cmp-grafico .ev-rotulo-y,
+:root[data-tema="escuro"] .cmp-grafico .ev-rotulo-x,
+html[data-tema="escuro"] .ev-grafico .ev-rotulo-y,
+html[data-tema="escuro"] .ev-grafico .ev-rotulo-x,
+html[data-tema="escuro"] .cmp-grafico .ev-rotulo-y,
+html[data-tema="escuro"] .cmp-grafico .ev-rotulo-x {
+  fill: var(--glr-eixo);
+}
+
+/* —— Tooltip de ponto: hierarquia limpa, números alinhados —— */
+
+.ev-dica,
+.ev-dica.ge-ux-dica {
+  color: var(--glr-texto);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+  letter-spacing: 0.005em;
+}
+
+.ev-dica strong {
+  color: var(--glr-texto);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+}
+
+.ev-dica .ge-ux-num,
+.ev-dica .ev-var,
+.ev-janela-resumo,
+.ev-janela-resumo .ev-var {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+}
+
+.ev-dica .ge-ux-num {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--glr-texto);
+}
+
+:root[data-tema="escuro"] .ev-dica .ge-ux-num,
+html[data-tema="escuro"] .ev-dica .ge-ux-num {
+  color: var(--cor-texto, #f1f5f9);
+}
+
+/* —— Legendas de séries (comparação + composição) —— */
+
+.cmp-legenda,
+.composicao-legenda {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+  color: var(--glr-texto);
+  letter-spacing: 0.005em;
+}
+
+.cmp-legenda {
+  gap: 0.3rem 0.85rem;
+  margin: 0 0 0.35rem;
+  line-height: 1.35;
+  font-size: 0.84rem;
+  font-weight: 550;
+}
+
+.cmp-legenda li {
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--glr-texto);
+}
+
+.cmp-legenda .cmp-amostra {
+  flex: 0 0 auto;
+  opacity: 0.95;
+}
+
+.composicao-legenda .composicao-pct,
+.composicao-legenda .composicao-qtd {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+  letter-spacing: -0.01em;
+  color: var(--glr-texto);
+}
+
+.composicao-legenda .composicao-rotulo {
+  color: var(--glr-suave);
+  overflow-wrap: anywhere;
+}
+
+:root[data-tema="escuro"] .cmp-legenda,
+:root[data-tema="escuro"] .composicao-legenda,
+html[data-tema="escuro"] .cmp-legenda,
+html[data-tema="escuro"] .composicao-legenda {
+  color: var(--glr-texto);
+}
+
+:root[data-tema="escuro"] .composicao-legenda .composicao-rotulo,
+html[data-tema="escuro"] .composicao-legenda .composicao-rotulo {
+  color: var(--glr-suave);
+}
+
+/* —— Alternância de período (pílulas / barra): compacta e escaneável —— */
+
+.ev-janela {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ev-janela-pilulas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.3rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ev-janela-pilula {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+  border-radius: var(--glr-raio);
+  transition: var(--glr-transicao);
+}
+
+.ev-janela-resumo {
+  color: var(--glr-suave);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+}
+
+.ev-controles.ev-barra,
+.secao.evolucao > .ev-controles {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ev-barra .metrica label {
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— Exportação PNG/CSV: faixa secundária alinhada —— */
+
+.ev-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ev-cabecalho-acoes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.4rem;
+  max-width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.ev-cabecalho-acoes .salvar-grafico,
+.ev-cabecalho-acoes .copiar-grafico,
+.ev-cabecalho-acoes .baixar-csv,
+.ev-cabecalho-acoes [data-baixar-csv],
+.ev-cabecalho-acoes .ge-ux-png,
+.copiar-link-area:has(.salvar-grafico) .salvar-grafico,
+.copiar-link-area:has(.salvar-grafico) .copiar-grafico,
+.copiar-link-area:has(.baixar-csv) .baixar-csv,
+.copiar-link-area:has([data-baixar-csv]) [data-baixar-csv] {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  border-radius: var(--glr-raio);
+  color: var(--glr-suave);
+  transition: var(--glr-transicao);
+}
+
+.ev-cabecalho-acoes .salvar-grafico:hover:not(:disabled),
+.ev-cabecalho-acoes .copiar-grafico:hover:not(:disabled),
+.ev-cabecalho-acoes .baixar-csv:hover:not(:disabled),
+.ev-cabecalho-acoes [data-baixar-csv]:hover:not(:disabled),
+.ev-cabecalho-acoes .ge-ux-png:hover:not(:disabled) {
+  color: var(--glr-texto);
+}
+
+.ev-cabecalho-acoes .salvar-grafico:focus-visible,
+.ev-cabecalho-acoes .copiar-grafico:focus-visible,
+.ev-cabecalho-acoes .baixar-csv:focus-visible,
+.ev-cabecalho-acoes [data-baixar-csv]:focus-visible,
+.ev-cabecalho-acoes .ge-ux-png:focus-visible,
+.ev-janela-pilula:focus-visible,
+.linha-tempo > summary:focus-visible,
+.linha-tempo .lt-play:focus-visible,
+.linha-tempo .lt-passo:focus-visible {
+  outline: 2px solid var(--glr-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--glr-anel-halo) 72%, transparent);
+}
+
+/* —— Linha do tempo: rótulos tabulares, corpo sem ruído —— */
+
+.linha-tempo > summary,
+.linha-tempo output,
+.linha-tempo #lt-rotulo,
+.linha-tempo .lt-crescimento-opcao {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+}
+
+.linha-tempo,
+.linha-tempo .linha-tempo-corpo {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.linha-tempo .linha-tempo-corpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.45rem;
+}
+
+.linha-tempo .lt-controles {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.22rem;
+  flex: 0 0 auto;
+}
+
+/* —— Mobile 360px: controles compactos, sem overflow —— */
+
+@media (max-width: 360px) {
+  .ev-grafico,
+  .cmp-grafico,
+  .ev-cabecalho,
+  .ev-cabecalho-acoes,
+  .ev-janela,
+  .ev-controles.ev-barra,
+  .linha-tempo,
+  .linha-tempo .linha-tempo-corpo,
+  .cmp-legenda,
+  .composicao-legenda,
+  .copiar-link-area:has(.salvar-grafico),
+  .copiar-link-area:has(.baixar-csv) {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .ev-grafico .ev-rotulo-y,
+  .ev-grafico .ev-rotulo-x,
+  .cmp-grafico .ev-rotulo-y,
+  .cmp-grafico .ev-rotulo-x {
+    font-size: 9.5px;
+  }
+
+  .ev-cabecalho {
+    gap: 0.3rem 0.45rem;
+  }
+
+  .ev-cabecalho-acoes {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.2rem 0.45rem;
+  }
+
+  .ev-cabecalho-acoes .salvar-grafico,
+  .ev-cabecalho-acoes .copiar-grafico,
+  .ev-cabecalho-acoes .baixar-csv,
+  .ev-cabecalho-acoes [data-baixar-csv],
+  .ev-cabecalho-acoes .ge-ux-png {
+    flex: 0 1 auto;
+    min-height: 44px;
+    padding-block: 0.32rem;
+    padding-inline: 0.1rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .ev-janela-pilulas {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    width: 100%;
+  }
+
+  .ev-janela-pilula {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 0.4rem;
+    font-size: 0.72rem;
+    text-align: center;
+  }
+
+  .ev-barra-primaria {
+    width: 100%;
+    gap: 0.3rem;
+  }
+
+  .ev-barra .metrica {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .ev-barra .metrica label {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 0.45rem;
+    font-size: 0.72rem;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .linha-tempo .lt-controles {
+    flex: 0 0 auto;
+  }
+
+  .linha-tempo input[type="range"] {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .linha-tempo output,
+  .linha-tempo #lt-rotulo {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .linha-tempo .lt-crescimento-opcao {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+
+  .cmp-legenda {
+    gap: 0.25rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .ev-dica,
+  .ev-dica.ge-ux-dica {
+    max-width: calc(100% - 8px);
+    font-size: 0.76rem;
+  }
+}
+
+/* —— Desktop 1440px: respiro e tipografia de eixo —— */
+
+@media (min-width: 1440px) {
+  .ev-grafico .ev-rotulo-y,
+  .ev-grafico .ev-rotulo-x,
+  .cmp-grafico .ev-rotulo-y,
+  .cmp-grafico .ev-rotulo-x {
+    font-size: 11.5px;
+    letter-spacing: 0.012em;
+  }
+
+  .ev-dica,
+  .ev-dica.ge-ux-dica {
+    max-width: min(21rem, calc(100% - 14px));
+    font-size: 0.84rem;
+  }
+
+  .cmp-legenda {
+    gap: 0.35rem 1.1rem;
+    font-size: 0.88rem;
+  }
+
+  .ev-cabecalho-acoes {
+    gap: 0.2rem 0.55rem;
+  }
+
+  .ev-cabecalho-acoes .salvar-grafico,
+  .ev-cabecalho-acoes .copiar-grafico,
+  .ev-cabecalho-acoes .baixar-csv,
+  .ev-cabecalho-acoes .ge-ux-png {
+    font-size: 0.86rem;
+  }
+
+  .ev-janela-pilula {
+    padding-inline: 0.85rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .ev-cabecalho-acoes .salvar-grafico,
+  .ev-cabecalho-acoes .copiar-grafico,
+  .ev-cabecalho-acoes .baixar-csv,
+  .ev-cabecalho-acoes [data-baixar-csv],
+  .ev-cabecalho-acoes .ge-ux-png,
+  .ev-janela-pilula,
+  .ev-barra .metrica label {
+    min-height: 44px;
+  }
+}
+
+/* —— Movimento confortável —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-janela-pilula,
+  .ev-cabecalho-acoes .salvar-grafico,
+  .ev-cabecalho-acoes .copiar-grafico,
+  .ev-cabecalho-acoes .baixar-csv,
+  .ev-cabecalho-acoes .ge-ux-png,
+  .ev-dica,
+  .linha-tempo > summary,
+  .linha-tempo .lt-play,
+  .linha-tempo .lt-passo {
+    transition: none !important;
+  }
+}
+
+/* —— Impressão: oculta chrome interativo —— */
+
+@media print {
+  .ev-dica,
+  .ev-dica.ge-ux-dica,
+  .ev-guia,
+  .ev-janela-pilulas,
+  .ev-alvo,
+  .ev-mais,
+  .ev-cabecalho-acoes,
+  .ev-cabecalho-acoes .salvar-grafico,
+  .ev-cabecalho-acoes .copiar-grafico,
+  .ev-cabecalho-acoes .baixar-csv,
+  .ev-cabecalho-acoes [data-baixar-csv],
+  .ev-cabecalho-acoes .ge-ux-png,
+  [data-salvar-grafico],
+  [data-copiar-grafico],
+  [data-baixar-csv],
+  .baixar-csv,
+  .salvar-grafico,
+  .copiar-grafico,
+  .linha-tempo .lt-controles,
+  .linha-tempo .lt-play,
+  .linha-tempo .lt-passo,
+  .linha-tempo input[type="range"],
+  .linha-tempo .lt-crescimento-opcao {
+    display: none !important;
+  }
+
+  .ev-grafico .ev-rotulo-y,
+  .ev-grafico .ev-rotulo-x,
+  .cmp-grafico .ev-rotulo-y,
+  .cmp-grafico .ev-rotulo-x {
+    fill: #333;
+  }
+
+  .cmp-legenda,
+  .composicao-legenda {
+    color: #111;
+    break-inside: avoid;
+  }
+
+  .linha-tempo .linha-tempo-corpo,
+  .ev-cabecalho {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}

@@ -7,6 +7,7 @@
 
 import "./acoes-dados-moderno.css";
 import "./acoes-compartilhar-ux-moderno.css";
+import "./graficos-leitura-moderno.css";
 import type { Dados } from "./dados";
 import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import { TEMPO_AVISO_MS, mostrarAvisoDiscreto } from "./copiar-link";

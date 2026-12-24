@@ -4,11 +4,12 @@
  * séries históricas fica em `linha-tempo.ts` (carregada sob demanda).
  *
  * CSS moderno isolado: `linha-tempo-moderno.css` + `mapa-atalhos-moderno.css`
- * (não editar style.css / main.ts).
+ * + `graficos-leitura-moderno.css` (não editar style.css / main.ts).
  */
 
 import "./linha-tempo-moderno.css";
 import "./mapa-atalhos-moderno.css";
+import "./graficos-leitura-moderno.css";
 
 /** Tipos com arquivo histórico por município (historico/tipo/<slug>.json). */
 export const TIPOS_LINHA_TEMPO: Record<string, string> = {
