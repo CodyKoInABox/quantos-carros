@@ -117,7 +117,7 @@ describe("página sobre", () => {
 
   it("usa divulgação progressiva com details e hero de cobertura", () => {
     expect(html).toContain(
-      'class="sobre-ui sobre-moderno sobre-pagina sobre-a11y-ux"',
+      'class="sobre-ui sobre-moderno sobre-pagina sobre-a11y-ux sobre-leitura"',
     );
     expect(html).toContain("sobre-ui-metricas");
     expect(html).toContain("municípios cobertos");

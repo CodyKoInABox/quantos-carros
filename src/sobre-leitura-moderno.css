@@ -1,0 +1,265 @@
+/**
+ * Ritmo de leitura e escaneabilidade do bloco fontes/metodologia em `#/sobre`.
+ * Importado só por pagina-sobre.ts — não editar style.css / main.ts.
+ * Complementa sobre-ui / sobre-busca / sobre-pagina / sobre-a11y-ux.
+ */
+
+.sobre-ui.sobre-leitura {
+  --sl-medida: min(65ch, 100%);
+  --sl-espaco: 1.75rem;
+  --sl-espaco-sm: 0.85rem;
+  --sl-borda: color-mix(in oklab, var(--cor-borda) 86%, transparent);
+  --sl-fundo: color-mix(in oklab, var(--cor-superficie) 42%, var(--cor-fundo));
+  --sl-destaque: color-mix(
+    in oklab,
+    var(--cor-acento, #2563eb) 12%,
+    transparent
+  );
+  --sl-texto-suave: var(--cor-texto-suave);
+  --sl-anel: var(--cor-anel-foco, var(--cor-foco, #2563eb));
+  --sl-transicao:
+    border-color 0.15s ease, background-color 0.15s ease, color 0.12s ease;
+  max-width: min(46rem, 100%);
+  min-width: 0;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+html[data-tema="escuro"] .sobre-ui.sobre-leitura,
+:root[data-tema="escuro"] .sobre-ui.sobre-leitura,
+[data-tema="escuro"] .sobre-ui.sobre-leitura {
+  --sl-borda: color-mix(in oklab, var(--cor-borda) 92%, transparent);
+  --sl-fundo: color-mix(in oklab, var(--cor-superficie) 36%, var(--cor-fundo));
+  --sl-destaque: color-mix(
+    in oklab,
+    var(--cor-acento, #fb923c) 18%,
+    transparent
+  );
+  --sl-texto-suave: color-mix(
+    in oklab,
+    var(--cor-texto-suave) 82%,
+    var(--cor-texto)
+  );
+}
+
+/* —— Seções de fontes / cuidados: um propósito, respiro generoso —— */
+
+.sobre-leitura .sobre-leitura-secao {
+  margin-bottom: var(--sl-espaco);
+  scroll-margin-top: 4.75rem;
+}
+
+.sobre-leitura .sobre-leitura-secao > h3 {
+  margin: 0 0 0.35rem;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: balance;
+  color: var(--cor-texto);
+}
+
+.sobre-leitura .sobre-leitura-secao > .sobre-ui-secao-lead {
+  max-width: var(--sl-medida);
+  margin-bottom: var(--sl-espaco-sm);
+  line-height: 1.55;
+  text-wrap: pretty;
+  color: var(--sl-texto-suave);
+}
+
+/* —— Resumo rápido: mês em destaque + fontes em uma linha —— */
+
+.sobre-leitura .sobre-leitura-resumo {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0 0 1rem;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid var(--sl-borda);
+  border-radius: var(--raio-lg, 14px);
+  background:
+    linear-gradient(165deg, var(--sl-destaque), transparent 58%),
+    var(--sl-fundo);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.sobre-leitura .sobre-leitura-mes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.55rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.sobre-leitura .sobre-leitura-mes-rotulo {
+  flex: 0 0 100%;
+  color: var(--sl-texto-suave);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.sobre-leitura .sobre-leitura-mes-valor {
+  color: var(--cor-texto);
+  font-size: clamp(1.15rem, 1.5vw + 0.85rem, 1.4rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.sobre-leitura .sobre-leitura-mes-extra {
+  color: var(--sl-texto-suave);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.sobre-leitura .sobre-leitura-fontes-linha {
+  margin: 0;
+  max-width: var(--sl-medida);
+  color: var(--cor-texto);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.sobre-leitura .sobre-leitura-fontes-linha strong {
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.sobre-leitura .sobre-leitura-dica {
+  margin: 0 0 0.55rem;
+  max-width: var(--sl-medida);
+  color: var(--sl-texto-suave);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* —— Cartões e listas: medida confortável, ritmo —— */
+
+.sobre-leitura .sobre-leitura-secao .sobre-fontes-grade {
+  margin-bottom: 0.95rem;
+}
+
+.sobre-leitura .sobre-leitura-secao .sobre-fonte-desc,
+.sobre-leitura .sobre-leitura-secao .sobre-fonte-meta {
+  max-width: var(--sl-medida);
+}
+
+.sobre-leitura .sobre-leitura-secao .sobre-fonte-desc {
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.sobre-leitura .sobre-leitura-secao .sobre-fonte-meta {
+  color: var(--sl-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe {
+  margin-top: 0.65rem;
+  border-color: var(--sl-borda);
+  background: var(--sl-fundo);
+}
+
+.sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe-sumario {
+  min-height: 44px;
+  transition: var(--sl-transicao);
+}
+
+.sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe-sumario:focus-visible {
+  outline: 2px solid var(--sl-anel);
+  outline-offset: -2px;
+}
+
+.sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe-corpo {
+  max-width: var(--sl-medida);
+  line-height: 1.6;
+}
+
+.sobre-leitura .sobre-leitura-secao .sobre-lista {
+  max-width: var(--sl-medida);
+  padding-left: 1.15rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.sobre-leitura .sobre-leitura-secao .sobre-lista li + li {
+  margin-top: 0.65rem;
+}
+
+.sobre-leitura .sobre-leitura-secao .sobre-lista a:focus-visible,
+.sobre-leitura .sobre-leitura-resumo a:focus-visible {
+  outline: 2px solid var(--sl-anel);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* Desktop 1440px: coluna de leitura estável, cartões lado a lado. */
+@media (min-width: 900px) {
+  .sobre-leitura .sobre-leitura-secao {
+    margin-bottom: 2rem;
+  }
+
+  .sobre-leitura .sobre-leitura-resumo {
+    padding: 1.05rem 1.2rem;
+  }
+
+  .sobre-leitura .sobre-leitura-secao .sobre-fontes-grade {
+    gap: 0.9rem;
+  }
+}
+
+/* Zero overflow horizontal em 360px. */
+@media (max-width: 360px) {
+  .sobre-leitura .sobre-leitura-resumo {
+    padding: 0.8rem 0.85rem;
+    border-radius: var(--raio-md, 10px);
+  }
+
+  .sobre-leitura .sobre-leitura-mes-valor {
+    font-size: 1.12rem;
+  }
+
+  .sobre-leitura .sobre-leitura-fontes-linha,
+  .sobre-leitura .sobre-leitura-dica {
+    font-size: 0.84rem;
+  }
+
+  .sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe-sumario,
+  .sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe-corpo {
+    padding-inline: 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe-sumario {
+    transition: none !important;
+  }
+}
+
+/* Impressão: resumo e conteúdo; esconde dicas de UI. */
+@media print {
+  .sobre-leitura .sobre-leitura-dica {
+    display: none !important;
+  }
+
+  .sobre-leitura .sobre-leitura-resumo {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: #bbb;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .sobre-leitura .sobre-leitura-secao .sobre-ui-detalhe {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
