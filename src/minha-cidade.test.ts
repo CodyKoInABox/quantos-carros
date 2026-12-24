@@ -670,6 +670,13 @@ describe("CSS dedicado Minha cidade (moderno)", () => {
       /\.mc-painel:not\(\[hidden\]\)\s*\{[\s\S]*?display:\s*flex/s,
     );
     expect(css).toContain("pointer-events: auto");
+    // Desktop: nome da pílula com folga para cidades médias (Campinas · SP).
+    expect(css).toMatch(
+      /@media \(min-width: 1100px\)[\s\S]*?\.mc-onboarding-nome\s*\{[\s\S]*?max-width:\s*8\.75rem/s,
+    );
+    expect(css).toMatch(
+      /@media \(min-width: 1100px\)[\s\S]*?\.onboarding-mapa-acao\.mc-onboarding-acao\s*\{[\s\S]*?max-width:\s*13\.25rem/s,
+    );
   });
 
   it("polimenta pílula/popover: hairline, elevação, foco e host", () => {
