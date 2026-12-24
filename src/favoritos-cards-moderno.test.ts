@@ -62,6 +62,7 @@ describe("favoritos-cards-moderno.css (isolamento)", () => {
   it("cobre cards, vazio, comparar discreto, tabular-nums, tema, 360/1440, print", () => {
     const texto = css();
     expect(texto).toContain(".fav-cards");
+    expect(texto).toMatch(/64rem/);
     expect(texto).toContain(".fav-vazio--cards");
     expect(texto).toContain(".fav-item--cards");
     expect(texto).toContain(".fav-item-principal");
@@ -77,10 +78,19 @@ describe("favoritos-cards-moderno.css (isolamento)", () => {
     expect(texto).toContain("@media (forced-colors: active)");
     expect(texto).toMatch(/min-height:\s*44px/);
     expect(texto).toContain("overflow-x: clip");
+    expect(texto).toContain("overflow-wrap: anywhere");
+    expect(texto).toContain("#57606a");
+    expect(texto).toContain("#1f2328");
     expect(texto).toMatch(/@media print[\s\S]*\.fav-remover/);
     expect(texto).toMatch(/@media print[\s\S]*\.fav-comparar-rapido--discreto/);
     expect(texto).toMatch(/@media print[\s\S]*\.df-mais-acoes/);
     expect(texto).toMatch(/@media print[\s\S]*display:\s*none/);
+    expect(texto).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition:\s*none/,
+    );
+    expect(texto).toMatch(
+      /@media \(min-width: 900px\)[\s\S]*\.fav-remover[\s\S]*opacity:\s*0/,
+    );
   });
 });
 
