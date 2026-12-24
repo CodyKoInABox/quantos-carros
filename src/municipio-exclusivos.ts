@@ -146,9 +146,31 @@ export function hashExclusivosMunicipio(
   });
 }
 
+/** Âncora estável para a nav de seções do município (`#exclusivos-cidade`). */
+export const ID_EXCLUSIVOS_CIDADE = "exclusivos-cidade";
+
+/** Rótulo curto do atalho em `.mun-nav-secoes`. */
+export const ROTULO_NAV_EXCLUSIVOS_MUNICIPIO = "Exclusivos";
+
 function rotuloAba(tipo: TipoExclusivo, n: number): string {
-  const base = tipo === "motos" ? "Motos" : "Carros";
+  const base = tipo === "motos" ? "Motos exclusivas" : "Carros exclusivos";
   return `${base} (${formatarInteiro(n)})`;
+}
+
+/**
+ * Abre o `<details.mun-bloco>` ancestral (ex.: "Marcas e modelos") se estiver
+ * fechado. Usado ao navegar para `#exclusivos-cidade` pela barra de seções.
+ * Devolve `true` quando havia um bloco pai para garantir aberto.
+ */
+export function abrirBlocoPaiExclusivosMunicipio(alvo: Element): boolean {
+  const encontrado =
+    typeof (alvo as HTMLElement).closest === "function"
+      ? (alvo as HTMLElement).closest("details.mun-bloco")
+      : null;
+  if (!encontrado) return false;
+  const details = encontrado as HTMLDetailsElement;
+  if (!details.open) details.open = true;
+  return true;
 }
 
 function htmlItem(item: ItemExclusivoMunicipio, pos: number): string {
@@ -235,8 +257,8 @@ function htmlPainel(
 
 /**
  * HTML do bloco. `""` quando a cidade não tem exclusivos (ou só genéricos).
- * Com os dois tipos: abas Carros (N) | Motos (Y). Com um só: rótulo claro,
- * sem aba vazia.
+ * Com os dois tipos: abas Carros exclusivos (N) | Motos exclusivas (Y).
+ * Com um só: rótulo claro, sem aba vazia.
  */
 export function htmlExclusivosMunicipio(
   ranking: RankingExclusivosMunicipio,
@@ -300,7 +322,8 @@ export function htmlExclusivosMunicipio(
   }
 
   return (
-    `<section class="secao mun-exc" data-mun-exc aria-labelledby="${idBase}-titulo">` +
+    `<section class="secao mun-exc mun-secao-alvo" id="${esc(ID_EXCLUSIVOS_CIDADE)}" ` +
+    `data-mun-exc aria-labelledby="${idBase}-titulo">` +
     `<h3 id="${idBase}-titulo">Exclusivos da cidade</h3>` +
     `<p class="mun-exc-criterio">${esc(CRITERIO_RANKING_EXCLUSIVOS_MUNICIPIO)}</p>` +
     abas +
@@ -310,8 +333,8 @@ export function htmlExclusivosMunicipio(
 }
 
 /**
- * Liga o alternador Carros|Motos (seleção segue o foco / clique).
- * No-op se não houver abas (cidade com um só tipo).
+ * Liga o alternador Carros exclusivos | Motos exclusivas
+ * (seleção segue o foco / clique). No-op se não houver abas (um só tipo).
  */
 export function ligarExclusivosMunicipio(raiz: HTMLElement): void {
   const secao = raiz.querySelector<HTMLElement>("[data-mun-exc]");
