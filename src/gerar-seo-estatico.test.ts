@@ -6,24 +6,33 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  HASH_EXCLUSIVOS_CARROS,
+  HASH_EXCLUSIVOS_MOTOS,
+  MARCAS_CARROS_EXCLUSIVOS,
+  MARCAS_MOTOS_EXCLUSIVAS,
+  NOME_SEM_MODELO_INFORMADO,
   URL_BASE,
   agregarCidadesDoBlocoMarca,
   atribuirSlugsCidades,
   desfazerDelta,
+  eModeloSemInformacao,
   escapeHtml,
   formatarNumero,
   formatarParticipacao,
   gerarSeoEstatico,
   lastmodDeMeta,
+  linksPaginasSeoAltaIntencao,
   montarHtmlPagina,
   montarSitemap,
   rotuloMes,
   selecionarCidades,
   selecionarMarcas,
+  selecionarMarcasExclusivas,
   selecionarMarcasParaMarcaCidade,
   slugNome,
   topCidadesDaMarca,
   topModelosDaMarca,
+  topModelosNacionais,
 } from "../scripts/gerar-seo-estatico.mjs";
 
 const dirsTemp: string[] = [];
@@ -150,6 +159,93 @@ describe("selecionarMarcasParaMarcaCidade", () => {
       "ferrari",
       "honda",
     ]);
+  });
+});
+
+describe("eModeloSemInformacao / topModelos / exclusivos", () => {
+  it('detecta "Sem modelo informado" canônico e composto', () => {
+    expect(
+      eModeloSemInformacao({
+        nome: NOME_SEM_MODELO_INFORMADO,
+        slug: "sem-modelo-informado",
+      }),
+    ).toBe(true);
+    expect(
+      eModeloSemInformacao({
+        nome: "Bugatti Sem modelo informado",
+        slug: "bugatti-sem-modelo-informado",
+      }),
+    ).toBe(true);
+    expect(eModeloSemInformacao({ nome: "458", slug: "458" })).toBe(false);
+    expect(eModeloSemInformacao({ nome: "Gol", slug: "" })).toBe(true);
+  });
+
+  it("catálogos de carros e motos exclusivos não se intersectam", () => {
+    const carros = new Set(MARCAS_CARROS_EXCLUSIVOS);
+    const motos = new Set(MARCAS_MOTOS_EXCLUSIVAS);
+    for (const slug of motos) {
+      expect(carros.has(slug)).toBe(false);
+    }
+    expect(HASH_EXCLUSIVOS_CARROS).toBe("#/exclusivos");
+    expect(HASH_EXCLUSIVOS_MOTOS).toBe("#/exclusivos?cat=motos-exclusivas");
+  });
+
+  it("selecionarMarcasExclusivas só devolve slugs curados com total > 0", () => {
+    const indiceMarcas = {
+      nome: ["Ferrari", "Ducati", "Honda"],
+      slug: ["ferrari", "ducati", "honda"],
+      total: [100, 50, 999],
+    };
+    const carros = selecionarMarcasExclusivas(
+      indiceMarcas,
+      MARCAS_CARROS_EXCLUSIVOS,
+    );
+    const motos = selecionarMarcasExclusivas(
+      indiceMarcas,
+      MARCAS_MOTOS_EXCLUSIVAS,
+    );
+    expect(carros.map((m: { slug: string }) => m.slug)).toEqual(["ferrari"]);
+    expect(motos.map((m: { slug: string }) => m.slug)).toEqual(["ducati"]);
+    expect(carros.some((m: { slug: string }) => m.slug === "ducati")).toBe(
+      false,
+    );
+    expect(motos.some((m: { slug: string }) => m.slug === "ferrari")).toBe(
+      false,
+    );
+  });
+
+  it('topModelosDaMarca e topModelosNacionais omitem "Sem modelo informado"', () => {
+    const indice = {
+      marcas: {
+        nome: ["Ferrari", "Fiat"],
+        slug: ["ferrari", "fiat"],
+        total: [100, 200],
+      },
+      modelos: {
+        marca: [0, 0, 1],
+        nome: [NOME_SEM_MODELO_INFORMADO, "458", "Uno"],
+        slug: ["sem-modelo-informado", "458", "uno"],
+        total: [80, 20, 200],
+      },
+    };
+    const top = topModelosDaMarca(indice, 0, 5);
+    expect(top.map((m: { slug: string }) => m.slug)).toEqual(["458"]);
+    expect(
+      top.every((m: { nome: string }) => m.nome !== NOME_SEM_MODELO_INFORMADO),
+    ).toBe(true);
+    const nac = topModelosNacionais(indice, 10);
+    expect(nac.map((m: { slug: string }) => m.slug)).toEqual(["uno", "458"]);
+    expect(
+      nac.some((m: { nome: string }) => m.nome === NOME_SEM_MODELO_INFORMADO),
+    ).toBe(false);
+  });
+
+  it("linksPaginasSeoAltaIntencao respeita profundidade", () => {
+    expect(linksPaginasSeoAltaIntencao(1)[0]!.href).toBe(
+      "../exclusivos/carros/",
+    );
+    expect(linksPaginasSeoAltaIntencao(2)[2]!.href).toBe("../../rankings/");
+    expect(linksPaginasSeoAltaIntencao(3)[3]!.href).toBe("../../../comparar/");
   });
 });
 
@@ -513,10 +609,132 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/marca/ferrari/`);
     expect(sitemap).toContain(`${URL_BASE}/marca/ferrari/sao-paulo/`);
     expect(sitemap).toContain(`${URL_BASE}/marca/byd/brasilia/`);
+    expect(sitemap).toContain(`${URL_BASE}/exclusivos/carros/`);
+    expect(sitemap).toContain(`${URL_BASE}/exclusivos/motos/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/`);
+    expect(sitemap).toContain(`${URL_BASE}/comparar/`);
     expect(sitemap).toContain("<changefreq>monthly</changefreq>");
     expect(sitemap).toContain(`<lastmod>${stats.lastmod}</lastmod>`);
     // sem duplicatas de loc
     const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
     expect(new Set(locs).size).toBe(locs.length);
+
+    // ——— 4 páginas de alta intenção ———
+    expect(stats.exclusivosCarros).toBe(1);
+    expect(stats.exclusivosMotos).toBe(1);
+    expect(stats.rankings).toBe(1);
+    expect(stats.comparar).toBe(1);
+
+    const excCarros = readFileSync(
+      join(dirDist, "exclusivos/carros/index.html"),
+      "utf8",
+    );
+    expect(excCarros).toContain(
+      "Carros exclusivos e raros no Brasil — Frota SENATRAN | Quantos Carros",
+    );
+    expect(excCarros).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/exclusivos/carros/"',
+    );
+    expect(excCarros).toContain(
+      `class="cta" href="../../${HASH_EXCLUSIVOS_CARROS}"`,
+    );
+    expect(excCarros).not.toContain(
+      `class="cta" href="../../${HASH_EXCLUSIVOS_MOTOS}"`,
+    );
+    expect(excCarros).toContain("Ferrari");
+    expect(excCarros).not.toMatch(/<td>Ducati<\/td>/);
+    expect(excCarros).not.toMatch(/<td>Harley-Davidson<\/td>/);
+    expect(excCarros).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(brasil).toContain("../exclusivos/carros/");
+
+    const mCarros = excCarros.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mCarros).not.toBeNull();
+    const ldCarros = JSON.parse(mCarros![1]!);
+    expect(
+      ldCarros["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    expect(
+      ldCarros["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+
+    const excMotos = readFileSync(
+      join(dirDist, "exclusivos/motos/index.html"),
+      "utf8",
+    );
+    expect(excMotos).toContain(
+      "Motos exclusivas e raras no Brasil — Frota SENATRAN | Quantos Carros",
+    );
+    expect(excMotos).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/exclusivos/motos/"',
+    );
+    expect(excMotos).toContain(
+      `class="cta" href="../../${HASH_EXCLUSIVOS_MOTOS}"`,
+    );
+    expect(excMotos).toContain("Ducati");
+    expect(excMotos).toContain("Harley-Davidson");
+    expect(excMotos).not.toMatch(/<td>Ferrari<\/td>/);
+    expect(excMotos).not.toMatch(/<td>Lamborghini<\/td>/);
+    expect(excMotos).not.toMatch(/<td>Porsche<\/td>/);
+    expect(excMotos).not.toContain(NOME_SEM_MODELO_INFORMADO);
+
+    // Totais reais do índice (carros ≠ motos)
+    const iFerrari = indice.marcas.slug.indexOf("ferrari");
+    const iDucati = indice.marcas.slug.indexOf("ducati");
+    expect(excCarros).toContain(
+      formatarNumero(indice.marcas.total[iFerrari] as number),
+    );
+    expect(excMotos).toContain(
+      formatarNumero(indice.marcas.total[iDucati] as number),
+    );
+
+    const rankings = readFileSync(join(dirDist, "rankings/index.html"), "utf8");
+    expect(rankings).toContain(
+      "Ranking de cidades e estados com mais carros no Brasil — SENATRAN | Quantos Carros",
+    );
+    expect(rankings).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/rankings/"',
+    );
+    expect(rankings).toContain("../#/ranking");
+    expect(rankings).toContain("../cidade/sao-paulo/");
+    expect(rankings).toContain("../estado/sp/");
+    expect(rankings).toContain("São Paulo");
+    const mRank = rankings.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mRank).not.toBeNull();
+    const ldRank = JSON.parse(mRank![1]!);
+    expect(
+      ldRank["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+
+    const comparar = readFileSync(join(dirDist, "comparar/index.html"), "utf8");
+    expect(comparar).toContain(
+      "Comparar frota de veículos entre cidades e modelos no Brasil — Quantos Carros",
+    );
+    expect(comparar).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/comparar/"',
+    );
+    expect(comparar).toContain("../#/comparar");
+    expect(comparar).toContain("#/comparar?cidades=");
+    expect(comparar).toContain("3550308");
+    expect(comparar).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    const mCmp = comparar.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mCmp).not.toBeNull();
+    const ldCmp = JSON.parse(mCmp![1]!);
+    expect(
+      ldCmp["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
   });
 });
