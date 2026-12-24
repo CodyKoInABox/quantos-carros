@@ -1,0 +1,393 @@
+/**
+ * Ranking compacto “Cidades com mais exclusivos” em `#/exclusivos`.
+ * Importado só por exclusivos-cidades-ranking.ts — não editar style.css / main.ts.
+ * Tokens: design-system (`--cor-*`, `--ds-*`). Coluna `.pagina` (64rem).
+ * Carros e motos permanecem estritamente separados.
+ */
+
+/* —— Escopo / tokens —— */
+
+.exc-cid-rank {
+  --ecr-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --ecr-raio-sm: var(--raio-sm, 6px);
+  --ecr-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --ecr-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 70%,
+    transparent
+  );
+  --ecr-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 68%,
+    var(--cor-fundo)
+  );
+  --ecr-superficie-2: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #f6f8fa) 88%,
+    transparent
+  );
+  --ecr-texto: var(--cor-texto, #1f2328);
+  --ecr-suave: var(--cor-texto-suave, #57606a);
+  --ecr-acento: var(--cor-acento, #0969da);
+  --ecr-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --ecr-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, transform 0.14s ease;
+  max-width: min(64rem, 100%);
+  min-width: 0;
+  margin: 0.65rem 0 0.85rem;
+  box-sizing: border-box;
+  overflow-x: clip;
+  border: 1px solid var(--ecr-borda);
+  border-radius: var(--ecr-raio);
+  background: var(--ecr-superficie);
+}
+
+:root[data-tema="escuro"] .exc-cid-rank,
+html[data-tema="escuro"] .exc-cid-rank {
+  --ecr-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --ecr-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 82%,
+    transparent
+  );
+  --ecr-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 55%,
+    var(--cor-fundo)
+  );
+  --ecr-superficie-2: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #161b22) 80%,
+    #000
+  );
+  --ecr-texto: var(--cor-texto, #e6edf3);
+  --ecr-suave: var(--cor-texto-suave, #8b949e);
+  --ecr-acento: var(--cor-acento, #58a6ff);
+}
+
+.exc-cid-rank-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  cursor: pointer;
+  list-style: none;
+  box-sizing: border-box;
+  color: var(--ecr-texto);
+  border-radius: var(--ecr-raio);
+}
+
+.exc-cid-rank-resumo::-webkit-details-marker {
+  display: none;
+}
+
+.exc-cid-rank-resumo::before {
+  content: "";
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-inline-end: 0.55rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: var(--ecr-transicao);
+}
+
+.exc-cid-rank[open] > .exc-cid-rank-resumo::before {
+  transform: rotate(45deg);
+}
+
+.exc-cid-rank-resumo-titulo {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.exc-cid-rank-resumo-meta {
+  flex: 0 1 auto;
+  font-size: 0.82rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: var(--ecr-suave);
+}
+
+.exc-cid-rank-resumo:focus-visible {
+  outline: 2px solid var(--ecr-foco);
+  outline-offset: 2px;
+}
+
+.exc-cid-rank-corpo {
+  padding: 0 0.85rem 0.85rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.exc-cid-rank-criterio {
+  margin: 0 0 0.65rem;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--ecr-suave);
+  max-width: 42rem;
+  overflow-wrap: anywhere;
+}
+
+.exc-cid-rank-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.exc-cid-rank-item {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.4rem 0.55rem;
+  align-items: stretch;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.exc-cid-rank-pos {
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: var(--ecr-suave);
+  line-height: 1.5;
+  text-align: end;
+  padding-top: 0.55rem;
+}
+
+.exc-cid-rank-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.45rem;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--ecr-borda);
+  border-radius: var(--ecr-raio-sm);
+  background: var(--ecr-superficie-2);
+  color: var(--ecr-texto);
+  text-decoration: none;
+  transition: var(--ecr-transicao);
+}
+
+.exc-cid-rank-chip:hover {
+  border-color: var(--ecr-borda-forte);
+  background: var(--ecr-superficie);
+  color: var(--cor-link, var(--ecr-acento));
+}
+
+.exc-cid-rank-chip:focus-visible {
+  outline: 2px solid var(--ecr-foco);
+  outline-offset: 2px;
+}
+
+.exc-cid-rank-nome {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.exc-cid-rank-uf {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--ecr-suave);
+  letter-spacing: 0.02em;
+}
+
+.exc-cid-rank-nums {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ecr-suave);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.exc-cid-rank-dot {
+  opacity: 0.7;
+}
+
+.exc-cid-rank-mais {
+  margin: 0.45rem 0 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.exc-cid-rank-mais > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.3rem 0.1rem;
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ecr-texto);
+  list-style: none;
+  border-radius: var(--ecr-raio-sm);
+}
+
+.exc-cid-rank-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.exc-cid-rank-mais > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.35rem;
+  height: 0.35rem;
+  margin-inline-end: 0.4rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: var(--ecr-transicao);
+}
+
+.exc-cid-rank-mais[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.exc-cid-rank-mais > summary:focus-visible {
+  outline: 2px solid var(--ecr-foco);
+  outline-offset: 2px;
+}
+
+.exc-cid-rank-mais-corpo {
+  margin-top: 0.35rem;
+}
+
+/* —— Desktop coluna 64rem —— */
+
+@media (min-width: 64rem) {
+  .exc-cid-rank {
+    margin-inline: 0;
+  }
+
+  .exc-cid-rank-chip {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .exc-cid-rank-nums {
+    flex: 0 1 auto;
+    margin-inline-start: auto;
+    justify-content: flex-end;
+  }
+}
+
+/* —— Mobile 360px: zero overflow —— */
+
+@media (max-width: 360px) {
+  .exc-cid-rank,
+  .exc-cid-rank-corpo,
+  .exc-cid-rank-lista,
+  .exc-cid-rank-item,
+  .exc-cid-rank-chip {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .exc-cid-rank-resumo {
+    padding-inline: 0.65rem;
+  }
+
+  .exc-cid-rank-corpo {
+    padding-inline: 0.65rem;
+  }
+
+  .exc-cid-rank-item {
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+  }
+
+  .exc-cid-rank-chip {
+    padding: 0.4rem 0.55rem;
+  }
+
+  .exc-cid-rank-nome {
+    font-size: 0.88rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exc-cid-rank,
+  .exc-cid-rank-resumo::before,
+  .exc-cid-rank-chip,
+  .exc-cid-rank-mais > summary::before {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .exc-cid-rank {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border-color: #000;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .exc-cid-rank > .exc-cid-rank-resumo {
+    display: block;
+  }
+
+  .exc-cid-rank > .exc-cid-rank-resumo::before {
+    display: none;
+  }
+
+  .exc-cid-rank-corpo {
+    display: block !important;
+  }
+
+  .exc-cid-rank-mais > summary {
+    display: none;
+  }
+
+  .exc-cid-rank-mais-corpo {
+    display: block !important;
+  }
+
+  .exc-cid-rank-chip {
+    border-color: #000;
+    background: transparent;
+    color: #000;
+  }
+}
+
+@media (forced-colors: active) {
+  .exc-cid-rank-resumo:focus-visible,
+  .exc-cid-rank-chip:focus-visible,
+  .exc-cid-rank-mais > summary:focus-visible {
+    outline: 2px solid CanvasText;
+  }
+
+  .exc-cid-rank-chip {
+    border: 1px solid CanvasText;
+  }
+}
