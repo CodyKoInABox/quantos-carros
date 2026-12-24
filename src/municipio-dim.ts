@@ -1,5 +1,6 @@
 /** Seções de combustível, cor, potência, espécie, eixos, restrição e ano na página da cidade. */
 
+import "./municipio-detalhes-ux-moderno.css";
 import type { Dados } from "./dados";
 import { baixarCsv } from "./csv";
 import { formatarData, formatarInteiro, formatarMes } from "./format";
@@ -38,10 +39,26 @@ import type { LocalPesquisa } from "./pesquisa";
 import { slugNome } from "./rotas";
 import { renderizarSkeletonLista } from "./skeleton";
 
+/**
+ * Nota metodológica sob `<details>` (divulgação progressiva).
+ * `summary` e o corpo HTML interno devem já estar escapados / controlados.
+ */
+export function htmlNotaMetodologicaDim(
+  summary: string,
+  corpoHtml: string,
+): string {
+  return (
+    `<details class="mun-detalhes-mais mun-dim-nota-mais">` +
+    `<summary>${esc(summary)}</summary>` +
+    `<div class="mun-detalhes-mais-corpo">${corpoHtml}</div>` +
+    `</details>`
+  );
+}
+
 /** Placeholder síncrono: preenchido quando os arquivos das dimensões chegam. */
 export function secaoDimensoesPlaceholder(codigo: string): string {
   return (
-    `<div class="dim-cidade" data-dim-codigo="${esc(codigo)}" aria-busy="true">` +
+    `<div class="dim-cidade mun-detalhes-ux" data-dim-codigo="${esc(codigo)}" aria-busy="true">` +
     `<section class="secao"><div class="mm-subcabecalho"><h2 class="mun-titulo-interno">Cor e combustível</h2></div>` +
     renderizarSkeletonLista(5) +
     `</section></div>`
@@ -55,7 +72,7 @@ function botaoCsvTabela(attr: string): string {
 /** Placeholder da seção de anos, logo depois da idade da frota. */
 export function secaoAnosPlaceholder(codigo: string): string {
   return (
-    `<div class="dim-anos" data-dim-anos="${esc(codigo)}" aria-busy="true">` +
+    `<div class="dim-anos mun-detalhes-ux" data-dim-anos="${esc(codigo)}" aria-busy="true">` +
     `<section class="secao"><h2 class="mun-titulo-interno">Ano e potência</h2>` +
     renderizarSkeletonLista(4) +
     `</section></div>`
@@ -296,11 +313,14 @@ function secaoCombustivel(c: Ctx): string {
       : "") +
     `<dl class="resumo resumo-4 resumo-grupos">${resumo}</dl>` +
     `<div class="dim-tabela">${tabelaDim(c, "combustivel", { mapa: true })}</div>` +
-    `<p class="nota">Cada veículo conta uma vez, pelo combustível registrado. "Flex + GNV" e outros combinados aparecem separados.` +
-    (zeros > 0
-      ? ` ${zeros} tipo(s) de combustível sem nenhum veículo aqui ficam de fora.`
-      : "") +
-    ` Os grupos acima juntam os tipos parecidos; "Elétricos e híbridos" junta os tipos com parte elétrica, "Diesel" inclui diesel/elétrico e "Com gás natural" não inclui o flex + GNV. O CSV do perfil inclui combustível, cor, idade, potência, espécie, eixos e restrições.</p>` +
+    htmlNotaMetodologicaDim(
+      "Como o combustível é contado",
+      `<p class="nota">Cada veículo conta uma vez, pelo combustível registrado. "Flex + GNV" e outros combinados aparecem separados.` +
+        (zeros > 0
+          ? ` ${zeros} tipo(s) de combustível sem nenhum veículo aqui ficam de fora.`
+          : "") +
+        ` Os grupos acima juntam os tipos parecidos; "Elétricos e híbridos" junta os tipos com parte elétrica, "Diesel" inclui diesel/elétrico e "Com gás natural" não inclui o flex + GNV. O CSV do perfil inclui combustível, cor, idade, potência, espécie, eixos e restrições.</p>`,
+    ) +
     `</section>`
   );
 }
@@ -385,7 +405,10 @@ function secaoPotencia(c: Ctx): string {
       destaque: "nao-informada",
       esconderZeros: false,
     }) +
-    `<p class="nota">Potência em cv (cavalos-vapor). A barra e a legenda acima consideram só os veículos com potência informada; a tabela usa a frota toda.</p>` +
+    htmlNotaMetodologicaDim(
+      "Como a potência é medida",
+      `<p class="nota">Potência em cv (cavalos-vapor). A barra e a legenda acima consideram só os veículos com potência informada; a tabela usa a frota toda.</p>`,
+    ) +
     `</section>`
   );
 }
@@ -414,7 +437,10 @@ function secaoEspecieEixosRestricao(c: Ctx): string {
       : ".") +
     `</p>` +
     tabelaDim(c, "restricao", { mapa: true, omitir: ["sem-restricao"] }) +
-    `<p class="nota">Neste arquivo, a linha "Sem restrição" aparece para quase todos os veículos, mesmo os que têm alguma restrição, por isso ela não é mostrada. ${esc(nota)} Por isso as porcentagens usam a frota como base e podem somar mais de 100%.</p>` +
+    htmlNotaMetodologicaDim(
+      "Como as restrições são contadas",
+      `<p class="nota">Neste arquivo, a linha "Sem restrição" aparece para quase todos os veículos, mesmo os que têm alguma restrição, por isso ela não é mostrada. ${esc(nota)} Por isso as porcentagens usam a frota como base e podem somar mais de 100%.</p>`,
+    ) +
     `</section>`
   );
 }
@@ -479,8 +505,11 @@ function secaoAnos(c: Ctx): string {
     `<thead><tr><th scope="col">Período</th><th scope="col" class="num">Ano de fabricação</th><th scope="col" class="num">%</th>` +
     `<th scope="col" class="num">Ano do modelo</th><th scope="col" class="num">%</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
     `<tbody>${linhas}</tbody></table></div>` +
-    `<p class="nota">Por década, pela SENATRAN. A seção "Idade da frota", acima, usa o ano de fabricação do arquivo de marca/modelo (RENAVAM). ` +
-    `${formatarInteiro(rf.semAno)} veículo(s) sem ano de fabricação e ${formatarInteiro(rm.semAno)} sem ano do modelo ficam de fora das porcentagens.</p>` +
+    htmlNotaMetodologicaDim(
+      "Fonte dos anos e o que fica de fora",
+      `<p class="nota">Por década, pela SENATRAN. A seção "Idade da frota", acima, usa o ano de fabricação do arquivo de marca/modelo (RENAVAM). ` +
+        `${formatarInteiro(rf.semAno)} veículo(s) sem ano de fabricação e ${formatarInteiro(rm.semAno)} sem ano do modelo ficam de fora das porcentagens.</p>`,
+    ) +
     `</section>`
   );
 }
@@ -501,10 +530,11 @@ function notaFonte(c: Ctx): string {
     })
     .join(", ");
   const mod = Object.values(c.meta.fontes)[0]?.modificado;
-  return (
+  return htmlNotaMetodologicaDim(
+    "Fontes SENATRAN deste perfil",
     `<p class="nota mm-fonte">Combustível, cor, potência, espécie, eixos, restrição e anos: SENATRAN – frota por UF e município (${links}), ` +
-    `${esc(formatarMes(c.meta.mes))}${mod ? `, modificado em ${formatarData(mod)}` : ""}. ` +
-    `Estes arquivos somam ${formatarInteiro(c.total)} veículos aqui${esc(c.meta.notas.sem_municipio ? "; " + c.meta.notas.sem_municipio.charAt(0).toLowerCase() + c.meta.notas.sem_municipio.slice(1) : "")}</p>`
+      `${esc(formatarMes(c.meta.mes))}${mod ? `, modificado em ${formatarData(mod)}` : ""}. ` +
+      `Estes arquivos somam ${formatarInteiro(c.total)} veículos aqui${esc(c.meta.notas.sem_municipio ? "; " + c.meta.notas.sem_municipio.charAt(0).toLowerCase() + c.meta.notas.sem_municipio.slice(1) : "")}</p>`,
   );
 }
 

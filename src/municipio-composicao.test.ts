@@ -160,7 +160,7 @@ describe("renderizarComposicaoMunicipio", () => {
       "3550308",
     );
     expect(html).toContain(
-      'class="composicao-frota mun-comp mun-blocos-moderno"',
+      'class="composicao-frota mun-comp mun-blocos-moderno mun-detalhes-ux"',
     );
     expect(html).toContain("Composição da frota");
     expect(html).toContain("mun-comp-resumo");
