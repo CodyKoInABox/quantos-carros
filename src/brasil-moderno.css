@@ -308,6 +308,12 @@ html[data-tema="escuro"] .br-moderno .br-top-ufs-nome,
     margin-bottom: 0.6rem;
   }
 
+  /* Em coluna (.mun-hero-topo), flex-basis 12rem virava altura e abria
+     ~145px de vão vazio entre meta e ações (mesmo padrão do município). */
+  .br-moderno .br-hero .br-hero-identidade {
+    flex: 0 1 auto;
+  }
+
   .br-moderno .br-hero .br-acoes-hero {
     width: 100%;
     justify-content: stretch;
@@ -339,9 +345,24 @@ html[data-tema="escuro"] .br-moderno .br-top-ufs-nome,
     align-items: stretch;
   }
 
+  /* Em coluna, flex-basis 12rem virava altura e esticava os chips (~192px). */
+  .br-moderno .br-cat-seletor {
+    flex: 0 0 auto;
+    align-self: stretch;
+    height: auto;
+  }
+
+  .br-moderno .br-cat-mais {
+    flex-direction: row;
+    align-items: center;
+    align-self: stretch;
+  }
+
   .br-moderno .br-cat-mais-select {
     width: 100%;
     max-width: none;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 }
 

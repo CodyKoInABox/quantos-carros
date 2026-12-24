@@ -384,6 +384,35 @@ describe("CSS isolado de #/brasil cat", () => {
     expect(css).toContain(".br-cat-tipos-mais");
     expect(css).toContain(".br-top-ufs-barra");
     expect(css).toContain(".br-cat-mais-select");
+    expect(css).toContain("@media (max-width: 720px)");
+  });
+
+  it("em ≤720px, .br-cat-seletor não usa flex-basis que vira altura dos chips", () => {
+    const css = readFileSync(
+      new URL("./pagina-brasil-cat-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(css).toMatch(/\.br-cat-seletor\s*\{[^}]*flex:\s*1\s+1\s+12rem/);
+    const start = css.search(/@media\s*\(\s*max-width:\s*720px\s*\)/);
+    expect(start).toBeGreaterThan(-1);
+    const open = css.indexOf("{", start);
+    let depth = 0;
+    let end = -1;
+    for (let i = open; i < css.length; i++) {
+      if (css[i] === "{") depth++;
+      else if (css[i] === "}") {
+        depth--;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    const mobile = css.slice(open + 1, end);
+    expect(mobile).toMatch(/\.br-cat-seletor\s*\{[^}]*flex:\s*0\s+0\s+auto/);
+    expect(mobile).toMatch(/\.br-cat-seletor\s*\{[^}]*align-self:\s*stretch/);
+    expect(mobile).toMatch(/\.br-cat-seletor\s*\{[^}]*height:\s*auto/);
+    expect(mobile).toMatch(/\.br-cat-mais\s*\{[^}]*flex-direction:\s*row/);
   });
 
   it("pagina-brasil importa o módulo de categoria e brasil-moderno.css", () => {
