@@ -662,6 +662,7 @@ describe("CSS dedicado Minha cidade (moderno)", () => {
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("@media (min-width: 1100px)");
+    expect(css).toContain("@media (min-width: 1440px)");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
     expect(css).toContain(".mc-painel:popover-open");
@@ -669,6 +670,21 @@ describe("CSS dedicado Minha cidade (moderno)", () => {
       /\.mc-painel:not\(\[hidden\]\)\s*\{[\s\S]*?display:\s*flex/s,
     );
     expect(css).toContain("pointer-events: auto");
+  });
+
+  it("polimenta pílula/popover: hairline, elevação, foco e host", () => {
+    expect(css).toContain("--mc-hairline");
+    expect(css).toContain("--mc-anel-halo");
+    expect(css).toContain("#mc-painel-host");
+    expect(css).toContain(".mc-gatilho:focus-visible");
+    expect(css).toContain(".mc-busca:focus-visible");
+    expect(css).toContain(".mc-limpar:focus-visible");
+    expect(css).toContain(".mc-geo:focus-visible");
+    expect(css).toContain("outline-offset: 2px");
+    expect(css).toContain("0 0 0 3px");
+    expect(css).toMatch(/@media print[\s\S]*#mc-painel-host/);
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain("safe-area-inset-bottom");
   });
 });
 

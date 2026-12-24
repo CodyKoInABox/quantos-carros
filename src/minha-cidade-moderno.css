@@ -4,6 +4,9 @@
  *
  * Importado por `minha-cidade.ts` (e opcionalmente por consumidores leves).
  * Não editar style.css / main.ts / tema.ts.
+ *
+ * Polimento: proporções da pílula, elevação/hairline do popover, busca e
+ * ações limpar/trocar, anéis :focus-visible, 360px / 1440px sem overflow.
  */
 
 /* -------------------------------------------------------------------------- */
@@ -14,7 +17,9 @@
 .mc-area,
 .mc-badge,
 .mc-ref-chip,
-.mc-onboarding-acao {
+.mc-onboarding-acao,
+.mc-painel,
+#mc-painel-host {
   --mc-raio: var(--ds-controle-raio, var(--raio-md, 10px));
   --mc-raio-pill: 999px;
   --mc-borda: color-mix(in oklab, var(--cor-borda) 82%, transparent);
@@ -23,24 +28,56 @@
     var(--cor-borda-forte, var(--cor-borda)) 70%,
     var(--cor-acento) 30%
   );
+  --mc-hairline: color-mix(in oklab, var(--cor-borda) 88%, transparent);
   --mc-bg: color-mix(in oklab, var(--cor-superficie) 72%, var(--cor-fundo));
   --mc-bg-hover: var(--cor-superficie-2);
   --mc-acento-suave: color-mix(in oklab, var(--cor-acento) 12%, transparent);
   --mc-anel: var(--cor-anel-foco, var(--cor-acento, var(--cor-foco)));
-  --mc-transicao: 0.15s ease;
+  --mc-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --mc-texto: var(--cor-texto);
+  --mc-texto-suave: var(--cor-texto-suave);
+  --mc-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease;
   --mc-sombra:
-    0 1px 2px var(--cor-sombra),
-    0 8px 22px color-mix(in oklab, var(--cor-sombra-forte) 35%, transparent);
+    0 1px 0 color-mix(in srgb, #fff 42%, transparent) inset,
+    0 1px 2px var(--cor-sombra, rgba(15, 23, 42, 0.06)),
+    0 12px 28px
+      color-mix(
+        in oklab,
+        var(--cor-sombra-forte, rgba(15, 23, 42, 0.14)) 48%,
+        transparent
+      );
 }
 
 :root[data-tema="escuro"] .mc-moderno,
 :root[data-tema="escuro"] .mc-area,
 :root[data-tema="escuro"] .mc-badge,
 :root[data-tema="escuro"] .mc-ref-chip,
-:root[data-tema="escuro"] .mc-onboarding-acao {
+:root[data-tema="escuro"] .mc-onboarding-acao,
+:root[data-tema="escuro"] .mc-painel,
+:root[data-tema="escuro"] #mc-painel-host,
+html[data-tema="escuro"] .mc-moderno,
+html[data-tema="escuro"] .mc-area,
+html[data-tema="escuro"] .mc-badge,
+html[data-tema="escuro"] .mc-ref-chip,
+html[data-tema="escuro"] .mc-onboarding-acao,
+html[data-tema="escuro"] .mc-painel,
+html[data-tema="escuro"] #mc-painel-host {
+  --mc-borda: color-mix(in oklab, var(--cor-borda) 78%, #fff 8%);
+  --mc-hairline: color-mix(in oklab, var(--cor-borda) 70%, transparent);
   --mc-bg: color-mix(in oklab, var(--cor-superficie) 88%, transparent);
   --mc-acento-suave: color-mix(in oklab, var(--cor-acento) 18%, transparent);
-  --mc-sombra: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.45);
+  --mc-anel-halo: color-mix(in oklab, #0b1120 70%, transparent);
+  --mc-texto: var(--cor-texto, #f1f5f9);
+  --mc-texto-suave: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #94a3b8) 90%,
+    var(--cor-texto, #f1f5f9) 10%
+  );
+  --mc-sombra:
+    0 1px 0 color-mix(in srgb, #fff 6%, transparent) inset,
+    0 1px 2px rgba(0, 0, 0, 0.32), 0 14px 36px rgba(0, 0, 0, 0.48);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -67,48 +104,64 @@
 .mc-moderno {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  max-width: min(16rem, 100%);
+  gap: 0.3rem;
+  max-width: min(15.5rem, 100%);
   min-width: 0;
+  box-sizing: border-box;
 }
 
 .mc-moderno .mc-gatilho,
 .controles .minha-cidade.mc-gatilho {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
   max-width: 100%;
   min-width: 0;
-  min-height: 2rem;
-  padding: 0.22rem 0.65rem;
-  border: 1px solid var(--mc-borda);
+  min-height: 2.125rem;
+  padding: 0.28rem 0.72rem;
+  border: 1px solid var(--mc-hairline);
   border-radius: var(--mc-raio-pill);
   background: var(--mc-bg);
-  color: var(--cor-texto);
+  color: var(--mc-texto);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.2;
+  letter-spacing: -0.01em;
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    background-color var(--mc-transicao),
-    border-color var(--mc-transicao),
-    color var(--mc-transicao),
-    box-shadow var(--mc-transicao);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--mc-transicao);
 }
 
 .mc-moderno .mc-gatilho:hover:not(:disabled),
 .controles .minha-cidade.mc-gatilho:hover:not(:disabled) {
   background: var(--mc-bg-hover);
   border-color: var(--mc-borda-forte);
-  color: var(--cor-texto);
+  color: var(--mc-texto);
+  box-shadow: 0 1px 2px
+    color-mix(
+      in oklab,
+      var(--cor-sombra, rgba(15, 23, 42, 0.08)) 70%,
+      transparent
+    );
+}
+
+.mc-moderno .mc-gatilho:focus:not(:focus-visible),
+.controles .minha-cidade.mc-gatilho:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .mc-moderno .mc-gatilho:focus-visible,
 .controles .minha-cidade.mc-gatilho:focus-visible {
   outline: 2px solid var(--mc-anel);
   outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--mc-anel-halo) 78%, transparent);
 }
 
 .mc-moderno .mc-gatilho:disabled {
@@ -117,10 +170,11 @@
 }
 
 .mc-gatilho-rotulo {
-  color: var(--cor-texto-suave);
-  font-weight: 600;
-  font-size: 0.68rem;
-  letter-spacing: 0.02em;
+  flex: none;
+  color: var(--mc-texto-suave);
+  font-weight: 650;
+  font-size: 0.66rem;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
@@ -129,25 +183,28 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-weight: 650;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  color: var(--mc-texto);
 }
 
 .mc-moderno .mc-status:not(:empty),
 .mc-area .minha-cidade-status:not(:empty) {
   position: absolute;
   z-index: 3;
-  top: calc(100% + 0.2rem);
+  top: calc(100% + 0.25rem);
   right: 0;
+  max-width: min(16rem, calc(100vw - 1.25rem));
   margin: 0;
-  padding: 0.15rem 0.45rem;
-  border: 1px solid var(--mc-borda);
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--mc-hairline);
   border-radius: var(--mc-raio);
   background: var(--cor-painel, var(--cor-superficie));
-  color: var(--cor-texto);
+  color: var(--mc-texto);
   font-size: 0.75rem;
   line-height: 1.3;
   box-shadow: var(--mc-sombra);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -156,15 +213,22 @@
 
 .mc-painel {
   box-sizing: border-box;
-  width: min(18.5rem, calc(100vw - 1.25rem));
+  width: min(18.75rem, calc(100vw - 1.25rem));
+  max-width: calc(100vw - 1.25rem);
   margin: 0;
-  padding: 0.65rem 0.7rem 0.7rem;
-  border: 1px solid var(--mc-borda);
-  border-radius: calc(var(--mc-raio) + 2px);
-  background: var(--cor-painel, var(--cor-superficie));
-  color: var(--cor-texto);
+  padding: 0.7rem 0.75rem 0.75rem;
+  border: 1px solid var(--mc-hairline);
+  border-radius: calc(var(--mc-raio) + 4px);
+  background: color-mix(
+    in oklab,
+    var(--cor-painel, var(--cor-superficie)) 96%,
+    transparent
+  );
+  color: var(--mc-texto);
   box-shadow: var(--mc-sombra);
   overflow: clip;
+  overflow-x: clip;
+  overscroll-behavior: contain;
   /* Só aparece via Popover API (:popover-open). Nunca forçar display
      com :not([hidden]) — isso vaza o painel fechado e come cliques. */
 }
@@ -172,7 +236,7 @@
 .mc-painel:popover-open {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.6rem;
   position: fixed;
   inset: unset;
   top: max(0.75rem, env(safe-area-inset-top, 0px));
@@ -185,74 +249,94 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.55rem;
+  min-width: 0;
 }
 
 .mc-painel-titulo {
-  font-size: 0.8rem;
+  min-width: 0;
+  font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: -0.015em;
-  color: var(--cor-texto);
+  line-height: 1.25;
+  color: var(--mc-texto);
+  text-wrap: balance;
 }
 
 .mc-painel-fechar {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  min-width: 2rem;
+  min-height: 2rem;
   margin: 0;
   padding: 0;
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--mc-raio-pill);
   background: transparent;
-  color: var(--cor-texto-suave);
-  font-size: 1.15rem;
+  color: var(--mc-texto-suave);
+  font-size: 1.2rem;
   line-height: 1;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--mc-transicao);
 }
 
 .mc-painel-fechar:hover {
   background: var(--mc-bg-hover);
-  color: var(--cor-texto);
+  border-color: var(--mc-hairline);
+  color: var(--mc-texto);
+}
+
+.mc-painel-fechar:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .mc-painel-fechar:focus-visible {
   outline: 2px solid var(--mc-anel);
-  outline-offset: 1px;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--mc-anel-halo) 78%, transparent);
 }
 
 .mc-busca-label {
   display: block;
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mc-busca {
   box-sizing: border-box;
   width: 100%;
-  min-height: 2.35rem;
+  max-width: 100%;
+  min-height: 2.5rem;
   margin: 0;
-  padding: 0.4rem 0.65rem;
-  border: 1px solid var(--mc-borda);
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--mc-hairline);
   border-radius: var(--mc-raio);
   background: var(--cor-fundo);
-  color: var(--cor-texto);
+  color: var(--mc-texto);
   font: inherit;
-  font-size: 0.9rem;
-  line-height: 1.3;
-  transition:
-    border-color var(--mc-transicao),
-    box-shadow var(--mc-transicao);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  transition: var(--mc-transicao);
 }
 
 .mc-busca::placeholder {
-  color: var(--cor-texto-suave);
-  opacity: 0.9;
+  color: var(--mc-texto-suave);
+  opacity: 1;
 }
 
-.mc-busca:focus {
+.mc-busca:focus,
+.mc-busca:focus-visible {
   outline: none;
-  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+  border-color: color-mix(in oklab, var(--cor-acento) 48%, var(--mc-borda));
   box-shadow: 0 0 0 3px var(--mc-acento-suave);
 }
 
@@ -261,8 +345,10 @@
   flex-direction: column;
   gap: 0.15rem;
   max-height: 12.5rem;
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
-  padding: 0.1rem;
+  padding: 0.15rem;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -275,28 +361,41 @@
 }
 
 .mc-sugestao {
+  box-sizing: border-box;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.55rem;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2.35rem;
   margin: 0;
-  padding: 0.45rem 0.55rem;
+  padding: 0.48rem 0.58rem;
   border: none;
   border-radius: calc(var(--mc-raio) - 2px);
   background: transparent;
-  color: var(--cor-texto);
+  color: var(--mc-texto);
   font: inherit;
   font-size: 0.88rem;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--mc-transicao);
+  touch-action: manipulation;
+  transition: background-color 0.12s ease;
 }
 
-.mc-sugestao:hover,
+.mc-sugestao:hover {
+  background: var(--mc-acento-suave);
+}
+
+.mc-sugestao:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .mc-sugestao:focus-visible {
   background: var(--mc-acento-suave);
-  outline: none;
+  outline: 2px solid var(--mc-anel);
+  outline-offset: -2px;
 }
 
 .mc-sugestao-nome {
@@ -308,7 +407,7 @@
 
 .mc-sugestao-uf {
   flex: none;
-  color: var(--cor-texto-suave);
+  color: var(--mc-texto-suave);
   font-size: 0.75rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -319,40 +418,51 @@
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: 0.4rem;
+  gap: 0.45rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mc-geo,
 .mc-limpar {
+  box-sizing: border-box;
   flex: 1 1 auto;
-  min-height: 2.15rem;
+  min-height: 2.35rem;
   min-width: 0;
   margin: 0;
-  padding: 0.35rem 0.65rem;
-  border: 1px solid var(--mc-borda);
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--mc-hairline);
   border-radius: var(--mc-raio);
   background: var(--mc-bg);
-  color: var(--cor-texto);
+  color: var(--mc-texto);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 600;
+  line-height: 1.25;
   cursor: pointer;
-  transition:
-    background-color var(--mc-transicao),
-    border-color var(--mc-transicao),
-    color var(--mc-transicao);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--mc-transicao);
 }
 
 .mc-geo:hover:not(:disabled),
 .mc-limpar:hover:not(:disabled) {
   background: var(--mc-bg-hover);
   border-color: var(--mc-borda-forte);
+  color: var(--mc-texto);
+}
+
+.mc-geo:focus:not(:focus-visible),
+.mc-limpar:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .mc-geo:focus-visible,
 .mc-limpar:focus-visible {
   outline: 2px solid var(--mc-anel);
   outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--mc-anel-halo) 78%, transparent);
 }
 
 .mc-geo:disabled {
@@ -362,8 +472,15 @@
 
 .mc-limpar {
   flex: 0 1 auto;
-  color: var(--cor-texto-suave);
+  color: var(--mc-texto-suave);
   background: transparent;
+  border-style: dashed;
+}
+
+.mc-limpar:hover:not(:disabled) {
+  color: var(--mc-texto);
+  background: color-mix(in oklab, var(--mc-bg-hover) 70%, transparent);
+  border-style: solid;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -381,32 +498,38 @@
   border: 1px solid var(--mc-borda);
   border-radius: var(--mc-raio-pill);
   background: var(--mc-acento-suave);
-  color: var(--cor-texto);
+  color: var(--mc-texto);
   text-decoration: none;
   font-size: 0.76rem;
   line-height: 1.2;
-  transition:
-    background-color var(--mc-transicao),
-    border-color var(--mc-transicao),
-    color var(--mc-transicao);
+  transition: var(--mc-transicao);
 }
 
-.mc-badge:hover,
-.mc-badge:focus-visible {
+.mc-badge:hover {
   background: color-mix(in oklab, var(--cor-acento) 18%, var(--cor-superficie));
   border-color: var(--mc-borda-forte);
-  color: var(--cor-texto);
+  color: var(--mc-texto);
   text-decoration: none;
+}
+
+.mc-badge:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .mc-badge:focus-visible {
   outline: 2px solid var(--mc-anel);
   outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--mc-anel-halo) 78%, transparent);
+  background: color-mix(in oklab, var(--cor-acento) 18%, var(--cor-superficie));
+  border-color: var(--mc-borda-forte);
+  color: var(--mc-texto);
+  text-decoration: none;
 }
 
 .mc-badge-rotulo {
   flex: none;
-  color: var(--cor-texto-suave);
+  color: var(--mc-texto-suave);
   font-weight: 650;
   font-size: 0.65rem;
   letter-spacing: 0.03em;
@@ -432,7 +555,7 @@
   border: 1px solid color-mix(in oklab, var(--cor-acento) 35%, var(--cor-borda));
   border-radius: var(--mc-raio-pill);
   background: var(--mc-acento-suave);
-  color: var(--cor-texto);
+  color: var(--mc-texto);
   font-size: 0.68rem;
   font-weight: 650;
   letter-spacing: 0.02em;
@@ -465,9 +588,10 @@ body:not(.em-pagina) .onboarding-mapa-acao.mc-onboarding-acao {
   gap: 0.3rem;
   max-width: 11rem;
   min-width: 0;
-  padding: 0.18rem 0.55rem;
-  border-color: var(--mc-borda);
+  padding: 0.2rem 0.58rem;
+  border-color: var(--mc-hairline);
   background: var(--mc-bg);
+  color: var(--mc-texto);
 }
 
 body:not(.em-pagina) .onboarding-mapa-acao.mc-onboarding-acao--salva {
@@ -485,12 +609,13 @@ body:not(.em-pagina) .mc-onboarding-nome {
   text-overflow: ellipsis;
   font-weight: 650;
   letter-spacing: -0.01em;
+  color: var(--mc-texto);
 }
 
 @media (min-width: 1100px) {
   body:not(.em-pagina) .mc-onboarding-rotulo {
     display: inline;
-    color: var(--cor-texto-suave);
+    color: var(--mc-texto-suave);
     font-size: 0.62rem;
     font-weight: 650;
     letter-spacing: 0.03em;
@@ -498,13 +623,52 @@ body:not(.em-pagina) .mc-onboarding-nome {
   }
 
   .mc-moderno {
-    max-width: min(18rem, 100%);
+    max-width: min(17.5rem, 100%);
   }
 
   .mc-moderno .mc-gatilho,
   .controles .minha-cidade.mc-gatilho {
-    font-size: 0.8rem;
-    padding: 0.26rem 0.7rem;
+    font-size: 0.82rem;
+    padding: 0.3rem 0.78rem;
+    min-height: 2.2rem;
+  }
+
+  .mc-painel {
+    width: min(19.5rem, calc(100vw - 1.5rem));
+  }
+}
+
+/* Desktop amplo 1440px+: pílula e popover com respiro, sem esticar demais */
+@media (min-width: 1440px) {
+  .mc-moderno {
+    max-width: min(18.5rem, 100%);
+  }
+
+  .mc-moderno .mc-gatilho,
+  .controles .minha-cidade.mc-gatilho {
+    min-height: 2.25rem;
+    padding: 0.32rem 0.85rem;
+    font-size: 0.84rem;
+    gap: 0.45rem;
+  }
+
+  .mc-painel,
+  .mc-painel:popover-open {
+    width: min(20.5rem, calc(100vw - 2rem));
+    max-width: calc(100vw - 2rem);
+    padding: 0.8rem 0.85rem 0.85rem;
+    gap: 0.65rem;
+  }
+
+  .mc-busca {
+    min-height: 2.6rem;
+    font-size: 0.95rem;
+  }
+
+  .mc-geo,
+  .mc-limpar {
+    min-height: 2.45rem;
+    padding: 0.42rem 0.8rem;
   }
 }
 
@@ -513,41 +677,68 @@ body:not(.em-pagina) .mc-onboarding-nome {
 /* -------------------------------------------------------------------------- */
 
 @media (max-width: 360px) {
+  .mc-moderno,
+  .mc-area,
+  .minha-cidade-area {
+    max-width: 100%;
+    min-width: 0;
+  }
+
   .mc-moderno {
-    max-width: min(11.5rem, 100%);
+    max-width: min(11.25rem, 100%);
   }
 
   .mc-moderno .mc-gatilho,
   .controles .minha-cidade.mc-gatilho {
-    min-height: 2.25rem;
-    padding: 0.2rem 0.5rem;
+    min-height: 2.35rem;
+    max-width: 100%;
+    padding: 0.22rem 0.55rem;
     font-size: 0.74rem;
+    gap: 0.3rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .mc-gatilho-rotulo {
     display: none;
   }
 
+  .mc-moderno .mc-status:not(:empty),
+  .mc-area .minha-cidade-status:not(:empty) {
+    left: 0;
+    right: auto;
+    max-width: min(14.5rem, calc(100vw - 0.85rem));
+  }
+
   .mc-painel:popover-open {
     top: auto;
     bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
-    width: min(17.5rem, calc(100vw - 0.85rem));
-    padding: 0.55rem 0.6rem 0.6rem;
+    width: min(17.25rem, calc(100vw - 0.75rem));
+    max-width: calc(100vw - 0.75rem);
+    padding: 0.55rem 0.6rem 0.65rem;
+    left: 50%;
+    transform: translateX(-50%);
   }
 
   .mc-painel {
-    width: min(17.5rem, calc(100vw - 0.85rem));
-    padding: 0.55rem 0.6rem 0.6rem;
+    width: min(17.25rem, calc(100vw - 0.75rem));
+    max-width: calc(100vw - 0.75rem);
+    padding: 0.55rem 0.6rem 0.65rem;
+    overflow-x: clip;
   }
 
   .mc-busca {
-    min-height: 2.5rem;
+    min-height: 2.6rem;
     font-size: 1rem; /* evita zoom iOS */
   }
 
   .mc-geo,
   .mc-limpar {
-    min-height: 2.4rem;
+    min-height: 2.5rem;
+  }
+
+  .mc-sugestao-nome {
+    overflow-wrap: anywhere;
   }
 
   body:not(.em-pagina) .onboarding-mapa-acao.mc-onboarding-acao {
@@ -560,6 +751,19 @@ body:not(.em-pagina) .mc-onboarding-nome {
 @media (max-width: 600px) {
   .mc-moderno .mc-gatilho,
   .controles .minha-cidade.mc-gatilho {
+    min-height: 44px;
+  }
+
+  .mc-painel-fechar {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .mc-geo,
+  .mc-limpar,
+  .mc-sugestao {
     min-height: 44px;
   }
 }
@@ -575,6 +779,7 @@ body:not(.em-pagina) .mc-onboarding-nome {
   .mc-sugestao,
   .mc-geo,
   .mc-limpar,
+  .mc-painel-fechar,
   .mun-acao.mun-acao-minha-cidade {
     transition: none !important;
   }
@@ -586,6 +791,7 @@ body:not(.em-pagina) .mc-onboarding-nome {
   .mc-area .mc-status,
   .minha-cidade-area.mc-area,
   .mc-onboarding-acao,
+  #mc-painel-host,
   body:not(.em-pagina) .onboarding-mapa-acao.mc-onboarding-acao {
     display: none !important;
   }
