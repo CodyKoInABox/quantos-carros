@@ -1,6 +1,7 @@
 /** Páginas de marca (#/marca/<slug>) e de modelo (#/modelo/<marca>/<slug>). */
 
 import "./marcas-moderno.css";
+import "./marcas-leitura-moderno.css";
 
 import type { Dados } from "./dados";
 import {
@@ -2663,7 +2664,7 @@ export async function renderizarMarca(
           : undefined,
     });
     container.innerHTML =
-      `<div class="mm-detalhe mm-moderno">` +
+      `<div class="mm-detalhe mm-moderno marcas-leitura">` +
       voltar({ marca: marca.slug, modelo: null, nomeMarca: marca.nome }) +
       htmlHeroMmDetalhe({
         tituloHtml: `${esc(marca.nome)}${tag}`,
@@ -2901,7 +2902,7 @@ export async function renderizarModelo(
       `data-foto-runtime="${esc(chaveModelo(indice, modelo.id))}" ` +
       `data-foto-alvo="${esc([marca.nome, modelo.nome, modelo.grupo].map(encodeURIComponent).join("|"))}" hidden></div>`;
     container.innerHTML =
-      `<div class="mm-detalhe mm-moderno">` +
+      `<div class="mm-detalhe mm-moderno marcas-leitura">` +
       voltar({
         marca: marca.slug,
         modelo: modelo.slug,

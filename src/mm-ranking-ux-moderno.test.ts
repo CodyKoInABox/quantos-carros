@@ -127,7 +127,7 @@ describe("marcador mm-ranking-ux na renderização", () => {
     const podio = htmlPodioMM(
       selecionarPodioMM("marcas", marcas, TOTAL_FROTA)!,
     );
-    expect(podio).toContain('class="mm-podio mm-ranking-ux"');
+    expect(podio).toContain('class="mm-podio mm-ranking-ux marcas-leitura"');
     expect(podio).toContain("mm-podio-card-1");
     expect(podio).toContain("mm-podio-card-2");
     expect(podio).toContain("mm-podio-card-3");

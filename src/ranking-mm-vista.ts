@@ -3,11 +3,13 @@ import { baixarCsv } from "./csv";
  * Parte interativa do ranking explorável de marcas e modelos (controles, tabela,
  * "Mostrar mais", "Comparar top 2/3", "Exportar CSV", "Marca aleatória",
  * "Modelo aleatório" e "Sortear duelo"). Carregada sob demanda.
- * Estilos em `ranking-mm-moderno.css` + `mm-ranking-ux-moderno.css`.
+ * Estilos em `ranking-mm-moderno.css` + `mm-ranking-ux-moderno.css` +
+ * `marcas-leitura-moderno.css`.
  */
 import "./marcas-ordenacao.css";
 import "./ranking-mm-moderno.css";
 import "./mm-ranking-ux-moderno.css";
+import "./marcas-leitura-moderno.css";
 import {
   atualizarCacheCartaoRanking,
   limparCacheCartaoRanking,
@@ -91,6 +93,7 @@ import type {
 } from "./ranking-mm";
 import {
   HASH_DUELO_MODELOS,
+  htmlAcoesLeituraRankingMM,
   htmlCabecalhoLinhaRankingMM,
   htmlCelulaQtdRankingMM,
   maxQtdRankingMM,
@@ -378,7 +381,7 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
       `</details>`
     : "";
   return (
-    `<section class="secao rmm rmm-moderno mm-ranking-ux" id="rmm">` +
+    `<section class="secao rmm rmm-moderno mm-ranking-ux marcas-leitura" id="rmm">` +
     htmlBarraRanking({
       abasHtml: abasRanking(abaAtiva, uf),
       buscaHtml: busca,
@@ -619,24 +622,28 @@ export function ligarVistaMM(
             )
           : "";
     const botaoDuelo = botaoSortearDueloRankingMm(linhas, tipo);
+    const compararHtml = comparar
+      ? `<a class="cmp-link-cidade rmm-acao-sec" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
+      : "";
+    const secundariasHtml =
+      botaoExportarCsvRanking({
+        dataAttr: "data-rmm-csv",
+        desabilitado: linhas.length === 0,
+        contagem: linhas.length
+          ? ` (${formatarInteiro(linhas.length)})`
+          : undefined,
+        classeExtra: "rmm-acao-sec",
+        ariaLabel: `Exportar CSV da lista de ${tipo} (filtro e ordenação ativos)`,
+      }) +
+      botaoAleatorio +
+      botaoDuelo;
     const acoes =
       filtrando && linhas.length === 0
         ? ""
-        : `<div class="rm-acoes rmm-acoes" role="group" aria-label="Ações do ranking">` +
-          (comparar
-            ? `<a class="cmp-link-cidade rmm-acao-sec" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
-            : "") +
-          botaoExportarCsvRanking({
-            dataAttr: "data-rmm-csv",
-            desabilitado: linhas.length === 0,
-            contagem: linhas.length
-              ? ` (${formatarInteiro(linhas.length)})`
-              : undefined,
-            ariaLabel: `Exportar CSV da lista de ${tipo} (filtro e ordenação ativos)`,
-          }) +
-          botaoAleatorio +
-          botaoDuelo +
-          `</div>`;
+        : htmlAcoesLeituraRankingMM({
+            compararHtml,
+            secundariasHtml,
+          });
     // Pódio Top 3 da lista filtrada. Com busca sem matches, some (estado vazio limpo).
     const podio =
       filtrando && linhas.length === 0

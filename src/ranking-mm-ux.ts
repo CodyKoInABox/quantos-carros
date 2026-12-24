@@ -2,11 +2,12 @@
  * UX do catálogo `#/ranking` (Marcas e Modelos): KPIs do índice, hero e
  * atalhos para Exclusivos / Duelo / Pesquisa. Contas e HTML puros.
  * Estilos do explorador em `ranking-mm-moderno.css` +
- * `mm-ranking-ux-moderno.css`.
+ * `mm-ranking-ux-moderno.css` + `marcas-leitura-moderno.css`.
  */
 
 import "./ranking-mm-moderno.css";
 import "./mm-ranking-ux-moderno.css";
+import "./marcas-leitura-moderno.css";
 
 import {
   botaoLimparFiltroRanking,
@@ -261,5 +262,34 @@ export function htmlCabecalhoLinhaRankingMM(
     htmlPosicaoOficialRanking(posicao) +
     ` <span class="rmm-linha-nome">${nomeHtml}</span>` +
     `</span>`
+  );
+}
+
+/** Rótulo do summary das ações secundárias (CSV, aleatório, duelo). */
+export const ROTULO_MAIS_ACOES_RANKING_MM = "Mais ações";
+
+/**
+ * Barra de ações com divulgação progressiva: Comparar top fica à vista;
+ * Exportar CSV / aleatório / Sortear duelo entram em `<details>`.
+ * Strings vazias são ignoradas.
+ */
+export function htmlAcoesLeituraRankingMM(opcoes: {
+  compararHtml?: string;
+  secundariasHtml?: string;
+}): string {
+  const primaria = (opcoes.compararHtml ?? "").trim();
+  const secundarias = (opcoes.secundariasHtml ?? "").trim();
+  if (!primaria && !secundarias) return "";
+  const mais = secundarias
+    ? `<details class="rmm-acoes-mais mlr-acoes-mais">` +
+      `<summary>${esc(ROTULO_MAIS_ACOES_RANKING_MM)}</summary>` +
+      `<div class="rmm-acoes-mais-corpo mlr-acoes-mais-corpo">${secundarias}</div>` +
+      `</details>`
+    : "";
+  return (
+    `<div class="rm-acoes rmm-acoes mlr-acoes" role="group" aria-label="Ações do ranking">` +
+    primaria +
+    mais +
+    `</div>`
   );
 }
