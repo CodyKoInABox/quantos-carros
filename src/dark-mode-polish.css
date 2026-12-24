@@ -17,29 +17,40 @@ html[data-tema="escuro"] {
   --cor-texto-suave: #a3b1c2;
   --cor-apagado: #94a3b8;
 
-  /* Superfícies: degrau claro vs fundo #0b1120 do design-system. */
+  /* Superfícies: degrau nítido vs canvas #0b1120 (cards sobem um nível). */
   --cor-superficie: #151c2c;
   --cor-superficie-2: #1e293b;
-  --cor-painel: rgba(21, 28, 44, 0.97);
+  --cor-painel: rgba(22, 30, 46, 0.98);
 
-  /* Bordas: ~0.14–0.22 em vez de 0.08 quase invisível. */
-  --cor-borda: rgba(255, 255, 255, 0.14);
-  --cor-borda-forte: rgba(255, 255, 255, 0.22);
-  --cor-linha: rgba(255, 255, 255, 0.12);
+  /* Bordas hairline: ~0.16–0.24 (antes 0.08 fantasma no design-system). */
+  --cor-borda: rgba(255, 255, 255, 0.16);
+  --cor-borda-forte: rgba(255, 255, 255, 0.24);
+  --cor-linha: rgba(255, 255, 255, 0.1);
 
   --ds-card-bg: #151c2c;
-  --ds-card-borda: rgba(255, 255, 255, 0.14);
-  --ds-card-sombra: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --ds-card-sombra-hover: 0 2px 12px rgba(0, 0, 0, 0.5);
+  --ds-card-borda: rgba(255, 255, 255, 0.16);
+  /* Sombra + hairline externa: separa card do canvas sem glare. */
+  --ds-card-sombra:
+    0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 3px rgba(0, 0, 0, 0.45);
+  --ds-card-sombra-hover:
+    0 0 0 1px rgba(255, 255, 255, 0.07), 0 4px 16px rgba(0, 0, 0, 0.55);
 
-  /* Realce de hover / linha ativa — confortável, não neon. */
-  --dmp-hover-linha: color-mix(in oklab, var(--cor-link) 12%, transparent);
+  /* Realce de hover / zebra / chip ativo — confortável, não neon. */
+  --dmp-hover-linha: color-mix(in oklab, var(--cor-link) 14%, transparent);
+  --dmp-zebra: color-mix(in oklab, var(--cor-superficie) 42%, transparent);
   --dmp-ativo-fundo: color-mix(
     in oklab,
-    var(--cor-acento) 28%,
+    var(--cor-acento) 38%,
     var(--cor-superficie)
   );
-  --dmp-ativo-borda: color-mix(in oklab, var(--cor-link) 55%, var(--cor-borda));
+  --dmp-ativo-borda: color-mix(in oklab, var(--cor-link) 68%, var(--cor-borda));
+  /* Anel de foco suave: laranja legível + halo escuro (sem flash branco). */
+  --dmp-foco-anel: color-mix(in oklab, var(--cor-anel-foco) 88%, #fff 12%);
+  --dmp-foco-halo: color-mix(
+    in oklab,
+    var(--cor-anel-foco-halo, #0f172a) 72%,
+    transparent
+  );
 }
 
 /*
@@ -154,7 +165,7 @@ html[data-tema="escuro"] body.em-pagina .sobre-fonte-card,
 html[data-tema="escuro"] body.em-pagina .sobre-atalho-link,
 html[data-tema="escuro"] body.em-pagina .qc-estado-vazio {
   background: var(--ds-card-bg);
-  border-color: var(--ds-card-borda);
+  border: 1px solid var(--ds-card-borda);
   box-shadow: var(--ds-card-sombra);
 }
 
@@ -170,10 +181,11 @@ html[data-tema="escuro"] body.em-pagina .nav-explorar-menu,
 html[data-tema="escuro"] body.em-pagina dialog.filtros-mapa-painel,
 html[data-tema="escuro"] body.em-pagina .busca-global {
   background: var(--cor-painel);
-  border-color: var(--cor-borda-forte);
+  border: 1px solid var(--cor-borda-forte);
   box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 6%, transparent) inset,
-    0 12px 32px rgba(0, 0, 0, 0.55);
+    0 1px 0 color-mix(in srgb, #fff 5%, transparent) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 14px 36px rgba(0, 0, 0, 0.58);
   color: var(--cor-texto);
 }
 
@@ -186,7 +198,7 @@ html[data-tema="escuro"] body.em-pagina .pq-busca-rapida-wrap,
 html[data-tema="escuro"] body.em-pagina .df-painel,
 html[data-tema="escuro"] body.em-pagina .exc-detalhe {
   background: color-mix(in oklab, var(--cor-superficie) 88%, var(--cor-fundo));
-  border-color: var(--cor-borda);
+  border: 1px solid var(--cor-borda);
 }
 
 /* Botões / inputs que ainda usavam --cor-fundo (quase igual ao body). */
@@ -265,7 +277,8 @@ html[data-tema="escuro"] body.em-pagina select,
 html[data-tema="escuro"] body.em-pagina textarea {
   background-color: var(--cor-superficie);
   color: var(--cor-texto);
-  border-color: var(--cor-borda-forte);
+  border: 1px solid var(--cor-borda-forte);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
 html[data-tema="escuro"] body.em-pagina input::placeholder,
@@ -274,13 +287,64 @@ html[data-tema="escuro"] body.em-pagina textarea::placeholder {
   opacity: 1;
 }
 
+html[data-tema="escuro"]
+  body.em-pagina
+  input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not(
+    [type="hidden"]
+  ):hover,
+html[data-tema="escuro"] body.em-pagina select:hover,
+html[data-tema="escuro"] body.em-pagina textarea:hover {
+  border-color: color-mix(in oklab, var(--cor-borda-forte) 70%, #fff 30%);
+}
+
+/*
+ * Foco de campos: anel laranja legível + halo escuro (sem glare branco).
+ * Só :focus-visible — mouse/toque sem ruído residual.
+ */
+html[data-tema="escuro"]
+  body.em-pagina
+  input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not(
+    [type="hidden"]
+  ):focus-visible,
+html[data-tema="escuro"] body.em-pagina select:focus-visible,
+html[data-tema="escuro"] body.em-pagina textarea:focus-visible {
+  outline: 2px solid var(--dmp-foco-anel);
+  outline-offset: 1px;
+  border-color: color-mix(
+    in oklab,
+    var(--cor-anel-foco) 42%,
+    var(--cor-borda-forte)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 0 0 3px var(--dmp-foco-halo);
+}
+
 html[data-tema="escuro"] body.em-pagina {
   accent-color: var(--cor-link);
 }
 
 /* -------------------------------------------------------------------------- */
-/* Abas, pills, chips — ativo distinto e confortável                           */
+/* Abas, pills, chips, segmented — ativo de alto contraste                     */
 /* -------------------------------------------------------------------------- */
+
+/* Trilha do segmented: contraste com o item ativo. */
+html[data-tema="escuro"] body.em-pagina .exc-tipo-seg {
+  background: color-mix(in oklab, var(--cor-fundo) 55%, var(--cor-superficie));
+  border: 1px solid var(--cor-borda);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+/* Itens inativos na trilha: sem borda dupla; o ativo sobe com hairline. */
+html[data-tema="escuro"] body.em-pagina .exc-tipo-seg .exc-tipo-seg-item {
+  border-color: transparent;
+  background: transparent;
+}
+
+html[data-tema="escuro"] body.em-pagina .exc-tipo-seg .exc-tipo-seg-item:hover {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--cor-superficie-2) 70%, transparent);
+}
 
 html[data-tema="escuro"] body.em-pagina .aba-ranking.aba-ativa,
 html[data-tema="escuro"] body.em-pagina .aba-ranking[aria-current="page"],
@@ -295,15 +359,19 @@ html[data-tema="escuro"] body.em-pagina .rf-chip[aria-pressed="true"],
 html[data-tema="escuro"] body.em-pagina .exc-raridade-chip[aria-pressed="true"],
 html[data-tema="escuro"] body.em-pagina .exc-comp-modo[aria-pressed="true"],
 html[data-tema="escuro"] body.em-pagina .exc-tipo-seg-item.aba-ativa,
+html[data-tema="escuro"] body.em-pagina .exc-tipo-seg-item[aria-current="page"],
 html[data-tema="escuro"]
   body.em-pagina
   .dst-temas
   .mun-nav-pill[aria-pressed="true"],
-html[data-tema="escuro"] body.em-pagina .ev-janela-pilula[aria-pressed="true"] {
+html[data-tema="escuro"] body.em-pagina .ev-janela-pilula[aria-pressed="true"],
+html[data-tema="escuro"] body.em-pagina .metrica label:has(:checked) {
   background: var(--dmp-ativo-fundo);
   color: var(--cor-texto);
-  border-color: var(--dmp-ativo-borda);
-  box-shadow: inset 0 0 0 1px var(--dmp-ativo-borda);
+  border: 1px solid var(--dmp-ativo-borda);
+  box-shadow:
+    inset 0 0 0 1px var(--dmp-ativo-borda),
+    0 1px 2px rgba(0, 0, 0, 0.35);
   font-weight: 650;
 }
 
@@ -313,10 +381,13 @@ html[data-tema="escuro"] body.em-pagina .mun-nav-pill,
 html[data-tema="escuro"] body.em-pagina .lug-pilula,
 html[data-tema="escuro"] body.em-pagina .rf-chip,
 html[data-tema="escuro"] body.em-pagina .exc-raridade-chip,
-html[data-tema="escuro"] body.em-pagina .ev-janela-pilula {
-  border-color: var(--cor-borda);
+html[data-tema="escuro"] body.em-pagina .exc-comp-modo,
+html[data-tema="escuro"] body.em-pagina .exc-tipo-seg-item,
+html[data-tema="escuro"] body.em-pagina .ev-janela-pilula,
+html[data-tema="escuro"] body.em-pagina .metrica label {
+  border: 1px solid var(--cor-borda);
   color: var(--cor-texto-suave);
-  background: color-mix(in oklab, var(--cor-superficie) 70%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 72%, transparent);
 }
 
 html[data-tema="escuro"] body.em-pagina .aba-ranking:hover,
@@ -324,7 +395,10 @@ html[data-tema="escuro"] body.em-pagina .preset-chip:hover,
 html[data-tema="escuro"] body.em-pagina .mun-nav-pill:hover,
 html[data-tema="escuro"] body.em-pagina .lug-pilula:hover,
 html[data-tema="escuro"] body.em-pagina .rf-chip:hover,
-html[data-tema="escuro"] body.em-pagina .ev-janela-pilula:hover {
+html[data-tema="escuro"] body.em-pagina .exc-comp-modo:hover,
+html[data-tema="escuro"] body.em-pagina .exc-tipo-seg-item:hover,
+html[data-tema="escuro"] body.em-pagina .ev-janela-pilula:hover,
+html[data-tema="escuro"] body.em-pagina .metrica label:hover {
   color: var(--cor-texto);
   border-color: var(--cor-borda-forte);
   background: var(--cor-superficie-2);
@@ -332,7 +406,7 @@ html[data-tema="escuro"] body.em-pagina .ev-janela-pilula:hover {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Tabelas: cabeçalhos + hover de linha                                        */
+/* Tabelas: cabeçalhos + zebra suave + hover de linha                          */
 /* -------------------------------------------------------------------------- */
 
 html[data-tema="escuro"] body.em-pagina .tabela thead th,
@@ -346,7 +420,36 @@ html[data-tema="escuro"] body.em-pagina .cmp-tabela thead th,
 html[data-tema="escuro"] body.em-pagina table.tabela thead th {
   color: var(--cor-texto-suave);
   background: color-mix(in oklab, var(--cor-superficie) 65%, var(--cor-fundo));
-  border-bottom-color: var(--cor-borda-forte);
+  border-bottom: 1px solid var(--cor-borda-forte);
+}
+
+/* Zebra: contraste gentil entre linhas pares (sem competir com hover). */
+html[data-tema="escuro"] body.em-pagina .tabela tbody tr:nth-child(even),
+html[data-tema="escuro"] body.em-pagina .rm-tabela tbody tr:nth-child(even),
+html[data-tema="escuro"] body.em-pagina .re-tabela tbody tr:nth-child(even),
+html[data-tema="escuro"] body.em-pagina .rmm-tabela tbody tr:nth-child(even),
+html[data-tema="escuro"]
+  body.em-pagina
+  .tabela-cartoes
+  tbody
+  tr:nth-child(even),
+html[data-tema="escuro"]
+  body.em-pagina
+  .lug-tabela-municipios
+  tbody
+  tr:nth-child(even),
+html[data-tema="escuro"]
+  body.em-pagina
+  .exc-tabela-cidades
+  tbody
+  tr:nth-child(even),
+html[data-tema="escuro"] body.em-pagina .cmp-tabela tbody tr:nth-child(even),
+html[data-tema="escuro"]
+  body.em-pagina
+  .mun-tabela-tipos
+  tbody
+  tr:nth-child(even) {
+  background: var(--dmp-zebra);
 }
 
 html[data-tema="escuro"] body.em-pagina .tabela tbody tr:hover > th,
@@ -384,7 +487,7 @@ html[data-tema="escuro"] body.em-pagina .tabela tbody th,
 html[data-tema="escuro"] body.em-pagina .tabela tbody td,
 html[data-tema="escuro"] body.em-pagina .rm-tabela tbody th,
 html[data-tema="escuro"] body.em-pagina .rm-tabela tbody td {
-  border-bottom-color: var(--cor-linha);
+  border-bottom: 1px solid var(--cor-linha);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -491,8 +594,20 @@ html[data-tema="escuro"]
   html[data-tema="escuro"] {
     --cor-texto-suave: #57606a;
     --cor-superficie: #ffffff;
+    --cor-superficie-2: #f6f8fa;
     --cor-borda: #d0d7de;
+    --cor-borda-forte: #afb8c1;
+    --cor-linha: #d0d7de;
+    --cor-painel: #ffffff;
     --ds-card-bg: #ffffff;
     --ds-card-borda: #d0d7de;
+    --ds-card-sombra: none;
+    --ds-card-sombra-hover: none;
+    --dmp-hover-linha: transparent;
+    --dmp-zebra: transparent;
+    --dmp-ativo-fundo: #ffffff;
+    --dmp-ativo-borda: #d0d7de;
+    --dmp-foco-anel: #0969da;
+    --dmp-foco-halo: transparent;
   }
 }

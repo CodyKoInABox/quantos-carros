@@ -31,15 +31,18 @@ describe("dark-mode-polish.css", () => {
     );
   });
 
-  it("reforça tokens de superfície, borda e texto suave", () => {
+  it("reforça tokens de superfície, borda hairline e texto suave", () => {
     expect(css).toMatch(/--cor-texto-suave:\s*#a3b1c2/);
     expect(css).toMatch(/--cor-superficie:\s*#151c2c/);
-    expect(css).toMatch(/--cor-borda:\s*rgba\(255,\s*255,\s*255,\s*0\.14\)/);
+    expect(css).toMatch(/--cor-borda:\s*rgba\(255,\s*255,\s*255,\s*0\.16\)/);
     expect(css).toMatch(
-      /--ds-card-borda:\s*rgba\(255,\s*255,\s*255,\s*0\.14\)/,
+      /--ds-card-borda:\s*rgba\(255,\s*255,\s*255,\s*0\.16\)/,
     );
     expect(css).toContain("--dmp-hover-linha");
+    expect(css).toContain("--dmp-zebra");
     expect(css).toContain("--dmp-ativo-fundo");
+    expect(css).toContain("--dmp-foco-anel");
+    expect(css).toContain("--dmp-foco-halo");
   });
 
   it("pares reforçados passam WCAG AA normal", () => {
@@ -58,7 +61,7 @@ describe("dark-mode-polish.css", () => {
     }
   });
 
-  it("cobre superfícies elevadas, abas ativas, hover de tabela e gráficos", () => {
+  it("cobre superfícies elevadas, abas ativas, zebra/hover e gráficos", () => {
     expect(css).toContain(".rm-filtros-corpo");
     expect(css).toContain(".rm-mais-acoes-menu");
     expect(css).toContain(".mun-mais-menu");
@@ -66,10 +69,25 @@ describe("dark-mode-polish.css", () => {
     expect(css).toContain(".aba-ranking.aba-ativa");
     expect(css).toContain(".lug-pilula.atual");
     expect(css).toContain('.preset-chip[aria-pressed="true"]');
+    expect(css).toContain(".exc-tipo-seg");
     expect(css).toContain(".rm-tabela tbody tr:hover > td");
+    expect(css).toContain("tbody tr:nth-child(even)");
     expect(css).toContain(".ev-grade");
     expect(css).toContain(".ev-rotulo-y");
     expect(css).toContain(".ev-tabela summary");
+  });
+
+  it("define bordas 1px e anéis de foco suaves em campos", () => {
+    expect(css).toMatch(
+      /\.mun-kpis > div[\s\S]*border:\s*1px solid var\(--ds-card-borda\)/,
+    );
+    expect(css).toMatch(
+      /body\.em-pagina select[\s\S]*border:\s*1px solid var\(--cor-borda-forte\)/,
+    );
+    expect(css).toContain("select:focus-visible");
+    expect(css).toContain("textarea:focus-visible");
+    expect(css).toContain("outline: 2px solid var(--dmp-foco-anel)");
+    expect(css).toContain("0 0 0 3px var(--dmp-foco-halo)");
   });
 
   it("mantém botão primário branco mesmo com data-voltar / a:link", () => {
@@ -88,5 +106,6 @@ describe("dark-mode-polish.css", () => {
     expect(css).toMatch(
       /@media print[\s\S]*data-tema="escuro"[\s\S]*--cor-superficie:\s*#ffffff/,
     );
+    expect(css).toMatch(/@media print[\s\S]*--dmp-zebra:\s*transparent/);
   });
 });
