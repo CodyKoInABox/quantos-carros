@@ -1,6 +1,7 @@
 /**
  * Galeria compacta de exemplos clicáveis em `#/pesquisa`.
  * Cada exemplo é texto real da busca rápida, verificado contra o parser.
+ * Atalhos diretos levam a páginas irmãs (Brasil, rankings, comparar, exclusivos).
  */
 
 import "./pesquisa-ux-moderno.css";
@@ -25,10 +26,14 @@ import {
   type CatalogoParser,
   type FiltrosParser,
 } from "./pesquisa-parser";
+import { HASH_BRASIL, HASH_EXCLUSIVOS, hashRanking } from "./rotas";
 
-/** Categoria didática do exemplo (rótulo de seção na galeria). */
+/**
+ * Categoria didática por intenção de quem chega na Pesquisa
+ * (cidade, estado, marca/modelo — comparação fica fora da galeria).
+ */
 export type CategoriaExemploPesquisa =
-  "modelo" | "cor" | "combustivel" | "ano" | "tipo" | "marca" | "comparacao";
+  "cidade" | "estado" | "marcaModelo" | "comparacao";
 
 export interface ExemploPesquisa {
   id: string;
@@ -44,30 +49,71 @@ export interface ExemploPesquisa {
   comparar?: LocalPesquisa;
 }
 
+/** Atalho de página irmã (não passa pelo parser da busca rápida). */
+export interface AtalhoDestinoPesquisa {
+  id: string;
+  rotulo: string;
+  href: string;
+  /** Uma linha de wayfinding (title / aria). */
+  detalhe: string;
+}
+
 /** Rótulos de categoria na UI (títulos de seção). */
 export const ROTULOS_CATEGORIA_EXEMPLO: Record<
   CategoriaExemploPesquisa,
   string
 > = {
-  modelo: "Modelo",
-  cor: "Cor",
-  combustivel: "Combustível",
-  ano: "Ano",
-  tipo: "Carros e motos",
-  marca: "Marca",
+  cidade: "Cidade",
+  estado: "Estado",
+  marcaModelo: "Marca e modelo",
   comparacao: "Comparação",
 };
 
 /** Ordem de exibição das categorias na galeria. */
 export const ORDEM_CATEGORIAS_EXEMPLO: readonly CategoriaExemploPesquisa[] = [
-  "modelo",
-  "combustivel",
-  "cor",
-  "ano",
-  "tipo",
-  "marca",
+  "cidade",
+  "estado",
+  "marcaModelo",
   "comparacao",
 ];
+
+/**
+ * Atalhos diretos do estado inicial: Brasil, rankings, comparar e
+ * exclusivos com carros ≠ motos em chips separados.
+ */
+export const ATALHOS_DESTINO_PESQUISA: readonly AtalhoDestinoPesquisa[] = [
+  {
+    id: "dest-brasil",
+    rotulo: "Brasil inteiro",
+    href: HASH_BRASIL,
+    detalhe: "panorama nacional e por estado",
+  },
+  {
+    id: "dest-rankings",
+    rotulo: "Rankings",
+    href: hashRanking(null),
+    detalhe: "maiores frotas, marcas e modelos",
+  },
+  {
+    id: "dest-comparar",
+    rotulo: "Comparar",
+    href: "#/comparar",
+    detalhe: "cidades, estados ou modelos lado a lado",
+  },
+  {
+    id: "dest-carros-exc",
+    rotulo: "Carros exclusivos",
+    href: HASH_EXCLUSIVOS,
+    detalhe: "marcas e modelos raros de carro",
+  },
+  {
+    id: "dest-motos-exc",
+    rotulo: "Motos exclusivas",
+    href: HASH_EXCLUSIVOS + "?cat=motos-exclusivas",
+    detalhe: "marcas e modelos raros de moto",
+  },
+];
+
 /**
  * Municípios usados pelos exemplos curados (código IBGE → sinônimos).
  * Mantidos aqui para o parser/testes resolverem sem carregar `municipios.json`.
@@ -97,83 +143,70 @@ export const MUNICIPIOS_EXEMPLOS_PESQUISA: ReadonlyMap<
 ]);
 
 /**
- * Lista curada: frases naturais que o parser resolve em filtros válidos.
- * Zero exemplos quebrados — cobertos por `pesquisa-exemplos.test.ts`.
- * Mostram o poder da busca: modelo+cidade, combustível+estado, cor, ano,
- * carros vs motos e marcas exclusivas — só dados reais da SENATRAN.
+ * Lista curada por intenção: cidade, estado e marca/modelo (frases reais
+ * que o parser resolve). Zero exemplos quebrados — cobertos pelos testes.
+ * Comparação fica na lista completa, fora da galeria inicial.
  */
 export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
   {
-    id: "modelo-corolla-curitiba",
-    categoria: "modelo",
-    rotulo: "Corolla em Curitiba",
-    texto: "Corolla em Curitiba",
+    id: "cidade-curitiba",
+    categoria: "cidade",
+    rotulo: "Curitiba",
+    texto: "Curitiba",
   },
   {
-    id: "modelo-hb20-fortaleza",
-    categoria: "modelo",
-    rotulo: "HB20 em Fortaleza",
-    texto: "HB20 em Fortaleza",
+    id: "cidade-fortaleza",
+    categoria: "cidade",
+    rotulo: "Fortaleza",
+    texto: "Fortaleza",
   },
   {
-    id: "comb-eletricos-sp",
-    categoria: "combustivel",
+    id: "cidade-balneario",
+    categoria: "cidade",
+    rotulo: "Balneário Camboriú",
+    texto: "Balneário Camboriú",
+  },
+  {
+    id: "estado-mg",
+    categoria: "estado",
+    rotulo: "Minas Gerais",
+    texto: "Minas Gerais",
+  },
+  {
+    id: "estado-ce",
+    categoria: "estado",
+    rotulo: "Ceará",
+    texto: "Ceará",
+  },
+  {
+    id: "estado-eletricos-sp",
+    categoria: "estado",
     rotulo: "Elétricos em São Paulo",
     texto: "Elétricos em São Paulo",
   },
   {
-    id: "comb-flex-mg",
-    categoria: "combustivel",
-    rotulo: "Flex em Minas Gerais",
-    texto: "Flex em Minas Gerais",
+    id: "mm-corolla-curitiba",
+    categoria: "marcaModelo",
+    rotulo: "Corolla em Curitiba",
+    texto: "Corolla em Curitiba",
   },
   {
-    id: "cor-pretos-curitiba",
-    categoria: "cor",
-    rotulo: "Carros pretos em Curitiba",
-    texto: "Carros pretos em Curitiba",
-  },
-  {
-    id: "cor-motos-pretas-curitiba",
-    categoria: "cor",
-    rotulo: "Motos pretas em Curitiba",
-    texto: "Motos pretas em Curitiba",
-  },
-  {
-    id: "ano-2024-br",
-    categoria: "ano",
-    rotulo: "Veículos de 2024 no Brasil",
-    texto: "Veículos de 2024 no Brasil",
-  },
-  {
-    id: "tipo-motos-fortaleza",
-    categoria: "tipo",
-    rotulo: "Motos em Fortaleza",
-    texto: "Motos em Fortaleza",
-  },
-  {
-    id: "tipo-autos-ce",
-    categoria: "tipo",
-    rotulo: "Automóveis no Ceará",
-    texto: "Automóveis no Ceará",
-  },
-  {
-    id: "marca-ferrari-br",
-    categoria: "marca",
+    id: "mm-ferrari-br",
+    categoria: "marcaModelo",
     rotulo: "Ferrari no Brasil",
     texto: "Ferrari no Brasil",
   },
   {
-    id: "marca-porsche-bc",
-    categoria: "marca",
-    rotulo: "Porsche em Balneário Camboriú",
-    texto: "Porsche em Balneário Camboriú",
-  },
-  {
-    id: "marca-yamaha-br",
-    categoria: "marca",
+    id: "mm-yamaha-br",
+    categoria: "marcaModelo",
     rotulo: "Yamaha no Brasil",
     texto: "Yamaha no Brasil",
+  },
+  {
+    id: "mm-porsche-bc",
+    categoria: "marcaModelo",
+    rotulo: "Porsche em Balneário Camboriú",
+    texto: "Porsche em Balneário Camboriú",
   },
   {
     id: "cmp-curitiba-sp",
@@ -185,7 +218,7 @@ export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
 ];
 
 /**
- * Sugestões da UI: exemplos por categoria (sem comparação), com wrap
+ * Sugestões da UI: exemplos por intenção (sem comparação), com wrap
  * vertical — títulos de seção + chips, sem rolagem horizontal.
  */
 export const EXEMPLOS_GALERIA_PESQUISA: readonly ExemploPesquisa[] =
@@ -234,6 +267,7 @@ export const CTX_HREF_EXEMPLOS_PESQUISA: CtxEstadoExemplo = {
     "4202008": { nome: "Balneário Camboriú", uf: "SC", populacao: 0 },
   },
 };
+
 /** Aplica o texto do exemplo (e `comparar`, se houver) sobre o estado padrão. */
 export function estadoDoExemplo(
   exemplo: ExemploPesquisa,
@@ -264,8 +298,8 @@ export function filtrosDoExemplo(
 }
 
 /**
- * True se o exemplo produz filtros reconhecidos e estado com critério
- * (ou comparação com critério).
+ * True se o exemplo produz filtros reconhecidos e estado útil
+ * (critério, local ≠ Brasil, ou comparação).
  */
 export function exemploPesquisaValido(
   exemplo: ExemploPesquisa,
@@ -277,7 +311,9 @@ export function exemploPesquisaValido(
   const filtros = filtrosDoExemplo(exemplo, catalogo);
   if (!filtrosParserTemConteudo(filtros)) return false;
   const estado = estadoDoExemplo(exemplo, ctx, catalogo);
-  if (quantidadeCriterios(estado) < 1) return false;
+  const temLocalUtil = estado.local.tipo !== "brasil";
+  const temCriterio = quantidadeCriterios(estado) >= 1;
+  if (!temCriterio && !temLocalUtil && !estado.comparar) return false;
   if (exemplo.categoria === "comparacao") {
     if (!exemplo.comparar || !estado.comparar) return false;
   }
@@ -370,7 +406,41 @@ function exemploPorId(id: string): ExemploPesquisa | undefined {
   return EXEMPLOS_PESQUISA.find((ex) => ex.id === id);
 }
 
-/** HTML da galeria: seções por categoria + chips com wrap (sem corte). */
+/** Markup dos atalhos diretos (páginas irmãs, fora do parser). */
+export function htmlAtalhosDestinoPesquisa(
+  atalhos: readonly AtalhoDestinoPesquisa[] = ATALHOS_DESTINO_PESQUISA,
+): string {
+  if (atalhos.length === 0) return "";
+  const chips = atalhos
+    .map((a) => {
+      const desc = a.detalhe.trim();
+      return (
+        '<a class="pq-exemplo-chip pq-exemplo-atalho" role="listitem" href="' +
+        esc(a.href) +
+        '" data-pq-atalho-destino="' +
+        esc(a.id) +
+        '"' +
+        (desc ? ' title="' + esc(desc) + '"' : "") +
+        ' aria-label="' +
+        esc(a.rotulo + (desc ? " — " + desc : "")) +
+        '">' +
+        '<span class="pq-exemplo-chip-rotulo">' +
+        esc(a.rotulo) +
+        "</span>" +
+        "</a>"
+      );
+    })
+    .join("");
+  return (
+    '<div class="pq-exemplos-grupo pq-exemplos-destino" role="group" aria-labelledby="pq-ex-cat-destino">' +
+    '<h3 class="pq-exemplos-cat" id="pq-ex-cat-destino">Ir direto para</h3>' +
+    '<div class="pq-exemplos-chips pq-exemplos-chips-destino" role="list">' +
+    chips +
+    "</div></div>"
+  );
+}
+
+/** HTML da galeria: atalhos + seções por intenção + chips com wrap. */
 export function htmlGaleriaExemplosPesquisa(
   e: EstadoPesquisa,
   opcoes: {
@@ -453,7 +523,7 @@ export function htmlGaleriaExemplosPesquisa(
     (aberto ? "" : " pq-exemplos-recolhido") +
     '" data-pq-exemplos aria-label="Exemplos de busca">' +
     '<div class="pq-exemplos-cabecalho">' +
-    '<p class="pq-exemplos-titulo" id="pq-exemplos-titulo">O que dá para pesquisar</p>' +
+    '<p class="pq-exemplos-titulo" id="pq-exemplos-titulo">Por onde começar</p>' +
     toggle +
     "</div>" +
     '<span class="sr-only" role="status" aria-live="polite" data-pq-exemplos-status>' +
@@ -462,12 +532,14 @@ export function htmlGaleriaExemplosPesquisa(
     '<div id="pq-exemplos-corpo" class="pq-exemplos-corpo"' +
     (aberto ? "" : " hidden") +
     ' aria-labelledby="pq-exemplos-titulo">' +
-    '<p class="pq-exemplos-dica">Cidades, estados, marcas, modelos, cores, combustíveis e anos — toque num exemplo para ver o total oficial.</p>' +
+    '<p class="pq-exemplos-dica">Atalhos para páginas úteis e exemplos reais de cidade, estado, marca ou modelo — toque para ver o total oficial.</p>' +
     '<div class="pq-exemplos-grupos">' +
+    htmlAtalhosDestinoPesquisa() +
     grupos +
     "</div></div></section>"
   );
 }
+
 /**
  * Texto curto para `aria-live` da galeria
  * (ex.: "6 exemplos visíveis" / "Exemplos ocultos").
@@ -486,6 +558,7 @@ export function textoStatusExemplosPesquisa(
 /**
  * Liga clique nos chips e o toggle recolher/mostrar.
  * `irPara` atualiza `#/pesquisa?…` (mesmo fluxo dos demais controles).
+ * Atalhos de destino (`data-pq-atalho-destino`) navegam pelo `href` nativo.
  */
 export function ligarGaleriaExemplosPesquisa(
   container: HTMLElement,
