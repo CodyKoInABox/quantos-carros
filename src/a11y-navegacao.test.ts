@@ -133,9 +133,11 @@ describe("textoAnuncioTrocaRota", () => {
     );
     expect(
       textoAnuncioTrocaRota(
-        "Quantos Carros – Veículos registrados por município",
+        "Quantos carros tem no Brasil? Frota por cidade – Quantos Carros",
       ),
-    ).toBe(`${PREFIXO_ANUNCIO_ROTA} Veículos registrados por município`);
+    ).toBe(
+      `${PREFIXO_ANUNCIO_ROTA} Quantos carros tem no Brasil? Frota por cidade`,
+    );
   });
 
   it("ignora título em branco e não duplica o prefixo Página:", () => {

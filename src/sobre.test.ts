@@ -1354,7 +1354,7 @@ describe("títulos da aba", () => {
       "Sudeste × Nordeste – Comparar regiões – Quantos Carros",
     );
     expect(TITULO_MAPA).toBe(
-      "Quantos Carros – Veículos registrados por município",
+      "Quantos carros tem no Brasil? Frota por cidade – Quantos Carros",
     );
   });
 

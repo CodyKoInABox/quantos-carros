@@ -36,7 +36,7 @@ import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoFavorito } from "./favoritos";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { htmlMunicipioNaoEncontrado } from "./estado-vazio";
-import { tituloMunicipio, tituloPagina } from "./titulos";
+import { tituloPagina } from "./titulos";
 import {
   aplicarBreadcrumbJsonLd,
   aplicarMetaSeo,
@@ -1248,14 +1248,21 @@ export function renderizarMunicipio(
     SECOES.map((s) => s(ctx)).join(""),
     mesRef,
   );
-  document.title = tituloMunicipio(m.nome, m.uf);
   const rotuloMun = `${m.nome} (${m.uf})`;
-  const metaBase = metaPorRota({ pagina: "municipio", codigo });
-  aplicarMetaSeo({
-    ...metaBase,
-    titulo: document.title,
-    descricao: `Ficha de ${rotuloMun}: tipos, marcas, modelos, perfil da frota e comparação com o estado e o Brasil (SENATRAN e IBGE).`,
-  });
+  const totalFrota = valoresPorCodigo(dados.frota, "TOTAL").get(codigo);
+  const metaMun = metaPorRota(
+    { pagina: "municipio", codigo },
+    {
+      nomeMunicipio: m.nome,
+      uf: m.uf,
+      totalVeiculos:
+        typeof totalFrota === "number" && Number.isFinite(totalFrota)
+          ? totalFrota
+          : undefined,
+    },
+  );
+  document.title = metaMun.titulo;
+  aplicarMetaSeo(metaMun);
   aplicarBreadcrumbJsonLd(
     breadcrumbPorRota(
       { pagina: "municipio", codigo },
