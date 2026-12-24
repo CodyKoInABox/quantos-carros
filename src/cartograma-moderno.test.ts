@@ -33,31 +33,41 @@ describe("cartograma-moderno.css", () => {
     expect(css).toContain("aspect-ratio");
     expect(css).toContain(":focus-visible");
     expect(css).toContain("tabular-nums");
+    expect(css).toContain("lining-nums");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("--cartouf-n0-bg");
     expect(css).toContain("--cartouf-n6-fg");
+    expect(css).toContain("--cartouf-elevacao");
     expect(css).toContain("--ds-controle-raio");
     expect(css).toContain("--ds-card-borda");
     expect(css).toContain("--cor-anel-foco");
   });
 
-  it("cabeçalho/legenda enxutos, mobile 360px e impressão", () => {
+  it("cabeçalho/legenda enxutos, mobile 360px, tablet 601–768 e impressão", () => {
     expect(css).toContain(".cartouf-cabeca");
     expect(css).toContain(".cartouf-meta");
     expect(css).toContain(".cartouf-legenda");
     expect(css).toContain(".cartouf-status");
     expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (min-width: 601px) and (max-width: 768px)");
+    expect(css).toContain("overflow-x: clip");
     expect(css).toContain("@media print");
     expect(css).toContain("prefers-reduced-motion");
     expect(css).toContain("print-color-adjust");
   });
 
-  it("hover sem anel; foco e seleção com anel nítido", () => {
+  it("hover com elevação sem anel; foco e seleção com anel nítido", () => {
     expect(css).toMatch(
       /\.cartouf-uf:hover:not\(:disabled\):not\(:focus-visible\)/,
     );
+    expect(css).toMatch(
+      /\.cartouf-uf:hover:not\(:disabled\):not\(:focus-visible\):not\(\.cartouf-uf--sel\)\s*\{[^}]*--cartouf-elevacao/s,
+    );
     expect(css).toMatch(/\.cartouf-uf:focus-visible\s*\{[^}]*outline:\s*2px/s);
     expect(css).toMatch(/\.cartouf-uf--sel\s*\{[^}]*outline:\s*2px/s);
+    expect(css).toMatch(
+      /\.cartouf-uf--sel\s*\{[^}]*color-mix\(\s*in oklab,\s*var\(--cartouf-anel\)/s,
+    );
   });
 
   it("não substitui o stylesheet base (camada complementar)", () => {

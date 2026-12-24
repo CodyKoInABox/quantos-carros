@@ -4,25 +4,29 @@
  * Importado por mapa-uf-cartograma.ts — não editar style.css / main.ts.
  */
 
-/* —— Tokens: raio, gap e anel do design system —— */
+/* —— Tokens: raio, gap, elevação e anel do design system —— */
 .cartouf {
-  --cartouf-raio: var(--ds-controle-raio, var(--raio-md, 10px));
-  --cartouf-gap: 0.38rem;
+  --cartouf-raio: var(--ds-controle-raio, var(--raio-md, 9px));
+  --cartouf-gap: 0.36rem;
   --cartouf-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
   --cartouf-anel-halo: var(--cor-anel-foco-halo, #ffffff);
   --cartouf-borda: color-mix(
     in oklab,
-    var(--ds-card-borda, var(--cor-borda, #d0d7de)) 85%,
+    var(--ds-card-borda, var(--cor-borda, #d0d7de)) 78%,
     transparent
   );
   --cartouf-borda-forte: color-mix(
     in oklab,
-    var(--cor-borda-forte, #afb8c1) 70%,
+    var(--cor-borda-forte, #afb8c1) 78%,
     transparent
   );
-  --cartouf-transicao: 0.15s ease;
+  --cartouf-elevacao:
+    0 1px 2px rgb(15 23 42 / 0.05), 0 3px 8px rgb(15 23 42 / 0.06);
+  --cartouf-transicao: 0.14s ease;
 
   margin: 0.55rem 0 0.65rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* —— Cabeçalho enxuto: título + ações numa faixa —— */
@@ -52,6 +56,7 @@
   align-items: center;
   gap: 0.28rem 0.45rem;
   flex: 0 1 auto;
+  min-width: 0;
 }
 
 .cartouf-todas {
@@ -114,86 +119,122 @@
   box-shadow: 0 0 0 3px var(--cartouf-anel-halo);
 }
 
-/* —— Grade: células proporcionais —— */
+/* —— Grade: células proporcionais, sem overflow —— */
 .cartouf-grade {
   gap: var(--cartouf-gap);
   max-width: 26.5rem;
   width: 100%;
+  min-width: 0;
+  overflow-x: clip;
 }
 
 .cartouf-uf {
-  aspect-ratio: 1 / 1.08;
-  min-height: 2.75rem;
+  aspect-ratio: 1 / 1.05;
+  min-height: 2.8rem;
   height: auto;
-  padding: 0.28rem 0.12rem;
+  padding: 0.24rem 0.1rem;
+  gap: 0.1rem;
   border: 1px solid var(--cartouf-borda);
   border-radius: var(--cartouf-raio);
   box-shadow: none;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
+  isolation: isolate;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+  letter-spacing: 0.015em;
   transition:
     box-shadow var(--cartouf-transicao),
     border-color var(--cartouf-transicao),
     filter var(--cartouf-transicao),
-    background-color var(--cartouf-transicao);
+    background-color var(--cartouf-transicao),
+    outline-offset var(--cartouf-transicao);
 }
 
-/* Hover suave (sem anel) — anel só em :focus-visible / selecionado */
+/* Hover suave (sem anel) — elevação leve; anel só em :focus-visible / selecionado */
 .cartouf-uf:hover:not(:disabled):not(:focus-visible):not(.cartouf-uf--sel) {
   z-index: 1;
-  filter: brightness(1.05);
+  filter: brightness(1.04);
   border-color: var(--cartouf-borda-forte);
-  box-shadow: var(--ds-card-sombra, 0 1px 2px rgba(15, 23, 42, 0.04));
+  box-shadow: var(
+    --cartouf-elevacao,
+    var(--ds-card-sombra, 0 1px 2px rgb(15 23 42 / 0.05))
+  );
   outline: none;
 }
 
 .cartouf-uf:focus-visible {
   z-index: 2;
-  filter: brightness(1.04);
+  filter: brightness(1.03);
   border-color: var(--cartouf-borda-forte);
   outline: 2px solid var(--cartouf-anel);
   outline-offset: 2px;
-  box-shadow: 0 0 0 3px var(--cartouf-anel-halo);
+  box-shadow:
+    0 0 0 3px var(--cartouf-anel-halo),
+    var(--cartouf-elevacao, 0 1px 2px rgb(15 23 42 / 0.05));
 }
 
 .cartouf-uf--sel {
-  border-color: var(--cartouf-borda-forte);
+  z-index: 2;
+  border-color: color-mix(
+    in oklab,
+    var(--cartouf-anel) 42%,
+    var(--cartouf-borda-forte)
+  );
   outline: 2px solid var(--cartouf-anel);
   outline-offset: 1px;
-  box-shadow: 0 0 0 2px var(--cartouf-anel-halo);
+  box-shadow:
+    0 0 0 2px var(--cartouf-anel-halo),
+    0 1px 3px rgb(15 23 42 / 0.08);
+  filter: brightness(1.02);
+}
+
+.cartouf-uf--sel:hover:not(:disabled):not(:focus-visible) {
+  filter: brightness(1.04);
+  box-shadow:
+    0 0 0 2px var(--cartouf-anel-halo),
+    var(--cartouf-elevacao, 0 1px 2px rgb(15 23 42 / 0.05));
 }
 
 .cartouf-uf--sel:focus-visible {
   outline-offset: 2px;
-  box-shadow: 0 0 0 3px var(--cartouf-anel-halo);
+  box-shadow:
+    0 0 0 3px var(--cartouf-anel-halo),
+    var(--cartouf-elevacao, 0 1px 2px rgb(15 23 42 / 0.05));
 }
 
 .cartouf-uf--vazio,
 .cartouf-uf:disabled {
-  opacity: 0.72;
+  opacity: 0.7;
 }
 
+/* Sigla nítida + valor compacto tabular */
 .cartouf-sigla {
-  font-weight: 750;
-  font-size: 0.8rem;
-  letter-spacing: 0.045em;
-  line-height: 1.1;
+  font-weight: 780;
+  font-size: 0.81rem;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
 }
 
 .cartouf-valor {
-  font-size: 0.66rem;
+  font-size: 0.63rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings:
     "tnum" 1,
     "lnum" 1;
   letter-spacing: 0;
-  line-height: 1.15;
-  opacity: 0.96;
+  line-height: 1.12;
+  opacity: 0.94;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cartouf-uf--sel .cartouf-sigla {
+  font-weight: 820;
+  letter-spacing: 0.045em;
 }
 
 /* —— Meta: legenda + status na mesma faixa (divulgação progressiva) —— */
@@ -229,7 +270,7 @@
   flex: 1 1 5.5rem;
   min-width: 4.25rem;
   max-width: 12rem;
-  height: 0.45rem;
+  height: 0.42rem;
   border-radius: 999px;
   border: 1px solid var(--cartouf-borda);
   box-shadow: none;
@@ -245,7 +286,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Escuro: contraste AA nos degraus + bordas legíveis */
+/* Escuro: contraste AA nos degraus + bordas / elevação legíveis */
 :root[data-tema="escuro"] .cartouf,
 html[data-tema="escuro"] .cartouf {
   --cartouf-n0-bg: #334155;
@@ -264,14 +305,16 @@ html[data-tema="escuro"] .cartouf {
   --cartouf-n6-fg: #0f172a;
   --cartouf-borda: color-mix(
     in oklab,
-    rgba(255, 255, 255, 0.14) 90%,
+    rgba(255, 255, 255, 0.16) 92%,
     transparent
   );
   --cartouf-borda-forte: color-mix(
     in oklab,
-    rgba(255, 255, 255, 0.22) 90%,
+    rgba(255, 255, 255, 0.26) 92%,
     transparent
   );
+  --cartouf-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+  --cartouf-elevacao: 0 1px 2px rgb(0 0 0 / 0.28), 0 4px 10px rgb(0 0 0 / 0.22);
 }
 
 :root[data-tema="escuro"] .cartouf-todas,
@@ -293,14 +336,44 @@ html[data-tema="escuro"] .cartouf-todas:hover {
   .cartouf-uf:hover:not(:disabled):not(:focus-visible):not(.cartouf-uf--sel),
 html[data-tema="escuro"]
   .cartouf-uf:hover:not(:disabled):not(:focus-visible):not(.cartouf-uf--sel) {
-  filter: brightness(1.08);
+  filter: brightness(1.07);
+}
+
+:root[data-tema="escuro"] .cartouf-uf--sel,
+html[data-tema="escuro"] .cartouf-uf--sel {
+  border-color: color-mix(
+    in oklab,
+    var(--cartouf-anel) 55%,
+    var(--cartouf-borda-forte)
+  );
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, #0f172a 88%, transparent),
+    0 0 0 4px var(--cartouf-anel);
+}
+
+:root[data-tema="escuro"] .cartouf-uf--sel:focus-visible,
+html[data-tema="escuro"] .cartouf-uf--sel:focus-visible {
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, #0f172a 88%, transparent),
+    0 0 0 4px var(--cartouf-anel),
+    var(--cartouf-elevacao);
+}
+
+:root[data-tema="escuro"] .cartouf-sigla,
+html[data-tema="escuro"] .cartouf-sigla {
+  font-weight: 800;
+}
+
+:root[data-tema="escuro"] .cartouf-valor,
+html[data-tema="escuro"] .cartouf-valor {
+  opacity: 0.92;
 }
 
 /* Mobile estreito (~360×800): grade legível sem scroll horizontal */
 @media (max-width: 360px) {
   .cartouf {
-    --cartouf-gap: 0.22rem;
-    --cartouf-raio: 8px;
+    --cartouf-gap: 0.2rem;
+    --cartouf-raio: 7px;
     margin: 0.4rem 0 0.5rem;
   }
 
@@ -327,21 +400,22 @@ html[data-tema="escuro"]
   .cartouf-grade {
     max-width: none;
     width: 100%;
+    overflow-x: clip;
   }
 
   .cartouf-uf {
-    aspect-ratio: 1 / 1.12;
-    min-height: 2.55rem;
-    padding: 0.18rem 0.06rem;
+    aspect-ratio: 1 / 1.08;
+    min-height: 2.5rem;
+    padding: 0.16rem 0.05rem;
   }
 
   .cartouf-sigla {
-    font-size: 0.7rem;
-    letter-spacing: 0.03em;
+    font-size: 0.69rem;
+    letter-spacing: 0.028em;
   }
 
   .cartouf-valor {
-    font-size: 0.58rem;
+    font-size: 0.56rem;
   }
 
   .cartouf-meta {
@@ -374,10 +448,54 @@ html[data-tema="escuro"]
 
   .cartouf-grade {
     max-width: none;
+    overflow-x: clip;
   }
 
   .cartouf-meta {
     gap: 0.3rem 0.55rem;
+  }
+}
+
+/* Tablet (601–768): grade fluida, sem overflow horizontal */
+@media (min-width: 601px) and (max-width: 768px) {
+  .cartouf {
+    --cartouf-gap: 0.3rem;
+    --cartouf-raio: 8px;
+    max-width: 100%;
+  }
+
+  .cartouf-grade {
+    max-width: 100%;
+    width: 100%;
+    overflow-x: clip;
+  }
+
+  .cartouf-uf {
+    aspect-ratio: 1 / 1.06;
+    min-height: 2.65rem;
+    padding: 0.2rem 0.08rem;
+  }
+
+  .cartouf-sigla {
+    font-size: 0.76rem;
+    letter-spacing: 0.035em;
+  }
+
+  .cartouf-valor {
+    font-size: 0.6rem;
+  }
+
+  .cartouf-meta {
+    gap: 0.32rem 0.65rem;
+  }
+
+  .cartouf-legenda {
+    flex: 1 1 9rem;
+  }
+
+  .cartouf-status {
+    flex: 1 1 9rem;
+    font-size: 0.72rem;
   }
 }
 
@@ -387,19 +505,20 @@ html[data-tema="escuro"]
   }
 
   .cartouf {
-    --cartouf-gap: 0.42rem;
+    --cartouf-gap: 0.4rem;
   }
 
   .cartouf-uf {
-    min-height: 3.1rem;
+    min-height: 3.05rem;
+    aspect-ratio: 1 / 1.04;
   }
 
   .cartouf-sigla {
-    font-size: 0.86rem;
+    font-size: 0.85rem;
   }
 
   .cartouf-valor {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
   }
 }
 
