@@ -4,6 +4,7 @@
 
 import "./nav-topo-moderno.css";
 import "./nav-explorar-moderno.css";
+import "./header-busca-global-moderno.css";
 import { comportamentoScrollSuave } from "./movimento";
 import { paginaNoMenuExplorar } from "./nav-explorar";
 import type { Rota } from "./rotas";

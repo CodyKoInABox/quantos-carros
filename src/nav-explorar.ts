@@ -4,6 +4,7 @@
  */
 
 import "./nav-topo-moderno.css";
+import "./header-busca-global-moderno.css";
 import "./nav-explorar-moderno.css";
 
 /** Id do botão que abre o menu. */
