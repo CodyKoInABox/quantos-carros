@@ -210,14 +210,43 @@ html[data-tema="escuro"] .cmp-fluxo-ux {
 /* Respiro do bloco de entrada sob o seletor de modo (coluna 64rem). */
 .cmp-fluxo-ux > .municipio-cabecalho,
 .cmp-topo.cmp-fluxo-ux ~ .municipio-cabecalho {
-  margin-bottom: 1rem;
+  margin-bottom: 0.85rem;
 }
 
 .cmp-fluxo-ux .cmp-seletor {
-  margin-top: 0.15rem;
-  margin-bottom: 0.55rem;
+  margin-top: 0.1rem;
+  margin-bottom: 0.45rem;
   max-width: 100%;
   min-width: 0;
+}
+
+/*
+ * Estado inicial (#/comparar sem placar): a `.pagina` e o `#conteudo-principal`
+ * herdavam `flex: 1 1 auto` / esticavam na viewport, deixando um vão ocioso
+ * entre exemplos/seleção e o rodapé em desktop (~1440px). Sem min-height
+ * artificial — o bloco encolhe ao conteúdo; comparação ativa permanece flex.
+ */
+body.em-pagina:has(.pagina.cmp-pagina-limpa > .cmp-topo.cmp-fluxo-ux):not(
+    :has(.cmp-placar)
+  )
+  #conteudo-principal,
+body.em-pagina:has(.pagina.cmp-fluxo-ux):not(:has(.cmp-placar))
+  #conteudo-principal {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.pagina.cmp-pagina-limpa:has(> .cmp-topo.cmp-fluxo-ux):not(:has(.cmp-placar)),
+.pagina.cmp-fluxo-ux:not(:has(.cmp-placar)) {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+/* Exemplos do estado vazio: logo após o seletor, sem margem inferior morta. */
+.cmp-topo.cmp-fluxo-ux ~ .cmp-exemplos,
+.cmp-fluxo-ux > .cmp-exemplos,
+.cmp-fluxo-ux .cmp-exemplos {
+  margin-bottom: 0;
 }
 
 /* —— Details: divulgação progressiva —— */
@@ -471,14 +500,14 @@ html[data-tema="escuro"]
     color-mix(in oklab, var(--cor-acento, var(--cor-link)) 88%, transparent);
 }
 
-/* —— Desktop amplo (≈1440px): respiro na coluna 64rem —— */
+/* —— Desktop amplo (≈1440px): ritmo equilibrado na coluna 64rem —— */
 
 @media (min-width: 64rem) {
   .cmp-fluxo-ux .abas-comparar,
   .cmp-topo.cmp-fluxo-ux ~ .abas-comparar {
     gap: 0.4rem;
     padding: 0.35rem;
-    margin-bottom: 1.15rem;
+    margin-bottom: 0.95rem;
   }
 
   .cmp-fluxo-ux .abas-comparar .aba-ranking,
@@ -489,11 +518,41 @@ html[data-tema="escuro"]
 
   .cmp-fluxo-ux > .municipio-cabecalho,
   .cmp-topo.cmp-fluxo-ux ~ .municipio-cabecalho {
-    margin-bottom: 1.15rem;
+    margin-bottom: 0.95rem;
+  }
+
+  .cmp-fluxo-ux .cmp-seletor {
+    margin-bottom: 0.5rem;
+  }
+
+  /*
+   * Estado inicial: padding inferior elegante (não os 3rem do layout-chrome),
+   * para o rodapé acompanhar exemplos/seleção sem vão morto.
+   */
+  body.em-pagina
+    .pagina.cmp-pagina-limpa:has(> .cmp-topo.cmp-fluxo-ux):not(
+      :has(.cmp-placar)
+    ),
+  body.em-pagina .pagina.cmp-fluxo-ux:not(:has(.cmp-placar)) {
+    padding-block-end: 1.65rem;
+  }
+
+  /* Comparação ativa: mantém o respiro inferior padrão da coluna. */
+  body.em-pagina
+    .pagina.cmp-pagina-limpa:has(> .cmp-topo.cmp-fluxo-ux):has(.cmp-placar),
+  body.em-pagina .pagina.cmp-fluxo-ux:has(.cmp-placar) {
+    flex: 1 1 auto;
   }
 
   .cmp-fluxo-ux .cmp-mm-cartoes {
     gap: 0.9rem 1rem;
+  }
+
+  /* Exemplos clicáveis: um pouco mais de destaque na coluna larga. */
+  .cmp-topo.cmp-fluxo-ux ~ .cmp-exemplos,
+  .cmp-fluxo-ux > .cmp-exemplos,
+  .cmp-fluxo-ux .cmp-exemplos {
+    margin-top: 0.85rem;
   }
 }
 

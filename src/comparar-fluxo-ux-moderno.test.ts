@@ -107,6 +107,35 @@ describe("comparar-fluxo-ux-moderno.css (isolamento)", () => {
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.abas-comparar \.aba-ranking[\s\S]*transition:\s*none/,
     );
   });
+
+  it("estado inicial sem placar: sem stretch ocioso até o rodapé (64rem)", () => {
+    // Não estica #conteudo-principal / .pagina quando não há comparação ativa.
+    expect(css).toMatch(
+      /:not\(\s*:has\(\.cmp-placar\)\s*\)[\s\S]*#conteudo-principal[\s\S]*flex:\s*0 1 auto/,
+    );
+    expect(css).toMatch(
+      /\.pagina\.cmp-pagina-limpa:has\(>\s*\.cmp-topo\.cmp-fluxo-ux\):not\(\s*:has\(\.cmp-placar\)\s*\)[\s\S]*flex:\s*0 1 auto/,
+    );
+    expect(css).toMatch(
+      /\.pagina\.cmp-fluxo-ux:not\(\s*:has\(\.cmp-placar\)\s*\)[\s\S]*min-height:\s*0/,
+    );
+    // Desktop: padding inferior elegante; comparação ativa mantém flex.
+    expect(css).toMatch(
+      /@media \(min-width: 64rem\)[\s\S]*:not\(\s*:has\(\.cmp-placar\)\s*\)[\s\S]*padding-block-end:\s*1\.65rem/,
+    );
+    expect(css).toMatch(
+      /@media \(min-width: 64rem\)[\s\S]*:has\(\s*\.cmp-placar\s*\)[\s\S]*flex:\s*1 1 auto/,
+    );
+    // Exemplos sem margem inferior morta; destaque no desktop.
+    expect(css).toMatch(/\.cmp-exemplos[\s\S]*margin-bottom:\s*0/);
+    expect(css).toMatch(
+      /@media \(min-width: 64rem\)[\s\S]*\.cmp-exemplos[\s\S]*margin-top:\s*0\.85rem/,
+    );
+    // Não quebra escuro / 360 / print já cobertos nos testes acima.
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media print");
+  });
 });
 
 describe("marcação observável do escopo cmp-fluxo-ux", () => {
