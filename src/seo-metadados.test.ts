@@ -145,17 +145,32 @@ describe("frasesSeoPorRota — rotas principais", () => {
     {
       hash: "#/exclusivos",
       titulo: /Carros exclusivos no Brasil/i,
-      descricao: /exclusivos/i,
+      descricao: /Carros exclusivos/i,
     },
     {
       hash: "#/ranking/municipios",
-      titulo: /ranking de municípios/i,
+      titulo: /Ranking de municípios/i,
       descricao: /frota de veículos/i,
     },
     {
       hash: "#/ranking/estados",
-      titulo: /ranking de estados/i,
+      titulo: /Ranking de estados/i,
       descricao: /SENATRAN/,
+    },
+    {
+      hash: "#/ranking",
+      titulo: /Ranking de marcas e modelos/i,
+      descricao: /marcas e modelos/i,
+    },
+    {
+      hash: "#/regiao/sudeste",
+      titulo: /Região Sudeste/i,
+      descricao: /Região Sudeste/i,
+    },
+    {
+      hash: "#/destaques",
+      titulo: /Destaques da frota/i,
+      descricao: /Pesquisa avançada/i,
     },
     {
       hash: "#/comparar",
@@ -209,18 +224,54 @@ describe("frasesSeoPorRota — rotas principais", () => {
     expect(f.titulo).not.toMatch(/\sFrota de(\s|–|$)/u);
     expect(f.descricao).toMatch(/500\.000/);
   });
+
+  it("exclusivos diferencia carros e motos sem misturar segmentos", () => {
+    const carros = frasesSeoPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "carros",
+    });
+    expect(carros.titulo).toMatch(/Carros exclusivos/i);
+    expect(carros.titulo).not.toMatch(/Motos/i);
+    expect(carros.descricao).toMatch(/sem misturar com motos/i);
+    expect(carros.descricao).not.toMatch(/Motos exclusivas/i);
+    expect(carros.hash).toBe("#/exclusivos");
+
+    const motos = frasesSeoPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "motos",
+    });
+    expect(motos.titulo).toMatch(/Motos exclusivas/i);
+    expect(motos.titulo).not.toMatch(/Carros/i);
+    expect(motos.descricao).toMatch(/sem misturar com carros/i);
+    expect(motos.descricao).not.toMatch(/Carros exclusivos/i);
+    expect(motos.hash).toBe("#/exclusivos?cat=motos-exclusivas");
+    expect(motos.titulo).not.toBe(carros.titulo);
+    expect(motos.descricao).not.toBe(carros.descricao);
+  });
 });
 
 describe("JSON-LD BreadcrumbList / Dataset", () => {
-  it("jsonLdBreadcrumbBusca numera posições", () => {
+  it("jsonLdBreadcrumbBusca numera position/name/item", () => {
     const ld = jsonLdBreadcrumbBusca([
       { nome: "Início", url: "https://example/#/" },
       { nome: "Brasil", url: "https://example/#/brasil" },
+      { nome: "Região Sul", url: "https://example/#/regiao/sul" },
     ]);
+    expect(ld["@context"]).toBe("https://schema.org");
     expect(ld["@type"]).toBe("BreadcrumbList");
-    expect(ld.itemListElement).toHaveLength(2);
-    expect(ld.itemListElement[0]!.position).toBe(1);
+    expect(ld.itemListElement).toHaveLength(3);
+    expect(ld.itemListElement[0]).toEqual({
+      "@type": "ListItem",
+      position: 1,
+      name: "Início",
+      item: "https://example/#/",
+    });
+    expect(ld.itemListElement[1]!.position).toBe(2);
     expect(ld.itemListElement[1]!.name).toBe("Brasil");
+    expect(ld.itemListElement[2]).toMatchObject({
+      "@type": "ListItem",
+      position: 3,
+      name: "Região Sul",
+      item: "https://example/#/regiao/sul",
+    });
   });
 
   it("jsonLdDatasetBusca cita SENATRAN/Ministério e IBGE sem inventar totais", () => {
