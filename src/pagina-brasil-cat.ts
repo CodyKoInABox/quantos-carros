@@ -1,10 +1,12 @@
 /**
  * Seletor de categoria de veículo em `#/brasil` (`?cat=`).
  * Atualiza KPIs nacionais, cartograma das 27 UFs e top UFs sem reload.
- * CSS isolado em `pagina-brasil-cat.css` (não edita `style.css`).
+ * CSS isolado em `pagina-brasil-cat.css` + polimento em
+ * `pagina-brasil-cat-moderno.css` (não edita `style.css` / `main.ts`).
  */
 
 import "./pagina-brasil-cat.css";
+import "./pagina-brasil-cat-moderno.css";
 
 import { ehRotaBrasil, hashBrasil } from "./brasil";
 import type { Dados } from "./dados";
@@ -30,6 +32,12 @@ export const PARAM_CAT_BRASIL = "cat";
 
 /** Quantidade padrão do ranking “Top UFs”. */
 export const TOP_UFS_BRASIL = 5;
+
+/**
+ * Quantas linhas da distribuição por tipo ficam visíveis antes do
+ * `<details class="br-cat-tipos-mais">` (divulgação progressiva).
+ */
+export const LIMITE_CAT_TIPOS_VISIVEL = 8;
 
 /**
  * Categorias com pill visível no hero (as demais ficam no `<select>`).
@@ -283,6 +291,37 @@ export function categoriasDestaqueBrasil(
   return pills;
 }
 
+/** Parte tipos em destaque + cauda longa (recolhida sob demanda). */
+export function partirCatTiposVisivel<T>(
+  itens: readonly T[],
+  limite = LIMITE_CAT_TIPOS_VISIVEL,
+): { visiveis: T[]; resto: T[] } {
+  if (itens.length <= limite) return { visiveis: [...itens], resto: [] };
+  return {
+    visiveis: itens.slice(0, limite) as T[],
+    resto: itens.slice(limite) as T[],
+  };
+}
+
+/**
+ * Concatena a tabela principal com `<details class="br-cat-tipos-mais">`
+ * quando há tipos além do limite. `summary` é texto curto controlado.
+ */
+export function htmlComCatTiposMais(
+  htmlPrincipal: string,
+  htmlResto: string | null,
+  summary: string,
+): string {
+  if (!htmlResto) return htmlPrincipal;
+  return (
+    htmlPrincipal +
+    `<details class="br-cat-tipos-mais">` +
+    `<summary>${esc(summary)}</summary>` +
+    `<div class="br-cat-tipos-mais-corpo">${htmlResto}</div>` +
+    `</details>`
+  );
+}
+
 /** Barra compacta: pills das categorias comuns + `<select>` com todas (SENATRAN). */
 export function htmlSeletorCatBrasil(
   frotaColunas: readonly string[],
@@ -335,6 +374,7 @@ export function htmlSeletorCatBrasil(
     botoes +
     `</div>` +
     `<label class="br-cat-mais">` +
+    `<span class="br-cat-mais-rotulo" aria-hidden="true">Mais</span>` +
     `<span class="sr-only">Mais categorias</span>` +
     `<select class="br-cat-mais-select" data-br-cat-select ` +
     `aria-label="Todas as categorias de veículo">` +
@@ -346,7 +386,7 @@ export function htmlSeletorCatBrasil(
   );
 }
 
-/** Lista compacta do top UFs. */
+/** Lista compacta do top UFs (cartões com barra proporcional). */
 export function htmlTopUfsBrasil(
   top: readonly TopUfBrasil[],
   rotuloCat: string,
@@ -359,9 +399,14 @@ export function htmlTopUfsBrasil(
       `</div>`
     );
   }
+  const maxQtd = Math.max(0, ...top.map((u) => u.qtd));
   const itens = top
     .map((u, i) => {
       const part = u.pct === null ? "–" : pct(u.pct, 100);
+      const barra =
+        maxQtd > 0 && Number.isFinite(u.qtd)
+          ? Math.min(100, Math.max(0, (u.qtd / maxQtd) * 100)).toFixed(1)
+          : "0.0";
       return (
         `<li class="br-top-ufs-item">` +
         `<span class="br-top-ufs-pos br-cat-num" aria-hidden="true">${i + 1}</span>` +
@@ -370,6 +415,9 @@ export function htmlTopUfsBrasil(
         `</a>` +
         `<span class="br-top-ufs-qtd br-cat-num">${esc(formatarInteiro(u.qtd))}</span>` +
         `<span class="br-top-ufs-pct br-cat-num">${part}</span>` +
+        `<span class="br-top-ufs-barra" aria-hidden="true">` +
+        `<span style="width:${barra}%"></span>` +
+        `</span>` +
         `</li>`
       );
     })

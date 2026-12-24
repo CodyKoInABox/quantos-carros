@@ -1,6 +1,7 @@
 /** Página de visão geral do Brasil (#/brasil), carregada sob demanda. */
 
 import "./brasil-moderno.css";
+import "./pagina-brasil-cat-moderno.css";
 
 import type { Dados } from "./dados";
 import {
@@ -46,11 +47,13 @@ import {
 } from "./territorio-ux";
 import {
   calcularKpisCatBrasil,
+  htmlComCatTiposMais,
   htmlKpisCatBrasil,
   htmlSecaoDistribuicaoUfBrasil,
   htmlSeletorCatBrasil,
   lerCatBrasil,
   ligarSeletorCatBrasil,
+  partirCatTiposVisivel,
 } from "./pagina-brasil-cat";
 import {
   renderizarComposicaoFrota,
@@ -857,29 +860,47 @@ function tabelaTiposBrasil(
     ordem,
   );
   const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
-  const corpo = linhas
-    .map((l) => {
-      const href = hrefRankingTipoVeiculo(l.coluna);
-      const title = `Ver ranking de municípios por ${l.rotulo}`;
-      return (
-        `<tr><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
-        `<td class="num">${formatarInteiro(l.qtd)}</td>` +
-        `<td class="num" data-rotulo="% da frota">${pctTxt(l.pct)}</td>` +
-        `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td></tr>`
-      );
-    })
-    .join("");
+  const montar = (recorte: typeof linhas, comRodape: boolean): string => {
+    const corpo = recorte
+      .map((l) => {
+        const href = hrefRankingTipoVeiculo(l.coluna);
+        const title = `Ver ranking de municípios por ${l.rotulo}`;
+        const largura =
+          max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : "0.0";
+        return (
+          `<tr><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
+          `<td class="num">${formatarInteiro(l.qtd)}</td>` +
+          `<td class="num" data-rotulo="% da frota">${pctTxt(l.pct)}</td>` +
+          `<td class="barra-celula" aria-hidden="true">` +
+          `<span class="barra-trilha"><span class="barra" style="width:${largura}%"></span></span>` +
+          `</td></tr>`
+        );
+      })
+      .join("");
+    return (
+      `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tipos">` +
+      `<thead><tr>` +
+      botaoOrdemTipo("nome", ordem, "Tipo", false) +
+      botaoOrdemTipo("qtd", ordem, "Quantidade") +
+      botaoOrdemTipo("pct", ordem, "% da frota") +
+      `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+      `</tr></thead>` +
+      `<tbody>${corpo}</tbody>` +
+      (comRodape
+        ? `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(br.total)}</td><td class="num">100%</td><td></td></tr></tfoot>`
+        : "") +
+      `</table></div>`
+    );
+  };
+  const { visiveis, resto } = partirCatTiposVisivel(linhas);
   return (
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tipos">` +
-    `<thead><tr>` +
-    botaoOrdemTipo("nome", ordem, "Tipo", false) +
-    botaoOrdemTipo("qtd", ordem, "Quantidade") +
-    botaoOrdemTipo("pct", ordem, "% da frota") +
-    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
-    `</tr></thead>` +
-    `<tbody>${corpo}</tbody>` +
-    `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(br.total)}</td><td class="num">100%</td><td></td></tr></tfoot>` +
-    `</table></div>`
+    `<div class="br-tipos-wrap" data-br-tipos-wrap>` +
+    htmlComCatTiposMais(
+      montar(visiveis, true),
+      resto.length > 0 ? montar(resto, false) : null,
+      `Ver todos (${formatarInteiro(linhas.length)})`,
+    ) +
+    `</div>`
   );
 }
 

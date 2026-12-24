@@ -1,0 +1,614 @@
+/**
+ * Polimento visual/tipográfico e divulgação progressiva dos blocos de
+ * categorias da frota nacional em `#/brasil` (seletor, KPIs, Top UFs,
+ * distribuição por tipo com barras).
+ * Importado por `pagina-brasil-cat.ts` e `pagina-brasil.ts` —
+ * não editar `style.css` / `main.ts`.
+ */
+
+/* —— Tokens locais (AA: texto ≥ 4,5:1; foco nítido) —— */
+
+.br-cat,
+.br-dist-uf,
+.br-tipos-wrap,
+#br-tipos .composicao-frota {
+  --brcm-texto: #1f2328;
+  --brcm-suave: #57606a;
+  --brcm-superficie: #ffffff;
+  --brcm-borda: #d0d7de;
+  --brcm-acento: #0969da;
+  --brcm-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --brcm-foco-halo: var(--cor-anel-foco-halo, #ffffff);
+  --brcm-trilha: #eaeef2;
+  --brcm-barra: #0969da;
+  --brcm-gap: 0.7rem;
+  --brcm-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --brcm-transicao:
+    border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+html[data-tema="escuro"] .br-cat,
+html[data-tema="escuro"] .br-dist-uf,
+html[data-tema="escuro"] .br-tipos-wrap,
+html[data-tema="escuro"] #br-tipos .composicao-frota,
+:root[data-tema="escuro"] .br-cat,
+:root[data-tema="escuro"] .br-dist-uf,
+:root[data-tema="escuro"] .br-tipos-wrap,
+:root[data-tema="escuro"] #br-tipos .composicao-frota {
+  --brcm-texto: #e2e8f0;
+  --brcm-suave: #a3b1c2;
+  --brcm-superficie: #1e293b;
+  --brcm-borda: #334155;
+  --brcm-acento: #93c5fd;
+  --brcm-foco: #93c5fd;
+  --brcm-foco-halo: #0f172a;
+  --brcm-trilha: color-mix(in oklab, #334155 85%, #0f172a);
+  --brcm-barra: #93c5fd;
+}
+
+/* —— Números tabulares (KPIs, Top UFs, tipos) —— */
+
+.br-cat-num,
+.br-top-ufs-pos,
+.br-top-ufs-qtd,
+.br-top-ufs-pct,
+.br-tipos .num,
+.br-tipos-wrap .num,
+#br-tipos .composicao-pct,
+#br-tipos .composicao-qtd {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+}
+
+/* —— Seletor: respiro, alvos táteis, contraste —— */
+
+.br-cat {
+  overflow-x: clip;
+  margin-block: 0.15rem 0.85rem;
+}
+
+.br-cat-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.45rem 0.6rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.br-cat-seletor {
+  flex: 1 1 12rem;
+  min-width: 0;
+  gap: 0.4rem;
+  padding-block: 0.2rem 0.4rem;
+}
+
+.br-cat-pill,
+.br-moderno .br-cat-pill {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--brcm-raio);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda, var(--brcm-borda)) 88%,
+    transparent
+  );
+  background: var(--cor-superficie, var(--brcm-superficie));
+  color: var(--cor-texto, var(--brcm-texto));
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  transition: var(--brcm-transicao);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.br-cat-pill:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, var(--brcm-acento)) 42%,
+    var(--cor-borda, var(--brcm-borda))
+  );
+}
+
+.br-cat-pill:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.br-cat-pill:focus-visible {
+  outline: 2px solid var(--brcm-foco);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--brcm-foco-halo);
+  z-index: 1;
+}
+
+.br-cat-pill--ativo,
+.br-cat-pill[aria-pressed="true"] {
+  border-color: var(--cor-acento, var(--brcm-acento));
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, var(--brcm-acento)) 14%,
+    var(--cor-superficie, var(--brcm-superficie))
+  );
+  color: var(--cor-texto, var(--brcm-texto));
+  font-weight: 650;
+}
+
+.br-cat-mais {
+  flex: 0 0 auto;
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.br-cat-mais-rotulo {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave, var(--brcm-suave));
+  line-height: 1.2;
+}
+
+.br-cat-mais-select,
+.br-moderno .br-cat-mais-select {
+  appearance: none;
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 10.5rem;
+  max-width: min(18rem, 100%);
+  padding: 0.4rem 2.1rem 0.4rem 0.8rem;
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, var(--brcm-borda)) 88%, transparent);
+  border-radius: var(--brcm-raio);
+  background-color: var(--cor-superficie, var(--brcm-superficie));
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent 50%,
+      var(--cor-texto-suave, var(--brcm-suave)) 50%
+    ),
+    linear-gradient(
+      135deg,
+      var(--cor-texto-suave, var(--brcm-suave)) 50%,
+      transparent 50%
+    );
+  background-position:
+    calc(100% - 1.05rem) calc(50% - 0.15rem),
+    calc(100% - 0.75rem) calc(50% - 0.15rem);
+  background-size:
+    0.35rem 0.35rem,
+    0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  color: var(--cor-texto, var(--brcm-texto));
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 550;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: var(--brcm-transicao);
+}
+
+.br-cat-mais-select:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, var(--brcm-acento)) 42%,
+    var(--cor-borda, var(--brcm-borda))
+  );
+}
+
+.br-cat-mais-select:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.br-cat-mais-select:focus-visible {
+  outline: 2px solid var(--brcm-foco);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--brcm-foco-halo);
+}
+
+/* —— Top UFs: cartões escaneáveis com barra —— */
+
+.br-top-ufs {
+  min-width: 0;
+}
+
+.br-top-ufs-titulo {
+  margin: 0 0 0.65rem;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--cor-texto, var(--brcm-texto));
+}
+
+.br-top-ufs-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.br-top-ufs-item,
+.br-moderno .br-top-ufs-item {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "pos nome qtd pct"
+    "pos barra barra barra";
+  gap: 0.2rem 0.55rem;
+  align-items: baseline;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, var(--brcm-borda)) 78%, transparent);
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cor-borda, var(--brcm-borda)) 78%, transparent);
+  border-radius: var(--brcm-raio);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, var(--brcm-superficie)) 92%,
+    transparent
+  );
+  min-width: 0;
+}
+
+.br-top-ufs-pos {
+  grid-area: pos;
+  color: var(--cor-texto-suave, var(--brcm-suave));
+  font-weight: 650;
+  font-size: 0.85rem;
+}
+
+.br-top-ufs-nome,
+.br-moderno .br-top-ufs-nome {
+  grid-area: nome;
+  color: var(--cor-texto, var(--brcm-texto));
+  text-decoration: none;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: 2px;
+}
+
+.br-top-ufs-nome:hover {
+  color: var(--cor-link, var(--brcm-acento));
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.br-top-ufs-nome:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.br-top-ufs-nome:focus-visible {
+  outline: 2px solid var(--brcm-foco);
+  outline-offset: 2px;
+}
+
+.br-top-ufs-qtd {
+  grid-area: qtd;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--cor-texto, var(--brcm-texto));
+}
+
+.br-top-ufs-pct {
+  grid-area: pct;
+  color: var(--cor-texto-suave, var(--brcm-suave));
+  white-space: nowrap;
+  min-width: 3.5rem;
+  text-align: end;
+}
+
+.br-top-ufs-barra {
+  grid-area: barra;
+  display: block;
+  height: 0.35rem;
+  margin-top: 0.15rem;
+  border-radius: 999px;
+  background: var(--brcm-trilha);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.br-top-ufs-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brcm-barra);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* —— Distribuição por tipo (barras + divulgação progressiva) —— */
+
+.br-tipos-wrap {
+  overflow-x: clip;
+}
+
+.br-tipos-wrap .tabela-rolagem {
+  max-width: 100%;
+}
+
+.br-tipos .barra-celula .barra-trilha,
+.br-tipos-wrap .barra-trilha {
+  display: block;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--brcm-trilha);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.br-tipos .barra-celula .barra-trilha .barra,
+.br-tipos-wrap .barra-trilha .barra {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brcm-barra);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.br-tipos tbody th a:focus-visible,
+.br-tipos .br-ordenar:focus-visible {
+  outline: 2px solid var(--brcm-foco);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.br-tipos .br-ordenar:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Divulgação progressiva: cauda longa sob demanda */
+
+.br-cat-tipos-mais {
+  margin: 0.55rem 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.br-cat-tipos-mais > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.35rem 0.15rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--cor-link, var(--brcm-acento));
+  border-radius: 3px;
+  touch-action: manipulation;
+}
+
+.br-cat-tipos-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.br-cat-tipos-mais > summary::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+  flex: 0 0 auto;
+}
+
+.br-cat-tipos-mais[open] > summary::after {
+  transform: rotate(225deg);
+  translate: 0 0.12rem;
+}
+
+.br-cat-tipos-mais > summary:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.br-cat-tipos-mais > summary:focus-visible {
+  outline: 2px solid var(--brcm-foco);
+  outline-offset: 2px;
+}
+
+.br-cat-tipos-mais-corpo {
+  margin-top: 0.45rem;
+  min-width: 0;
+}
+
+/* —— Composição aberta: respiro tipográfico —— */
+
+#br-tipos .composicao-frota {
+  overflow-x: clip;
+}
+
+#br-tipos .composicao-titulo {
+  letter-spacing: -0.015em;
+}
+
+#br-tipos .composicao-item {
+  gap: 0.4rem 0.65rem;
+}
+
+#br-tipos .composicao-pct,
+#br-tipos .composicao-qtd {
+  font-weight: 650;
+}
+
+#br-tipos a:focus-visible {
+  outline: 2px solid var(--brcm-foco);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* —— Tema escuro: reforço de contraste —— */
+
+html[data-tema="escuro"] .br-cat-pill,
+:root[data-tema="escuro"] .br-cat-pill {
+  background: color-mix(in oklab, var(--cor-superficie, #1e293b) 92%, #000);
+}
+
+html[data-tema="escuro"] .br-cat-pill--ativo,
+html[data-tema="escuro"] .br-cat-pill[aria-pressed="true"],
+:root[data-tema="escuro"] .br-cat-pill--ativo,
+:root[data-tema="escuro"] .br-cat-pill[aria-pressed="true"] {
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, #93c5fd) 20%,
+    var(--cor-superficie, #1e293b)
+  );
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #93c5fd) 70%,
+    var(--cor-borda, #334155)
+  );
+}
+
+html[data-tema="escuro"] .br-cat-mais-select,
+:root[data-tema="escuro"] .br-cat-mais-select {
+  background-color: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 92%,
+    #000
+  );
+}
+
+html[data-tema="escuro"] .br-top-ufs-item,
+:root[data-tema="escuro"] .br-top-ufs-item {
+  background: color-mix(in oklab, var(--cor-superficie, #1e293b) 88%, #000);
+  border-color: color-mix(in oklab, var(--cor-borda, #334155) 70%, transparent);
+}
+
+html[data-tema="escuro"] .br-top-ufs-nome,
+:root[data-tema="escuro"] .br-top-ufs-nome {
+  color: var(--cor-texto, #e2e8f0);
+}
+
+html[data-tema="escuro"] .br-cat-tipos-mais > summary,
+:root[data-tema="escuro"] .br-cat-tipos-mais > summary {
+  color: var(--cor-link, #93c5fd);
+}
+
+/* —— Mobile: 720 / 360, sem overflow horizontal —— */
+
+@media (max-width: 720px) {
+  .br-cat-barra {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .br-cat-mais-select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .br-top-ufs-item,
+  .br-moderno .br-top-ufs-item {
+    grid-template-columns: 1.35rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      "pos nome nome"
+      "pos qtd pct"
+      "pos barra barra";
+  }
+}
+
+@media (max-width: 360px) {
+  .br-cat,
+  .br-dist-uf,
+  .br-tipos-wrap,
+  #br-tipos .composicao-frota {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .br-cat-pill {
+    padding: 0.4rem 0.7rem;
+    font-size: 0.86rem;
+  }
+
+  .br-cat-mais-select {
+    min-width: 0;
+    font-size: 0.86rem;
+  }
+
+  .br-top-ufs-item {
+    padding: 0.5rem 0.55rem;
+  }
+
+  .br-top-ufs-qtd,
+  .br-top-ufs-pct {
+    font-size: 0.88rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-cat-pill,
+  .br-cat-mais-select,
+  .br-top-ufs-nome,
+  .br-cat-tipos-mais > summary::after {
+    transition: none;
+  }
+
+  .br-cat-seletor {
+    scroll-behavior: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .br-top-ufs-barra > span,
+  .br-tipos .barra-celula .barra-trilha .barra,
+  .br-tipos-wrap .barra-trilha .barra {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .br-cat-pill--ativo,
+  .br-cat-pill[aria-pressed="true"],
+  .br-top-ufs-item,
+  .br-cat-tipos-mais {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media print {
+  .br-cat,
+  .br-cat-tipos-mais > summary {
+    display: none !important;
+  }
+
+  .br-cat-tipos-mais-corpo {
+    display: block !important;
+    margin: 0;
+  }
+
+  .br-top-ufs-item {
+    border-color: #999;
+    background: transparent;
+    break-inside: avoid;
+  }
+
+  .br-top-ufs-nome {
+    color: #000;
+    text-decoration: none;
+  }
+
+  .br-top-ufs-barra > span,
+  .br-tipos .barra-celula .barra-trilha .barra {
+    background: #333;
+  }
+}

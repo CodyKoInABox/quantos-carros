@@ -86,6 +86,12 @@ describe("CSS dedicado de #/brasil (moderno)", () => {
     expect(catCss).toContain("min-height: 44px");
     expect(catCss).toContain("overflow-x: auto");
   });
+
+  it("pagina-brasil também importa pagina-brasil-cat-moderno.css", () => {
+    expect(pagina).toContain('import "./pagina-brasil-cat-moderno.css"');
+    expect(pagina).toContain("htmlComCatTiposMais");
+    expect(pagina).toContain("partirCatTiposVisivel");
+  });
 });
 
 describe("htmlSubtituloBrasil", () => {
