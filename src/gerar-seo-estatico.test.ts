@@ -20,6 +20,7 @@ import {
   agregarEstadosDaMarca,
   atribuirSlugsCidades,
   breadcrumbInicio,
+  cssPagina,
   desfazerDelta,
   eModeloSemInformacao,
   escapeHtml,
@@ -614,6 +615,16 @@ describe("montarBreadcrumbList / exclusivos na cidade", () => {
   });
 });
 
+describe("cssPagina", () => {
+  it("alinha o cabeçalho QUANTIDADE (th:last-child) à direita como os números", () => {
+    const css = cssPagina();
+    expect(css).toContain(".destaques th:last-child{text-align:right}");
+    expect(css).toContain(
+      ".destaques td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}",
+    );
+  });
+});
+
 describe("montarHtmlPagina", () => {
   it("inclui canonical, JSON-LD Dataset+FAQ+BreadcrumbList e CTA sem redirect", () => {
     const canonical = `${URL_BASE}/marca/ferrari/`;
@@ -654,6 +665,9 @@ describe("montarHtmlPagina", () => {
 
     expect(html).toContain(
       'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/marca/ferrari/"',
+    );
+    expect(html).toContain(
+      '<link rel="icon" type="image/svg+xml" href="/quantos-carros/favicon.svg">',
     );
     expect(html).toContain("<h1>Quantas Ferrari existem no Brasil?</h1>");
     expect(html).toContain("1.731");
@@ -755,6 +769,10 @@ describe("montarHtmlPagina", () => {
     expect(html).toContain(
       'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/marca/ferrari/sp/"',
     );
+    expect(html).toContain(
+      '<link rel="icon" type="image/svg+xml" href="/quantos-carros/favicon.svg">',
+    );
+    expect(html).toContain(".destaques th:last-child{text-align:right}");
     expect(html).toContain(
       "<h1>Quantas Ferrari existem em São Paulo (SP)?</h1>",
     );

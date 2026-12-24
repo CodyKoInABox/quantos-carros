@@ -720,6 +720,16 @@ describe("isolamento CSS / módulo", () => {
     );
   });
 
+  it("CSS oculta o × nativo do input search (evita duplicar o limpar dedicado)", () => {
+    expect(css).toContain(".exc-cid-rank-busca::-webkit-search-cancel-button");
+    expect(css).toMatch(
+      /\.exc-cid-rank-busca::-webkit-search-cancel-button\s*\{[^}]*-webkit-appearance:\s*none/,
+    );
+    expect(css).toMatch(
+      /\.exc-cid-rank-busca::-webkit-search-cancel-button\s*\{[^}]*appearance:\s*none/,
+    );
+  });
+
   it("página #/exclusivos importa o módulo (integração mínima)", () => {
     expect(pagina).toContain('from "./exclusivos-cidades-ranking"');
     expect(pagina).toContain("data-exc-cidades-ranking-host");
