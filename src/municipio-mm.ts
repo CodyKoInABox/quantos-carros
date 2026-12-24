@@ -10,8 +10,9 @@ import {
   tipoExclusivoDaCategoria,
 } from "./exclusivos";
 import {
+  htmlExclusivosMunicipio,
   ligarExclusivosMunicipio,
-  secaoExclusivosMunicipio,
+  rankingExclusivosMunicipio,
 } from "./municipio-exclusivos";
 import {
   formatarData,
@@ -1608,6 +1609,7 @@ export async function preencherMarcasModelos(
           ),
         }
       : cidade;
+    const rankingExc = rankingExclusivosMunicipio(indice, cidade.modelos);
     el.innerHTML =
       secaoResumo(c, tops.totalMarcas, tops.mapaPorMarca, resumo, resumoBr) +
       secaoMarcas(
@@ -1618,7 +1620,7 @@ export async function preencherMarcasModelos(
         ordens.marcas,
         buscas.qMarcas,
       ) +
-      secaoExclusivosMunicipio(indice, cidade.modelos, codigo) +
+      htmlExclusivosMunicipio(rankingExc, codigo) +
       secaoModelos(
         c,
         tops.todosModelos,
@@ -1639,7 +1641,7 @@ export async function preencherMarcasModelos(
       tops.mapaPorMarca,
       cidadeModelosLista,
     );
-    ligarExclusivosMunicipio(el);
+    ligarExclusivosMunicipio(el, rankingExc);
     ligarOrdenacaoMm(
       el,
       c,

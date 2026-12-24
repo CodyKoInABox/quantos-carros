@@ -3476,7 +3476,8 @@ describe("integração em municipio-mm", () => {
       new URL("./municipio-mm.ts", import.meta.url),
       "utf8",
     );
-    expect(src).toContain("secaoExclusivosMunicipio");
+    expect(src).toContain("htmlExclusivosMunicipio");
+    expect(src).toContain("rankingExclusivosMunicipio");
     expect(src).toContain("ligarExclusivosMunicipio");
     expect(src).toContain('from "./municipio-exclusivos"');
     expect(src).not.toContain("renderizarSecoesExclusivosLugar");

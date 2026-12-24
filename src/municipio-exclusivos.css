@@ -199,6 +199,137 @@ html[data-tema="escuro"] .mun-exc {
   max-width: 100%;
 }
 
+/* —— Filtro rápido marca/modelo (só quando N > top) —— */
+
+.mun-exc-filtro {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0 0 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.mun-exc-busca {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  box-sizing: border-box;
+  border: 1px solid var(--mex-borda);
+  border-radius: var(--mex-raio-sm);
+  background: var(--mex-superficie-2);
+  color: var(--mex-texto);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  transition: var(--mex-transicao);
+}
+
+.mun-exc-busca::placeholder {
+  color: var(--mex-suave);
+  opacity: 0.9;
+}
+
+.mun-exc-busca:hover {
+  border-color: var(--mex-borda-forte);
+}
+
+.mun-exc-busca:focus-visible {
+  outline: 2px solid var(--mex-foco);
+  outline-offset: 2px;
+}
+
+/* Esconde o × nativo do type=search: usamos o botão próprio. */
+.mun-exc-busca::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.mun-exc-busca-limpar {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--mex-borda);
+  border-radius: var(--mex-raio-sm);
+  background: var(--mex-superficie-2);
+  color: var(--mex-suave);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: var(--mex-transicao);
+}
+
+.mun-exc-busca-limpar[hidden] {
+  display: none;
+}
+
+.mun-exc-busca-limpar:hover {
+  border-color: var(--mex-borda-forte);
+  color: var(--mex-texto);
+  background: var(--mex-superficie);
+}
+
+.mun-exc-busca-limpar:focus-visible {
+  outline: 2px solid var(--mex-foco);
+  outline-offset: 2px;
+}
+
+.mun-exc-resultado {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mun-exc-vazio {
+  margin: 0.15rem 0 0;
+  padding: 0.55rem 0.15rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mun-exc-vazio-texto {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--mex-suave);
+  overflow-wrap: anywhere;
+}
+
+.mun-exc-vazio-limpar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  border-radius: var(--mex-raio-sm);
+  background: transparent;
+  color: var(--cor-link, var(--mex-acento));
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mun-exc-vazio-limpar:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.mun-exc-vazio-limpar:focus-visible {
+  outline: 2px solid var(--mex-foco);
+  outline-offset: 2px;
+}
+
 .mun-exc-lista {
   list-style: none;
   margin: 0;
@@ -401,7 +532,9 @@ html[data-tema="escuro"] .mun-exc {
   .mun-exc-item,
   .mun-exc-lista,
   .mun-exc-painel,
-  .mun-exc-painel-interno {
+  .mun-exc-painel-interno,
+  .mun-exc-filtro,
+  .mun-exc-resultado {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
@@ -429,10 +562,17 @@ html[data-tema="escuro"] .mun-exc {
   .mun-exc-titulo {
     font-size: 0.9rem;
   }
+
+  .mun-exc-busca {
+    font-size: 0.84rem;
+    padding: 0.35rem 0.55rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mun-exc-aba,
+  .mun-exc-busca,
+  .mun-exc-busca-limpar,
   .mun-exc-mais > summary::before {
     transition: none !important;
   }
@@ -440,6 +580,10 @@ html[data-tema="escuro"] .mun-exc {
 
 @media print {
   .mun-exc-abas {
+    display: none !important;
+  }
+
+  .mun-exc-filtro {
     display: none !important;
   }
 
@@ -474,6 +618,9 @@ html[data-tema="escuro"] .mun-exc {
   .mun-exc-marca-link:focus-visible,
   .mun-exc-modelo:focus-visible,
   .mun-exc-ver:focus-visible,
+  .mun-exc-busca:focus-visible,
+  .mun-exc-busca-limpar:focus-visible,
+  .mun-exc-vazio-limpar:focus-visible,
   .mun-exc-mais > summary:focus-visible {
     outline: 2px solid CanvasText;
   }
@@ -487,5 +634,10 @@ html[data-tema="escuro"] .mun-exc {
   .mun-exc-aba.mun-exc-aba-ativa::after,
   .mun-exc-aba[aria-selected="true"]::after {
     border-block-end-color: CanvasText;
+  }
+
+  .mun-exc-busca,
+  .mun-exc-busca-limpar {
+    border: 1px solid CanvasText;
   }
 }
