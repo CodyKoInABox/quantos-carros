@@ -95,6 +95,50 @@ describe("layout-chrome-moderno.css (import isolado)", () => {
       /\.rodape\.rodape-moderno \.rodape-nav a:focus-visible[\s\S]*?outline:\s*2px\s+solid\s+var\(--lc-anel\)/,
     );
   });
+
+  it("centraliza páginas internas em 64rem e alinha o rodapé (Home full-bleed)", () => {
+    const tela = css.split("@media print")[0] ?? css;
+    expect(tela).toMatch(
+      /body\.em-pagina \.pagina,\s*body\.em-pagina #pagina-municipio\s*\{[^}]*max-width:\s*min\(64rem,\s*100%\)/s,
+    );
+    expect(tela).toMatch(
+      /body\.em-pagina \.pagina,\s*body\.em-pagina #pagina-municipio\s*\{[^}]*margin-inline:\s*auto/s,
+    );
+    expect(tela).toMatch(
+      /body\.em-pagina \.pagina,\s*body\.em-pagina #pagina-municipio\s*\{[^}]*padding-inline:\s*clamp\(1rem,\s*3vw,\s*2rem\)/s,
+    );
+    expect(tela).toMatch(
+      /body\.em-pagina \.pagina,\s*body\.em-pagina #pagina-municipio\s*\{[^}]*padding-block:\s*1\.5rem\s+3rem/s,
+    );
+    expect(tela).toMatch(
+      /body\.em-pagina \.rodape\.rodape-moderno\s*\{[^}]*max-width:\s*min\(64rem,\s*100%\)/s,
+    );
+    expect(tela).toMatch(
+      /body\.em-pagina \.rodape\.rodape-moderno\s*\{[^}]*margin-inline:\s*auto/s,
+    );
+    // Base do rodapé continua full-bleed; só body.em-pagina restringe a 64rem.
+    expect(tela).toMatch(
+      /(?:^|\n)\.rodape\.rodape-moderno\s*\{[^}]*max-width:\s*100%/m,
+    );
+    expect(tela).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?body\.em-pagina \.pagina[\s\S]*?padding-inline:\s*0\.75rem/,
+    );
+  });
+
+  it("em @media print remove a coluna de 64rem e limpa padding/overflow", () => {
+    expect(css).toMatch(
+      /@media print[\s\S]*body\.em-pagina \.pagina[\s\S]*max-width:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*body\.em-pagina \.pagina[\s\S]*padding:\s*0\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*body\.em-pagina \.pagina[\s\S]*overflow:\s*visible\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.rodape\.rodape-moderno[\s\S]*max-width:\s*none\s*!important/,
+    );
+  });
 });
 
 describe("layout-pagina + chrome (renderização)", () => {
