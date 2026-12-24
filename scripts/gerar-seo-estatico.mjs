@@ -1,0 +1,864 @@
+/**
+ * Gera páginas HTML estáticas indexáveis + sitemap.xml em `dist/` no build.
+ * Node ESM puro — sem dependências novas.
+ *
+ * URLs (base GitHub Pages /quantos-carros/):
+ *   /brasil/  /estado/<uf>/  /cidade/<slug>/  /marca/<slug>/
+ *
+ * Uso: node scripts/gerar-seo-estatico.mjs
+ */
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+export const RAIZ = join(__dirname, "..");
+export const URL_BASE = "https://codykoinabox.github.io/quantos-carros";
+export const NOME_SITE = "Quantos Carros";
+export const URL_OG_IMAGE = `${URL_BASE}/og-image.png`;
+export const URL_LICENCA = "https://www.gnu.org/licenses/gpl-3.0.html";
+
+/** Capitais oficiais (código IBGE 7 dígitos). */
+export const CODIGOS_CAPITAIS = Object.freeze({
+  AC: "1200401",
+  AL: "2704302",
+  AP: "1600303",
+  AM: "1302603",
+  BA: "2927408",
+  CE: "2304400",
+  DF: "5300108",
+  ES: "3205309",
+  GO: "5208707",
+  MA: "2111300",
+  MT: "5103403",
+  MS: "5002704",
+  MG: "3106200",
+  PA: "1501402",
+  PB: "2507507",
+  PR: "4106902",
+  PE: "2611606",
+  PI: "2211001",
+  RJ: "3304557",
+  RN: "2408102",
+  RS: "4314902",
+  RO: "1100205",
+  RR: "1400100",
+  SC: "4205407",
+  SP: "3550308",
+  SE: "2800308",
+  TO: "1721000",
+});
+
+/** Marcas icônicas/buscadas — só entram se existirem no índice. */
+export const MARCAS_ICONICAS = Object.freeze([
+  "ferrari",
+  "porsche",
+  "lamborghini",
+  "aston-martin",
+  "maserati",
+  "mclaren",
+  "rolls-royce",
+  "bentley",
+  "bmw",
+  "mercedes-benz",
+  "audi",
+  "volvo",
+  "tesla",
+  "byd",
+  "toyota",
+  "honda",
+  "volkswagen",
+  "fiat",
+  "chevrolet",
+  "hyundai",
+  "jeep",
+  "ford",
+  "renault",
+  "nissan",
+  "yamaha",
+  "ducati",
+  "harley-davidson",
+]);
+
+export const TOP_CIDADES = 500;
+export const TOP_MARCAS = 150;
+export const TOP_DESTAQUES = 8;
+
+const MESES = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+
+/** "São Paulo" → "sao-paulo" (mesmo contrato de `slugNome` em rotas.ts). */
+export function slugNome(nome) {
+  return String(nome ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Escape HTML seguro contra XSS em texto e atributos. */
+export function escapeHtml(valor) {
+  return String(valor ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Número inteiro em pt-BR (ex.: 133826988 → "133.826.988"). */
+export function formatarNumero(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return "0";
+  return Math.trunc(v).toLocaleString("pt-BR");
+}
+
+/** "2026-10" → "outubro de 2026". */
+export function rotuloMes(competencia) {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(competencia ?? "").trim());
+  if (!m) return String(competencia ?? "").trim();
+  return `${MESES[Number(m[2]) - 1]} de ${m[1]}`;
+}
+
+/** Data ISO `YYYY-MM-DD` a partir de `modificado_em` ou competência. */
+export function lastmodDeMeta(meta) {
+  const bruto = meta?.senatran?.modificado_em;
+  if (typeof bruto === "string" && /^\d{4}-\d{2}-\d{2}/.test(bruto)) {
+    return bruto.slice(0, 10);
+  }
+  const mes = meta?.mes_referencia;
+  if (typeof mes === "string" && /^\d{4}-\d{2}$/.test(mes)) {
+    return `${mes}-01`;
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Atribui slugs únicos: o maior total fica com o slug curto;
+ * demais recebem sufixo `-<uf>`.
+ */
+export function atribuirSlugsCidades(cidades) {
+  const porBase = new Map();
+  for (const c of cidades) {
+    const base = slugNome(c.nome);
+    if (!base) continue;
+    const lista = porBase.get(base) ?? [];
+    lista.push(c);
+    porBase.set(base, lista);
+  }
+  const out = [];
+  for (const [base, lista] of porBase) {
+    lista.sort((a, b) => b.total - a.total || a.codigo.localeCompare(b.codigo));
+    for (let i = 0; i < lista.length; i++) {
+      const c = lista[i];
+      const slug = i === 0 ? base : `${base}-${String(c.uf).toLowerCase()}`;
+      out.push({ ...c, slug });
+    }
+  }
+  return out;
+}
+
+/**
+ * Seleciona capitais ∪ top N por frota TOTAL (códigos com frota).
+ */
+export function selecionarCidades({
+  municipios,
+  frotaPorCodigo,
+  topN = TOP_CIDADES,
+}) {
+  const capitais = new Set(Object.values(CODIGOS_CAPITAIS));
+  const lista = [];
+  for (const [codigo, info] of Object.entries(municipios)) {
+    const total = frotaPorCodigo.get(codigo);
+    if (total == null || total <= 0) continue;
+    lista.push({
+      codigo,
+      nome: info.nome,
+      uf: info.uf,
+      populacao: info.populacao ?? 0,
+      total,
+      capital: capitais.has(codigo),
+    });
+  }
+  lista.sort((a, b) => b.total - a.total || a.codigo.localeCompare(b.codigo));
+  const escolhidos = new Map();
+  for (const cod of capitais) {
+    const item = lista.find((c) => c.codigo === cod);
+    if (item) escolhidos.set(cod, item);
+  }
+  for (const item of lista.slice(0, topN)) {
+    escolhidos.set(item.codigo, item);
+  }
+  return atribuirSlugsCidades([...escolhidos.values()]);
+}
+
+/**
+ * Top N marcas por total + icônicas presentes no índice.
+ */
+export function selecionarMarcas(
+  indiceMarcas,
+  { topN = TOP_MARCAS, iconicas = MARCAS_ICONICAS } = {},
+) {
+  const marcas = [];
+  const n = indiceMarcas.slug?.length ?? 0;
+  for (let i = 0; i < n; i++) {
+    const total = Number(indiceMarcas.total[i]) || 0;
+    if (total <= 0) continue;
+    marcas.push({
+      id: i,
+      nome: indiceMarcas.nome[i],
+      slug: indiceMarcas.slug[i],
+      grupo: indiceMarcas.grupo[i],
+      total,
+    });
+  }
+  marcas.sort((a, b) => b.total - a.total || a.slug.localeCompare(b.slug));
+  const porSlug = new Map();
+  for (const m of marcas.slice(0, topN)) porSlug.set(m.slug, m);
+  const setIconicas = new Set(iconicas);
+  for (const m of marcas) {
+    if (setIconicas.has(m.slug)) porSlug.set(m.slug, m);
+  }
+  return [...porSlug.values()].sort(
+    (a, b) => b.total - a.total || a.slug.localeCompare(b.slug),
+  );
+}
+
+/** Top modelos de uma marca a partir do índice (só dados reais). */
+export function topModelosDaMarca(indice, marcaId, limite = TOP_DESTAQUES) {
+  const out = [];
+  const n = indice.modelos?.slug?.length ?? 0;
+  for (let i = 0; i < n; i++) {
+    if (indice.modelos.marca[i] !== marcaId) continue;
+    const total = Number(indice.modelos.total[i]) || 0;
+    if (total <= 0) continue;
+    out.push({
+      nome: indice.modelos.nome[i],
+      slug: indice.modelos.slug[i],
+      total,
+    });
+  }
+  out.sort((a, b) => b.total - a.total || a.slug.localeCompare(b.slug));
+  return out.slice(0, limite);
+}
+
+/** Composição por tipo (exclui TOTAL), ordenada por quantidade. */
+export function composicaoTipos(
+  valores,
+  colunas,
+  rotulosPorColuna,
+  limite = TOP_DESTAQUES,
+) {
+  const itens = [];
+  for (let i = 0; i < colunas.length; i++) {
+    const col = colunas[i];
+    if (col === "TOTAL") continue;
+    const q = Number(valores[i]) || 0;
+    if (q <= 0) continue;
+    itens.push({
+      coluna: col,
+      rotulo: rotulosPorColuna.get(col) ?? col,
+      total: q,
+    });
+  }
+  itens.sort(
+    (a, b) => b.total - a.total || a.rotulo.localeCompare(b.rotulo, "pt-BR"),
+  );
+  return itens.slice(0, limite);
+}
+
+function somarVetores(a, b) {
+  const n = Math.max(a.length, b.length);
+  const out = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) out[i] = (a[i] || 0) + (b[i] || 0);
+  return out;
+}
+
+/** CSS enxuto: claro/escuro via prefers-color-scheme, max-width 52rem. */
+export function cssPagina() {
+  return `:root{color-scheme:light dark;--bg:#f4f7fb;--fg:#0f172a;--muted:#475569;--card:#fff;--line:#dbe3ee;--accent:#1d68b2;--accent-fg:#fff;--num:#0b3d6e}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--fg:#e2e8f0;--muted:#94a3b8;--card:#111827;--line:#1f2937;--accent:#3b82f6;--accent-fg:#fff;--num:#93c5fd}}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,color-mix(in srgb,var(--accent) 18%,transparent),transparent),var(--bg);color:var(--fg);line-height:1.55}
+main{max-width:52rem;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+.brand{font-size:.95rem;font-weight:700;letter-spacing:.02em;margin:0 0 1rem}
+.brand a{color:var(--accent);text-decoration:none}
+h1{font-size:clamp(1.45rem,3.2vw,2rem);line-height:1.2;margin:0 0 .75rem}
+.lead{color:var(--muted);margin:0 0 1rem}
+.numero{font-size:clamp(2rem,6vw,3rem);font-weight:800;color:var(--num);margin:0 0 .35rem;letter-spacing:-.02em}
+.fonte{color:var(--muted);font-size:.92rem;margin:0 0 1.5rem}
+.destaques{width:100%;border-collapse:collapse;margin:0 0 1.5rem;background:var(--card);border:1px solid var(--line);border-radius:.75rem;overflow:hidden}
+.destaques th,.destaques td{padding:.65rem .85rem;text-align:left;border-bottom:1px solid var(--line)}
+.destaques th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.destaques tr:last-child td{border-bottom:0}
+.destaques td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.cta{display:inline-block;background:var(--accent);color:var(--accent-fg);padding:.85rem 1.15rem;border-radius:.65rem;text-decoration:none;font-weight:700;margin:0 0 1.5rem}
+.cta:hover{filter:brightness(1.05)}
+nav.links{display:flex;flex-wrap:wrap;gap:.65rem .9rem;font-size:.95rem}
+nav.links a{color:var(--accent)}
+h2{font-size:1.05rem;margin:0 0 .65rem}
+footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}`;
+}
+
+function jsonLdScript(id, dados) {
+  return `<script type="application/ld+json" id="${escapeHtml(id)}">${JSON.stringify(dados)}</script>`;
+}
+
+function metaTags({ titulo, descricao, canonical }) {
+  const t = escapeHtml(titulo);
+  const d = escapeHtml(descricao);
+  const c = escapeHtml(canonical);
+  return `<title>${t}</title>
+<meta name="description" content="${d}">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="${c}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${escapeHtml(NOME_SITE)}">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="${t}">
+<meta property="og:description" content="${d}">
+<meta property="og:url" content="${c}">
+<meta property="og:image" content="${escapeHtml(URL_OG_IMAGE)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${t}">
+<meta name="twitter:description" content="${d}">
+<meta name="twitter:image" content="${escapeHtml(URL_OG_IMAGE)}">`;
+}
+
+function tabelaDestaques(titulo, linhas) {
+  if (!linhas.length) return "";
+  const rows = linhas
+    .map(
+      (l) =>
+        `<tr><td>${escapeHtml(l.rotulo)}</td><td>${escapeHtml(formatarNumero(l.total))}</td></tr>`,
+    )
+    .join("");
+  return `<h2>${escapeHtml(titulo)}</h2>
+<table class="destaques"><thead><tr><th>Item</th><th>Quantidade</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function linksNav(itens) {
+  if (!itens.length) return "";
+  return `<nav class="links" aria-label="Links relacionados">${itens
+    .map((i) => `<a href="${escapeHtml(i.href)}">${escapeHtml(i.rotulo)}</a>`)
+    .join("")}</nav>`;
+}
+
+/**
+ * Monta HTML estático completo (sem redirect). `profundidade`: 1 = brasil, 2 = estado/cidade/marca.
+ */
+export function montarHtmlPagina(pagina) {
+  const {
+    titulo,
+    descricao,
+    canonical,
+    h1,
+    lead,
+    total,
+    competenciaRotulo,
+    fonteNome,
+    fonteUrl,
+    ctaHref,
+    destaquesTitulo,
+    destaques,
+    links,
+    faq,
+    datasetNome,
+    datasetDescricao,
+    temporalCoverage,
+  } = pagina;
+
+  const dataset = {
+    "@type": "Dataset",
+    name: datasetNome,
+    description: datasetDescricao,
+    url: canonical,
+    license: URL_LICENCA,
+    inLanguage: "pt-BR",
+    isAccessibleForFree: true,
+    creator: {
+      "@type": "Organization",
+      name: "SENATRAN",
+      alternateName: "Secretaria Nacional de Trânsito",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: NOME_SITE,
+      url: `${URL_BASE}/`,
+    },
+  };
+  if (temporalCoverage) dataset.temporalCoverage = temporalCoverage;
+
+  const faqLd = {
+    "@type": "FAQPage",
+    inLanguage: "pt-BR",
+    mainEntity: faq.map((f) => ({
+      "@type": "Question",
+      name: f.pergunta,
+      acceptedAnswer: { "@type": "Answer", text: f.resposta },
+    })),
+  };
+
+  const graph = {
+    "@context": "https://schema.org",
+    "@graph": [dataset, faqLd],
+  };
+
+  const homeHref = pagina.profundidade === 1 ? "../" : "../../";
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#1d68b2">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f172a">
+${metaTags({ titulo, descricao, canonical })}
+${jsonLdScript("jsonld-seo-estatico", graph)}
+<style>${cssPagina()}</style>
+</head>
+<body>
+<main>
+<p class="brand"><a href="${escapeHtml(homeHref)}">${escapeHtml(NOME_SITE)}</a></p>
+<h1>${escapeHtml(h1)}</h1>
+<p class="lead">${escapeHtml(lead)}</p>
+<p class="numero" aria-label="Total de veículos">${escapeHtml(formatarNumero(total))}</p>
+<p class="fonte">Referência: ${escapeHtml(competenciaRotulo)} · Fonte: <a href="${escapeHtml(fonteUrl)}">${escapeHtml(fonteNome)}</a></p>
+${tabelaDestaques(destaquesTitulo, destaques)}
+<p><a class="cta" href="${escapeHtml(ctaHref)}">Abrir painel interativo completo →</a></p>
+${linksNav(links)}
+<footer>
+<p>Dados oficiais da SENATRAN processados pelo ${escapeHtml(NOME_SITE)}. Números agregados — sem inventar cruzamentos.</p>
+</footer>
+</main>
+</body>
+</html>
+`;
+}
+
+/** Monta sitemap.xml com home + páginas geradas. */
+export function montarSitemap(urls, lastmod) {
+  const blocos = urls
+    .map((u) => {
+      const loc =
+        u.loc.endsWith("/") || u.loc === `${URL_BASE}` ? u.loc : `${u.loc}/`;
+      const prioridade = u.priority ?? "0.7";
+      return `  <url>
+    <loc>${loc}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>${prioridade}</priority>
+  </url>`;
+    })
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${blocos}
+</urlset>
+`;
+}
+
+function lerJson(caminho) {
+  return JSON.parse(readFileSync(caminho, "utf8"));
+}
+
+function escreverArquivo(caminho, conteudo) {
+  mkdirSync(dirname(caminho), { recursive: true });
+  writeFileSync(caminho, conteudo, "utf8");
+}
+
+/**
+ * Gera todas as páginas e o sitemap em `dirDist`.
+ * Retorna estatísticas { brasil, estados, cidades, marcas, urls }.
+ */
+export function gerarSeoEstatico({
+  dirDados = join(RAIZ, "public/data"),
+  dirDist = join(RAIZ, "dist"),
+  topCidades = TOP_CIDADES,
+  topMarcas = TOP_MARCAS,
+} = {}) {
+  const meta = lerJson(join(dirDados, "meta.json"));
+  const municipios = lerJson(join(dirDados, "municipios.json"));
+  const indice = lerJson(join(dirDados, "mm/indice.json"));
+  const mes = meta.mes_referencia || indice.mes;
+  const frotaPath = join(dirDados, "frota", `${mes}.json`);
+  if (!existsSync(frotaPath)) {
+    throw new Error(`Frota não encontrada: ${frotaPath}`);
+  }
+  const frota = lerJson(frotaPath);
+  const colunas = frota.colunas;
+  const iTotal = colunas.indexOf("TOTAL");
+  if (iTotal < 0) throw new Error("Coluna TOTAL ausente na frota");
+
+  const rotulosPorColuna = new Map(
+    (meta.tipos || []).map((t) => [t.coluna, t.rotulo]),
+  );
+  const nomesUf = meta.ufs || {};
+  const competenciaRotulo = rotuloMes(mes);
+  const lastmod = lastmodDeMeta(meta);
+  const fonteNome = "SENATRAN";
+  const fonteUrl =
+    meta.senatran?.pagina ||
+    "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran";
+  const totalNacional =
+    Number(meta.senatran?.total_nacional) ||
+    Object.values(frota.municipios).reduce((s, v) => s + (v[iTotal] || 0), 0);
+
+  const frotaPorCodigo = new Map();
+  const somaNacional = new Array(colunas.length).fill(0);
+  const porUf = new Map();
+
+  for (const [codigo, vals] of Object.entries(frota.municipios)) {
+    const total = vals[iTotal] || 0;
+    frotaPorCodigo.set(codigo, total);
+    for (let i = 0; i < colunas.length; i++) {
+      somaNacional[i] += vals[i] || 0;
+    }
+    const info = municipios[codigo];
+    if (!info) continue;
+    const uf = info.uf;
+    let agg = porUf.get(uf);
+    if (!agg) {
+      agg = {
+        uf,
+        nome: nomesUf[uf] || uf,
+        vetor: new Array(colunas.length).fill(0),
+        total: 0,
+        cidades: [],
+      };
+      porUf.set(uf, agg);
+    }
+    agg.vetor = somarVetores(agg.vetor, vals);
+    agg.total += total;
+    agg.cidades.push({
+      codigo,
+      nome: info.nome,
+      total,
+    });
+  }
+
+  const cidadesSel = selecionarCidades({
+    municipios,
+    frotaPorCodigo,
+    topN: topCidades,
+  });
+  const marcasSel = selecionarMarcas(indice.marcas, { topN: topMarcas });
+
+  const urls = [{ loc: `${URL_BASE}/`, priority: "1.0" }];
+  let nEstados = 0;
+  let nCidades = 0;
+  let nMarcas = 0;
+
+  // ——— Brasil ———
+  {
+    const composicao = composicaoTipos(somaNacional, colunas, rotulosPorColuna);
+    const topEstados = [...porUf.values()]
+      .sort((a, b) => b.total - a.total)
+      .slice(0, TOP_DESTAQUES)
+      .map((e) => ({ rotulo: `${e.nome} (${e.uf})`, total: e.total }));
+    const destaques = [
+      ...composicao.map((c) => ({ rotulo: c.rotulo, total: c.total })),
+      ...topEstados,
+    ].slice(0, TOP_DESTAQUES);
+
+    const totalFmt = formatarNumero(totalNacional);
+    const h1 = "Quantos carros tem no Brasil?";
+    const lead = `Frota oficial de veículos registrados no Brasil em ${competenciaRotulo}, segundo dados abertos da SENATRAN.`;
+    const descricao = `Há ${totalFmt} veículos registrados no Brasil (${competenciaRotulo}, SENATRAN). Veja a composição da frota e abra o painel interativo do Quantos Carros.`;
+    const canonical = `${URL_BASE}/brasil/`;
+    const faq = [
+      {
+        pergunta: "Quantos carros tem no Brasil?",
+        resposta: `Segundo a SENATRAN (${competenciaRotulo}), há ${totalFmt} veículos registrados no Brasil.`,
+      },
+      {
+        pergunta: "De onde vêm esses números?",
+        resposta:
+          "Os totais vêm dos dados abertos de frota por município e tipo publicados pela SENATRAN (Secretaria Nacional de Trânsito).",
+      },
+      {
+        pergunta: "Posso explorar o mapa interativo?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para ver municípios, estados, marcas e rankings no Quantos Carros.",
+      },
+    ];
+
+    const html = montarHtmlPagina({
+      profundidade: 1,
+      titulo: `${h1} – ${NOME_SITE}`,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: totalNacional,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../#/brasil",
+      destaquesTitulo: "Destaques da frota nacional",
+      destaques,
+      links: [
+        { href: "../#/pesquisa", rotulo: "Pesquisa avançada" },
+        { href: "../#/ranking/estados", rotulo: "Ranking de estados" },
+        { href: "../#/ranking", rotulo: "Marcas e modelos" },
+        { href: "../estado/sp/", rotulo: "São Paulo (estado)" },
+      ],
+      faq,
+      datasetNome: `Frota de veículos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(join(dirDist, "brasil/index.html"), html);
+    urls.push({ loc: canonical, priority: "0.9" });
+  }
+
+  // ——— Estados ———
+  for (const agg of porUf.values()) {
+    const uf = agg.uf.toLowerCase();
+    const nome = agg.nome;
+    const composicao = composicaoTipos(agg.vetor, colunas, rotulosPorColuna);
+    const topCid = [...agg.cidades]
+      .sort((a, b) => b.total - a.total)
+      .slice(0, TOP_DESTAQUES)
+      .map((c) => ({ rotulo: c.nome, total: c.total }));
+    const destaques = [
+      ...topCid,
+      ...composicao.map((c) => ({ rotulo: c.rotulo, total: c.total })),
+    ].slice(0, TOP_DESTAQUES);
+    const totalFmt = formatarNumero(agg.total);
+    const h1 = `Quantos carros tem em ${nome}?`;
+    const lead = `Frota oficial de veículos registrados em ${nome} (${agg.uf}) em ${competenciaRotulo}, segundo a SENATRAN.`;
+    const descricao = `Há ${totalFmt} veículos registrados em ${nome} (${agg.uf}) em ${competenciaRotulo} (SENATRAN). Composição, municípios e painel interativo no Quantos Carros.`;
+    const canonical = `${URL_BASE}/estado/${uf}/`;
+    const faq = [
+      {
+        pergunta: `Quantos carros tem em ${nome}?`,
+        resposta: `Segundo a SENATRAN (${competenciaRotulo}), há ${totalFmt} veículos registrados em ${nome} (${agg.uf}).`,
+      },
+      {
+        pergunta: `Qual a participação de ${nome} na frota nacional?`,
+        resposta: `Com ${totalFmt} veículos, ${nome} integra a frota nacional de ${formatarNumero(totalNacional)} veículos no mesmo período.`,
+      },
+      {
+        pergunta: "Onde ver o detalhe por município?",
+        resposta:
+          "Abra o painel interativo completo para explorar o mapa, rankings e fichas municipais com os mesmos dados oficiais.",
+      },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo: `${h1} – ${NOME_SITE}`,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: agg.total,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: `../../#/estado/${uf}`,
+      destaquesTitulo: `Destaques em ${nome}`,
+      destaques,
+      links: [
+        { href: "../../brasil/", rotulo: "Brasil" },
+        { href: "../../#/ranking/estados", rotulo: "Ranking de estados" },
+        { href: "../../#/pesquisa", rotulo: "Pesquisa" },
+      ],
+      faq,
+      datasetNome: `Frota de veículos em ${nome} (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(join(dirDist, `estado/${uf}/index.html`), html);
+    urls.push({ loc: canonical, priority: "0.8" });
+    nEstados += 1;
+  }
+
+  // ——— Cidades ———
+  const slugPorCodigo = new Map(cidadesSel.map((c) => [c.codigo, c.slug]));
+  for (const cid of cidadesSel) {
+    const vals = frota.municipios[cid.codigo];
+    if (!vals) continue;
+    const composicao = composicaoTipos(vals, colunas, rotulosPorColuna);
+    const totalFmt = formatarNumero(cid.total);
+    const h1 = `Quantos carros tem em ${cid.nome} (${cid.uf})?`;
+    const lead = `Frota oficial de veículos registrados em ${cid.nome} (${cid.uf}) em ${competenciaRotulo}, segundo a SENATRAN.`;
+    const descricao = `Há ${totalFmt} veículos registrados em ${cid.nome} (${cid.uf}) em ${competenciaRotulo} (SENATRAN). Veja tipos e abra o painel interativo.`;
+    const canonical = `${URL_BASE}/cidade/${cid.slug}/`;
+    const nomeEstado = nomesUf[cid.uf] || cid.uf;
+    const faq = [
+      {
+        pergunta: `Quantos carros tem em ${cid.nome}?`,
+        resposta: `Segundo a SENATRAN (${competenciaRotulo}), há ${totalFmt} veículos registrados em ${cid.nome} (${cid.uf}).`,
+      },
+      {
+        pergunta: `Quantos carros tem em ${nomeEstado}?`,
+        resposta: `O estado de ${nomeEstado} (${cid.uf}) tem ${formatarNumero(porUf.get(cid.uf)?.total ?? 0)} veículos no mesmo período.`,
+      },
+      {
+        pergunta: "Como ver marcas e modelos nesta cidade?",
+        resposta:
+          "Use o painel interativo completo do Quantos Carros para abrir a ficha do município com marcas, modelos e comparativos.",
+      },
+    ];
+    const links = [
+      {
+        href: `../../estado/${cid.uf.toLowerCase()}/`,
+        rotulo: nomeEstado,
+      },
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../#/pesquisa", rotulo: "Pesquisa" },
+    ];
+    // Link para capital do mesmo estado se for outra cidade
+    const capCod = CODIGOS_CAPITAIS[cid.uf];
+    if (capCod && capCod !== cid.codigo && slugPorCodigo.has(capCod)) {
+      const cap = municipios[capCod];
+      links.unshift({
+        href: `../../cidade/${slugPorCodigo.get(capCod)}/`,
+        rotulo: cap?.nome || "Capital",
+      });
+    }
+
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo: `${h1} – ${NOME_SITE}`,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: cid.total,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: `../../#/municipio/${cid.codigo}`,
+      destaquesTitulo: `Composição em ${cid.nome}`,
+      destaques: composicao.map((c) => ({ rotulo: c.rotulo, total: c.total })),
+      links,
+      faq,
+      datasetNome: `Frota de veículos em ${cid.nome}/${cid.uf} (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(join(dirDist, `cidade/${cid.slug}/index.html`), html);
+    urls.push({ loc: canonical, priority: "0.7" });
+    nCidades += 1;
+  }
+
+  // ——— Marcas ———
+  for (const marca of marcasSel) {
+    const modelos = topModelosDaMarca(indice, marca.id);
+    const totalFmt = formatarNumero(marca.total);
+    const h1 = `Quantas ${marca.nome} existem no Brasil?`;
+    const lead = `Frota oficial da marca ${marca.nome} registrada no Brasil em ${competenciaRotulo}, segundo a SENATRAN (marca/modelo RENAVAM).`;
+    const descricao = `Há ${totalFmt} veículos da marca ${marca.nome} no Brasil (${competenciaRotulo}, SENATRAN). Veja modelos e abra o painel interativo.`;
+    const canonical = `${URL_BASE}/marca/${marca.slug}/`;
+    const faq = [
+      {
+        pergunta: `Quantas ${marca.nome} tem no Brasil?`,
+        resposta: `Segundo a SENATRAN (${competenciaRotulo}), há ${totalFmt} veículos da marca ${marca.nome} registrados no Brasil.`,
+      },
+      {
+        pergunta: `Quais são os modelos mais comuns de ${marca.nome}?`,
+        resposta:
+          modelos.length > 0
+            ? `Os modelos com maior frota incluem ${modelos
+                .slice(0, 3)
+                .map((m) => `${m.nome} (${formatarNumero(m.total)})`)
+                .join(", ")}.`
+            : `Consulte o painel interativo para a lista completa de modelos ${marca.nome}.`,
+      },
+      {
+        pergunta: "Os números misturam carros e outros tipos?",
+        resposta:
+          "Os totais de marca/modelo seguem a classificação RENAVAM/SENATRAN publicada nos dados abertos, sem cruzamentos artificiais entre dimensões.",
+      },
+    ];
+    const idxMarca = marcasSel.findIndex((m) => m.slug === marca.slug);
+    const relacionados = [];
+    for (
+      let j = Math.max(0, idxMarca - 2);
+      j < marcasSel.length && relacionados.length < 4;
+      j++
+    ) {
+      const m = marcasSel[j];
+      if (m.slug === marca.slug) continue;
+      relacionados.push({
+        href: `../../marca/${m.slug}/`,
+        rotulo: m.nome,
+      });
+    }
+
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo: `${h1} – ${NOME_SITE}`,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: marca.total,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: `../../#/marca/${marca.slug}`,
+      destaquesTitulo: `Principais modelos ${marca.nome}`,
+      destaques: modelos.map((m) => ({ rotulo: m.nome, total: m.total })),
+      links: [
+        { href: "../../brasil/", rotulo: "Brasil" },
+        { href: "../../#/ranking", rotulo: "Catálogo de marcas" },
+        { href: "../../#/pesquisa", rotulo: "Pesquisa" },
+        ...relacionados,
+      ],
+      faq,
+      datasetNome: `Frota da marca ${marca.nome} no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(join(dirDist, `marca/${marca.slug}/index.html`), html);
+    urls.push({ loc: canonical, priority: "0.7" });
+    nMarcas += 1;
+  }
+
+  const sitemap = montarSitemap(urls, lastmod);
+  escreverArquivo(join(dirDist, "sitemap.xml"), sitemap);
+
+  return {
+    brasil: 1,
+    estados: nEstados,
+    cidades: nCidades,
+    marcas: nMarcas,
+    urls: urls.length,
+    lastmod,
+    mes,
+  };
+}
+
+function main() {
+  const inicio = Date.now();
+  const stats = gerarSeoEstatico();
+  const ms = Date.now() - inicio;
+  console.log(
+    `SEO estático: brasil=${stats.brasil} estados=${stats.estados} cidades=${stats.cidades} marcas=${stats.marcas} urls=${stats.urls} (${ms} ms)`,
+  );
+}
+
+const executadoDireto =
+  Boolean(process.argv[1]) &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (executadoDireto) {
+  main();
+}

@@ -4,7 +4,7 @@
   "description": "Mapa de registro de carros a partir de dados do SENATRAN",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/gerar-seo-estatico.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
