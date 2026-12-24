@@ -177,9 +177,31 @@ export function hashExclusivosRegiaoTipo(
   });
 }
 
+/** Âncora estável para a nav de seções da região (`#exclusivos-regiao`). */
+export const ID_EXCLUSIVOS_REGIAO = "exclusivos-regiao";
+
+/** Rótulo curto do atalho em `.mun-nav-secoes` / `.lug-nav-secoes`. */
+export const ROTULO_NAV_EXCLUSIVOS_REGIAO = "Exclusivos";
+
 function rotuloAba(tipo: TipoExclusivo, n: number): string {
   const base = tipo === "motos" ? "Motos exclusivas" : "Carros exclusivos";
   return `${base} (${formatarInteiro(n)})`;
+}
+
+/**
+ * Abre o `<details.lug-painel>` ancestral (ex.: "Marcas e modelos") se estiver
+ * fechado. Usado ao navegar para `#exclusivos-regiao` pela barra de seções.
+ * Devolve `true` quando havia um bloco pai para garantir aberto.
+ */
+export function abrirBlocoPaiExclusivosRegiao(alvo: Element): boolean {
+  const encontrado =
+    typeof (alvo as HTMLElement).closest === "function"
+      ? (alvo as HTMLElement).closest("details.lug-painel")
+      : null;
+  if (!encontrado) return false;
+  const details = encontrado as HTMLDetailsElement;
+  if (!details.open) details.open = true;
+  return true;
 }
 
 /** Rótulo de UF real (nunca inventa município). */
@@ -343,7 +365,8 @@ export function htmlExclusivosRegiao(
   }
 
   return (
-    `<section class="secao reg-exc" data-reg-exc aria-labelledby="${idBase}-titulo">` +
+    `<section class="secao reg-exc mun-secao-alvo" id="${esc(ID_EXCLUSIVOS_REGIAO)}" ` +
+    `data-reg-exc aria-labelledby="${idBase}-titulo">` +
     `<h3 id="${idBase}-titulo">Exclusivos da região</h3>` +
     `<p class="reg-exc-criterio">${esc(CRITERIO_RANKING_EXCLUSIVOS_REGIAO)}</p>` +
     abas +

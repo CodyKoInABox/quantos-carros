@@ -58,8 +58,11 @@ function hashRankingsRegiao(slug: string): string {
   });
 }
 
-/** Prefixo estável dos ids de seção (rolagem sem alterar o hash SPA). */
-const PREFIXO_SECAO = /^(br|lug)-[a-z0-9-]+$/i;
+/**
+ * Prefixo estável dos ids de seção (rolagem sem alterar o hash SPA).
+ * Inclui `#exclusivos-estado` / `#exclusivos-regiao` (atalho Exclusivos).
+ */
+const PREFIXO_SECAO = /^(br|lug)-[a-z0-9-]+$|^exclusivos-(estado|regiao)$/i;
 
 export type EscopoTerritorio = "brasil" | "regiao" | "estado";
 
@@ -74,12 +77,20 @@ export function secoesNavTerritorio(
       : escopo === "regiao"
         ? { id: `${prefixo}-municipios`, rotulo: "Municípios / Estados" }
         : { id: `${prefixo}-municipios`, rotulo: "Municípios" };
+  /** Alvo `#exclusivos-estado` / `#exclusivos-regiao` (abre o painel pai). */
+  const exclusivos =
+    escopo === "estado"
+      ? { id: "exclusivos-estado", rotulo: "Exclusivos" }
+      : escopo === "regiao"
+        ? { id: "exclusivos-regiao", rotulo: "Exclusivos" }
+        : null;
   return [
     { id: `${prefixo}-visao`, rotulo: "Visão geral" },
     { id: `${prefixo}-tipos`, rotulo: "Tipos de veículo" },
     { id: `${prefixo}-cor-combustivel`, rotulo: "Cor e combustível" },
     { id: `${prefixo}-ano-potencia`, rotulo: "Ano e potência" },
     { id: `${prefixo}-marcas`, rotulo: "Marcas e modelos" },
+    ...(exclusivos ? [exclusivos] : []),
     lugares,
     { id: `${prefixo}-evolucao`, rotulo: "Evolução" },
   ] as const;

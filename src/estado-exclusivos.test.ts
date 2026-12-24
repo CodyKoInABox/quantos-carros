@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { IndiceMM, Marca, Modelo } from "./mm";
 import {
   CRITERIO_RANKING_EXCLUSIVOS_ESTADO,
+  ID_EXCLUSIVOS_ESTADO,
+  ROTULO_NAV_EXCLUSIVOS_ESTADO,
   TOP_EXCLUSIVOS_ESTADO,
+  abrirBlocoPaiExclusivosEstado,
   compararExclusivosEstado,
   hashExclusivosEstadoTipo,
   htmlExclusivosEstado,
@@ -226,9 +229,12 @@ describe("htmlExclusivosEstado", () => {
     const html = htmlExclusivosEstado(ranking, "SP");
     expect(html).toContain("Exclusivos do estado");
     expect(html).toContain(CRITERIO_RANKING_EXCLUSIVOS_ESTADO);
+    expect(html).toContain(`id="${ID_EXCLUSIVOS_ESTADO}"`);
     expect(html).toContain('role="tablist"');
     expect(html).toContain("Carros exclusivos (1)");
     expect(html).toContain("Motos exclusivas (1)");
+    expect(html).not.toMatch(/>Carros \(\d+\)/);
+    expect(html).not.toMatch(/>Motos \(\d+\)/);
     expect(html).toContain('data-est-exc-painel="carros"');
     expect(html).toContain('data-est-exc-painel="motos"');
     expect(html).toContain("Chiron");
@@ -245,6 +251,7 @@ describe("htmlExclusivosEstado", () => {
     const ranking = rankingExclusivosEstado(indice, [{ modelo: 5, qtd: 1 }]);
     const html = htmlExclusivosEstado(ranking, "PR");
     expect(html).toContain("Carros exclusivos");
+    expect(html).toContain(`id="${ID_EXCLUSIVOS_ESTADO}"`);
     expect(html).not.toContain('role="tablist"');
     expect(html).not.toContain('data-est-exc-painel="motos"');
     expect(html).toContain("Só neste estado");
@@ -289,6 +296,46 @@ describe("hashExclusivosEstadoTipo", () => {
   });
 });
 
+describe("atalho Exclusivos na nav / bloco recolhido (estado)", () => {
+  it("expõe id e rótulo estáveis para a barra de seções", () => {
+    expect(ID_EXCLUSIVOS_ESTADO).toBe("exclusivos-estado");
+    expect(ROTULO_NAV_EXCLUSIVOS_ESTADO).toBe("Exclusivos");
+  });
+
+  it("abrirBlocoPaiExclusivosEstado abre details.lug-painel fechado", () => {
+    const details = { open: false } as HTMLDetailsElement;
+    const alvo = {
+      id: ID_EXCLUSIVOS_ESTADO,
+      closest: (sel: string) => (sel === "details.lug-painel" ? details : null),
+    } as unknown as Element;
+
+    expect(abrirBlocoPaiExclusivosEstado(alvo)).toBe(true);
+    expect(details.open).toBe(true);
+
+    expect(abrirBlocoPaiExclusivosEstado(alvo)).toBe(true);
+    expect(details.open).toBe(true);
+  });
+
+  it("abrirBlocoPaiExclusivosEstado devolve false sem ancestral recolhível", () => {
+    const alvo = {
+      id: ID_EXCLUSIVOS_ESTADO,
+      closest: () => null,
+    } as unknown as Element;
+    expect(abrirBlocoPaiExclusivosEstado(alvo)).toBe(false);
+  });
+
+  it("integração mínima: nav do estado aponta para exclusivos-estado", () => {
+    const ux = ler("territorio-ux.ts");
+    const ts = ler("estado-exclusivos.ts");
+    expect(ux).toContain(`id: "${ID_EXCLUSIVOS_ESTADO}"`);
+    expect(ux).toContain(`rotulo: "${ROTULO_NAV_EXCLUSIVOS_ESTADO}"`);
+    expect(ux).toContain("exclusivos-estado");
+    // Rolagem abre <details> ancestrais; helper dedica-se a details.lug-painel.
+    expect(ts).toContain("details.lug-painel");
+    expect(ts).toContain("abrirBlocoPaiExclusivosEstado");
+  });
+});
+
 describe("CSS dedicado estado-exclusivos", () => {
   it("módulo importa CSS próprio e não edita style.css", () => {
     const ts = ler("estado-exclusivos.ts");
@@ -302,6 +349,7 @@ describe("CSS dedicado estado-exclusivos", () => {
     expect(css).toContain("@media print");
     expect(css).toContain("360px");
     expect(css).toContain("64rem");
+    expect(css).toContain("Carros exclusivos");
     expect(style).not.toContain(".est-exc-abas");
   });
 

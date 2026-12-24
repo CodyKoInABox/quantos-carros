@@ -271,11 +271,38 @@ describe("navegação rápida por seções (território)", () => {
     ]);
   });
 
-  it("estado usa rótulo Municípios (sem Estados)", () => {
+  it("estado usa rótulo Municípios (sem Estados) e atalho Exclusivos", () => {
+    expect(secoesNavTerritorio("estado").map((s) => s.rotulo)).toEqual([
+      "Visão geral",
+      "Tipos de veículo",
+      "Cor e combustível",
+      "Ano e potência",
+      "Marcas e modelos",
+      "Exclusivos",
+      "Municípios",
+      "Evolução",
+    ]);
     expect(
       secoesNavTerritorio("estado").find((s) => s.id === "lug-municipios")
         ?.rotulo,
     ).toBe("Municípios");
+    expect(
+      secoesNavTerritorio("estado").find((s) => s.id === "exclusivos-estado")
+        ?.rotulo,
+    ).toBe("Exclusivos");
+  });
+
+  it("região inclui atalho Exclusivos (não Brasil)", () => {
+    expect(secoesNavTerritorio("regiao").map((s) => s.rotulo)).toContain(
+      "Exclusivos",
+    );
+    expect(
+      secoesNavTerritorio("regiao").find((s) => s.id === "exclusivos-regiao")
+        ?.rotulo,
+    ).toBe("Exclusivos");
+    expect(
+      secoesNavTerritorio("brasil").some((s) => s.rotulo === "Exclusivos"),
+    ).toBe(false);
   });
 
   it("renderiza botões com aria-pressed (não âncoras href=#) para o hash SPA", () => {
@@ -289,6 +316,7 @@ describe("navegação rápida por seções (território)", () => {
     expect(html).toContain('data-lug-secao="lug-cor-combustivel"');
     expect(html).toContain('data-lug-secao="lug-ano-potencia"');
     expect(html).toContain('data-lug-secao="lug-marcas"');
+    expect(html).toContain('data-lug-secao="exclusivos-regiao"');
     expect(html).toContain('data-lug-secao="lug-municipios"');
     expect(html).toContain('data-lug-secao="lug-evolucao"');
     expect(html).not.toMatch(/href\s*=\s*["']#lug-/);
@@ -442,6 +470,60 @@ describe("navegação rápida por seções (território)", () => {
     ).toBe(true);
     expect(painel.open).toBe(true);
     expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("atalho Exclusivos abre o painel pai e rola até #exclusivos-estado", () => {
+    const scrollIntoView = vi.fn();
+    const painel = {
+      tagName: "DETAILS",
+      open: false,
+      parentElement: null,
+    };
+    const alvo = {
+      id: "exclusivos-estado",
+      tagName: "SECTION",
+      scrollIntoView,
+      parentElement: painel,
+    } as unknown as HTMLElement;
+    const container = {
+      querySelector: (sel: string) =>
+        sel === "#exclusivos-estado" ? alvo : null,
+    } as unknown as ParentNode;
+
+    expect(
+      rolarParaSecaoTerritorio(container, "exclusivos-estado", false),
+    ).toBe(true);
+    expect(painel.open).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith(
+      opcoesScrollSecaoTerritorio(false),
+    );
+  });
+
+  it("atalho Exclusivos abre o painel pai e rola até #exclusivos-regiao", () => {
+    const scrollIntoView = vi.fn();
+    const painel = {
+      tagName: "DETAILS",
+      open: false,
+      parentElement: null,
+    };
+    const alvo = {
+      id: "exclusivos-regiao",
+      tagName: "SECTION",
+      scrollIntoView,
+      parentElement: painel,
+    } as unknown as HTMLElement;
+    const container = {
+      querySelector: (sel: string) =>
+        sel === "#exclusivos-regiao" ? alvo : null,
+    } as unknown as ParentNode;
+
+    expect(rolarParaSecaoTerritorio(container, "exclusivos-regiao", true)).toBe(
+      true,
+    );
+    expect(painel.open).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith(
+      opcoesScrollSecaoTerritorio(true),
+    );
   });
 });
 
