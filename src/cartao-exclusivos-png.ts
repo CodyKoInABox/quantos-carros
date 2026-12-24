@@ -34,10 +34,10 @@ import {
 import { baixarBlob } from "./exportar-mapa-png";
 import { formatarInteiro } from "./format";
 import {
-  ajustarTextoCartao,
   desenharBarraCartao,
   desenharCabecalhoCartao,
   desenharRodapeCartao,
+  desenharRotuloListaCartao,
   desenharSubtituloCartao,
   desenharTituloCartao,
   fonteCartao,
@@ -268,13 +268,13 @@ export function desenharCartaoExclusivos(
   y = desenharSubtituloCartao(ctx, area, y, dados.subtitulo, 1);
   y += Math.round(14 * s);
 
-  const rotuloW = Math.round(340 * s);
-  const valorW = Math.round(140 * s);
+  const rotuloW = Math.round(360 * s);
+  const valorW = Math.round(130 * s);
   const barraGap = Math.round(18 * s);
   const barraX = margem + rotuloW + barraGap;
   const barraW = util - rotuloW - valorW - barraGap * 2;
-  const barraH = Math.round(12 * s);
-  const linhaH = Math.round(52 * s);
+  const barraH = Math.round(11 * s);
+  const linhaH = Math.round(50 * s);
 
   if (dados.itens.length === 0) {
     ctx.font = fonteCartao("400", Math.round(14 * s));
@@ -289,18 +289,7 @@ export function desenharCartaoExclusivos(
         ? `${rotuloBase} (${item.modeloLider})`
         : rotuloBase;
 
-      const rotuloPxMax = Math.round(14 * s);
-      const rotuloAjuste = ajustarTextoCartao(ctx, rotulo, rotuloW, {
-        peso: "600",
-        pxMax: rotuloPxMax,
-        pxMin: Math.round(11 * s),
-        maxLinhas: 1,
-        passo: 1,
-      });
-      ctx.font = fonteCartao("600", rotuloAjuste.px);
-      ctx.fillStyle = cores.texto;
-      ctx.textBaseline = "middle";
-      ctx.fillText(rotuloAjuste.linhas[0] ?? "", margem, cy);
+      desenharRotuloListaCartao(ctx, rotulo, margem, cy, rotuloW, cores, s, 14);
 
       desenharBarraCartao(
         ctx,
@@ -317,6 +306,7 @@ export function desenharCartaoExclusivos(
       ctx.font = fonteCartao("700", Math.round(14 * s));
       ctx.fillStyle = cores.texto;
       ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
       ctx.fillText(
         truncarTextoCanvas(ctx, item.valorTexto, valorW),
         margem + util,

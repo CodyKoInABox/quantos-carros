@@ -335,6 +335,42 @@ describe("cache e canvas", () => {
     expect(canvas.height).toBe(ALTURA_CARTAO * ESCALA_CARTAO);
   });
 
+  it("trunca limpo municípios com nomes longos e mantém rodapé SENATRAN", () => {
+    const e = estado({ uf: "MT" });
+    const r = montarRankingMunicipios(dados, e);
+    const base = montarDadosCartaoRankingMunicipios(e, r.linhas, dados, {
+      tipos,
+      mes: mesFmt,
+    })!;
+    const cartao = {
+      ...base,
+      itens: [
+        {
+          posicao: 1,
+          nome: "Vila Bela da Santíssima Trindade",
+          detalhe: "MT",
+          valorTexto: "12.345",
+          fracao: 1,
+        },
+        ...base.itens.slice(1, 5),
+      ],
+    };
+    const canvas = stubCanvas();
+    desenharCartaoRanking(cartao, "claro", canvas);
+    const textos = (
+      canvas.getContext("2d")!.fillText as ReturnType<typeof vi.fn>
+    ).mock.calls.map((c) => String(c[0]));
+    expect(textos).toContain("Quantos Carros");
+    expect(textos).toContain("Ranking");
+    expect(textos.some((t) => /SENATRAN|Fonte:/i.test(t))).toBe(true);
+    const rotulo = textos.find(
+      (t) => t.includes("Vila Bela") || (t.startsWith("1.") && t.endsWith("…")),
+    );
+    expect(rotulo).toBeDefined();
+    // Coluna de rótulo ~340*s; mock mede 8px/char.
+    expect(rotulo!.length * 8).toBeLessThanOrEqual(340 * 2 + 8);
+  });
+
   it("botão Baixar cartão traz os data-attributes padrão", () => {
     const html = botaoBaixarCartao();
     expect(html).toContain("data-baixar-cartao");

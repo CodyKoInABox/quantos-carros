@@ -29,6 +29,7 @@ import {
   desenharHeroMetrica,
   desenharMetricasSecundarias,
   desenharRodapeCartao,
+  desenharRotuloListaCartao,
   desenharSubtituloCartao,
   fonteCartao,
   iniciarCartaoVisual,
@@ -243,22 +244,19 @@ export function desenharCartaoFavoritas(
   );
   y += Math.round(4 * s);
 
-  const rotuloW = Math.round(280 * s);
-  const valorW = Math.round(230 * s);
-  const barraGap = Math.round(12 * s);
+  const rotuloW = Math.round(300 * s);
+  const valorW = Math.round(210 * s);
+  const barraGap = Math.round(14 * s);
   const barraX = margem + rotuloW + barraGap;
   const barraW = util - rotuloW - valorW - barraGap * 2;
   const barraH = Math.round(10 * s);
-  const linhaH = Math.round(28 * s);
+  const linhaH = Math.round(30 * s);
 
   for (const item of dados.itens) {
     const cy = y + linhaH / 2;
     const rotulo = `${formatarInteiro(item.posicao)}. ${item.nome} (${item.uf})`;
 
-    ctx.font = fonteCartao("600", Math.round(13 * s));
-    ctx.fillStyle = cores.texto;
-    ctx.textBaseline = "middle";
-    ctx.fillText(truncarTextoCanvas(ctx, rotulo, rotuloW), margem, cy);
+    desenharRotuloListaCartao(ctx, rotulo, margem, cy, rotuloW, cores, s, 13);
 
     desenharBarraCartao(
       ctx,
@@ -272,9 +270,10 @@ export function desenharCartaoFavoritas(
       corBarra,
     );
 
-    ctx.font = fonteCartao("600", Math.round(12 * s));
+    ctx.font = fonteCartao("700", Math.round(12 * s));
     ctx.fillStyle = cores.texto;
     ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
     ctx.fillText(
       truncarTextoCanvas(ctx, textoValorItem(item), valorW),
       margem + util,

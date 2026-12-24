@@ -4,6 +4,7 @@ import {
   CORES_CARTAO_VISUAL,
   ajustarTextoCartao,
   desenharRodapeCartao,
+  desenharRotuloListaCartao,
   desenharTituloCartao,
   iniciarCartaoVisual,
   quebrarLinhasCartao,
@@ -181,10 +182,60 @@ describe("desenharTituloCartao / desenharRodapeCartao", () => {
       "Fonte: SENATRAN • outubro de 2026 · codykoinabox.github.io/quantos-carros";
     const direita = "codykoinabox.github.io/quantos-carros";
     desenharRodapeCartao(ctx, area, esquerda, direita);
+    // Divisor + 2 textos (esquerda/direita).
     expect(ctx._fillTexts.length).toBe(2);
     const fontePx = Number(/(\d+)px/.exec(ctx.font)?.[1] ?? 0);
-    expect(fontePx).toBeGreaterThanOrEqual(20); // 10 * s=2
-    expect(fontePx).toBeLessThanOrEqual(24); // 12 * s=2
+    expect(fontePx).toBeGreaterThanOrEqual(18); // 9 * s=2
+    expect(fontePx).toBeLessThanOrEqual(22); // 11 * s=2
+  });
+
+  it("rodapé desenha divisor sutil acima da atribuição SENATRAN", () => {
+    const ctx = mockCtx();
+    const area = areaDe(ctx);
+    desenharRodapeCartao(ctx, area, "Fonte: SENATRAN • outubro de 2026");
+    expect(ctx.fillRect).toHaveBeenCalled();
+    expect(ctx._fillTexts).toContain("Fonte: SENATRAN • outubro de 2026");
+  });
+});
+
+describe("desenharRotuloListaCartao", () => {
+  it("mantém município curto intacto", () => {
+    const ctx = mockCtx();
+    const cores = CORES_CARTAO_VISUAL.claro;
+    const out = desenharRotuloListaCartao(
+      ctx,
+      "1. Curitiba (PR)",
+      0,
+      20,
+      400,
+      cores,
+      2,
+      14,
+    );
+    expect(out).toBe("1. Curitiba (PR)");
+    expect(ctx._fillTexts).toContain("1. Curitiba (PR)");
+  });
+
+  it("reduz fonte ou trunca nomes longos de município/modelo com …", () => {
+    const ctx = mockCtx(12);
+    const cores = CORES_CARTAO_VISUAL.claro;
+    const nome =
+      "1. Vila Bela da Santíssima Trindade (MT) — Super Trofeo Stradale";
+    const largura = 120;
+    const out = desenharRotuloListaCartao(
+      ctx,
+      nome,
+      0,
+      20,
+      largura,
+      cores,
+      2,
+      14,
+    );
+    expect(out.length).toBeGreaterThan(0);
+    expect(ctx.measureText(out).width).toBeLessThanOrEqual(largura);
+    // No piso, deve caber (com ou sem reticências).
+    expect(out === nome || out.endsWith("…")).toBe(true);
   });
 });
 
