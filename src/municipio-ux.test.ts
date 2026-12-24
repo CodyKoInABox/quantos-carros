@@ -300,6 +300,7 @@ describe("navegação rápida por seções", () => {
       "Cor e combustível",
       "Ano e potência",
       "Marcas e modelos",
+      "Exclusivos",
       "Parecidas",
     ]);
   });
@@ -312,6 +313,7 @@ describe("navegação rápida por seções", () => {
     expect(html).toContain('data-mun-secao="mun-cor-combustivel"');
     expect(html).toContain('data-mun-secao="mun-ano-potencia"');
     expect(html).toContain('data-mun-secao="mun-marcas"');
+    expect(html).toContain('data-mun-secao="exclusivos-cidade"');
     expect(html).toContain('data-mun-secao="mun-evolucao"');
     expect(html).toContain('data-mun-secao="mun-parecidas"');
     expect(html).not.toMatch(/href\s*=\s*["']#mun-/);
@@ -362,6 +364,28 @@ describe("navegação rápida por seções", () => {
     expect(rolarParaSecaoMunicipio(container, "mun-marcas", true)).toBe(true);
     expect(details.open).toBe(true);
     expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("atalho Exclusivos abre o bloco pai e rola até #exclusivos-cidade", () => {
+    const scrollIntoView = vi.fn();
+    const details = { open: false } as HTMLDetailsElement;
+    const alvo = {
+      id: "exclusivos-cidade",
+      scrollIntoView,
+      closest: (sel: string) => (sel === "details.mun-bloco" ? details : null),
+    } as unknown as HTMLElement;
+    const container = {
+      querySelector: (sel: string) =>
+        sel === "#exclusivos-cidade" ? alvo : null,
+    } as unknown as ParentNode;
+
+    expect(rolarParaSecaoMunicipio(container, "exclusivos-cidade", false)).toBe(
+      true,
+    );
+    expect(details.open).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith(
+      opcoesScrollSecaoMunicipio(false),
+    );
   });
 });
 

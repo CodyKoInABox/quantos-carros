@@ -132,6 +132,8 @@ export const SECOES_NAV_MUNICIPIO = [
   { id: "mun-cor-combustivel", rotulo: "Cor e combustível" },
   { id: "mun-ano-potencia", rotulo: "Ano e potência" },
   { id: "mun-marcas", rotulo: "Marcas e modelos" },
+  /** Alvo `#exclusivos-cidade` (bloco dentro de Marcas e modelos; abre o pai). */
+  { id: "exclusivos-cidade", rotulo: "Exclusivos" },
   { id: "mun-parecidas", rotulo: "Parecidas" },
 ] as const;
 
@@ -478,8 +480,8 @@ export function rolarParaSecaoMunicipio(
   id: string,
   preferReducedMotion: boolean = false,
 ): boolean {
-  // IDs da nav são controlados (`mun-…`); evita CSS.escape (indisponível em alguns testes).
-  if (!/^mun-[a-z0-9-]+$/i.test(id)) return false;
+  // IDs da nav são controlados (`mun-…` ou `exclusivos-cidade`); evita CSS.escape.
+  if (!/^(mun-[a-z0-9-]+|exclusivos-cidade)$/i.test(id)) return false;
   const alvo = container.querySelector<HTMLElement>("#" + id);
   if (!alvo) return false;
   const ehDetails =

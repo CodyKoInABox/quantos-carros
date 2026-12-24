@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { IndiceMM, Marca, Modelo } from "./mm";
 import {
   CRITERIO_RANKING_EXCLUSIVOS_MUNICIPIO,
+  ID_EXCLUSIVOS_CIDADE,
+  ROTULO_NAV_EXCLUSIVOS_MUNICIPIO,
   TOP_EXCLUSIVOS_MUNICIPIO,
+  abrirBlocoPaiExclusivosMunicipio,
   compararExclusivosMunicipio,
   hashExclusivosMunicipio,
   htmlExclusivosMunicipio,
@@ -216,7 +219,7 @@ describe("compararExclusivosMunicipio / ordenar", () => {
 });
 
 describe("htmlExclusivosMunicipio", () => {
-  it("emite abas Carros (N) | Motos (Y) sem misturar painéis", () => {
+  it("emite abas Carros exclusivos (N) | Motos exclusivas (Y) sem misturar painéis", () => {
     const indice = indiceFake();
     const ranking = rankingExclusivosMunicipio(indice, [
       { modelo: 5, qtd: 1 },
@@ -225,9 +228,12 @@ describe("htmlExclusivosMunicipio", () => {
     const html = htmlExclusivosMunicipio(ranking, "3550308");
     expect(html).toContain("Exclusivos da cidade");
     expect(html).toContain(CRITERIO_RANKING_EXCLUSIVOS_MUNICIPIO);
+    expect(html).toContain(`id="${ID_EXCLUSIVOS_CIDADE}"`);
     expect(html).toContain('role="tablist"');
-    expect(html).toContain("Carros (1)");
-    expect(html).toContain("Motos (1)");
+    expect(html).toContain("Carros exclusivos (1)");
+    expect(html).toContain("Motos exclusivas (1)");
+    expect(html).not.toMatch(/>Carros \(\d+\)/);
+    expect(html).not.toMatch(/>Motos \(\d+\)/);
     expect(html).toContain('data-mun-exc-painel="carros"');
     expect(html).toContain('data-mun-exc-painel="motos"');
     expect(html).toContain("Chiron");
@@ -243,6 +249,7 @@ describe("htmlExclusivosMunicipio", () => {
     const ranking = rankingExclusivosMunicipio(indice, [{ modelo: 5, qtd: 1 }]);
     const html = htmlExclusivosMunicipio(ranking, "4106902");
     expect(html).toContain("Carros exclusivos");
+    expect(html).toContain(`id="${ID_EXCLUSIVOS_CIDADE}"`);
     expect(html).not.toContain('role="tablist"');
     expect(html).not.toContain('data-mun-exc-painel="motos"');
     expect(html).toContain("Só nesta cidade");
@@ -287,6 +294,46 @@ describe("hashExclusivosMunicipio", () => {
   });
 });
 
+describe("atalho Exclusivos na nav / bloco recolhido", () => {
+  it("expõe id e rótulo estáveis para a barra de seções", () => {
+    expect(ID_EXCLUSIVOS_CIDADE).toBe("exclusivos-cidade");
+    expect(ROTULO_NAV_EXCLUSIVOS_MUNICIPIO).toBe("Exclusivos");
+  });
+
+  it("abrirBlocoPaiExclusivosMunicipio abre details.mun-bloco fechado", () => {
+    const details = { open: false } as HTMLDetailsElement;
+    const alvo = {
+      id: ID_EXCLUSIVOS_CIDADE,
+      closest: (sel: string) => (sel === "details.mun-bloco" ? details : null),
+    } as unknown as Element;
+
+    expect(abrirBlocoPaiExclusivosMunicipio(alvo)).toBe(true);
+    expect(details.open).toBe(true);
+
+    // Já aberto: permanece aberto e ainda reporta sucesso.
+    expect(abrirBlocoPaiExclusivosMunicipio(alvo)).toBe(true);
+    expect(details.open).toBe(true);
+  });
+
+  it("abrirBlocoPaiExclusivosMunicipio devolve false sem ancestral recolhível", () => {
+    const alvo = {
+      id: ID_EXCLUSIVOS_CIDADE,
+      closest: () => null,
+    } as unknown as Element;
+    expect(abrirBlocoPaiExclusivosMunicipio(alvo)).toBe(false);
+  });
+
+  it("integração mínima: nav do município aponta para exclusivos-cidade", () => {
+    const mun = ler("municipio.ts");
+    expect(mun).toContain(`id: "${ID_EXCLUSIVOS_CIDADE}"`);
+    expect(mun).toContain(`rotulo: "${ROTULO_NAV_EXCLUSIVOS_MUNICIPIO}"`);
+    expect(mun).toContain("exclusivos-cidade");
+    // Rolagem aceita o id (abre o <details> pai via closest).
+    expect(mun).toMatch(/exclusivos-cidade/);
+    expect(mun).toContain("details.mun-bloco");
+  });
+});
+
 describe("CSS dedicado municipio-exclusivos", () => {
   it("módulo importa CSS próprio e não edita style.css", () => {
     const ts = ler("municipio-exclusivos.ts");
@@ -299,6 +346,7 @@ describe("CSS dedicado municipio-exclusivos", () => {
     expect(css).toContain("prefers-reduced-motion");
     expect(css).toContain("@media print");
     expect(css).toContain("360px");
+    expect(css).toContain("Carros exclusivos");
     expect(style).not.toContain(".mun-exc-abas");
   });
 

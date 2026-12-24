@@ -167,7 +167,8 @@ html[data-tema="escuro"] .mun-exc {
 @media (min-width: 40rem) {
   .mun-exc-abas {
     width: auto;
-    max-width: min(100%, 24rem);
+    /* Rótulos longos: "Carros exclusivos (N)" | "Motos exclusivas (Y)". */
+    max-width: min(100%, 36rem);
     overflow-x: clip;
   }
 
@@ -406,9 +407,18 @@ html[data-tema="escuro"] .mun-exc {
     box-sizing: border-box;
   }
 
+  .mun-exc-abas {
+    gap: 0.15rem;
+    padding: 0.2rem;
+  }
+
   .mun-exc-aba {
-    padding-inline: 0.5rem;
-    font-size: 0.84rem;
+    padding-inline: 0.35rem;
+    font-size: 0.78rem;
+    line-height: 1.2;
+    /* Dois rótulos longos lado a lado: permite quebra sem estourar 360px. */
+    white-space: normal;
+    hyphens: auto;
   }
 
   .mun-exc-item {
