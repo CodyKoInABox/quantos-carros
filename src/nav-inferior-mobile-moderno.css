@@ -34,6 +34,23 @@
     /* Borda superior sutil + elevação mínima (não compete com o mapa). */
     border-top: 1px solid color-mix(in srgb, var(--cor-borda) 78%, transparent);
     box-shadow: 0 -1px 0 color-mix(in srgb, var(--cor-linha) 62%, transparent);
+    /* Fallback sólido (sem backdrop-filter). */
+    background: var(--cor-painel);
+  }
+
+  /*
+   * Auditoria Playwright v12: com 72% o texto da página vazava por trás
+   * dos rótulos no topo da rolagem. ~94% + blur(12px) mantém vidro leve
+   * sem brigar com o contraste AA dos itens da barra (claro).
+   */
+  @supports (
+    (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+  ) {
+    nav.nav-mobile-inferior {
+      background: color-mix(in srgb, var(--cor-fundo) 94%, transparent);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
   }
 
   .nav-mobile-inferior > a[data-nav-mobile],
@@ -213,6 +230,23 @@
       transparent
     );
     box-shadow: 0 -1px 0 color-mix(in srgb, var(--cor-linha) 55%, transparent);
+    /* Fallback sólido no tema escuro (sem backdrop-filter). */
+    background: var(--cor-painel);
+  }
+
+  /*
+   * Escuro: mesma opacidade ~94% + blur(12px) para o texto da página
+   * não vazar por trás dos rótulos (auditoria Playwright v12).
+   */
+  @supports (
+    (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+  ) {
+    :root[data-tema="escuro"] nav.nav-mobile-inferior,
+    html[data-tema="escuro"] nav.nav-mobile-inferior {
+      background: color-mix(in srgb, var(--cor-fundo) 94%, transparent);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
   }
 }
 
