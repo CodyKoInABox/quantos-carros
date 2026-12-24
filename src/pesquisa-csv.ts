@@ -4,6 +4,7 @@
  * proteção contra formula injection — reutiliza helpers de `csv` / `ranking-csv`.
  */
 
+import "./pesquisa-descoberta-moderno.css";
 import { baixarCsv, mesReferenciaArquivo, numeroCsv } from "./csv";
 import { botaoExportarCsvRanking, gerarCsvRanking } from "./ranking-csv";
 import {
@@ -244,6 +245,9 @@ export interface OpcoesBotaoExportarCsvPesquisa {
 /**
  * Botão "Exportar CSV" (toque ≥ 44px via `.rm-csv`, oculto em `@media print`).
  * Inclui `data-baixar-csv` para o atalho global e `data-pq-csv` específico.
+ * Estilo de descoberta via seletor `[data-pq-csv]` no CSS dedicado —
+ * sem `classeExtra`, para não quebrar o `.replace` do menu em
+ * `pagina-pesquisa`.
  */
 export function botaoExportarCsvPesquisa(
   opcoes: OpcoesBotaoExportarCsvPesquisa = {},

@@ -274,9 +274,18 @@ describe("botão Exportar CSV na #/pesquisa", () => {
     expect(html).toContain("data-baixar-csv");
     expect(html).toContain("rm-csv");
     expect(html).toContain("baixar-csv");
+    expect(html).toContain('class="cmp-link-cidade rm-csv baixar-csv"');
     expect(html).toContain(
       'aria-label="Exportar CSV do resultado da pesquisa"',
     );
+  });
+
+  it("importa CSS de descoberta moderno dedicado", () => {
+    const fonte = readFileSync(
+      new URL("./pesquisa-csv.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./pesquisa-descoberta-moderno.css"');
   });
 
   it("podeExportarCsvPesquisa e contagem", () => {

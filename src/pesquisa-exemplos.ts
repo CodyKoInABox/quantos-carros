@@ -4,6 +4,7 @@
  */
 
 import "./pesquisa-ux-moderno.css";
+import "./pesquisa-descoberta-moderno.css";
 import { normalizar } from "./busca";
 import type { Dados, Municipios } from "./dados";
 import { esc } from "./html";
@@ -381,14 +382,22 @@ export function htmlGaleriaExemplosPesquisa(
       "</button>"
     : "";
 
+  const status = textoStatusExemplosPesquisa(
+    aberto,
+    EXEMPLOS_GALERIA_PESQUISA.length,
+  );
+
   return (
-    '<section class="pq-exemplos' +
+    '<section class="pq-exemplos pq-descoberta' +
     (aberto ? "" : " pq-exemplos-recolhido") +
     '" data-pq-exemplos aria-label="Exemplos de busca">' +
     '<div class="pq-exemplos-cabecalho">' +
     '<p class="pq-exemplos-titulo" id="pq-exemplos-titulo">Experimente um toque</p>' +
     toggle +
     "</div>" +
+    '<span class="sr-only" role="status" aria-live="polite" data-pq-exemplos-status>' +
+    esc(status) +
+    "</span>" +
     '<div id="pq-exemplos-corpo" class="pq-exemplos-corpo"' +
     (aberto ? "" : " hidden") +
     ' aria-labelledby="pq-exemplos-titulo">' +
@@ -397,6 +406,21 @@ export function htmlGaleriaExemplosPesquisa(
     chips +
     "</div></div></section>"
   );
+}
+
+/**
+ * Texto curto para `aria-live` da galeria
+ * (ex.: "6 exemplos visíveis" / "Exemplos ocultos").
+ */
+export function textoStatusExemplosPesquisa(
+  aberto: boolean,
+  quantidade: number,
+): string {
+  if (!aberto) return "Exemplos ocultos";
+  const n = Math.max(0, Math.floor(quantidade));
+  if (n === 0) return "Nenhum exemplo";
+  if (n === 1) return "1 exemplo visível";
+  return `${n} exemplos visíveis`;
 }
 
 /**
@@ -441,6 +465,13 @@ export function ligarGaleriaExemplosPesquisa(
         btn.setAttribute("aria-expanded", "false");
         btn.setAttribute("aria-label", "Mostrar exemplos de busca");
         btn.textContent = "Mostrar exemplos";
+      }
+      const status = secao.querySelector("[data-pq-exemplos-status]");
+      if (status) {
+        status.textContent = textoStatusExemplosPesquisa(
+          aberto,
+          EXEMPLOS_GALERIA_PESQUISA.length,
+        );
       }
       gravarPreferenciaExemplosAberto(aberto);
     });

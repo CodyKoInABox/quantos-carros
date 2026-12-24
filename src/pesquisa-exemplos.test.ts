@@ -250,11 +250,23 @@ describe("CSS galeria exemplos (pesquisa-moderna + ux-moderno)", () => {
     expect(css).toMatch(/@media print[\s\S]*\.pq-exemplos/);
   });
 
-  it("importa CSS UX e hierarquiza exemplos sob histórico", () => {
+  it("importa CSS UX/descoberta e hierarquiza exemplos sob histórico", () => {
     expect(fonte).toContain('import "./pesquisa-ux-moderno.css"');
+    expect(fonte).toContain('import "./pesquisa-descoberta-moderno.css"');
     expect(ux).toContain(":has(.pq-recentes)");
     expect(ux).toContain("prefers-reduced-motion");
     expect(ux).toMatch(/@media print[\s\S]*\.pq-exemplos/);
     expect(ux).toContain('data-tema="escuro"');
+  });
+
+  it("markup de descoberta inclui pq-descoberta e aria-live", () => {
+    const html = htmlGaleriaExemplosPesquisa(ESTADO_PESQUISA_PADRAO, {
+      aberto: true,
+      ctx,
+      catalogo,
+    });
+    expect(html).toContain('class="pq-exemplos pq-descoberta"');
+    expect(html).toContain("data-pq-exemplos-status");
+    expect(html).toContain('aria-live="polite"');
   });
 });

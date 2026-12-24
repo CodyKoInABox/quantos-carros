@@ -4,6 +4,7 @@
  */
 
 import "./pesquisa-ux-moderno.css";
+import "./pesquisa-descoberta-moderno.css";
 import { normalizar } from "./busca";
 import { esc } from "./html";
 import {
@@ -520,8 +521,20 @@ export function partesSugestaoPesquisa(s: SugestaoPesquisa): {
 }
 
 /**
+ * Texto curto para região `aria-live` ao atualizar o listbox
+ * (ex.: "3 sugestões" / "1 sugestão" / "Nenhuma sugestão").
+ */
+export function textoStatusSugestoesPesquisa(quantidade: number): string {
+  const n = Math.max(0, Math.floor(quantidade));
+  if (n === 0) return "Nenhuma sugestão";
+  if (n === 1) return "1 sugestão";
+  return `${n} sugestões`;
+}
+
+/**
  * Markup das opções do listbox de sugestões (combobox da busca rápida).
- * Inclui `aria-selected` e hierarquia discreta tipo/rótulo.
+ * Inclui `aria-selected`, hierarquia discreta tipo/rótulo e classes de
+ * descoberta moderna (`pq-descoberta-sug`).
  */
 export function htmlListaSugestoesPesquisa(
   sugestoes: readonly SugestaoPesquisa[],
@@ -533,12 +546,14 @@ export function htmlListaSugestoesPesquisa(
       const selecionada = i === ativo;
       const partes = partesSugestaoPesquisa(s);
       return (
-        '<div class="pq-sugestao' +
+        '<div class="pq-sugestao pq-descoberta-sug' +
         (selecionada ? " ativa" : "") +
         '" role="option" id="' +
         id +
         '" data-pq-sug="' +
         i +
+        '" data-pq-sug-tipo="' +
+        esc(s.tipo) +
         '" aria-selected="' +
         (selecionada ? "true" : "false") +
         '" aria-label="' +

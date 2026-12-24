@@ -5,6 +5,7 @@
  */
 
 import "./pesquisa-ux-moderno.css";
+import "./pesquisa-descoberta-moderno.css";
 import { esc } from "./html";
 
 export const CHAVE_PESQUISA_HISTORICO = "qc-pesquisa-historico";
@@ -151,6 +152,17 @@ export function filtrarHistoricoPesquisa(
 }
 
 /**
+ * Texto curto para `aria-live` do histórico
+ * (ex.: "2 buscas recentes" / "1 busca recente").
+ */
+export function textoStatusHistoricoPesquisa(quantidade: number): string {
+  const n = Math.max(0, Math.floor(quantidade));
+  if (n === 0) return "Nenhuma busca recente";
+  if (n === 1) return "1 busca recente";
+  return `${n} buscas recentes`;
+}
+
+/**
  * Markup do bloco “Buscas recentes”.
  * Vazio se não houver itens (e portanto sem botão “Limpar histórico”).
  */
@@ -161,11 +173,14 @@ export function htmlHistoricoPesquisa(
   const visiveis = filtrarHistoricoPesquisa(itens, opcoes);
   if (visiveis.length === 0) return "";
   return (
-    '<div class="pq-recentes" data-pq-historico aria-label="Buscas recentes">' +
+    '<div class="pq-recentes pq-descoberta" data-pq-historico aria-label="Buscas recentes">' +
     '<div class="pq-recentes-cabecalho">' +
     '<span class="pq-recentes-titulo" id="pq-historico-titulo">Buscas recentes</span>' +
     '<button type="button" class="filtro-limpar pq-recentes-limpar" data-pq-limpar-historico aria-label="Limpar histórico de buscas">Limpar histórico</button>' +
     "</div>" +
+    '<span class="sr-only" role="status" aria-live="polite" data-pq-historico-status>' +
+    esc(textoStatusHistoricoPesquisa(visiveis.length)) +
+    "</span>" +
     '<div class="pq-recentes-lista" role="list" aria-labelledby="pq-historico-titulo">' +
     visiveis
       .map(
