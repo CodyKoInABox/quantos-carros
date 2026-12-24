@@ -78,6 +78,24 @@ describe("nav-inferior-mobile-moderno.css (isolamento)", () => {
     expect(texto).toMatch(/border-top:\s*1px\s+solid/);
   });
 
+  it("fundo ~94% + blur(12px) em claro e escuro (sem vazamento de texto)", () => {
+    const texto = css();
+    /* Claro e escuro: opacidade 92–95% sobre --cor-fundo. */
+    const fundos94 = [
+      ...texto.matchAll(
+        /nav\.nav-mobile-inferior\s*\{[^}]*background:\s*color-mix\(\s*in srgb,\s*var\(--cor-fundo\)\s*(9[2-5])%\s*,\s*transparent\s*\)/g,
+      ),
+    ];
+    expect(fundos94.length).toBeGreaterThanOrEqual(2);
+    expect(texto).toMatch(/-webkit-backdrop-filter:\s*blur\(12px\)/);
+    expect(texto).toMatch(/backdrop-filter:\s*blur\(12px\)/);
+    expect(texto).toContain('data-tema="escuro"');
+    /* Não reintroduzir o 72% que vazava texto na auditoria v12. */
+    expect(texto).not.toMatch(
+      /nav\.nav-mobile-inferior\s*\{[^}]*var\(--cor-fundo\)\s*72%/,
+    );
+  });
+
   it("indica aba ativa (aria-current) com pílula, peso e traço além da cor", () => {
     const texto = css();
     expect(texto).toMatch(
