@@ -64,6 +64,8 @@ describe("duelo-modelos-moderno.css (isolamento)", () => {
     expect(css).toContain(".cmp-placar-barra");
     expect(css).toContain('font-feature-settings: "tnum" 1');
     expect(css).toContain("tabular-nums");
+    expect(css).toContain(".cmp-diff-abs");
+    expect(css).toContain(".cmp-diff-rel");
     expect(css).toContain('[data-placar-id="ufs-presentes"]');
     expect(css).toContain('[data-placar-id="ufs-lideradas"]');
     expect(css).toContain('[data-placar-id="uf-lider"]');
@@ -73,21 +75,31 @@ describe("duelo-modelos-moderno.css (isolamento)", () => {
     expect(css).toContain(".cmp-mm-top-val");
     expect(css).toContain(":focus-visible");
     expect(css).toContain("container-type: inline-size");
+    expect(css).toContain("64rem");
+    expect(css).toMatch(/max-width:\s*min\(64rem,\s*100%\)/);
   });
 
-  it("tem tema escuro, motion, 360px, 1440 e print", () => {
+  it("tem tema escuro, motion, 360px, 64rem, 1440 e print", () => {
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (min-width: 64rem)");
     expect(css).toContain("@media (min-width: 1100px)");
     expect(css).toContain("@media (min-width: 1440px)");
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain("@media print");
+    expect(css).toContain("@media (forced-colors: active)");
     expect(css).toMatch(
       /@media \(max-width: 360px\)[\s\S]*\.duelo-modelos-moderno[\s\S]*overflow-x:\s*clip/,
     );
     expect(css).toMatch(
       /@media \(max-width: 600px\)[\s\S]*\.cmp-fichas[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 600px\)[\s\S]*\.cmp-mm-cartoes[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/,
+    );
+    expect(css).toMatch(
+      /\.cmp-placar-diff[\s\S]*\.cmp-diff-abs[\s\S]*font-weight:\s*750/,
     );
     expect(css).toMatch(
       /@media print[\s\S]*\.duelo-modelos-moderno \.cmp-seletor[\s\S]*display:\s*none\s*!important/,
