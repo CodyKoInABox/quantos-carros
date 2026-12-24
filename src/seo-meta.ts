@@ -9,6 +9,7 @@ import {
   DESCRICAO_HOME_BUSCA,
   frasesSeoPorRota,
   type ContextoSeoMetadados,
+  type GrupoExclusivoSeo,
 } from "./seo-metadados";
 import { NOME_SITE } from "./titulos";
 
@@ -103,6 +104,50 @@ export type ItemBreadcrumb = {
   nome: string;
   url: string;
 };
+
+/** Extras opcionais ao montar migalhas / meta por rota. */
+export type ExtrasSeoRota = {
+  /** Nome do município (com ou sem `(UF)`). */
+  rotuloMunicipio?: string;
+  /** UF explícita do município (prioritária sobre o sufixo do rótulo). */
+  uf?: string;
+  /** Nome de exibição da marca. */
+  nomeMarca?: string;
+  /** Nome de exibição do modelo. */
+  nomeModelo?: string;
+  /** Aba ativa em `#/exclusivos` (carros ≠ motos). */
+  grupoExclusivo?: GrupoExclusivoSeo;
+  /** Hash completo (com query) para derivar a aba de exclusivos. */
+  hash?: string;
+};
+
+/**
+ * Deriva carros/motos a partir de `?cat=` em `#/exclusivos`.
+ * Só `motos-exclusivas` é motos; qualquer outro valor (ou ausência) é carros.
+ */
+export function grupoExclusivoDoHash(hash: string): GrupoExclusivoSeo {
+  const q = hash.indexOf("?");
+  if (q < 0) return "carros";
+  try {
+    const cat = new URLSearchParams(hash.slice(q + 1)).get("cat");
+    return cat === "motos-exclusivas" ? "motos" : "carros";
+  } catch {
+    return "carros";
+  }
+}
+
+/** Extrai UF de um rótulo `"Nome (UF)"` quando presente. */
+function ufDeRotuloMunicipio(rotulo: string): string | null {
+  const m = /\(([A-Za-z]{2})\)\s*$/u.exec(rotulo.trim());
+  return m ? m[1]!.toUpperCase() : null;
+}
+
+/** Remove o sufixo `(UF)` do rótulo do município, se houver. */
+function nomeMunicipioDeRotulo(rotulo: string): string {
+  const t = rotulo.trim();
+  const semUf = t.replace(/\s*\([A-Za-z]{2}\)\s*$/u, "").trim();
+  return semUf || t;
+}
 
 /** Pergunta/resposta do FAQPage (Schema.org). */
 export type ItemFaq = {
@@ -273,8 +318,34 @@ function metaSeo(
 }
 
 /**
+ * Resolve o grupo carros/motos para `#/exclusivos` a partir dos extras ou do
+ * hash (query `?cat=motos-exclusivas`). Padrão: carros.
+ */
+export function grupoExclusivoParaRota(
+  rota: Rota,
+  extras?: Pick<ExtrasSeoRota, "grupoExclusivo" | "hash">,
+): GrupoExclusivoSeo | undefined {
+  if (rota.pagina !== "exclusivos") return undefined;
+  if (
+    extras?.grupoExclusivo === "motos" ||
+    extras?.grupoExclusivo === "carros"
+  ) {
+    return extras.grupoExclusivo;
+  }
+  if (extras?.hash) return grupoExclusivoDoHash(extras.hash);
+  try {
+    if (typeof location !== "undefined" && location.hash) {
+      return grupoExclusivoDoHash(location.hash);
+    }
+  } catch {
+    /* ambiente sem `location` (testes Node) */
+  }
+  return "carros";
+}
+
+/**
  * Metadados derivados da rota (frases naturais de busca em `seo-metadados`).
- * `ctx` enriquece município/marca/modelo com nomes e totais reais já carregados.
+ * `ctx` enriquece município/marca/modelo/exclusivos com nomes e totais reais.
  */
 export function metaPorRota(
   rota: Rota,
@@ -295,13 +366,29 @@ export function metaPorRota(
  * Migalha Schema.org coerente com a rota ativa.
  * Home (`mapa`) devolve `null` — o JSON-LD de breadcrumb é removido.
  * Sem carregar dados: município usa o código IBGE; páginas com nome real
- * podem passar `rotuloMunicipio` ao aplicar.
+ * podem passar `rotuloMunicipio` / `uf` / nomes de marca-modelo ao aplicar.
+ *
+ * Hierarquias (pt-BR):
+ * - Município: Início › Estados › [UF] › [Município]
+ * - Estado: Início › Estados › [UF]
+ * - Região: Início › Brasil › Região [Nome]
+ * - Marca: Início › Marcas › [Marca]
+ * - Modelo: Início › Marcas › [Marca] › [Modelo]
+ * - Exclusivos: Início › Exclusivos › Carros exclusivos | Motos exclusivas
  */
 export function breadcrumbPorRota(
   rota: Rota,
-  extras?: { rotuloMunicipio?: string },
+  extras?: ExtrasSeoRota,
 ): ItemBreadcrumb[] | null {
   const inicio: ItemBreadcrumb = { nome: "Início", url: urlHash("#/") };
+  const estados: ItemBreadcrumb = {
+    nome: "Estados",
+    url: urlHash("#/ranking/estados"),
+  };
+  const marcas: ItemBreadcrumb = {
+    nome: "Marcas",
+    url: urlHash("#/ranking"),
+  };
 
   switch (rota.pagina) {
     case "mapa":
@@ -311,37 +398,66 @@ export function breadcrumbPorRota(
     case "estado":
       return [
         inicio,
-        { nome: "Estados", url: urlHash("#/ranking/estados") },
-        { nome: rota.uf, url: urlHash("#/estado/" + rota.uf) },
+        estados,
+        { nome: rota.uf.toUpperCase(), url: urlHash("#/estado/" + rota.uf) },
       ];
     case "regiao": {
       const nome = NOMES_REGIAO[rota.slug] ?? rotuloSlug(rota.slug);
       return [
         inicio,
-        { nome: "Regiões", url: urlHash("#/brasil") },
-        { nome, url: urlHash("#/regiao/" + rota.slug) },
+        { nome: "Brasil", url: urlHash("#/brasil") },
+        {
+          nome: `Região ${nome}`,
+          url: urlHash("#/regiao/" + rota.slug),
+        },
       ];
     }
     case "municipio": {
-      const nome =
-        extras?.rotuloMunicipio?.trim() || "Município " + rota.codigo;
-      return [inicio, { nome, url: urlHash("#/municipio/" + rota.codigo) }];
+      const rotulo = extras?.rotuloMunicipio?.trim() || "";
+      const uf =
+        extras?.uf?.trim().toUpperCase() ||
+        (rotulo ? ufDeRotuloMunicipio(rotulo) : null);
+      const nomeMun = rotulo
+        ? nomeMunicipioDeRotulo(rotulo)
+        : "Município " + rota.codigo;
+      const itens: ItemBreadcrumb[] = [inicio, estados];
+      if (uf) {
+        itens.push({ nome: uf, url: urlHash("#/estado/" + uf) });
+      }
+      itens.push({
+        nome: nomeMun,
+        url: urlHash("#/municipio/" + rota.codigo),
+      });
+      return itens;
     }
     case "destaques":
       return [inicio, { nome: "Destaques", url: urlHash("#/destaques") }];
-    case "exclusivos":
-      return [inicio, { nome: "Exclusivos", url: urlHash("#/exclusivos") }];
-    case "pesquisa":
+    case "exclusivos": {
+      const grupo = grupoExclusivoParaRota(rota, extras) ?? "carros";
+      const folha =
+        grupo === "motos"
+          ? {
+              nome: "Motos exclusivas",
+              url: urlHash("#/exclusivos?cat=motos-exclusivas"),
+            }
+          : {
+              nome: "Carros exclusivos",
+              url: urlHash("#/exclusivos"),
+            };
       return [
         inicio,
-        { nome: "Pesquisa Avançada", url: urlHash("#/pesquisa") },
+        { nome: "Exclusivos", url: urlHash("#/exclusivos") },
+        folha,
       ];
+    }
+    case "pesquisa":
+      return [inicio, { nome: "Pesquisa", url: urlHash("#/pesquisa") }];
     case "favoritos":
       return [inicio, { nome: "Favoritos", url: urlHash("#/favoritos") }];
     case "ranking": {
       const base: ItemBreadcrumb[] = [
         inicio,
-        { nome: "Marcas e Modelos", url: urlHash("#/ranking") },
+        { nome: "Ranking", url: urlHash("#/ranking") },
       ];
       if (rota.uf) {
         base.push({
@@ -354,15 +470,20 @@ export function breadcrumbPorRota(
     case "ranking-municipios":
       return [
         inicio,
+        { nome: "Ranking", url: urlHash("#/ranking") },
         {
-          nome: "Ranking de municípios",
+          nome: "Municípios",
           url: urlHash("#/ranking/municipios"),
         },
       ];
     case "ranking-estados":
       return [
         inicio,
-        { nome: "Ranking de estados", url: urlHash("#/ranking/estados") },
+        { nome: "Ranking", url: urlHash("#/ranking") },
+        {
+          nome: "Estados",
+          url: urlHash("#/ranking/estados"),
+        },
       ];
     case "comparar": {
       const rotulosAba: Record<string, string> = {
@@ -384,28 +505,23 @@ export function breadcrumbPorRota(
       }
       return itens;
     }
-    case "marca":
+    case "marca": {
+      const nome = extras?.nomeMarca?.trim() || rotuloSlug(rota.marca);
+      return [inicio, marcas, { nome, url: urlHash("#/marca/" + rota.marca) }];
+    }
+    case "modelo": {
+      const nomeMarca = extras?.nomeMarca?.trim() || rotuloSlug(rota.marca);
+      const nomeModelo = extras?.nomeModelo?.trim() || rotuloSlug(rota.modelo);
       return [
         inicio,
-        { nome: "Marcas e Modelos", url: urlHash("#/ranking") },
+        marcas,
+        { nome: nomeMarca, url: urlHash("#/marca/" + rota.marca) },
         {
-          nome: rotuloSlug(rota.marca),
-          url: urlHash("#/marca/" + rota.marca),
-        },
-      ];
-    case "modelo":
-      return [
-        inicio,
-        { nome: "Marcas e Modelos", url: urlHash("#/ranking") },
-        {
-          nome: rotuloSlug(rota.marca),
-          url: urlHash("#/marca/" + rota.marca),
-        },
-        {
-          nome: rotuloSlug(rota.modelo),
+          nome: nomeModelo,
           url: urlHash("#/modelo/" + rota.marca + "/" + rota.modelo),
         },
       ];
+    }
     case "sobre":
       return [inicio, { nome: "Sobre", url: urlHash("#/sobre") }];
     default: {
@@ -816,9 +932,18 @@ export function aplicarFaqJsonLd(
 export function atualizarMetaPorRota(
   rota: Rota,
   doc: DocMeta = docPadrao(),
-  extras?: { rotuloMunicipio?: string },
+  extras?: ExtrasSeoRota,
 ): void {
-  aplicarMetaSeo(metaPorRota(rota), doc);
-  aplicarBreadcrumbJsonLd(breadcrumbPorRota(rota, extras), doc);
+  const grupo = grupoExclusivoParaRota(rota, extras);
+  const ctx: ContextoSeoMetadados =
+    grupo !== undefined ? { grupoExclusivo: grupo } : {};
+  aplicarMetaSeo(metaPorRota(rota, ctx), doc);
+  aplicarBreadcrumbJsonLd(
+    breadcrumbPorRota(rota, {
+      ...extras,
+      grupoExclusivo: grupo ?? extras?.grupoExclusivo,
+    }),
+    doc,
+  );
   aplicarFaqJsonLd(rota.pagina === "sobre", doc);
 }

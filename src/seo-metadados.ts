@@ -77,6 +77,9 @@ const NOMES_REGIAO: Record<string, string> = {
   "centro-oeste": "Centro-Oeste",
 };
 
+/** Aba ativa em `#/exclusivos` — carros e motos nunca se misturam. */
+export type GrupoExclusivoSeo = "carros" | "motos";
+
 export type ContextoSeoMetadados = {
   /** Nome do município (quando já carregado). */
   nomeMunicipio?: string;
@@ -88,6 +91,11 @@ export type ContextoSeoMetadados = {
   nomeMarca?: string;
   /** Nome de exibição do modelo. */
   nomeModelo?: string;
+  /**
+   * Grupo da aba em `#/exclusivos`.
+   * Sem valor: assume carros (aba padrão). Motos só com `motos` explícito.
+   */
+  grupoExclusivo?: GrupoExclusivoSeo;
 };
 
 export type FrasesSeo = {
@@ -384,9 +392,14 @@ export function frasesSeoPorRota(
     }
     case "regiao": {
       const nome = NOMES_REGIAO[rota.slug] ?? rotuloSlugSeo(rota.slug);
+      const pergunta = `Quantos carros tem na Região ${nome}?`;
       return pack(
-        comSite(`Quantos carros tem na região ${nome}?`),
-        `Frota de veículos na região ${nome}: estados, municípios, marcas e perfil SENATRAN, com população do IBGE e comparativos regionais.`,
+        tituloDentroDoLimite(
+          `${pergunta} Frota por estado`,
+          pergunta,
+          `Frota na Região ${nome}`,
+        ),
+        `Quantos carros tem na Região ${nome}? Frota por estado e município, marcas e perfil SENATRAN, com população do IBGE e comparativos regionais.`,
         "#/regiao/" + rota.slug,
       );
     }
@@ -408,16 +421,34 @@ export function frasesSeoPorRota(
     }
     case "destaques":
       return pack(
-        comSite("Destaques da frota brasileira — SENATRAN"),
-        "Destaques e recordes da frota brasileira: temas, busca nos cartões e atalhos para a Pesquisa avançada com dados oficiais da SENATRAN.",
+        tituloDentroDoLimite(
+          "Destaques da frota brasileira",
+          "Destaques da frota SENATRAN",
+        ),
+        "Destaques e curiosidades da frota brasileira: temas, busca nos cartões e atalhos para a Pesquisa avançada com dados oficiais da SENATRAN.",
         "#/destaques",
       );
-    case "exclusivos":
+    case "exclusivos": {
+      // Carros e motos ficam estritamente separados (abas / metadados / JSON-LD).
+      if (ctx.grupoExclusivo === "motos") {
+        return pack(
+          tituloDentroDoLimite(
+            "Motos exclusivas no Brasil? Frota rara SENATRAN",
+            "Motos exclusivas no Brasil?",
+          ),
+          "Motos exclusivas no Brasil: marcas e modelos raros com filtros por cidade, UF, região e raridade — dados oficiais da SENATRAN, sem misturar com carros.",
+          "#/exclusivos?cat=motos-exclusivas",
+        );
+      }
       return pack(
-        comSite("Carros exclusivos no Brasil? Frota rara SENATRAN"),
-        "Carros e motos exclusivos no Brasil em abas separadas, com filtros por cidade, UF, região e raridade — dados oficiais da SENATRAN.",
+        tituloDentroDoLimite(
+          "Carros exclusivos no Brasil? Frota rara SENATRAN",
+          "Carros exclusivos no Brasil?",
+        ),
+        "Carros exclusivos no Brasil: marcas e modelos raros com filtros por cidade, UF, região e raridade — dados oficiais da SENATRAN, sem misturar com motos.",
         "#/exclusivos",
       );
+    }
     case "pesquisa":
       return pack(
         comSite("Pesquisar quantos carros tem por cidade"),
@@ -431,37 +462,46 @@ export function frasesSeoPorRota(
         "#/favoritos",
       );
     case "ranking": {
-      const cabeca = rota.uf
-        ? `Catálogo de marcas e modelos em ${rota.uf.toUpperCase()}`
-        : "Catálogo de marcas e modelos no Brasil";
+      const uf = rota.uf?.toUpperCase();
+      const pergunta = uf
+        ? `Ranking de marcas e modelos em ${uf}`
+        : "Ranking de marcas e modelos no Brasil";
       return pack(
-        comSite(cabeca),
-        "Catálogo de marcas e modelos registrados no Brasil: quantos veículos por marca e modelo, com filtros por estado e exclusivos — dados oficiais da SENATRAN.",
+        tituloDentroDoLimite(pergunta, "Ranking de marcas e modelos"),
+        uf
+          ? `Ranking de marcas e modelos em ${uf}: quantos veículos por marca e modelo, com filtros e exclusivos — dados oficiais da SENATRAN.`
+          : "Ranking de marcas e modelos no Brasil: quantos veículos por marca e modelo, com filtros por estado e exclusivos — dados oficiais da SENATRAN.",
         rota.uf ? "#/ranking/" + rota.uf.toLowerCase() : "#/ranking",
       );
     }
     case "ranking-municipios":
       return pack(
-        comSite("Frota de veículos: ranking de municípios"),
+        tituloDentroDoLimite(
+          "Ranking de municípios por frota de veículos",
+          "Ranking de municípios",
+        ),
         "Ranking de municípios brasileiros por frota de veículos, densidade e participação na frota, com dados oficiais da SENATRAN e do IBGE.",
         "#/ranking/municipios",
       );
     case "ranking-estados":
       return pack(
-        comSite("Frota de veículos: ranking de estados"),
+        tituloDentroDoLimite(
+          "Ranking de estados por frota de veículos",
+          "Ranking de estados",
+        ),
         "Ranking dos estados brasileiros por frota de veículos registrados, densidade e participação — indicadores oficiais da SENATRAN e do IBGE.",
         "#/ranking/estados",
       );
     case "comparar": {
       const descricoesAba: Record<string, string> = {
         cidades:
-          "Compare quantos carros tem em cada cidade da frota brasileira: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
+          "Compare quantos carros tem em cada cidade do Brasil: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
         estados:
-          "Compare a frota de veículos entre estados: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
+          "Compare quantos carros tem entre estados: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
         regioes:
-          "Compare a frota de veículos entre regiões: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
+          "Compare quantos carros tem entre regiões: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
         marcas:
-          "Duelo e comparação de marcas: quantos veículos cada marca tem no Brasil, perfil SENATRAN e placar lado a lado com dados oficiais.",
+          "Compare marcas da frota brasileira: quantos veículos cada marca tem no Brasil, perfil SENATRAN e placar lado a lado com dados oficiais.",
         modelos:
           "Duelo de modelos da frota brasileira: compare dois modelos lado a lado com totais, perfil SENATRAN e dados abertos oficiais.",
       };
@@ -476,7 +516,7 @@ export function frasesSeoPorRota(
                 ? "Comparar frota entre regiões"
                 : "Comparar marcas da frota brasileira";
       return pack(
-        comSite(tituloAba),
+        tituloDentroDoLimite(tituloAba, "Comparar frota brasileira"),
         descricoesAba[rota.aba] ??
           "Compare a frota brasileira lado a lado com dados oficiais da SENATRAN.",
         rota.aba === "cidades" ? "#/comparar" : "#/comparar/" + rota.aba,

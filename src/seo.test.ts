@@ -330,7 +330,7 @@ describe("seo-meta — metadados por rota", () => {
       },
       {
         hash: "#/regiao/nordeste",
-        titulo: /região Nordeste/,
+        titulo: /Região Nordeste/,
         url: URL_CANONICA + "#/regiao/nordeste",
       },
       {
@@ -365,17 +365,17 @@ describe("seo-meta — metadados por rota", () => {
       },
       {
         hash: "#/ranking",
-        titulo: /Catálogo de marcas e modelos/i,
+        titulo: /Ranking de marcas e modelos/i,
         url: URL_CANONICA + "#/ranking",
       },
       {
         hash: "#/rankings/municipios",
-        titulo: /ranking de municípios/i,
+        titulo: /Ranking de municípios/i,
         url: URL_CANONICA + "#/ranking/municipios",
       },
       {
         hash: "#/ranking/estados",
-        titulo: /ranking de estados/i,
+        titulo: /Ranking de estados/i,
         url: URL_CANONICA + "#/ranking/estados",
         descricao: /densidade|participação/,
       },
@@ -593,10 +593,25 @@ describe("seo-meta — metadados por rota", () => {
   });
 
   it("exclusivos mantém carros e motos separados na copy", () => {
-    const meta = metaPorRota(lerRota("#/exclusivos"));
-    expect(meta.descricao).toMatch(/Carros e motos exclusivos/i);
-    expect(meta.descricao).toMatch(/abas separadas/i);
-    expect(meta.descricao).not.toMatch(/carros\/motos|carros e motos mistur/i);
+    const carros = metaPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "carros",
+    });
+    expect(carros.titulo).toMatch(/Carros exclusivos/i);
+    expect(carros.titulo).not.toMatch(/Motos exclusivas/i);
+    expect(carros.descricao).toMatch(/Carros exclusivos/i);
+    expect(carros.descricao).toMatch(/sem misturar com motos/i);
+    expect(carros.descricao).not.toMatch(/Motos exclusivas/i);
+    expect(carros.url).toBe(URL_CANONICA + "#/exclusivos");
+
+    const motos = metaPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "motos",
+    });
+    expect(motos.titulo).toMatch(/Motos exclusivas/i);
+    expect(motos.titulo).not.toMatch(/Carros exclusivos/i);
+    expect(motos.descricao).toMatch(/Motos exclusivas/i);
+    expect(motos.descricao).toMatch(/sem misturar com carros/i);
+    expect(motos.descricao).not.toMatch(/Carros exclusivos/i);
+    expect(motos.url).toBe(URL_CANONICA + "#/exclusivos?cat=motos-exclusivas");
   });
 
   it("montarWebSiteJsonLd espelha SearchAction para #/pesquisa", () => {
@@ -822,31 +837,30 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       { hash: "#/estado/SP", nomes: ["Início", "Estados", "SP"] },
       {
         hash: "#/municipio/3550308",
-        nomes: ["Início", "Município 3550308"],
+        nomes: ["Início", "Estados", "Município 3550308"],
       },
-      { hash: "#/pesquisa", nomes: ["Início", "Pesquisa Avançada"] },
+      { hash: "#/pesquisa", nomes: ["Início", "Pesquisa"] },
       { hash: "#/favoritos", nomes: ["Início", "Favoritos"] },
-      { hash: "#/exclusivos", nomes: ["Início", "Exclusivos"] },
       {
-        hash: "#/ranking",
-        nomes: ["Início", "Marcas e Modelos"],
+        hash: "#/exclusivos",
+        nomes: ["Início", "Exclusivos", "Carros exclusivos"],
       },
+      { hash: "#/ranking", nomes: ["Início", "Ranking"] },
+      { hash: "#/ranking/sp", nomes: ["Início", "Ranking", "SP"] },
       {
-        hash: "#/ranking/sp",
-        nomes: ["Início", "Marcas e Modelos", "SP"],
+        hash: "#/ranking/municipios",
+        nomes: ["Início", "Ranking", "Municípios"],
       },
-      {
-        hash: "#/marca/fiat",
-        nomes: ["Início", "Marcas e Modelos", "Fiat"],
-      },
-      {
-        hash: "#/modelo/vw/gol",
-        nomes: ["Início", "Marcas e Modelos", "Vw", "Gol"],
-      },
+      { hash: "#/ranking/estados", nomes: ["Início", "Ranking", "Estados"] },
+      { hash: "#/marca/fiat", nomes: ["Início", "Marcas", "Fiat"] },
+      { hash: "#/modelo/vw/gol", nomes: ["Início", "Marcas", "Vw", "Gol"] },
       {
         hash: "#/regiao/sudeste",
-        nomes: ["Início", "Regiões", "Sudeste"],
+        nomes: ["Início", "Brasil", "Região Sudeste"],
       },
+      { hash: "#/brasil", nomes: ["Início", "Brasil"] },
+      { hash: "#/destaques", nomes: ["Início", "Destaques"] },
+      { hash: "#/sobre", nomes: ["Início", "Sobre"] },
       { hash: "#/comparar/estados", nomes: ["Início", "Comparar", "Estados"] },
     ];
     for (const c of casos) {
@@ -860,17 +874,49 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     }
   });
 
-  it("aceita rótulo enriquecido do município (ex.: São Paulo (SP))", () => {
+  it("aceita rótulo enriquecido do município (Início › Estados › UF › Município)", () => {
     const itens = breadcrumbPorRota(lerRota("#/municipio/3550308"), {
       rotuloMunicipio: "São Paulo (SP)",
     });
-    expect(itens?.map((i) => i.nome)).toEqual(["Início", "São Paulo (SP)"]);
-    expect(itens?.[1]?.url).toBe(URL_CANONICA + "#/municipio/3550308");
+    expect(itens?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Estados",
+      "SP",
+      "São Paulo",
+    ]);
+    expect(itens?.[2]?.url).toBe(URL_CANONICA + "#/estado/SP");
+    expect(itens?.[3]?.url).toBe(URL_CANONICA + "#/municipio/3550308");
   });
 
-  it("jsonLdBreadcrumb monta ListItem com position 1-based", () => {
+  it("exclusivos separa Carros exclusivos e Motos exclusivas no BreadcrumbList", () => {
+    const carros = breadcrumbPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "carros",
+    });
+    expect(carros?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Exclusivos",
+      "Carros exclusivos",
+    ]);
+    expect(carros?.at(-1)?.url).toBe(URL_CANONICA + "#/exclusivos");
+
+    const motos = breadcrumbPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "motos",
+    });
+    expect(motos?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Exclusivos",
+      "Motos exclusivas",
+    ]);
+    expect(motos?.at(-1)?.url).toBe(
+      URL_CANONICA + "#/exclusivos?cat=motos-exclusivas",
+    );
+    expect(motos?.at(-1)?.nome).not.toBe(carros?.at(-1)?.nome);
+  });
+
+  it("jsonLdBreadcrumb monta ListItem com position, name e item", () => {
     const ld = jsonLdBreadcrumb([
       { nome: "Início", url: URL_CANONICA + "#/" },
+      { nome: "Estados", url: URL_CANONICA + "#/ranking/estados" },
       { nome: "SP", url: URL_CANONICA + "#/estado/SP" },
     ]);
     expect(ld["@context"]).toBe("https://schema.org");
@@ -885,10 +931,21 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       {
         "@type": "ListItem",
         position: 2,
+        name: "Estados",
+        item: URL_CANONICA + "#/ranking/estados",
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
         name: "SP",
         item: URL_CANONICA + "#/estado/SP",
       },
     ]);
+    for (const [i, item] of ld.itemListElement.entries()) {
+      expect(item.position).toBe(i + 1);
+      expect(item.name.length).toBeGreaterThan(0);
+      expect(item.item.startsWith(URL_CANONICA)).toBe(true);
+    }
   });
 
   it("atualizarMetaPorRota remove o JSON-LD na home", () => {
@@ -915,6 +972,74 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     };
     atualizarMetaPorRota(lerRota("#/"), doc);
     expect(scripts.has(ID_JSONLD_BREADCRUMB)).toBe(false);
+  });
+
+  it("troca de rota atualiza BreadcrumbList sem duplicar scripts JSON-LD", () => {
+    const scripts = new Map<string, { textContent: string }>();
+    let appends = 0;
+    const doc = {
+      querySelector: () => ({
+        setAttribute: () => undefined,
+      }),
+      getElementById: (id: string) => {
+        const s = scripts.get(id);
+        if (!s) return null;
+        return {
+          get textContent() {
+            return s.textContent;
+          },
+          set textContent(v: string) {
+            s.textContent = v;
+          },
+          remove: () => void scripts.delete(id),
+        };
+      },
+      createElement: () => ({ type: "", id: "", textContent: "" }),
+      head: {
+        appendChild: (el: { id: string; textContent: string }) => {
+          appends += 1;
+          scripts.set(el.id, { textContent: el.textContent });
+        },
+      },
+    };
+
+    atualizarMetaPorRota(lerRota("#/estado/SP"), doc);
+    expect(scripts.size).toBe(1);
+    expect(appends).toBe(1);
+    const ld1 = JSON.parse(scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
+    expect(ld1.itemListElement.map((i: { name: string }) => i.name)).toEqual([
+      "Início",
+      "Estados",
+      "SP",
+    ]);
+
+    atualizarMetaPorRota(lerRota("#/exclusivos"), doc, {
+      grupoExclusivo: "motos",
+    });
+    expect(scripts.size).toBe(1);
+    expect(appends).toBe(1); // upsert no mesmo id — sem segundo <script>
+    const ld2 = JSON.parse(scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
+    expect(ld2["@type"]).toBe("BreadcrumbList");
+    expect(ld2.itemListElement.map((i: { name: string }) => i.name)).toEqual([
+      "Início",
+      "Exclusivos",
+      "Motos exclusivas",
+    ]);
+    expect(ld2.itemListElement.at(-1).item).toContain("motos-exclusivas");
+
+    atualizarMetaPorRota(lerRota("#/marca/ferrari"), doc);
+    expect(scripts.size).toBe(1);
+    expect(appends).toBe(1);
+    const ld3 = JSON.parse(scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
+    expect(ld3.itemListElement.map((i: { name: string }) => i.name)).toEqual([
+      "Início",
+      "Marcas",
+      "Ferrari",
+    ]);
+
+    atualizarMetaPorRota(lerRota("#/"), doc);
+    expect(scripts.has(ID_JSONLD_BREADCRUMB)).toBe(false);
+    expect(appends).toBe(1);
   });
 });
 

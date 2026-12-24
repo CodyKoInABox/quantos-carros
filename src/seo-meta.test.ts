@@ -15,6 +15,7 @@ import {
   aplicarCompetenciaDataset,
   aplicarFaqJsonLd,
   atualizarMetaPorRota,
+  grupoExclusivoDoHash,
   jsonLdFaqSobre,
   limparFinalTituloSeo,
   montarDatasetJsonLd,
@@ -144,6 +145,20 @@ describe("temporalCoverageDeCompetencia", () => {
     expect(temporalCoverageDeCompetencia("2026-00")).toBeNull();
     expect(temporalCoverageDeCompetencia("2026-1")).toBeNull();
     expect(temporalCoverageDeCompetencia(undefined)).toBeNull();
+  });
+});
+
+describe("grupoExclusivoDoHash", () => {
+  it("só motos-exclusivas é motos; demais (e ausência) são carros", () => {
+    expect(grupoExclusivoDoHash("#/exclusivos")).toBe("carros");
+    expect(grupoExclusivoDoHash("#/exclusivos?cat=todas")).toBe("carros");
+    expect(grupoExclusivoDoHash("#/exclusivos?cat=alto-luxo")).toBe("carros");
+    expect(grupoExclusivoDoHash("#/exclusivos?cat=motos-exclusivas")).toBe(
+      "motos",
+    );
+    expect(
+      grupoExclusivoDoHash("#/exclusivos?cat=motos-exclusivas&q=ducati"),
+    ).toBe("motos");
   });
 });
 
