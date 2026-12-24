@@ -8,6 +8,7 @@
  */
 
 import "./municipio-blocos-moderno.css";
+import "./municipio-detalhes-ux-moderno.css";
 import type { Dados } from "./dados";
 import { valoresPorCodigo } from "./dados";
 import { formatarInteiro } from "./format";
@@ -276,7 +277,7 @@ export function htmlBlocoPosicoesMunicipio(
 
   const rotuloUf = pos.uf;
   return (
-    `<section class="secao mun-rankings mun-blocos-moderno" aria-labelledby="mun-rk-titulo">` +
+    `<section class="secao mun-rankings mun-blocos-moderno mun-detalhes-ux" aria-labelledby="mun-rk-titulo">` +
     `<h3 id="mun-rk-titulo">Posição nos rankings</h3>` +
     `<div class="mun-rk-grade">` +
     htmlCard(

@@ -6,6 +6,7 @@
  */
 
 import "./municipio-blocos-moderno.css";
+import "./municipio-detalhes-ux-moderno.css";
 import {
   calcularComposicaoFrota,
   type FatiaComposicao,
@@ -307,7 +308,7 @@ export function renderizarComposicaoMunicipio(
     fraseEscopo: "local",
     hrefGrupo: (grupo) => hashPesquisaGrupoMunicipio(codigo, grupo),
     ariaExplorar: (tip) => `Explorar ${tip} neste município`,
-    classeExtra: "mun-blocos-moderno",
+    classeExtra: "mun-blocos-moderno mun-detalhes-ux",
     legendaProgressiva: true,
   });
 }

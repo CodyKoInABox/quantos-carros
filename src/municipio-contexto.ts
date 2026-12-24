@@ -9,6 +9,7 @@
 
 import "./motorizacao-moderno.css";
 import "./municipio-blocos-moderno.css";
+import "./municipio-detalhes-ux-moderno.css";
 import { atalhoCompararComCapital } from "./comparar-capital";
 import { hashComparar } from "./comparar";
 import { calcularCidadesParecidas } from "./cidades-parecidas";
@@ -317,7 +318,7 @@ export function htmlBlocoContextoMunicipio(
 
   const partes: string[] = [];
   partes.push(
-    `<section class="secao mun-contexto mun-blocos-moderno" aria-labelledby="mun-ctx-titulo">` +
+    `<section class="secao mun-contexto mun-blocos-moderno mun-detalhes-ux" aria-labelledby="mun-ctx-titulo">` +
       `<h3 id="mun-ctx-titulo">Contexto e comparação rápida</h3>`,
   );
 
