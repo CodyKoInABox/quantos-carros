@@ -1,0 +1,525 @@
+/**
+ * Polimento global de impressão / PDF (`@media print` apenas).
+ * Importado por `rodape.ts` — não edita style.css / main.ts.
+ *
+ * Objetivo: qualquer rota (Home, Município, Estado, Brasil, Rankings,
+ * Comparar, Exclusivos, Marcas, Sobre) gera PDF limpo, legível e sem
+ * chrome de UI. Reforça ocultação de controles modernos (popovers,
+ * barra inferior mobile, menus “Mais ações”, zoom do mapa, toasts,
+ * busca) e tipografia de alto contraste em papel branco.
+ */
+
+@media print {
+  /* -------------------------------------------------------------------------- */
+  /* Papel branco + texto escuro (mesmo se o usuário estava no modo escuro)    */
+  /* -------------------------------------------------------------------------- */
+
+  :root,
+  :root[data-tema="escuro"],
+  html,
+  html[data-tema="escuro"],
+  body,
+  [data-tema="escuro"] {
+    color-scheme: only light !important;
+    --cor-texto: #111111;
+    --cor-texto-suave: #333333;
+    --cor-fundo: #ffffff;
+    --cor-superficie: #ffffff;
+    --cor-superficie-2: #f5f5f5;
+    --cor-painel: #ffffff;
+    --cor-borda: #cccccc;
+    --cor-borda-forte: #999999;
+    --cor-linha: #dddddd;
+    --cor-sombra: transparent;
+    --cor-sombra-forte: transparent;
+    color: #111111 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body {
+    display: block !important;
+    margin: 0 !important;
+  }
+
+  /* -------------------------------------------------------------------------- */
+  /* Chrome de UI: header, nav, mobile, busca, popovers, modais, toasts, zoom  */
+  /* -------------------------------------------------------------------------- */
+
+  .pular-conteudo,
+  #qc-anuncio-rota,
+  .cabecalho,
+  .cabecalho-acoes,
+  .cabecalho .busca,
+  #busca,
+  .nav-topo,
+  .nav-explorar,
+  .nav-explorar-menu,
+  .nav-mobile-inferior,
+  .nav-favoritos-badge,
+  .busca-global-botao,
+  .busca-global,
+  .busca-global-moderna,
+  .busca-global.busca-global-moderna,
+  .busca-global-moderna::backdrop,
+  dialog.busca-global,
+  dialog.atalhos-ajuda,
+  dialog.filtros-mapa-painel,
+  dialog.filtros-mapa-painel::backdrop,
+  [popover],
+  :popover-open,
+  .tema-botao,
+  .voltar-topo,
+  .progresso-leitura,
+  .qc-offline-banner,
+  .qc-pwa-atualizacao,
+  .qc-toast,
+  .qc-toast-regiao,
+  .atalhos-ajuda,
+  .atalhos-ajuda-moderna,
+  .atalhos-ajuda-ux,
+  .atalhos-ajuda-caixa,
+  .atalhos-rodape,
+  .atalhos-rodape-area,
+  .erro-rede-retry,
+  .barra-mapa-mobile,
+  .barra-mapa-flutuante,
+  .filtros-mapa-painel,
+  .filtros-mapa-painel-cabecalho,
+  .filtros-mapa-abrir,
+  .mapa-shell-filtros,
+  .mais-filtros,
+  .controles,
+  .mapa-zoom-regiao,
+  .mapa-zoom-ctrl,
+  .mapa-zoom-controles,
+  .mapa-zoom-btn,
+  .presets-mapa,
+  .info.info--sheet,
+  .info-alca,
+  .info-sheet-status,
+  .maplibregl-ctrl,
+  .maplibregl-ctrl-bottom-left,
+  .maplibregl-ctrl-bottom-right,
+  .maplibregl-ctrl-top-left,
+  .maplibregl-ctrl-top-right,
+  .copiar-link-area,
+  .copiar-link,
+  .baixar-csv,
+  .btn-imprimir,
+  [data-imprimir],
+  [data-copiar-link],
+  .btn-favorito,
+  [data-favorito],
+  [data-favorito-id],
+  button.rm-csv,
+  .salvar-grafico,
+  .copiar-grafico,
+  [data-copiar-grafico],
+  .salvar-imagem,
+  .copiar-imagem-mapa,
+  #copiar-imagem,
+  .baixar-cartao,
+  [data-baixar-cartao],
+  .copiar-cartao,
+  [data-copiar-cartao],
+  .cartao-imagem,
+  [data-cartao-imagem],
+  .mun-acoes-rapidas,
+  .mun-nav-secoes,
+  .mun-acoes-secundarias,
+  .mun-mais-wrap,
+  .mun-mais-menu,
+  .mun-mais-trigger,
+  .mun-acao,
+  .br-acoes-hero,
+  .br-atalhos,
+  .br-mais-acoes,
+  .br-mais-acoes-menu,
+  .br-ordem-seletor,
+  .lug-mun-controles,
+  .lug-mun-busca-wrap,
+  .lug-mun-acoes,
+  .lug-nav-pills,
+  .lug-nav-secoes,
+  .lug-pilulas,
+  .lug-pilulas-faixa,
+  .lug-mais-acoes,
+  .lug-mais-acoes-menu,
+  .lug-mais-acoes-btn,
+  .rp-ux-controle,
+  .lista-controles,
+  .ranking-mun-controles,
+  .ranking-controles,
+  .rm-barra,
+  .rm-filtros,
+  .rm-acoes-rapidas,
+  .rm-populares,
+  .rm-mais-acoes,
+  .rm-mais-acoes-menu,
+  .rm-mais-acoes-botao,
+  .rm-chrome-acoes .rm-acao-primaria,
+  .rm-chrome-acoes .rm-mais-acoes,
+  .rm-chrome-acoes.rm-acoes-overflow,
+  .rm-porte-filtro,
+  .rmm-controles,
+  .rmm-busca,
+  .rmm-acoes,
+  [data-rmm-sortear-duelo],
+  [data-re-sortear-duelo],
+  .rf-chips,
+  .rf-busca-wrap,
+  .pq-presets,
+  .pq-exemplos,
+  .pq-busca-rapida-wrap,
+  .pq-controles,
+  .pq-essenciais,
+  .pq-filtros-topo,
+  .pq-mais-filtros,
+  .pq-atalhos,
+  .pq-chips-ativos,
+  .pq-acoes,
+  .pq-mais-acoes-wrap,
+  .pq-mais-acoes-menu,
+  .pq-card-mm-acoes,
+  .pq-ver-mapa,
+  .pq-voltar,
+  .pq-hero-busca,
+  .pq-recentes,
+  .pq-comparar-acoes,
+  .cmp-topo-acoes,
+  .cmp-mais-acoes,
+  .cmp-mais-acoes-painel,
+  .cmp-placar-acoes,
+  .cmp-duelo-acoes,
+  .cmp-seletor,
+  .cmp-busca,
+  .cmp-exemplos,
+  .cmp-favoritas,
+  .cmp-ficha-acoes,
+  .cmp-voltar,
+  .cmp-populares,
+  .cmp-escalonar,
+  .cmp-atalho-capital,
+  .cmp-inverter-selecao,
+  .cmp-inverter-item,
+  .cmp-sugestoes-vazias,
+  .duelo-aleatorio,
+  .dsg-moderno,
+  .dsg-controle,
+  .dsg-mais,
+  .dsg-faixa,
+  .dsg-chip,
+  .df-hero-acoes,
+  .df-mais-acoes,
+  .df-mais-acoes-btn,
+  .df-mais-acoes-menu,
+  .df-mais-acoes-ctrl,
+  .df-fav-toolbar,
+  .df-fav-barra,
+  .df-busca-principal,
+  .dst-acoes,
+  .dst-acao-rapida,
+  .dst-me-surpreenda,
+  [data-dst-me-surpreenda],
+  .dst-controles,
+  .dst-temas,
+  .dst-regioes,
+  .dst-badge,
+  .dst-descoberta,
+  .descoberta-aleatoria,
+  .fav-barra-acoes,
+  .fav-limpar,
+  .fav-limpar-filtros,
+  [data-fav-limpar],
+  .fav-remover,
+  [data-fav-remover],
+  .fav-filtros,
+  .fav-filtros-uf,
+  .fav-atalhos,
+  .fav-controles,
+  [data-fav-controles],
+  .fav-busca,
+  .fav-busca-input,
+  [data-fav-busca],
+  .fav-busca-limpar,
+  [data-fav-busca-limpar],
+  .fav-ordem-rotulo,
+  .fav-ordem,
+  [data-fav-ordem],
+  .fav-copiar-lista-area,
+  .fav-copiar-lista,
+  [data-fav-copiar-lista],
+  .fav-comparar-rapido,
+  .fav-vazio-atalhos,
+  .busca-global-remover-fav,
+  .busca-limpar,
+  [data-busca-limpar-fav],
+  .busca-sortear-duelo-fav,
+  [data-busca-sortear-duelo-fav],
+  .busca-cabecalho-acoes,
+  .busca-global-acao-geo,
+  .busca-global-minha-cidade,
+  .exc-acoes,
+  .exc-filtros,
+  .exc-chips-ativos,
+  .exc-controles,
+  .exc-toolbar,
+  .exc-filtros-btn,
+  .exc-filtros-painel,
+  .exc-mais-acoes,
+  .exc-det-mais-acoes,
+  .exc-tipo-seg,
+  .exc-atalhos,
+  .exc-comparativos,
+  .exc-comp-modos,
+  .exc-modelos-acoes,
+  .exc-modelos-sorteios,
+  .exc-geo-carregar,
+  .exc-geo-modos,
+  .exc-geo-acoes,
+  .exc-ctrl-chips,
+  .exc-ctrl-sortear,
+  .exc-ctrl-geo-acao,
+  .exc-vizinhas-acoes,
+  [data-exc-sorteios],
+  .exc-det-cidades-filtros,
+  .exc-det-cid-atalhos,
+  .exc-det-acoes,
+  .exc-det-nav,
+  [data-exc-det-fechar],
+  [data-exc-det-copiar],
+  [data-exc-det-csv],
+  .ev-controles,
+  .ev-janela-pilulas,
+  .ev-dica,
+  .ev-guia,
+  .ev-mais,
+  .ev-barra .ev-mais,
+  .ev-alvo,
+  .ev-cabecalho-acoes,
+  .mm-detalhe-voltar,
+  .mm-detalhe-acoes,
+  .mm-mais-acoes,
+  .mm-filtro-rapido,
+  .mm-modelos-busca-controles,
+  .mm-modelos-busca,
+  .mm-modelos-contagem,
+  .mm-duelo-top,
+  [data-mm-duelo-top-wrap],
+  [data-mm-modelos-sorteios],
+  .mm-podio-duelo,
+  [data-mm-podio-duelo],
+  .mm-cidades-controles,
+  .mm-cidades-limpar,
+  .mm-cidades-acoes,
+  .mm-atalho-pesquisa,
+  .cat-mm-acoes,
+  .cat-mm-filtro-chips,
+  .cidade-aleatoria,
+  .cidade-aleatoria-mapa,
+  .municipio-comparar,
+  .minha-cidade-area,
+  .pq-minha-cidade,
+  .ver-ranking,
+  .botao-mais,
+  .rm-ver-mapa,
+  a.rm-ver-mapa,
+  .rm-presets,
+  .rm-nota-ordem,
+  .foco-mapa,
+  .resumo-mapa,
+  .onboarding-mapa,
+  .dica,
+  .sobre-leitura-dica,
+  .legenda-toggle,
+  .legenda-pilula,
+  .abas-ranking,
+  .pp-comparar,
+  .pp-botao-top2,
+  .mun-ctx-atalhos-interativos,
+  .mun-rk-acoes,
+  .dim-explorar-celula,
+  a.dim-explorar,
+  .rodape .sep-acao,
+  .rodape-nav,
+  .cartouf-todas,
+  .cartouf-duelo,
+  .cartouf-status,
+  .mapa-carregando,
+  .carregando,
+  .esqueleto,
+  .esqueleto-osso {
+    display: none !important;
+  }
+
+  /* -------------------------------------------------------------------------- */
+  /* Conteúdo: largura total, sem sticky / clipping                            */
+  /* -------------------------------------------------------------------------- */
+
+  #conteudo-principal,
+  .pagina,
+  #pagina-municipio {
+    display: block !important;
+    flex: none !important;
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    color: #111111 !important;
+    background: #ffffff !important;
+  }
+
+  .tabela-rolagem,
+  .ev-grafico,
+  .pagina,
+  .cmp-tabela,
+  svg {
+    overflow: visible !important;
+    max-width: none;
+  }
+
+  [style*="position: sticky"],
+  [style*="position: fixed"],
+  .cmp-tabela th:first-child {
+    position: static !important;
+    box-shadow: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* -------------------------------------------------------------------------- */
+  /* Quebras: KPIs, cartões, SVGs e linhas — evita corte no meio               */
+  /* -------------------------------------------------------------------------- */
+
+  .resumo > div,
+  .mun-kpis,
+  .mun-kpis > *,
+  .mun-kpis > div,
+  .mun-rk-card,
+  .mun-rankings,
+  .mun-bloco,
+  .mun-comp,
+  .lug-comp,
+  .lug-bench,
+  .br-card-regiao,
+  .br-retrato-card,
+  .mm-kpi,
+  .mm-podio-card,
+  .mm-concentracao,
+  .dst-cartao,
+  .exc-cartao,
+  .destaques li,
+  .ev-grafico,
+  .ev-svg,
+  .ev-barra-primaria,
+  .cmp-grafico,
+  .cmp-ficha,
+  .cmp-placar,
+  .cmp-cartao-cresc,
+  .cmp-mm-cartao,
+  .cmp-foto,
+  .pp-item,
+  .localizador-figura,
+  .cartouf,
+  .cartouf-uf,
+  .pq-card-mm,
+  .dim-idade-pilulas,
+  .info-composicao,
+  .tabela-rolagem:has(tbody tr:nth-child(-n + 12)),
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .municipio-titulo,
+  .secao > h3,
+  .lug-resumo-titulo,
+  .dst-cartao-titulo,
+  .exc-nome,
+  .ev-cabecalho {
+    break-after: avoid;
+    page-break-after: avoid;
+    color: #111111;
+  }
+
+  /* Tabelas longas: repetir cabeçalho em cada página. */
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  table {
+    break-inside: auto;
+  }
+
+  /* -------------------------------------------------------------------------- */
+  /* Rodapé discreto + cabeçalho só de impressão                               */
+  /* -------------------------------------------------------------------------- */
+
+  .so-impressao {
+    display: block !important;
+    margin: 0 0 0.85rem;
+    padding: 0 0 0.65rem;
+    border-bottom: 1px solid #cccccc;
+    color: #111111;
+    background: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .so-impressao-marca {
+    margin: 0 0 0.2rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #111111;
+  }
+
+  .so-impressao-fonte,
+  .so-impressao-url {
+    margin: 0.15rem 0 0;
+    font-size: 0.85rem;
+    color: #333333;
+    overflow-wrap: anywhere;
+  }
+
+  .rodape {
+    max-width: none !important;
+    position: static !important;
+    margin-top: 1.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #cccccc;
+    color: #333333;
+    background: #ffffff;
+    font-size: 0.85rem;
+  }
+
+  .rodape a {
+    color: #111111;
+    text-decoration: underline;
+  }
+
+  a {
+    color: #111111;
+  }
+}
