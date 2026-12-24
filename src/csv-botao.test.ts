@@ -18,6 +18,7 @@ const modulo = readFileSync(new URL("./csv-botao.ts", import.meta.url), "utf8");
 describe("csv-botao — isolamento e textos", () => {
   it("importa CSS moderno e não toca style.css", () => {
     expect(modulo).toContain('import "./acoes-dados-moderno.css"');
+    expect(modulo).toContain('import "./acoes-compartilhar-ux-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
   });
 

@@ -54,6 +54,9 @@ describe("botaoCopiarResumo", () => {
 
   it("importa o CSS moderno dedicado (sem style.css)", () => {
     expect(moduloResumo).toContain('import "./acoes-dados-moderno.css"');
+    expect(moduloResumo).toContain(
+      'import "./acoes-compartilhar-ux-moderno.css"',
+    );
     expect(moduloPaginas).toContain('import "./acoes-dados-moderno.css"');
     expect(moduloResumo).not.toContain('import "./style.css"');
     expect(moduloPaginas).not.toContain('import "./style.css"');

@@ -5,6 +5,7 @@
  */
 
 import "./compartilhar-moderno.css";
+import "./acoes-compartilhar-ux-moderno.css";
 import { copiarTexto } from "./clipboard";
 import {
   atualizarRotulosCompartilhar,
@@ -19,6 +20,8 @@ export { copiarTexto };
 export const TEXTO_COPIADO = "Link copiado!";
 export const TEXTO_FALHOU = "Não foi possível copiar";
 export const TEMPO_AVISO_MS = 2000;
+export const ATTR_FEEDBACK_OK = "data-ok";
+export const ATTR_FEEDBACK_ERRO = "data-erro";
 
 /** HTML do botão e do aviso (lido por leitores de tela via aria-live). */
 export function botaoCopiarLink(): string {
@@ -29,12 +32,16 @@ export function botaoCopiarLink(): string {
     `<button type="button" class="copiar-link" data-copiar-link ` +
     `aria-label="${title}" title="${title}">${rotulo}</button>` +
     '<span class="copiar-link-status" data-copiar-status role="status" ' +
-    'aria-live="polite"></span>' +
+    'aria-live="polite" aria-atomic="true"></span>' +
     "</span>"
   );
 }
 
 const temporizadores = new WeakMap<Element, ReturnType<typeof setTimeout>>();
+const temporizadoresEstado = new WeakMap<
+  Element,
+  ReturnType<typeof setTimeout>
+>();
 
 /** Mostra a mensagem ao lado do botão e a apaga depois de 2 segundos. */
 export function mostrarAviso(botao: Element, mensagem: string): void {
@@ -48,6 +55,31 @@ export function mostrarAviso(botao: Element, mensagem: string): void {
     setTimeout(() => {
       status.textContent = "";
       temporizadores.delete(status);
+    }, TEMPO_AVISO_MS),
+  );
+}
+
+/**
+ * Estado visual temporário (`data-ok` / `data-erro`) + aviso aria-live.
+ * Não move nem prende o foco; limpa sozinho após `TEMPO_AVISO_MS`.
+ */
+export function mostrarFeedbackAcao(
+  botao: Element,
+  ok: boolean,
+  mensagem: string,
+): void {
+  botao.removeAttribute(ATTR_FEEDBACK_OK);
+  botao.removeAttribute(ATTR_FEEDBACK_ERRO);
+  botao.setAttribute(ok ? ATTR_FEEDBACK_OK : ATTR_FEEDBACK_ERRO, "");
+  mostrarAviso(botao, mensagem);
+  const anterior = temporizadoresEstado.get(botao);
+  if (anterior) clearTimeout(anterior);
+  temporizadoresEstado.set(
+    botao,
+    setTimeout(() => {
+      botao.removeAttribute(ATTR_FEEDBACK_OK);
+      botao.removeAttribute(ATTR_FEEDBACK_ERRO);
+      temporizadoresEstado.delete(botao);
     }, TEMPO_AVISO_MS),
   );
 }
@@ -153,9 +185,17 @@ export function ligarCopiarLink(doc: Document = document): void {
     const alvo = ev.target as Element | null;
     const botao = alvo?.closest?.("[data-copiar-link]");
     if (!botao) return;
-    void compartilharRota(opcoesCompartilharPaginaAtual()).then((resultado) => {
-      if (resultado === "copiado") mostrarAviso(botao, TEXTO_COPIADO);
-      else if (resultado === "falhou") mostrarAviso(botao, TEXTO_FALHOU);
-    });
+    if (botao.getAttribute("aria-busy") === "true") return;
+    botao.setAttribute("aria-busy", "true");
+    void compartilharRota(opcoesCompartilharPaginaAtual())
+      .then((resultado) => {
+        if (resultado === "copiado")
+          mostrarFeedbackAcao(botao, true, TEXTO_COPIADO);
+        else if (resultado === "falhou")
+          mostrarFeedbackAcao(botao, false, TEXTO_FALHOU);
+      })
+      .finally(() => {
+        botao.removeAttribute("aria-busy");
+      });
   });
 }
