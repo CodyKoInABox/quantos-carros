@@ -113,7 +113,7 @@ describe("a11y-navegacao-moderno.css (isolamento)", () => {
 describe("anúncio ARIA de troca de rota (moderno)", () => {
   it("formata títulos das rotas principais em português claro", () => {
     const casos: Array<[string, string]> = [
-      ["#/", "Quantos Carros – Veículos registrados por município"],
+      ["#/", "Quantos carros tem no Brasil? Frota por cidade – Quantos Carros"],
       ["#/pesquisa", "Pesquisa avançada – Quantos Carros"],
       ["#/brasil", "Brasil – Quantos Carros"],
       ["#/municipio/3550308", "São Paulo (SP) – Quantos Carros"],

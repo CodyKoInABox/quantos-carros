@@ -38,7 +38,7 @@ describe("index.html — SEO estático", () => {
   it("define lang=pt-BR, description, robots e canonical", () => {
     expect(html).toMatch(/<html\s+lang="pt-BR">/);
     expect(html).toMatch(
-      /<meta\s+name="description"\s+content="Mapa interativo da frota brasileira/,
+      /<meta\s+name="description"\s+content="Quantos carros tem no Brasil/,
     );
     expect(html).toContain('name="robots" content="index, follow"');
     expect(html).toMatch(
@@ -64,9 +64,11 @@ describe("index.html — SEO estático", () => {
     expect(html).toMatch(
       /property="og:url"[\s\S]*?content="https:\/\/codykoinabox\.github\.io\/quantos-carros\/"/,
     );
-    expect(html).toContain('property="og:title" content="Quantos Carros"');
     expect(html).toMatch(
-      /property="og:description"[\s\S]*?content="Mapa interativo da frota/,
+      /property="og:title"[\s\S]*?content="Quantos carros tem no Brasil/,
+    );
+    expect(html).toMatch(
+      /property="og:description"[\s\S]*?content="Quantos carros tem no Brasil/,
     );
     expect(html).toMatch(
       /property="og:image"[\s\S]*?content="https:\/\/codykoinabox\.github\.io\/quantos-carros\/og-image\.png"/,
@@ -78,9 +80,11 @@ describe("index.html — SEO estático", () => {
 
   it("inclui Twitter Card summary_large_image", () => {
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
-    expect(html).toContain('name="twitter:title" content="Quantos Carros"');
     expect(html).toMatch(
-      /name="twitter:description"[\s\S]*?content="Mapa interativo da frota/,
+      /name="twitter:title"[\s\S]*?content="Quantos carros tem no Brasil/,
+    );
+    expect(html).toMatch(
+      /name="twitter:description"[\s\S]*?content="Quantos carros tem no Brasil/,
     );
     expect(html).toMatch(
       /name="twitter:image"[\s\S]*?content="https:\/\/codykoinabox\.github\.io\/quantos-carros\/og-image\.png"/,
@@ -309,85 +313,93 @@ describe("seo-meta — metadados por rota", () => {
       url: string;
       descricao?: RegExp;
     }[] = [
-      { hash: "#/", titulo: /Quantos Carros/, url: URL_CANONICA + "#/" },
-      { hash: "#/brasil", titulo: /Brasil/, url: URL_CANONICA + "#/brasil" },
+      {
+        hash: "#/",
+        titulo: /Quantos carros tem no Brasil/,
+        url: URL_CANONICA + "#/",
+      },
+      {
+        hash: "#/brasil",
+        titulo: /Quantos carros tem no Brasil/,
+        url: URL_CANONICA + "#/brasil",
+      },
       {
         hash: "#/estado/SP",
-        titulo: /Estado SP/,
+        titulo: /Quantos carros tem em SP/,
         url: URL_CANONICA + "#/estado/SP",
       },
       {
         hash: "#/regiao/nordeste",
-        titulo: /Nordeste/,
+        titulo: /região Nordeste/,
         url: URL_CANONICA + "#/regiao/nordeste",
       },
       {
         hash: "#/municipio/3550308-sao-paulo",
-        titulo: /Município 3550308/,
+        titulo: /município 3550308/i,
         url: URL_CANONICA + "#/municipio/3550308",
         descricao: /IBGE 3550308/,
       },
       {
         hash: "#/destaques",
-        titulo: /Destaques/,
+        titulo: /Destaques da frota/,
         url: URL_CANONICA + "#/destaques",
         descricao: /Pesquisa avançada/,
       },
       {
         hash: "#/exclusivos",
-        titulo: /Exclusivos/,
+        titulo: /Carros exclusivos no Brasil/,
         url: URL_CANONICA + "#/exclusivos",
-        descricao: /cidade|UF|região|raridade|carros e motos/i,
+        descricao: /cidade|UF|região|raridade|exclusivas/i,
       },
       {
         hash: "#/pesquisa",
-        titulo: /Pesquisa/,
+        titulo: /Pesquisar quantos carros tem/,
         url: URL_CANONICA + "#/pesquisa",
         descricao: /sem cruzamentos/,
       },
       {
         hash: "#/favoritos",
-        titulo: /Favoritos/,
+        titulo: /Favoritos da frota/,
         url: URL_CANONICA + "#/favoritos",
         descricao: /favoritos|navegador/i,
       },
       {
         hash: "#/ranking",
-        titulo: /Catálogo de Marcas e Modelos/,
+        titulo: /Catálogo de marcas e modelos/i,
         url: URL_CANONICA + "#/ranking",
       },
       {
         hash: "#/rankings/municipios",
-        titulo: /Ranking de municípios/,
+        titulo: /ranking de municípios/i,
         url: URL_CANONICA + "#/ranking/municipios",
       },
       {
         hash: "#/ranking/estados",
-        titulo: /Ranking de estados/,
+        titulo: /ranking de estados/i,
         url: URL_CANONICA + "#/ranking/estados",
         descricao: /densidade|participação/,
       },
       {
         hash: "#/comparar",
-        titulo: /Comparar/,
+        titulo: /Comparar frota entre cidades/,
         url: URL_CANONICA + "#/comparar",
-        descricao: /cidades.*duelo/i,
+        descricao: /cidade.*duelo/i,
       },
       {
         hash: "#/comparar/estados",
-        titulo: /Comparar estados/,
+        titulo: /Comparar frota entre estados/,
         url: URL_CANONICA + "#/comparar/estados",
-        descricao: /estados.*duelo/i,
+        descricao: /estados/i,
       },
       {
         hash: "#/comparar/regioes",
-        titulo: /Comparar regiões/,
+        titulo: /Comparar frota entre regiões/,
         url: URL_CANONICA + "#/comparar/regioes",
-        descricao: /regiões.*duelo/i,
+        descricao: /regiões/i,
       },
       {
         hash: "#/comparar/marcas",
-        titulo: /Comparar marcas/,
+        titulo: /Comparar marcas da frota/,
         url: URL_CANONICA + "#/comparar/marcas",
         descricao: /marcas/i,
       },
@@ -399,19 +411,19 @@ describe("seo-meta — metadados por rota", () => {
       },
       {
         hash: "#/marca/fiat",
-        titulo: /Marca Fiat/,
+        titulo: /Quantos Fiat existem no Brasil/,
         url: URL_CANONICA + "#/marca/fiat",
-        descricao: /perfil local/,
+        descricao: /Fiat|SENATRAN/,
       },
       {
         hash: "#/modelo/vw/gol",
-        titulo: /Modelo Vw Gol/,
+        titulo: /Quantos Vw Gol/,
         url: URL_CANONICA + "#/modelo/vw/gol",
-        descricao: /raridade|perfil SENATRAN/,
+        descricao: /raridade|perfil SENATRAN|Vw Gol/,
       },
       {
         hash: "#/sobre",
-        titulo: /Sobre os dados/,
+        titulo: /Sobre os dados SENATRAN/,
         url: URL_CANONICA + "#/sobre",
         descricao: /planilhas por dimensão/,
       },
@@ -919,11 +931,11 @@ describe("seo-meta no chunk inicial", () => {
     );
   });
 
-  it("seo-meta.ts só depende de rotas e títulos", () => {
+  it("seo-meta.ts só depende de rotas, títulos e seo-metadados", () => {
     const fonte = lerRaiz("src/seo-meta.ts");
     const imports = [
       ...fonte.matchAll(/^import\s+(?:type\s+)?[\s\S]*?from\s+"(\.[^"]+)";/gm),
     ].map((m) => m[1]);
-    expect(imports).toEqual(["./rotas", "./titulos"]);
+    expect(imports).toEqual(["./rotas", "./seo-metadados", "./titulos"]);
   });
 });
