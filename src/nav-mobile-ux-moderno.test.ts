@@ -76,7 +76,18 @@ describe("nav-mobile-ux-moderno.css (isolamento)", () => {
     expect(css).toMatch(
       /\.nav-mobile-inferior > a\[aria-current="page"\]::before/,
     );
+    expect(css).toMatch(
+      /a\[aria-current="page"\]\s*\{[^}]*font-weight:\s*700/s,
+    );
+    expect(css).toMatch(
+      /a\[aria-current="page"\]\s*\{[^}]*box-shadow:\s*inset/s,
+    );
+    expect(css).toMatch(/text-overflow:\s*clip/);
+    expect(css).not.toMatch(/text-overflow:\s*ellipsis/);
     expect(css).toMatch(/@media \(max-width: 360px\)/);
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*?font-size:\s*0\.625rem/,
+    );
     expect(css).toMatch(/overflow-x:\s*clip/);
     expect(css).toMatch(/scroll-padding-bottom:/);
     expect(css).toMatch(
@@ -100,6 +111,9 @@ describe("nav-mobile-ux-moderno.css (isolamento)", () => {
     );
     expect(css).toMatch(
       /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*z-index:\s*40/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*\+\s*1\.1rem/,
     );
     expect(css).toMatch(/\.qc-toast-regiao[\s\S]*padding-inline-end/);
     expect(css).toMatch(/\.voltar-topo:focus-visible/);

@@ -78,7 +78,7 @@ describe("nav-inferior-mobile-moderno.css (isolamento)", () => {
     expect(texto).toMatch(/border-top:\s*1px\s+solid/);
   });
 
-  it("indica aba ativa (aria-current) com contraste e traço além da cor", () => {
+  it("indica aba ativa (aria-current) com pílula, peso e traço além da cor", () => {
     const texto = css();
     expect(texto).toMatch(
       /\.nav-mobile-inferior > a\[data-nav-mobile\]\[aria-current="page"\]\s*\{/,
@@ -86,19 +86,29 @@ describe("nav-inferior-mobile-moderno.css (isolamento)", () => {
     expect(texto).toMatch(
       /\.nav-mobile-inferior > a\[data-nav-mobile\]\[aria-current="page"\]::before/,
     );
+    expect(texto).toMatch(
+      /a\[data-nav-mobile\]\[aria-current="page"\]\s*\{[^}]*font-weight:\s*700/s,
+    );
+    expect(texto).toMatch(
+      /a\[data-nav-mobile\]\[aria-current="page"\]\s*\{[^}]*box-shadow:\s*inset/s,
+    );
     expect(texto).toMatch(/color:\s*var\(--cor-texto\)/);
     expect(texto).toMatch(/color:\s*var\(--cor-texto-suave\)/);
     expect(texto).toMatch(/var\(--cor-acento\)/);
     expect(texto).toContain('data-tema="escuro"');
   });
 
-  it("garante alvos ≥44px, rótulos nowrap e viewport 360px", () => {
+  it("garante alvos ≥44px, rótulos legíveis sem truncar e viewport 360px", () => {
     const texto = css();
     expect(texto).toMatch(/min-height:\s*44px/);
     expect(texto).toMatch(/min-width:\s*44px/);
     expect(texto).toMatch(/white-space:\s*nowrap/);
-    expect(texto).toMatch(/text-overflow:\s*ellipsis/);
+    expect(texto).toMatch(/text-overflow:\s*clip/);
+    expect(texto).not.toMatch(/text-overflow:\s*ellipsis/);
     expect(texto).toMatch(/@media \(max-width: 360px\)/);
+    expect(texto).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*?font-size:\s*0\.625rem/,
+    );
     expect(texto).toMatch(/overflow-x:\s*clip/);
     expect(texto).toMatch(
       /\.nav-mobile-inferior > a\[data-nav-mobile\]:focus-visible/,
