@@ -58,6 +58,17 @@ export const LIMITE_DESC_MAX_PADRAO = 160;
 const FINAIS_SOBRANDO = /[\s,;:·|/—–\-…]+$/u;
 
 /**
+ * Preposições/artigos/pedaços que não podem ficar soltos no fim de um título
+ * após `cortarNoLimiteSeo` (ex.: "Frota de", "em", "–").
+ */
+const FINAIS_TITULO_SOLTOS =
+  /(?:\s+(?:de|da|do|dos|das|em|e|com|a|o|as|os|por|Frota)|[\s–—−-]+)$/iu;
+
+/** Cláusulas "Frota…" consideradas completas no fim do título. */
+const FROTA_TITULO_COMPLETA =
+  /\bFrota(?: de [\d.]+ veículos| por (?:cidade|município)| nacional SENATRAN)$/u;
+
+/**
  * Hashes estáticos indexáveis (sitemap + cobertura de testes).
  * Rotas com parâmetro (`municipio`, `estado`, `regiao`, `marca`, `modelo`,
  * `ranking/:uf`) são dinâmicas e não entram no sitemap.
@@ -138,6 +149,25 @@ export function limparFinalSeo(texto: string): string {
 }
 
 /**
+ * Limpa o fim de um título após corte: remove preposições/artigos soltos,
+ * "Frota" pendurada e cláusulas "Frota…" incompletas.
+ */
+export function limparFinalTituloSeo(texto: string): string {
+  let t = limparFinalSeo(texto);
+  if (!t) return "";
+  if (/\bFrota\b/u.test(t) && !FROTA_TITULO_COMPLETA.test(t)) {
+    t = limparFinalSeo(t.replace(/\s+Frota\b.*$/u, ""));
+  }
+  let prev = "";
+  while (t && t !== prev) {
+    prev = t;
+    t = t.replace(FINAIS_TITULO_SOLTOS, "").trim();
+    t = limparFinalSeo(t);
+  }
+  return t;
+}
+
+/**
  * Corta texto SEO no limite sem partir palavra no meio.
  * Se não houver espaço seguro na janela, corta no limite e limpa o final.
  */
@@ -154,6 +184,47 @@ export function cortarNoLimiteSeo(texto: string, max: number): string {
 }
 
 /**
+ * Corta a cabeça do título preferindo preservar um `(UF)` / `(UF)?` final
+ * (ex.: nomes de município longos) e sem deixar palavras soltas.
+ */
+function cortarCabecaTituloSeo(cabeca: string, max: number): string {
+  const t = limparFinalSeo(cabeca);
+  if (!t || t.length <= max || max <= 0) return limparFinalTituloSeo(t);
+
+  // Preferir dropar complemento "Frota…" a cortar a pergunta principal.
+  const atePergunta = t.match(/^(.*\?)\s+Frota\b.*$/u);
+  if (atePergunta) {
+    const pergunta = atePergunta[1]!;
+    if (pergunta.length <= max) return limparFinalTituloSeo(pergunta);
+    // Pergunta ainda longa: tenta sem o "?" (+1 char).
+    if (pergunta.endsWith("?") && pergunta.length - 1 <= max) {
+      return limparFinalTituloSeo(pergunta.slice(0, -1));
+    }
+  }
+
+  // 1 char: remover "?" final costuma bastar (ex.: Alta Floresta D'Oeste).
+  if (t.endsWith("?") && t.length - 1 <= max) {
+    return limparFinalTituloSeo(t.slice(0, -1));
+  }
+
+  const comUf = t.match(/^(.*?)(\s+\([A-Z]{2}\)\??)$/u);
+  if (comUf) {
+    const prefixo = comUf[1]!;
+    const ufParte = comUf[2]!.replace(/\?$/u, ""); // UF estável; "?" já tentado
+    if (ufParte.length < max) {
+      const orcPrefixo = max - ufParte.length;
+      const p = limparFinalTituloSeo(cortarNoLimiteSeo(prefixo, orcPrefixo));
+      if (p) {
+        const junto = limparFinalTituloSeo(p + ufParte);
+        if (junto.length <= max && /\([A-Z]{2}\)/u.test(junto)) return junto;
+      }
+    }
+  }
+
+  return limparFinalTituloSeo(cortarNoLimiteSeo(t, max));
+}
+
+/**
  * Meta description limpa: sem corte no meio da palavra e sem símbolos sobrando.
  * Use `LIMITE_DESC_MAX_PADRAO` na home; demais rotas preferem `LIMITE_DESC_MAX`.
  */
@@ -166,6 +237,8 @@ export function sanitizarDescricaoSeo(
 
 /**
  * Título SEO conciso: preserva o sufixo " – Quantos Carros" quando couber.
+ * Se precisar encurtar, corta limpo (sem "Frota de", "de", "–" etc. soltos)
+ * e tenta manter um `(UF)` final na cabeça do título.
  */
 export function sanitizarTituloSeo(
   texto: string,
@@ -176,13 +249,13 @@ export function sanitizarTituloSeo(
   const sufixo = " – " + NOME_SITE;
   if (t.endsWith(sufixo) && sufixo.length < max) {
     const orcamento = max - sufixo.length;
-    const cabeca = cortarNoLimiteSeo(
+    const cabeca = cortarCabecaTituloSeo(
       t.slice(0, t.length - sufixo.length),
       orcamento,
     );
     return cabeca ? cabeca + sufixo : NOME_SITE;
   }
-  return cortarNoLimiteSeo(t, max) || NOME_SITE;
+  return cortarCabecaTituloSeo(t, max) || NOME_SITE;
 }
 
 /** Empacota título/descrição já sanitizados para a rota. */

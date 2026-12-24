@@ -11,6 +11,31 @@ import { NOME_SITE } from "./titulos";
 export const URL_SITE = "https://codykoinabox.github.io/quantos-carros/";
 
 /**
+ * Limite SERP de `document.title` — espelha `LIMITE_TITULO_SEO` em
+ * `seo-meta` (constante local para evitar import circular).
+ */
+const LIMITE_TITULO_BUSCA = 65;
+
+/**
+ * Preposições/artigos que não devem fechar um nome de município encurtado.
+ * (Alinhado à limpeza de `sanitizarTituloSeo`.)
+ */
+const PALAVRAS_NOME_SOLTAS = new Set([
+  "de",
+  "da",
+  "do",
+  "dos",
+  "das",
+  "em",
+  "e",
+  "com",
+  "a",
+  "o",
+  "as",
+  "os",
+]);
+
+/**
  * Título estático da home (crawlers / `index.html`), intenção de busca.
  * Mantido ≤65 chars (limite SERP / `LIMITE_TITULO_SEO`) e com sufixo
  * ` – Quantos Carros` para o anúncio a11y remover o nome do site.
@@ -106,23 +131,73 @@ function comSite(cabeca: string): string {
   return `${c} – ${NOME_SITE}`;
 }
 
+/** Retorna `comSite(cabeca)` só se a frase completa couber no limite SERP. */
+function comSiteSeCouber(
+  cabeca: string,
+  max: number = LIMITE_TITULO_BUSCA,
+): string | null {
+  const t = comSite(cabeca);
+  return t.length <= max ? t : null;
+}
+
 /**
- * Título natural de município. Com total real:
- * "Quantos carros tem em Campinas (SP)? Frota de X veículos – Quantos Carros"
- * Sem total: omite a cláusula da frota (não inventa número).
+ * Escolhe o primeiro candidato cuja frase completa (com ` – Quantos Carros`)
+ * cabe no limite. Último recurso: devolve o candidato mais curto com sufixo
+ * (o sanitizer de `seo-meta` ainda limpa cortes residuais).
+ */
+function tituloDentroDoLimite(...candidatos: string[]): string {
+  const limpos = candidatos.map((c) => c.trim()).filter(Boolean);
+  for (const c of limpos) {
+    const ok = comSiteSeCouber(c);
+    if (ok) return ok;
+  }
+  return comSite(limpos.at(-1) ?? "");
+}
+
+/** Remove preposição/artigo solto no fim de um nome encurtado. */
+function nomeSemFinaisSoltos(partes: string[]): string | null {
+  const out = [...partes];
+  while (out.length && PALAVRAS_NOME_SOLTAS.has(out.at(-1)!.toLowerCase())) {
+    out.pop();
+  }
+  return out.length ? out.join(" ") : null;
+}
+
+/**
+ * Título natural de município.
+ * Prioriza a frase principal intacta com cidade + `(UF)`.
+ * Só inclui `"Frota de X veículos"` se a frase completa couber sem corte.
+ * Nomes muito longos: encurta o topônimo mantendo a UF (nunca inventa número).
  */
 export function tituloMunicipioBusca(
   nome: string,
   uf: string,
   totalVeiculos?: number,
 ): string {
-  const lugar = `${nome.trim()} (${uf.trim().toUpperCase()})`;
+  const nomeLimpo = nome.trim();
+  const ufUp = uf.trim().toUpperCase();
+  const lugar = `${nomeLimpo} (${ufUp})`;
+  const candidatos: string[] = [];
+
   if (typeof totalVeiculos === "number" && Number.isFinite(totalVeiculos)) {
-    return comSite(
+    candidatos.push(
       `Quantos carros tem em ${lugar}? Frota de ${fmtTotal(totalVeiculos)} veículos`,
     );
   }
-  return comSite(`Quantos carros tem em ${lugar}?`);
+  // Frase principal (com e sem "?" para ganhar 1 char em nomes limítrofes).
+  candidatos.push(`Quantos carros tem em ${lugar}?`);
+  candidatos.push(`Quantos carros tem em ${lugar}`);
+
+  // Nomes longos: encurta o topônimo palavra a palavra, sempre com (UF).
+  const partes = nomeLimpo.split(/\s+/u).filter(Boolean);
+  for (let n = partes.length - 1; n >= 1; n--) {
+    const curto = nomeSemFinaisSoltos(partes.slice(0, n));
+    if (!curto || curto === nomeLimpo) continue;
+    candidatos.push(`Quantos carros tem em ${curto} (${ufUp})?`);
+    candidatos.push(`Quantos carros tem em ${curto} (${ufUp})`);
+  }
+
+  return tituloDentroDoLimite(...candidatos);
 }
 
 /** Descrição de município; só inclui total se for número real. */
@@ -140,6 +215,7 @@ export function descricaoMunicipioBusca(
 
 /**
  * Título natural de marca ("Quantas Ferraris existem no Brasil?").
+ * Só inclui "Frota por cidade" se a frase completa couber sem corte.
  */
 export function tituloMarcaBusca(
   slugOuNome: string,
@@ -147,12 +223,11 @@ export function tituloMarcaBusca(
 ): string {
   const slug = slugOuNome.trim().toLowerCase();
   const nome = (nomeExibicao ?? rotuloSlugSeo(slugOuNome)).trim();
-  if (MARCAS_FEMININAS.has(slug) || MARCAS_FEMININAS.has(nome.toLowerCase())) {
-    return comSite(
-      `Quantas ${pluralMarcaSeo(nome)} existem no Brasil? Frota por cidade`,
-    );
-  }
-  return comSite(`Quantos ${nome} existem no Brasil? Frota por cidade`);
+  const pergunta =
+    MARCAS_FEMININAS.has(slug) || MARCAS_FEMININAS.has(nome.toLowerCase())
+      ? `Quantas ${pluralMarcaSeo(nome)} existem no Brasil?`
+      : `Quantos ${nome} existem no Brasil?`;
+  return tituloDentroDoLimite(`${pergunta} Frota por cidade`, pergunta);
 }
 
 export function descricaoMarcaBusca(nome: string): string {
@@ -160,10 +235,12 @@ export function descricaoMarcaBusca(nome: string): string {
   return `Quantos veículos ${n} existem no Brasil? Frota por município e estado, modelos e perfil local SENATRAN — dados oficiais da SENATRAN e do IBGE.`;
 }
 
+/**
+ * Título natural de modelo. Só inclui "Frota por cidade" se couber inteiro.
+ */
 export function tituloModeloBusca(marca: string, modelo: string): string {
-  return comSite(
-    `Quantos ${marca.trim()} ${modelo.trim()} tem no Brasil? Frota por cidade`,
-  );
+  const pergunta = `Quantos ${marca.trim()} ${modelo.trim()} tem no Brasil?`;
+  return tituloDentroDoLimite(`${pergunta} Frota por cidade`, pergunta);
 }
 
 export function descricaoModeloBusca(marca: string, modelo: string): string {
@@ -298,8 +375,9 @@ export function frasesSeoPorRota(
       );
     case "estado": {
       const uf = (ctx.uf ?? rota.uf).toUpperCase();
+      const pergunta = `Quantos carros tem em ${uf}?`;
       return pack(
-        comSite(`Quantos carros tem em ${uf}? Frota por município`),
+        tituloDentroDoLimite(`${pergunta} Frota por município`, pergunta),
         `Frota de veículos em ${uf}: quantos carros tem em cada município, marcas, modelos e perfil SENATRAN, com indicadores per capita do IBGE.`,
         "#/estado/" + rota.uf,
       );
