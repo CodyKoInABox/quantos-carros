@@ -2,13 +2,14 @@
  * Estado de erro de rede amigável com botão "Tentar novamente".
  * Usado nas páginas que carregam JSON assíncrono (mobile / rede instável).
  * Estilos base em style.css; polimento em offline-moderno.css +
- * feedback-ux-moderno.css + estados-feedback-ux-moderno.css
- * (não editar style.css / main.ts).
+ * feedback-ux-moderno.css + estados-feedback-ux-moderno.css +
+ * feedback-toast-moderno.css (não editar style.css / main.ts).
  */
 
 import "./offline-moderno.css";
 import "./feedback-ux-moderno.css";
 import "./estados-feedback-ux-moderno.css";
+import "./feedback-toast-moderno.css";
 import { esc } from "./html";
 
 export const MENSAGEM_ERRO_REDE =

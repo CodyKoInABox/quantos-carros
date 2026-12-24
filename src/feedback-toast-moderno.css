@@ -1,0 +1,669 @@
+/**
+ * Polimento final de toasts + estados compartilhados de carregamento/erro/vazio.
+ * Importado por toast.ts / skeleton.ts / erro-rede.ts depois das camadas
+ * feedback-* anteriores — não editar style.css nem main.ts (PRs paralelos).
+ *
+ * Foco: superfície moderna com sombra suave e contraste AA (claro/escuro),
+ * posicionamento limpo em 1440px e ≤600px / 360px (folga acima da nav inferior
+ * ~58px + safe-area), transição suave com prefers-reduced-motion, tipografia
+ * respirável nos estados de feedback e ocultação total em @media print.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+.qc-toast-regiao,
+.qc-toast,
+.erro-rede,
+.esqueleto,
+.qc-estado-vazio {
+  --ftm-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento, #d9480f)));
+  --ftm-texto: var(--cor-texto, #0f172a);
+  --ftm-suave: var(--cor-texto-suave, #475569);
+  --ftm-borda: color-mix(
+    in oklab,
+    var(--cor-borda, #d0d7de) 72%,
+    var(--cor-texto, #0f172a) 8%
+  );
+  --ftm-superficie: color-mix(
+    in oklab,
+    var(--ds-card-bg, var(--cor-superficie, #ffffff)) 94%,
+    var(--cor-fundo, #f8fafc) 6%
+  );
+  --ftm-sombra:
+    0 1px 2px
+      color-mix(
+        in oklab,
+        var(--cor-sombra, rgba(15, 23, 42, 0.08)) 78%,
+        transparent
+      ),
+    0 12px 32px
+      color-mix(
+        in oklab,
+        var(--cor-sombra, rgba(15, 23, 42, 0.1)) 48%,
+        transparent
+      );
+  --ftm-transicao:
+    opacity 0.2s ease, transform 0.2s ease, border-color 0.14s ease,
+    background-color 0.14s ease, color 0.12s ease, box-shadow 0.18s ease;
+}
+
+:root[data-tema="escuro"] .qc-toast-regiao,
+:root[data-tema="escuro"] .qc-toast,
+:root[data-tema="escuro"] .erro-rede,
+:root[data-tema="escuro"] .esqueleto,
+:root[data-tema="escuro"] .qc-estado-vazio,
+html[data-tema="escuro"] .qc-toast-regiao,
+html[data-tema="escuro"] .qc-toast,
+html[data-tema="escuro"] .erro-rede,
+html[data-tema="escuro"] .esqueleto,
+html[data-tema="escuro"] .qc-estado-vazio {
+  --ftm-texto: var(--cor-texto, #f1f5f9);
+  --ftm-suave: var(--cor-texto-suave, #94a3b8);
+  --ftm-borda: color-mix(
+    in oklab,
+    var(--cor-borda, rgba(255, 255, 255, 0.14)) 70%,
+    #94a3b8 30%
+  );
+  --ftm-superficie: color-mix(
+    in oklab,
+    var(--ds-card-bg, var(--cor-superficie, #111827)) 96%,
+    #0b1120 4%
+  );
+  --ftm-sombra: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 36px rgba(0, 0, 0, 0.42);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Toasts — superfície flutuante, contraste alto, posição limpa                */
+/* -------------------------------------------------------------------------- */
+
+.qc-toast-regiao {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: clip;
+  /* Desktop 1440px: canto inferior central, sem invadir safe-area. */
+  left: max(1rem, env(safe-area-inset-left, 0px));
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  bottom: max(1.15rem, env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+}
+
+.qc-toast {
+  pointer-events: auto;
+  box-sizing: border-box;
+  max-width: min(23rem, calc(100vw - 2rem));
+  width: min(23rem, 100%);
+  gap: 0.6rem;
+  padding: 0.78rem 0.88rem;
+  border: 1px solid var(--ftm-borda);
+  border-radius: var(--ds-controle-raio, var(--raio-lg, 14px));
+  background: var(--ftm-superficie);
+  color: var(--ftm-texto);
+  font-size: 0.9rem;
+  font-weight: 560;
+  letter-spacing: -0.012em;
+  line-height: 1.42;
+  box-shadow: var(--ftm-sombra);
+  backdrop-filter: blur(14px) saturate(1.12);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  opacity: 1;
+  transform: translateY(0);
+  transition: var(--ftm-transicao);
+}
+
+.qc-toast-mensagem {
+  margin: 0;
+  padding: 0.12rem 0;
+  color: var(--ftm-texto);
+  font-weight: 560;
+  line-height: 1.45;
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+}
+
+.qc-toast-icone {
+  flex: 0 0 auto;
+  margin-top: 0.12rem;
+  opacity: 0.92;
+}
+
+.qc-toast-fechar {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -0.3rem -0.25rem -0.3rem 0;
+  color: var(--ftm-suave);
+  border-radius: calc(var(--ds-controle-raio, 10px) - 2px);
+  transition: var(--ftm-transicao);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qc-toast-fechar:hover {
+  color: var(--ftm-texto);
+  background: color-mix(in oklab, var(--ftm-texto) 7%, transparent);
+}
+
+.qc-toast-fechar:focus-visible {
+  outline: 2px solid var(--ftm-anel);
+  outline-offset: 2px;
+}
+
+.qc-toast--sucesso {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-positivo, #1a7f37) 28%,
+    var(--ftm-borda)
+  );
+}
+
+.qc-toast--erro {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-negativo, #b42318) 30%,
+    var(--ftm-borda)
+  );
+}
+
+.qc-toast--info {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 22%,
+    var(--ftm-borda)
+  );
+}
+
+:root[data-tema="escuro"] .qc-toast,
+html[data-tema="escuro"] .qc-toast {
+  color: var(--ftm-texto);
+  background: var(--ftm-superficie);
+  border-color: var(--ftm-borda);
+  box-shadow: var(--ftm-sombra);
+}
+
+:root[data-tema="escuro"] .qc-toast-mensagem,
+html[data-tema="escuro"] .qc-toast-mensagem {
+  color: var(--ftm-texto);
+}
+
+:root[data-tema="escuro"] .qc-toast-fechar,
+html[data-tema="escuro"] .qc-toast-fechar {
+  color: var(--ftm-suave);
+}
+
+:root[data-tema="escuro"] .qc-toast-fechar:hover,
+html[data-tema="escuro"] .qc-toast-fechar:hover {
+  color: var(--ftm-texto);
+  background: color-mix(in oklab, #fff 9%, transparent);
+}
+
+:root[data-tema="escuro"] .qc-toast--sucesso,
+html[data-tema="escuro"] .qc-toast--sucesso {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-positivo, #3fb950) 36%,
+    var(--ftm-borda)
+  );
+}
+
+:root[data-tema="escuro"] .qc-toast--erro,
+html[data-tema="escuro"] .qc-toast--erro {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-negativo, #f87171) 38%,
+    var(--ftm-borda)
+  );
+}
+
+:root[data-tema="escuro"] .qc-toast--info,
+html[data-tema="escuro"] .qc-toast--info {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #60a5fa) 32%,
+    var(--ftm-borda)
+  );
+}
+
+/*
+ * Mobile ≤600px: folga acima da barra inferior fixa (~58px) + safe-area.
+ * Mantém a regra depois da base para não ser anulada.
+ */
+@media (max-width: 600px) {
+  .qc-toast-regiao {
+    /* Reserva espaço à direita para o ↑ Topo flutuante (~3.25rem). */
+    left: max(0.65rem, env(safe-area-inset-left, 0px));
+    right: max(3.75rem, env(safe-area-inset-right, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.85rem
+    );
+    justify-content: flex-start;
+  }
+
+  .qc-toast {
+    /* Compacto (não faixa full-bleed) para não colidir com ↑ Topo. */
+    max-width: min(22rem, 100%);
+    width: max-content;
+    padding: 0.72rem 0.78rem;
+    font-size: 0.875rem;
+  }
+
+  .qc-toast-fechar {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .qc-toast-regiao {
+    left: max(0.5rem, env(safe-area-inset-left, 0px));
+    right: max(3.6rem, env(safe-area-inset-right, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.95rem
+    );
+  }
+
+  .qc-toast {
+    max-width: 100%;
+    padding: 0.68rem 0.72rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-toast,
+  .qc-toast-fechar {
+    transition: none !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}
+
+@media print {
+  .qc-toast-regiao,
+  .qc-toast,
+  .qc-toast-icone,
+  .qc-toast-mensagem,
+  .qc-toast-fechar {
+    display: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .qc-toast {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Erro de rede — tipografia clara, respiro, retry confortável                 */
+/* -------------------------------------------------------------------------- */
+
+.erro-rede {
+  contain: layout style;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: min(28rem, 100%);
+  margin: 0.55rem 0 0.85rem;
+  padding: 1.15rem 1.2rem;
+  gap: 0.65rem;
+  overflow-x: clip;
+  border: 1px solid
+    color-mix(in oklab, var(--cor-negativo, #b42318) 20%, var(--ftm-borda));
+  border-radius: var(--ds-controle-raio, var(--raio-lg, 14px));
+  background: color-mix(
+    in oklab,
+    var(--ftm-superficie) 94%,
+    var(--cor-negativo, #b42318) 3.5%
+  );
+  color: var(--ftm-texto);
+  box-shadow: 0 1px 2px
+    color-mix(
+      in oklab,
+      var(--cor-sombra, rgba(15, 23, 42, 0.06)) 70%,
+      transparent
+    );
+}
+
+.erro-rede-corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.erro-rede-mensagem {
+  margin: 0;
+  color: var(--ftm-texto);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.erro-rede-detalhe {
+  margin: 0;
+  color: var(--ftm-suave);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.erro-rede-retry {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  margin-top: 0.2rem;
+  padding: 0.5rem 1.05rem;
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  touch-action: manipulation;
+  transition: var(--ftm-transicao);
+}
+
+.erro-rede-retry:focus-visible {
+  outline: 2px solid var(--ftm-anel);
+  outline-offset: 2px;
+}
+
+:root[data-tema="escuro"] .erro-rede,
+html[data-tema="escuro"] .erro-rede {
+  color: var(--ftm-texto);
+  background: color-mix(
+    in oklab,
+    var(--ftm-superficie) 92%,
+    var(--cor-negativo, #f87171) 5%
+  );
+  border-color: color-mix(
+    in oklab,
+    var(--cor-negativo, #f87171) 26%,
+    var(--ftm-borda)
+  );
+}
+
+:root[data-tema="escuro"] .erro-rede-mensagem,
+html[data-tema="escuro"] .erro-rede-mensagem {
+  color: var(--ftm-texto);
+}
+
+:root[data-tema="escuro"] .erro-rede-detalhe,
+html[data-tema="escuro"] .erro-rede-detalhe {
+  color: var(--ftm-suave);
+}
+
+@media (max-width: 600px) {
+  .erro-rede {
+    max-width: 100%;
+    margin-inline: 0;
+    padding: 1.05rem 1.1rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .erro-rede {
+    width: 100%;
+    max-width: 100%;
+    padding: 0.95rem 1rem;
+  }
+
+  .erro-rede-retry {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erro-rede-retry {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .erro-rede,
+  .erro-rede-marca,
+  .erro-rede-corpo,
+  .erro-rede-mensagem,
+  .erro-rede-detalhe,
+  .erro-rede-retry {
+    display: none !important;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Skeletons / estado vazio — respiro e tipografia sem bloco cru               */
+/* -------------------------------------------------------------------------- */
+
+.esqueleto {
+  contain: layout style;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 1.15rem 0 1.65rem;
+  overflow-x: clip;
+  min-height: 11.75rem;
+}
+
+.esqueleto-cabecalho {
+  gap: 0.8rem;
+  margin-bottom: 1.45rem;
+}
+
+.esqueleto-kpis,
+.esqueleto-cards {
+  gap: 1.05rem;
+  margin-bottom: 1.55rem;
+}
+
+.esqueleto-lista {
+  gap: 0.8rem;
+}
+
+.esqueleto-osso--titulo {
+  height: 1.8rem;
+}
+
+.esqueleto-osso--sub {
+  height: 0.95rem;
+}
+
+.qc-estado-vazio {
+  box-sizing: border-box;
+  max-width: min(27rem, 100%);
+  margin: 1.65rem 0;
+  padding: 1.45rem 1.5rem;
+  gap: 0.65rem;
+  overflow-x: clip;
+  border: 1px solid var(--ftm-borda);
+  border-radius: var(--ds-controle-raio, var(--raio-lg, 14px));
+  background: var(--ftm-superficie);
+  color: var(--ftm-texto);
+  box-shadow: 0 1px 2px
+    color-mix(
+      in oklab,
+      var(--cor-sombra, rgba(15, 23, 42, 0.05)) 75%,
+      transparent
+    );
+}
+
+.qc-estado-vazio-titulo {
+  margin: 0.2rem 0 0;
+  color: var(--ftm-texto);
+  font-size: 1.08rem;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.018em;
+}
+
+.qc-estado-vazio-texto {
+  margin: 0;
+  max-width: 38ch;
+  color: var(--ftm-suave);
+  font-size: 0.93rem;
+  font-weight: 450;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.qc-estado-vazio-acao {
+  min-height: 44px;
+  min-width: 44px;
+  margin-top: 0.45rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  touch-action: manipulation;
+  transition: var(--ftm-transicao);
+}
+
+.qc-estado-vazio-acao:focus-visible {
+  outline: 2px solid var(--ftm-anel);
+  outline-offset: 2px;
+}
+
+.qc-estado-vazio--erro {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-negativo, #b42318) 26%,
+    var(--ftm-borda)
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-negativo, #b42318) 4.5%,
+    var(--ftm-superficie)
+  );
+}
+
+:root[data-tema="escuro"] .esqueleto,
+html[data-tema="escuro"] .esqueleto {
+  --esqueleto-tom: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #1e293b) 86%,
+    #0b1120 14%
+  );
+  --esqueleto-brilho: color-mix(
+    in oklab,
+    var(--cor-superficie, #111827) 34%,
+    transparent
+  );
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio,
+html[data-tema="escuro"] .qc-estado-vazio {
+  color: var(--ftm-texto);
+  background: var(--ftm-superficie);
+  border-color: var(--ftm-borda);
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio-titulo,
+html[data-tema="escuro"] .qc-estado-vazio-titulo {
+  color: var(--ftm-texto);
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio-texto,
+html[data-tema="escuro"] .qc-estado-vazio-texto {
+  color: var(--ftm-suave);
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio--erro,
+html[data-tema="escuro"] .qc-estado-vazio--erro {
+  background: color-mix(
+    in oklab,
+    var(--cor-negativo, #f87171) 8%,
+    var(--ftm-superficie)
+  );
+  border-color: color-mix(
+    in oklab,
+    var(--cor-negativo, #f87171) 28%,
+    var(--ftm-borda)
+  );
+}
+
+@media (max-width: 600px) {
+  .esqueleto {
+    margin: 1rem 0 1.35rem;
+    min-height: 10.5rem;
+  }
+
+  .esqueleto-kpis,
+  .esqueleto-cards {
+    gap: 0.85rem;
+  }
+
+  .qc-estado-vazio {
+    max-width: 100%;
+    margin: 1.25rem 0;
+    padding: 1.25rem 1.2rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .esqueleto {
+    margin-inline: 0;
+    padding-inline: 0;
+    min-height: 9.75rem;
+  }
+
+  .esqueleto-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .esqueleto-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qc-estado-vazio {
+    max-width: 100%;
+    padding: 1.1rem 1rem;
+  }
+
+  .qc-estado-vazio-acao {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto-osso,
+  .esqueleto-osso--kpi-barra,
+  .esqueleto-osso--kpi-valor,
+  .esqueleto-osso--card-barra {
+    animation: none !important;
+    background-image: none !important;
+    transition: none !important;
+  }
+
+  .qc-estado-vazio-acao {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .esqueleto,
+  .esqueleto-osso,
+  .esqueleto-osso--kpi,
+  .esqueleto-osso--card,
+  .esqueleto-cabecalho,
+  .esqueleto-kpis,
+  .esqueleto-cards,
+  .esqueleto-lista {
+    display: none !important;
+  }
+}
