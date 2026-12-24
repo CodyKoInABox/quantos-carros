@@ -21,6 +21,7 @@ const buscaCss = readFileSync(
 describe("CSS dedicado de estado/região (moderno)", () => {
   it("pagina-regiao-estado importa estado-regiao-moderno.css e não edita style.css", () => {
     expect(pagina).toContain('import "./estado-regiao-moderno.css"');
+    expect(pagina).toContain('import "./estado-hero-kpis-moderno.css"');
     expect(pagina).toContain('import "./estado-regiao-busca.css"');
     expect(pagina).toContain('import "./pagina-regiao-ux-moderno.css"');
     expect(pagina).not.toContain('import "./style.css"');
@@ -41,10 +42,11 @@ describe("CSS dedicado de estado/região (moderno)", () => {
   it("hero usa lug-hero-topo (título + ações na mesma linha)", () => {
     const fn = pagina.indexOf("function secaoHeroLugar(");
     expect(fn).toBeGreaterThan(-1);
-    const bloco = pagina.slice(fn, fn + 1600);
+    const bloco = pagina.slice(fn, fn + 2200);
     expect(bloco).toContain("lug-hero-topo");
     expect(bloco).toContain("lug-hero-identidade");
     expect(bloco).toContain("lug-hero-meta");
+    expect(bloco).toContain("lug-hero-kpis-moderno");
     expect(bloco).toContain("htmlKpisTerritorio");
     expect(bloco).toContain("htmlNavSecoesTerritorio");
     // Ações imediatamente após a identidade — não depois dos KPIs/nav.
