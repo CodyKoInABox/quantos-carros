@@ -1,0 +1,632 @@
+/**
+ * Hierarquia tipográfica do hero, KPIs e cards de dimensões em
+ * `#/estado/:uf` (e `#/regiao/:slug`, mesmo chunk).
+ *
+ * Escopo: `.lug-moderno .lug-hero.lug-hero-kpis-moderno` + `.lug-perfil`.
+ * Importado por `pagina-regiao-estado.ts` — não editar `style.css` / `main.ts`.
+ * Ortogonal a estado-regiao-moderno / pagina-regiao-ux / lista de municípios (#757).
+ *
+ * Meta: tipografia nítida (nome, região, frota, por mil, participação),
+ * tabular-nums, ações secundárias discretas (sem stretch 50% no mobile),
+ * contraste claro/escuro, 360px sem overflow, `@media print` oculta controles.
+ */
+
+/* —— Tokens locais —— */
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno {
+  --ehk-gap: 0.85rem;
+  --ehk-gap-lg: 1.15rem;
+  --ehk-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --ehk-anel: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --ehk-titulo: var(--cor-texto, #1f2328);
+  --ehk-meta: var(--cor-texto-suave, #57606a);
+  --ehk-apagado: var(--cor-apagado, #6e7781);
+  --ehk-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --ehk-kpi-bg: color-mix(
+    in oklab,
+    var(--cor-fundo) 92%,
+    var(--cor-superficie)
+  );
+  --ehk-kpi-borda: color-mix(in oklab, var(--cor-borda) 72%, transparent);
+  --ehk-acao-bg: color-mix(
+    in oklab,
+    var(--cor-superficie) 55%,
+    var(--cor-fundo)
+  );
+  --ehk-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease;
+  margin-bottom: 1.05rem;
+  padding-bottom: 0.2rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+html[data-tema="escuro"] .lug-moderno .lug-hero.lug-hero-kpis-moderno,
+:root[data-tema="escuro"] .lug-moderno .lug-hero.lug-hero-kpis-moderno {
+  --ehk-titulo: var(--cor-texto, #e6edf3);
+  --ehk-meta: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #a3b1c2) 92%,
+    var(--cor-texto, #e6edf3)
+  );
+  --ehk-apagado: color-mix(
+    in oklab,
+    var(--cor-apagado, #8b949e) 88%,
+    var(--cor-texto-suave, #a3b1c2)
+  );
+  --ehk-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --ehk-kpi-bg: color-mix(
+    in oklab,
+    var(--cor-superficie) 58%,
+    var(--cor-fundo)
+  );
+  --ehk-kpi-borda: color-mix(in oklab, var(--cor-borda) 82%, transparent);
+  --ehk-acao-bg: color-mix(
+    in oklab,
+    var(--cor-superficie) 72%,
+    var(--cor-fundo)
+  );
+}
+
+/* —— Breadcrumb discreto —— */
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-breadcrumb {
+  margin: 0 0 0.65rem;
+  color: var(--ehk-meta);
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-breadcrumb a:focus-visible {
+  outline: 2px solid var(--ehk-anel);
+  outline-offset: 2px;
+}
+
+/* —— Topo: nome × ações —— */
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-hero-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.7rem 1.25rem;
+  margin: 0 0 var(--ehk-gap-lg);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-hero-identidade {
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .municipio-titulo {
+  margin: 0;
+  color: var(--ehk-titulo);
+  font-size: clamp(1.55rem, 1.15rem + 1.4vw, 2.05rem);
+  font-weight: 750;
+  letter-spacing: -0.032em;
+  line-height: 1.12;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-hero-uf {
+  color: var(--ehk-meta);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-size: 0.78em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  vertical-align: 0.06em;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .municipio-sub.lug-hero-meta,
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .municipio-sub.mun-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.28rem 0.75rem;
+  margin: 0.42rem 0 0;
+  color: var(--ehk-meta);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  max-width: 42rem;
+  min-width: 0;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-hero-regiao {
+  color: var(--ehk-titulo);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-hero-meta .sep-acao {
+  color: var(--ehk-apagado);
+  margin: 0;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .sub-info,
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .sub-data {
+  color: var(--ehk-meta);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* —— Ações: primárias óbvias; secundárias compactas —— */
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acoes-rapidas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem 0.45rem;
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acoes-rapidas > .mun-acao,
+.lug-moderno
+  .lug-hero.lug-hero-kpis-moderno
+  .mun-acoes-rapidas
+  > .lug-mais-acoes {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acao,
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-mais-acoes-btn {
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--ehk-raio);
+  box-sizing: border-box;
+  transition: var(--ehk-transicao);
+  touch-action: manipulation;
+}
+
+.lug-moderno
+  .lug-hero.lug-hero-kpis-moderno
+  .mun-acao:not(.mun-acao-destaque):not(.mun-acao-secundaria),
+.lug-moderno
+  .lug-hero.lug-hero-kpis-moderno
+  .lug-mais-acoes-btn:not(.mun-acao-secundaria) {
+  border-color: var(--ehk-borda);
+  background: var(--ehk-acao-bg);
+  color: var(--cor-link, #0969da);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acao.mun-acao-secundaria,
+.lug-moderno
+  .lug-hero.lug-hero-kpis-moderno
+  .lug-mais-acoes-btn.mun-acao-secundaria {
+  border-color: color-mix(in oklab, var(--ehk-borda) 88%, transparent);
+  background: transparent;
+  color: var(--ehk-meta);
+  font-weight: 600;
+  font-size: 0.86rem;
+  padding-inline: 0.65rem;
+}
+
+.lug-moderno
+  .lug-hero.lug-hero-kpis-moderno
+  .mun-acao.mun-acao-secundaria:hover,
+.lug-moderno
+  .lug-hero.lug-hero-kpis-moderno
+  .lug-mais-acoes-btn.mun-acao-secundaria:hover {
+  background: color-mix(in oklab, var(--cor-superficie-2) 70%, transparent);
+  border-color: color-mix(in oklab, var(--cor-acento) 28%, var(--ehk-borda));
+  color: var(--cor-link-hover, #1d68b2);
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acao.mun-acao-destaque {
+  font-weight: 650;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acao:focus-visible,
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-mais-acoes-btn:focus-visible {
+  outline: 2px solid var(--ehk-anel);
+  outline-offset: 2px;
+}
+
+.lug-moderno
+  .lug-hero.lug-hero-kpis-moderno
+  .mun-acao:focus:not(:focus-visible),
+.lug-moderno
+  .lug-hero.lug-hero-kpis-moderno
+  .lug-mais-acoes-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* —— KPIs: frota / por mil / participação / tipo —— */
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-kpis-ux,
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0 0 var(--ehk-gap);
+  align-items: stretch;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis > div,
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--ehk-kpi-borda);
+  border-radius: var(--ehk-raio);
+  background: var(--ehk-kpi-bg);
+  box-shadow: none;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis dt {
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: var(--ehk-meta);
+  line-height: 1.3;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis dd {
+  margin-top: 0.45rem;
+  color: var(--ehk-titulo);
+  font-size: clamp(1.2rem, 0.95rem + 0.9vw, 1.5rem);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpi-valor {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpi-contexto {
+  display: block;
+  margin-top: 0.28rem;
+  color: var(--ehk-meta);
+  font-size: 0.78rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpi--frota .mun-kpi-valor,
+.lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpi--taxa .mun-kpi-valor,
+.lug-moderno
+  .lug-hero.lug-hero-kpis-moderno
+  .mun-kpi--participacao
+  .mun-kpi-valor {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* —— Cards de dimensões (cor, combustível, potência…) —— */
+
+.lug-moderno .lug-perfil {
+  --ehk-dim-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --ehk-dim-fundo: color-mix(
+    in oklab,
+    var(--cor-superficie) 42%,
+    var(--cor-fundo)
+  );
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+html[data-tema="escuro"] .lug-moderno .lug-perfil,
+:root[data-tema="escuro"] .lug-moderno .lug-perfil {
+  --ehk-dim-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --ehk-dim-fundo: color-mix(
+    in oklab,
+    var(--cor-superficie) 55%,
+    var(--cor-fundo)
+  );
+}
+
+.lug-moderno .lug-perfil .secao {
+  margin: 0 0 0.85rem;
+  padding: 0.95rem 1.05rem 1.1rem;
+  border: 1px solid var(--ehk-dim-borda);
+  border-radius: var(--ehk-raio, var(--ds-controle-raio, 10px));
+  background: var(--ehk-dim-fundo);
+  box-shadow: none;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+.lug-moderno .lug-perfil .secao > h2,
+.lug-moderno .lug-perfil .mm-subcabecalho h2 {
+  margin: 0 0 0.55rem;
+  color: var(--cor-texto, #1f2328);
+  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.lug-moderno .lug-perfil .subsecao {
+  margin: 0.95rem 0 0.45rem;
+  padding: 0.7rem 0.8rem 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--ehk-dim-borda) 90%, transparent);
+  border-radius: calc(var(--ehk-raio, 10px) - 2px);
+  background: color-mix(in oklab, var(--cor-fundo) 88%, var(--cor-superficie));
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+html[data-tema="escuro"] .lug-moderno .lug-perfil .subsecao,
+:root[data-tema="escuro"] .lug-moderno .lug-perfil .subsecao {
+  background: color-mix(in oklab, var(--cor-superficie) 72%, var(--cor-fundo));
+}
+
+.lug-moderno .lug-perfil .subsecao > h4 {
+  margin: 0 0 0.55rem;
+  color: var(--cor-texto, #1f2328);
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.lug-moderno .lug-perfil .pagina-colunas {
+  gap: 0.85rem 1.1rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lug-moderno .lug-perfil .tabela .num,
+.lug-moderno .lug-perfil .tabela-dim .num {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.lug-moderno .lug-perfil .nota {
+  color: var(--cor-texto-suave, #57606a);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+/* —— Tablet / mobile: ações compactas (não stretch 50%) —— */
+
+@media (max-width: 768px) {
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-hero-identidade {
+    flex: 0 1 auto;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-hero-topo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+    margin-bottom: 0.95rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acoes-rapidas {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 0.3rem 0.35rem;
+  }
+
+  /* Vence estado-regiao-moderno / style.css (50% stretch). */
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acoes-rapidas > .mun-acao,
+  .lug-moderno
+    .lug-hero.lug-hero-kpis-moderno
+    .mun-acoes-rapidas
+    > .lug-mais-acoes {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acoes-rapidas .mun-acao,
+  .lug-moderno
+    .lug-hero.lug-hero-kpis-moderno
+    .lug-mais-acoes
+    .lug-mais-acoes-btn {
+    width: auto;
+    max-width: 100%;
+    justify-content: center;
+    text-align: center;
+    padding: 0.38rem 0.65rem;
+    font-size: 0.86rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis > div {
+    padding: 0.65rem 0.75rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis dd {
+    font-size: clamp(1.1rem, 0.85rem + 2.8vw, 1.32rem);
+  }
+
+  .lug-moderno .lug-perfil .secao {
+    padding: 0.8rem 0.85rem 0.95rem;
+  }
+
+  .lug-moderno .lug-perfil .subsecao {
+    padding: 0.6rem 0.65rem 0.75rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acoes-rapidas > .mun-acao,
+  .lug-moderno
+    .lug-hero.lug-hero-kpis-moderno
+    .mun-acoes-rapidas
+    > .lug-mais-acoes {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acoes-rapidas .mun-acao,
+  .lug-moderno
+    .lug-hero.lug-hero-kpis-moderno
+    .lug-mais-acoes
+    .lug-mais-acoes-btn {
+    width: auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno {
+    overflow-x: clip;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .municipio-titulo {
+    font-size: clamp(1.28rem, 1.05rem + 2.8vw, 1.45rem);
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .municipio-sub.lug-hero-meta,
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .municipio-sub.mun-hero-meta {
+    gap: 0.22rem 0.55rem;
+    font-size: 0.82rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acoes-rapidas {
+    gap: 0.28rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acoes-rapidas .mun-acao,
+  .lug-moderno
+    .lug-hero.lug-hero-kpis-moderno
+    .lug-mais-acoes
+    .lug-mais-acoes-btn {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.84rem;
+    min-width: 0;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acoes-rapidas > .mun-acao,
+  .lug-moderno
+    .lug-hero.lug-hero-kpis-moderno
+    .mun-acoes-rapidas
+    > .lug-mais-acoes {
+    min-width: 0;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis > div {
+    padding: 0.55rem 0.58rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis dt {
+    font-size: 0.66rem;
+    letter-spacing: 0.035em;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpi-contexto {
+    font-size: 0.72rem;
+  }
+
+  .lug-moderno .lug-perfil .secao,
+  .lug-moderno .lug-perfil .subsecao {
+    padding-inline: 0.65rem;
+  }
+}
+
+/* Desktop confortável (~1440) */
+@media (min-width: 1100px) {
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno {
+    --ehk-gap: 0.95rem;
+    --ehk-gap-lg: 1.35rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-hero-topo {
+    gap: 0.85rem 1.75rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis {
+    gap: 0.75rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis > div {
+    padding: 0.85rem 1.05rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis dd {
+    font-size: clamp(1.3rem, 1.05rem + 0.55vw, 1.55rem);
+  }
+
+  .lug-moderno .lug-perfil .pagina-colunas {
+    gap: 1rem 1.35rem;
+  }
+}
+
+@media (min-width: 1400px) {
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .municipio-titulo {
+    font-size: 2.1rem;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis {
+    gap: 0.85rem;
+  }
+}
+
+/* —— Redução de movimento —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acao,
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-mais-acoes-btn {
+    transition: none;
+  }
+}
+
+/* —— Impressão: sem controles interativos —— */
+
+@media print {
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acoes-rapidas,
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-acao,
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-mais-acoes,
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .lug-mais-acoes-btn,
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-nav-secoes,
+  .lug-moderno .lug-perfil .mm-subcabecalho .copiar-link,
+  .lug-moderno .lug-perfil [data-lug-perfil-csv] {
+    display: none !important;
+  }
+
+  .lug-moderno .lug-hero.lug-hero-kpis-moderno .mun-kpis > div,
+  .lug-moderno .lug-perfil .secao,
+  .lug-moderno .lug-perfil .subsecao {
+    break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #ccc;
+    background: #fff;
+  }
+}

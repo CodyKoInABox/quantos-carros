@@ -2,6 +2,7 @@
 
 import "./estado-regiao-busca.css";
 import "./estado-regiao-moderno.css";
+import "./estado-hero-kpis-moderno.css";
 import "./pagina-regiao-ux-moderno.css";
 import "./regiao-cards-moderno.css";
 import type { Dados } from "./dados";
@@ -348,8 +349,16 @@ function secaoHeroLugar(
     lugar.tipo === "estado"
       ? htmlAcoesRapidasEstado(lugar.chave, lugar.nome, extrasAcoes)
       : htmlAcoesRapidasRegiao(lugar.chave, lugar.nome, extrasAcoes);
+  const regiaoEstado = lugar.tipo === "estado" ? regiaoDaUf(lugar.chave) : null;
+  const tituloHtml =
+    lugar.tipo === "estado"
+      ? `${esc(lugar.nome)} <span class="lug-hero-uf">${esc(lugar.chave)}</span>`
+      : esc(titulo);
   const meta =
     `<p class="municipio-sub mun-hero-meta lug-hero-meta">` +
+    (regiaoEstado
+      ? `<span class="lug-hero-regiao">${esc(regiaoEstado.nome)}</span>`
+      : "") +
     `<span class="sub-info">${formatarInteiro(agregado.municipios)} municípios` +
     (lugar.tipo === "regiao" ? ` · ${lugar.ufs.length} estados` : "") +
     `</span>` +
@@ -357,11 +366,11 @@ function secaoHeroLugar(
     `<span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))} (SENATRAN)</span>` +
     `</p>`;
   return (
-    `<header class="municipio-cabecalho mun-hero lug-hero">` +
+    `<header class="municipio-cabecalho mun-hero lug-hero lug-hero-kpis-moderno">` +
     breadcrumb +
     `<div class="mun-hero-topo lug-hero-topo">` +
     `<div class="mun-hero-identidade lug-hero-identidade">` +
-    `<h1 class="municipio-titulo">${esc(titulo)}</h1>` +
+    `<h1 class="municipio-titulo">${tituloHtml}</h1>` +
     meta +
     `</div>` +
     acoes +

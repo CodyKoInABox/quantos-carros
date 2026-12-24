@@ -228,7 +228,7 @@ export function htmlMaisAcoesLugar(itens: readonly string[]): string {
   if (!corpo) return "";
   return (
     `<div class="lug-mais-acoes lug-ux-moderno">` +
-    `<button type="button" class="mun-acao lug-mais-acoes-btn" ` +
+    `<button type="button" class="mun-acao mun-acao-secundaria lug-mais-acoes-btn" ` +
     `popovertarget="${ID_MAIS_ACOES_LUGAR}" aria-expanded="false" ` +
     `aria-controls="${ID_MAIS_ACOES_LUGAR}" data-lug-mais-acoes-btn>` +
     `Mais ações</button>` +
