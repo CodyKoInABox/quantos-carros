@@ -574,4 +574,32 @@ describe("desenharCartaoExclusivos", () => {
       expect(textos).toContain(amostra.fonte);
     }
   });
+
+  it("trunca limpo nomes longos de marca/modelo sem misturar carros e motos", () => {
+    const longo: DadosCartaoExclusivos = {
+      ...amostra,
+      itens: [
+        {
+          posicao: 1,
+          nome: "Automobili Lamborghini Squadra Corse Super Trofeo",
+          modeloLider: "Huracán Super Trofeo EVO2 Edição Especial Extrema",
+          valorTexto: "12",
+          fracao: 1,
+        },
+      ],
+    };
+    const canvas = stubCanvas();
+    desenharCartaoExclusivos(longo, "claro", canvas);
+    const textos = (
+      canvas.getContext("2d")!.fillText as ReturnType<typeof vi.fn>
+    ).mock.calls.map((c) => String(c[0]));
+    expect(textos).toContain("Carro exclusivo");
+    expect(textos).not.toContain("Moto exclusiva");
+    const rotulo = textos.find(
+      (t) => t.includes("Lamborghini") || t.endsWith("…"),
+    );
+    expect(rotulo).toBeDefined();
+    // Rótulo desenhado cabe na coluna (mock: 8px/char; coluna ~360*2).
+    expect(rotulo!.length * 8).toBeLessThanOrEqual(360 * 2 + 8);
+  });
 });

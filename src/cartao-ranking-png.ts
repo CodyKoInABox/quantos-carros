@@ -31,6 +31,7 @@ import {
   desenharBarraCartao,
   desenharCabecalhoCartao,
   desenharRodapeCartao,
+  desenharRotuloListaCartao,
   desenharSubtituloCartao,
   desenharTituloCartao,
   fonteCartao,
@@ -116,13 +117,13 @@ export function desenharCartaoRanking(
     y += Math.round(6 * s);
   }
 
-  const rotuloW = Math.round(320 * s);
-  const valorW = Math.round(170 * s);
-  const barraGap = Math.round(16 * s);
+  const rotuloW = Math.round(340 * s);
+  const valorW = Math.round(160 * s);
+  const barraGap = Math.round(18 * s);
   const barraX = margem + rotuloW + barraGap;
   const barraW = util - rotuloW - valorW - barraGap * 2;
-  const barraH = Math.round(14 * s);
-  const linhaH = Math.round(46 * s);
+  const barraH = Math.round(12 * s);
+  const linhaH = Math.round(48 * s);
 
   if (dados.itens.length === 0) {
     ctx.font = fonteCartao("400", Math.round(14 * s));
@@ -136,10 +137,7 @@ export function desenharCartaoRanking(
         ? `${rotuloBase} (${item.detalhe})`
         : rotuloBase;
 
-      ctx.font = fonteCartao("600", Math.round(15 * s));
-      ctx.fillStyle = cores.texto;
-      ctx.textBaseline = "middle";
-      ctx.fillText(truncarTextoCanvas(ctx, rotulo, rotuloW), margem, cy);
+      desenharRotuloListaCartao(ctx, rotulo, margem, cy, rotuloW, cores, s, 14);
 
       desenharBarraCartao(
         ctx,
@@ -153,9 +151,10 @@ export function desenharCartaoRanking(
         corBarra,
       );
 
-      ctx.font = fonteCartao("600", Math.round(15 * s));
+      ctx.font = fonteCartao("700", Math.round(14 * s));
       ctx.fillStyle = cores.texto;
       ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
       ctx.fillText(
         truncarTextoCanvas(ctx, item.valorTexto, valorW),
         margem + util,

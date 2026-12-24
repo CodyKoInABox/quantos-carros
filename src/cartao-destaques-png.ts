@@ -46,12 +46,12 @@ import { baixarBlob, periodoCurto } from "./exportar-mapa-png";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import {
   desenharCabecalhoCartao,
+  ajustarTextoCartao,
   desenharRodapeCartao,
   desenharSubtituloCartao,
   desenharTituloCartao,
   fonteCartao,
   iniciarCartaoVisual,
-  quebrarLinhasCartao,
   truncarTextoCartao,
 } from "./cartao-visual";
 
@@ -923,26 +923,34 @@ export function desenharCartaoDestaques(
       );
     }
 
-    ctx.font = fonteCartao("600", Math.round(12 * s));
+    ctx.font = fonteCartao("500", Math.round(11 * s));
     ctx.fillStyle = cores.textoSuave;
     ctx.textBaseline = "top";
     ctx.fillText(truncarTextoCartao(ctx, bloco.rotulo, textoW), x, cy);
 
-    ctx.font = fonteCartao("700", Math.round(22 * s));
+    // Cidade/UF: número protagonista do bloco — reduz fonte antes de ….
+    const cidadeAjuste = ajustarTextoCartao(ctx, bloco.cidade, textoW, {
+      peso: "700",
+      pxMax: Math.round(22 * s),
+      pxMin: Math.round(15 * s),
+      maxLinhas: 2,
+      passo: 1,
+    });
+    ctx.font = fonteCartao("700", cidadeAjuste.px);
     ctx.fillStyle = cores.texto;
-    const cidadeLinhas = quebrarLinhasCartao(ctx, bloco.cidade, textoW, 2);
-    let ty = cy + Math.round(26 * s);
-    for (const linha of cidadeLinhas) {
+    let ty = cy + Math.round(24 * s);
+    const cidadeLeading = Math.round(cidadeAjuste.px * 1.18);
+    for (const linha of cidadeAjuste.linhas) {
       ctx.fillText(linha, x, ty);
-      ty += Math.round(26 * s);
+      ty += cidadeLeading;
     }
 
-    ctx.font = fonteCartao("600", Math.round(18 * s));
+    ctx.font = fonteCartao("600", Math.round(17 * s));
     ctx.fillStyle = cores.acento;
     ctx.fillText(
       truncarTextoCartao(ctx, bloco.valor, textoW),
       x,
-      ty + Math.round(4 * s),
+      ty + Math.round(6 * s),
     );
   }
 
