@@ -301,15 +301,16 @@ html[data-tema="escuro"] .br-moderno .br-top-ufs-nome,
   color: var(--cor-texto);
 }
 
-/* —— Mobile —— */
+/* —— Mobile (≤768px: mesmo breakpoint em que .mun-hero-topo vira coluna) —— */
 
-@media (max-width: 720px) {
+@media (max-width: 768px) {
   .br-moderno .br-hero .br-hero-topo {
     margin-bottom: 0.6rem;
   }
 
-  /* Em coluna (.mun-hero-topo), flex-basis 12rem virava altura e abria
-     ~145px de vão vazio entre meta e ações (mesmo padrão do município). */
+  /* Em coluna (.mun-hero-topo ≤768px), flex-basis 12rem virava altura e
+     abria ~192px de vão vazio entre meta e ações (721–768px ficavam
+     fora do fix antigo em ≤720px). */
   .br-moderno .br-hero .br-hero-identidade {
     flex: 0 1 auto;
   }

@@ -503,15 +503,16 @@ html[data-tema="escuro"] .br-cat-tipos-mais > summary,
   color: var(--cor-link, #93c5fd);
 }
 
-/* —— Mobile: 720 / 360, sem overflow horizontal —— */
+/* —— Mobile: 768 / 360, sem overflow horizontal —— */
 
-@media (max-width: 720px) {
+@media (max-width: 768px) {
   .br-cat-barra {
     flex-direction: column;
     align-items: stretch;
   }
 
-  /* Em coluna, flex-basis 12rem virava altura (~192px) e esticava os chips. */
+  /* Em coluna (≤768px, alinhado a .mun-hero-topo), flex-basis 12rem
+     virava altura (~192px) e esticava os chips. */
   .br-cat-seletor {
     flex: 0 0 auto;
     align-self: stretch;
