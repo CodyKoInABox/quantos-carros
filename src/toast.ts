@@ -1,10 +1,13 @@
 /**
  * Toast leve e acessível: uma mensagem por vez, canto inferior,
  * aria-live polite. Sem dependências externas.
+ * Polimento: feedback-ux-moderno.css + estados-feedback-ux-moderno.css
+ * (não editar style.css / main.ts).
  */
 import "./feedback-ui.css";
 import "./feedback-moderno.css";
 import "./feedback-ux-moderno.css";
+import "./estados-feedback-ux-moderno.css";
 
 export const TEMPO_TOAST_MS = 2800;
 export const ID_REGIAO_TOAST = "qc-toast-regiao";

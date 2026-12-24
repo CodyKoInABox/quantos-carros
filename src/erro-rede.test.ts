@@ -46,6 +46,8 @@ describe("markupErroRede", () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain('aria-live="assertive"');
     expect(html).toContain('aria-atomic="true"');
+    expect(html).toContain("erro-rede-marca");
+    expect(html).toContain("erro-rede-corpo");
     expect(html).toContain(MENSAGEM_ERRO_REDE);
     expect(html).toContain(ROTULO_TENTAR_NOVAMENTE);
     expect(html).toContain(`aria-label="${ROTULO_TENTAR_NOVAMENTE}"`);
@@ -168,6 +170,7 @@ describe("ligarErroRede / mostrarErroRede", () => {
       "utf8",
     );
     expect(modulo).toContain('import "./feedback-ux-moderno.css"');
+    expect(modulo).toContain('import "./estados-feedback-ux-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
     expect(ux).toContain(".erro-rede-retry:focus-visible");
     expect(ux).toMatch(/@media \(max-width: 360px\)[\s\S]*\.erro-rede/);

@@ -1,10 +1,12 @@
 /**
  * Busca instantânea, ordenação e "Copiar lista" da página `#/favoritos`.
  * Helpers puros + HTML dos controles (sem DOM).
- * Polimento UX/a11y: `favoritos-ux-moderno.css` (não editar style.css/main.ts).
+ * Polimento UX/a11y: `favoritos-ux-moderno.css` +
+ * `estados-feedback-ux-moderno.css` (não editar style.css/main.ts).
  */
 
 import "./favoritos-ux-moderno.css";
+import "./estados-feedback-ux-moderno.css";
 import { normalizar } from "./busca";
 import { copiarTexto } from "./clipboard";
 import type { Favorito, TipoFavorito } from "./favoritos";
@@ -309,11 +311,12 @@ export function htmlControlesFavoritos(
   ).join("");
   return (
     `<div class="fav-controles" data-fav-controles>` +
-    `<div class="fav-busca">` +
+    `<div class="fav-busca" role="search">` +
     `<label class="sr-only" for="${idBusca}">Buscar favoritos</label>` +
     `<input type="search" id="${idBusca}" class="fav-busca-input" ` +
     `data-fav-busca placeholder="Buscar favoritos…" autocomplete="off" ` +
-    `spellcheck="false" aria-label="Buscar favoritos" ` +
+    `spellcheck="false" enterkeyhint="search" ` +
+    `aria-label="Buscar favoritos" ` +
     `value="${esc(valor)}" />` +
     botaoLimparBuscaFavoritos(temBusca) +
     `</div>` +

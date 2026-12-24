@@ -83,6 +83,7 @@ describe("renderizarEstadoVazio", () => {
     });
     expect(html).toContain('class="qc-estado-vazio qc-estado-vazio--vazio"');
     expect(html).toContain('role="status"');
+    expect(html).toContain('aria-live="polite"');
     expect(html).toContain("qc-estado-vazio-marca");
     expect(html).toContain("qc-estado-vazio-titulo");
     expect(html).toContain("Nenhum resultado");
@@ -140,6 +141,7 @@ describe("skeleton no stylesheet", () => {
       "utf8",
     );
     expect(modulo).toContain('import "./feedback-ux-moderno.css"');
+    expect(modulo).toContain('import "./estados-feedback-ux-moderno.css"');
     expect(ux).toContain("contain: layout style");
     expect(ux).toMatch(
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation:\s*none/,

@@ -1,11 +1,14 @@
 /**
  * Estado de erro de rede amigável com botão "Tentar novamente".
  * Usado nas páginas que carregam JSON assíncrono (mobile / rede instável).
- * Estilos base em style.css; polimento em offline-moderno.css + feedback-ux-moderno.css.
+ * Estilos base em style.css; polimento em offline-moderno.css +
+ * feedback-ux-moderno.css + estados-feedback-ux-moderno.css
+ * (não editar style.css / main.ts).
  */
 
 import "./offline-moderno.css";
 import "./feedback-ux-moderno.css";
+import "./estados-feedback-ux-moderno.css";
 import { esc } from "./html";
 
 export const MENSAGEM_ERRO_REDE =
@@ -31,11 +34,14 @@ export function markupErroRede(opcoes: OpcoesMarkupErroRede = {}): string {
   const cls = ["erro-rede", opcoes.className].filter(Boolean).join(" ");
   return (
     `<div class="${esc(cls)}" role="alert" aria-live="assertive" aria-atomic="true">` +
+    `<span class="erro-rede-marca" aria-hidden="true"></span>` +
+    `<div class="erro-rede-corpo">` +
     `<p class="erro-rede-mensagem">${esc(mensagem)}</p>` +
     (detalhe ? `<p class="erro-rede-detalhe">${esc(detalhe)}</p>` : "") +
     `<button type="button" class="erro-rede-retry" data-erro-rede-retry` +
     ` aria-label="${esc(ROTULO_TENTAR_NOVAMENTE)}">` +
     `${esc(ROTULO_TENTAR_NOVAMENTE)}</button>` +
+    `</div>` +
     `</div>`
   );
 }

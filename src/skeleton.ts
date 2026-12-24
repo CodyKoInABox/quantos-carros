@@ -1,10 +1,13 @@
 /**
  * Placeholders de carregamento (skeletons) e helper de estado vazio.
  * Acessíveis via role="status" + aria-busy; animação em CSS (.esqueleto-shimmer).
+ * Polimento: feedback-ux-moderno.css + estados-feedback-ux-moderno.css
+ * (não editar style.css / main.ts).
  */
 import "./feedback-ui.css";
 import "./feedback-moderno.css";
 import "./feedback-ux-moderno.css";
+import "./estados-feedback-ux-moderno.css";
 
 export type VarianteSkeleton = "pagina" | "lista" | "cards";
 
@@ -194,7 +197,8 @@ export function renderizarEstadoVazio(opcoes: OpcoesEstadoVazio): string {
   }
 
   return (
-    `<div class="qc-estado-vazio qc-estado-vazio--${variante}" role="status">` +
+    `<div class="qc-estado-vazio qc-estado-vazio--${variante}" ` +
+    `role="status" aria-live="polite">` +
     `<span class="qc-estado-vazio-marca" aria-hidden="true"></span>` +
     `<p class="qc-estado-vazio-titulo">${titulo}</p>` +
     (texto ? `<p class="qc-estado-vazio-texto">${texto}</p>` : "") +

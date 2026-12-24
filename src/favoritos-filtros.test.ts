@@ -277,6 +277,8 @@ describe("htmlControlesFavoritos / página #/favoritos", () => {
   it("expõe busca, ordenação e Copiar lista", () => {
     const html = htmlControlesFavoritos("sao", "nome");
     expect(html).toContain("data-fav-busca");
+    expect(html).toContain('role="search"');
+    expect(html).toContain('enterkeyhint="search"');
     expect(html).toContain('value="sao"');
     expect(html).toContain("data-fav-busca-limpar");
     expect(html).toContain("data-fav-ordem");
@@ -471,6 +473,7 @@ describe("CSS favoritos-filtros", () => {
       "utf8",
     );
     expect(fonte).toContain('import "./favoritos-ux-moderno.css"');
+    expect(fonte).toContain('import "./estados-feedback-ux-moderno.css"');
     expect(css).toContain(".fav-controles");
     expect(css).toContain(".fav-busca-input");
     expect(css).toContain(".fav-ordem");
