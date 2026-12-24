@@ -156,6 +156,7 @@ describe("renderização a11y dos blocos polidos", () => {
     );
     expect(html).toContain('aria-label="Placar da comparação"');
     expect(html).toContain("cmp-ux-placar");
+    expect(html).toContain("cmp-hierarquia");
     expect(html).toContain("cmp-placar-barra");
   });
 
