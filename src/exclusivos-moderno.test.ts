@@ -106,6 +106,26 @@ describe("CSS dedicado de #/exclusivos (moderno)", () => {
     expect(css).toContain("@media print");
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain('html[data-tema="escuro"]');
+    expect(css).toContain("@media (forced-colors: active)");
+    expect(css).toMatch(/64rem/);
+  });
+
+  it("seletor Carros|Motos tem ativo além da cor e alvos ≥44px", () => {
+    expect(css).toContain(".exc-tipo-seg");
+    expect(css).toContain(".exc-tipo-seg-item");
+    expect(css).toMatch(
+      /\.exc-tipo-seg[\s\S]*\.exc-tipo-seg-item[\s\S]*min-height:\s*44px/,
+    );
+    expect(css).toMatch(
+      /\.exc-tipo-seg-item\.aba-ativa[\s\S]*font-weight:\s*700/,
+    );
+    expect(css).toMatch(
+      /\.exc-tipo-seg-item\.aba-ativa[\s\S]*box-shadow:[\s\S]*inset/,
+    );
+    expect(css).toMatch(/\[aria-current="page"\][\s\S]*font-weight:\s*700/);
+    expect(css).toMatch(
+      /@media \(forced-colors: active\)[\s\S]*\.exc-tipo-seg-item\.aba-ativa[\s\S]*outline:\s*2px solid CanvasText/,
+    );
   });
 
   it("quebra o subtítulo no mobile sem sep-acao órfão", () => {
