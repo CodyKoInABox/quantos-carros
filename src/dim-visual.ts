@@ -5,6 +5,7 @@
 
 import "./dimensoes-moderno.css";
 import "./dim-visual-moderno.css";
+import "./dimensoes-frota-moderno.css";
 import { esc } from "./html";
 import {
   ESTADO_PESQUISA_PADRAO,

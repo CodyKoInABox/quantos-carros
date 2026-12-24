@@ -1684,15 +1684,18 @@ describe("Perfil da frota: tabela Potência (#/estado e #/regiao)", () => {
         const eixos = html.indexOf("<h4>Eixos</h4>");
         const legenda = html.indexOf("<h4>Restrições</h4>");
         const abre = html.lastIndexOf('<div class="pagina-colunas">', idade);
+        const secundarias = html.indexOf('class="dim-frota-secundarias"');
         expect(abre).toBeGreaterThan(html.indexOf("<h4>Cor</h4>"));
         expect(pot).toBeGreaterThan(idade);
-        expect(eixos).toBeGreaterThan(pot);
+        expect(secundarias).toBeGreaterThan(pot);
+        expect(eixos).toBeGreaterThan(secundarias);
         expect(legenda).toBeGreaterThan(eixos);
         expect(html.slice(idade, pot)).not.toContain(
           '<div class="pagina-colunas">',
         );
+        expect(html.slice(pot, eixos)).toContain("dim-frota-secundarias");
         expect(html.slice(pot, eixos)).toContain(
-          '</div><div class="pagina-colunas">',
+          '<div class="pagina-colunas">',
         );
         expect(html.slice(pot, eixos)).toContain("<h4>Espécie</h4>");
         expect(html.slice(eixos, legenda)).toContain(
@@ -1798,21 +1801,18 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
     'Um veículo pode ter mais de uma restrição. As porcentagens usam a frota como base; "Sem restrição" não é mostrada.';
   const blocoDe = (html: string, titulo: string) =>
     html.split("<h4>" + titulo + "</h4>")[1]?.split("</table>")[0] ?? "";
+  /** Aceita `<tr>` e `<tr class="dim-topo">`. */
+  const linhasCorpo = (bloco: string) => bloco.split(/<tr\b[^>]*>/).slice(2);
   const linhasDe = (bloco: string) =>
-    bloco
-      .split("<tr>")
-      .slice(2)
-      .map((tr) => {
-        const celulas = [
-          ...tr.matchAll(/<(?:th|td)\b[^>]*>(.*?)<\/(?:th|td)>/g),
-        ];
-        return [
-          celulas[0]?.[1],
-          celulas[1]?.[1],
-          celulas[2]?.[1],
-          celulas[3]?.[1],
-        ];
-      });
+    linhasCorpo(bloco).map((tr) => {
+      const celulas = [...tr.matchAll(/<(?:th|td)\b[^>]*>(.*?)<\/(?:th|td)>/g)];
+      return [
+        celulas[0]?.[1],
+        celulas[1]?.[1],
+        celulas[2]?.[1],
+        celulas[3]?.[1],
+      ];
+    });
   const ranking = (
     cats: { slug: string; rotulo: string }[],
     vals: Map<string, number>,
@@ -1830,7 +1830,7 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
   const somaMapa = (m: Map<string, number> | undefined) =>
     m ? [...m.values()].reduce((a, b) => a + b, 0) : 0;
   const barrasDuplas = (bloco: string) => {
-    for (const tr of bloco.split("<tr>").slice(2))
+    for (const tr of linhasCorpo(bloco))
       expect(tr.split("lug-barra lug-barra-br").length).toBe(2);
   };
 
@@ -1867,10 +1867,12 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
         const totalBr = somaMapa(valsBr);
         const bloco = blocoDe(html, "Espécie");
         const linhas = linhasDe(bloco);
-        const esperadas = ranking(cats, vals, [], 10);
+        // Cauda longa sob <details class="dim-mais"> (LIMITE_DIM_VISIVEL = 8).
+        const esperadas = ranking(cats, vals, [], 8);
         expect(linhas.length).toBe(esperadas.length);
         expect(linhas.map((l) => l[0])).toEqual(esperadas.map((c) => c.rotulo));
         expect(linhas[0]?.[0]).toBe("Passageiro");
+        expect(bloco).toContain('class="dim-topo"');
         expect(bloco).toContain(
           '<th scope="col" class="num">' + coluna + "</th>",
         );
@@ -1928,16 +1930,19 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
 
       it("layout: Espécie | Eixos numa linha e Restrições na linha seguinte, antes da legenda", () => {
         const pot = html.indexOf("<h4>Potência</h4>");
+        const secundarias = html.indexOf('class="dim-frota-secundarias"');
         const especie = html.indexOf("<h4>Espécie</h4>");
         const eixos = html.indexOf("<h4>Eixos</h4>");
         const restr = html.indexOf("<h4>Restrições</h4>");
         const legenda = html.indexOf("lug-legenda-barras");
-        expect(especie).toBeGreaterThan(pot);
+        expect(secundarias).toBeGreaterThan(pot);
+        expect(especie).toBeGreaterThan(secundarias);
         expect(eixos).toBeGreaterThan(especie);
         expect(restr).toBeGreaterThan(eixos);
         expect(legenda).toBeGreaterThan(restr);
+        expect(html.slice(pot, especie)).toContain("dim-frota-secundarias");
         expect(html.slice(pot, especie)).toContain(
-          '</div><div class="pagina-colunas">',
+          '<div class="pagina-colunas">',
         );
         expect(html.slice(especie, eixos)).not.toContain(
           '<div class="pagina-colunas">',
@@ -1949,6 +1954,9 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
           '<div class="pagina-colunas">',
         );
         expect(html.split('<div class="pagina-colunas">').length - 1).toBe(4);
+        expect(html).toContain(
+          "<summary>Espécie, eixos e restrições</summary>",
+        );
       });
 
       it("sem dados de perfil: mensagem e nenhuma tabela", () => {

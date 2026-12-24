@@ -1,0 +1,616 @@
+/**
+ * Polimento visual das visões de dimensões da frota SENATRAN
+ * (cor, combustível, potência, ano, espécie/eixos, restrição) em
+ * município (`.dim-cidade` / `.dim-anos`), estado/região (`.lug-perfil`)
+ * e cabeçalhos/comparativos compartilhados.
+ *
+ * Importado por `dim-visual.ts` — não editar style.css / main.ts /
+ * brasil-moderno.css / pagina-brasil-cat-moderno.css.
+ * Complementa dimensoes-moderno / dim-visual-moderno / estado-hero /
+ * municipio-detalhes sem cruzar planilhas SENATRAN.
+ */
+
+/* —— Tokens locais (texto AA; barra ≥ 3:1 na trilha) —— */
+
+.dim-cidade,
+.dim-anos,
+.lug-perfil {
+  --df-texto: #1f2328;
+  --df-suave: #57606a;
+  --df-pct: #424a53;
+  --df-ref: #57606a;
+  --df-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 86%,
+    var(--cor-borda, #d0d7de)
+  );
+  --df-barra: color-mix(
+    in oklab,
+    var(--cor-barra, #0969da) 94%,
+    var(--cor-texto, #1f2328)
+  );
+  --df-barra-br: color-mix(
+    in oklab,
+    var(--cor-borda-forte, #8c959f) 72%,
+    var(--cor-texto-suave, #57606a)
+  );
+  --df-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --df-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --df-gap: 1.05rem;
+}
+
+html[data-tema="escuro"] .dim-cidade,
+html[data-tema="escuro"] .dim-anos,
+html[data-tema="escuro"] .lug-perfil,
+:root[data-tema="escuro"] .dim-cidade,
+:root[data-tema="escuro"] .dim-anos,
+:root[data-tema="escuro"] .lug-perfil {
+  --df-texto: #e2e8f0;
+  --df-suave: #a3b1c2;
+  --df-pct: #cbd5e1;
+  --df-ref: #94a3b8;
+  --df-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #334155) 82%,
+    #0f172a
+  );
+  --df-barra: color-mix(in oklab, var(--cor-barra, #60a5fa) 90%, #e2e8f0);
+  --df-barra-br: color-mix(in oklab, #94a3b8 70%, #e2e8f0);
+}
+
+.dim-cidade,
+.dim-anos,
+.lug-perfil {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+/* —— Cabeçalho de seção: título limpo + CSV discreto —— */
+
+.dim-cidade .mm-subcabecalho,
+.dim-anos .mm-subcabecalho,
+.lug-perfil .mm-subcabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem 1rem;
+  margin-bottom: 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.dim-cidade .mm-subcabecalho > h2,
+.dim-anos .mm-subcabecalho > h2,
+.lug-perfil .mm-subcabecalho > h2,
+.dim-cidade .mun-titulo-interno,
+.dim-anos .mun-titulo-interno,
+.lug-perfil .secao > h2 {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(1.08rem, 0.95rem + 0.45vw, 1.28rem);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.22;
+  color: var(--cor-texto, var(--df-texto));
+  overflow-wrap: anywhere;
+}
+
+.dim-cidade .mm-subcabecalho .rm-csv,
+.lug-perfil .mm-subcabecalho .rm-csv,
+.dim-cidade .mm-subcabecalho [data-mun-perfil-csv],
+.lug-perfil .mm-subcabecalho [data-lug-perfil-csv] {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0.2rem 0.15rem;
+  font-size: 0.84rem;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto-suave, var(--df-suave));
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.dim-cidade .mm-subcabecalho .rm-csv:hover,
+.lug-perfil .mm-subcabecalho .rm-csv:hover,
+.dim-cidade .mm-subcabecalho [data-mun-perfil-csv]:hover,
+.lug-perfil .mm-subcabecalho [data-lug-perfil-csv]:hover {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.dim-cidade .mm-subcabecalho .rm-csv:focus-visible,
+.lug-perfil .mm-subcabecalho .rm-csv:focus-visible,
+.dim-cidade .mm-subcabecalho [data-mun-perfil-csv]:focus-visible,
+.lug-perfil .mm-subcabecalho [data-lug-perfil-csv]:focus-visible {
+  outline: 2px solid var(--df-foco);
+  outline-offset: 2px;
+  border-radius: 3px;
+  color: var(--cor-link);
+}
+
+/* —— Hierarquia tipográfica: categoria · % · quantidade · refs —— */
+
+.dim-cidade .tabela-dim .num,
+.dim-anos .tabela .num,
+.lug-perfil .tabela-dim .num,
+.dim-cidade .resumo-grupos dd,
+.dim-idade-valor {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.dim-cidade .tabela-dim thead th.num,
+.dim-anos .tabela thead th.num,
+.lug-perfil .tabela-dim thead th.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--cor-texto-suave, var(--df-suave));
+  letter-spacing: -0.01em;
+}
+
+.dim-cidade .tabela-dim tbody th,
+.lug-perfil .tabela-dim tbody th {
+  font-weight: 550;
+  letter-spacing: -0.012em;
+  color: var(--cor-texto, var(--df-texto));
+}
+
+.dim-cidade .tabela-dim tbody tr.dim-topo > th,
+.lug-perfil .tabela-dim tbody tr.dim-topo > th {
+  font-weight: 650;
+  letter-spacing: -0.018em;
+}
+
+/* Município: Quantidade (âncora) → % → Estado/Brasil/vs (referências) */
+.dim-cidade .tabela-dim tbody td.num:nth-of-type(1) {
+  color: var(--cor-texto, var(--df-texto));
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.dim-cidade .tabela-dim tbody td.num[data-rotulo="% da frota"] {
+  color: var(--df-pct);
+  font-weight: 550;
+  font-size: 0.94em;
+  letter-spacing: -0.01em;
+}
+
+.dim-cidade .tabela-dim tbody td.num[data-rotulo^="Estado"],
+.dim-cidade .tabela-dim tbody td.num[data-rotulo="Brasil"],
+.dim-cidade .tabela-dim tbody td.num[data-rotulo="vs. Brasil"] {
+  color: var(--df-ref);
+  font-weight: 500;
+  font-size: 0.9em;
+  letter-spacing: -0.008em;
+}
+
+.dim-cidade .tabela-dim tbody td.num[data-rotulo="vs. Brasil"] {
+  font-weight: 550;
+}
+
+/* Estado/região: % local → Brasil → Quantidade */
+.lug-perfil .tabela-dim tbody td.num:nth-of-type(1) {
+  color: var(--df-pct);
+  font-weight: 550;
+  font-size: 0.94em;
+  letter-spacing: -0.01em;
+}
+
+.lug-perfil .tabela-dim tbody td.num[data-rotulo="Brasil"] {
+  color: var(--df-ref);
+  font-weight: 500;
+  font-size: 0.9em;
+}
+
+.lug-perfil .tabela-dim tbody td.num[data-rotulo="Quantidade"] {
+  color: var(--cor-texto, var(--df-texto));
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  font-size: 1em;
+}
+
+/* Ano (décadas): números tabulares sem competir */
+.dim-anos .tabela tbody td.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.012em;
+}
+
+.dim-anos .tabela tbody td.num:nth-of-type(1),
+.dim-anos .tabela tbody td.num[data-rotulo="Ano do modelo"] {
+  font-weight: 650;
+  color: var(--cor-texto, var(--df-texto));
+}
+
+.dim-anos .tabela tbody td.num[data-rotulo="% fabricação"],
+.dim-anos .tabela tbody td.num[data-rotulo="% modelo"] {
+  color: var(--df-pct);
+  font-weight: 550;
+  font-size: 0.94em;
+}
+
+/* —— Barras: trilha nítida + contraste claro/escuro —— */
+
+.dim-cidade .barra-trilha,
+.dim-anos .barra-trilha,
+.lug-perfil .barra-trilha {
+  background: var(--df-trilha);
+}
+
+.dim-cidade .barra-trilha .barra,
+.dim-anos .barra-trilha .barra,
+.lug-perfil .barra-trilha .barra,
+.lug-perfil .lug-barra {
+  background: var(--df-barra);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.lug-perfil .lug-barra-br {
+  background: var(--df-barra-br);
+  opacity: 1;
+}
+
+.dim-cidade .tabela-dim tbody tr.dim-topo .barra-trilha .barra,
+.lug-perfil .tabela-dim tbody tr.dim-topo .barra-trilha .barra,
+.lug-perfil .tabela-dim tbody tr.dim-topo .lug-barra:not(.lug-barra-br) {
+  background: color-mix(in oklab, var(--df-barra) 86%, var(--cor-texto));
+}
+
+.lug-perfil .lug-barras {
+  gap: 0.32rem;
+  min-width: 5.75rem;
+}
+
+.lug-perfil .lug-barras .barra-trilha {
+  height: 0.42rem;
+}
+
+.lug-perfil .lug-legenda-barras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
+  margin-top: var(--df-gap);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--cor-texto-suave, var(--df-suave));
+  max-width: 52rem;
+}
+
+/* —— Cards de ranking / grupos: escaneáveis —— */
+
+.dim-cidade .resumo-grupos {
+  gap: 0.55rem;
+  margin: 0.65rem 0 1rem;
+}
+
+.dim-cidade .resumo-grupos > div {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--df-raio);
+  box-shadow: none;
+}
+
+.dim-idade-pilulas {
+  gap: 0.55rem 0.7rem;
+  margin: 0.65rem 0 1rem;
+}
+
+.dim-idade-pilulas li {
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--df-raio);
+  box-shadow: none;
+}
+
+.dim-idade-rotulo {
+  color: var(--cor-texto-suave, var(--df-suave));
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+}
+
+.dim-idade-valor {
+  font-size: 1.14rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--cor-texto, var(--df-texto));
+}
+
+/* —— Divulgação progressiva: espécie / eixos / restrições —— */
+
+.dim-frota-secundarias {
+  margin: 1.15rem 0 0.35rem;
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 78%, transparent);
+  border-radius: var(--df-raio);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 52%,
+    var(--cor-fundo, #fff)
+  );
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+html[data-tema="escuro"] .dim-frota-secundarias,
+:root[data-tema="escuro"] .dim-frota-secundarias {
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 58%,
+    var(--cor-fundo, #0f172a)
+  );
+  border-color: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+}
+
+.dim-frota-secundarias > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto, var(--df-texto));
+  border-radius: inherit;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.dim-frota-secundarias > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dim-frota-secundarias > summary::after {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  flex: 0 0 auto;
+  border-right: 2px solid var(--cor-texto-suave, var(--df-suave));
+  border-bottom: 2px solid var(--cor-texto-suave, var(--df-suave));
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.dim-frota-secundarias[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: 0.2rem;
+}
+
+.dim-frota-secundarias > summary:hover {
+  color: var(--cor-link);
+}
+
+.dim-frota-secundarias > summary:focus-visible {
+  outline: 2px solid var(--df-foco);
+  outline-offset: 2px;
+}
+
+.dim-frota-secundarias-corpo {
+  padding: 0.2rem 0.85rem 0.95rem;
+  border-top: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 70%, transparent);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.dim-frota-secundarias-corpo .subsecao:first-child,
+.dim-frota-secundarias-corpo > h4.subsecao:first-child,
+.dim-frota-secundarias-corpo > .pagina-colunas:first-child {
+  margin-top: 0.55rem;
+}
+
+.dim-frota-secundarias-corpo .pagina-colunas {
+  gap: 1rem 1.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* —— Links secundários (mapa / pesquisar) discretos —— */
+
+.dim-cidade a.dim-explorar,
+.lug-perfil a.dim-explorar,
+.dim-cidade .mapa-celula a,
+.lug-perfil .mapa-celula a {
+  font-size: 0.86rem;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+
+/* —— Desktop ~1440: respiro e barras legíveis —— */
+
+@media (min-width: 900px) {
+  .lug-perfil .pagina-colunas,
+  .dim-frota-secundarias-corpo .pagina-colunas {
+    gap: 1.35rem 1.75rem;
+  }
+
+  .dim-cidade .tabela-dim .barra-celula,
+  .dim-anos .barra-celula,
+  .lug-perfil .tabela-dim .barra-celula {
+    width: 12%;
+    min-width: 3.1rem;
+    max-width: 5.25rem;
+  }
+
+  .dim-cidade .barra-trilha,
+  .dim-anos .barra-trilha {
+    height: 0.5rem;
+  }
+
+  .lug-perfil .lug-barras .barra-trilha {
+    height: 0.45rem;
+  }
+}
+
+@media (min-width: 1400px) {
+  .lug-perfil .pagina-colunas,
+  .dim-frota-secundarias-corpo .pagina-colunas {
+    gap: 1.55rem 2rem;
+  }
+
+  .dim-cidade .tabela-dim tbody td,
+  .dim-cidade .tabela-dim tbody th,
+  .lug-perfil .tabela-dim tbody td,
+  .lug-perfil .tabela-dim tbody th {
+    padding-block: 0.34rem;
+  }
+
+  .dim-cidade .resumo-grupos,
+  .dim-idade-pilulas {
+    gap: 0.65rem 0.85rem;
+  }
+}
+
+/* —— Tablet / estreito: cards fluidos, sem overflow —— */
+
+@media (max-width: 720px) {
+  .dim-cidade,
+  .dim-anos,
+  .lug-perfil,
+  .dim-cidade .tabela-rolagem,
+  .dim-anos .tabela-rolagem,
+  .lug-perfil .tabela-rolagem,
+  .dim-frota-secundarias {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .dim-cidade .mm-subcabecalho,
+  .lug-perfil .mm-subcabecalho {
+    gap: 0.35rem 0.65rem;
+  }
+
+  .dim-frota-secundarias > summary {
+    min-height: 2.85rem;
+    padding: 0.6rem 0.8rem;
+  }
+
+  .lug-perfil .lug-barras {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* —— Mobile 360: zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .dim-cidade,
+  .dim-anos,
+  .lug-perfil {
+    overflow-x: clip;
+  }
+
+  .dim-cidade .mm-subcabecalho > h2,
+  .dim-anos .mun-titulo-interno,
+  .lug-perfil .secao > h2,
+  .dim-cidade .mun-titulo-interno {
+    font-size: 1.05rem;
+  }
+
+  .dim-cidade .mm-subcabecalho .rm-csv,
+  .lug-perfil .mm-subcabecalho .rm-csv {
+    font-size: 0.8rem;
+  }
+
+  .dim-cidade .tabela-dim tbody td.num[data-rotulo^="Estado"],
+  .dim-cidade .tabela-dim tbody td.num[data-rotulo="Brasil"],
+  .dim-cidade .tabela-dim tbody td.num[data-rotulo="vs. Brasil"],
+  .lug-perfil .tabela-dim tbody td.num[data-rotulo="Brasil"] {
+    font-size: 0.88em;
+  }
+
+  .dim-cidade .resumo-grupos > div,
+  .dim-idade-pilulas li {
+    padding: 0.5rem 0.65rem;
+  }
+
+  .dim-frota-secundarias > summary {
+    font-size: 0.88rem;
+    gap: 0.5rem;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .dim-frota-secundarias-corpo {
+    padding: 0.15rem 0.55rem 0.75rem;
+  }
+
+  .dim-cidade a.dim-explorar,
+  .lug-perfil a.dim-explorar,
+  .dim-cidade .mapa-celula a {
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dim-frota-secundarias > summary::after {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .dim-cidade .barra-trilha .barra,
+  .dim-anos .barra-trilha .barra,
+  .lug-perfil .barra-trilha .barra,
+  .lug-perfil .lug-barra {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .dim-frota-secundarias {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* —— Print: oculta controles; mantém números e barras —— */
+
+@media print {
+  .dim-cidade .mm-subcabecalho .rm-csv,
+  .lug-perfil .mm-subcabecalho .rm-csv,
+  .dim-cidade .mm-subcabecalho [data-mun-perfil-csv],
+  .lug-perfil .mm-subcabecalho [data-lug-perfil-csv],
+  .dim-cidade a.dim-explorar,
+  .lug-perfil a.dim-explorar,
+  .dim-cidade .dim-explorar-celula,
+  .lug-perfil .dim-explorar-celula,
+  .dim-cidade .mapa-celula,
+  .lug-perfil .mapa-celula,
+  .dim-frota-secundarias > summary,
+  .dim-mais > summary,
+  .dim-legenda-mais > summary,
+  .mun-detalhes-mais > summary {
+    display: none !important;
+  }
+
+  .dim-frota-secundarias {
+    border: 0;
+    background: transparent;
+  }
+
+  .dim-frota-secundarias-corpo,
+  .dim-mais-corpo,
+  .dim-legenda-mais .dist-legenda,
+  .mun-detalhes-mais-corpo {
+    display: block !important;
+    padding: 0;
+    border: 0;
+  }
+
+  .dim-cidade .barra-trilha .barra,
+  .dim-anos .barra-trilha .barra,
+  .lug-perfil .barra-trilha .barra,
+  .lug-perfil .lug-barra {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
