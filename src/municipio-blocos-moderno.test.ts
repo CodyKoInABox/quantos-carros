@@ -125,13 +125,31 @@ describe("municipio-blocos-moderno.css (isolamento)", () => {
     expect(css).toContain("tabular-nums");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("--mb-anel");
+    expect(css).toContain("--mb-espaco");
     expect(css).toContain(".mun-blocos-mais");
+  });
+
+  it("ritmo vertical leve entre mun-bloco / secao na coluna 64rem", () => {
+    expect(css).toContain("max-width: 64rem");
+    expect(css).toContain("#pagina-municipio > .mun-bloco");
+    expect(css).toContain("#pagina-municipio > details.mun-bloco");
+    expect(css).toContain(".mun-contexto.mun-blocos-moderno.secao");
+    expect(css).toContain(".mun-rankings.mun-blocos-moderno.secao");
+    expect(css).toMatch(
+      /#pagina-municipio\s*>\s*\.mun-bloco[\s\S]*?background:\s*transparent/,
+    );
+    expect(css).toMatch(
+      /\.mun-contexto\.mun-blocos-moderno\.secao[\s\S]*?border:\s*none/,
+    );
+    expect(css).toContain("border-top:");
+    expect(css).toContain("box-shadow: none");
   });
 
   it("focus-visible nítido, mobile 360px, reduced-motion e print", () => {
     expect(css).toContain(":focus-visible");
     expect(css).toContain("outline: 2px solid var(--mb-anel)");
     expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (min-width: 1100px)");
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
@@ -140,6 +158,9 @@ describe("municipio-blocos-moderno.css (isolamento)", () => {
     );
     expect(css).toMatch(
       /@media print[\s\S]*?\.mun-blocos-mais-corpo[\s\S]*?display:\s*block\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*?#pagina-municipio\s*>\s*\.mun-bloco/,
     );
   });
 });

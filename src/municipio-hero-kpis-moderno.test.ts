@@ -66,13 +66,28 @@ describe("municipio-hero-kpis-moderno.css (isolamento)", () => {
     expect(css).toContain("--mhk-anel");
     expect(css).toContain("--mhk-titulo");
     expect(css).toContain("--mhk-kpi-bg");
+    expect(css).toContain("--mhk-kpi-destaque");
+    expect(css).toContain("--mhk-kpi-gap");
     expect(css).toContain("tabular-nums");
-    expect(css).toContain('font-feature-settings: "tnum" 1');
+    expect(css).toContain("lining-nums");
+    expect(css).toMatch(/font-feature-settings:\s*"tnum"\s+1/);
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain(".mun-acao-secundaria");
     expect(css).toContain(".municipio-titulo");
     expect(css).toContain(".mun-kpis");
     expect(css).toContain(".mun-acoes-rapidas");
+  });
+
+  it("hierarquia dos KPIs principais na coluna 64rem", () => {
+    expect(css).toContain("max-width: 64rem");
+    expect(css).toContain("--mhk-kpi-gap");
+    expect(css).toMatch(
+      /\.mun-kpis\s*>\s*div:nth-child\(-n\s*\+\s*2\)[\s\S]*?--mhk-kpi-destaque/,
+    );
+    expect(css).toMatch(
+      /\.mun-kpis\s+dd[\s\S]*?font-variant-numeric:\s*tabular-nums\s+lining-nums/,
+    );
+    expect(css).toContain("border-bottom:");
   });
 
   it("mobile 360/768: ações compactas (não stretch 50%), overflow e desktop 1440", () => {
