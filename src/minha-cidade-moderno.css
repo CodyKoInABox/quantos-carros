@@ -613,6 +613,11 @@ body:not(.em-pagina) .mc-onboarding-nome {
 }
 
 @media (min-width: 1100px) {
+  /* Rotulo "Minha cidade" volta a aparecer: dá folga ao nome (ex.: Campinas · SP). */
+  body:not(.em-pagina) .onboarding-mapa-acao.mc-onboarding-acao {
+    max-width: 13.25rem;
+  }
+
   body:not(.em-pagina) .mc-onboarding-rotulo {
     display: inline;
     color: var(--mc-texto-suave);
@@ -620,6 +625,10 @@ body:not(.em-pagina) .mc-onboarding-nome {
     font-weight: 650;
     letter-spacing: 0.03em;
     text-transform: uppercase;
+  }
+
+  body:not(.em-pagina) .mc-onboarding-nome {
+    max-width: 8.75rem;
   }
 
   .mc-moderno {
