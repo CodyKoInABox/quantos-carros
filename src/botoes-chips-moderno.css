@@ -1,0 +1,491 @@
+/**
+ * Botões e chips/pílulas — estados :hover / :active / :disabled /
+ * [aria-pressed="true"] harmonizados (claro e escuro).
+ * Importado por `tema.ts` (todas as rotas). Não editar style.css / main.ts /
+ * CSS de header, rodapé ou home.
+ *
+ * Só cor / borda / fundo / opacidade / transições — zero mudança de
+ * altura/largura/padding que afete header (601–835px), select#tipo (360px),
+ * barra inferior (~58px) ou rodapé compacto da Home (~35px).
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+:root {
+  --bcm-transicao:
+    background-color 0.15s ease, border-color 0.15s ease, color 0.12s ease,
+    box-shadow 0.15s ease, opacity 0.12s ease, filter 0.12s ease;
+  --bcm-hover-fundo: var(--cor-superficie-2, #f1f5f9);
+  --bcm-hover-borda: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 32%,
+    var(--cor-borda, #d0d7de)
+  );
+  --bcm-ativo-fundo: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 12%,
+    var(--cor-superficie, #ffffff)
+  );
+  --bcm-ativo-borda: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 42%,
+    var(--cor-borda, #d0d7de)
+  );
+  --bcm-pressionado-fundo: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 16%,
+    var(--cor-superficie, #ffffff)
+  );
+  --bcm-pressionado-borda: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 48%,
+    var(--cor-borda-forte, #afb8c1)
+  );
+  --bcm-primario-hover: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 88%,
+    #000 12%
+  );
+  --bcm-primario-ativo: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 78%,
+    #000 22%
+  );
+  --bcm-disabled-opacidade: 0.55;
+}
+
+:root[data-tema="escuro"],
+html[data-tema="escuro"],
+[data-tema="escuro"] {
+  --bcm-hover-fundo: var(--cor-superficie-2, #1e293b);
+  --bcm-hover-borda: color-mix(
+    in oklab,
+    var(--cor-acento, #2563eb) 38%,
+    var(--cor-borda, rgba(255, 255, 255, 0.14))
+  );
+  --bcm-ativo-fundo: color-mix(
+    in oklab,
+    var(--cor-acento, #2563eb) 18%,
+    var(--cor-superficie, #151c2c)
+  );
+  --bcm-ativo-borda: color-mix(
+    in oklab,
+    var(--cor-acento, #2563eb) 46%,
+    var(--cor-borda-forte, rgba(255, 255, 255, 0.22))
+  );
+  --bcm-pressionado-fundo: color-mix(
+    in oklab,
+    var(--cor-acento, #2563eb) 22%,
+    var(--cor-superficie, #151c2c)
+  );
+  --bcm-pressionado-borda: color-mix(
+    in oklab,
+    var(--cor-acento, #2563eb) 52%,
+    var(--cor-borda-forte, rgba(255, 255, 255, 0.22))
+  );
+  --bcm-primario-hover: color-mix(
+    in oklab,
+    var(--cor-link-hover, #3b82f6) 92%,
+    #fff 8%
+  );
+  --bcm-primario-ativo: color-mix(
+    in oklab,
+    var(--cor-acento, #2563eb) 82%,
+    #000 18%
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Transições + toque — sem inflar dimensões                                   */
+/* -------------------------------------------------------------------------- */
+
+:where(
+  button,
+  .btn-imprimir,
+  .btn-favorito,
+  .mun-acao,
+  .mun-acao-destaque,
+  .botao-mais,
+  .tema-botao,
+  .busca-global-botao,
+  .filtros-mapa-abrir,
+  .salvar-imagem,
+  .minha-cidade,
+  .cidade-aleatoria-mapa,
+  .copiar-link,
+  .ver-ranking,
+  button.rm-csv,
+  .preset-chip,
+  .rf-chip,
+  .exc-chip-filtro,
+  .exc-raridade-chip,
+  .exc-vizinha-chip,
+  .exc-comp-modo,
+  .pq-chip-filtro,
+  .pq-exemplo-chip,
+  .pq-recente-chip,
+  .dim-mapa-chip,
+  .rb-chip,
+  .fav-filtro,
+  .fav-filtro-uf,
+  .mun-nav-pill,
+  .lug-pilula,
+  .ev-janela-pilula,
+  .presets-mapa-grupo,
+  .preset-mapa,
+  .aba-ranking,
+  .mapa-zoom-regiao-pilula
+) {
+  transition: var(--bcm-transicao);
+  touch-action: manipulation;
+}
+
+/* Controles compactos do mapa / chrome: só transição de cor, sem toque extra. */
+:where(
+  .mapa-zoom-btn,
+  .nav-mobile-inferior button,
+  .nav-mobile-inferior a,
+  .rodape button,
+  .rodape a,
+  .linha-tempo button,
+  .lt-play,
+  .lt-passo
+) {
+  transition: var(--bcm-transicao);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Secundários / discretos — hover e active suaves                             */
+/* -------------------------------------------------------------------------- */
+
+:where(
+    .mun-acao:not(.mun-acao-destaque),
+    .botao-mais,
+    .btn-imprimir,
+    .tema-botao,
+    .filtros-mapa-abrir,
+    .salvar-imagem,
+    .minha-cidade,
+    .cidade-aleatoria-mapa,
+    .copiar-link.mun-acao,
+    button.rm-csv,
+    .ver-ranking
+  ):hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--bcm-hover-fundo);
+  border-color: var(--bcm-hover-borda);
+}
+
+:where(
+    .mun-acao:not(.mun-acao-destaque),
+    .botao-mais,
+    .btn-imprimir,
+    .tema-botao,
+    .filtros-mapa-abrir,
+    .salvar-imagem,
+    .minha-cidade,
+    .cidade-aleatoria-mapa,
+    .copiar-link.mun-acao,
+    button.rm-csv,
+    .ver-ranking
+  ):active:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--bcm-ativo-fundo);
+  border-color: var(--bcm-ativo-borda);
+  filter: brightness(0.98);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Primários — hover / active sem perder texto sobre acento                    */
+/* -------------------------------------------------------------------------- */
+
+:where(.mun-acao-destaque, a.mun-acao-destaque):hover:not(:disabled):not(
+    [aria-disabled="true"]
+  ) {
+  background-color: var(--bcm-primario-hover);
+  border-color: var(--bcm-primario-hover);
+  color: var(--cor-texto-sobre-primaria, var(--cor-sobre-acento, #ffffff));
+  filter: none;
+}
+
+:where(.mun-acao-destaque, a.mun-acao-destaque):active:not(:disabled):not(
+    [aria-disabled="true"]
+  ) {
+  background-color: var(--bcm-primario-ativo);
+  border-color: var(--bcm-primario-ativo);
+  color: var(--cor-texto-sobre-primaria, var(--cor-sobre-acento, #ffffff));
+  filter: brightness(0.97);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Chips / pílulas selecionáveis                                               */
+/* -------------------------------------------------------------------------- */
+
+:where(
+    .preset-chip,
+    .rf-chip,
+    .exc-chip-filtro,
+    .exc-raridade-chip,
+    .exc-vizinha-chip,
+    .exc-comp-modo,
+    .pq-chip-filtro,
+    .pq-exemplo-chip,
+    .pq-recente-chip,
+    .dim-mapa-chip,
+    .rb-chip,
+    .fav-filtro,
+    .fav-filtro-uf,
+    .mun-nav-pill,
+    .lug-pilula,
+    .ev-janela-pilula,
+    .presets-mapa-grupo,
+    .preset-mapa,
+    .aba-ranking,
+    .mapa-zoom-regiao-pilula
+  ):hover:not(:disabled):not([aria-disabled="true"]):not(
+    [aria-pressed="true"]
+  ):not(.ativo):not(.aba-ativa):not(.atual) {
+  background-color: var(--bcm-hover-fundo);
+  border-color: var(--bcm-hover-borda);
+  text-decoration: none;
+}
+
+:where(
+    .preset-chip,
+    .rf-chip,
+    .exc-chip-filtro,
+    .exc-raridade-chip,
+    .exc-vizinha-chip,
+    .exc-comp-modo,
+    .pq-chip-filtro,
+    .pq-exemplo-chip,
+    .pq-recente-chip,
+    .dim-mapa-chip,
+    .rb-chip,
+    .fav-filtro,
+    .fav-filtro-uf,
+    .mun-nav-pill,
+    .lug-pilula,
+    .ev-janela-pilula,
+    .presets-mapa-grupo,
+    .preset-mapa,
+    .aba-ranking,
+    .mapa-zoom-regiao-pilula
+  ):active:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--bcm-ativo-fundo);
+  border-color: var(--bcm-ativo-borda);
+  filter: brightness(0.98);
+}
+
+/*
+ * Pressionado: realce suave (tokens). Páginas internas no escuro continuam
+ * ganhando o override de dark-mode-polish (especificidade maior).
+ */
+:where(
+  .preset-chip,
+  .rf-chip,
+  .exc-raridade-chip,
+  .exc-comp-modo,
+  .fav-filtro,
+  .fav-filtro-uf,
+  .mun-nav-pill,
+  .ev-janela-pilula,
+  .presets-mapa-grupo,
+  .mapa-zoom-regiao-pilula,
+  .mun-acao-primaria,
+  .btn-favorito
+)[aria-pressed="true"] {
+  background-color: var(--bcm-pressionado-fundo);
+  border-color: var(--bcm-pressionado-borda);
+}
+
+:where(
+    .preset-chip,
+    .rf-chip,
+    .exc-raridade-chip,
+    .exc-comp-modo,
+    .fav-filtro,
+    .fav-filtro-uf,
+    .mun-nav-pill,
+    .ev-janela-pilula,
+    .presets-mapa-grupo,
+    .mapa-zoom-regiao-pilula,
+    .mun-acao-primaria
+  )[aria-pressed="true"]:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--bcm-ativo-fundo);
+  border-color: var(--bcm-pressionado-borda);
+  filter: none;
+}
+
+/* Favorito pressionado: mantém dourado; só suaviza o active. */
+.btn-favorito[aria-pressed="true"]:active:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Disabled — legível, sem interação                                           */
+/* -------------------------------------------------------------------------- */
+
+:where(
+  button,
+  .btn-imprimir,
+  .btn-favorito,
+  .mun-acao,
+  .botao-mais,
+  .salvar-imagem,
+  .minha-cidade,
+  .cidade-aleatoria-mapa,
+  .copiar-link,
+  button.rm-csv,
+  .preset-chip,
+  .rf-chip,
+  .exc-chip-filtro,
+  .exc-raridade-chip,
+  .pq-chip-filtro,
+  .mun-nav-pill,
+  .fav-filtro
+):disabled,
+:where(
+  button,
+  .btn-imprimir,
+  .btn-favorito,
+  .mun-acao,
+  .botao-mais,
+  .salvar-imagem,
+  .minha-cidade,
+  .cidade-aleatoria-mapa,
+  .copiar-link,
+  button.rm-csv,
+  .preset-chip,
+  .rf-chip,
+  .exc-chip-filtro,
+  .exc-raridade-chip,
+  .pq-chip-filtro,
+  .mun-nav-pill,
+  .fav-filtro
+)[aria-disabled="true"] {
+  opacity: var(--bcm-disabled-opacidade);
+  cursor: not-allowed;
+  filter: none;
+  pointer-events: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 360px: sem overflow horizontal                                              */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  :where(
+    .preset-chip,
+    .rf-chip,
+    .exc-chip-filtro,
+    .exc-raridade-chip,
+    .pq-chip-filtro,
+    .mun-nav-pill,
+    .lug-pilula,
+    .fav-filtro,
+    .mun-acao,
+    .btn-imprimir,
+    .btn-favorito
+  ) {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion / forced colors / impressão                                  */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  :where(
+    button,
+    .btn-imprimir,
+    .btn-favorito,
+    .mun-acao,
+    .mun-acao-destaque,
+    .botao-mais,
+    .tema-botao,
+    .busca-global-botao,
+    .filtros-mapa-abrir,
+    .salvar-imagem,
+    .minha-cidade,
+    .cidade-aleatoria-mapa,
+    .copiar-link,
+    .ver-ranking,
+    button.rm-csv,
+    .preset-chip,
+    .rf-chip,
+    .exc-chip-filtro,
+    .exc-raridade-chip,
+    .exc-vizinha-chip,
+    .exc-comp-modo,
+    .pq-chip-filtro,
+    .pq-exemplo-chip,
+    .pq-recente-chip,
+    .dim-mapa-chip,
+    .rb-chip,
+    .fav-filtro,
+    .fav-filtro-uf,
+    .mun-nav-pill,
+    .lug-pilula,
+    .ev-janela-pilula,
+    .presets-mapa-grupo,
+    .preset-mapa,
+    .aba-ranking,
+    .mapa-zoom-regiao-pilula,
+    .mapa-zoom-btn,
+    .nav-mobile-inferior button,
+    .nav-mobile-inferior a,
+    .rodape button,
+    .rodape a,
+    .linha-tempo button,
+    .lt-play,
+    .lt-passo
+  ) {
+    transition: none !important;
+  }
+
+  :where(
+    .mun-acao,
+    .mun-acao-destaque,
+    .botao-mais,
+    .btn-imprimir,
+    .preset-chip,
+    .rf-chip,
+    .mun-nav-pill,
+    .fav-filtro
+  ):active {
+    filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(
+    .mun-acao,
+    .mun-acao-destaque,
+    .btn-imprimir,
+    .btn-favorito,
+    .preset-chip,
+    .rf-chip,
+    .mun-nav-pill,
+    .fav-filtro
+  )[aria-pressed="true"] {
+    border: 2px solid Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+@media print {
+  :where(
+    .btn-imprimir,
+    .btn-favorito,
+    .tema-botao,
+    .busca-global-botao,
+    .filtros-mapa-abrir,
+    .salvar-imagem,
+    .mapa-zoom-btn
+  ) {
+    transition: none !important;
+  }
+}
