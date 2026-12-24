@@ -124,8 +124,23 @@ export function hrefMapaCatalogoMM(uf: string | null): string {
 }
 
 /**
- * Única ação primária do catálogo: "Abrir na Pesquisa".
- * Exclusivos / Duelo / mapa vão para "Mais ações".
+ * Item do menu "Mais ações": "Abrir na Pesquisa" com o hash dos filtros
+ * ativos (UF / Brasil). Preferido ao botão primário de largura total no
+ * mobile — divulgação progressiva (1 toque no overflow).
+ */
+export function htmlItemAbrirPesquisaCatalogoMM(
+  hrefPesquisa: string = HASH_PESQUISA,
+): string {
+  return (
+    `<a class="rm-mais-acoes-item" href="${esc(hrefPesquisa)}">` +
+    `Abrir na Pesquisa</a>`
+  );
+}
+
+/**
+ * Legado: botão destacado "Abrir na Pesquisa" (classe `rm-acao-primaria`).
+ * A página `#/ranking` usa {@link htmlItemAbrirPesquisaCatalogoMM} no menu
+ * "Mais ações"; mantido para testes/helpers externos.
  */
 export function htmlAcaoPrimariaCatalogoMM(
   hrefPesquisa: string = HASH_PESQUISA,
@@ -151,14 +166,26 @@ export function htmlAcoesRapidasCatalogoMM(
 }
 
 /**
- * Itens secundários do catálogo para o menu "Mais ações"
- * (Exclusivos, Duelo, Ver no mapa).
+ * Itens do catálogo para o menu "Mais ações"
+ * (Abrir na Pesquisa → Exclusivos → Duelo → Ver no mapa).
+ * `hrefPesquisa: null` omite o atalho; omitido usa `#/pesquisa` (Brasil).
  */
 export function htmlItensSecundariosCatalogoMM(
   uf: string | null,
-  hrefDuelo: string = HASH_DUELO_MODELOS,
+  opcoes: {
+    hrefDuelo?: string;
+    hrefPesquisa?: string | null;
+  } = {},
 ): string {
+  const hrefDuelo = opcoes.hrefDuelo ?? HASH_DUELO_MODELOS;
+  const hrefPesquisa =
+    opcoes.hrefPesquisa === undefined ? HASH_PESQUISA : opcoes.hrefPesquisa;
+  const pesquisa =
+    hrefPesquisa != null && hrefPesquisa !== ""
+      ? htmlItemAbrirPesquisaCatalogoMM(hrefPesquisa)
+      : "";
   return (
+    pesquisa +
     `<a class="rm-mais-acoes-item" href="${esc(HASH_EXCLUSIVOS)}">Exclusivos</a>` +
     `<a class="rm-mais-acoes-item" href="${esc(hrefDuelo)}">Duelo de Modelos</a>` +
     `<a class="rm-mais-acoes-item" href="${esc(hrefMapaCatalogoMM(uf))}">Ver no mapa</a>`

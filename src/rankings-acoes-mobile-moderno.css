@@ -1,0 +1,135 @@
+/**
+ * `#/ranking(s)`: chrome de ações com divulgação progressiva.
+ * "Abrir na Pesquisa" fica em "Mais ações" (sem botão primário de largura
+ * total no mobile). Isolado de style.css / main.ts.
+ */
+
+.rm-chrome-acoes.rm-acoes-overflow {
+  --rm-acoes-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --rm-acoes-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --rm-acoes-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --rm-acoes-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem 0.55rem;
+  margin-left: auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes {
+  position: relative;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-botao {
+  min-height: 44px;
+  box-sizing: border-box;
+  transition: var(--rm-acoes-transicao);
+}
+
+.rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-botao:focus-visible {
+  outline: 2px solid var(--rm-acoes-anel);
+  outline-offset: 2px;
+}
+
+.rm-chrome-acoes.rm-acoes-overflow
+  .rm-mais-acoes-botao:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-menu {
+  box-sizing: border-box;
+  min-width: 14.5rem;
+  max-width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(70vh, 28rem);
+  overflow: auto;
+  border-color: var(--rm-acoes-borda);
+  border-radius: var(--rm-acoes-raio);
+}
+
+.rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-item {
+  min-height: 44px;
+  box-sizing: border-box;
+  border-radius: var(--raio-sm, 6px);
+  transition: var(--rm-acoes-transicao);
+}
+
+.rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-item:focus-visible {
+  outline: 2px solid var(--rm-acoes-anel);
+  outline-offset: 1px;
+}
+
+/* Sem primário destacado: não esticar o overflow em coluna no mobile. */
+@media (max-width: 600px) {
+  .rm-chrome-acoes.rm-acoes-overflow {
+    width: auto;
+    max-width: 100%;
+    justify-content: flex-end;
+  }
+
+  .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-botao {
+    width: auto;
+    max-width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .rm-chrome-acoes.rm-acoes-overflow,
+  .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes,
+  .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-menu {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-menu {
+    max-width: calc(100vw - 1.25rem);
+  }
+}
+
+html[data-tema="escuro"] .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-menu,
+:root[data-tema="escuro"]
+  .rm-chrome-acoes.rm-acoes-overflow
+  .rm-mais-acoes-menu {
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border-color: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  box-shadow: 0 12px 28px color-mix(in oklab, #000 42%, transparent);
+}
+
+html[data-tema="escuro"] .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-item,
+:root[data-tema="escuro"]
+  .rm-chrome-acoes.rm-acoes-overflow
+  .rm-mais-acoes-item {
+  color: var(--cor-texto);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-botao,
+  .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-item {
+    transition: none;
+  }
+}
+
+@media print {
+  .rm-chrome-acoes.rm-acoes-overflow,
+  .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes,
+  .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-botao,
+  .rm-chrome-acoes.rm-acoes-overflow .rm-mais-acoes-menu {
+    display: none !important;
+  }
+}
