@@ -224,6 +224,7 @@ import {
 } from "./dim";
 import type { DimensoesMunicipio, MetaDim } from "./dim";
 import {
+  classesLinhaDim,
   htmlAmostraCor,
   htmlCabecalhoExplorar,
   htmlCelulaExplorarDimensao,
@@ -2467,9 +2468,9 @@ function tabelaPerfil(
   const max = Math.max(0, ...linhas.flatMap((l) => [l.pct ?? 0, l.pctBr ?? 0]));
   const local = localPesquisaLugar(lugar);
   const explorar = Boolean(op.dim);
-  const montar = (recorte: LinhaPerfilLugar[]): string => {
+  const montar = (recorte: LinhaPerfilLugar[], principal: boolean): string => {
     const corpo = recorte
-      .map((l) => {
+      .map((l, idx) => {
         const th =
           `<th scope="row">` +
           (op.cores && l.slug ? htmlAmostraCor(l.slug) : "") +
@@ -2486,8 +2487,11 @@ function tabelaPerfil(
             : explorar
               ? `<td class="dim-explorar-celula"></td>`
               : "";
+        const cls = classesLinhaDim({
+          topo: principal && idx === 0 && op.progressiva !== false,
+        });
         return (
-          `<tr>${th}` +
+          `<tr${cls}>${th}` +
           `<td class="num">${pctTxt(l.pct)}</td>` +
           `<td class="num" data-rotulo="Brasil">${pctTxt(l.pctBr)}</td>` +
           `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
@@ -2513,8 +2517,8 @@ function tabelaPerfil(
   return (
     `<div class="subsecao"><h4>${esc(titulo)}</h4>` +
     htmlComDimMais(
-      montar(visiveis),
-      resto.length > 0 ? montar(resto) : null,
+      montar(visiveis, true),
+      resto.length > 0 ? montar(resto, false) : null,
       `Ver todos (${formatarInteiro(linhas.length)})`,
     ) +
     `${nota ? `<p class="nota">${nota}</p>` : ""}</div>`
@@ -2711,6 +2715,9 @@ export function secaoPerfil(
       { dim: "potencia", progressiva: false },
     ) +
     `</div>` +
+    `<details class="dim-frota-secundarias">` +
+    `<summary>Espécie, eixos e restrições</summary>` +
+    `<div class="dim-frota-secundarias-corpo">` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Espécie", especie, lugar, "", { dim: "especie" }) +
     tabelaPerfil("Eixos", eixos, lugar, "", {
@@ -2727,6 +2734,7 @@ export function secaoPerfil(
       { dim: "restricao" },
     ) +
     `</div>` +
+    `</div></details>` +
     `<p class="nota lug-legenda-barras"><span class="lug-amostra"></span> ${esc(lugar.nome)} <span class="lug-amostra lug-amostra-br"></span> Brasil. ` +
     `Combustível: "Elétrico / híbrido" soma os combustíveis elétricos e híbridos. Idade com referência em ${anoRef}. Fonte: SENATRAN, ${esc(formatarMes(meta.mes))}.</p>` +
     `</section></div>`

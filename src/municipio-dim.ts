@@ -422,7 +422,9 @@ function secaoEspecieEixosRestricao(c: Ctx): string {
   const principal = top(restr);
   const alien = restr.find((i) => i.slug === "alienacao-fiduciaria")?.qtd ?? 0;
   return (
-    `<section class="secao"><h3>Espécie, eixos e restrições</h3>` +
+    `<details class="dim-frota-secundarias">` +
+    `<summary>Espécie, eixos e restrições</summary>` +
+    `<div class="dim-frota-secundarias-corpo">` +
     `<h4 class="subsecao">Espécie</h4>` +
     tabelaDim(c, "especie", { mapa: true }) +
     `<h4 class="subsecao">Eixos</h4>` +
@@ -441,7 +443,7 @@ function secaoEspecieEixosRestricao(c: Ctx): string {
       "Como as restrições são contadas",
       `<p class="nota">Neste arquivo, a linha "Sem restrição" aparece para quase todos os veículos, mesmo os que têm alguma restrição, por isso ela não é mostrada. ${esc(nota)} Por isso as porcentagens usam a frota como base e podem somar mais de 100%.</p>`,
     ) +
-    `</section>`
+    `</div></details>`
   );
 }
 
