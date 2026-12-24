@@ -8,7 +8,8 @@
  *
  * Meta: cabeçalho limpo, KPIs com hierarquia e tabular-nums, CTA primário
  * evidente, secundárias discretas/recolhidas, sheet confortável em ≤600px
- * acima da nav, claro/escuro AA, 0 overflow horizontal, print sem controles.
+ * acima da nav (~58px), cartão compacto em >600px (incl. toque) com folga
+ * ≥44px do rodapé, claro/escuro AA, 0 overflow horizontal, print sem controles.
  */
 
 /* -------------------------------------------------------------------------- */
@@ -400,20 +401,42 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
     max-width: 100%;
     margin-inline: 0;
     padding-inline: 0.85rem;
-    padding-bottom: max(0.7rem, env(safe-area-inset-bottom, 0px));
+    /* Folga interna: "Mais opções" não cola na borda inferior do sheet. */
+    padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
+    /* Acima da nav fixa (~58px) + safe-area — fallback 58px se a var sumir. */
     bottom: calc(
-      var(--altura-nav-mobile, 0px) + env(safe-area-inset-bottom, 0px)
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px)
+    );
+    /* Cap: sheet + nav cabem na viewport; conteúdo rola por dentro. */
+    max-height: calc(
+      100dvh - var(--altura-nav-mobile, 58px) -
+        env(safe-area-inset-bottom, 0px) - 0.75rem
     );
     border-radius: 1.05rem 1.05rem 0 0;
     overflow-x: clip;
+    overflow-y: hidden;
   }
 
   .mapa-palco .info.info--sheet.info--expandido:has(.info-mais[open]) {
-    --info-sheet-altura: min(58dvh, 28rem);
+    --info-sheet-altura: min(
+      58dvh,
+      calc(
+        100dvh - var(--altura-nav-mobile, 58px) -
+          env(safe-area-inset-bottom, 0px) - 0.75rem
+      ),
+      28rem
+    );
   }
 
   .mapa-palco .info.info--sheet > .info-conteudo {
-    padding-bottom: 0.35rem;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: clip;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    /* Respiro para summary + Comparar/Pesquisar acima da nav. */
+    padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
   }
 
   .mapa-palco .info-nome {
@@ -455,7 +478,11 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
 @media (max-width: 360px) {
   .mapa-palco .info.info--sheet {
     padding-inline: 0.75rem;
-    padding-bottom: 0.6rem;
+    padding-bottom: max(0.8rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .mapa-palco .info.info--sheet > .info-conteudo {
+    padding-bottom: max(0.8rem, env(safe-area-inset-bottom, 0px));
   }
 
   .mapa-palco .info-cabecalho {
@@ -484,12 +511,19 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
   }
 }
 
-/* Desktop (ex.: 1440px): cartão flutuante com respiro, sem sheet full-bleed. */
-@media (min-width: 769px) and (hover: hover) {
+/*
+ * Largo (>600px), incl. toque em 1440px: cartão compacto com folga ≥44px
+ * acima do rodapé da Home. Não depende de (hover: hover) — o sheet full-bleed
+ * de mapa-card/bottom-sheet em (hover: none) era o que cortava "Mais opções".
+ */
+@media (min-width: 601px) {
   .mapa-palco .info.info--sheet {
     left: 0.75rem;
     right: auto;
-    bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    bottom: max(
+      44px,
+      calc(var(--altura-nav-mobile, 0px) + env(safe-area-inset-bottom, 0px))
+    );
     max-width: min(24.5rem, calc(100% - 5.75rem));
     height: auto;
     max-height: min(58vh, 28rem);
@@ -509,6 +543,7 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     scrollbar-gutter: stable;
+    padding-bottom: 0.55rem;
   }
 
   .mapa-palco .info.info--sheet:has(.info-mais[open]) {

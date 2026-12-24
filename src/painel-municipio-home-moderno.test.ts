@@ -79,13 +79,17 @@ describe("painel-municipio-home-moderno.css (visual)", () => {
     );
   });
 
-  it("desktop: conteúdo rolável e cresce com Mais opções aberto", () => {
+  it("largo (>600px, incl. toque): conteúdo rolável e cresce com Mais opções", () => {
     expect(css).toMatch(
-      /@media \(min-width:\s*769px\) and \(hover:\s*hover\)[\s\S]*?\.info-conteudo[\s\S]*?overflow-y:\s*auto/s,
+      /@media \(min-width:\s*601px\)[\s\S]*?\.info-conteudo[\s\S]*?overflow-y:\s*auto/s,
     );
     expect(css).toContain(":has(.info-mais[open])");
     expect(css).toMatch(
-      /@media \(min-width:\s*769px\) and \(hover:\s*hover\)[\s\S]*?max-height:\s*min\(58vh,\s*28rem\)/s,
+      /@media \(min-width:\s*601px\)[\s\S]*?max-height:\s*min\(58vh,\s*28rem\)/s,
+    );
+    // Folga ≥44px acima do rodapé — não depende de (hover: hover).
+    expect(css).toMatch(
+      /@media \(min-width:\s*601px\)[\s\S]*?bottom:\s*max\(\s*44px/s,
     );
   });
 
@@ -110,11 +114,21 @@ describe("painel-municipio-home-moderno.css (visual)", () => {
     expect(css).toMatch(
       /@media \(max-width:\s*600px\)[\s\S]*?max-width:\s*100%/s,
     );
+    // Fallback 58px + safe-area; padding interno no corpo rolável.
+    expect(css).toMatch(
+      /@media \(max-width:\s*600px\)[\s\S]*?var\(--altura-nav-mobile,\s*58px\)/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*600px\)[\s\S]*?\.info-conteudo[\s\S]*?overflow-y:\s*auto/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*600px\)[\s\S]*?\.info-conteudo[\s\S]*?padding-bottom:\s*max\(0\.85rem/s,
+    );
   });
 
-  it("desktop com mouse: cartão flutuante com respiro", () => {
+  it("largo (>600px): cartão compacto com respiro acima do rodapé", () => {
     expect(css).toMatch(
-      /@media \(min-width:\s*769px\) and \(hover:\s*hover\)[\s\S]*?max-width:\s*min\(24\.5rem/s,
+      /@media \(min-width:\s*601px\)[\s\S]*?max-width:\s*min\(24\.5rem/s,
     );
   });
 
