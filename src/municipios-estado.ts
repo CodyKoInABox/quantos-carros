@@ -1,6 +1,7 @@
 /** Tabela de todos os municípios (estado ou região): filtro, ordenação, paginação e célula HTML. */
 
 import "./uf-blocos-moderno.css";
+import "./municipios-estado-lista-moderno.css";
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import {
@@ -508,6 +509,22 @@ export function htmlBadgeCapitalMunicipio(): string {
   );
 }
 
+/**
+ * Atalho discreto "Comparar com a capital" para a célula da lista.
+ * Ícone + texto (o CSS compacta/oculta o texto no mobile para não criar
+ * uma linha extra em cada município).
+ */
+export function htmlAtalhoCompararCapitalMunicipio(href: string): string {
+  const rotulo = "Comparar com a capital";
+  return (
+    `<a class="lug-mun-comparar-capital" href="${esc(href)}" ` +
+    `title="${esc(rotulo)}" aria-label="${esc(rotulo)}">` +
+    `<span class="lug-mun-comparar-capital-icone" aria-hidden="true">↔</span>` +
+    `<span class="lug-mun-comparar-capital-texto">${esc(rotulo)}</span>` +
+    `</a>`
+  );
+}
+
 /** Próximo limite da paginação (null = já mostra todos). */
 export function proximoLimiteMunicipios(
   limiteAtual: number,
@@ -524,6 +541,22 @@ export function proximoLimiteMunicipios(
 export function limiteInicialMunicipios(totalFiltrado: number): number {
   if (totalFiltrado <= 1) return totalFiltrado;
   return Math.min(PASSOS_MUNICIPIOS_ESTADO[0], totalFiltrado);
+}
+
+/**
+ * Rótulo do botão de divulgação progressiva da lista de municípios.
+ * `null` quando já estão todos visíveis (ocultar o botão).
+ */
+export function rotuloBotaoMaisMunicipios(
+  limiteAtual: number,
+  totalFiltrado: number,
+): string | null {
+  const prox = proximoLimiteMunicipios(limiteAtual, totalFiltrado);
+  if (prox === null || totalFiltrado <= 0) return null;
+  if (prox >= totalFiltrado) {
+    return `Mostrar todos (${totalFiltrado.toLocaleString("pt-BR")})`;
+  }
+  return "Mostrar mais municípios";
 }
 
 export function fatiarMunicipiosEstado<T>(
@@ -855,9 +888,7 @@ export function htmlNomeMunicipioLugar(
     }) +
     (opcoes.mostrarUf ? ` <span class="busca-uf">${esc(m.uf)}</span>` : "") +
     (ehCapital ? ` ${htmlBadgeCapitalMunicipio()}` : "") +
-    (compararHref
-      ? ` <a class="lug-mun-comparar-capital" href="${esc(compararHref)}">${esc("Comparar com a capital")}</a>`
-      : "")
+    (compararHref ? ` ${htmlAtalhoCompararCapitalMunicipio(compararHref)}` : "")
   );
 }
 

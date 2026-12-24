@@ -153,6 +153,7 @@ import {
   botaoCidadeAleatoriaTabela,
   botaoSortearDueloMunicipiosTabela,
   limiteInicialMunicipios,
+  rotuloBotaoMaisMunicipios,
   mapaPosicoesOficiaisMunicipios,
   maxLiderOrdenacaoMunicipios,
   nomeArquivoCsvMunicipiosEstado,
@@ -1245,16 +1246,15 @@ export function montarTabelaMunicipiosEstado(
     if (selPorte) selPorte.value = estado.porte;
     if (chkFav) chkFav.checked = estado.somenteFavoritas;
     if (mais) {
-      const prox = proximoLimiteMunicipios(estado.limite, filtrados.length);
-      if (prox === null || filtrados.length === 0) {
+      const rotuloMais = rotuloBotaoMaisMunicipios(
+        estado.limite,
+        filtrados.length,
+      );
+      if (rotuloMais === null) {
         mais.hidden = true;
       } else {
         mais.hidden = false;
-        const restam = filtrados.length - estado.limite;
-        mais.textContent =
-          prox >= filtrados.length
-            ? `Mostrar todos (${formatarInteiro(filtrados.length)})`
-            : `Mostrar mais (${formatarInteiro(restam)} restantes)`;
+        mais.textContent = rotuloMais;
       }
     }
     if (manterFoco)
