@@ -3,6 +3,7 @@
 import "./estado-regiao-busca.css";
 import "./estado-regiao-moderno.css";
 import "./estado-hero-kpis-moderno.css";
+import "./estado-tipos-colapsavel-moderno.css";
 import "./pagina-regiao-ux-moderno.css";
 import "./regiao-cards-moderno.css";
 import type { Dados } from "./dados";
@@ -723,18 +724,35 @@ function seletorOrdemTipos(ordem: EstadoOrdemTiposLugar): string {
   );
 }
 
+/**
+ * Quantas linhas da tabela `lug-tipos` ficam visíveis antes do controle
+ * “Mostrar todos os N tipos” (mesmo limite da ficha de município).
+ */
+export const LIMITE_TIPOS_TABELA_LUGAR = 8;
+
+/** Rótulo do botão recolhido: revela o restante da tabela de tipos. */
+export function rotuloMostrarTodosTiposLugar(total: number): string {
+  return `Mostrar todos os ${formatarInteiro(total)} tipos`;
+}
+
+/** Rótulo do botão expandido: volta ao topo limitado. */
+export const ROTULO_RECOLHER_TIPOS_LUGAR = "Mostrar menos tipos";
+
 function corpoTabelaTiposLugar(
   linhas: readonly LinhaTipo[],
   escopoTipo: { uf: string } | { regiao: string },
+  /** Índice a partir do qual a linha recebe `lug-tipo-extra` (cauda). */
+  inicioExtra: number = Number.POSITIVE_INFINITY,
 ): string {
   const max = Math.max(0, ...linhas.flatMap((l) => [l.pct ?? 0, l.pctBr ?? 0]));
   return linhas
-    .map((l) => {
+    .map((l, i) => {
       const dif = razaoVsBrasilTipo(l);
       const href = hrefRankingTipoVeiculo(l.coluna, escopoTipo);
       const title = `Ver ranking de municípios por ${l.rotulo}`;
+      const extra = i >= inicioExtra ? ' class="lug-tipo-extra"' : "";
       return (
-        `<tr><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
+        `<tr${extra}><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
         `<td class="num">${formatarInteiro(l.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pctTxt(l.pct)}</td>` +
         `<td class="num" data-rotulo="% no Brasil">${pctTxt(l.pctBr)}</td>` +
@@ -746,14 +764,32 @@ function corpoTabelaTiposLugar(
     .join("");
 }
 
-function tabelaTiposLugarHtml(
+/**
+ * Tabela Tipos de veículo com divulgação progressiva (8 linhas + cauda).
+ * Todas as linhas ficam no HTML; a cauda some via CSS até expandir.
+ */
+export function tabelaTiposLugarHtml(
   linhas: readonly LinhaTipo[],
   ordem: EstadoOrdemTiposLugar,
   total: number,
   escopoTipo: { uf: string } | { regiao: string },
+  expandido = false,
 ): string {
   const ordenadas = ordenarLinhasTiposLugar(linhas, ordem);
+  const temCauda = ordenadas.length > LIMITE_TIPOS_TABELA_LUGAR;
+  const inicioExtra = temCauda
+    ? LIMITE_TIPOS_TABELA_LUGAR
+    : Number.POSITIVE_INFINITY;
+  const expandAttr = expandido ? "true" : "false";
+  const botao = temCauda
+    ? `<button type="button" class="lug-tipos-mais" data-lug-tipos-mais ` +
+      `aria-expanded="${expandAttr}" ` +
+      `data-lug-tipos-total="${ordenadas.length}">` +
+      `${esc(expandido ? ROTULO_RECOLHER_TIPOS_LUGAR : rotuloMostrarTodosTiposLugar(ordenadas.length))}` +
+      `</button>`
+    : "";
   return (
+    `<div class="lug-tipos-tabela" data-lug-tipos-expandido="${expandAttr}">` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes lug-tipos">` +
     `<thead><tr>` +
     botaoOrdemTipos("tipo", ordem, "Tipo", false) +
@@ -763,10 +799,30 @@ function tabelaTiposLugarHtml(
     botaoOrdemTipos("vsBr", ordem, "vs. Brasil") +
     `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
     `</tr></thead>` +
-    `<tbody>${corpoTabelaTiposLugar(ordenadas, escopoTipo)}</tbody>` +
+    `<tbody>${corpoTabelaTiposLugar(ordenadas, escopoTipo, inicioExtra)}</tbody>` +
     `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(total)}</td><td class="num">100%</td><td class="num">100%</td><td></td><td></td></tr></tfoot>` +
-    `</table></div>`
+    `</table></div>` +
+    botao +
+    `</div>`
   );
+}
+
+/**
+ * Atualiza wrapper + botão após clique em Mostrar todos / Mostrar menos.
+ * Espelha o fluxo da ficha de município (sem redesenhar a tabela).
+ */
+export function sincronizarExpansaoTiposLugar(
+  wrap: HTMLElement,
+  botao: HTMLButtonElement,
+  expandido: boolean,
+): void {
+  const attr = expandido ? "true" : "false";
+  wrap.setAttribute("data-lug-tipos-expandido", attr);
+  botao.setAttribute("aria-expanded", attr);
+  const n = Number(botao.getAttribute("data-lug-tipos-total") || "0");
+  botao.textContent = expandido
+    ? ROTULO_RECOLHER_TIPOS_LUGAR
+    : rotuloMostrarTodosTiposLugar(n);
 }
 
 function secaoTipos(c: Contexto): string {
@@ -814,6 +870,7 @@ function ligarOrdenacaoTipos(container: HTMLElement, c: Contexto): void {
   const escopoTipo =
     lugar.tipo === "estado" ? { uf: lugar.chave } : { regiao: lugar.chave };
   let ordem: EstadoOrdemTiposLugar = { ...ORDEM_PADRAO_TIPOS_LUGAR };
+  let tiposExpandido = false;
 
   const redesenhar = (manterFoco?: string) => {
     const area = secao.querySelector<HTMLElement>("[data-lug-tipos]");
@@ -823,6 +880,7 @@ function ligarOrdenacaoTipos(container: HTMLElement, c: Contexto): void {
         ordem,
         c.agregado.total,
         escopoTipo,
+        tiposExpandido,
       );
     }
     const sel = secao.querySelector<HTMLSelectElement>(".lug-tipos-ordem");
@@ -846,6 +904,13 @@ function ligarOrdenacaoTipos(container: HTMLElement, c: Contexto): void {
         }),
         csvTiposLugar(ordenarLinhasTiposLugar(base, ordem)),
       );
+      return;
+    }
+    const mais = t?.closest?.("[data-lug-tipos-mais]");
+    if (mais instanceof HTMLButtonElement) {
+      tiposExpandido = !tiposExpandido;
+      const wrap = mais.closest<HTMLElement>(".lug-tipos-tabela");
+      if (wrap) sincronizarExpansaoTiposLugar(wrap, mais, tiposExpandido);
       return;
     }
     const b = t?.closest?.(".lug-tipos-ordenar");
