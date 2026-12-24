@@ -1,21 +1,24 @@
 /**
  * Polimento visual / tipográfico das regiões parecidas e das páginas de
- * região e estado (`rp-*`, `lug-moderno`, cartões `pp-*` nessas seções).
+ * região e estado (`rp-*`, `lug-moderno`, cartões `pp-*` nessas seções)
+ * na coluna centralizada de 64rem: nome clicável → frota tabular →
+ * per capita sob demanda.
  * Importado por regioes-parecidas.ts, regiao-estado.ts e regiao-estado-base.ts
  * — não editar style.css / main.ts.
  */
 
-/* —— Tokens locais (contraste AA claro + escuro) —— */
+/* —— Tokens locais (contraste AA claro + escuro; coluna até 64rem) —— */
 
 .rp-secao,
 .lug-moderno .lug-outros-estados,
 .lug-moderno .lug-hero,
 .lug-moderno .lug-resumo-texto {
-  --rx-gap: 0.75rem;
-  --rx-gap-lg: 1.1rem;
+  --rx-gap: 0.8rem;
+  --rx-gap-lg: 1.2rem;
   --rx-raio: var(--ds-controle-raio, var(--raio-md, 10px));
   --rx-texto: var(--cor-texto, #1f2328);
   --rx-suave: var(--cor-texto-suave, #57606a);
+  --rx-link: var(--cor-link, #0969da);
   --rx-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 82%, transparent);
   --rx-fundo: color-mix(
     in oklab,
@@ -26,9 +29,11 @@
   --rx-transicao:
     border-color 0.15s ease, background-color 0.15s ease, color 0.14s ease,
     box-shadow 0.15s ease;
-  max-width: 100%;
+  width: 100%;
+  max-width: min(64rem, 100%);
   min-width: 0;
   box-sizing: border-box;
+  overflow-x: clip;
 }
 
 html[data-tema="escuro"] .rp-secao,
@@ -41,6 +46,7 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
 :root[data-tema="escuro"] .lug-moderno .lug-resumo-texto {
   --rx-texto: var(--cor-texto, #e2e8f0);
   --rx-suave: var(--cor-texto-suave, #a3b1c2);
+  --rx-link: var(--cor-link, #93c5fd);
   --rx-borda: color-mix(in oklab, var(--cor-borda, #334155) 88%, transparent);
   --rx-fundo: color-mix(
     in oklab,
@@ -59,7 +65,7 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
 
 .rp-secao .pp-cabecalho,
 .lug-moderno .lug-outros-estados .pp-cabecalho {
-  gap: 0.65rem 1.15rem;
+  gap: 0.7rem 1.2rem;
   margin-bottom: var(--rx-gap-lg);
 }
 
@@ -67,6 +73,7 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
 .lug-moderno .lug-outros-estados .pp-cabecalho h3 {
   color: var(--rx-texto);
   letter-spacing: -0.025em;
+  line-height: 1.2;
 }
 
 .rp-secao .pp-subtitulo,
@@ -74,20 +81,25 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
   color: var(--rx-suave);
   font-size: 0.88rem;
   line-height: 1.45;
+  max-width: 42rem;
 }
 
-/* —— Cartões: escaneáveis, números tabulares —— */
+/* —— Grade de cartões: equilíbrio na coluna 64rem —— */
 
 .rp-secao .pp-lista,
 .lug-moderno .lug-outros-estados .pp-lista {
   gap: var(--rx-gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr));
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .rp-secao .rp-item,
 .rp-item.rp-ux,
 .lug-moderno .lug-outros-estados .pp-item.rp-ux {
   gap: 0.55rem;
-  padding: 0.95rem 1.05rem;
+  padding: 1rem 1.1rem;
   border-color: var(--rx-borda);
   background: var(--rx-fundo);
   color: var(--rx-texto);
@@ -96,6 +108,8 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
   transition: var(--rx-transicao);
   overflow-x: clip;
   overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .rp-secao .rp-item:hover,
@@ -107,21 +121,39 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
   );
 }
 
+/* Nome: link evidente (cor + sublinhado suave) */
 .rp-secao .pp-nome,
-.lug-moderno .lug-outros-estados .pp-nome {
-  color: var(--rx-texto);
+.rp-secao .pp-nome:link,
+.rp-secao .pp-nome:visited,
+.lug-moderno .lug-outros-estados .pp-nome,
+.lug-moderno .lug-outros-estados .pp-nome:link,
+.lug-moderno .lug-outros-estados .pp-nome:visited {
+  color: var(--rx-link);
   font-weight: 650;
   letter-spacing: -0.02em;
-  text-decoration: none;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--rx-link) 35%, transparent);
+  text-underline-offset: 0.14em;
 }
 
 .rp-secao .pp-nome:hover,
 .lug-moderno .lug-outros-estados .pp-nome:hover {
-  color: var(--cor-link, #0969da);
-  text-decoration: underline;
-  text-underline-offset: 0.12em;
+  color: var(--cor-link-hover, var(--rx-link));
+  text-decoration-color: currentColor;
 }
 
+.rp-secao .pp-uf,
+.lug-moderno .lug-outros-estados .pp-uf {
+  color: var(--rx-suave);
+  font-weight: 550;
+  font-size: 0.88em;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+/* Frota tabular forte; rótulo suave */
 .rp-secao .rp-metrica,
 .rp-secao .rp-metrica strong,
 .lug-moderno .lug-outros-estados .rp-metrica,
@@ -129,7 +161,7 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
 .lug-moderno .lug-hero .mun-kpis dd,
 .lug-moderno .lug-resumo-texto,
 .lug-moderno .lug-mun-contagem {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1;
 }
 
@@ -144,12 +176,12 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
 .rp-secao .rp-metrica strong,
 .lug-moderno .lug-outros-estados .rp-metrica strong {
   color: var(--rx-texto);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  font-size: 1.05em;
+  font-weight: 750;
+  letter-spacing: -0.018em;
+  font-size: 1.08em;
 }
 
-/* —— Divulgação progressiva (metas secundárias) —— */
+/* —— Divulgação progressiva (metas secundárias / per capita) —— */
 
 .rp-secao .rp-mais,
 .lug-moderno .lug-outros-estados .rp-mais {
@@ -211,8 +243,8 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
 .lug-moderno .lug-outros-estados .rp-metas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem 0.75rem;
-  margin: 0.4rem 0 0;
+  gap: 0.5rem 0.85rem;
+  margin: 0.45rem 0 0;
   min-width: 0;
 }
 
@@ -229,11 +261,12 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
 .rp-secao .rp-metas dd,
 .lug-moderno .lug-outros-estados .rp-metas dd {
   margin: 0.1rem 0 0;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1;
   font-weight: 650;
   font-size: 0.92rem;
   color: var(--rx-texto);
+  letter-spacing: -0.012em;
   overflow-wrap: anywhere;
 }
 
@@ -266,6 +299,20 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
   outline-offset: 2px;
 }
 
+.rp-secao .pp-botao-top2:focus:not(:focus-visible),
+.rp-secao .pp-comparar:focus:not(:focus-visible),
+.rp-secao .pp-nome:focus:not(:focus-visible),
+.rp-secao .rp-mais > summary:focus:not(:focus-visible),
+.lug-moderno .lug-outros-estados .pp-botao-top2:focus:not(:focus-visible),
+.lug-moderno .lug-outros-estados .pp-comparar:focus:not(:focus-visible),
+.lug-moderno .lug-outros-estados .pp-nome:focus:not(:focus-visible),
+.lug-moderno .lug-outros-estados .rp-mais > summary:focus:not(:focus-visible),
+.lug-moderno .rp-ux-controle:focus:not(:focus-visible),
+.lug-moderno .lug-hero .mun-acao:focus:not(:focus-visible),
+.lug-moderno .lug-hero .lug-mais-acoes-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
 /* —— Hero / resumo: menos densidade —— */
 
 .lug-moderno .lug-hero .lug-hero-topo {
@@ -280,7 +327,7 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
 
 .lug-moderno .lug-resumo-texto .destaques {
   display: grid;
-  gap: 0.45rem;
+  gap: 0.5rem;
   margin: 0.55rem 0 0;
   padding: 0;
   list-style: none;
@@ -288,7 +335,7 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
 
 .lug-moderno .lug-resumo-texto .destaques > li {
   min-width: 0;
-  padding: 0.55rem 0.7rem;
+  padding: 0.55rem 0.75rem;
   border: 1px solid var(--rx-borda);
   border-radius: var(--rx-raio);
   background: color-mix(in oklab, var(--rx-fundo) 70%, transparent);
@@ -296,7 +343,34 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
   overflow-wrap: anywhere;
 }
 
-/* —— Mobile 360: sem overflow horizontal —— */
+/* —— Desktop na coluna 64rem —— */
+
+@media (min-width: 64rem) {
+  .rp-secao .pp-lista,
+  .lug-moderno .lug-outros-estados .pp-lista {
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+  }
+
+  .rp-secao .rp-item,
+  .rp-item.rp-ux,
+  .lug-moderno .lug-outros-estados .pp-item.rp-ux {
+    padding: 1.1rem 1.2rem;
+    gap: 0.6rem;
+  }
+
+  .rp-secao .rp-metrica strong,
+  .lug-moderno .lug-outros-estados .rp-metrica strong {
+    font-size: 1.12em;
+  }
+
+  .rp-secao .rp-metas,
+  .lug-moderno .lug-outros-estados .rp-metas {
+    gap: 0.55rem 1rem;
+  }
+}
+
+/* —— Mobile: metas empilhadas; 360px sem overflow —— */
 
 @media (max-width: 600px) {
   .rp-secao .rp-metas,
@@ -327,6 +401,7 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
   .rp-secao .pp-lista,
   .lug-moderno .lug-outros-estados .pp-lista {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
   }
 
   .rp-secao .rp-item,
@@ -359,7 +434,7 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
   .lug-moderno .lug-outros-estados .pp-comparar,
   .rp-secao .rp-mais > summary::before,
   .lug-moderno .lug-outros-estados .rp-mais > summary::before {
-    transition: none;
+    transition: none !important;
   }
 }
 
@@ -372,11 +447,23 @@ html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
     border: 1px solid CanvasText;
   }
 
+  .rp-secao .pp-nome,
+  .lug-moderno .lug-outros-estados .pp-nome {
+    color: LinkText;
+    text-decoration: underline;
+  }
+
   .rp-secao .pp-botao-top2,
   .rp-secao .pp-comparar,
   .lug-moderno .lug-outros-estados .pp-botao-top2,
   .lug-moderno .lug-outros-estados .pp-comparar {
     border: 1px solid ButtonText;
+  }
+
+  .rp-secao .pp-nome:focus-visible,
+  .lug-moderno .lug-outros-estados .pp-nome:focus-visible,
+  .rp-secao .rp-mais > summary:focus-visible {
+    outline: 2px solid Highlight;
   }
 }
 

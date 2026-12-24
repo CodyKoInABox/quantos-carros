@@ -1,5 +1,6 @@
 /**
- * CSS dedicado regiao-ux-moderno + markup de cartões / a11y / contraste.
+ * CSS dedicado regiao-ux-moderno + markup de cartões / a11y / contraste
+ * na coluna centralizada de 64rem.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -37,7 +38,7 @@ describe("regiao-ux-moderno.css (isolamento)", () => {
     expect(css).not.toMatch(/@import\s+["'].*style\.css/);
   });
 
-  it("cobre tabular-nums, foco, 360px, escuro, print e reduced-motion", () => {
+  it("cobre tabular-nums, foco, 360px, 64rem, escuro, print e reduced-motion", () => {
     expect(css).toContain("tabular-nums");
     expect(css).toContain("font-feature-settings");
     expect(css).toContain(".rp-item");
@@ -47,29 +48,47 @@ describe("regiao-ux-moderno.css (isolamento)", () => {
     expect(css).toContain(".lug-outros-estados");
     expect(css).toContain(".lug-resumo-texto");
     expect(css).toContain(":focus-visible");
+    expect(css).toContain(":focus:not(:focus-visible)");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (min-width: 64rem)");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
     expect(css).toContain("@media (forced-colors: active)");
     expect(css).toMatch(/min-height:\s*44px/);
     expect(css).toContain("print-color-adjust: exact");
     expect(css).toContain("overflow-x: clip");
+    expect(css).toMatch(/max-width:\s*min\(64rem,\s*100%\)/);
+  });
+
+  it("grade equilibrada e links evidentes (nome → frota)", () => {
+    expect(css).toContain("--rx-link");
+    expect(css).toMatch(
+      /grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*16\.5rem\),\s*1fr\)\)/,
+    );
+    expect(css).toMatch(/\.pp-nome[\s\S]*?text-decoration:\s*underline/);
+    expect(css).toMatch(/\.rp-metrica strong[\s\S]*?font-weight:\s*750/);
   });
 });
 
 describe("contraste AA dos tokens tipográficos", () => {
-  it("texto e suave passam AA no claro e no escuro", () => {
+  it("texto, suave e link passam AA no claro e no escuro", () => {
     expect(razaoContraste("#1f2328", "#ffffff")).toBeGreaterThanOrEqual(
       CONTRASTE_AA_NORMAL,
     );
     expect(razaoContraste("#57606a", "#ffffff")).toBeGreaterThanOrEqual(
       CONTRASTE_AA_NORMAL,
     );
+    expect(razaoContraste("#0969da", "#ffffff")).toBeGreaterThanOrEqual(
+      CONTRASTE_AA_NORMAL,
+    );
     expect(razaoContraste("#e2e8f0", "#0f172a")).toBeGreaterThanOrEqual(
       CONTRASTE_AA_NORMAL,
     );
     expect(razaoContraste("#a3b1c2", "#0f172a")).toBeGreaterThanOrEqual(
+      CONTRASTE_AA_NORMAL,
+    );
+    expect(razaoContraste("#93c5fd", "#0f172a")).toBeGreaterThanOrEqual(
       CONTRASTE_AA_NORMAL,
     );
   });
@@ -146,6 +165,7 @@ describe("markup outros estados / controles (região)", () => {
     expect(html).toContain("<summary>Mais números</summary>");
     expect(html).toContain("População");
     expect(html).toContain("493,8");
+    expect(html).toContain("Veículos/1.000 hab.");
     expect(html).not.toContain('<dl class="pp-metas">');
   });
 
