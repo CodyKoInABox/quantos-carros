@@ -445,6 +445,8 @@ const RUIDO_PERGUNTA = new Set([
   "quanta",
   "quantos",
   "quantas",
+  "qual",
+  "quais",
   "tem",
   "ha",
   "existem",
@@ -455,6 +457,35 @@ const RUIDO_PERGUNTA = new Set([
   "quantidade",
   "qtos",
   "qts",
+]);
+
+/**
+ * Enchimento de página / ranking (“ranking de carros exclusivos”).
+ * Não cria filtro próprio na frota — a UI redireciona via `exclusivos`.
+ */
+const RUIDO_PAGINA = new Set(["ranking", "rankings", "top"]);
+
+/** Enchimento geográfico (“na região sul”) — não vira resto. */
+const RUIDO_GEO = new Set([
+  "regiao",
+  "regioes",
+  "estado",
+  "estados",
+  "municipio",
+  "municipios",
+  "capital",
+  "capitais",
+]);
+
+/** Sinônimos de Brasil / frota nacional (além de “brasil”). */
+const TOKEN_BRASIL = new Set([
+  "brasil",
+  "brasileiro",
+  "brasileira",
+  "brasileiros",
+  "brasileiras",
+  "nacional",
+  "pais",
 ]);
 
 /** Tokens que disparam intenção de exclusivos (não viram resto). */
@@ -522,11 +553,14 @@ export function detectarExclusivosParser(
 /**
  * Hash de `#/exclusivos` a partir dos filtros do parser.
  * Preserva separação estrita carros ≠ motos e propaga local (cidade/UF/região).
+ * Brasil / ranking nacional → `#/exclusivos` (ou `?cat=motos-exclusivas`) sem
+ * misturar com `#/brasil` nem `#/ranking`.
  */
 export function hrefExclusivosDoParser(f: FiltrosParser): string | null {
   if (!f.exclusivos) return null;
   const p = new URLSearchParams();
   if (f.exclusivos === "motos") p.set("cat", "motos-exclusivas");
+  // Local geográfico fino; “brasil” não vira query (aba nacional da página).
   if (f.local?.tipo === "municipio") p.set("cidade", f.local.valor);
   else if (f.local?.tipo === "uf") p.set("uf", f.local.valor.toLowerCase());
   else if (f.local?.tipo === "regiao") p.set("regiao", f.local.valor);
@@ -758,7 +792,12 @@ export function parsearBuscaRapida(
   while (i < tokens.length) {
     const tok = tokens[i]!;
 
-    if (PREPOSICOES.has(tok) || RUIDO_PERGUNTA.has(tok)) {
+    if (
+      PREPOSICOES.has(tok) ||
+      RUIDO_PERGUNTA.has(tok) ||
+      RUIDO_PAGINA.has(tok) ||
+      RUIDO_GEO.has(tok)
+    ) {
       i += 1;
       continue;
     }
@@ -768,7 +807,7 @@ export function parsearBuscaRapida(
       continue;
     }
 
-    if (tok === "brasil" || tok === "brasileiro" || tok === "brasileira") {
+    if (TOKEN_BRASIL.has(tok)) {
       out.local = { tipo: "brasil", valor: "brasil" };
       i += 1;
       continue;
@@ -843,7 +882,8 @@ export function parsearBuscaRapida(
       continue;
     }
 
-    const uf = acharMulti(tokens, i, catalogo.ufs, 3);
+    // Até 4 tokens: “rio grande do sul”, “mato grosso do sul”.
+    const uf = acharMulti(tokens, i, catalogo.ufs, 4);
     if (uf && !out.local) {
       out.local = { tipo: "uf", valor: uf.slug };
       i += uf.consumidos;

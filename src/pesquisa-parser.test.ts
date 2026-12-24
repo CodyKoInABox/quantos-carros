@@ -360,3 +360,188 @@ describe("perguntas naturais em pt-BR", () => {
     });
   });
 });
+
+describe("perguntas naturais — veículos exclusivos (carros ≠ motos)", () => {
+  const cat = catalogoComCidades();
+
+  it.each([
+    "carros exclusivos em curitiba",
+    "Carros Exclusivos em Curitiba",
+    "carros exclusivos em cúritiba",
+    "exclusivos em curitiba",
+  ])("cidade carros: “%s” → #/exclusivos?cidade=…", (q) => {
+    const r = parsearBuscaRapida(q, cat);
+    expect(r.exclusivos).toBe("carros");
+    expect(r.tipo).toBeUndefined();
+    expect(r.local).toEqual({ tipo: "municipio", valor: "4106902" });
+    expect(r.resto).toEqual([]);
+    expect(hrefExclusivosDoParser(r)).toBe("#/exclusivos?cidade=4106902");
+    expect(hrefExclusivosDoParser(r)).not.toContain("motos");
+  });
+
+  it.each([
+    "exclusivos em sao paulo",
+    "Exclusivos em São Paulo",
+    "quais carros exclusivos tem em sao paulo",
+  ])("são paulo (UF) carros: “%s”", (q) => {
+    const r = parsearBuscaRapida(q, cat);
+    expect(r.exclusivos).toBe("carros");
+    expect(r.tipo).toBeUndefined();
+    // Homônimo cidade/UF: o parser prioriza a UF (como em “elétricos em SP”).
+    expect(r.local).toEqual({ tipo: "uf", valor: "SP" });
+    expect(r.resto).not.toContain("quais");
+    expect(r.resto).not.toContain("exclusivos");
+    expect(hrefExclusivosDoParser(r)).toBe("#/exclusivos?uf=sp");
+  });
+
+  it.each([
+    "motos exclusivas em curitiba",
+    "MOTOS EXCLUSIVAS EM CURITIBA",
+    "motos exclusivas em cúritiba",
+  ])("cidade motos: “%s” → cat=motos-exclusivas", (q) => {
+    const r = parsearBuscaRapida(q, cat);
+    expect(r.exclusivos).toBe("motos");
+    expect(r.tipo).toBeUndefined();
+    expect(r.local).toEqual({ tipo: "municipio", valor: "4106902" });
+    expect(r.resto).toEqual([]);
+    expect(hrefExclusivosDoParser(r)).toBe(
+      "#/exclusivos?cat=motos-exclusivas&cidade=4106902",
+    );
+    expect(hrefExclusivosDoParser(r)).not.toMatch(/#\/exclusivos$/);
+  });
+
+  it.each([
+    ["carros exclusivos em sp", "SP", "carros", "#/exclusivos?uf=sp"],
+    ["carros exclusivos em SC", "SC", "carros", "#/exclusivos?uf=sc"],
+    [
+      "motos exclusivas em sc",
+      "SC",
+      "motos",
+      "#/exclusivos?cat=motos-exclusivas&uf=sc",
+    ],
+    [
+      "motos exclusivas em sp",
+      "SP",
+      "motos",
+      "#/exclusivos?cat=motos-exclusivas&uf=sp",
+    ],
+  ])("UF: “%s” → %s / %s", (q, uf, grupo, href) => {
+    const r = parsearBuscaRapida(q, cat);
+    expect(r.exclusivos).toBe(grupo);
+    expect(r.tipo).toBeUndefined();
+    expect(r.local).toEqual({ tipo: "uf", valor: uf });
+    expect(r.resto).toEqual([]);
+    expect(hrefExclusivosDoParser(r)).toBe(href);
+  });
+
+  it.each([
+    "carros exclusivos no sul",
+    "carros exclusivos na região sul",
+    "carros exclusivos na regiao sul",
+  ])("região carros: “%s” → #/exclusivos?regiao=sul", (q) => {
+    const r = parsearBuscaRapida(q, cat);
+    expect(r.exclusivos).toBe("carros");
+    expect(r.tipo).toBeUndefined();
+    expect(r.local).toEqual({ tipo: "regiao", valor: "sul" });
+    expect(r.resto).not.toContain("regiao");
+    expect(r.resto).not.toContain("ranking");
+    expect(hrefExclusivosDoParser(r)).toBe("#/exclusivos?regiao=sul");
+  });
+
+  it("motos exclusivas no sul nunca aponta para aba de carros", () => {
+    const r = parsearBuscaRapida("motos exclusivas no sul", cat);
+    expect(r.exclusivos).toBe("motos");
+    expect(r.local).toEqual({ tipo: "regiao", valor: "sul" });
+    expect(hrefExclusivosDoParser(r)).toBe(
+      "#/exclusivos?cat=motos-exclusivas&regiao=sul",
+    );
+    expect(hrefExclusivosDoParser(r)).not.toBe("#/exclusivos?regiao=sul");
+  });
+
+  it("rio grande do sul não colapsa na região “sul”", () => {
+    const r = parsearBuscaRapida("carros exclusivos no rio grande do sul", cat);
+    expect(r.exclusivos).toBe("carros");
+    expect(r.local).toEqual({ tipo: "uf", valor: "RS" });
+    expect(hrefExclusivosDoParser(r)).toBe("#/exclusivos?uf=rs");
+    expect(hrefExclusivosDoParser(r)).not.toContain("regiao=sul");
+  });
+
+  it.each([
+    "carros exclusivos no brasil",
+    "Carros exclusivos no Brasil",
+    "carros exclusivos no país",
+    "carros exclusivos no pais",
+    "ranking de carros exclusivos",
+    "Ranking de Carros Exclusivos",
+  ])("nacionais carros: “%s” → #/exclusivos (sem #/brasil/#/ranking)", (q) => {
+    const r = parsearBuscaRapida(q, cat);
+    expect(r.exclusivos).toBe("carros");
+    expect(r.tipo).toBeUndefined();
+    expect(r.resto).not.toContain("ranking");
+    expect(r.resto).not.toContain("pais");
+    expect(hrefExclusivosDoParser(r)).toBe("#/exclusivos");
+    expect(hrefExclusivosDoParser(r)).not.toContain("motos");
+    expect(hrefExclusivosDoParser(r)).not.toContain("brasil");
+    expect(hrefExclusivosDoParser(r)).not.toContain("ranking");
+  });
+
+  it.each([
+    "motos exclusivas no brasil",
+    "Motos exclusivas no Brasil?",
+    "motos exclusivas no país",
+    "ranking de motos exclusivas",
+    "ranking de motos exclusivas no brasil",
+  ])("nacionais motos: “%s” → #/exclusivos?cat=motos-exclusivas", (q) => {
+    const r = parsearBuscaRapida(q, cat);
+    expect(r.exclusivos).toBe("motos");
+    expect(r.tipo).toBeUndefined();
+    expect(r.resto).not.toContain("ranking");
+    expect(hrefExclusivosDoParser(r)).toBe("#/exclusivos?cat=motos-exclusivas");
+    expect(hrefExclusivosDoParser(r)).not.toBe("#/exclusivos");
+  });
+
+  it("nunca mistura hrefs de carros e motos exclusivos", () => {
+    const pares: [string, string][] = [
+      ["carros exclusivos em curitiba", "motos exclusivas em curitiba"],
+      ["carros exclusivos em sp", "motos exclusivas em sp"],
+      ["carros exclusivos no sul", "motos exclusivas no sul"],
+      ["carros exclusivos no brasil", "motos exclusivas no brasil"],
+      ["ranking de carros exclusivos", "ranking de motos exclusivas"],
+      ["carros raros", "motos exclusivas"],
+    ];
+    for (const [qCarros, qMotos] of pares) {
+      const c = parsearBuscaRapida(qCarros, cat);
+      const m = parsearBuscaRapida(qMotos, cat);
+      expect(c.exclusivos).toBe("carros");
+      expect(m.exclusivos).toBe("motos");
+      expect(hrefExclusivosDoParser(c)).not.toBe(hrefExclusivosDoParser(m));
+      expect(hrefExclusivosDoParser(c)!).not.toContain("motos-exclusivas");
+      expect(hrefExclusivosDoParser(m)!).toContain("motos-exclusivas");
+    }
+  });
+
+  it("consultas de frota/marca existentes não viram exclusivos", () => {
+    expect(
+      parsearBuscaRapida("quantos carros em curitiba", cat).exclusivos,
+    ).toBeUndefined();
+    expect(
+      parsearBuscaRapida("quantas ferraris em sao paulo", cat).exclusivos,
+    ).toBeUndefined();
+    expect(
+      parsearBuscaRapida("quantos carros no brasil", cat).exclusivos,
+    ).toBeUndefined();
+    expect(parsearBuscaRapida("vermelha SP", cat).exclusivos).toBeUndefined();
+    expect(parsearBuscaRapida("elétricos", cat).exclusivos).toBeUndefined();
+    expect(parsearBuscaRapida("anos 90", cat).exclusivos).toBeUndefined();
+    expect(parsearBuscaRapida("Porsche", cat).exclusivos).toBeUndefined();
+
+    const frota = parsearBuscaRapida("quantos carros em curitiba", cat);
+    expect(frota.local).toEqual({ tipo: "municipio", valor: "4106902" });
+    expect(frota.tipo).toBe("AUTOMOVEL");
+    expect(hrefExclusivosDoParser(frota)).toBeNull();
+
+    const brasil = parsearBuscaRapida("quantos carros no brasil", cat);
+    expect(brasil.local).toEqual({ tipo: "brasil", valor: "brasil" });
+    expect(hrefExclusivosDoParser(brasil)).toBeNull();
+  });
+});
