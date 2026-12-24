@@ -785,19 +785,27 @@ describe("sortearDueloEstadosRegiao / botaoSortearDueloEstadosRegiao", () => {
     expect(pagina).toContain("sortearDueloEstadosRegiao(lugar.ufs)");
     expect(pagina).toContain("window.location.hash = hash");
 
-    // Botões só entram em secaoEstadosRegiao (página de região).
+    // Botões secundários entram via helper recolhido em secaoEstadosRegiao.
+    const idxHelper = pagina.indexOf(
+      "function htmlAtalhosSecundariosEstadosRegiao",
+    );
     const idxSecao = pagina.indexOf("function secaoEstadosRegiao");
     const idxAleatorio = pagina.indexOf(
-      "botaoEstadoAleatorioRegiao(c.lugar.ufs)",
-      idxSecao,
+      "botaoEstadoAleatorioRegiao(ufs)",
+      idxHelper,
     );
     const idxDuelo = pagina.indexOf(
-      "botaoSortearDueloEstadosRegiao(c.lugar.ufs)",
-      idxSecao,
+      "botaoSortearDueloEstadosRegiao(ufs)",
+      idxHelper,
     );
-    expect(idxSecao).toBeGreaterThan(-1);
-    expect(idxAleatorio).toBeGreaterThan(idxSecao);
+    expect(idxHelper).toBeGreaterThan(-1);
+    expect(idxSecao).toBeGreaterThan(idxHelper);
+    expect(idxAleatorio).toBeGreaterThan(idxHelper);
     expect(idxDuelo).toBeGreaterThan(idxAleatorio);
+    expect(pagina).toContain(
+      "htmlAtalhosSecundariosEstadosRegiao(c.lugar.ufs)",
+    );
+    expect(pagina).toContain("Mais atalhos");
 
     // secaoEstadosRegiao só é chamada quando lugar.tipo === "regiao".
     expect(pagina).toContain('if (lugar.tipo === "regiao")');
@@ -811,7 +819,7 @@ describe("sortearDueloEstadosRegiao / botaoSortearDueloEstadosRegiao", () => {
     expect(trechoEstado).toContain("secaoOutrosEstadosDaRegiao");
     expect(trechoEstado).toContain("secaoEstadosFrotaParecida");
     expect(trechoEstado).not.toContain(
-      "botaoEstadoAleatorioRegiao(c.lugar.ufs)",
+      "htmlAtalhosSecundariosEstadosRegiao(c.lugar.ufs)",
     );
   });
 

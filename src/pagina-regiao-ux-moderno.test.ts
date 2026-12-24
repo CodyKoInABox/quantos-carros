@@ -74,6 +74,9 @@ describe("markup página estado/região (observável)", () => {
     expect(pagina).toContain(
       'container.classList.add("lug-moderno", "lug-pagina-ux")',
     );
+    expect(pagina).toContain(
+      'container.classList.toggle("lug-pagina-regiao", lugar.tipo === "regiao")',
+    );
     expect(pagina).toContain('class="lug-kpis-ux"');
     expect(pagina).toContain('class="lug-painel lug-painel-ux mun-secao-alvo"');
     expect(pagina).toContain("CLASSE_LINK_MAPA_UX");

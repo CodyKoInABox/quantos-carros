@@ -59,6 +59,12 @@ describe("CSS dedicado de estado/região (moderno)", () => {
     expect(pagina).toContain(
       'container.classList.add("lug-moderno", "lug-pagina-ux")',
     );
+    expect(pagina).toContain(
+      'container.classList.toggle("lug-pagina-regiao", lugar.tipo === "regiao")',
+    );
+    expect(pagina).toContain(
+      'container.classList.toggle("lug-rc", lugar.tipo === "regiao")',
+    );
   });
 
   it("busca rápida permanece isolada em estado-regiao-busca.css", () => {

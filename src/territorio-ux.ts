@@ -187,12 +187,18 @@ export function htmlKpisTerritorio(
 ): string {
   const taxaVeic = porMil(agregado.total, agregado.populacao);
   const pred = tipoPredominanteLugar(frotaColunas, agregado.colunas, tipos);
+  const part = pct(agregado.total, brasil.total);
   return (
     `<dl class="resumo mun-kpis" aria-label="Indicadores da frota">` +
-    `<div><dt>Frota total</dt><dd>${formatarInteiro(agregado.total)}</dd></div>` +
-    `<div><dt>Veículos por 1.000 hab.</dt><dd>${taxaVeic === null ? "–" : formatarPorMil(taxaVeic)}</dd></div>` +
-    `<div><dt>Participação no Brasil</dt><dd>${pct(agregado.total, brasil.total)}</dd></div>` +
-    `<div><dt>Tipo predominante</dt><dd>${pred ? esc(pred.rotulo) : "–"}</dd></div>` +
+    `<div class="mun-kpi mun-kpi--frota"><dt>Frota total</dt>` +
+    `<dd><span class="mun-kpi-valor">${formatarInteiro(agregado.total)}</span></dd></div>` +
+    `<div class="mun-kpi mun-kpi--taxa"><dt>Veículos por 1.000 hab.</dt>` +
+    `<dd><span class="mun-kpi-valor">${taxaVeic === null ? "–" : formatarPorMil(taxaVeic)}</span></dd></div>` +
+    `<div class="mun-kpi mun-kpi--participacao"><dt>Participação no Brasil</dt>` +
+    `<dd><span class="mun-kpi-valor">${part}</span>` +
+    `<span class="mun-kpi-contexto">da frota nacional</span></dd></div>` +
+    `<div class="mun-kpi mun-kpi--tipo"><dt>Tipo predominante</dt>` +
+    `<dd><span class="mun-kpi-valor">${pred ? esc(pred.rotulo) : "–"}</span></dd></div>` +
     `</dl>`
   );
 }
