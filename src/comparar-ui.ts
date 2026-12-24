@@ -6,6 +6,7 @@
 
 import "./comparar-ui.css";
 import "./comparar-fluxo-ux-moderno.css";
+import "./mais-acoes-menu-moderno.css";
 
 import { esc } from "./html";
 

@@ -3,6 +3,7 @@
 import "./municipio-moderno.css";
 import "./municipio-hero-kpis-moderno.css";
 import "./minha-cidade-moderno.css";
+import "./mais-acoes-menu-moderno.css";
 import {
   formatarData,
   formatarDecimal,

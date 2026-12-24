@@ -24,6 +24,7 @@ import {
 import "./exclusivos-celula-moderno.css";
 import "./exclusivos-mobile-moderno.css";
 import "./exclusivos-moderno.css";
+import "./mais-acoes-menu-moderno.css";
 import { htmlCheckboxComModelo } from "./filtro-modelo";
 import {
   CATALOGO_EXCLUSIVOS,

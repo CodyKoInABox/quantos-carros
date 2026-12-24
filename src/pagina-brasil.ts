@@ -3,6 +3,7 @@
 import "./brasil-moderno.css";
 import "./pagina-brasil-cat-moderno.css";
 import "./brasil-dimensoes-moderno.css";
+import "./mais-acoes-menu-moderno.css";
 
 import type { Dados } from "./dados";
 import {

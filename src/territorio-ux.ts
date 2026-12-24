@@ -5,6 +5,7 @@
 
 import "./territorio-nav-pills-moderno.css";
 import "./territorio-ux-moderno.css";
+import "./mais-acoes-menu-moderno.css";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
