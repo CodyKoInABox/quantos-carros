@@ -285,27 +285,51 @@
               aria-label="Explorar"
               hidden
             >
-              <a href="#/exclusivos" data-nav="exclusivos" role="menuitem"
-                >Exclusivos</a
+              <div
+                class="nav-explorar-grupo"
+                role="group"
+                aria-labelledby="nav-explorar-grupo-descobrir"
               >
-              <a href="#/comparar" data-nav="comparar" role="menuitem"
-                >Comparar</a
+                <p
+                  id="nav-explorar-grupo-descobrir"
+                  class="nav-explorar-grupo-rotulo"
+                >
+                  Descobrir
+                </p>
+                <a href="#/exclusivos" data-nav="exclusivos" role="menuitem"
+                  >Exclusivos</a
+                >
+                <a href="#/comparar" data-nav="comparar" role="menuitem"
+                  >Comparar</a
+                >
+              </div>
+              <div
+                class="nav-explorar-grupo"
+                role="group"
+                aria-labelledby="nav-explorar-grupo-mais"
               >
-              <a
-                href="#/favoritos"
-                data-nav="favoritos"
-                data-nav-favoritos
-                class="nav-favoritos"
-                role="menuitem"
-                aria-label="Favoritos"
-                >Favoritos<span
-                  class="nav-favoritos-badge"
-                  data-favoritos-badge
-                  hidden
-                  aria-hidden="true"
-                ></span
-              ></a>
-              <a href="#/sobre" data-nav="sobre" role="menuitem">Sobre</a>
+                <p
+                  id="nav-explorar-grupo-mais"
+                  class="nav-explorar-grupo-rotulo"
+                >
+                  Mais
+                </p>
+                <a
+                  href="#/favoritos"
+                  data-nav="favoritos"
+                  data-nav-favoritos
+                  class="nav-favoritos"
+                  role="menuitem"
+                  aria-label="Favoritos"
+                  >Favoritos<span
+                    class="nav-favoritos-badge"
+                    data-favoritos-badge
+                    hidden
+                    aria-hidden="true"
+                  ></span
+                ></a>
+                <a href="#/sobre" data-nav="sobre" role="menuitem">Sobre</a>
+              </div>
             </div>
           </div>
         </nav>

@@ -1,0 +1,474 @@
+/**
+ * Polimento moderno do menu Explorar, badge de favoritos e barra superior.
+ * Importado por `nav-explorar.ts`, `nav-favoritos-badge.ts` e `nav-topo.ts`.
+ * Não editar style.css / main.ts — evita conflitos com PRs paralelos.
+ *
+ * Foco: cabeçalho aéreo, menu com grupos escaneáveis, badge discreto,
+ * contraste AA claro/escuro, :focus-visible, mobile 360px sem overflow,
+ * prefers-reduced-motion e @media print.
+ */
+
+/* —— Tokens locais (herdam do design-system / tema) —— */
+
+.nav-topo,
+.nav-explorar,
+.nav-favoritos-badge {
+  --ne-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --ne-texto: var(--cor-texto);
+  --ne-texto-suave: var(--cor-texto-suave);
+  --ne-superficie: var(--cor-superficie, var(--cor-painel));
+  --ne-painel: var(--cor-painel);
+  --ne-borda: var(--cor-borda);
+  --ne-acento: var(--cor-acento);
+  --ne-sobre-acento: var(--cor-sobre-acento);
+}
+
+:root[data-tema="escuro"] .nav-topo,
+:root[data-tema="escuro"] .nav-explorar,
+:root[data-tema="escuro"] .nav-favoritos-badge,
+html[data-tema="escuro"] .nav-topo,
+html[data-tema="escuro"] .nav-explorar,
+html[data-tema="escuro"] .nav-favoritos-badge,
+[data-tema="escuro"] .nav-topo,
+[data-tema="escuro"] .nav-explorar,
+[data-tema="escuro"] .nav-favoritos-badge {
+  --ne-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --ne-borda: var(--cor-borda-forte, var(--cor-borda));
+}
+
+/* —— Barra superior: aéreo, tipografia estável, alvos confortáveis —— */
+
+.nav-topo {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.nav-topo a,
+.nav-topo .nav-explorar-botao {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 0.3rem 0.58rem;
+  border-radius: var(--raio-sm, 6px);
+  color: var(--ne-texto-suave);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.nav-topo a:hover,
+.nav-topo .nav-explorar-botao:hover {
+  color: var(--ne-texto);
+  background: color-mix(in srgb, var(--ne-superficie) 88%, transparent);
+  text-decoration: none;
+}
+
+.nav-topo a:focus:not(:focus-visible),
+.nav-topo .nav-explorar-botao:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.nav-topo a:focus-visible,
+.nav-topo .nav-explorar-botao:focus-visible {
+  outline: 2px solid var(--ne-anel);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+/*
+ * Ativo: aria-current="page" — indicador além da cor (WCAG 1.4.1).
+ */
+.nav-topo a[aria-current="page"] {
+  color: var(--ne-texto);
+  font-weight: 700;
+  background: color-mix(
+    in srgb,
+    var(--ne-acento) 12%,
+    var(--ne-superficie) 88%
+  );
+  box-shadow: inset 0 -2px 0 var(--ne-acento);
+  text-decoration: none;
+}
+
+.nav-topo a[aria-current="page"]:hover {
+  color: var(--ne-texto);
+  background: color-mix(
+    in srgb,
+    var(--ne-acento) 16%,
+    var(--ne-superficie) 84%
+  );
+}
+
+/* —— Menu Explorar: botão + painel com grupos —— */
+
+.nav-explorar {
+  position: relative;
+  flex: none;
+  max-width: 100%;
+}
+
+.nav-explorar-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: inherit;
+  cursor: pointer;
+  color: var(--ne-texto-suave);
+}
+
+.nav-explorar-botao[aria-expanded="true"],
+.nav-explorar[data-explorar-ativo] .nav-explorar-botao {
+  color: var(--ne-texto);
+  background: color-mix(in srgb, var(--ne-superficie) 92%, transparent);
+}
+
+.nav-explorar[data-explorar-ativo] .nav-explorar-botao {
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--ne-acento);
+}
+
+.nav-explorar-seta {
+  display: inline-block;
+  font-size: 0.68em;
+  opacity: 0.72;
+  transition: transform 0.15s ease;
+}
+
+.nav-explorar-botao[aria-expanded="true"] .nav-explorar-seta {
+  transform: rotate(180deg);
+}
+
+.nav-explorar-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: min(12.5rem, calc(100vw - 1.5rem));
+  max-width: min(17rem, calc(100vw - 1rem));
+  padding: 0.4rem;
+  border: 1px solid var(--ne-borda);
+  border-radius: var(--raio-md, 10px);
+  background: var(--ne-painel);
+  box-shadow: var(--sombra-elevada, 0 10px 28px rgba(15, 23, 42, 0.12));
+  box-sizing: border-box;
+}
+
+.nav-explorar-menu[hidden] {
+  display: none !important;
+}
+
+.nav-explorar-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.nav-explorar-grupo + .nav-explorar-grupo {
+  padding-top: 0.35rem;
+  border-top: 1px solid color-mix(in srgb, var(--ne-borda) 85%, transparent);
+}
+
+.nav-explorar-grupo-rotulo {
+  margin: 0;
+  padding: 0.2rem 0.65rem 0.28rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ne-texto-suave);
+  line-height: 1.2;
+  user-select: none;
+  pointer-events: none;
+}
+
+.nav-explorar-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--raio-sm, 6px);
+  color: var(--ne-texto);
+  text-decoration: none;
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.nav-explorar-menu a:hover {
+  background: var(--ne-superficie);
+  text-decoration: none;
+}
+
+.nav-explorar-menu a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.nav-explorar-menu a:focus-visible {
+  outline: 2px solid var(--ne-anel);
+  outline-offset: 2px;
+  background: var(--ne-superficie);
+}
+
+.nav-explorar-menu a[aria-current="page"] {
+  color: var(--ne-texto);
+  font-weight: 700;
+  background: color-mix(
+    in srgb,
+    var(--ne-acento) 14%,
+    var(--ne-superficie) 86%
+  );
+  box-shadow: inset 3px 0 0 var(--ne-acento);
+}
+
+/* —— Badge de favoritos: discreto, tabular-nums, oculto em zero —— */
+
+.nav-favoritos {
+  position: relative;
+}
+
+.nav-favoritos-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  margin-left: 0.28rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  background: var(--ne-acento);
+  color: var(--ne-sobre-acento);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+.nav-favoritos-badge[hidden] {
+  display: none !important;
+}
+
+/* —— Tema escuro: contraste AA reforçado —— */
+
+:root[data-tema="escuro"] .nav-topo a,
+:root[data-tema="escuro"] .nav-topo .nav-explorar-botao,
+html[data-tema="escuro"] .nav-topo a,
+html[data-tema="escuro"] .nav-topo .nav-explorar-botao,
+[data-tema="escuro"] .nav-topo a,
+[data-tema="escuro"] .nav-topo .nav-explorar-botao {
+  color: var(--ne-texto-suave);
+}
+
+:root[data-tema="escuro"] .nav-topo a[aria-current="page"],
+html[data-tema="escuro"] .nav-topo a[aria-current="page"],
+[data-tema="escuro"] .nav-topo a[aria-current="page"] {
+  color: var(--ne-texto);
+  background: color-mix(in srgb, var(--ne-acento) 22%, transparent);
+  box-shadow: inset 0 -2px 0 var(--ne-acento);
+}
+
+:root[data-tema="escuro"]
+  .nav-explorar[data-explorar-ativo]
+  .nav-explorar-botao,
+html[data-tema="escuro"] .nav-explorar[data-explorar-ativo] .nav-explorar-botao,
+[data-tema="escuro"] .nav-explorar[data-explorar-ativo] .nav-explorar-botao {
+  color: var(--ne-texto);
+  background: color-mix(in srgb, var(--ne-acento) 18%, transparent);
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu,
+html[data-tema="escuro"] .nav-explorar-menu,
+[data-tema="escuro"] .nav-explorar-menu {
+  background: var(--ne-painel);
+  border-color: var(--ne-borda);
+  box-shadow: var(--sombra-elevada, 0 14px 36px rgba(0, 0, 0, 0.45));
+}
+
+:root[data-tema="escuro"] .nav-explorar-grupo + .nav-explorar-grupo,
+html[data-tema="escuro"] .nav-explorar-grupo + .nav-explorar-grupo,
+[data-tema="escuro"] .nav-explorar-grupo + .nav-explorar-grupo {
+  border-top-color: color-mix(in srgb, var(--ne-borda) 90%, transparent);
+}
+
+:root[data-tema="escuro"] .nav-explorar-grupo-rotulo,
+html[data-tema="escuro"] .nav-explorar-grupo-rotulo,
+[data-tema="escuro"] .nav-explorar-grupo-rotulo {
+  color: var(--ne-texto-suave);
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu a,
+html[data-tema="escuro"] .nav-explorar-menu a,
+[data-tema="escuro"] .nav-explorar-menu a {
+  color: var(--ne-texto);
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"],
+html[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"],
+[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"] {
+  color: var(--ne-texto);
+  background: color-mix(in srgb, var(--ne-acento) 24%, transparent);
+}
+
+:root[data-tema="escuro"] .nav-favoritos-badge,
+html[data-tema="escuro"] .nav-favoritos-badge,
+[data-tema="escuro"] .nav-favoritos-badge {
+  background: var(--ne-acento);
+  color: var(--ne-sobre-acento);
+  box-shadow: 0 0 0 1px
+    color-mix(in srgb, var(--ne-sobre-acento) 18%, transparent);
+}
+
+:root[data-tema="escuro"] .nav-topo a:focus-visible,
+:root[data-tema="escuro"] .nav-topo .nav-explorar-botao:focus-visible,
+:root[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
+html[data-tema="escuro"] .nav-topo a:focus-visible,
+html[data-tema="escuro"] .nav-topo .nav-explorar-botao:focus-visible,
+html[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
+[data-tema="escuro"] .nav-topo a:focus-visible,
+[data-tema="escuro"] .nav-topo .nav-explorar-botao:focus-visible,
+[data-tema="escuro"] .nav-explorar-menu a:focus-visible {
+  outline-color: var(--ne-anel);
+}
+
+/* —— Mobile / 360px: sem overflow horizontal —— */
+
+@media (max-width: 600px) {
+  body.em-pagina .nav-topo {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  body.em-pagina .nav-topo::-webkit-scrollbar {
+    display: none;
+  }
+
+  body.em-pagina .nav-topo a,
+  body.em-pagina .nav-topo .nav-explorar-botao {
+    flex: none;
+    min-height: 44px;
+    padding: 0.4rem 0.6rem;
+  }
+
+  body.em-pagina .nav-topo a[aria-current="page"],
+  body.em-pagina .nav-explorar[data-explorar-ativo] .nav-explorar-botao {
+    background: transparent;
+    box-shadow: none;
+    color: var(--ne-texto);
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 2px;
+  }
+
+  .nav-explorar-menu {
+    right: 0;
+    left: auto;
+    min-width: min(12rem, calc(100vw - 1.25rem));
+    max-width: calc(100vw - 1rem);
+  }
+}
+
+@media (max-width: 360px) {
+  .nav-topo {
+    gap: 0.05rem;
+    font-size: 0.8rem;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .nav-topo a,
+  .nav-topo .nav-explorar-botao {
+    min-height: 44px;
+    padding: 0.35rem 0.42rem;
+  }
+
+  .nav-explorar-menu {
+    min-width: 0;
+    max-width: calc(100vw - 0.75rem);
+    padding: 0.3rem;
+    gap: 0.28rem;
+  }
+
+  .nav-explorar-grupo-rotulo {
+    padding: 0.15rem 0.55rem 0.22rem;
+    font-size: 0.62rem;
+  }
+
+  .nav-explorar-menu a {
+    min-height: 44px;
+    padding: 0.4rem 0.55rem;
+  }
+
+  .nav-favoritos-badge {
+    min-width: 1.05rem;
+    height: 1.05rem;
+    margin-left: 0.18rem;
+    padding: 0 0.22rem;
+    font-size: 0.6rem;
+  }
+}
+
+/* —— Reduced motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-topo a,
+  .nav-topo .nav-explorar-botao,
+  .nav-explorar-menu a,
+  .nav-explorar-seta {
+    transition: none;
+  }
+
+  .nav-explorar-botao[aria-expanded="true"] .nav-explorar-seta {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-explorar-botao[aria-expanded="true"] .nav-explorar-seta {
+    transform: rotate(180deg);
+  }
+}
+
+/* —— Impressão: chrome de navegação fora do relatório —— */
+
+@media print {
+  .nav-topo,
+  .nav-explorar,
+  .nav-explorar-menu,
+  .nav-explorar-botao,
+  .nav-explorar-grupo,
+  .nav-favoritos-badge {
+    display: none !important;
+  }
+}

@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ID_NAV_EXPLORAR_MENU,
+  PAGINAS_NAV_EXPLORAR,
   ROTULO_NAV_EXPLORAR,
   ligarNavExplorar,
+  paginaNoMenuExplorar,
 } from "./nav-explorar";
 
 describe("ligarNavExplorar", () => {
@@ -200,5 +202,41 @@ describe("ligarNavExplorar", () => {
       ((ev: MouseEvent) => void) | undefined;
     click!({ target: links[0] as unknown as Node } as unknown as MouseEvent);
     expect(ctrl.aberto()).toBe(true);
+  });
+
+  it("Tab no menu fecha (sai do widget composto)", () => {
+    const { ctrl, menu } = montar();
+    ctrl.abrir();
+    const keydown = (
+      menu.addEventListener as ReturnType<typeof vi.fn>
+    ).mock.calls.find((c) => c[0] === "keydown")?.[1] as
+      ((ev: KeyboardEvent) => void) | undefined;
+    expect(keydown).toBeTypeOf("function");
+    keydown!({ key: "Tab" } as KeyboardEvent);
+    expect(ctrl.aberto()).toBe(false);
+  });
+
+  it("Home/End percorrem o primeiro e o último item", () => {
+    const { ctrl, menu, links, docListeners } = montar();
+    ctrl.abrir();
+    const keydown = (
+      menu.addEventListener as ReturnType<typeof vi.fn>
+    ).mock.calls.find((c) => c[0] === "keydown")?.[1] as
+      ((ev: KeyboardEvent) => void) | undefined;
+    // activeElement no doc stub (não usado por Home/End além do índice)
+    void docListeners;
+    keydown!({ key: "End", preventDefault() {} } as KeyboardEvent);
+    expect(links[3]!.focus).toHaveBeenCalled();
+    keydown!({ key: "Home", preventDefault() {} } as KeyboardEvent);
+    expect(links[0]!.focus).toHaveBeenCalled();
+  });
+});
+
+describe("paginaNoMenuExplorar", () => {
+  it("lista as rotas secundárias do disclosure", () => {
+    expect(PAGINAS_NAV_EXPLORAR).toContain("exclusivos");
+    expect(PAGINAS_NAV_EXPLORAR).toContain("favoritos");
+    expect(paginaNoMenuExplorar("comparar")).toBe(true);
+    expect(paginaNoMenuExplorar("mapa")).toBe(false);
   });
 });

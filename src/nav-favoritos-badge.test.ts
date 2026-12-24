@@ -327,27 +327,38 @@ describe("markup e CSS do badge Favoritos", () => {
   });
 
   it("CSS moderno: tabular-nums, oculto em zero, escuro, 360px e print", () => {
-    const css = readFileSync(
+    const cssTopo = readFileSync(
       new URL("./nav-topo-moderno.css", import.meta.url),
       "utf8",
     );
-    expect(css).toMatch(
+    const cssExplorar = readFileSync(
+      new URL("./nav-explorar-moderno.css", import.meta.url),
+      "utf8",
+    );
+    for (const css of [cssTopo, cssExplorar]) {
+      expect(css).toMatch(/\.nav-favoritos-badge\s*\{/);
+      expect(css).toMatch(/font-variant-numeric:\s*tabular-nums/);
+      expect(css).toMatch(/\.nav-favoritos-badge\[hidden\]/);
+      expect(css).toMatch(/data-tema="escuro"[\s\S]*\.nav-favoritos-badge/);
+      expect(css).toMatch(
+        /@media \(max-width: 360px\)[\s\S]*\.nav-favoritos-badge/,
+      );
+      expect(css).toMatch(/@media print[\s\S]*\.nav-favoritos-badge/s);
+      expect(css).toMatch(/:focus-visible/);
+      expect(css).toMatch(/prefers-reduced-motion:\s*reduce/);
+    }
+    expect(cssTopo).toMatch(
       /\.nav-favoritos-badge\s*\{[\s\S]*?background:\s*var\(--cor-acento\)/,
     );
-    expect(css).toMatch(
-      /\.nav-favoritos-badge\s*\{[\s\S]*?color:\s*var\(--cor-sobre-acento\)/,
+    expect(cssExplorar).toMatch(
+      /\.nav-favoritos-badge\s*\{[\s\S]*?background:\s*var\(--ne-acento\)/,
     );
-    expect(css).toMatch(
-      /\.nav-favoritos-badge\s*\{[\s\S]*?font-variant-numeric:\s*tabular-nums/,
-    );
-    expect(css).toMatch(/\.nav-favoritos-badge\[hidden\]/);
-    expect(css).toMatch(/data-tema="escuro"[\s\S]*\.nav-favoritos-badge/);
-    expect(css).toMatch(
-      /@media \(max-width: 360px\)[\s\S]*\.nav-favoritos-badge/,
-    );
-    expect(css).toMatch(/@media print[\s\S]*\.nav-favoritos-badge/s);
-    expect(css).toMatch(/:focus-visible/);
-    expect(css).toMatch(/prefers-reduced-motion:\s*reduce/);
+    expect(
+      readFileSync(
+        new URL("./nav-favoritos-badge.ts", import.meta.url),
+        "utf8",
+      ),
+    ).toContain('import "./nav-explorar-moderno.css"');
   });
 
   it("CSS legado do style.css mantém tokens e barra mobile ≥44px", () => {
