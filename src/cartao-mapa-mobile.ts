@@ -9,6 +9,7 @@
 
 import "./bottom-sheet-ui.css";
 import "./mapa-card-moderno.css";
+import "./painel-municipio-home-moderno.css";
 import "./mapa-mobile-moderno.css";
 import "./mapa-mobile-ux-moderno.css";
 
@@ -407,11 +408,11 @@ export function htmlCartaoMapaMobile(dados: DadosCartaoMapaMobile): string {
     composicao +
     `<div class="info-acoes">` +
     `<a class="info-link info-link-ficha" href="${escapar(hrefFicha)}">Abrir ficha</a>` +
-    `<a class="info-link info-link-comparar" href="${escapar(hrefComparar)}">Comparar</a>` +
     `</div>` +
     `<details class="info-mais">` +
     `<summary>Mais opções</summary>` +
     `<div class="info-mais-corpo">` +
+    `<a class="info-link info-link-comparar" href="${escapar(hrefComparar)}">Comparar</a>` +
     `<a class="info-link info-link-pesquisa" href="${escapar(hrefPesquisa)}">Pesquisar na cidade</a>` +
     `</div>` +
     `</details>`
