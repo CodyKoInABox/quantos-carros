@@ -1,6 +1,6 @@
 /**
  * CSS dedicado + markup da hierarquia visual de `#/regiao/:slug`
- * (KPIs, lista de estados, atalhos secundários recolhidos).
+ * (KPIs, lista de estados na coluna 64rem, atalhos secundários recolhidos).
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -52,7 +52,7 @@ describe("regiao-cards-moderno.css (isolamento)", () => {
     expect(pagina).not.toContain('import "./style.css"');
   });
 
-  it("cobre KPIs, estados, details, escuro, 360px, 1440, print e motion", () => {
+  it("cobre KPIs, estados, details, escuro, 360px, 64rem, print e motion", () => {
     expect(css).toContain(".lug-pagina-regiao");
     expect(css).toContain(".lug-rc");
     expect(css).toContain(".lug-rc-estados");
@@ -67,8 +67,10 @@ describe("regiao-cards-moderno.css (isolamento)", () => {
     expect(css).toContain(".lug-estados-mais-corpo");
     expect(css).toContain(".rp-secao");
     expect(css).toContain(":focus-visible");
+    expect(css).toContain(":focus:not(:focus-visible)");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (min-width: 64rem)");
     expect(css).toContain("@media (min-width: 1100px)");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
@@ -76,6 +78,20 @@ describe("regiao-cards-moderno.css (isolamento)", () => {
     expect(css).toMatch(/min-height:\s*44px/);
     expect(css).toContain("print-color-adjust: exact");
     expect(css).toContain("overflow-x: clip");
+    expect(css).toMatch(/max-width:\s*min\(64rem,\s*100%\)/);
+  });
+
+  it("hierarquia nome → frota → per capita e links evidentes", () => {
+    expect(css).toContain('data-rotulo="Por 1.000 hab."');
+    expect(css).toContain("td.num:nth-of-type(1)");
+    expect(css).toContain("--rc-link");
+    expect(css).toMatch(
+      /\.lug-tabela-estados tbody th a[\s\S]*?text-decoration:\s*underline/,
+    );
+    expect(css).toMatch(/td\.num:nth-of-type\(1\)[\s\S]*?font-weight:\s*700/);
+    expect(css).toMatch(
+      /data-rotulo="Por 1\.000 hab\."[\s\S]*?font-weight:\s*650/,
+    );
   });
 });
 
@@ -123,6 +139,7 @@ describe("markup região: estados + atalhos recolhidos", () => {
     expect(pagina).toContain('class="lug-estados-mais rc-mais"');
     expect(pagina).toContain("Mais atalhos");
     expect(pagina).toContain("lug-estados-mais-corpo");
+    expect(pagina).toContain('data-rotulo="Por 1.000 hab."');
     // Primários continuam visíveis; aleatório/duelo só via helper recolhido.
     const idxSecao = pagina.indexOf("function secaoEstadosRegiao");
     const bloco = pagina.slice(idxSecao, idxSecao + 900);
@@ -143,17 +160,23 @@ describe("markup região: estados + atalhos recolhidos", () => {
 });
 
 describe("contraste AA dos tokens tipográficos (região cards)", () => {
-  it("texto e suave passam AA no claro e no escuro", () => {
+  it("texto, suave e link passam AA no claro e no escuro", () => {
     expect(razaoContraste("#1f2328", "#ffffff")).toBeGreaterThanOrEqual(
       CONTRASTE_AA_NORMAL,
     );
     expect(razaoContraste("#57606a", "#ffffff")).toBeGreaterThanOrEqual(
       CONTRASTE_AA_NORMAL,
     );
+    expect(razaoContraste("#0969da", "#ffffff")).toBeGreaterThanOrEqual(
+      CONTRASTE_AA_NORMAL,
+    );
     expect(razaoContraste("#e2e8f0", "#0f172a")).toBeGreaterThanOrEqual(
       CONTRASTE_AA_NORMAL,
     );
     expect(razaoContraste("#a3b1c2", "#0f172a")).toBeGreaterThanOrEqual(
+      CONTRASTE_AA_NORMAL,
+    );
+    expect(razaoContraste("#93c5fd", "#0f172a")).toBeGreaterThanOrEqual(
       CONTRASTE_AA_NORMAL,
     );
   });
