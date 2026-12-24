@@ -68,8 +68,10 @@ describe("municipio-historico-moderno.css", () => {
     );
   });
 
-  it("marca a seção com mun-hist-moderno e KPIs mun-hist-kpi", () => {
-    expect(modulo).toContain('class="secao evolucao mun-hist-moderno"');
+  it("marca a seção com mun-hist-moderno, mun-evolucao-ux e KPIs", () => {
+    expect(modulo).toContain("mun-hist-moderno");
+    expect(modulo).toContain("CLASSE_EVOLUCAO_UX");
+    expect(modulo).toContain('import "./municipio-evolucao-ux-moderno.css"');
     expect(modulo).toContain("mun-hist-kpi");
     expect(modulo).toContain("htmlVariacaoMun");
     expect(modulo).toContain("formatarDeltaAbsMun");
@@ -104,10 +106,11 @@ describe("formatarDeltaAbsMun / direcao / a11y", () => {
     expect(rotuloSrDirecaoMun("indefinido")).toBe("");
   });
 
-  it("htmlVariacaoMun inclui data-direcao, classe e sr-only", () => {
+  it("htmlVariacaoMun inclui data-direcao, badge, classe e sr-only", () => {
     const sobe = htmlVariacaoMun(12, "+1,20%");
-    expect(sobe).toContain('class="ev-var mun-hist-var sobe"');
+    expect(sobe).toContain('class="ev-var mun-hist-var meu-var-badge sobe"');
     expect(sobe).toContain('data-direcao="sobe"');
+    expect(sobe).toContain("meu-var-simbolo");
     expect(sobe).toContain("+1,20%");
     expect(sobe).toContain('<span class="sr-only"> (alta)</span>');
 

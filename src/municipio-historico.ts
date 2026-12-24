@@ -1,6 +1,7 @@
 /** Seção "Evolução da frota" da página da cidade (carregada sob demanda). */
 
 import "./municipio-historico-moderno.css";
+import "./municipio-evolucao-ux-moderno.css";
 
 import type { Dados } from "./dados";
 import { baixarCsv, gerarCsv, numeroCsv } from "./csv";
@@ -20,6 +21,7 @@ import {
 import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import {
+  CLASSE_EVOLUCAO_UX,
   carregarMetaHistorico,
   carregarNacionalHistorico,
   carregarUfHistorico,
@@ -37,7 +39,11 @@ import type {
   Variacao,
   VisaoEvolucao,
 } from "./historico";
-import { direcaoCrescimento, type DirecaoCrescimento } from "./mes-crescimento";
+import {
+  direcaoCrescimento,
+  simboloDirecaoCrescimento,
+  type DirecaoCrescimento,
+} from "./mes-crescimento";
 import { slugNome } from "./rotas";
 import { botaoSalvarGrafico } from "./salvar-grafico";
 import { renderizarSkeletonLista } from "./skeleton";
@@ -55,7 +61,7 @@ export const TIPOS_EVOLUCAO: { coluna: string; rotulo: string }[] = [
 
 export function secaoEvolucaoPlaceholder(codigo: string): string {
   return (
-    `<div id="mun-evolucao" class="evolucao-cidade mun-secao-alvo" data-evolucao-codigo="${esc(codigo)}" aria-busy="true">` +
+    `<div id="mun-evolucao" class="evolucao-cidade mun-secao-alvo ${CLASSE_EVOLUCAO_UX}" data-evolucao-codigo="${esc(codigo)}" aria-busy="true">` +
     `<section class="secao"><h2>${TITULO}</h2>` +
     renderizarSkeletonLista(5) +
     `</section></div>`
@@ -256,7 +262,7 @@ export function rotuloSrDirecaoMun(dir: DirecaoCrescimento): string {
 }
 
 /**
- * Span de variação com classe sobe/desce, `data-direcao` e sr-only.
+ * Span de variação com badge discreta, `data-direcao`, símbolo e sr-only.
  * O texto já deve vir formatado (sinal tipográfico incluso).
  */
 export function htmlVariacaoMun(
@@ -266,9 +272,13 @@ export function htmlVariacaoMun(
   const dir = direcaoDeltaMun(valorDirecao);
   const cls = dir === "sobe" ? " sobe" : dir === "desce" ? " desce" : "";
   const sr = rotuloSrDirecaoMun(dir);
+  const sim = simboloDirecaoCrescimento(dir);
   return (
-    `<span class="ev-var mun-hist-var${cls}" data-direcao="${dir}">` +
-    `${esc(texto)}` +
+    `<span class="ev-var mun-hist-var meu-var-badge${cls}" data-direcao="${dir}">` +
+    (sim
+      ? `<span class="meu-var-simbolo" aria-hidden="true">${sim}</span>`
+      : "") +
+    `<span class="meu-var-texto">${esc(texto)}</span>` +
     (sr ? `<span class="sr-only">${sr}</span>` : "") +
     `</span>`
   );
@@ -589,7 +599,7 @@ function controles(e: Estado): string {
 function montar(el: HTMLElement, c: Ctx): void {
   const estado: Estado = { visao: "anual", coluna: "TOTAL" };
   el.innerHTML =
-    `<section class="secao evolucao mun-hist-moderno" data-mun-hist-secao>${cabecalhoEvolucaoMunicipio(TITULO)}` +
+    `<section class="secao evolucao mun-hist-moderno ${CLASSE_EVOLUCAO_UX}" data-mun-hist-secao>${cabecalhoEvolucaoMunicipio(TITULO)}` +
     controles(estado) +
     `<div class="ev-grafico"><div class="ev-dica" role="status" aria-live="polite" hidden></div></div>` +
     `<div class="ev-stats"></div>` +
