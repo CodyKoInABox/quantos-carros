@@ -3,10 +3,10 @@
  * Importado por `nav-mobile-inferior.ts` e `voltar-topo.ts` —
  * sem editar style.css nem main.ts (evita conflito com PRs paralelos).
  *
- * Foco: alvos ≥44×44, safe-area, indicador ativo além da cor,
- * zero overflow em 360px, FAB discreto acima da nav (sem colidir
- * com a barra nem com toasts), contraste AA, :focus-visible, print
- * e prefers-reduced-motion.
+ * Foco: alvos ≥44×44, safe-area, indicador ativo além da cor (pílula +
+ * traço + peso), rótulos legíveis sem truncar em 360px, FAB discreto
+ * acima da nav (sem colidir com a barra nem com toasts), contraste AA,
+ * :focus-visible, print e prefers-reduced-motion.
  */
 
 /* -------------------------------------------------------------------------- */
@@ -21,7 +21,7 @@
   html {
     scroll-padding-bottom: calc(
       var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
-        0.75rem
+        0.85rem
     );
   }
 
@@ -49,14 +49,14 @@
     min-width: 44px;
     min-height: 44px;
     max-width: 100%;
-    gap: 0.08rem;
-    padding: 0.18rem 0.1rem 0.14rem;
+    gap: 0.1rem;
+    padding: 0.2rem 0.1rem 0.14rem;
     border-radius: calc(var(--raio-md, 10px) - 2px);
     color: var(--cor-texto-suave);
-    font-size: 0.62rem;
+    font-size: 0.625rem;
     font-weight: 600;
-    letter-spacing: 0.01em;
-    line-height: 1.1;
+    letter-spacing: 0.005em;
+    line-height: 1.15;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     transition:
@@ -65,42 +65,47 @@
       box-shadow 0.14s ease;
   }
 
+  /*
+   * Rótulos curtos: nowrap sem ellipsis — cabem em 360–768px com
+   * tipografia ≥0.625rem (Mapa, Pesquisa, Rankings, Exclusivos, Favoritos).
+   */
   .nav-mobile-inferior-rotulo {
     display: block;
     max-width: 100%;
     overflow: hidden;
-    text-overflow: ellipsis;
+    text-overflow: clip;
     white-space: nowrap;
   }
 
   .nav-mobile-inferior-icone {
     flex: none;
     display: block;
-    opacity: 0.9;
+    opacity: 0.88;
   }
 
   /*
-   * Ativo: aria-current="page" + pílula + traço (indicador além da cor,
-   * WCAG 1.4.1). Texto --cor-texto sobre superfície do tema (AA).
+   * Ativo: aria-current="page" + pílula + traço + peso (indicador além da
+   * cor, WCAG 1.4.1). Texto --cor-texto sobre superfície do tema (AA).
    */
   .nav-mobile-inferior > a[aria-current="page"] {
     color: var(--cor-texto);
     font-weight: 700;
     background: color-mix(
       in srgb,
-      var(--cor-acento) 12%,
-      var(--cor-superficie, var(--cor-painel)) 88%
+      var(--cor-acento) 16%,
+      var(--cor-superficie, var(--cor-painel)) 84%
     );
-    box-shadow: none;
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--cor-acento) 26%, transparent);
   }
 
   .nav-mobile-inferior > a[aria-current="page"]::before {
     content: "";
     position: absolute;
-    top: 0.1rem;
+    top: 0.08rem;
     left: 50%;
-    width: 1rem;
-    height: 0.16rem;
+    width: 1.15rem;
+    height: 0.18rem;
     border-radius: 999px;
     background: var(--cor-acento);
     transform: translateX(-50%);
@@ -128,12 +133,12 @@
   }
 }
 
-/* Viewport 360px: rótulos curtos, sem wrap, sem overflow horizontal. */
+/* Viewport 360px: rótulos curtos legíveis, sem truncar, sem overflow-x. */
 @media (max-width: 360px) {
   .nav-mobile-inferior {
-    gap: 0.06rem;
-    padding-right: max(0.1rem, env(safe-area-inset-right, 0px));
-    padding-left: max(0.1rem, env(safe-area-inset-left, 0px));
+    gap: 0.04rem;
+    padding-right: max(0.08rem, env(safe-area-inset-right, 0px));
+    padding-left: max(0.08rem, env(safe-area-inset-left, 0px));
     overflow-x: clip;
     max-width: 100%;
   }
@@ -142,9 +147,10 @@
   .nav-mobile-inferior > button {
     min-width: 44px;
     min-height: 44px;
-    gap: 0.05rem;
-    padding: 0.14rem 0.02rem 0.1rem;
-    font-size: 0.55rem;
+    gap: 0.06rem;
+    padding: 0.16rem 0.02rem 0.1rem;
+    /* ≥0.625rem: “Exclusivos” permanece legível sem truncar. */
+    font-size: 0.625rem;
     letter-spacing: 0;
   }
 
@@ -154,9 +160,9 @@
   }
 
   .nav-mobile-inferior > a[aria-current="page"]::before {
-    width: 0.85rem;
-    height: 0.14rem;
-    top: 0.08rem;
+    width: 1rem;
+    height: 0.16rem;
+    top: 0.06rem;
   }
 }
 
@@ -171,7 +177,9 @@ html[data-tema="escuro"] .nav-mobile-inferior > button {
 :root[data-tema="escuro"] .nav-mobile-inferior > a[aria-current="page"],
 html[data-tema="escuro"] .nav-mobile-inferior > a[aria-current="page"] {
   color: var(--cor-texto);
-  background: color-mix(in srgb, var(--cor-acento) 20%, transparent);
+  background: color-mix(in srgb, var(--cor-acento) 26%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--cor-acento) 40%, transparent);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -243,18 +251,18 @@ html[data-tema="escuro"] .voltar-topo {
 
 @media (max-width: 768px) {
   /*
-   * Acima da barra + safe-area. Folga (~0.9rem) evita colisão com a nav.
-   * z-index 40: abaixo da nav (45) e dos toasts (50) — toast efêmero
-   * sobrepõe sem empurrar o botão para dentro da barra.
+   * Acima da barra + safe-area. Folga (~1.1rem) evita colisão com a nav
+   * e com outros controles flutuantes. z-index 40: abaixo da nav (45) e
+   * dos toasts (50) — toast efêmero sobrepõe sem empurrar o botão.
    */
   .voltar-topo {
-    right: max(0.65rem, env(safe-area-inset-right, 0px));
+    right: max(0.7rem, env(safe-area-inset-right, 0px));
     bottom: calc(
-      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) + 0.9rem
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) + 1.1rem
     );
     z-index: 40;
     gap: 0.22rem;
-    padding: 0.38rem 0.62rem;
+    padding: 0.4rem 0.65rem;
     font-size: 0.78rem;
   }
 
@@ -263,20 +271,19 @@ html[data-tema="escuro"] .voltar-topo {
    * cobrirem o alvo de toque em viewports estreitas.
    */
   .qc-toast-regiao {
-    padding-inline-end: calc(3.4rem + env(safe-area-inset-right, 0px));
+    padding-inline-end: calc(3.55rem + env(safe-area-inset-right, 0px));
     box-sizing: border-box;
   }
 }
 
 @media (max-width: 360px) {
   .voltar-topo {
-    right: max(0.5rem, env(safe-area-inset-right, 0px));
+    right: max(0.55rem, env(safe-area-inset-right, 0px));
     bottom: calc(
-      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
-        0.85rem
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) + 1rem
     );
-    /* Compacto: ícone + rótulo curto cabem sem overflow. */
-    max-width: calc(100vw - 1.25rem);
+    /* Compacto: ícone + rótulo curto cabem sem overflow nem colisão. */
+    max-width: calc(100vw - 1.35rem);
   }
 
   .voltar-topo-texto {
@@ -284,7 +291,7 @@ html[data-tema="escuro"] .voltar-topo {
   }
 
   .qc-toast-regiao {
-    padding-inline-end: calc(3.15rem + env(safe-area-inset-right, 0px));
+    padding-inline-end: calc(3.25rem + env(safe-area-inset-right, 0px));
   }
 }
 
