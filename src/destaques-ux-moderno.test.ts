@@ -67,6 +67,18 @@ describe("destaques-ux-moderno.css (isolamento)", () => {
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain("max-width: 100%");
   });
+
+  it("hierarquia escaneável: destaque, número, subtítulo e grade 64rem", () => {
+    expect(css).toContain(".dst-destaque");
+    expect(css).toContain(".dst-subtitulo");
+    expect(css).toContain(".dst-meta");
+    expect(css).toContain(".df-ui .dst-cartao .dst-numero");
+    expect(css).toContain(".df-ui .dst-cartao .dst-destaque");
+    expect(css).toContain(".df-ui .df-painel.dst-secao .dst-grade");
+    expect(css).toContain("@media (min-width: 1200px)");
+    expect(css).toMatch(/\.dst-cartao-titulo[\s\S]*?var\(--dst-ux-suave/);
+    expect(css).toMatch(/\.dst-numero[\s\S]*?clamp\(/);
+  });
 });
 
 describe("renderização e acessibilidade (badge / descoberta / contexto)", () => {

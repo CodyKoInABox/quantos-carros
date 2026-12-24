@@ -82,6 +82,17 @@ describe("destaques-temas-moderno.css (isolamento)", () => {
     expect(css).toContain("max-width: 100%");
   });
 
+  it("pílulas: wrap limpo, ativo além da cor e cascade .df-ui", () => {
+    expect(css).toMatch(/\.mun-nav-secoes-rolagem[\s\S]*?flex-wrap:\s*wrap/);
+    expect(css).toContain("mask-image: none");
+    expect(css).toMatch(
+      /\.mun-nav-pill\[aria-pressed="true"\]::after[\s\S]*?border-block-end:/,
+    );
+    expect(css).toContain(".df-ui .dst-temas");
+    expect(css).toContain(".df-ui .dst-filtros-temas");
+    expect(css).toContain("@media (min-width: 900px)");
+  });
+
   it("tokens claro/escuro mantêm contraste AA no texto sobre fundo", () => {
     // Pares alinhados a PARES_CONTRASTE_AA / tokens do CSS.
     expect(razaoContraste("#1f2328", "#ffffff")!).toBeGreaterThanOrEqual(
