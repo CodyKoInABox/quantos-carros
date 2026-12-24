@@ -176,7 +176,10 @@ import {
   type EstadoOrdemEstadosExclusivos,
   type RegiaoExclusivosGeo,
 } from "./exclusivos-geo";
-import { secaoRankingCidadesExclusivos } from "./exclusivos-cidades-ranking";
+import {
+  ligarFiltroRankingCidadesExclusivos,
+  montarSecaoRankingCidadesExclusivos,
+} from "./exclusivos-cidades-ranking";
 import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { mostrarErroRede } from "./erro-rede";
@@ -2187,7 +2190,7 @@ function desenhar(
       host.innerHTML = "";
       return;
     }
-    host.innerHTML = secaoRankingCidadesExclusivos(
+    const secao = montarSecaoRankingCidadesExclusivos(
       dados,
       indice,
       arquivos,
@@ -2198,6 +2201,8 @@ function desenhar(
         cidade: est.cidade,
       },
     );
+    host.innerHTML = secao.html;
+    ligarFiltroRankingCidadesExclusivos(host, secao.cidades);
   };
 
   const popularPegadasModelosVisiveis = (limite = LIMITE_MODELOS_EXPANDIDO) => {

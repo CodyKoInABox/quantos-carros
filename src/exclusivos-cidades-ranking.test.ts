@@ -4,10 +4,18 @@ import type { Dados } from "./dados";
 import type { ArquivoMarca, IndiceMM, Marca, Modelo } from "./mm";
 import {
   CRITERIO_RANKING_CIDADES_EXCLUSIVOS,
+  MSG_VAZIO_FILTRO_RANKING_CIDADES_EXCLUSIVOS,
+  PLACEHOLDER_FILTRO_RANKING_CIDADES_EXCLUSIVOS,
   TOP_CIDADES_RANKING_EXCLUSIVOS,
   TOP_EXPANDIDO_CIDADES_RANKING_EXCLUSIVOS,
+  comPosicaoRankingCidadesExclusivos,
   compararCidadesRankingExclusivos,
+  filtrarCidadesRankingExclusivos,
+  htmlCampoFiltroRankingCidadesExclusivos,
   htmlRankingCidadesExclusivos,
+  htmlResultadoFiltroRankingCidadesExclusivos,
+  htmlVazioFiltroRankingCidadesExclusivos,
+  normalizarConsultaFiltroRankingCidades,
   ordenarCidadesRankingExclusivos,
   rankingCidadesExclusivos,
   rotuloRankingCidadesExclusivos,
@@ -466,9 +474,222 @@ describe("htmlRankingCidadesExclusivos / rótulos", () => {
     }
   });
 
+  it("inclui campo de filtro discreto com placeholder e limpar oculto", () => {
+    const html = htmlRankingCidadesExclusivos(base, "carros");
+    expect(html).toContain("data-exc-cid-rank-busca");
+    expect(html).toContain("data-exc-cid-rank-limpar");
+    expect(html).toContain("data-exc-cid-rank-resultado");
+    expect(html).toContain(PLACEHOLDER_FILTRO_RANKING_CIDADES_EXCLUSIVOS);
+    expect(html).toContain(" hidden");
+    const comBusca = htmlCampoFiltroRankingCidadesExclusivos("SC");
+    expect(comBusca).toContain('value="SC"');
+    expect(comBusca).not.toMatch(/data-exc-cid-rank-limpar[^>]* hidden/);
+  });
+
   it("vazio devolve string vazia", () => {
     expect(htmlRankingCidadesExclusivos([], "carros")).toBe("");
     expect(htmlRankingCidadesExclusivos([], "motos")).toBe("");
+  });
+});
+
+describe("filtrarCidadesRankingExclusivos — cidade / UF / posição", () => {
+  const ranking: CidadeRankingExclusivos[] = [
+    cidade({
+      codigo: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      unidades: 33,
+      modelos: 3,
+    }),
+    cidade({
+      codigo: "3304557",
+      nome: "Rio de Janeiro",
+      uf: "RJ",
+      unidades: 12,
+      modelos: 2,
+    }),
+    cidade({
+      codigo: "4106902",
+      nome: "Curitiba",
+      uf: "PR",
+      unidades: 8,
+      modelos: 1,
+    }),
+    cidade({
+      codigo: "4209102",
+      nome: "Joinville",
+      uf: "SC",
+      unidades: 5,
+      modelos: 1,
+    }),
+    cidade({
+      codigo: "4205407",
+      nome: "Florianópolis",
+      uf: "SC",
+      unidades: 3,
+      modelos: 1,
+    }),
+  ];
+  const comPos = comPosicaoRankingCidadesExclusivos(ranking);
+
+  it("normaliza acentos, pontuação e 'em curitiba'", () => {
+    expect(normalizarConsultaFiltroRankingCidades("  Curítiba?? ")).toBe(
+      "curitiba",
+    );
+    expect(normalizarConsultaFiltroRankingCidades("em curitiba")).toBe(
+      "curitiba",
+    );
+    expect(normalizarConsultaFiltroRankingCidades("em Curitiba!")).toBe(
+      "curitiba",
+    );
+    expect(normalizarConsultaFiltroRankingCidades("  ")).toBe("");
+  });
+
+  it("filtra por nome da cidade (sem acento / case-insensitive)", () => {
+    expect(
+      filtrarCidadesRankingExclusivos(comPos, "sao paulo").map((c) => c.codigo),
+    ).toEqual(["3550308"]);
+    expect(
+      filtrarCidadesRankingExclusivos(comPos, "CURITIBA").map((c) => c.codigo),
+    ).toEqual(["4106902"]);
+    expect(
+      filtrarCidadesRankingExclusivos(comPos, "em curitiba").map(
+        (c) => c.codigo,
+      ),
+    ).toEqual(["4106902"]);
+    expect(
+      filtrarCidadesRankingExclusivos(comPos, "curitiba").map((c) => c.nome),
+    ).toEqual(["Curitiba"]);
+  });
+
+  it("filtra por UF e preserva ordem do ranking", () => {
+    const sc = filtrarCidadesRankingExclusivos(comPos, "SC");
+    expect(sc.map((c) => c.codigo)).toEqual(["4209102", "4205407"]);
+    expect(sc.map((c) => c.uf)).toEqual(["SC", "SC"]);
+    expect(
+      filtrarCidadesRankingExclusivos(comPos, "pr").map((c) => c.codigo),
+    ).toEqual(["4106902"]);
+  });
+
+  it("preserva a posição real (#rank) ao filtrar — não renumera", () => {
+    const curitiba = filtrarCidadesRankingExclusivos(comPos, "curitiba");
+    expect(curitiba).toHaveLength(1);
+    expect(curitiba[0]!.posicao).toBe(3); // #3 no ranking nacional
+    expect(curitiba[0]!.nome).toBe("Curitiba");
+    expect(curitiba[0]!.uf).toBe("PR");
+
+    const sc = filtrarCidadesRankingExclusivos(comPos, "SC");
+    expect(sc.map((c) => c.posicao)).toEqual([4, 5]); // #4 Joinville, #5 Floripa
+
+    const html = htmlResultadoFiltroRankingCidadesExclusivos(
+      ranking,
+      "curitiba",
+    );
+    // Posição oficial 3 (não 1) no markup.
+    expect(html).toContain('class="exc-cid-rank-pos" aria-hidden="true">3<');
+    expect(html).toContain("Curitiba");
+    expect(html).toContain(">PR<");
+    expect(html).not.toContain("Ver mais");
+  });
+
+  it("estado vazio claro quando nenhuma cidade corresponde", () => {
+    expect(filtrarCidadesRankingExclusivos(comPos, "xyzzy")).toEqual([]);
+    expect(htmlResultadoFiltroRankingCidadesExclusivos(ranking, "xyzzy")).toBe(
+      htmlVazioFiltroRankingCidadesExclusivos(),
+    );
+    expect(htmlVazioFiltroRankingCidadesExclusivos()).toContain(
+      MSG_VAZIO_FILTRO_RANKING_CIDADES_EXCLUSIVOS,
+    );
+    expect(
+      htmlResultadoFiltroRankingCidadesExclusivos(ranking, "xyzzy"),
+    ).toContain("exc-cid-rank-vazio");
+  });
+
+  it("consulta vazia devolve cópia rasa sem filtrar", () => {
+    const todas = filtrarCidadesRankingExclusivos(comPos, "  ");
+    expect(todas.map((c) => c.codigo)).toEqual(comPos.map((c) => c.codigo));
+    expect(todas).not.toBe(comPos);
+    const htmlVazio = htmlResultadoFiltroRankingCidadesExclusivos(ranking, "");
+    expect(htmlVazio).toContain("exc-cid-rank-lista");
+    expect(htmlVazio).toContain("São Paulo");
+    expect(htmlVazio).not.toContain("exc-cid-rank-vazio");
+    // Com mais de 5 cidades, a lista padrão inclui “Ver mais”.
+    const muitas = Array.from({ length: 8 }, (_, i) =>
+      cidade({
+        codigo: `355030${i}`,
+        nome: `Cidade ${i}`,
+        uf: "SP",
+        unidades: 100 - i,
+        modelos: 1,
+      }),
+    );
+    expect(htmlResultadoFiltroRankingCidadesExclusivos(muitas, "")).toContain(
+      "Ver mais",
+    );
+  });
+
+  it("casa combinação cidade+UF e rejeita UF errada", () => {
+    expect(
+      filtrarCidadesRankingExclusivos(comPos, "Curitiba PR").map(
+        (c) => c.codigo,
+      ),
+    ).toEqual(["4106902"]);
+    expect(filtrarCidadesRankingExclusivos(comPos, "Curitiba SC")).toEqual([]);
+  });
+
+  it("filtro de carros e motos permanece estritamente separado", () => {
+    const indice = indiceFake();
+    const arquivosCarros = [
+      arquivo(0, [
+        {
+          modelo: 0,
+          cidades: [
+            [POS.sp, 10],
+            [POS.rj, 2],
+            [POS.pr, 5],
+          ],
+        },
+        { modelo: 6, cidades: [[POS.pr, 50]] }, // Sem modelo — ignorar
+      ]),
+    ];
+    const arquivosMotos = [
+      arquivo(2, [
+        {
+          modelo: 3,
+          cidades: [
+            [POS.sc, 4],
+            [POS.pr, 1],
+          ],
+        },
+        { modelo: 8, cidades: [[POS.pr, 90]] }, // Sem modelo — ignorar
+      ]),
+    ];
+
+    const carros = comPosicaoRankingCidadesExclusivos(
+      rankingCidadesExclusivos(dadosFake, indice, arquivosCarros),
+    );
+    const motos = comPosicaoRankingCidadesExclusivos(
+      rankingCidadesExclusivos(dadosFake, indice, arquivosMotos),
+    );
+
+    // Curitiba aparece nos dois rankings, mas com posições/totais distintos.
+    const curCarros = filtrarCidadesRankingExclusivos(carros, "curitiba");
+    const curMotos = filtrarCidadesRankingExclusivos(motos, "curitiba");
+    expect(curCarros).toHaveLength(1);
+    expect(curMotos).toHaveLength(1);
+    expect(curCarros[0]!.unidades).toBe(5);
+    expect(curMotos[0]!.unidades).toBe(1);
+    expect(curCarros[0]!.unidades).not.toBe(curMotos[0]!.unidades);
+
+    // SC só no ranking de motos neste recorte.
+    expect(filtrarCidadesRankingExclusivos(carros, "SC")).toEqual([]);
+    expect(
+      filtrarCidadesRankingExclusivos(motos, "SC").map((c) => c.codigo),
+    ).toEqual(["4209102"]);
+
+    // Sem modelo nunca entra — filtro sobre ranking já limpo.
+    expect(carros.every((c) => c.unidades > 0 && c.modelos > 0)).toBe(true);
+    expect(motos.every((c) => c.unidades > 0 && c.modelos > 0)).toBe(true);
   });
 });
 
@@ -489,9 +710,20 @@ describe("isolamento CSS / módulo", () => {
     expect(css).toContain("min-height: 44px");
   });
 
+  it("CSS do filtro: layout, print oculto e foco", () => {
+    expect(css).toContain(".exc-cid-rank-filtro");
+    expect(css).toContain(".exc-cid-rank-busca");
+    expect(css).toContain(".exc-cid-rank-busca-limpar");
+    expect(css).toContain(".exc-cid-rank-vazio");
+    expect(css).toMatch(
+      /@media print[\s\S]*\.exc-cid-rank-filtro\s*\{\s*display:\s*none\s*!important/,
+    );
+  });
+
   it("página #/exclusivos importa o módulo (integração mínima)", () => {
     expect(pagina).toContain('from "./exclusivos-cidades-ranking"');
     expect(pagina).toContain("data-exc-cidades-ranking-host");
-    expect(pagina).toContain("secaoRankingCidadesExclusivos");
+    expect(pagina).toContain("montarSecaoRankingCidadesExclusivos");
+    expect(pagina).toContain("ligarFiltroRankingCidadesExclusivos");
   });
 });
