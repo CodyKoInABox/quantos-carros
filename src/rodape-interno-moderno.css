@@ -12,15 +12,31 @@
 /* Desktop / tablet: respiro, borda sutil, blocos bem separados                */
 /* -------------------------------------------------------------------------- */
 
+/*
+ * Full-bleed: border-top / fundo ocupam 100% da viewport.
+ * Conteúdo das linhas alinha à coluna de 64rem de `.pagina` /
+ * `header.cabecalho` (em 1440px: conteúdo em x=240..1200).
+ * Não usa o max-width: 72rem de rodape-moderno.css nas internas.
+ */
 body.em-pagina .rodape.rodape-moderno {
   gap: 0.7rem;
-  padding: 1rem 1.25rem 1.1rem;
+  padding-block: 1rem 1.1rem;
+  padding-inline: 0;
   border-top: 1px solid var(--cor-borda);
   background: var(--cor-fundo);
-  max-width: 100%;
+  max-width: none;
+  width: 100%;
   min-width: 0;
   box-sizing: border-box;
   overflow-x: clip;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-linha,
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site {
+  max-width: min(64rem, 100%);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2rem);
+  box-sizing: border-box;
 }
 
 body.em-pagina .rodape.rodape-moderno .rodape-fontes {
@@ -129,11 +145,12 @@ html[data-tema="escuro"]
 @media (max-width: 600px) {
   body.em-pagina .rodape.rodape-moderno {
     gap: 0.65rem;
-    padding: 0.85rem 0.85rem
+    padding-block: 0.85rem
       calc(
         0.9rem + 3.25rem + var(--altura-nav-mobile, 58px) +
           env(safe-area-inset-bottom, 0px)
       );
+    padding-inline: 0;
     font-size: 0.76rem;
     line-height: 1.5;
   }
@@ -170,11 +187,16 @@ html[data-tema="escuro"]
 
 @media (max-width: 360px) {
   body.em-pagina .rodape.rodape-moderno {
-    padding-inline: 0.7rem;
+    padding-inline: 0;
     padding-bottom: calc(
       1rem + 3.5rem + var(--altura-nav-mobile, 58px) +
         env(safe-area-inset-bottom, 0px)
     );
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-linha,
+  body.em-pagina .rodape.rodape-moderno .rodape-mapa-site {
+    padding-inline: 0.7rem;
   }
 
   body.em-pagina .rodape.rodape-moderno .rodape-competencia {

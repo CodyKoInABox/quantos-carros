@@ -80,6 +80,38 @@ describe("rodape-interno-moderno.css (import isolado)", () => {
     );
     expect(css).toContain("prefers-reduced-motion");
   });
+
+  it("alinha linhas do rodapé à coluna de 64rem (igual .pagina / cabecalho)", () => {
+    const css = ler("rodape-interno-moderno.css");
+    const blocoRodape = css.match(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s*\{([^}]*)\}/,
+    );
+    expect(blocoRodape).not.toBeNull();
+    // Full-bleed: borda/fundo 100%; sem padding-inline no pai (evita
+    // duplicar o clamp das linhas).
+    expect(blocoRodape![1]).toMatch(/max-width:\s*none/);
+    expect(blocoRodape![1]).toMatch(/padding-inline:\s*0/);
+    expect(blocoRodape![1]).not.toMatch(/max-width:\s*100%/);
+    expect(blocoRodape![1]).not.toMatch(/max-width:\s*72rem/);
+
+    const blocoLinhas = css.match(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-linha\s*,\s*body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s*\{([^}]*)\}/,
+    );
+    expect(blocoLinhas).not.toBeNull();
+    expect(blocoLinhas![1]).toMatch(/max-width:\s*min\(64rem,\s*100%\)/);
+    expect(blocoLinhas![1]).toMatch(/margin-inline:\s*auto/);
+    expect(blocoLinhas![1]).toMatch(
+      /padding-inline:\s*clamp\(1rem,\s*3vw,\s*2rem\)/,
+    );
+    expect(blocoLinhas![1]).toMatch(/box-sizing:\s*border-box/);
+    // Não reintroduz a coluna larga de 72rem das linhas base.
+    expect(blocoLinhas![1]).not.toMatch(/72rem/);
+
+    // Em ≤360px o padding das linhas aperta (0.7rem), sem padding no pai.
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?\.rodape-linha[\s\S]*?padding-inline:\s*0\.7rem/,
+    );
+  });
 });
 
 describe("Home compacta permanece intacta (rodape-moderno.css / PR #783)", () => {
