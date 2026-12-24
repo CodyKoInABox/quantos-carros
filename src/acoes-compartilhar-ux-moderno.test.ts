@@ -92,6 +92,16 @@ describe("acoes-compartilhar-ux-moderno.css (isolamento)", () => {
     expect(css).not.toMatch(/@import\s+["'].*style\.css/);
     expect(css).not.toMatch(/@import\s+["'].*design-system\.css/);
   });
+
+  it("ancora o menu Mais ações no gatilho (anchor-name + position-anchor)", () => {
+    expect(css).toMatch(/@supports\s*\(\s*anchor-name:\s*--x\s*\)/);
+    expect(css).toMatch(
+      /\.mun-mais-trigger\s*\{[^}]*anchor-name:\s*--mun-mais/,
+    );
+    expect(css).toMatch(
+      /\.mun-mais-menu\s*\{[^}]*position-anchor:\s*--mun-mais/,
+    );
+  });
 });
 
 describe("markup acessível das ações secundárias", () => {
