@@ -30,29 +30,35 @@ describe("foco-acessivel-moderno.css (isolamento)", () => {
 });
 
 describe("skip-link em pílula moderna", () => {
-  it("usa border-radius de pílula, clip-path e z-index alto sem display:none", () => {
-    expect(css).toMatch(/\.pular-conteudo\s*\{[^}]*border-radius:\s*999px/s);
-    expect(css).toMatch(/\.pular-conteudo\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
-    expect(css).toMatch(/\.pular-conteudo\s*\{[^}]*z-index:\s*1300/s);
-    expect(css).not.toMatch(/\.pular-conteudo\s*\{[^}]*display:\s*none/s);
+  it("usa seletor a.pular-conteudo com border-radius de pílula e clip-path", () => {
+    expect(css).toMatch(/a\.pular-conteudo\s*\{[^}]*border-radius:\s*999px/s);
+    expect(css).toMatch(
+      /a\.pular-conteudo\s*\{[^}]*clip-path:\s*inset\(50%\)/s,
+    );
+    expect(css).toMatch(/a\.pular-conteudo\s*\{[^}]*z-index:\s*1300/s);
+    expect(css).not.toMatch(/a\.pular-conteudo\s*\{[^}]*display:\s*none/s);
   });
 
   it("só revela com :focus-visible (sem :focus solto) e alvo ≥44px", () => {
     expect(css).toMatch(
-      /\.pular-conteudo:focus-visible\s*\{[^}]*clip-path:\s*none/s,
+      /a\.pular-conteudo:focus-visible\s*\{[^}]*clip-path:\s*none/s,
     );
     expect(css).toMatch(
-      /\.pular-conteudo:focus-visible\s*\{[^}]*min-height:\s*44px/s,
+      /a\.pular-conteudo:focus-visible\s*\{[^}]*min-height:\s*44px/s,
     );
     expect(css).toMatch(
-      /\.pular-conteudo:focus-visible\s*\{[^}]*outline:\s*3px\s+solid/s,
+      /a\.pular-conteudo:focus-visible\s*\{[^}]*border-radius:\s*999px/s,
     );
     expect(css).toMatch(
-      /\.pular-conteudo:focus-visible\s*\{[^}]*outline-offset:/s,
+      /a\.pular-conteudo:focus-visible\s*\{[^}]*outline:\s*3px\s+solid/s,
     );
-    expect(css).toContain(".pular-conteudo:focus:not(:focus-visible)");
-    expect(css).not.toMatch(/\.pular-conteudo:focus\s*,/);
-    expect(css).not.toMatch(/\.pular-conteudo:focus\s*\{/);
+    expect(css).toMatch(
+      /a\.pular-conteudo:focus-visible\s*\{[^}]*text-decoration:\s*none/s,
+    );
+    expect(css).toContain("a.pular-conteudo:focus:not(:focus-visible)");
+    // Sem regra que revele o skip-link só com :focus (mouse).
+    expect(css).not.toMatch(/a\.pular-conteudo:focus\s*,/);
+    expect(css).not.toMatch(/a\.pular-conteudo:focus\s*\{/);
   });
 
   it("tem tokens e reforço de contraste no modo escuro", () => {
@@ -60,7 +66,7 @@ describe("skip-link em pílula moderna", () => {
     expect(css).toContain("--fam-anel-halo");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toMatch(
-      /\[data-tema="escuro"\]\s*\.pular-conteudo:focus-visible/,
+      /\[data-tema="escuro"\]\s*a\.pular-conteudo:focus-visible/,
     );
   });
 });
@@ -112,24 +118,24 @@ describe("anéis :focus-visible consistentes", () => {
 describe("constraints de viewport, motion e impressão", () => {
   it("evita overflow horizontal em 360px no skip-link focado", () => {
     expect(css).toMatch(
-      /@media\s*\(max-width:\s*360px\)\s*\{[\s\S]*?\.pular-conteudo:focus-visible[\s\S]*?max-width:\s*calc\(100vw\s*-\s*1rem\)/s,
+      /@media\s*\(max-width:\s*360px\)\s*\{[\s\S]*?a\.pular-conteudo:focus-visible[\s\S]*?max-width:\s*calc\(100vw\s*-\s*1rem\)/s,
     );
   });
 
   it("respeita prefers-reduced-motion e oculta skip-link em @media print", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toMatch(
-      /@media \(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.pular-conteudo\s*\{[^}]*transition:\s*none/s,
+      /@media \(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*a\.pular-conteudo\s*\{[^}]*transition:\s*none/s,
     );
     expect(css).toMatch(
-      /@media print\s*\{[^}]*\.pular-conteudo[\s\S]*?#qc-anuncio-rota[\s\S]*?display:\s*none\s*!important/s,
+      /@media print\s*\{[^}]*a\.pular-conteudo[\s\S]*?#qc-anuncio-rota[\s\S]*?display:\s*none\s*!important/s,
     );
   });
 
   it("suporta forced-colors no skip-link e controles nativos", () => {
     expect(css).toContain("@media (forced-colors: active)");
     expect(css).toMatch(
-      /@media \(forced-colors:\s*active\)[\s\S]*?\.pular-conteudo:focus-visible[\s\S]*?outline:\s*3px\s+solid\s+Highlight/s,
+      /@media \(forced-colors:\s*active\)[\s\S]*?a\.pular-conteudo:focus-visible[\s\S]*?outline:\s*3px\s+solid\s+Highlight/s,
     );
   });
 });
