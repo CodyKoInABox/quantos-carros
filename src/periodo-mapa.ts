@@ -3,11 +3,13 @@
  * Sem dependência de `historico.ts` — fica no chunk inicial; a matemática das
  * séries históricas fica em `linha-tempo.ts` (carregada sob demanda).
  *
- * CSS moderno isolado: `linha-tempo-moderno.css` + `mapa-atalhos-moderno.css`
- * + `graficos-leitura-moderno.css` (não editar style.css / main.ts).
+ * CSS moderno isolado: `linha-tempo-moderno.css` + `timeline-home-moderno.css`
+ * + `mapa-atalhos-moderno.css` + `graficos-leitura-moderno.css`
+ * (não editar style.css / main.ts).
  */
 
 import "./linha-tempo-moderno.css";
+import "./timeline-home-moderno.css";
 import "./mapa-atalhos-moderno.css";
 import "./graficos-leitura-moderno.css";
 
@@ -73,6 +75,17 @@ export const ARIA_PAUSAR = "Pausar linha do tempo";
 export const ARIA_PASSO_ANTERIOR = "Mês anterior";
 export const ARIA_PASSO_PROXIMO = "Próximo mês";
 export const ARIA_SLIDER = "Mês do mapa";
+export const ARIA_VELOCIDADE = "Velocidade da animação";
+
+/** Fatores de velocidade da animação ano a ano (rótulo → multiplicador). */
+export const VELOCIDADES_LINHA_TEMPO = [
+  { valor: "0.5", rotulo: "0,5×", fator: 0.5 },
+  { valor: "1", rotulo: "1×", fator: 1 },
+  { valor: "2", rotulo: "2×", fator: 2 },
+] as const;
+
+export type VelocidadeLinhaTempo =
+  (typeof VELOCIDADES_LINHA_TEMPO)[number]["valor"];
 
 /**
  * Lê ?mes=AAAA-MM ou ?comparar=AAAA-MM. Meses fora da série são ignorados;
@@ -174,6 +187,29 @@ export function intervaloAnimacaoMs(
     reduzido = mm?.("(prefers-reduced-motion: reduce)").matches ?? false;
   }
   return reduzido ? INTERVALO_ANIMACAO_REDUZIDO_MS : INTERVALO_ANIMACAO_MS;
+}
+
+/** Normaliza o fator de velocidade (0,5 / 1 / 2). */
+export function fatorVelocidadeLinhaTempo(
+  valor: string | number | null | undefined,
+): number {
+  const n = typeof valor === "number" ? valor : Number(valor);
+  if (n === 0.5 || n === 2) return n;
+  return 1;
+}
+
+/**
+ * Intervalo efetivo da animação com seletor de velocidade.
+ * Fator > 1 acelera (intervalo menor); fator < 1 desacelera.
+ */
+export function intervaloAnimacaoComVelocidade(
+  velocidade: string | number | null | undefined,
+  preferReducedMotion?: boolean,
+  matchMediaFn?: (query: string) => { matches: boolean },
+): number {
+  const base = intervaloAnimacaoMs(preferReducedMotion, matchMediaFn);
+  const fator = fatorVelocidadeLinhaTempo(velocidade);
+  return Math.max(320, Math.round(base / fator));
 }
 
 /** Índice do slider correspondente ao período. */
@@ -317,15 +353,80 @@ function sincronizarValorTexto(
   if (expandido) slider.setAttribute("aria-valuetext", expandido);
 }
 
+/** Sincroniza variáveis CSS do slider (trilha preenchida no WebKit). */
+export function sincronizarProgressoSlider(slider: HTMLInputElement): void {
+  const min = slider.min === "" ? "0" : slider.min;
+  const max = slider.max === "" ? "100" : slider.max;
+  const valor = slider.value === "" ? min : slider.value;
+  slider.style.setProperty("--th-attr-min", min);
+  slider.style.setProperty("--th-attr-max", max);
+  slider.style.setProperty("--th-control-value", valor);
+}
+
+function criarSeletorVelocidade(doc: Document): HTMLSelectElement {
+  const sel = doc.createElement("select");
+  sel.id = "lt-velocidade";
+  sel.className = "lt-velocidade";
+  sel.setAttribute("aria-label", ARIA_VELOCIDADE);
+  sel.title = ARIA_VELOCIDADE;
+  for (const op of VELOCIDADES_LINHA_TEMPO) {
+    const opt = doc.createElement("option");
+    opt.value = op.valor;
+    opt.textContent = op.rotulo;
+    if (op.valor === "1") opt.selected = true;
+    sel.appendChild(opt);
+  }
+  return sel;
+}
+
+function instalarGanchoIntervaloVelocidade(caixa: HTMLElement): void {
+  const g = globalThis as typeof globalThis & {
+    __thLtIntervalHook?: boolean;
+  };
+  if (g.__thLtIntervalHook) return;
+  if (typeof g.setInterval !== "function") return;
+
+  type SetIntervalFn = (
+    handler: TimerHandler,
+    timeout?: number,
+    ...args: unknown[]
+  ) => number;
+  const original = g.setInterval.bind(g) as unknown as SetIntervalFn;
+  g.setInterval = ((
+    handler: TimerHandler,
+    timeout?: number,
+    ...args: unknown[]
+  ) => {
+    let ms = timeout;
+    const play = caixa.querySelector?.("#lt-play");
+    const aria =
+      play && "getAttribute" in play
+        ? (play as HTMLElement).getAttribute("aria-label")
+        : null;
+    const animando = aria === ARIA_PAUSAR || aria === "Pausar animação";
+    if (
+      animando &&
+      caixa.isConnected !== false &&
+      (ms === INTERVALO_ANIMACAO_MS || ms === 1100)
+    ) {
+      ms = intervaloAnimacaoComVelocidade(caixa.dataset.ltVelocidade ?? "1");
+    }
+    return original(handler, ms, ...args);
+  }) as unknown as typeof setInterval;
+  g.__thLtIntervalHook = true;
+}
+
 function normalizarAriaPlay(play: HTMLButtonElement): void {
   const atual = play.getAttribute("aria-label") ?? "";
   if (atual === "Animar ano a ano" || atual === ARIA_REPRODUZIR) {
     if (atual !== ARIA_REPRODUZIR)
       play.setAttribute("aria-label", ARIA_REPRODUZIR);
+    play.removeAttribute("aria-pressed");
     return;
   }
   if (atual === "Pausar animação" || atual === ARIA_PAUSAR) {
     if (atual !== ARIA_PAUSAR) play.setAttribute("aria-label", ARIA_PAUSAR);
+    play.setAttribute("aria-pressed", "true");
   }
 }
 
@@ -348,6 +449,7 @@ export function aprimorarControlesLinhaTempo(
 
   caixa.dataset.ltModerno = "1";
   caixa.classList.add("linha-tempo-moderna");
+  caixa.classList.add("th-moderna");
 
   const corpo = caixa.querySelector(".linha-tempo-corpo");
   const play = caixa.querySelector<HTMLButtonElement>("#lt-play");
@@ -403,6 +505,31 @@ export function aprimorarControlesLinhaTempo(
     }
   }
 
+  let velocidade = caixa.querySelector<HTMLSelectElement>("#lt-velocidade");
+  if (!velocidade) {
+    velocidade = criarSeletorVelocidade(doc);
+    if (proximo.nextSibling)
+      controles.insertBefore(velocidade, proximo.nextSibling);
+    else controles.appendChild(velocidade);
+  } else {
+    velocidade.setAttribute("aria-label", ARIA_VELOCIDADE);
+    velocidade.title = ARIA_VELOCIDADE;
+    if (velocidade.parentElement !== controles) {
+      if (proximo.nextSibling)
+        controles.insertBefore(velocidade, proximo.nextSibling);
+      else controles.appendChild(velocidade);
+    }
+  }
+  caixa.dataset.ltVelocidade = fatorVelocidadeLinhaTempo(
+    velocidade.value,
+  ).toString();
+  velocidade.addEventListener("change", () => {
+    const fator = fatorVelocidadeLinhaTempo(velocidade!.value);
+    velocidade!.value = String(fator);
+    caixa.dataset.ltVelocidade = String(fator);
+  });
+  instalarGanchoIntervaloVelocidade(caixa);
+
   aplicarAriaControlesLinhaTempo({ slider, play, rotulo });
 
   anterior.addEventListener("click", () => deslocarSlider(slider, -1));
@@ -414,7 +541,9 @@ export function aprimorarControlesLinhaTempo(
       desabilitado || Number(slider.value) <= Number(slider.min || 0);
     proximo!.disabled =
       desabilitado || Number(slider.value) >= Number(slider.max || 0);
+    velocidade!.disabled = desabilitado;
     sincronizarValorTexto(slider, rotulo);
+    sincronizarProgressoSlider(slider);
   };
   slider.addEventListener("input", syncPassos);
   syncPassos();
