@@ -47,9 +47,9 @@ const colunas = [
   "CAMINHAO",
 ];
 
-/** Corpo do primeiro `@media (max-width: 720px)` (respeita chaves aninhadas). */
-function blocoMedia720(fonte: string): string {
-  const start = fonte.search(/@media\s*\(\s*max-width:\s*720px\s*\)/);
+/** Corpo do primeiro `@media (max-width: 768px)` (respeita chaves aninhadas). */
+function blocoMedia768(fonte: string): string {
+  const start = fonte.search(/@media\s*\(\s*max-width:\s*768px\s*\)/);
   expect(start).toBeGreaterThan(-1);
   const open = fonte.indexOf("{", start);
   expect(open).toBeGreaterThan(start);
@@ -62,7 +62,7 @@ function blocoMedia720(fonte: string): string {
       if (depth === 0) return fonte.slice(open + 1, i);
     }
   }
-  throw new Error("bloco @media (max-width: 720px) sem fechamento");
+  throw new Error("bloco @media (max-width: 768px) sem fechamento");
 }
 
 describe("CSS dedicado de #/brasil (moderno)", () => {
@@ -77,25 +77,27 @@ describe("CSS dedicado de #/brasil (moderno)", () => {
     expect(css).toContain("@media print");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (max-width: 360px)");
-    expect(css).toContain("@media (max-width: 720px)");
+    expect(css).toContain("@media (max-width: 768px)");
+    expect(css).not.toContain("@media (max-width: 720px)");
   });
 
-  it("em ≤720px, identidade do hero não usa flex-basis que vira altura", () => {
-    // Desktop ainda pode crescer na linha; em coluna o basis 12rem virava ~192px.
+  it("em ≤768px, identidade do hero não usa flex-basis que vira altura", () => {
+    // Desktop ainda pode crescer na linha; em coluna (≤768px, igual a
+    // .mun-hero-topo) o basis 12rem virava ~192px — inclusive 721–768.
     expect(css).toMatch(
       /\.br-moderno\s+\.br-hero\s+\.br-hero-identidade\s*\{[^}]*flex:\s*1\s+1\s+12rem/,
     );
-    const mobile = blocoMedia720(css);
+    const mobile = blocoMedia768(css);
     expect(mobile).toMatch(
       /\.br-moderno\s+\.br-hero\s+\.br-hero-identidade\s*\{[^}]*flex:\s*0\s+1\s+auto/,
     );
   });
 
-  it("em ≤720px, seletor de categoria não estica chips com flex-basis 12rem", () => {
+  it("em ≤768px, seletor de categoria não estica chips com flex-basis 12rem", () => {
     expect(css).toMatch(
       /\.br-moderno\s+\.br-cat-seletor\s*\{[^}]*flex:\s*1\s+1\s+12rem/,
     );
-    const mobile = blocoMedia720(css);
+    const mobile = blocoMedia768(css);
     expect(mobile).toMatch(
       /\.br-moderno\s+\.br-cat-seletor\s*\{[^}]*flex:\s*0\s+0\s+auto/,
     );
