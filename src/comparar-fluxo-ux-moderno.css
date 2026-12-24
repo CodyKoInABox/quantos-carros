@@ -1,0 +1,471 @@
+/**
+ * Polimento visual unificado dos fluxos de comparação
+ * (`#/comparar`, duelos de marcas/modelos e regiões): topo enxuto,
+ * divulgação progressiva, cartões lado a lado e tipografia tabular.
+ *
+ * Importado por comparar-ui / comparar-mm / comparar-mm-rotas /
+ * comparar-regioes — sem editar style.css nem main.ts.
+ * Escopo: `.cmp-fluxo-ux` (complementa cmp-moderno / cmp-mm-moderno /
+ * cmp-territorio-moderno). Tokens: design-system (`--cor-*`, `--ds-*`).
+ */
+
+/* —— Tokens locais —— */
+
+.cmp-fluxo-ux {
+  --cmp-fluxo-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --cmp-fluxo-raio-lg: calc(var(--raio-lg, 14px) + 2px);
+  --cmp-fluxo-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --cmp-fluxo-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 72%,
+    transparent
+  );
+  --cmp-fluxo-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 58%,
+    var(--cor-fundo)
+  );
+  --cmp-fluxo-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --cmp-fluxo-lider: var(--cor-positivo, #1a7f37);
+  --cmp-fluxo-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, transform 0.12s ease;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+:root[data-tema="escuro"] .cmp-fluxo-ux,
+html[data-tema="escuro"] .cmp-fluxo-ux {
+  --cmp-fluxo-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --cmp-fluxo-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 82%,
+    transparent
+  );
+  --cmp-fluxo-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 52%,
+    var(--cor-fundo)
+  );
+}
+
+/* —— Topo enxuto / Mais ações (divulgação progressiva de chrome) —— */
+
+.cmp-topo.cmp-fluxo-ux {
+  gap: 0.5rem 0.9rem;
+  margin: 0 0 0.8rem;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cmp-topo.cmp-fluxo-ux .cmp-voltar,
+.cmp-topo.cmp-fluxo-ux .cmp-voltar-enxuto {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--cor-texto-suave);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cmp-topo.cmp-fluxo-ux .cmp-voltar a,
+.cmp-topo.cmp-fluxo-ux .cmp-voltar-enxuto a {
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+  border-radius: var(--raio-sm, 6px);
+  padding: 0.15rem 0.25rem;
+  margin-inline: -0.25rem;
+  transition:
+    color var(--cmp-fluxo-transicao),
+    background-color var(--cmp-fluxo-transicao);
+}
+
+.cmp-topo.cmp-fluxo-ux .cmp-voltar a:hover,
+.cmp-topo.cmp-fluxo-ux .cmp-voltar-enxuto a:hover {
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie-2) 70%, transparent);
+  text-decoration: none;
+}
+
+.cmp-mais-acoes.cmp-fluxo-ux .cmp-mais-acoes-gatilho {
+  font-weight: 600;
+  font-size: 0.88rem;
+  border-color: var(--cmp-fluxo-borda-forte);
+  background: var(--cmp-fluxo-superficie);
+  border-radius: var(--cmp-fluxo-raio);
+  box-shadow: none;
+  transition: var(--cmp-fluxo-transicao);
+}
+
+.cmp-mais-acoes.cmp-fluxo-ux .cmp-mais-acoes-gatilho:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 28%, var(--cor-borda));
+}
+
+.cmp-mais-acoes.cmp-fluxo-ux .cmp-mais-acoes-painel {
+  border-radius: var(--cmp-fluxo-raio);
+  border-color: var(--cmp-fluxo-borda);
+  background: var(--cor-fundo);
+  box-shadow: 0 0.4rem 1.1rem
+    color-mix(in oklab, var(--cor-texto) 10%, transparent);
+}
+
+.cmp-topo.cmp-fluxo-ux .cmp-voltar a:focus-visible,
+.cmp-topo.cmp-fluxo-ux .cmp-voltar-enxuto a:focus-visible,
+.cmp-mais-acoes.cmp-fluxo-ux .cmp-mais-acoes-gatilho:focus-visible,
+.cmp-fluxo-ux .cmp-inverter-selecao:focus-visible,
+.cmp-fluxo-ux .cmp-ficha a:focus-visible,
+.cmp-fluxo-ux .cmp-mm-cartao a:focus-visible,
+.cmp-fluxo-ux .cmp-mm-top a:focus-visible,
+.cmp-fluxo-ux .cmp-tabela a:focus-visible,
+.cmp-fluxo-ux .mun-acao:focus-visible,
+.cmp-fluxo-ux .cmp-placar-inverter:focus-visible,
+.cmp-fluxo-ux .cmp-detalhe-resumo:focus-visible {
+  outline: 2px solid var(--cmp-fluxo-anel);
+  outline-offset: 2px;
+}
+
+/* —— Details: divulgação progressiva —— */
+
+.cmp-detalhe.cmp-fluxo-ux {
+  margin: 0.8rem 0 1rem;
+  border: 1px solid var(--cmp-fluxo-borda);
+  border-radius: var(--cmp-fluxo-raio-lg);
+  background: var(--cmp-fluxo-superficie);
+  overflow: clip;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cmp-detalhe.cmp-fluxo-ux > .cmp-detalhe-resumo {
+  font-weight: 650;
+  font-size: 0.98rem;
+  letter-spacing: -0.012em;
+  min-height: 48px;
+  gap: 0.55rem;
+}
+
+.cmp-detalhe.cmp-fluxo-ux .cmp-detalhe-titulo {
+  font-size: inherit;
+  letter-spacing: inherit;
+}
+
+.cmp-detalhe.cmp-fluxo-ux > .cmp-detalhe-corpo {
+  padding: 0 0.95rem 0.95rem;
+  border-top: 1px solid var(--cmp-fluxo-borda);
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.cmp-detalhe.cmp-fluxo-ux > .cmp-detalhe-corpo > .secao:first-child > h3 {
+  /* Título da seção já está no summary — evita eco visual. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* —— Página marcada: tipografia tabular + cartões equilibrados —— */
+
+.cmp-fluxo-ux .cmp-placar-a,
+.cmp-fluxo-ux .cmp-placar-b,
+.cmp-fluxo-ux .cmp-placar-diff,
+.cmp-fluxo-ux .cmp-placar-valores,
+.cmp-fluxo-ux .cmp-diff-hint,
+.cmp-fluxo-ux .cmp-diff-celula,
+.cmp-fluxo-ux .cmp-tipo-pct,
+.cmp-fluxo-ux .cmp-tipo-qtd,
+.cmp-fluxo-ux .cmp-mm-top-val,
+.cmp-fluxo-ux .cmp-top-pct,
+.cmp-fluxo-ux .cmp-tabela td.num,
+.cmp-fluxo-ux .cmp-tabela th.num,
+.cmp-fluxo-ux .cmp-reg-resumo td.num,
+.cmp-fluxo-ux .cmp-reg-resumo th.num,
+.cmp-fluxo-ux .cmp-est-resumo td.num,
+.cmp-fluxo-ux .cmp-est-resumo th.num {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.cmp-fluxo-ux .cmp-placar {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+.cmp-fluxo-ux .cmp-placar-linha {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.cmp-fluxo-ux .cmp-placar-lider,
+.cmp-fluxo-ux .cmp-tabela td.cmp-lider {
+  font-weight: 650;
+  box-shadow: inset 0 -1.5px 0
+    color-mix(in oklab, var(--cmp-fluxo-lider) 55%, transparent);
+}
+
+.cmp-fluxo-ux .cmp-mm-cartoes {
+  display: grid;
+  grid-template-columns: repeat(var(--cmp-n, 2), minmax(0, 1fr));
+  gap: 0.75rem 0.85rem;
+  margin: 0.35rem 0 0;
+  max-width: 100%;
+  min-width: 0;
+  align-items: stretch;
+}
+
+.cmp-fluxo-ux .cmp-mm-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--cmp-fluxo-borda);
+  border-top: 3px solid var(--cmp-cor, var(--cor-borda));
+  border-radius: var(--cmp-fluxo-raio);
+  padding: 0.7rem 0.85rem 0.8rem;
+  background: var(--cmp-fluxo-superficie);
+}
+
+.cmp-fluxo-ux .cmp-mm-cartao h4 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.cmp-fluxo-ux .cmp-mm-top {
+  margin: 0;
+  padding-left: 1.15rem;
+  flex: 1;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.cmp-fluxo-ux .cmp-mm-top li {
+  margin: 0.3rem 0;
+  overflow-wrap: anywhere;
+}
+
+.cmp-fluxo-ux .cmp-mm-top-val {
+  display: block;
+  margin-top: 0.08rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.82rem;
+  font-weight: 550;
+}
+
+.cmp-fluxo-ux .cmp-ficha,
+.cmp-fluxo-ux .cmp-em-resumo,
+.cmp-fluxo-ux .cmp-reg-resumo,
+.cmp-fluxo-ux .cmp-est-resumo {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.cmp-fluxo-ux .tabela-rolagem {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cmp-fluxo-ux .secao > .nota,
+.cmp-fluxo-ux .mm-com-modelo-nota,
+.cmp-fluxo-ux .filtro-com-modelo-nota {
+  max-width: 44rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  overflow-wrap: anywhere;
+}
+
+/* —— Tema escuro: contraste impecável —— */
+
+:root[data-tema="escuro"] .cmp-detalhe.cmp-fluxo-ux,
+html[data-tema="escuro"] .cmp-detalhe.cmp-fluxo-ux,
+:root[data-tema="escuro"] .cmp-fluxo-ux .cmp-mm-cartao,
+html[data-tema="escuro"] .cmp-fluxo-ux .cmp-mm-cartao,
+:root[data-tema="escuro"] .cmp-fluxo-ux .cmp-em-resumo,
+html[data-tema="escuro"] .cmp-fluxo-ux .cmp-em-resumo,
+:root[data-tema="escuro"] .cmp-fluxo-ux .cmp-placar,
+html[data-tema="escuro"] .cmp-fluxo-ux .cmp-placar,
+:root[data-tema="escuro"] .cmp-mais-acoes.cmp-fluxo-ux .cmp-mais-acoes-painel,
+html[data-tema="escuro"] .cmp-mais-acoes.cmp-fluxo-ux .cmp-mais-acoes-painel {
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-borda) 70%, transparent);
+}
+
+:root[data-tema="escuro"] .cmp-mais-acoes.cmp-fluxo-ux .cmp-mais-acoes-gatilho,
+html[data-tema="escuro"] .cmp-mais-acoes.cmp-fluxo-ux .cmp-mais-acoes-gatilho {
+  background: color-mix(in oklab, var(--cor-superficie) 78%, var(--cor-fundo));
+}
+
+:root[data-tema="escuro"] .cmp-fluxo-ux .cmp-placar-lider,
+html[data-tema="escuro"] .cmp-fluxo-ux .cmp-placar-lider,
+:root[data-tema="escuro"] .cmp-fluxo-ux .cmp-tabela td.cmp-lider,
+html[data-tema="escuro"] .cmp-fluxo-ux .cmp-tabela td.cmp-lider {
+  background: color-mix(in oklab, var(--cor-lider-fundo) 85%, transparent);
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] .cmp-fluxo-ux .cmp-mm-top-val,
+html[data-tema="escuro"] .cmp-fluxo-ux .cmp-mm-top-val,
+:root[data-tema="escuro"] .cmp-fluxo-ux .secao > .nota,
+html[data-tema="escuro"] .cmp-fluxo-ux .secao > .nota,
+:root[data-tema="escuro"] .cmp-topo.cmp-fluxo-ux .cmp-voltar,
+html[data-tema="escuro"] .cmp-topo.cmp-fluxo-ux .cmp-voltar {
+  color: color-mix(in oklab, var(--cor-texto-suave) 92%, var(--cor-texto));
+}
+
+/* —— Mobile 360px: zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .cmp-topo.cmp-fluxo-ux,
+  .cmp-detalhe.cmp-fluxo-ux,
+  .cmp-mais-acoes.cmp-fluxo-ux,
+  .cmp-fluxo-ux .cmp-mm-cartoes,
+  .cmp-fluxo-ux .cmp-mm-cartao,
+  .cmp-fluxo-ux .cmp-placar,
+  .cmp-fluxo-ux .cmp-ficha,
+  .cmp-fluxo-ux .cmp-em-resumo,
+  .cmp-fluxo-ux .cmp-reg-resumo,
+  .cmp-fluxo-ux .cmp-est-resumo,
+  .cmp-fluxo-ux .tabela-rolagem,
+  .cmp-fluxo-ux .cmp-seletor {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .cmp-fluxo-ux .cmp-mm-cartoes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+
+  .cmp-topo.cmp-fluxo-ux {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cmp-topo.cmp-fluxo-ux .cmp-topo-acoes {
+    justify-content: flex-start;
+    max-width: 100%;
+  }
+
+  .cmp-fluxo-ux .cmp-placar-a,
+  .cmp-fluxo-ux .cmp-placar-b {
+    font-size: 0.98rem;
+  }
+}
+
+/* —— Motion reduzido —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-topo.cmp-fluxo-ux .cmp-voltar a,
+  .cmp-topo.cmp-fluxo-ux .cmp-voltar-enxuto a,
+  .cmp-mais-acoes.cmp-fluxo-ux .cmp-mais-acoes-gatilho,
+  .cmp-fluxo-ux .cmp-inverter-selecao,
+  .cmp-fluxo-ux .cmp-placar-barra-a,
+  .cmp-fluxo-ux .cmp-placar-barra-b,
+  .cmp-fluxo-ux .cmp-barra > span {
+    transition: none !important;
+  }
+
+  .cmp-fluxo-ux .cmp-inverter-selecao:active {
+    transform: none;
+  }
+}
+
+/* —— Impressão: chrome fora, conteúdo aberto e limpo —— */
+
+@media print {
+  .cmp-topo.cmp-fluxo-ux .cmp-topo-acoes,
+  .cmp-mais-acoes.cmp-fluxo-ux,
+  .cmp-mais-acoes.cmp-fluxo-ux .cmp-mais-acoes-painel,
+  .cmp-fluxo-ux .cmp-seletor,
+  .cmp-fluxo-ux .lista-controles,
+  .cmp-fluxo-ux .cmp-duelo-acoes,
+  .cmp-fluxo-ux .cmp-placar-acoes,
+  .cmp-fluxo-ux .cmp-placar-inverter,
+  .cmp-fluxo-ux .cmp-exemplos,
+  .cmp-fluxo-ux .cmp-favoritas,
+  .cmp-fluxo-ux .cmp-sugestoes-vazias,
+  .cmp-fluxo-ux .cmp-inverter-selecao,
+  .cmp-fluxo-ux .cmp-inverter-item,
+  .cmp-fluxo-ux .cmp-ficha-acoes {
+    display: none !important;
+  }
+
+  .cmp-detalhe.cmp-fluxo-ux,
+  .cmp-fluxo-ux .cmp-mm-cartao,
+  .cmp-fluxo-ux .cmp-placar,
+  .cmp-fluxo-ux .cmp-em-resumo {
+    break-inside: avoid;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: #bbb !important;
+  }
+
+  .cmp-detalhe.cmp-fluxo-ux {
+    border: 0 !important;
+    overflow: visible;
+  }
+
+  .cmp-detalhe.cmp-fluxo-ux > .cmp-detalhe-resumo {
+    display: none !important;
+  }
+
+  .cmp-detalhe.cmp-fluxo-ux > .cmp-detalhe-corpo {
+    padding: 0;
+    border: 0;
+    overflow: visible;
+  }
+
+  .cmp-detalhe.cmp-fluxo-ux > .cmp-detalhe-corpo > .secao:first-child > h3 {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 0.45rem;
+    padding: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+
+  .cmp-fluxo-ux .cmp-placar-lider,
+  .cmp-fluxo-ux .cmp-tabela td.cmp-lider {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .cmp-fluxo-ux .cmp-mm-cartoes {
+    grid-template-columns: repeat(var(--cmp-n, 2), minmax(0, 1fr));
+  }
+
+  .cmp-topo.cmp-fluxo-ux .cmp-voltar a,
+  .cmp-topo.cmp-fluxo-ux .cmp-voltar-enxuto a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

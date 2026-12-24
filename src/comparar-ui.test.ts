@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
+  CLASSE_CMP_FLUXO_UX,
   botaoInverterSelecao,
   envolverDetalheComparar,
   fichasComInverterEntre,
@@ -31,6 +32,7 @@ describe("htmlMaisAcoes", () => {
       "cmp-teste-mais",
     );
     expect(html).toContain("Mais ações");
+    expect(html).toContain(`class="cmp-mais-acoes ${CLASSE_CMP_FLUXO_UX}"`);
     expect(html).toContain('id="cmp-teste-mais"');
     expect(html).toContain('popovertarget="cmp-teste-mais-painel"');
     expect(html).toContain('popover="auto"');
@@ -59,7 +61,7 @@ describe("htmlTopoComparar", () => {
       acoesPrimarias:
         '<button type="button" class="mun-acao duelo-aleatorio">Duelo aleatório</button>',
     });
-    expect(html).toContain('class="cmp-topo"');
+    expect(html).toContain(`class="cmp-topo ${CLASSE_CMP_FLUXO_UX}"`);
     expect(html).toContain("data-voltar");
     expect(html).toContain("← Voltar ao mapa");
     expect(html).toContain("Mais ações");
@@ -74,6 +76,7 @@ describe("envolverDetalheComparar / htmlDetalheAssincrono", () => {
       '<section class="secao"><h3>Resumo geral</h3><p>ok</p></section>',
     );
     expect(html).toContain("data-cmp-detalhe");
+    expect(html).toContain(`class="cmp-detalhe ${CLASSE_CMP_FLUXO_UX}"`);
     expect(html).toContain("cmp-detalhe-titulo");
     expect(html).toContain("Resumo geral");
     expect(html).toContain("cmp-detalhe-corpo");
@@ -87,7 +90,7 @@ describe("envolverDetalheComparar / htmlDetalheAssincrono", () => {
       id: "d1",
     });
     expect(html).toContain(" open");
-    expect(html).toContain("cmp-detalhe extra");
+    expect(html).toContain(`cmp-detalhe ${CLASSE_CMP_FLUXO_UX} extra`);
     expect(html).toContain('id="d1"');
   });
 
@@ -270,5 +273,15 @@ describe("CSS dedicado comparar-ui", () => {
     expect(css).toContain("min-height: 44px");
     expect(css).toContain("prefers-reduced-motion");
     expect(css).toContain(".cmp-sugestoes-vazias");
+  });
+
+  it("importa o CSS unificado dos fluxos sem tocar style.css", () => {
+    const modulo = readFileSync(join(raizRepo, "src/comparar-ui.ts"), "utf8");
+    const style = readFileSync(join(raizRepo, "src/style.css"), "utf8");
+    expect(modulo).toContain('import "./comparar-fluxo-ux-moderno.css"');
+    expect(modulo).toContain(
+      'export const CLASSE_CMP_FLUXO_UX = "cmp-fluxo-ux"',
+    );
+    expect(style).not.toContain("comparar-fluxo-ux-moderno");
   });
 });

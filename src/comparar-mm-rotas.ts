@@ -5,11 +5,19 @@
  * marca/modelo nem a série histórica.
  */
 
+import "./comparar-fluxo-ux-moderno.css";
+
 import { PARAM_COM_MODELO, VALOR_COM_MODELO } from "./dados-mm";
 
 export type AbaComparar =
   "cidades" | "marcas" | "modelos" | "estados" | "regioes";
 export type AbaMM = "marcas" | "modelos";
+
+/**
+ * Classe de escopo do CSS unificado dos fluxos de comparação
+ * (`comparar-fluxo-ux-moderno.css`). Espelhada em comparar-ui / mm / regiões.
+ */
+export const CLASSE_CMP_FLUXO_UX = "cmp-fluxo-ux";
 
 export const MAX_ITENS = 3;
 

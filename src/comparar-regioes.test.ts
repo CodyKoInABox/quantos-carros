@@ -549,10 +549,12 @@ describe("CSS dedicado Comparar regiões (territórios moderno)", () => {
 
   it("módulo importa o CSS e a página marca o escopo moderno", () => {
     expect(modulo).toContain('import "./comparar-territorios-moderno.css"');
+    expect(modulo).toContain('import "./comparar-fluxo-ux-moderno.css"');
     expect(modulo).toContain('import "./duelo-sugestoes-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
     expect(modulo).toContain("marcarCompararTerritorioModerno");
     expect(modulo).toContain("dsg-territorio");
+    expect(modulo).toContain("CLASSE_CMP_FLUXO_UX");
     expect(pagina).toContain("marcarCompararTerritorioModerno(container)");
     expect(pagina).not.toContain('import "./style.css"');
   });

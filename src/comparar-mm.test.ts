@@ -507,10 +507,17 @@ describe("CSS dedicado comparar-mm-moderno", () => {
     marcarCompararMmModerno(el as unknown as Element, true);
     expect(el.classList.contains(CLASSE_CMP_MM_MODERNO)).toBe(true);
     expect(el.classList.contains("cmp-pagina-limpa")).toBe(true);
+    expect(el.classList.contains("cmp-fluxo-ux")).toBe(true);
     marcarCompararMmModerno(el as unknown as Element, false);
     expect(el.classList.contains(CLASSE_CMP_MM_MODERNO)).toBe(false);
     expect(el.classList.contains("cmp-pagina-limpa")).toBe(false);
+    expect(el.classList.contains("cmp-fluxo-ux")).toBe(false);
     marcarCompararMmModerno(null, true);
+  });
+
+  it("importa comparar-fluxo-ux-moderno.css além do CSS MM", () => {
+    expect(modulo).toContain('import "./comparar-fluxo-ux-moderno.css"');
+    expect(modulo).toContain("CLASSE_CMP_FLUXO_UX");
   });
 
   it("pares de contraste AA (claro/escuro) do design system", () => {
