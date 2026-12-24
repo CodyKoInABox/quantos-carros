@@ -176,6 +176,7 @@ import {
   type EstadoOrdemEstadosExclusivos,
   type RegiaoExclusivosGeo,
 } from "./exclusivos-geo";
+import { secaoRankingCidadesExclusivos } from "./exclusivos-cidades-ranking";
 import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { mostrarErroRede } from "./erro-rede";
@@ -1932,6 +1933,7 @@ function desenhar(
     `</header>` +
     chipsFiltrosAtivosExclusivosHtml(estado, ctxLugar) +
     `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos, buscaModelos, totalSemBuscaInicial, pegadasPorModelo, painelHtml, { ufCidade: ctxLugar.ufCidade })}</div>` +
+    `<div data-exc-cidades-ranking-host></div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. Localização exata vem dos arquivos de marca; cor/ano/potência/combustível são o perfil oficial SENATRAN da localidade (não cruzados por modelo). ` +
     `${linkOutroTipo} · ` +
@@ -2164,6 +2166,40 @@ function desenhar(
     }
   };
 
+  /**
+   * Bloco recolhível “Cidades com mais exclusivos de [carros|motos]”.
+   * Usa o recorte filtrado atual (nunca mistura carros e motos) e os
+   * arquivos já em cache; respeita UF/região/cidade da URL.
+   */
+  const pintarRankingCidades = () => {
+    const host = container.querySelector<HTMLElement>(
+      "[data-exc-cidades-ranking-host]",
+    );
+    if (!host) return;
+    const est = estadoAtual();
+    const tipo = tipoExclusivoDaCategoria(est.categoria);
+    const arquivos: ArquivoMarca[] = [];
+    for (const m of recorteAtual.marcas) {
+      const arq = cacheMarcasExc.get(m.slug);
+      if (arq) arquivos.push(arq);
+    }
+    if (!arquivos.length) {
+      host.innerHTML = "";
+      return;
+    }
+    host.innerHTML = secaoRankingCidadesExclusivos(
+      dados,
+      indice,
+      arquivos,
+      tipo,
+      {
+        uf: est.uf,
+        regiao: est.regiao,
+        cidade: est.cidade,
+      },
+    );
+  };
+
   const popularPegadasModelosVisiveis = (limite = LIMITE_MODELOS_EXPANDIDO) => {
     const est = estadoAtual();
     const { itens } = topModelosExclusivos(
@@ -2201,7 +2237,10 @@ function desenhar(
     if (seq !== indiceGeoSeq || idDesenho !== renderAtual) return;
     popularGeoPorSlug(base.marcas);
     popularPegadasModelosVisiveis();
-    if (!reaplicar) return;
+    if (!reaplicar) {
+      pintarRankingCidades();
+      return;
+    }
     const est = estadoAtual();
     const filtrado = montarFiltradoComGeo(base, est, geoPorSlug);
     recorteAtual = filtrado;
@@ -2239,6 +2278,7 @@ function desenhar(
         .querySelector(".exc-cabecalho, .municipio-cabecalho")
         ?.insertAdjacentHTML("afterend", chipsAtivosHtml);
     }
+    pintarRankingCidades();
     ligarFiltrosControles();
     ligarLimpar();
     ligarComposicao();
@@ -2271,6 +2311,7 @@ function desenhar(
     const somados = somarAnosMarcas(arquivosRecorte);
     geoAnos = somados.anos;
     geoSemAno = somados.semAno;
+    pintarRankingCidades();
     pintarGeo(agg);
   };
 
@@ -2903,6 +2944,7 @@ function desenhar(
       void aplicarFotos(din, () => idDesenho === renderAtual);
     }
 
+    pintarRankingCidades();
     ligarSorteios();
 
     if (proximo.regiao.trim() || proximo.uf.trim() || proximo.cidade.trim()) {
