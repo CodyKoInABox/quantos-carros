@@ -53,24 +53,41 @@ describe("acoes-compartilhar-ux-moderno.css (isolamento)", () => {
     expect(css).toContain("[data-copiar-resumo]");
     expect(css).toContain("[data-baixar-csv]");
     expect(css).toContain(".copiar-link-area");
+    expect(css).toContain(".salvar-imagem");
+    expect(css).toContain(".copiar-imagem-mapa");
+    expect(css).toContain("[data-cartao-imagem]");
     expect(css).toContain("[data-ok]");
     expect(css).toContain("[data-erro]");
     expect(css).toContain('[aria-busy="true"]');
     expect(css).toContain(":focus-visible");
+    expect(css).toContain(":active");
     expect(css).toContain("--acx-ok");
     expect(css).toContain("--acx-erro");
     expect(css).toContain("--acx-anel");
+    expect(css).toContain("--acx-borda");
+    expect(css).toContain("--acx-ok-bg");
+    expect(css).toContain("--acx-erro-bg");
+    expect(css).toContain("--acx-altura");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain("max-width: 100%");
     expect(css).toMatch(/min-height:\s*44px/);
+    expect(css).toMatch(/border:\s*1px solid\s+var\(--acx-borda\)/);
+    expect(css).toMatch(/align-items:\s*center/);
+    expect(css).toMatch(/flex:\s*none/);
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toMatch(
       /@media print[\s\S]*\[data-copiar-link\][\s\S]*display:\s*none\s*!important/,
     );
     expect(css).toMatch(
       /@media print[\s\S]*\[data-baixar-csv\][\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.salvar-imagem[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\[data-cartao-imagem\][\s\S]*display:\s*none\s*!important/,
     );
     expect(css).not.toMatch(/@import\s+["'].*style\.css/);
     expect(css).not.toMatch(/@import\s+["'].*design-system\.css/);
