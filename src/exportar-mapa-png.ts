@@ -5,6 +5,7 @@
  */
 
 import "./compartilhar-moderno.css";
+import "./graficos-export-ux-moderno.css";
 import { periodoCurto, slug } from "./png-texto";
 
 export { periodoCurto, slug };

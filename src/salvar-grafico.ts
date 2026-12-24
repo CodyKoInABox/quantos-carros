@@ -7,6 +7,7 @@
 import { slug } from "./png-texto";
 
 import "./salvar-grafico-moderno.css";
+import "./graficos-export-ux-moderno.css";
 
 export const TEXTO_BOTAO_SALVAR_GRAFICO = "Salvar gráfico";
 export const TEXTO_BOTAO_COPIAR_GRAFICO = "Copiar imagem";
@@ -189,7 +190,7 @@ export function nomeArquivoExportacaoGrafico(
 /** HTML do botão de download (mesmo estilo de "Copiar link" / "Baixar CSV"). */
 export function botaoSoSalvarGrafico(): string {
   return (
-    '<button type="button" class="copiar-link salvar-grafico" data-salvar-grafico ' +
+    '<button type="button" class="copiar-link salvar-grafico ge-ux-png" data-salvar-grafico ' +
     `aria-label="${ARIA_SALVAR_GRAFICO}" title="${ARIA_SALVAR_GRAFICO}">` +
     `${TEXTO_BOTAO_SALVAR_GRAFICO}</button>`
   );
@@ -198,7 +199,7 @@ export function botaoSoSalvarGrafico(): string {
 /** HTML do botão de cópia para a área de transferência. */
 export function botaoCopiarGrafico(): string {
   return (
-    '<button type="button" class="copiar-link copiar-grafico" data-copiar-grafico ' +
+    '<button type="button" class="copiar-link copiar-grafico ge-ux-png" data-copiar-grafico ' +
     `aria-label="${ARIA_COPIAR_GRAFICO}" title="${ARIA_COPIAR_GRAFICO}">` +
     `${TEXTO_BOTAO_COPIAR_GRAFICO}</button>`
   );

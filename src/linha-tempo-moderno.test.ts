@@ -42,9 +42,12 @@ describe("linha-tempo-moderno.css", () => {
   it("é importado por periodo-mapa e linha-tempo; não edita style.css/main.ts", () => {
     expect(periodo).toContain('import "./linha-tempo-moderno.css"');
     expect(linha).toContain('import "./linha-tempo-moderno.css"');
+    expect(linha).toContain('import "./graficos-export-ux-moderno.css"');
     expect(main).not.toContain("linha-tempo-moderno");
+    expect(main).not.toContain("graficos-export-ux-moderno");
     expect(style).not.toContain("linha-tempo-moderna");
     expect(style).not.toContain("linha-tempo-moderno");
+    expect(style).not.toContain("--ge-ux-anel");
     expect(css).not.toMatch(/@import\s+["'].*style\.css/);
   });
 

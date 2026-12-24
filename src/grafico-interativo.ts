@@ -7,6 +7,7 @@
 import "./graficos-ui.css";
 import "./evolucao-moderno.css";
 import "./grafico-interativo-moderno.css";
+import "./graficos-export-ux-moderno.css";
 
 import { formatarInteiro, formatarMes, formatarVariacaoPct } from "./format";
 import { esc } from "./html";
@@ -509,7 +510,9 @@ export function htmlTooltipEvolucao(o: OpcoesHtmlTooltip): string {
           : `${prefix}Sem dados neste período`,
       );
     } else {
-      const valorTxt = `${formatarInteiro(s.valor)}${unidade}${s.sufixo ?? ""}`;
+      const valorTxt =
+        `<span class="ge-ux-num">${formatarInteiro(s.valor)}${unidade}` +
+        `${s.sufixo ?? ""}</span>`;
       linhas.push(
         s.nome
           ? `${prefix}${esc(s.nome)}: ${valorTxt}`
@@ -584,9 +587,9 @@ export function reduzirMovimento(
   }
 }
 
-/** Garante role/aria-live e classe do tooltip. */
+/** Garante role/aria-live e classes do tooltip (inclui tipografia UX). */
 export function prepararDica(dica: HTMLElement): void {
-  dica.classList.add("ev-dica");
+  dica.classList.add("ev-dica", "ge-ux-dica");
   dica.setAttribute("role", "status");
   dica.setAttribute("aria-live", "polite");
   dica.setAttribute("aria-atomic", "true");

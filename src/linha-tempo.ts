@@ -4,10 +4,11 @@
  * `crescimento` / `valoresNoRecorte` puxam `historico` e entram no chunk lazy.
  *
  * CSS moderno isolado: `linha-tempo-moderno.css` (também importado pelo
- * chunk inicial via `periodo-mapa.ts`).
+ * chunk inicial via `periodo-mapa.ts`) + `graficos-export-ux-moderno.css`.
  */
 
 import "./linha-tempo-moderno.css";
+import "./graficos-export-ux-moderno.css";
 
 import { decodificarDiferencas } from "./historico";
 import type { TipoHistorico } from "./historico";

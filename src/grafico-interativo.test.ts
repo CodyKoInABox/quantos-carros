@@ -153,6 +153,7 @@ describe("htmlTooltipEvolucao", () => {
       ],
     });
     expect(html).toContain("<strong>out/2026</strong>");
+    expect(html).toContain('class="ge-ux-num"');
     expect(html).toContain("11.234 veículos");
     expect(html).toContain("+234 (+2,13%)");
     expect(html).toContain("desde set/2026");
@@ -181,8 +182,10 @@ describe("htmlTooltipEvolucao", () => {
         { nome: "Campinas", valor: 3000, serie: [2900, 3000] },
       ],
     });
-    expect(html).toContain("São Paulo: 5.000 veículos");
-    expect(html).toContain("Campinas: 3.000 veículos");
+    expect(html).toContain("São Paulo:");
+    expect(html).toContain("Campinas:");
+    expect(html).toContain('<span class="ge-ux-num">5.000 veículos</span>');
+    expect(html).toContain('<span class="ge-ux-num">3.000 veículos</span>');
     expect(html).toContain("Diferença (São Paulo − Campinas)");
     expect(html).toContain("+2.000");
   });
@@ -208,7 +211,7 @@ describe("prepararDica", () => {
       },
     };
     prepararDica(dica as never);
-    expect(dica.classList.add).toHaveBeenCalledWith("ev-dica");
+    expect(dica.classList.add).toHaveBeenCalledWith("ev-dica", "ge-ux-dica");
     expect(attrs.get("role")).toBe("status");
     expect(attrs.get("aria-live")).toBe("polite");
     expect(attrs.get("aria-atomic")).toBe("true");
@@ -951,11 +954,17 @@ describe("grafico-interativo-moderno.css", () => {
   it("é importado por grafico-interativo depois dos CSS base", () => {
     const modulo = moduloInterativo();
     expect(modulo).toContain('import "./grafico-interativo-moderno.css"');
+    expect(modulo).toContain('import "./graficos-export-ux-moderno.css"');
     expect(
       modulo.indexOf('import "./grafico-interativo-moderno.css"'),
     ).toBeGreaterThan(modulo.indexOf('import "./evolucao-moderno.css"'));
     expect(modulo.indexOf('import "./evolucao-moderno.css"')).toBeGreaterThan(
       modulo.indexOf('import "./graficos-ui.css"'),
+    );
+    expect(
+      modulo.indexOf('import "./graficos-export-ux-moderno.css"'),
+    ).toBeGreaterThan(
+      modulo.indexOf('import "./grafico-interativo-moderno.css"'),
     );
   });
 
@@ -963,7 +972,9 @@ describe("grafico-interativo-moderno.css", () => {
     const main = readFileSync(join(raiz, "src/main.ts"), "utf8");
     const style = readFileSync(join(raiz, "src/style.css"), "utf8");
     expect(main).not.toContain("grafico-interativo-moderno");
+    expect(main).not.toContain("graficos-export-ux-moderno");
     expect(style).not.toContain("grafico-interativo-moderno");
+    expect(style).not.toContain("--ge-ux-anel");
   });
 
   it("tooltip limpo: tabular-nums, fade e clamp em 360px", () => {
