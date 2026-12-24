@@ -4,6 +4,7 @@
  */
 
 import "./comparar-territorios-moderno.css";
+import "./comparar-fluxo-ux-moderno.css";
 import "./duelo-sugestoes-moderno.css";
 import type { Dados } from "./dados";
 import { celulaLider, lideres } from "./comparar";
@@ -13,6 +14,7 @@ import type { ValorSerie } from "./historico";
 import { crescimentoSerie as crescimentoSerieRegiao } from "./regiao-estado";
 
 export {
+  CLASSE_CMP_FLUXO_UX,
   MAX_ITENS,
   MAX_REGIOES,
   adicionarItem,
@@ -23,14 +25,16 @@ export {
   moverItem,
   removerItem,
 } from "./comparar-mm-rotas";
+import { CLASSE_CMP_FLUXO_UX } from "./comparar-mm-rotas";
 
 export { celulaLider, lideres };
 
-/** Classes do escopo CSS moderno (Estados / Regiões / Capital + dsg). */
+/** Classes do escopo CSS moderno (Estados / Regiões / Capital + dsg + fluxo UX). */
 export const CLASSES_COMPARAR_TERRITORIO_MODERNO = [
   "cmp-pagina-limpa",
   "cmp-territorio-moderno",
   "dsg-territorio",
+  CLASSE_CMP_FLUXO_UX,
 ] as const;
 
 /** Marca o container de `#/comparar/regioes` com o escopo do CSS moderno. */

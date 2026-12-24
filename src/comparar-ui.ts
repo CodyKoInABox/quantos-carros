@@ -5,8 +5,12 @@
  */
 
 import "./comparar-ui.css";
+import "./comparar-fluxo-ux-moderno.css";
 
 import { esc } from "./html";
+
+/** Classe de escopo do CSS unificado dos fluxos de comparação. */
+export const CLASSE_CMP_FLUXO_UX = "cmp-fluxo-ux";
 
 let contadorMenus = 0;
 
@@ -80,7 +84,7 @@ export function htmlMaisAcoes(
     })
     .join("");
   return (
-    `<div class="cmp-mais-acoes" data-cmp-mais-acoes>` +
+    `<div class="cmp-mais-acoes ${CLASSE_CMP_FLUXO_UX}" data-cmp-mais-acoes>` +
     `<button type="button" class="cmp-mais-acoes-gatilho" ` +
     `id="${esc(id)}" data-cmp-mais-acoes-gatilho ` +
     `aria-haspopup="menu" aria-expanded="false" aria-controls="${esc(painelId)}" ` +
@@ -114,7 +118,7 @@ export function htmlTopoComparar(opcoes: {
   acoesPrimarias?: string;
 }): string {
   return (
-    `<div class="cmp-topo">` +
+    `<div class="cmp-topo ${CLASSE_CMP_FLUXO_UX}">` +
     `<p class="cmp-voltar cmp-voltar-enxuto">` +
     `<a href="${esc(opcoes.hrefVoltar)}" data-voltar>← Voltar ao mapa</a>` +
     `</p>` +
@@ -135,7 +139,9 @@ export function envolverDetalheComparar(
   opcoes: { aberto?: boolean; classe?: string; id?: string } = {},
 ): string {
   const aberto = opcoes.aberto ? " open" : "";
-  const classe = ["cmp-detalhe", opcoes.classe].filter(Boolean).join(" ");
+  const classe = ["cmp-detalhe", CLASSE_CMP_FLUXO_UX, opcoes.classe]
+    .filter(Boolean)
+    .join(" ");
   const idAttr = opcoes.id ? ` id="${esc(opcoes.id)}"` : "";
   return (
     `<details class="${esc(classe)}"${idAttr}${aberto} data-cmp-detalhe>` +

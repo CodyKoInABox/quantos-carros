@@ -1,9 +1,11 @@
 /**
  * Comparador de marcas e modelos: contas puras (sem DOM), usando os arquivos de "mm/".
- * Carregado só com o comparador. Estilos modernos: `comparar-mm-moderno.css`.
+ * Carregado só com o comparador. Estilos modernos: `comparar-mm-moderno.css`
+ * + `comparar-fluxo-ux-moderno.css`.
  */
 
 import "./comparar-mm-moderno.css";
+import "./comparar-fluxo-ux-moderno.css";
 
 import { celulaLider, lideres } from "./comparar";
 import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
@@ -22,6 +24,7 @@ import type { ArquivoMarca, IndiceMM, Modelo } from "./mm";
 import type { Dados } from "./dados";
 
 export {
+  CLASSE_CMP_FLUXO_UX,
   MAX_ITENS,
   adicionarItem,
   hashCompararMM,
@@ -30,6 +33,7 @@ export {
   moverItem,
   removerItem,
 } from "./comparar-mm-rotas";
+import { CLASSE_CMP_FLUXO_UX } from "./comparar-mm-rotas";
 import type { AbaMM } from "./comparar-mm-rotas";
 export type { AbaMM };
 
@@ -41,7 +45,8 @@ export const CLASSE_CMP_MM_MODERNO = "cmp-mm-moderno";
 
 /**
  * Marca (ou remove) o container da página com o escopo visual moderno
- * de marcas/modelos. Também aplica `cmp-pagina-limpa` para o layout enxuto.
+ * de marcas/modelos. Também aplica `cmp-pagina-limpa` e `cmp-fluxo-ux`
+ * para o layout enxuto unificado dos fluxos de comparação.
  */
 export function marcarCompararMmModerno(
   container: Element | null | undefined,
@@ -50,6 +55,7 @@ export function marcarCompararMmModerno(
   if (!container?.classList) return;
   container.classList.toggle(CLASSE_CMP_MM_MODERNO, ativo);
   container.classList.toggle("cmp-pagina-limpa", ativo);
+  container.classList.toggle(CLASSE_CMP_FLUXO_UX, ativo);
 }
 
 /** Exemplos prontos das abas Marcas e Modelos (slugs do índice). */
