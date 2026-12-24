@@ -657,8 +657,9 @@ function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
     }) +
     `</div>` +
     htmlKpisMunicipio(dados, codigo, tipos) +
-    htmlNavSecoesMunicipio() +
-    `</header>`
+    `</header>` +
+    // Fora do <header>: sticky só funciona no bloco contendo (.pagina).
+    htmlNavSecoesMunicipio()
   );
 }
 
