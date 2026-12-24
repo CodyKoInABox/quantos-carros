@@ -511,9 +511,26 @@ html[data-tema="escuro"] .br-cat-tipos-mais > summary,
     align-items: stretch;
   }
 
+  /* Em coluna, flex-basis 12rem virava altura (~192px) e esticava os chips. */
+  .br-cat-seletor {
+    flex: 0 0 auto;
+    align-self: stretch;
+    height: auto;
+  }
+
+  /* "Mais" + select na mesma linha dos chips (altura natural). */
+  .br-cat-mais {
+    flex-direction: row;
+    align-items: center;
+    align-self: stretch;
+    gap: 0.45rem;
+  }
+
   .br-cat-mais-select {
     width: 100%;
     max-width: none;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .br-top-ufs-item,
