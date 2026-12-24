@@ -1,60 +1,119 @@
 /**
- * Polimento moderno de `#/favoritos`: estado vazio arejado, micro-interações
- * de remoção/limpeza e organização visual (desktop 1280 + mobile 360).
+ * Polimento moderno de `#/favoritos` na coluna `.pagina` (64rem): estado
+ * vazio arejado e centralizado, lista escaneável, remoção/limpeza discretas
+ * e organização visual (desktop 1280 + mobile 360).
  * Importado só pelo chunk da página — não editar `style.css` / `main.ts`.
  */
 
+/* ---- Tokens locais (claro; escuro reforça abaixo) ---- */
+
 .df-ui.fav-moderno {
   --favm-gap: 0.85rem;
-  --favm-gap-lg: 1.25rem;
-  --favm-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --favm-gap-lg: 1.35rem;
+  --favm-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 88%, transparent);
   --favm-borda-hover: color-mix(
     in oklab,
-    var(--cor-borda-forte) 65%,
-    var(--cor-acento) 35%
+    var(--cor-borda-forte, #afb8c1) 65%,
+    var(--cor-acento, #d9480f) 35%
+  );
+  --favm-texto: var(--cor-texto, #1f2328);
+  --favm-suave: var(--cor-texto-suave, #57606a);
+  --favm-anel: var(
+    --cor-anel-foco,
+    var(--cor-foco, var(--cor-acento, #0969da))
+  );
+  --favm-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #ffffff) 78%,
+    var(--cor-fundo, #f6f8fa)
   );
   --favm-transicao:
     border-color 0.16s ease, background-color 0.16s ease, color 0.14s ease,
     box-shadow 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
 }
 
-/* ---- Estado vazio: limpo, curto, 1–2 CTAs ---- */
+html[data-tema="escuro"] .df-ui.fav-moderno {
+  --favm-texto: var(--cor-texto, #f0f6fc);
+  --favm-suave: var(--cor-texto-suave, #8b949e);
+  --favm-borda: color-mix(in oklab, var(--cor-borda) 88%, #8b949e 12%);
+  --favm-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 48%,
+    var(--cor-fundo)
+  );
+}
+
+/* ---- Estado vazio: limpo, curto, 1–2 CTAs na coluna 64rem ---- */
 
 .df-ui.fav-moderno .fav-vazio {
-  margin: var(--favm-gap-lg) auto 1.75rem;
-  padding: 1.65rem 1.4rem 1.5rem;
-  max-width: 26rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: var(--favm-gap-lg) auto 2rem;
+  padding: 1.75rem 1.45rem 1.55rem;
+  max-width: min(26rem, 100%);
+  min-width: 0;
+  box-sizing: border-box;
   text-align: center;
   border: 1px solid var(--favm-borda);
   border-radius: var(--raio-lg, 14px);
-  background: color-mix(in oklab, var(--cor-superficie) 70%, var(--cor-fundo));
+  background: var(--favm-superficie);
   box-shadow: none;
+  overflow-x: clip;
+}
+
+.df-ui.fav-moderno .fav-vazio::before {
+  content: "";
+  display: block;
+  width: 2.5rem;
+  height: 0.28rem;
+  margin: 0 auto 0.75rem;
+  border-radius: 999px;
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, #d9480f) 48%,
+    var(--favm-suave)
+  );
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 .df-ui.fav-moderno .fav-vazio-titulo {
-  margin: 0 0 0.35rem;
-  font-size: clamp(1.15rem, 1.5vw + 0.85rem, 1.3rem);
+  margin: 0 0 0.4rem;
+  max-width: 22rem;
+  font-size: clamp(1.12rem, 1.4vw + 0.9rem, 1.3rem);
   font-weight: 720;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-  color: var(--cor-texto);
+  letter-spacing: -0.028em;
+  line-height: 1.22;
+  text-wrap: balance;
+  color: var(--favm-texto);
 }
 
 .df-ui.fav-moderno .fav-vazio-texto {
-  margin: 0 auto 1.15rem;
-  max-width: 22rem;
-  color: var(--cor-texto-suave);
+  margin: 0 auto 1.2rem;
+  max-width: 34ch;
+  color: var(--favm-suave);
   font-size: 0.92rem;
-  line-height: 1.45;
+  line-height: 1.5;
   font-weight: 450;
+  text-wrap: pretty;
 }
 
 .df-ui.fav-moderno .fav-vazio-atalhos {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
   gap: 0.5rem;
   margin: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .df-ui.fav-moderno .fav-vazio-atalhos .fav-vazio-sep {
@@ -67,24 +126,27 @@
   justify-content: center;
   min-height: 44px;
   min-width: 44px;
-  padding: 0.4rem 1rem;
+  padding: 0.45rem 1.05rem;
   box-sizing: border-box;
   border: 1px solid var(--favm-borda);
   border-radius: var(--raio-md, 10px);
-  background: var(--cor-fundo);
-  color: var(--cor-texto);
+  background: var(--cor-fundo, #f6f8fa);
+  color: var(--favm-texto);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 650;
   line-height: 1.2;
   text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: var(--favm-transicao);
 }
 
 .df-ui.fav-moderno .fav-vazio-acao:hover {
   border-color: var(--favm-borda-hover);
   background: color-mix(in oklab, var(--cor-superficie) 80%, transparent);
-  color: var(--cor-link-hover);
+  color: var(--cor-link-hover, var(--cor-link));
   text-decoration: none;
 }
 
@@ -93,7 +155,7 @@
 }
 
 .df-ui.fav-moderno .fav-vazio-acao:focus-visible {
-  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline: 2px solid var(--favm-anel);
   outline-offset: 2px;
 }
 
@@ -112,7 +174,7 @@
   box-shadow: 0 2px 10px color-mix(in oklab, var(--cor-acento) 28%, transparent);
 }
 
-/* ---- Lista: hierarquia arejada + remoção discreta ---- */
+/* ---- Lista: hierarquia arejada + remoção discreta na coluna ---- */
 
 .df-ui.fav-moderno .fav-barra-acoes {
   display: flex;
@@ -121,24 +183,31 @@
   justify-content: space-between;
   gap: 0.45rem 0.75rem;
   margin: 0 0 var(--favm-gap);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .df-ui.fav-moderno .fav-resumo {
   margin: 0;
-  color: var(--cor-texto-suave);
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--favm-suave);
   font-size: 0.88rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
 .df-ui.fav-moderno .fav-lista {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
   max-width: 100%;
   min-width: 0;
+  box-sizing: border-box;
 }
 
 .df-ui.fav-moderno .fav-item {
@@ -146,29 +215,25 @@
   align-items: center;
   gap: 0.55rem;
   margin: 0;
-  padding: 0.55rem 0.75rem;
+  padding: 0.6rem 0.8rem;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
   border: 1px solid var(--favm-borda);
   border-radius: var(--raio-md, 10px);
-  background: color-mix(in oklab, var(--cor-superficie) 78%, var(--cor-fundo));
+  background: var(--favm-superficie);
   transition: var(--favm-transicao);
 }
 
 .df-ui.fav-moderno .fav-item:hover {
   border-color: var(--favm-borda-hover);
   box-shadow:
-    0 1px 2px var(--cor-sombra),
-    0 6px 16px var(--cor-sombra);
+    0 1px 2px var(--cor-sombra, rgba(15, 23, 42, 0.05)),
+    0 6px 16px var(--cor-sombra, rgba(15, 23, 42, 0.06));
 }
 
 .df-ui.fav-moderno .fav-item:focus-within {
-  border-color: color-mix(
-    in oklab,
-    var(--cor-foco, var(--cor-acento)) 45%,
-    var(--favm-borda)
-  );
+  border-color: color-mix(in oklab, var(--favm-anel) 45%, var(--favm-borda));
 }
 
 .df-ui.fav-moderno .fav-item-link {
@@ -183,11 +248,11 @@
 }
 
 .df-ui.fav-moderno .fav-item-link:hover .fav-item-titulo {
-  color: var(--cor-link-hover);
+  color: var(--cor-link-hover, var(--cor-link));
 }
 
 .df-ui.fav-moderno .fav-item-link:focus-visible {
-  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline: 2px solid var(--favm-anel);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -195,9 +260,11 @@
 .df-ui.fav-moderno .fav-item-titulo {
   font-weight: 650;
   letter-spacing: -0.015em;
+  color: var(--favm-texto);
   overflow-wrap: anywhere;
 }
 
+/* Remover: secundário, discreto — ação principal é abrir o item */
 .df-ui.fav-moderno .fav-remover {
   flex: 0 0 auto;
   display: inline-flex;
@@ -210,11 +277,13 @@
   border: 1px solid transparent;
   border-radius: var(--raio-sm, 8px);
   background: transparent;
-  color: var(--cor-texto-suave);
+  color: var(--favm-suave);
   font: inherit;
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 550;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: var(--favm-transicao);
 }
 
@@ -233,7 +302,7 @@
 }
 
 .df-ui.fav-moderno .fav-remover:focus-visible {
-  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline: 2px solid var(--favm-anel);
   outline-offset: 2px;
 }
 
@@ -246,6 +315,9 @@
   box-sizing: border-box;
   border-radius: var(--raio-sm, 8px);
   font-weight: 600;
+  color: var(--favm-suave);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: var(--favm-transicao);
 }
 
@@ -254,7 +326,7 @@
 }
 
 .df-ui.fav-moderno .fav-limpar:focus-visible {
-  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline: 2px solid var(--favm-anel);
   outline-offset: 2px;
 }
 
@@ -278,6 +350,7 @@
   margin: 0 0 var(--favm-gap);
   max-width: 100%;
   min-width: 0;
+  box-sizing: border-box;
 }
 
 .df-ui.fav-moderno .df-fav-toolbar {
@@ -288,6 +361,7 @@
   margin: 0 0 0.55rem;
   max-width: 100%;
   min-width: 0;
+  box-sizing: border-box;
 }
 
 .df-ui.fav-moderno .fav-busca {
@@ -303,6 +377,11 @@
   box-sizing: border-box;
 }
 
+.df-ui.fav-moderno .fav-busca-input:focus-visible {
+  outline: 2px solid var(--favm-anel);
+  outline-offset: 2px;
+}
+
 .df-ui.fav-moderno .fav-filtros .mun-nav-secoes-rolagem,
 .df-ui.fav-moderno .fav-filtros-uf .mun-nav-secoes-rolagem {
   scroll-snap-type: x proximity;
@@ -315,6 +394,12 @@
   transition: var(--favm-transicao);
 }
 
+.df-ui.fav-moderno .fav-filtro.mun-nav-pill:focus-visible,
+.df-ui.fav-moderno .fav-filtro-uf.mun-nav-pill:focus-visible {
+  outline: 2px solid var(--favm-anel);
+  outline-offset: 2px;
+}
+
 .df-ui.fav-moderno .fav-filtro.mun-nav-pill:active,
 .df-ui.fav-moderno .fav-filtro-uf.mun-nav-pill:active {
   transform: scale(0.97);
@@ -324,8 +409,12 @@
 
 html[data-tema="escuro"] .df-ui.fav-moderno .fav-vazio,
 html[data-tema="escuro"] .df-ui.fav-moderno .fav-item {
-  background: color-mix(in oklab, var(--cor-superficie) 42%, var(--cor-fundo));
-  border-color: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+  background: var(--favm-superficie);
+  border-color: var(--favm-borda);
+}
+
+html[data-tema="escuro"] .df-ui.fav-moderno .fav-vazio::before {
+  background: color-mix(in oklab, var(--cor-acento) 55%, var(--favm-suave));
 }
 
 html[data-tema="escuro"] .df-ui.fav-moderno .fav-item:hover {
@@ -336,7 +425,7 @@ html[data-tema="escuro"] .df-ui.fav-moderno .fav-item:hover {
 
 html[data-tema="escuro"] .df-ui.fav-moderno .fav-vazio-acao {
   background: var(--cor-superficie);
-  color: var(--cor-texto);
+  color: var(--favm-texto);
 }
 
 html[data-tema="escuro"] .df-ui.fav-moderno .fav-vazio-acao--primaria,
@@ -348,6 +437,7 @@ html[data-tema="escuro"]
 }
 
 html[data-tema="escuro"] .df-ui.fav-moderno .fav-remover:hover {
+  color: #fca5a5;
   background: color-mix(
     in oklab,
     var(--cor-negativo, #f87171) 14%,
@@ -362,12 +452,12 @@ html[data-tema="escuro"]
   background: color-mix(in oklab, #f87171 14%, var(--cor-superficie));
 }
 
-/* ---- Mobile 360×800 ---- */
+/* ---- Mobile 360×800: zero overflow ---- */
 
 @media (max-width: 600px) {
   .df-ui.fav-moderno .fav-vazio {
     margin-inline: 0;
-    padding: 1.35rem 1.05rem 1.25rem;
+    padding: 1.4rem 1.1rem 1.3rem;
     max-width: 100%;
   }
 
@@ -405,12 +495,26 @@ html[data-tema="escuro"]
 }
 
 @media (max-width: 360px) {
+  .df-ui.fav-moderno,
+  .df-ui.fav-moderno .fav-vazio,
+  .df-ui.fav-moderno .fav-lista,
+  .df-ui.fav-moderno .fav-item,
+  .df-ui.fav-moderno .df-fav-barra,
+  .df-ui.fav-moderno .df-fav-toolbar,
+  .df-ui.fav-moderno .fav-barra-acoes,
+  .df-ui.fav-moderno .fav-busca,
+  .df-ui.fav-moderno .fav-busca-input {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
   .df-ui.fav-moderno .fav-vazio {
-    padding: 1.15rem 0.9rem 1.1rem;
+    padding: 1.2rem 0.9rem 1.15rem;
   }
 
   .df-ui.fav-moderno .fav-vazio-titulo {
-    font-size: 1.1rem;
+    font-size: 1.08rem;
   }
 
   .df-ui.fav-moderno .fav-vazio-texto {
@@ -420,46 +524,38 @@ html[data-tema="escuro"]
   .df-ui.fav-moderno .fav-item-titulo {
     font-size: 0.95rem;
   }
-
-  .df-ui.fav-moderno .fav-lista,
-  .df-ui.fav-moderno .fav-item,
-  .df-ui.fav-moderno .df-fav-barra,
-  .df-ui.fav-moderno .fav-barra-acoes {
-    max-width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-  }
 }
 
-/* ---- Desktop 1280×800 ---- */
+/* ---- Desktop na coluna 64rem ---- */
 
 @media (min-width: 900px) {
   .df-ui.fav-moderno .fav-vazio {
-    margin-top: 1.75rem;
-    padding: 1.85rem 1.6rem 1.65rem;
+    margin-top: 1.85rem;
+    padding: 1.9rem 1.65rem 1.7rem;
   }
 
   .df-ui.fav-moderno .df-fav-toolbar .fav-busca {
     flex: 1 1 18rem;
-    max-width: 22rem;
+    max-width: min(100%, 22rem);
   }
 
   .df-ui.fav-moderno .fav-lista {
-    gap: 0.4rem;
+    gap: 0.45rem;
   }
 
   .df-ui.fav-moderno .fav-item {
-    padding: 0.5rem 0.8rem;
+    padding: 0.55rem 0.85rem;
   }
 }
 
 @media (min-width: 1280px) {
   .df-ui.fav-moderno .fav-vazio {
-    max-width: 28rem;
+    max-width: min(28rem, 100%);
   }
 
-  .df-ui.fav-moderno .fav-lista {
-    max-width: 42rem;
+  .df-ui.fav-moderno .fav-lista,
+  .df-ui.fav-moderno .fav-barra-acoes {
+    max-width: min(42rem, 100%);
   }
 }
 
@@ -496,9 +592,16 @@ html[data-tema="escuro"]
     border: 2px solid ButtonText;
   }
 
+  .df-ui.fav-moderno .fav-vazio::before {
+    background: ButtonText;
+  }
+
   .df-ui.fav-moderno .fav-remover:focus-visible,
   .df-ui.fav-moderno .fav-limpar:focus-visible,
-  .df-ui.fav-moderno .fav-vazio-acao:focus-visible {
+  .df-ui.fav-moderno .fav-vazio-acao:focus-visible,
+  .df-ui.fav-moderno .fav-item-link:focus-visible,
+  .df-ui.fav-moderno .fav-filtro.mun-nav-pill:focus-visible,
+  .df-ui.fav-moderno .fav-filtro-uf.mun-nav-pill:focus-visible {
     outline: 2px solid Highlight;
   }
 }
@@ -507,6 +610,7 @@ html[data-tema="escuro"]
 
 @media print {
   .df-ui.fav-moderno .fav-vazio-atalhos,
+  .df-ui.fav-moderno .fav-vazio::before,
   .df-ui.fav-moderno .fav-remover,
   .df-ui.fav-moderno .fav-limpar,
   .df-ui.fav-moderno .df-fav-toolbar,

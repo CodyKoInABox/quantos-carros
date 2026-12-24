@@ -72,6 +72,7 @@ describe("favoritos-moderno.css", () => {
   it("cobre estado vazio, remoção, claro/escuro, 360/1280, print e motion", () => {
     const texto = css();
     expect(texto).toContain(".fav-moderno");
+    expect(texto).toMatch(/64rem/);
     expect(texto).toContain(".fav-vazio");
     expect(texto).toContain(".fav-vazio-acao--primaria");
     expect(texto).toContain(".fav-remover");
@@ -82,8 +83,17 @@ describe("favoritos-moderno.css", () => {
     expect(texto).toContain("@media print");
     expect(texto).toContain("@media (prefers-reduced-motion: reduce)");
     expect(texto).toContain("@media (forced-colors: active)");
+    expect(texto).toContain(":focus-visible");
+    expect(texto).toContain("overflow-x: clip");
+    expect(texto).toContain("overflow-wrap: anywhere");
     expect(texto).toMatch(/min-height:\s*44px/);
     expect(texto).toContain("print-color-adjust: exact");
+    expect(texto).toContain("#57606a");
+    expect(texto).toContain("#1f2328");
+    expect(texto).toMatch(/@media print[\s\S]*\.fav-remover/);
+    expect(texto).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition:\s*none/,
+    );
   });
 });
 
