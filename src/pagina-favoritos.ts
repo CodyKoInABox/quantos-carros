@@ -8,6 +8,7 @@ import "./pagina-favoritos.css";
 import "./destaques-favoritos-moderno.css";
 import "./favoritos-moderno.css";
 import "./favoritos-ux-moderno.css";
+import "./favoritos-cards-moderno.css";
 import { hashComparar, MAX_CIDADES } from "./comparar";
 import {
   hashCompararEstados,
@@ -330,10 +331,26 @@ export function hrefDueloModelosFavoritos(
   return hashCompararMM("modelos", modelos.slice(0, MAX_ITENS));
 }
 
+/**
+ * Separa títulos no formato `Nome (UF)` para hierarquia tipográfica
+ * (nome forte + UF tabular). Sem UF, devolve o título inteiro.
+ */
+export function partesTituloFavorito(titulo: string): {
+  nome: string;
+  uf: string | null;
+} {
+  const t = (titulo ?? "").trim();
+  if (!t) return { nome: "", uf: null };
+  const m = /^(.*?)\s*\(([A-Z]{2})\)\s*$/.exec(t);
+  if (!m) return { nome: t, uf: null };
+  const nome = (m[1] ?? "").trim();
+  return { nome: nome || t, uf: m[2]! };
+}
+
 /** Estado vazio limpo com atalhos diretos para o mapa e os destaques. */
 export function htmlEstadoVazioFavoritos(): string {
   return (
-    `<div class="fav-vazio" role="status">` +
+    `<div class="fav-vazio fav-vazio--cards" role="status">` +
     `<p class="fav-vazio-titulo">Nenhum favorito ainda</p>` +
     `<p class="fav-vazio-texto">Toque na estrela ★ em qualquer ficha para salvar. Tudo fica só neste navegador.</p>` +
     `<p class="fav-vazio-atalhos">` +
@@ -351,12 +368,23 @@ function htmlBadgeTipo(tipo: TipoFavorito): string {
   );
 }
 
+function htmlTituloItemFavorito(f: Favorito): string {
+  const { nome, uf } = partesTituloFavorito(f.titulo);
+  const ufHtml = uf ? `<span class="fav-item-uf">${esc(uf)}</span>` : "";
+  return (
+    `<span class="fav-item-principal">` +
+    `<span class="fav-item-titulo">${esc(nome)}</span>` +
+    ufHtml +
+    `</span>`
+  );
+}
+
 function htmlItemFavorito(f: Favorito): string {
   const rotuloRemover = `Remover ${f.titulo} dos favoritos`;
   return (
-    `<li class="fav-item" data-fav-id="${esc(f.id)}">` +
+    `<li class="fav-item fav-item--cards" data-fav-id="${esc(f.id)}">` +
     `<a class="fav-item-link" href="${esc(f.href)}">` +
-    `<span class="fav-item-titulo">${esc(f.titulo)}</span>` +
+    htmlTituloItemFavorito(f) +
     htmlBadgeTipo(f.tipo) +
     `</a>` +
     `<button type="button" class="fav-remover" data-fav-remover="${esc(f.id)}" ` +
@@ -447,7 +475,10 @@ function htmlFiltrosUf(
   );
 }
 
-/** Atalho discreto "Comparar N primeiras" (visível na barra de ações). */
+/**
+ * Atalho discreto "Comparar N primeiras" (secundário na barra de ações;
+ * exportar/limpar/duelos ficam em Mais ações).
+ */
 export function htmlCompararRapidoFavoritos(
   lista: readonly Favorito[],
 ): string {
@@ -456,7 +487,7 @@ export function htmlCompararRapidoFavoritos(
   if (!href || qtd < 2) return "";
   const rotulo = rotuloCompararMunicipiosFavoritos(qtd);
   return (
-    `<a class="fav-comparar-rapido" href="${esc(href)}" ` +
+    `<a class="fav-comparar-rapido fav-comparar-rapido--discreto" href="${esc(href)}" ` +
     `data-fav-comparar-rapido>` +
     `${esc(rotulo)}</a>`
   );
@@ -814,7 +845,7 @@ function pintar(
     : null;
   const selInicio = campoAntes?.selectionStart ?? null;
   const selFim = campoAntes?.selectionEnd ?? null;
-  container.classList?.add("df-ui", "fav-moderno", "fav-ux");
+  container.classList?.add("df-ui", "fav-moderno", "fav-ux", "fav-cards");
   container.innerHTML = htmlPaginaFavoritos(
     lista,
     filtroEfetivo,
@@ -992,7 +1023,7 @@ export function renderizarFavoritos(
   filtroUfAtual = null;
   buscaAtual = "";
   ordemAtual = "recentes";
-  container.classList?.add("df-ui", "fav-moderno", "fav-ux");
+  container.classList?.add("df-ui", "fav-moderno", "fav-ux", "fav-cards");
   pintar(container, armazem, filtroAtual);
   desligarAtual = ligarInteracoes(container, armazem);
 }

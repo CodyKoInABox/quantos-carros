@@ -1,0 +1,608 @@
+/**
+ * Cards, estado vazio e ações secundárias de `#/favoritos`.
+ * Escaneabilidade tipográfica (nome / UF / categoria), respiro em 1440px e
+ * 360px, atalho Comparar discreto. Importado só por `pagina-favoritos.ts` —
+ * não editar `style.css` / `main.ts`.
+ */
+
+/* ---- Tokens locais ---- */
+
+.df-ui.fav-cards {
+  --favc-gap: 0.7rem;
+  --favc-gap-lg: 1.2rem;
+  --favc-borda: color-mix(in oklab, var(--cor-borda) 86%, transparent);
+  --favc-borda-hover: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 55%,
+    var(--cor-acento) 45%
+  );
+  --favc-suave: var(--cor-texto-suave, #475569);
+  --favc-texto: var(--cor-texto, #0f172a);
+  --favc-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --favc-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 82%,
+    var(--cor-fundo)
+  );
+  --favc-transicao:
+    border-color 0.15s ease, background-color 0.15s ease, color 0.14s ease,
+    box-shadow 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+/* ---- Estado vazio: acolhedor, sem poluição ---- */
+
+.df-ui.fav-cards .fav-vazio--cards {
+  position: relative;
+  margin: var(--favc-gap-lg) auto 2rem;
+  padding: 1.75rem 1.5rem 1.55rem;
+  max-width: 26rem;
+  text-align: center;
+  border: 1px solid var(--favc-borda);
+  border-radius: var(--raio-lg, 14px);
+  background: var(--favc-superficie);
+  box-shadow: none;
+}
+
+.df-ui.fav-cards .fav-vazio--cards::before {
+  content: "★";
+  display: block;
+  margin: 0 auto 0.65rem;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: color-mix(in oklab, var(--cor-acento) 55%, var(--favc-suave));
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.df-ui.fav-cards .fav-vazio--cards .fav-vazio-titulo {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.12rem, 1.4vw + 0.9rem, 1.28rem);
+  font-weight: 720;
+  letter-spacing: -0.028em;
+  line-height: 1.2;
+  text-wrap: balance;
+  color: var(--favc-texto);
+}
+
+.df-ui.fav-cards .fav-vazio--cards .fav-vazio-texto {
+  margin: 0 auto 1.2rem;
+  max-width: 22rem;
+  color: var(--favc-suave);
+  font-size: 0.92rem;
+  font-weight: 450;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.df-ui.fav-cards .fav-vazio--cards .fav-vazio-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.df-ui.fav-cards .fav-vazio--cards .fav-vazio-sep {
+  display: none;
+}
+
+.df-ui.fav-cards .fav-vazio--cards .fav-vazio-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.4rem 1.05rem;
+  box-sizing: border-box;
+  border: 1px solid var(--favc-borda);
+  border-radius: var(--raio-md, 10px);
+  background: var(--cor-fundo);
+  color: var(--favc-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: var(--favc-transicao);
+}
+
+.df-ui.fav-cards .fav-vazio--cards .fav-vazio-acao:hover {
+  border-color: var(--favc-borda-hover);
+  color: var(--cor-link-hover, var(--cor-link));
+  text-decoration: none;
+}
+
+.df-ui.fav-cards .fav-vazio--cards .fav-vazio-acao:focus-visible {
+  outline: 2px solid var(--favc-anel);
+  outline-offset: 2px;
+}
+
+.df-ui.fav-cards .fav-vazio--cards .fav-vazio-acao--primaria,
+.df-ui.fav-cards
+  .fav-vazio--cards
+  .fav-vazio-acao--primaria:is(:link, :visited, :hover, :active) {
+  background: var(--cor-acento);
+  border-color: color-mix(in oklab, var(--cor-acento) 78%, transparent);
+  color: var(--cor-texto-sobre-primaria, #fff);
+}
+
+.df-ui.fav-cards .fav-vazio--cards .fav-vazio-acao--primaria:hover {
+  background: color-mix(in oklab, var(--cor-acento) 88%, #000);
+  color: var(--cor-texto-sobre-primaria, #fff);
+}
+
+/* ---- Cards: hierarquia nome / UF / categoria ---- */
+
+.df-ui.fav-cards .fav-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.df-ui.fav-cards .fav-item--cards {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--favc-borda);
+  border-radius: var(--raio-md, 10px);
+  background: var(--favc-superficie);
+  font-variant-numeric: tabular-nums;
+  transition: var(--favc-transicao);
+}
+
+.df-ui.fav-cards .fav-item--cards:hover {
+  border-color: var(--favc-borda-hover);
+  box-shadow:
+    0 1px 2px var(--cor-sombra, rgba(15, 23, 42, 0.05)),
+    0 6px 18px var(--cor-sombra, rgba(15, 23, 42, 0.06));
+}
+
+.df-ui.fav-cards .fav-item--cards:focus-within {
+  border-color: color-mix(in oklab, var(--favc-anel) 42%, var(--favc-borda));
+}
+
+.df-ui.fav-cards .fav-item--cards .fav-item-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.65rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.df-ui.fav-cards .fav-item--cards .fav-item-link:focus-visible {
+  outline: 2px solid var(--favc-anel);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.df-ui.fav-cards .fav-item--cards .fav-item-principal {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.28rem 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.df-ui.fav-cards .fav-item--cards .fav-item-titulo {
+  font-size: 1.02rem;
+  font-weight: 680;
+  letter-spacing: -0.018em;
+  line-height: 1.3;
+  color: var(--favc-texto);
+  overflow-wrap: anywhere;
+}
+
+.df-ui.fav-cards .fav-item--cards .fav-item-link:hover .fav-item-titulo {
+  color: var(--cor-link-hover, var(--cor-link));
+}
+
+.df-ui.fav-cards .fav-item--cards .fav-item-uf {
+  font-size: 0.78rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: var(--favc-suave);
+  text-transform: uppercase;
+}
+
+.df-ui.fav-cards .fav-item--cards .fav-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  color: var(--favc-suave);
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+
+.df-ui.fav-cards .fav-item--cards .fav-remover {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.3rem 0.7rem;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--raio-sm, 8px);
+  background: transparent;
+  color: var(--favc-suave);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 550;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: var(--favc-transicao);
+}
+
+.df-ui.fav-cards .fav-item--cards:hover .fav-remover,
+.df-ui.fav-cards .fav-item--cards:focus-within .fav-remover {
+  opacity: 1;
+}
+
+.df-ui.fav-cards .fav-item--cards .fav-remover:hover {
+  color: var(--cor-negativo, #b91c1c);
+  background: color-mix(in oklab, var(--cor-negativo, #b91c1c) 9%, transparent);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-negativo, #b91c1c) 22%,
+    transparent
+  );
+}
+
+.df-ui.fav-cards .fav-item--cards .fav-remover:focus-visible {
+  outline: 2px solid var(--favc-anel);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+/* ---- Resumo + atalho Comparar discreto (secundário) ---- */
+
+.df-ui.fav-cards .fav-barra-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin: 0 0 var(--favc-gap);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.df-ui.fav-cards .fav-resumo {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--favc-suave);
+  font-size: 0.88rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.df-ui.fav-cards .fav-comparar-rapido--discreto {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.25rem 0.55rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  border: 0;
+  border-radius: var(--raio-sm, 8px);
+  background: transparent;
+  color: var(--cor-link, var(--cor-acento));
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: var(--favc-transicao);
+}
+
+.df-ui.fav-cards .fav-comparar-rapido--discreto:hover {
+  color: var(--cor-link-hover, var(--cor-link));
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, var(--cor-superficie)) 88%,
+    transparent
+  );
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.df-ui.fav-cards .fav-comparar-rapido--discreto:focus-visible {
+  outline: 2px solid var(--favc-anel);
+  outline-offset: 2px;
+}
+
+/* Mais ações: trigger secundário, sem competir com a busca */
+.df-ui.fav-cards .df-mais-acoes-btn {
+  font-weight: 550;
+  color: var(--favc-suave);
+}
+
+.df-ui.fav-cards .df-mais-acoes-btn:hover {
+  color: var(--favc-texto);
+}
+
+.df-ui.fav-cards .fav-filtro-contagem {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Tema escuro ---- */
+
+html[data-tema="escuro"] .df-ui.fav-cards,
+[data-tema="escuro"] .df-ui.fav-cards {
+  --favc-texto: var(--cor-texto, #f1f5f9);
+  --favc-suave: var(--cor-texto-suave, #94a3b8);
+  --favc-borda: color-mix(in oklab, var(--cor-borda) 88%, #94a3b8 12%);
+  --favc-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 48%,
+    var(--cor-fundo)
+  );
+}
+
+html[data-tema="escuro"] .df-ui.fav-cards .fav-vazio--cards,
+html[data-tema="escuro"] .df-ui.fav-cards .fav-item--cards {
+  background: var(--favc-superficie);
+  border-color: var(--favc-borda);
+}
+
+html[data-tema="escuro"] .df-ui.fav-cards .fav-vazio--cards::before {
+  color: color-mix(in oklab, var(--cor-acento) 65%, var(--favc-suave));
+}
+
+html[data-tema="escuro"] .df-ui.fav-cards .fav-vazio--cards .fav-vazio-acao {
+  background: var(--cor-superficie);
+  color: var(--favc-texto);
+}
+
+html[data-tema="escuro"]
+  .df-ui.fav-cards
+  .fav-vazio--cards
+  .fav-vazio-acao--primaria,
+html[data-tema="escuro"]
+  .df-ui.fav-cards
+  .fav-vazio--cards
+  .fav-vazio-acao--primaria:is(:link, :visited, :hover, :active) {
+  background: var(--cor-acento);
+  color: var(--cor-texto-sobre-primaria, #fff);
+}
+
+html[data-tema="escuro"] .df-ui.fav-cards .fav-item--cards:hover {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+html[data-tema="escuro"] .df-ui.fav-cards .fav-item--cards .fav-remover:hover {
+  color: #fca5a5;
+  background: color-mix(in oklab, #f87171 14%, transparent);
+}
+
+html[data-tema="escuro"] .df-ui.fav-cards .fav-comparar-rapido--discreto {
+  color: var(--cor-link, #58a6ff);
+}
+
+html[data-tema="escuro"] .df-ui.fav-cards .fav-comparar-rapido--discreto:hover {
+  color: var(--cor-link-hover, #79b8ff);
+  background: var(--cor-superficie-2, var(--cor-superficie));
+}
+
+/* ---- Mobile 360: toque confortável, zero overflow ---- */
+
+@media (max-width: 600px) {
+  .df-ui.fav-cards .fav-vazio--cards {
+    margin-inline: 0;
+    padding: 1.4rem 1.1rem 1.3rem;
+    max-width: 100%;
+  }
+
+  .df-ui.fav-cards .fav-vazio--cards .fav-vazio-atalhos {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .df-ui.fav-cards .fav-vazio--cards .fav-vazio-acao {
+    width: 100%;
+  }
+
+  .df-ui.fav-cards .fav-barra-acoes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .df-ui.fav-cards .fav-comparar-rapido--discreto {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .df-ui.fav-cards .fav-item--cards {
+    flex-wrap: wrap;
+    padding: 0.75rem 0.8rem;
+    gap: 0.45rem 0.55rem;
+  }
+
+  .df-ui.fav-cards .fav-item--cards .fav-item-link {
+    flex: 1 1 100%;
+    min-height: 44px;
+    align-content: center;
+  }
+
+  .df-ui.fav-cards .fav-item--cards .fav-remover {
+    width: 100%;
+    justify-content: center;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 360px) {
+  .df-ui.fav-cards,
+  .df-ui.fav-cards .fav-lista,
+  .df-ui.fav-cards .fav-item--cards,
+  .df-ui.fav-cards .fav-barra-acoes,
+  .df-ui.fav-cards .fav-vazio--cards,
+  .df-ui.fav-cards .df-fav-barra {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .df-ui.fav-cards .fav-vazio--cards {
+    padding: 1.2rem 0.95rem 1.15rem;
+  }
+
+  .df-ui.fav-cards .fav-vazio--cards .fav-vazio-titulo {
+    font-size: 1.08rem;
+  }
+
+  .df-ui.fav-cards .fav-vazio--cards .fav-vazio-texto {
+    font-size: 0.88rem;
+  }
+
+  .df-ui.fav-cards .fav-item--cards {
+    padding: 0.65rem 0.7rem;
+  }
+
+  .df-ui.fav-cards .fav-item--cards .fav-item-titulo {
+    font-size: 0.98rem;
+  }
+}
+
+/* ---- Desktop 1440 ---- */
+
+@media (min-width: 900px) {
+  .df-ui.fav-cards .fav-vazio--cards {
+    margin-top: 1.85rem;
+    padding: 1.9rem 1.65rem 1.7rem;
+  }
+
+  .df-ui.fav-cards .fav-item--cards {
+    padding: 0.65rem 1rem;
+  }
+
+  .df-ui.fav-cards .fav-item--cards .fav-remover {
+    opacity: 0;
+  }
+
+  .df-ui.fav-cards .fav-item--cards:hover .fav-remover,
+  .df-ui.fav-cards .fav-item--cards:focus-within .fav-remover {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 1280px) {
+  .df-ui.fav-cards .fav-vazio--cards {
+    max-width: 28rem;
+  }
+
+  .df-ui.fav-cards .fav-lista {
+    max-width: 44rem;
+    gap: 0.5rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .df-ui.fav-cards .fav-lista {
+    max-width: 46rem;
+  }
+
+  .df-ui.fav-cards .fav-item--cards {
+    padding: 0.7rem 1.05rem;
+  }
+}
+
+/* ---- Motion / forced-colors ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .df-ui.fav-cards .fav-vazio--cards .fav-vazio-acao,
+  .df-ui.fav-cards .fav-item--cards,
+  .df-ui.fav-cards .fav-item--cards .fav-remover,
+  .df-ui.fav-cards .fav-comparar-rapido--discreto {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .df-ui.fav-cards .fav-vazio--cards,
+  .df-ui.fav-cards .fav-item--cards,
+  .df-ui.fav-cards .fav-vazio--cards .fav-vazio-acao,
+  .df-ui.fav-cards .fav-item--cards .fav-remover {
+    border: 1px solid ButtonText;
+  }
+
+  .df-ui.fav-cards .fav-vazio--cards .fav-vazio-acao--primaria {
+    border: 2px solid ButtonText;
+  }
+
+  .df-ui.fav-cards .fav-item--cards .fav-remover {
+    opacity: 1;
+  }
+
+  .df-ui.fav-cards .fav-item--cards .fav-remover:focus-visible,
+  .df-ui.fav-cards .fav-vazio--cards .fav-vazio-acao:focus-visible,
+  .df-ui.fav-cards .fav-comparar-rapido--discreto:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* ---- Impressão: sem controles interativos ---- */
+
+@media print {
+  .df-ui.fav-cards .fav-vazio--cards .fav-vazio-atalhos,
+  .df-ui.fav-cards .fav-vazio--cards::before,
+  .df-ui.fav-cards .fav-item--cards .fav-remover,
+  .df-ui.fav-cards .fav-comparar-rapido--discreto,
+  .df-ui.fav-cards .df-mais-acoes,
+  .df-ui.fav-cards .df-fav-toolbar,
+  .df-ui.fav-cards .df-fav-barra,
+  .df-ui.fav-cards .fav-filtros,
+  .df-ui.fav-cards .fav-filtros-uf,
+  .df-ui.fav-cards .fav-limpar,
+  .df-ui.fav-cards .fav-limpar-filtros {
+    display: none !important;
+  }
+
+  .df-ui.fav-cards .fav-vazio--cards,
+  .df-ui.fav-cards .fav-item--cards {
+    border-color: #bbb;
+    box-shadow: none !important;
+    background: transparent !important;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .df-ui.fav-cards .fav-item--cards .fav-item-titulo,
+  .df-ui.fav-cards .fav-vazio--cards .fav-vazio-titulo {
+    color: #000 !important;
+  }
+
+  .df-ui.fav-cards .fav-item--cards .fav-remover {
+    opacity: 1;
+  }
+}
