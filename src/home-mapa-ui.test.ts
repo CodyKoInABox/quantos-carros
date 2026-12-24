@@ -69,6 +69,25 @@ describe("home-mapa-ui.css (modernização da Home)", () => {
     );
   });
 
+  it("dá largura extra ao #tipo para 'Todos os veículos' sem subir a barra", () => {
+    expect(css()).toMatch(
+      /\.controle--barra-tipo select\s*\{[\s\S]*?max-width:\s*min\(14\.5rem/s,
+    );
+  });
+
+  it("index.html separa tipo (aria) e métrica (legend) na barra", () => {
+    const markup = html();
+    expect(markup).toContain('id="tipo"');
+    expect(markup).toContain('aria-label="Tipo de veículo"');
+    expect(markup).toContain("controle--barra-tipo");
+    expect(markup).toMatch(
+      /<fieldset class="controle metrica metrica--barra">\s*<legend class="sr-only">Métrica<\/legend>/s,
+    );
+    expect(markup).toContain('name="metrica" value="total"');
+    expect(markup).toContain("Por 1.000");
+    expect(markup).toMatch(/% da\s+frota/);
+  });
+
   it("mantém a métrica oculta na barra em ≤600px (fica nos Filtros)", () => {
     expect(css()).toMatch(
       /@media \(max-width:\s*600px\)[\s\S]*?\.metrica--barra\s*\{[\s\S]*?display:\s*none\s*!important/s,

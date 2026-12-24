@@ -11,7 +11,9 @@ import {
   pctDaFrota,
   porMilHabitantes,
   prepararInfoSelecaoMapa,
+  ROTULO_TIPO_TOTAL_MAPA,
   rotuloMetricaSelecao,
+  rotuloOpcaoTipoMapa,
   slugTipo,
   valoresDaSelecao,
 } from "./selecao";
@@ -40,6 +42,39 @@ describe("ordenarTipos", () => {
       "CAMINHAO TRATOR",
       "BONDE",
     ]);
+  });
+});
+
+describe("rotuloOpcaoTipoMapa (barra #tipo vs métrica Total)", () => {
+  it("desambigua TOTAL como 'Todos os veículos', sem colidir com métrica Total", () => {
+    expect(ROTULO_TIPO_TOTAL_MAPA).toBe("Todos os veículos");
+    expect(ROTULO_TIPO_TOTAL_MAPA.toLowerCase()).not.toBe("total");
+    expect(rotuloOpcaoTipoMapa({ coluna: "TOTAL", rotulo: "Total" })).toBe(
+      ROTULO_TIPO_TOTAL_MAPA,
+    );
+    expect(rotuloOpcaoTipoMapa({ coluna: "TOTAL", rotulo: "TOTAL" })).toBe(
+      "Todos os veículos",
+    );
+  });
+
+  it("preserva o rótulo de meta.json para tipos específicos", () => {
+    expect(
+      rotuloOpcaoTipoMapa({ coluna: "AUTOMOVEL", rotulo: "Automóvel" }),
+    ).toBe("Automóvel");
+    expect(
+      rotuloOpcaoTipoMapa({
+        coluna: "CAMINHAO TRATOR",
+        rotulo: "Caminhão-trator",
+      }),
+    ).toBe("Caminhão-trator");
+  });
+
+  it("main.ts monta #tipo com rotuloOpcaoTipoMapa (não t.rotulo cru)", () => {
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+    expect(main).toContain("rotuloOpcaoTipoMapa");
+    expect(main).toMatch(
+      /option value=.*\$\{escapar\(t\.coluna\)\}.*\$\{escapar\(rotuloOpcaoTipoMapa\(t\)\)\}/s,
+    );
   });
 });
 

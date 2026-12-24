@@ -112,6 +112,22 @@ export interface Tipo {
   rotulo: string;
 }
 
+/**
+ * Texto do `<option value="TOTAL">` no select `#tipo` da barra do mapa.
+ * Evita ambiguidade visual com a métrica segmentada "Total | Por 1.000 hab. | % da frota".
+ */
+export const ROTULO_TIPO_TOTAL_MAPA = "Todos os veículos";
+
+/**
+ * Rótulo exibido no select `#tipo` da Home (o `value` continua sendo a coluna SENATRAN).
+ * Demais tipos usam o rótulo de `meta.json`.
+ */
+export function rotuloOpcaoTipoMapa(
+  tipo: Pick<Tipo, "coluna" | "rotulo">,
+): string {
+  return tipo.coluna === "TOTAL" ? ROTULO_TIPO_TOTAL_MAPA : tipo.rotulo;
+}
+
 /** Ordena os tipos de meta.json pela ordem definida; os demais vão para o fim, na ordem original. */
 export function ordenarTipos(tipos: Tipo[]): Tipo[] {
   const peso = (t: Tipo) => {
