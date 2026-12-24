@@ -4,12 +4,13 @@ import { baixarCsv } from "./csv";
  * "Mostrar mais", "Comparar top 2/3", "Exportar CSV", "Marca aleatória",
  * "Modelo aleatório" e "Sortear duelo"). Carregada sob demanda.
  * Estilos em `ranking-mm-moderno.css` + `mm-ranking-ux-moderno.css` +
- * `marcas-leitura-moderno.css`.
+ * `marcas-leitura-moderno.css` + `rankings-tabela-moderno.css`.
  */
 import "./marcas-ordenacao.css";
 import "./ranking-mm-moderno.css";
 import "./mm-ranking-ux-moderno.css";
 import "./marcas-leitura-moderno.css";
+import "./rankings-tabela-moderno.css";
 import {
   atualizarCacheCartaoRanking,
   limparCacheCartaoRanking,
@@ -381,7 +382,7 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
       `</details>`
     : "";
   return (
-    `<section class="secao rmm rmm-moderno mm-ranking-ux marcas-leitura" id="rmm">` +
+    `<section class="secao rmm rmm-moderno mm-ranking-ux marcas-leitura rankings-tabela" id="rmm">` +
     htmlBarraRanking({
       abasHtml: abasRanking(abaAtiva, uf),
       buscaHtml: busca,

@@ -2,6 +2,7 @@
 
 import "./ranking-moderno.css";
 import "./rankings-acoes-mobile-moderno.css";
+import "./rankings-tabela-moderno.css";
 
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
