@@ -3,18 +3,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Dados } from "./dados";
 import {
+  LIMITE_CAT_TIPOS_VISIVEL,
   PARAM_CAT_BRASIL,
   TOP_UFS_BRASIL,
   calcularKpisCatBrasil,
   categoriasFrotaBrasil,
   colunaDeCatSlug,
   hashBrasilComCat,
+  htmlComCatTiposMais,
   htmlKpisCatBrasil,
   htmlSecaoDistribuicaoUfBrasil,
   htmlSeletorCatBrasil,
   htmlTopUfsBrasil,
   lerCatBrasil,
   ligarSeletorCatBrasil,
+  partirCatTiposVisivel,
   sincronizarCatBrasil,
   topUfsPorCategoria,
   totaisUfPorCategoria,
@@ -180,6 +183,8 @@ describe("KPIs e top UFs por categoria", () => {
     expect(sel).toContain('aria-label="Categorias em destaque"');
     expect(sel).toContain("data-br-cat-select");
     expect(sel).toContain('aria-label="Todas as categorias de veículo"');
+    expect(sel).toContain("br-cat-mais-rotulo");
+    expect(sel).toContain("Mais categorias");
     // Caminhão fica no <select> (não nas pills de destaque).
     expect(sel).toContain('<option value="CAMINHAO"');
     expect(sel).toContain("selected");
@@ -198,12 +203,45 @@ describe("KPIs e top UFs por categoria", () => {
     expect(html).toContain("data-br-top-ufs");
     expect(html).toContain("São Paulo");
     expect(html).toContain("#/estado/SP");
+    expect(html).toContain("br-top-ufs-barra");
+    expect(html).toContain('aria-hidden="true"');
   });
 
   it("htmlTopUfs lista vazia quando ninguém tem a categoria", () => {
     const vazio = htmlTopUfsBrasil([], "Bonde");
     expect(vazio).toContain("Nenhuma UF");
     expect(vazio).toContain("bonde");
+  });
+
+  it("htmlTopUfs preserva quantidades e links reais com barra", () => {
+    const top = topUfsPorCategoria(dados, "MOTOCICLETA", 3);
+    const html = htmlTopUfsBrasil(top, "Motocicleta");
+    expect(html).toContain("250");
+    expect(html).toContain("#/estado/SP");
+    expect(html).toContain("#/estado/BA");
+    expect(html).toContain("br-top-ufs-barra");
+    expect(html).toContain("width:100.0%");
+  });
+});
+
+describe("divulgação progressiva de tipos", () => {
+  it("parte no limite e htmlComCatTiposMais só envolve quando há resto", () => {
+    expect(LIMITE_CAT_TIPOS_VISIVEL).toBe(8);
+    const itens = Array.from({ length: 10 }, (_, i) => i + 1);
+    const { visiveis, resto } = partirCatTiposVisivel(itens);
+    expect(visiveis).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(resto).toEqual([9, 10]);
+    expect(partirCatTiposVisivel([1, 2, 3])).toEqual({
+      visiveis: [1, 2, 3],
+      resto: [],
+    });
+
+    expect(htmlComCatTiposMais("<p>a</p>", null, "Ver todos")).toBe("<p>a</p>");
+    const com = htmlComCatTiposMais("<p>a</p>", "<p>b</p>", "Ver todos (10)");
+    expect(com).toContain("br-cat-tipos-mais");
+    expect(com).toContain("<summary>Ver todos (10)</summary>");
+    expect(com).toContain("br-cat-tipos-mais-corpo");
+    expect(com).toContain("<p>b</p>");
   });
 });
 
@@ -308,6 +346,44 @@ describe("CSS isolado de #/brasil cat", () => {
     expect(css).toContain("@media print");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("overflow-x: auto");
+  });
+
+  it("pagina-brasil-cat-moderno.css cobre a11y, 360px, print e tabular-nums", () => {
+    const css = readFileSync(
+      new URL("./pagina-brasil-cat-moderno.css", import.meta.url),
+      "utf8",
+    );
+    const cat = readFileSync(
+      new URL("./pagina-brasil-cat.ts", import.meta.url),
+      "utf8",
+    );
+    const pagina = readFileSync(
+      new URL("./pagina-brasil.ts", import.meta.url),
+      "utf8",
+    );
+    const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+
+    expect(cat).toContain('import "./pagina-brasil-cat-moderno.css"');
+    expect(pagina).toContain('import "./pagina-brasil-cat-moderno.css"');
+    expect(pagina).toContain("partirCatTiposVisivel");
+    expect(pagina).toContain("htmlComCatTiposMais");
+    expect(pagina).toContain("br-tipos-wrap");
+    expect(main).not.toContain("pagina-brasil-cat-moderno");
+    expect(style).not.toContain("pagina-brasil-cat-moderno");
+    expect(css).not.toMatch(/@import\s+["'].*style\.css/);
+
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain("min-height: 44px");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toContain(".br-cat-tipos-mais");
+    expect(css).toContain(".br-top-ufs-barra");
+    expect(css).toContain(".br-cat-mais-select");
   });
 
   it("pagina-brasil importa o módulo de categoria e brasil-moderno.css", () => {
