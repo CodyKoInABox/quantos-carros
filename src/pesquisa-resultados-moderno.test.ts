@@ -38,9 +38,30 @@ describe("pesquisa-resultados-moderno.css (isolamento)", () => {
     expect(css).toContain("font-variant-numeric: tabular-nums");
     expect(css).toContain('font-feature-settings: "tnum" 1');
     expect(css).toContain(":focus-visible");
+    expect(css).toContain(":focus-within");
     expect(css).toContain("min-height: 44px");
     expect(css).toContain("min-width: 44px");
     expect(css).toContain("touch-action: manipulation");
+  });
+
+  it("refina hairlines, hover de linhas/cards e estado vazio", () => {
+    expect(css).toContain("--pq-res-sep:");
+    expect(css).toContain("--pq-res-hover:");
+    expect(css).toContain("--pq-res-vazio-bg:");
+    expect(css).toContain("--pq-res-vazio-borda:");
+    expect(css).toContain(".pq-resultado.pq-resultados-mod.rm-vazio");
+    expect(css).toContain("border: 1px dashed var(--pq-res-vazio-borda)");
+    expect(css).toMatch(
+      /@media \(hover:\s*hover\)\s+and\s+\(pointer:\s*fine\)[\s\S]*\.pq-rank-linha:hover/,
+    );
+    expect(css).toMatch(
+      /@media \(hover:\s*hover\)\s+and\s+\(pointer:\s*fine\)[\s\S]*\.pq-card-criterio:hover/,
+    );
+    expect(css).toMatch(
+      /@media \(hover:\s*hover\)\s+and\s+\(pointer:\s*fine\)[\s\S]*\.pq-placar-linha:hover/,
+    );
+    expect(css).toContain(".pq-rank-linha:focus-within");
+    expect(css).toContain("border-bottom: 1px solid var(--pq-res-sep)");
   });
 
   it("tem contraste no tema escuro, 360px, motion, forced-colors e print", () => {
@@ -59,6 +80,9 @@ describe("pesquisa-resultados-moderno.css (isolamento)", () => {
     );
     expect(css).toMatch(
       /@media print[\s\S]*\.pq-atalhos-com-resultado[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*\.pq-card-criterio[\s\S]*max-width:\s*100%/,
     );
   });
 
@@ -79,6 +103,7 @@ describe("contraste AA dos tokens de resultados", () => {
       { frente: "#57606a", fundo: "#f6f8fa" },
       { frente: "#e6edf3", fundo: "#0f172a" },
       { frente: "#a3b1c2", fundo: "#1e293b" },
+      { frente: "#f0f3f6", fundo: "#0f172a" },
     ];
     for (const { frente, fundo } of pares) {
       const razao = razaoContraste(frente, fundo);
