@@ -146,9 +146,31 @@ export function hashExclusivosEstadoTipo(
   });
 }
 
+/** Âncora estável para a nav de seções do estado (`#exclusivos-estado`). */
+export const ID_EXCLUSIVOS_ESTADO = "exclusivos-estado";
+
+/** Rótulo curto do atalho em `.mun-nav-secoes` / `.lug-nav-secoes`. */
+export const ROTULO_NAV_EXCLUSIVOS_ESTADO = "Exclusivos";
+
 function rotuloAba(tipo: TipoExclusivo, n: number): string {
   const base = tipo === "motos" ? "Motos exclusivas" : "Carros exclusivos";
   return `${base} (${formatarInteiro(n)})`;
+}
+
+/**
+ * Abre o `<details.lug-painel>` ancestral (ex.: "Marcas e modelos") se estiver
+ * fechado. Usado ao navegar para `#exclusivos-estado` pela barra de seções.
+ * Devolve `true` quando havia um bloco pai para garantir aberto.
+ */
+export function abrirBlocoPaiExclusivosEstado(alvo: Element): boolean {
+  const encontrado =
+    typeof (alvo as HTMLElement).closest === "function"
+      ? (alvo as HTMLElement).closest("details.lug-painel")
+      : null;
+  if (!encontrado) return false;
+  const details = encontrado as HTMLDetailsElement;
+  if (!details.open) details.open = true;
+  return true;
 }
 
 function htmlItem(item: ItemExclusivoEstado, pos: number): string {
@@ -300,7 +322,8 @@ export function htmlExclusivosEstado(
   }
 
   return (
-    `<section class="secao est-exc" data-est-exc aria-labelledby="${idBase}-titulo">` +
+    `<section class="secao est-exc mun-secao-alvo" id="${esc(ID_EXCLUSIVOS_ESTADO)}" ` +
+    `data-est-exc aria-labelledby="${idBase}-titulo">` +
     `<h3 id="${idBase}-titulo">Exclusivos do estado</h3>` +
     `<p class="est-exc-criterio">${esc(CRITERIO_RANKING_EXCLUSIVOS_ESTADO)}</p>` +
     abas +
