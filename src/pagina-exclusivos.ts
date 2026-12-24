@@ -21,6 +21,7 @@ import {
   limparFiltrosExclusivosPreservandoAba,
   temFiltrosListagemExclusivosAtivos,
 } from "./exclusivos-filtros";
+import "./exclusivos-celula-moderno.css";
 import "./exclusivos-moderno.css";
 import { htmlCheckboxComModelo } from "./filtro-modelo";
 import {
@@ -807,6 +808,53 @@ function listaTopModelos(marca: MarcaExclusiva): string {
   );
 }
 
+/**
+ * Célula de marca/modelo na tabela de `#/exclusivos`:
+ * link principal limpo + selos compactos; modelos e “Ver no mapa”
+ * sob divulgação progressiva (sem empilhar “Ver marca” duplicado).
+ */
+export function htmlCelulaMarcaExclusiva(
+  marca: MarcaExclusiva,
+  comModelo: boolean,
+): string {
+  const mapa = linkMapaVeiculo(window.location.pathname, marca.slug);
+  const raroBadge = badgeRaridadeExclusivos(marca.total);
+  const selo = raroBadge
+    ? `<span class="exc-badge-raridade exc-badge-raridade--${raroBadge.nivel}">${esc(raroBadge.rotulo)}</span>`
+    : marca.raridade
+      ? `<span class="exc-selo">Raridade</span>`
+      : "";
+  const pegada =
+    marca.qtdCidades != null && marca.qtdUfs != null
+      ? `<span class="exc-badge-geo">Em ${esc(formatarInteiro(marca.qtdCidades))} ${marca.qtdCidades === 1 ? "cidade" : "cidades"} · ${esc(formatarInteiro(marca.qtdUfs))} ${marca.qtdUfs === 1 ? "UF" : "UFs"}</span>`
+      : "";
+  const local =
+    marca.totalLocal != null && marca.totalLocal > 0
+      ? `<span class="exc-badge-geo exc-badge-local">${esc(formatarInteiro(marca.totalLocal))} ${marca.totalLocal === 1 ? "unidade" : "unidades"} nesta cidade</span>`
+      : "";
+  const selos = [selo, pegada, local].filter(Boolean).join("");
+  const hrefMarca = hashMarca(marca.slug, { comModelo });
+  const top = listaTopModelos(marca);
+  const resumoMais = top ? "Modelos e mapa" : "Ver no mapa";
+  return (
+    `<div class="exc-celula-marca">` +
+    `<div class="exc-celula-marca-principal">` +
+    `<a href="${esc(hrefMarca)}" class="exc-nome-link">${esc(marca.nome)}</a>` +
+    (selos ? `<span class="exc-celula-marca-selos">${selos}</span>` : "") +
+    `</div>` +
+    `<details class="exc-celula-marca-mais">` +
+    `<summary class="exc-celula-marca-mais-resumo">${esc(resumoMais)}</summary>` +
+    `<div class="exc-celula-marca-mais-corpo">` +
+    (top ? top : "") +
+    `<p class="exc-acoes">` +
+    `<a class="exc-celula-marca-mapa" href="${esc(mapa)}">Ver no mapa</a>` +
+    `</p>` +
+    `</div>` +
+    `</details>` +
+    `</div>`
+  );
+}
+
 function botaoOrdemExclusivos(
   coluna: ColunaOrdemExclusivos,
   atual: EstadoOrdemExclusivos,
@@ -833,33 +881,10 @@ function linhaMarcaExclusiva(
 ): string {
   const pctBarra = maxTotal > 0 ? (marca.total / maxTotal) * 100 : 0;
   const pctSeg = pctSegmentoExclusivo(marca.total, totalSegmento);
-  const mapa = linkMapaVeiculo(window.location.pathname, marca.slug);
-  const raroBadge = badgeRaridadeExclusivos(marca.total);
-  const selo = raroBadge
-    ? `<span class="exc-badge-raridade exc-badge-raridade--${raroBadge.nivel}">${esc(raroBadge.rotulo)}</span>`
-    : marca.raridade
-      ? `<span class="exc-selo">Raridade</span>`
-      : "";
-  const pegada =
-    marca.qtdCidades != null && marca.qtdUfs != null
-      ? `<span class="exc-badge-geo">Em ${esc(formatarInteiro(marca.qtdCidades))} ${marca.qtdCidades === 1 ? "cidade" : "cidades"} · ${esc(formatarInteiro(marca.qtdUfs))} ${marca.qtdUfs === 1 ? "UF" : "UFs"}</span>`
-      : "";
-  const local =
-    marca.totalLocal != null && marca.totalLocal > 0
-      ? `<span class="exc-badge-geo exc-badge-local">${esc(formatarInteiro(marca.totalLocal))} ${marca.totalLocal === 1 ? "unidade" : "unidades"} nesta cidade</span>`
-      : "";
-  const hrefMarca = hashMarca(marca.slug, { comModelo });
-  const top = listaTopModelos(marca);
   return (
     `<tr>` +
     `<th scope="row">` +
-    `<a href="${esc(hrefMarca)}" class="exc-nome-link">${esc(marca.nome)}</a> ${selo} ${pegada} ${local}` +
-    (top ? top : "") +
-    `<p class="exc-acoes">` +
-    `<a href="${esc(hrefMarca)}">Ver marca</a>` +
-    ` · ` +
-    `<a href="${esc(mapa)}">Ver no mapa</a>` +
-    `</p>` +
+    htmlCelulaMarcaExclusiva(marca, comModelo) +
     `</th>` +
     `<td data-rotulo="País">${renderizarOrigemClicavel(marca.origem)}</td>` +
     `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(marca.total))}</td>` +
