@@ -161,6 +161,9 @@ body:not(.em-pagina) .rodape.rodape-moderno .rodape-legal {
     line-height: 1.25;
     /* ~32px de piso; altura real fica ~32–40px com alvos 1.75rem. */
     min-height: 2rem;
+    /* Ritmo da nav (0.9rem): cobre irmãos diretos no footer se o markup
+     * legado ainda deixar nav/Atalhos fora do .rodape-resumo. */
+    column-gap: 0.9rem;
   }
 
   body:not(.em-pagina) .rodape.rodape-moderno .rodape-resumo {
