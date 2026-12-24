@@ -128,6 +128,17 @@ describe("CSS dedicado de #/brasil (moderno)", () => {
     expect(catIdx).toBeGreaterThan(acoesIdx);
   });
 
+  it("mun-nav-secoes fica fora de municipio-cabecalho (sticky no .pagina)", () => {
+    const fn = pagina.indexOf("function secaoHeroBrasil(");
+    expect(fn).toBeGreaterThan(-1);
+    const bloco = pagina.slice(fn, fn + 1400);
+    const fechaHeader = bloco.indexOf("`</header>`");
+    const navSecoes = bloco.indexOf('htmlNavSecoesTerritorio("brasil")');
+    expect(fechaHeader).toBeGreaterThan(-1);
+    expect(navSecoes).toBeGreaterThan(-1);
+    expect(navSecoes).toBeGreaterThan(fechaHeader);
+  });
+
   it("pagina-brasil-cat.css permanece isolado (scroll + a11y)", () => {
     expect(catCss).toContain(".br-cat-pill");
     expect(catCss).toContain("min-height: 44px");

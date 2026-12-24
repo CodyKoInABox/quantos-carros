@@ -465,8 +465,9 @@ function secaoHeroBrasil(
     `</div>` +
     htmlKpisCatBrasil(kpis) +
     htmlSeletorCatBrasil(dados.frota.colunas, tipos, colunaCat) +
-    htmlNavSecoesTerritorio("brasil") +
-    `</header>`
+    `</header>` +
+    // Fora do <header>: sticky só funciona no bloco contendo (.pagina).
+    htmlNavSecoesTerritorio("brasil")
   );
 }
 
