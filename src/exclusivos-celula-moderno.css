@@ -1,0 +1,256 @@
+/**
+ * Célula de marca na tabela de `#/exclusivos`: link principal limpo,
+ * selos compactos e atalhos secundários sob divulgação progressiva.
+ * Importado por `pagina-exclusivos.ts` — não editar style.css / main.ts.
+ */
+
+.exc-celula-marca {
+  --exc-cel-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --exc-cel-texto: var(--cor-texto, #1f2328);
+  --exc-cel-suave: var(--cor-texto-suave, #57606a);
+  --exc-cel-borda: var(--cor-borda, #d0d7de);
+  --exc-cel-borda-forte: var(--cor-borda-forte, #afb8c1);
+  --exc-cel-fundo: var(--cor-superficie, #ffffff);
+  --exc-cel-fundo-2: var(--cor-superficie-2, #f6f8fa);
+  --exc-cel-link: var(--cor-link, #0969da);
+  --exc-cel-raio: var(--raio-sm, 6px);
+  --exc-cel-transicao:
+    border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease,
+    box-shadow 0.14s ease;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-celula-marca-principal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.28rem 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-celula-marca .exc-nome-link {
+  font-weight: 650;
+  color: var(--exc-cel-link);
+  text-decoration: none;
+  border-radius: var(--exc-cel-raio);
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.exc-celula-marca .exc-nome-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.exc-celula-marca .exc-nome-link:focus-visible {
+  outline: 2px solid var(--exc-cel-foco);
+  outline-offset: 2px;
+}
+
+.exc-celula-marca-selos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.22rem 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Selos mais compactos na célula (evitam inflar a linha no desktop). */
+.exc-celula-marca .exc-badge-raridade,
+.exc-celula-marca .exc-badge-geo,
+.exc-celula-marca .exc-selo {
+  margin: 0;
+  padding: 0.08rem 0.38rem;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.2;
+  vertical-align: middle;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.exc-celula-marca .exc-selo {
+  display: inline-block;
+  border: 1px solid var(--exc-cel-borda);
+  border-radius: var(--exc-cel-raio);
+  background: var(--exc-cel-fundo-2);
+  color: var(--exc-cel-suave);
+}
+
+.exc-celula-marca-mais {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-celula-marca-mais-resumo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 1.75rem;
+  padding: 0.1rem 0.15rem;
+  color: var(--exc-cel-suave);
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.25;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--exc-cel-raio);
+  transition: var(--exc-cel-transicao);
+}
+
+.exc-celula-marca-mais-resumo::-webkit-details-marker {
+  display: none;
+}
+
+.exc-celula-marca-mais-resumo::before {
+  content: "";
+  width: 0.35rem;
+  height: 0.35rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.14s ease;
+  flex: 0 0 auto;
+}
+
+.exc-celula-marca-mais[open] > .exc-celula-marca-mais-resumo::before {
+  transform: rotate(45deg);
+}
+
+.exc-celula-marca-mais-resumo:hover {
+  color: var(--exc-cel-link);
+}
+
+.exc-celula-marca-mais-resumo:focus-visible {
+  outline: 2px solid var(--exc-cel-foco);
+  outline-offset: 2px;
+}
+
+.exc-celula-marca-mais-corpo {
+  margin: 0.2rem 0 0;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--exc-cel-borda);
+  border-radius: var(--exc-cel-raio);
+  background: var(--exc-cel-fundo-2);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.exc-celula-marca .exc-modelos {
+  margin: 0;
+  gap: 0.2rem 0.55rem;
+  font-size: 0.78rem;
+}
+
+.exc-celula-marca .exc-modelo-link:focus-visible {
+  outline: 2px solid var(--exc-cel-foco);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.exc-celula-marca .exc-acoes {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.exc-celula-marca .exc-acoes:first-child {
+  margin-top: 0;
+}
+
+.exc-celula-marca-mapa {
+  color: var(--exc-cel-link);
+  text-decoration: none;
+  border-radius: var(--exc-cel-raio);
+}
+
+.exc-celula-marca-mapa:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.exc-celula-marca-mapa:focus-visible {
+  outline: 2px solid var(--exc-cel-foco);
+  outline-offset: 2px;
+}
+
+/* Desktop: célula mais baixa — só nome + selos + gatilho compacto. */
+@media (min-width: 1000px) {
+  .exc-tabela-marcas tbody th:has(.exc-celula-marca) {
+    vertical-align: top;
+    line-height: 1.3;
+  }
+
+  .exc-celula-marca {
+    gap: 0.18rem;
+  }
+
+  .exc-celula-marca-mais-resumo {
+    min-height: 1.5rem;
+    font-size: 0.74rem;
+  }
+}
+
+/* Touch: alvo confortável no summary sem inflar a linha demais. */
+@media (max-width: 999px) {
+  .exc-celula-marca-mais-resumo {
+    min-height: 44px;
+    padding-inline: 0.2rem;
+  }
+}
+
+html[data-tema="escuro"] .exc-celula-marca,
+:root[data-tema="escuro"] .exc-celula-marca {
+  --exc-cel-foco: var(--cor-anel-foco, var(--cor-foco, #4493f8));
+  --exc-cel-texto: var(--cor-texto, #e6edf3);
+  --exc-cel-suave: var(--cor-texto-suave, #8b949e);
+  --exc-cel-borda: var(--cor-borda, #30363d);
+  --exc-cel-borda-forte: var(--cor-borda-forte, #484f58);
+  --exc-cel-fundo: var(--cor-superficie, #0d1117);
+  --exc-cel-fundo-2: var(--cor-superficie-2, #161b22);
+  --exc-cel-link: var(--cor-link, #4493f8);
+}
+
+html[data-tema="escuro"] .exc-celula-marca-mais-corpo,
+:root[data-tema="escuro"] .exc-celula-marca-mais-corpo {
+  background: var(--exc-cel-fundo-2);
+  border-color: var(--exc-cel-borda);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exc-celula-marca-mais-resumo,
+  .exc-celula-marca-mais-resumo::before,
+  .exc-celula-marca .exc-nome-link,
+  .exc-celula-marca-mapa {
+    transition: none !important;
+  }
+}
+
+/* Controles interativos fora do papel; conteúdo útil permanece. */
+@media print {
+  .exc-celula-marca-mais-resumo {
+    display: none !important;
+  }
+
+  .exc-celula-marca-mais-corpo {
+    display: block !important;
+    border: 0;
+    background: transparent;
+    padding: 0.15rem 0 0;
+  }
+
+  .exc-celula-marca .exc-acoes,
+  .exc-celula-marca-mapa {
+    display: none !important;
+  }
+}
