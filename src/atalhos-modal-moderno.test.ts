@@ -61,6 +61,10 @@ describe("atalhos-modal-moderno.css (isolamento)", () => {
     expect(css).toContain("var(--cor-texto");
     expect(css).toContain("var(--cor-texto-suave");
   });
+
+  it("equilibra o subtítulo do lead (sem órfão 'fecha.')", () => {
+    expect(css).toMatch(/\.atalhos-ajuda-lead\s*\{[^}]*text-wrap:\s*balance/s);
+  });
 });
 
 describe("markupAjudaAtalhos — classe modal moderna", () => {

@@ -105,6 +105,14 @@ html[data-tema="escuro"] .exc-resumo {
   z-index: 1;
 }
 
+/* Desktop: rótulos das abas em uma linha nítida (sem quebrar "Carros exclusivos"). */
+@media (min-width: 768px) {
+  .exc-tipo-seg .exc-tipo-seg-item {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}
+
 /* —— Cards de modelo: hierarquia escaneável —— */
 
 .exc-cartao-modelo {
