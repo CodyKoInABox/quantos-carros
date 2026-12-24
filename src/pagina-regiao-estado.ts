@@ -202,6 +202,10 @@ import {
   renderizarSecoesExclusivosLugar,
 } from "./exclusivos";
 import {
+  ligarExclusivosEstado,
+  secaoExclusivosEstado,
+} from "./estado-exclusivos";
+import {
   carregarIndice,
   carregarUfMM,
   razaoParticipacao,
@@ -2315,7 +2319,8 @@ async function preencherMM(
     );
     if (id !== renderAtual || !el.isConnected) return;
     const comModelo = lerComModeloDoHash(window.location.hash);
-    const tops = topsMmLugar(indice, somarLugaresMM(lugares), { comModelo });
+    const modelosLugar = somarLugaresMM(lugares);
+    const tops = topsMmLugar(indice, modelosLugar, { comModelo });
     const totalBr = indice.fonte.total_municipios;
     let ordemMarcas: EstadoOrdemMmLugar = { ...ORDEM_MM_LUGAR_PADRAO };
     let ordemModelos: EstadoOrdemMmLugar = { ...ORDEM_MM_LUGAR_PADRAO };
@@ -2342,20 +2347,17 @@ async function preencherMM(
       lugar.tipo === "estado"
         ? `<p class="nota"><a href="${esc(hashRanking(lugar.chave))}">Ver o ranking completo de marcas e modelos ${doLugar(lugar)}</a></p>`
         : `<p class="nota"><a href="#/ranking">Ver o ranking de marcas e modelos do Brasil</a></p>`;
-    const secaoExclusivos = renderizarSecoesExclusivosLugar(
-      exclusivosDoLugar(indice, tops.mapaPorMarca),
+    const secaoExclusivos =
       lugar.tipo === "estado"
-        ? {
-            lugar: "no estado",
-            complemento: "neste estado",
-            uf: lugar.chave,
-          }
-        : {
-            lugar: "na região",
-            complemento: "nesta região",
-            regiao: lugar.chave,
-          },
-    );
+        ? secaoExclusivosEstado(indice, modelosLugar, lugar.chave)
+        : renderizarSecoesExclusivosLugar(
+            exclusivosDoLugar(indice, tops.mapaPorMarca),
+            {
+              lugar: "na região",
+              complemento: "nesta região",
+              regiao: lugar.chave,
+            },
+          );
     el.innerHTML =
       `<section class="secao" data-lug-mm-secao><h2>Marcas e modelos</h2>` +
       `<div class="lug-mm-colunas" data-lug-mm-colunas>${htmlTabelas()}</div>` +
@@ -2366,6 +2368,7 @@ async function preencherMM(
       `</section>` +
       secaoExclusivos;
     el.removeAttribute("aria-busy");
+    if (lugar.tipo === "estado") ligarExclusivosEstado(el);
 
     const lugarCsv = {
       tipo: (lugar.tipo === "regiao" ? "regiao" : "estado") as
