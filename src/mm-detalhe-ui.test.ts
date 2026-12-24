@@ -294,6 +294,7 @@ describe("integração pagina-mm + css isolado", () => {
     const css = fonte("mm-detalhe-ui.css");
     expect(css).toContain(".mm-detalhe-kpis");
     expect(css).toContain("tabular-nums");
+    expect(css).toContain('font-feature-settings: "tnum" 1');
     expect(css).toContain("@media print");
     expect(css).toContain(".mm-mais-acoes");
     expect(css).toContain("overflow-x: clip");
@@ -301,7 +302,21 @@ describe("integração pagina-mm + css isolado", () => {
     expect(css).toContain("prefers-reduced-motion");
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain('html[data-tema="escuro"]');
+    expect(css).toContain('[data-tema="escuro"]');
+    expect(css).toContain("--mm-ui-hairline");
+    expect(css).toContain("--mm-ui-anel");
+    expect(css).toContain("--ds-card-sombra");
+    expect(css).toContain("foto-modelo-espaco");
+    expect(css).toContain("border: 1px dashed");
     expect(css).toMatch(/\.mm-detalhe-voltar a:focus-visible/);
+    expect(css).toMatch(/\.mm-kpi-valor a:focus-visible/);
+    expect(css).toMatch(/\.mm-detalhe-acoes[\s\S]*:focus-visible/);
+    expect(css).toMatch(
+      /@supports \(anchor-name: --mm-mais\)[\s\S]*position-anchor:\s*--mm-mais/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*flex-direction:\s*column/,
+    );
     expect(fonte("mm-detalhe-ui.ts")).toContain('import "./mm-detalhe-ui.css"');
     expect(fonte("mm-detalhe-ui.ts")).toContain(
       'import "./mm-podio-moderno.css"',
