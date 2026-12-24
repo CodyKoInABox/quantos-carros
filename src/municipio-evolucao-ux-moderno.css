@@ -1,0 +1,441 @@
+/**
+ * Polimento visual da evolução histórica do município e das listas
+ * compactas (busca / ordenar / mostrar mais).
+ *
+ * Série e variações mensais com tabular-nums, badges discretas de
+ * alta/queda, lista escaneável, contraste claro/escuro, 360px sem
+ * overflow e chrome limpo em @media print.
+ *
+ * Importado por municipio-historico.ts, historico.ts, mes-crescimento.ts
+ * e lista.ts — não editar style.css / main.ts.
+ * Tokens locais `--meux-*` + tema (`data-tema="escuro"`).
+ */
+
+/* —— Escopo / tokens —— */
+
+.mun-evolucao-ux,
+.lista-compacta-ux,
+.meu-var-badge {
+  --meux-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --meux-altura: var(--ds-controle-altura, 2.25rem);
+  --meux-anel: var(--cor-anel-foco, var(--cor-foco));
+  --meux-borda: color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  --meux-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 72%,
+    transparent
+  );
+  --meux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 68%,
+    var(--cor-fundo)
+  );
+  --meux-alta-fundo: color-mix(in oklab, var(--cor-positivo) 14%, transparent);
+  --meux-queda-fundo: color-mix(in oklab, var(--cor-negativo) 14%, transparent);
+  --meux-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mun-evolucao-ux,
+.lista-compacta-ux {
+  overflow-x: clip;
+}
+
+:root[data-tema="escuro"] .mun-evolucao-ux,
+:root[data-tema="escuro"] .lista-compacta-ux,
+:root[data-tema="escuro"] .meu-var-badge,
+html[data-tema="escuro"] .mun-evolucao-ux,
+html[data-tema="escuro"] .lista-compacta-ux,
+html[data-tema="escuro"] .meu-var-badge {
+  --meux-borda: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+  --meux-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 84%,
+    transparent
+  );
+  --meux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 56%,
+    var(--cor-fundo)
+  );
+  --meux-alta-fundo: color-mix(in oklab, var(--cor-positivo) 22%, transparent);
+  --meux-queda-fundo: color-mix(in oklab, var(--cor-negativo) 22%, transparent);
+}
+
+/* —— Badges discretas de alta / queda (sinal além da cor) —— */
+
+.meu-var-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28rem;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  vertical-align: baseline;
+}
+
+.meu-var-badge .meu-var-simbolo {
+  flex: 0 0 auto;
+  font-size: 0.72em;
+  font-weight: 700;
+  opacity: 0.9;
+  line-height: 1;
+}
+
+.meu-var-badge .meu-var-texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.meu-var-badge.sobe {
+  color: var(--cor-positivo);
+  background: var(--meux-alta-fundo);
+  border-color: color-mix(in oklab, var(--cor-positivo) 28%, transparent);
+}
+
+.meu-var-badge.desce {
+  color: var(--cor-negativo);
+  background: var(--meux-queda-fundo);
+  border-color: color-mix(in oklab, var(--cor-negativo) 28%, transparent);
+}
+
+.meu-var-badge[data-direcao="estavel"] {
+  color: var(--cor-texto-suave);
+  background: color-mix(in oklab, var(--cor-superficie) 55%, transparent);
+  border-color: var(--meux-borda);
+}
+
+.meu-var-badge[data-direcao="indefinido"] {
+  color: var(--cor-texto-suave);
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0;
+}
+
+:root[data-tema="escuro"] .meu-var-badge.sobe,
+html[data-tema="escuro"] .meu-var-badge.sobe {
+  color: color-mix(in oklab, var(--cor-positivo) 92%, #fff 8%);
+}
+
+:root[data-tema="escuro"] .meu-var-badge.desce,
+html[data-tema="escuro"] .meu-var-badge.desce {
+  color: color-mix(in oklab, var(--cor-negativo) 92%, #fff 8%);
+}
+
+/* —— Evolução do município: KPIs, série e tabela —— */
+
+.mun-evolucao-ux .resumo-evolucao,
+.mun-evolucao-ux .mun-hist-kpi dd,
+.mun-evolucao-ux .mun-hist-kpi .sub,
+.mun-evolucao-ux .ev-comparacao,
+.mun-evolucao-ux .mun-tabela-historico,
+.mun-evolucao-ux .mun-tabela-historico .num,
+.mun-evolucao-ux .ev-janela-resumo {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.mun-evolucao-ux .mun-hist-kpi {
+  transition: var(--meux-transicao);
+}
+
+.mun-evolucao-ux .mun-hist-kpi dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.mun-evolucao-ux .ev-cabecalho-acoes button:focus-visible,
+.mun-evolucao-ux .ev-cabecalho-acoes a:focus-visible,
+.mun-evolucao-ux .mun-hist-ordem:focus-visible,
+.mun-evolucao-ux .mun-hist-ordenar:focus-visible,
+.mun-evolucao-ux .ev-tabela > summary:focus-visible,
+.mun-evolucao-ux .ev-barra .metrica label:has(input:focus-visible),
+.mun-evolucao-ux .ev-mais > summary:focus-visible {
+  outline: 2px solid var(--meux-anel);
+  outline-offset: 2px;
+}
+
+/* Divulgação progressiva: números em tabela */
+.mun-evolucao-ux .ev-tabela {
+  margin-top: 0.7rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mun-evolucao-ux .ev-tabela > summary {
+  transition: var(--meux-transicao);
+}
+
+.mun-evolucao-ux .mun-tabela-historico tbody td.num {
+  white-space: nowrap;
+}
+
+.mun-evolucao-ux .mun-tabela-historico .meu-var-badge {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* —— Lista compacta: controles + linhas escaneáveis —— */
+
+.lista-compacta-ux {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.lista-compacta-ux > .lista-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+  margin: 0.35rem 0 0.15rem;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 0.86rem;
+  color: var(--cor-texto-suave);
+}
+
+.lista-compacta-ux > .lista-controles > label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.45rem;
+  margin: 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.lista-compacta-ux > .lista-controles input[type="search"],
+.lista-compacta-ux > .lista-controles select {
+  min-height: var(--meux-altura);
+  max-width: min(100%, 18rem);
+  padding: 0.28rem 0.7rem;
+  border: 1px solid var(--meux-borda);
+  border-radius: var(--meux-raio);
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  transition: var(--meux-transicao);
+  box-sizing: border-box;
+}
+
+.lista-compacta-ux > .lista-controles select {
+  padding-right: 1.85rem;
+  background-image: var(--ds-select-seta);
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 0.9rem;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.lista-compacta-ux > .lista-controles input[type="search"] {
+  flex: 1 1 12rem;
+}
+
+.lista-compacta-ux > .lista-controles input[type="search"]:hover,
+.lista-compacta-ux > .lista-controles select:hover {
+  border-color: var(--meux-borda-forte);
+}
+
+.lista-compacta-ux > .lista-controles input[type="search"]:focus-visible,
+.lista-compacta-ux > .lista-controles select:focus-visible,
+.lista-compacta-ux > .botao-mais:focus-visible,
+.lista-compacta-ux .rm-favoritas input:focus-visible {
+  outline: 2px solid var(--meux-anel);
+  outline-offset: 2px;
+}
+
+.lista-compacta-ux > .nota {
+  margin: 0.15rem 0 0.25rem;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+  line-height: 1.4;
+}
+
+.lista-compacta-ux > .tabela-rolagem {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.lista-compacta-ux .tabela.tabela-cartoes {
+  width: 100%;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.lista-compacta-ux .tabela.tabela-cartoes tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.lista-compacta-ux .tabela.tabela-cartoes tbody tr:nth-child(even) {
+  background: color-mix(in oklab, var(--cor-superficie) 42%, transparent);
+}
+
+.lista-compacta-ux .tabela.tabela-cartoes tbody tr:hover {
+  background: color-mix(in oklab, var(--cor-realce) 55%, transparent);
+}
+
+.lista-compacta-ux .tabela.tabela-cartoes td.num,
+.lista-compacta-ux .tabela.tabela-cartoes th.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.lista-compacta-ux > .botao-mais {
+  align-self: flex-start;
+  min-height: var(--meux-altura);
+  margin-top: 0.45rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--meux-borda);
+  border-radius: var(--meux-raio);
+  background: var(--meux-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--meux-transicao);
+}
+
+.lista-compacta-ux > .botao-mais:hover {
+  border-color: var(--meux-borda-forte);
+  background: var(--cor-superficie);
+}
+
+:root[data-tema="escuro"]
+  .lista-compacta-ux
+  .tabela.tabela-cartoes
+  tbody
+  tr:nth-child(even),
+html[data-tema="escuro"]
+  .lista-compacta-ux
+  .tabela.tabela-cartoes
+  tbody
+  tr:nth-child(even) {
+  background: color-mix(in oklab, var(--cor-superficie) 28%, transparent);
+}
+
+:root[data-tema="escuro"]
+  .lista-compacta-ux
+  .tabela.tabela-cartoes
+  tbody
+  tr:hover,
+html[data-tema="escuro"]
+  .lista-compacta-ux
+  .tabela.tabela-cartoes
+  tbody
+  tr:hover {
+  background: color-mix(in oklab, var(--cor-realce) 40%, transparent);
+}
+
+/* —— Mobile 360px: zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .mun-evolucao-ux,
+  .lista-compacta-ux {
+    overflow-x: clip;
+  }
+
+  .lista-compacta-ux > .lista-controles {
+    gap: 0.35rem;
+  }
+
+  .lista-compacta-ux > .lista-controles input[type="search"],
+  .lista-compacta-ux > .lista-controles select {
+    flex: 1 1 100%;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .lista-compacta-ux > .botao-mais {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .meu-var-badge {
+    padding: 0.1rem 0.35rem;
+    gap: 0.2rem;
+  }
+
+  .mun-evolucao-ux .mun-tabela-historico tbody td.num {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 600px) {
+  .lista-compacta-ux > .lista-controles input[type="search"],
+  .lista-compacta-ux > .lista-controles select,
+  .lista-compacta-ux > .botao-mais {
+    min-height: 44px;
+  }
+}
+
+/* —— Movimento confortável —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .mun-evolucao-ux .mun-hist-kpi,
+  .mun-evolucao-ux .ev-tabela > summary,
+  .lista-compacta-ux > .lista-controles input,
+  .lista-compacta-ux > .lista-controles select,
+  .lista-compacta-ux > .botao-mais,
+  .lista-compacta-ux .tabela.tabela-cartoes tbody tr {
+    transition: none !important;
+  }
+}
+
+/* —— Impressão: oculta chrome interativo —— */
+
+@media print {
+  .mun-evolucao-ux .ev-cabecalho-acoes,
+  .mun-evolucao-ux .mun-hist-controles,
+  .mun-evolucao-ux .ev-controles,
+  .mun-evolucao-ux .ev-mais,
+  .mun-evolucao-ux .ev-janela-pilulas,
+  .mun-evolucao-ux .mun-hist-ordenar,
+  .lista-compacta-ux > .lista-controles,
+  .lista-compacta-ux > .botao-mais {
+    display: none !important;
+  }
+
+  .meu-var-badge {
+    background: transparent !important;
+    border-color: #bbb !important;
+    color: inherit !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .lista-compacta-ux .tabela.tabela-cartoes tbody tr:nth-child(even),
+  .lista-compacta-ux .tabela.tabela-cartoes tbody tr:hover {
+    background: transparent !important;
+  }
+
+  .mun-evolucao-ux .ev-tabela > summary {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    min-height: 0;
+  }
+}

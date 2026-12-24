@@ -5,7 +5,10 @@
  * e a ponte Ranking ↔ Mapa não puxarem o catálogo pesado de presets.
  *
  * Sem imports de valor — leaf do chunk inicial (ver `bundle-inicial.test.ts`).
+ * CSS de badges de alta/queda: `municipio-evolucao-ux-moderno.css`.
  */
+
+import "./municipio-evolucao-ux-moderno.css";
 
 export const MES_COMPARAR_CRESCIMENTO = "2013-12";
 
@@ -81,6 +84,14 @@ export function simboloDirecaoCrescimento(dir: DirecaoCrescimento): string {
   return "";
 }
 
+/** Texto sr-only além da cor (alta / baixa / estável). */
+export function rotuloSrDirecaoCrescimento(dir: DirecaoCrescimento): string {
+  if (dir === "sobe") return " (alta)";
+  if (dir === "desce") return " (baixa)";
+  if (dir === "estavel") return " (estável)";
+  return "";
+}
+
 /**
  * Percentual de crescimento com sinal tipográfico (+/−), uma casa.
  * Nunca devolve "NaN", "Infinity", "∞" ou "-0".
@@ -90,6 +101,27 @@ export function formatarCrescimentoPct(pct: number | null | undefined): string {
   if (n === null) return CRESCIMENTO_VAZIO;
   const sinal = n > 0 ? "+" : n < 0 ? "−" : "";
   return `${sinal}${pct1.format(Math.abs(n))}%`;
+}
+
+/**
+ * Badge discreta de variação percentual (alta/queda) com símbolo + sr-only.
+ * Texto vem de `formatarCrescimentoPct` (só dígitos / sinal / %) — sem XSS.
+ */
+export function htmlBadgeCrescimento(pct: number | null | undefined): string {
+  const dir = direcaoCrescimento(pct);
+  const texto = formatarCrescimentoPct(pct);
+  const sim = simboloDirecaoCrescimento(dir);
+  const sr = rotuloSrDirecaoCrescimento(dir);
+  const cls = dir === "sobe" ? " sobe" : dir === "desce" ? " desce" : "";
+  return (
+    `<span class="meu-var-badge${cls}" data-direcao="${dir}">` +
+    (sim
+      ? `<span class="meu-var-simbolo" aria-hidden="true">${sim}</span>`
+      : "") +
+    `<span class="meu-var-texto">${texto}</span>` +
+    (sr ? `<span class="sr-only">${sr}</span>` : "") +
+    `</span>`
+  );
 }
 
 /**

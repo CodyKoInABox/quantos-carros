@@ -1,6 +1,7 @@
 /**
  * Formatação e rótulos do mês base de crescimento (mapa / rankings).
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ANO_BASE_CRESCIMENTO,
@@ -10,9 +11,11 @@ import {
   SLUG_ELETRICO_PRESET,
   direcaoCrescimento,
   formatarCrescimentoPct,
+  htmlBadgeCrescimento,
   numeroCrescimentoFinito,
   rotuloCrescimentoDesde,
   rotuloPeriodoCrescimento,
+  rotuloSrDirecaoCrescimento,
   simboloDirecaoCrescimento,
 } from "./mes-crescimento";
 
@@ -76,6 +79,27 @@ describe("direcaoCrescimento / simbolo", () => {
     expect(simboloDirecaoCrescimento("desce")).toBe("▼");
     expect(simboloDirecaoCrescimento("estavel")).toBe("=");
     expect(simboloDirecaoCrescimento("indefinido")).toBe("");
+    expect(rotuloSrDirecaoCrescimento("sobe")).toBe(" (alta)");
+    expect(rotuloSrDirecaoCrescimento("desce")).toBe(" (baixa)");
+  });
+});
+
+describe("htmlBadgeCrescimento", () => {
+  it("monta badge com símbolo e texto além da cor", () => {
+    expect(htmlBadgeCrescimento(1.5)).toContain("meu-var-badge sobe");
+    expect(htmlBadgeCrescimento(1.5)).toContain("▲");
+    expect(htmlBadgeCrescimento(-2)).toContain("desce");
+    expect(htmlBadgeCrescimento(null)).toContain('data-direcao="indefinido"');
+  });
+
+  it("importa CSS de evolução sem imports de valor", () => {
+    const fonte = readFileSync(
+      new URL("./mes-crescimento.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./municipio-evolucao-ux-moderno.css"');
+    const re = /^import\s+(type\s+)?[\s\S]*?from\s+"(\.[^"]+)";/gm;
+    expect([...fonte.matchAll(re)].filter((m) => !m[1])).toEqual([]);
   });
 });
 

@@ -1,5 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { filtrarOrdenar, gruposPresentes } from "./lista";
+import {
+  CLASSE_LISTA_COMPACTA_UX,
+  filtrarOrdenar,
+  gruposPresentes,
+  htmlEstruturaLista,
+} from "./lista";
 import type { LinhaLista } from "./lista";
 
 const linhas: LinhaLista[] = [
@@ -181,5 +187,24 @@ describe("gruposPresentes", () => {
         { busca: "x", grupo: "RJ", ordem: { qtd: 1 }, html: "" },
       ]),
     ).toEqual(["RJ"]);
+  });
+});
+
+describe("lista compacta UX", () => {
+  it("htmlEstruturaLista marca lista-compacta-ux e importa CSS", () => {
+    expect(CLASSE_LISTA_COMPACTA_UX).toBe("lista-compacta-ux");
+    const html = htmlEstruturaLista({
+      id: "mun",
+      cabecalho: "<tr><th>Nome</th></tr>",
+      ordens: [{ chave: "nome", rotulo: "Nome", crescente: true }],
+      rotuloBusca: "Buscar",
+    });
+    expect(html).toContain('class="lista-compacta-ux"');
+    expect(html).toContain("data-lista-ux");
+    expect(html).toContain('id="mun-busca"');
+    expect(html).toContain('aria-live="polite"');
+
+    const fonte = readFileSync(new URL("./lista.ts", import.meta.url), "utf8");
+    expect(fonte).toContain('import "./municipio-evolucao-ux-moderno.css"');
   });
 });
