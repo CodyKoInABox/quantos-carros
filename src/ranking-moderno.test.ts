@@ -40,10 +40,11 @@ describe("CSS dedicado de #/ranking (moderno)", () => {
     expect(pagina).toContain("Modelo líder");
     expect(pagina).toContain("rm-kpis");
     expect(pagina).toContain("toolbarLugar");
-    expect(pagina).toContain("htmlAcaoPrimariaCatalogoMM");
     expect(pagina).toContain("htmlItensSecundariosCatalogoMM");
+    expect(pagina).toContain("rm-acoes-overflow");
     expect(pagina).toContain("textoSubtituloCatalogoMM");
     expect(pagina).toContain("notasCatalogo");
+    expect(pagina).not.toContain("htmlAcaoPrimariaCatalogoMM");
     expect(pagina).not.toContain("htmlKpisCatalogoMM");
     expect(pagina).not.toContain("htmlAcoesRapidasRankingResumo");
     expect(pagina).not.toContain("htmlAcoesRapidasCatalogoMM");
@@ -68,8 +69,8 @@ describe("CSS dedicado de #/ranking (moderno)", () => {
     expect(vista).toMatch(/rmm-corpo[\s\S]*?\+[\s\S]*?notasHtml/);
   });
 
-  it("helpers do catálogo expõem primária + secundárias + subtítulo", () => {
-    expect(ux).toContain("htmlAcaoPrimariaCatalogoMM");
+  it("helpers do catálogo expõem overflow Pesquisa + secundárias + subtítulo", () => {
+    expect(ux).toContain("htmlItemAbrirPesquisaCatalogoMM");
     expect(ux).toContain("htmlItensSecundariosCatalogoMM");
     expect(ux).toContain("textoSubtituloCatalogoMM");
     expect(ux).toContain("hrefPesquisaCatalogoMM");
