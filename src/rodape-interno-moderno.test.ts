@@ -80,6 +80,38 @@ describe("rodape-interno-moderno.css (import isolado)", () => {
     );
     expect(css).toContain("prefers-reduced-motion");
   });
+
+  it("oculta .rodape-mapa-site na Home e estiliza em body.em-pagina", () => {
+    const css = ler("rodape-interno-moderno.css");
+    // Home: regra base — não infla o rodapé compacto de 1 linha.
+    expect(css).toMatch(/\.rodape-mapa-site\s*\{\s*display:\s*none\s*;/);
+    // Internas: flex centralizado, wrap, alvos confortáveis, focus-visible.
+    expect(css).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s*\{[^}]*display:\s*flex/s,
+    );
+    expect(css).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s*\{[^}]*justify-content:\s*center/s,
+    );
+    expect(css).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s*\{[^}]*flex-wrap:\s*wrap/s,
+    );
+    expect(css).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s+a\s*\{[^}]*min-height:\s*2\.25rem/s,
+    );
+    expect(css).toMatch(
+      /body\.em-pagina\s+\.rodape\.rodape-moderno\s+\.rodape-mapa-site\s+a:focus-visible/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?\.rodape-mapa-site\s+a\s*\{[^}]*min-height:\s*2\.5rem/s,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.rodape-mapa-site[\s\S]*display:\s*none\s*!important/,
+    );
+    // Tema escuro: contraste AA nos links do mapa do site.
+    expect(css).toMatch(
+      /data-tema="escuro"[\s\S]*\.rodape-mapa-site[\s\S]*var\(--cor-link\)/,
+    );
+  });
 });
 
 describe("Home compacta permanece intacta (rodape-moderno.css / PR #783)", () => {
