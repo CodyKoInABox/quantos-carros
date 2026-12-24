@@ -24,6 +24,7 @@ import {
   type TipoExclusivo,
 } from "./exclusivos";
 import { esc } from "./html";
+import { consultaCasaComNomeMarca } from "./marcas-busca";
 import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
 import type { Histograma, IndiceMM } from "./mm";
 import {
@@ -741,6 +742,8 @@ export function montarRankingMM(
  * A consulta casa com o nome (ex.: "citroën", "toyota hilux"); com mais de
  * um termo, cada token precisa aparecer no nome (ex.: "toyota corolla",
  * "honda cg", "fiat"). Acentos e maiúsculas são ignorados (NFD).
+ * Em marcas, aceita plurais naturais (`ferraris` → Ferrari) e prefixos
+ * (`"quantas ferraris"`, `"carros da volkswagen"`) via {@link consultaCasaComNomeMarca}.
  */
 export function filtrarLinhasRankingMM(
   linhas: readonly LinhaRankingMM[],
@@ -752,7 +755,9 @@ export function filtrarLinhasRankingMM(
   return linhas.filter((l) => {
     const alvo = normalizar(l.nome);
     if (alvo.includes(q)) return true;
-    return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
+    if (tokens.length > 1 && tokens.every((t) => alvo.includes(t))) return true;
+    // Busca natural (plurais / prefixos) — cobre o que o match literal perde.
+    return consultaCasaComNomeMarca(consulta, l.nome);
   });
 }
 

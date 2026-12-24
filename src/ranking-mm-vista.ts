@@ -29,6 +29,7 @@ import {
 import { formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import { botaoMarcaAleatoria, sortearMarcaAleatoria } from "./marca-aleatoria";
+import { htmlChipsDescobertaMarcas } from "./marcas-filtros";
 import {
   htmlSeletorOrdemMarcas,
   ordemMarcasDeEstado,
@@ -330,7 +331,9 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
   const rotuloBusca =
     tipoDe(e) === "marcas" ? "Filtrar marca" : "Filtrar modelo ou marca";
   const placeholderBusca =
-    tipoDe(e) === "marcas" ? "Filtrar marca..." : "Filtrar modelo ou marca...";
+    tipoDe(e) === "marcas"
+      ? "Ex.: ferrari, quantas ferraris…"
+      : "Filtrar modelo ou marca...";
   const ativos = contarFiltrosAtivosMM(e);
   const corpoFiltros =
     faixaPresets(e, uf) +
@@ -367,6 +370,8 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     `<label class="sr-only" for="rmm-q">${esc(rotuloBusca)}</label>` +
     `<input type="search" id="rmm-q" class="rmm-busca rf-busca" value="${esc(e.q)}" placeholder="${esc(placeholderBusca)}" aria-label="${esc(rotuloBusca)}" autocomplete="off"${e.tipo === null ? " disabled" : ""} />` +
     seletorMarcas;
+  const chipsDescoberta =
+    tipo === "marcas" ? htmlChipsDescobertaMarcas(e, uf) : "";
   // Na visão geral a página já coloca notas no rodapé; aqui só no explorador
   // (abaixo da tabela) para não empurrar "Marcas mais comuns" para fora da dobra.
   const notaMetodologica =
@@ -393,6 +398,7 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
         idSufixo: "mm",
       }),
     }) +
+    chipsDescoberta +
     `<div class="rmm-corpo" aria-live="polite"></div>` +
     notasHtml +
     `</section>`
