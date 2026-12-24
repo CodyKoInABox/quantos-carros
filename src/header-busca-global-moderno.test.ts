@@ -127,6 +127,33 @@ describe("header-busca-global-moderno.css — cobertura visual / a11y", () => {
       /@media print[\s\S]*\.busca-global(?:\.busca-global-moderna|-moderna)/,
     );
   });
+
+  it("alinha o header à coluna de 64rem em body.em-pagina (≥68rem) e preserva a Home", () => {
+    // Não usar split("@media print"): o comentário do arquivo cita a frase.
+    expect(css).toMatch(
+      /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho\s*\{[\s\S]*?padding-inline:\s*max\(\s*clamp\(1rem,\s*3vw,\s*2rem\),\s*calc\(\(100% - 64rem\) \/ 2 \+ clamp\(1rem,\s*3vw,\s*2rem\)\)\s*\)/s,
+    );
+    expect(css).toMatch(
+      /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho\s*\{[\s\S]*?overflow-x:\s*clip/s,
+    );
+    expect(css).toMatch(
+      /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.busca-global-botao\s*\{[\s\S]*?max-width:\s*16rem/s,
+    );
+    expect(css).toMatch(
+      /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.nav-topo\s*\{[\s\S]*?flex-wrap:\s*nowrap/s,
+    );
+    // Home do mapa: sem padding/largura de coluna no seletor body:not(.em-pagina).
+    expect(css).not.toMatch(
+      /body:not\(\.em-pagina\)[^{]*header\.cabecalho[^{]*\{[^}]*padding-inline:\s*max\(/s,
+    );
+    expect(css).not.toMatch(
+      /body:not\(\.em-pagina\)[^{]*\.cabecalho[^{]*\{[^}]*padding-inline:\s*max\(/s,
+    );
+    // Tablet/mobile não recebem o padding da coluna (só ≥68rem).
+    expect(css).not.toMatch(
+      /@media \(max-width:\s*(?:600|360)px\)[\s\S]*?body\.em-pagina header\.cabecalho[\s\S]*?padding-inline:\s*max\(/,
+    );
+  });
 });
 
 describe("markup / contratos — header, Explorar e Busca Global", () => {
