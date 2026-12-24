@@ -1,0 +1,227 @@
+/**
+ * Acabamento moderno da barra inferior no telefone (≤600px, ~58px).
+ * Importado em chunk async por `nav-mobile-inferior.ts` (após
+ * nav-mobile-moderno) — não infla o CSS crítico do index.
+ * Não editar style.css / main.ts — evita conflitos com PRs paralelos.
+ * Não cobre a faixa tablet/header 601–860px (PR separado).
+ *
+ * Foco: indicador ativo nítido (aria-current="page"), contraste claro/escuro,
+ * alvos ≥44px, rótulos legíveis em 360px sem overflow, safe-area e print.
+ *
+ * Seletores com [data-nav-mobile] / nav.nav-mobile-inferior reforçam a
+ * cascata frente a nav-mobile-moderno sem editar esses arquivos.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Telefone ≤600px: superfície, safe-area, alvos e indicador ativo             */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  nav.nav-mobile-inferior {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    height: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px)
+    );
+    padding-top: 0.2rem;
+    padding-right: max(0.14rem, env(safe-area-inset-right, 0px));
+    padding-left: max(0.14rem, env(safe-area-inset-left, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow-x: clip;
+    overflow-y: visible;
+    /* Borda superior sutil + elevação mínima (não compete com o mapa). */
+    border-top: 1px solid color-mix(in srgb, var(--cor-borda) 78%, transparent);
+    box-shadow: 0 -1px 0 color-mix(in srgb, var(--cor-linha) 62%, transparent);
+  }
+
+  .nav-mobile-inferior > a[data-nav-mobile],
+  .nav-mobile-inferior > button[data-nav-mobile] {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    max-width: 100%;
+    gap: 0.08rem;
+    padding: 0.18rem 0.08rem 0.12rem;
+    border-radius: calc(var(--raio-md, 10px) - 2px);
+    color: var(--cor-texto-suave);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.12;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color 0.14s ease,
+      background-color 0.14s ease,
+      box-shadow 0.14s ease,
+      opacity 0.14s ease;
+  }
+
+  .nav-mobile-inferior > a[data-nav-mobile]:hover,
+  .nav-mobile-inferior > button[data-nav-mobile]:hover {
+    color: var(--cor-texto);
+    background: color-mix(
+      in srgb,
+      var(--cor-superficie, var(--cor-painel)) 72%,
+      transparent
+    );
+    text-decoration: none;
+  }
+
+  .nav-mobile-inferior-rotulo {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nav-mobile-inferior > a[data-nav-mobile] .nav-mobile-inferior-icone,
+  .nav-mobile-inferior > button[data-nav-mobile] .nav-mobile-inferior-icone {
+    flex: none;
+    display: block;
+    opacity: 0.88;
+  }
+
+  /*
+   * Ativo: aria-current="page" — pílula + traço superior (além da cor,
+   * WCAG 1.4.1). Texto --cor-texto sobre superfície do tema (AA).
+   */
+  .nav-mobile-inferior > a[data-nav-mobile][aria-current="page"] {
+    color: var(--cor-texto);
+    font-weight: 700;
+    background: color-mix(
+      in srgb,
+      var(--cor-acento) 16%,
+      var(--cor-superficie, var(--cor-painel)) 84%
+    );
+    box-shadow: none;
+  }
+
+  .nav-mobile-inferior > a[data-nav-mobile][aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: 0.1rem;
+    left: 50%;
+    width: 1.1rem;
+    height: 0.18rem;
+    border-radius: 999px;
+    background: var(--cor-acento);
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .nav-mobile-inferior
+    > a[data-nav-mobile][aria-current="page"]
+    .nav-mobile-inferior-icone {
+    opacity: 1;
+  }
+
+  .nav-mobile-inferior > a[data-nav-mobile]:focus-visible,
+  .nav-mobile-inferior > button[data-nav-mobile]:focus-visible {
+    outline: 2px solid var(--cor-foco, var(--cor-acento));
+    outline-offset: 2px;
+    z-index: 1;
+  }
+
+  .nav-mobile-inferior .nav-favoritos-badge {
+    position: absolute;
+    top: 0.06rem;
+    right: max(0.04rem, 6%);
+    z-index: 2;
+    pointer-events: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Viewport 360px: tipografia legível, sem cortar rótulos, 0 overflow-x        */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  nav.nav-mobile-inferior {
+    gap: 0.04rem;
+    padding-right: max(0.08rem, env(safe-area-inset-right, 0px));
+    padding-left: max(0.08rem, env(safe-area-inset-left, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  .nav-mobile-inferior > a[data-nav-mobile],
+  .nav-mobile-inferior > button[data-nav-mobile] {
+    min-width: 44px;
+    min-height: 44px;
+    gap: 0.05rem;
+    padding: 0.14rem 0.02rem 0.1rem;
+    /* ≥0.6rem: legível em 360px; ellipsis evita corte abrupto. */
+    font-size: 0.6rem;
+    letter-spacing: 0;
+  }
+
+  .nav-mobile-inferior > a[data-nav-mobile] .nav-mobile-inferior-icone,
+  .nav-mobile-inferior > button[data-nav-mobile] .nav-mobile-inferior-icone {
+    width: 20px;
+    height: 20px;
+  }
+
+  .nav-mobile-inferior > a[data-nav-mobile][aria-current="page"]::before {
+    width: 0.95rem;
+    height: 0.15rem;
+    top: 0.08rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tema escuro: contraste ativo/inativo nítido via tokens AA                   */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  :root[data-tema="escuro"] .nav-mobile-inferior > a[data-nav-mobile],
+  :root[data-tema="escuro"] .nav-mobile-inferior > button[data-nav-mobile],
+  html[data-tema="escuro"] .nav-mobile-inferior > a[data-nav-mobile],
+  html[data-tema="escuro"] .nav-mobile-inferior > button[data-nav-mobile] {
+    color: var(--cor-texto-suave);
+  }
+
+  :root[data-tema="escuro"]
+    .nav-mobile-inferior
+    > a[data-nav-mobile][aria-current="page"],
+  html[data-tema="escuro"]
+    .nav-mobile-inferior
+    > a[data-nav-mobile][aria-current="page"] {
+    color: var(--cor-texto);
+    background: color-mix(in srgb, var(--cor-acento) 24%, transparent);
+  }
+
+  :root[data-tema="escuro"] nav.nav-mobile-inferior,
+  html[data-tema="escuro"] nav.nav-mobile-inferior {
+    border-top-color: color-mix(
+      in srgb,
+      var(--cor-borda-forte, var(--cor-borda)) 72%,
+      transparent
+    );
+    box-shadow: 0 -1px 0 color-mix(in srgb, var(--cor-linha) 55%, transparent);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Motion / print                                                              */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-mobile-inferior > a[data-nav-mobile],
+  .nav-mobile-inferior > button[data-nav-mobile] {
+    transition: none;
+  }
+}
+
+@media print {
+  nav.nav-mobile-inferior,
+  .nav-mobile-inferior {
+    display: none !important;
+  }
+}

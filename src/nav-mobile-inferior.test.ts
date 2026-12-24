@@ -161,6 +161,9 @@ describe("nav-mobile-ui.css (estilos isolados da barra)", () => {
     expect(modulo()).toMatch(
       /void\s+import\(\s*["']\.\/mobile-polish\.css["']\s*\)/,
     );
+    expect(modulo()).toMatch(
+      /void\s+import\(\s*["']\.\/nav-inferior-mobile-moderno\.css["']\s*\)/,
+    );
   });
 
   it("só aparece em ≤768px, usa safe-area e some na impressão", () => {
