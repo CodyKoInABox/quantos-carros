@@ -1,18 +1,31 @@
 /**
- * UX moderna das ações secundárias de compartilhamento e exportação:
- * Compartilhar / Copiar link, Copiar resumo e Baixar CSV.
+ * UX moderna das barras de ações secundárias de compartilhamento e exportação:
+ * Compartilhar / Copiar link, Copiar resumo, Baixar CSV e PNG (mapa / cartão).
  * Importado por `compartilhar.ts`, `copiar-link.ts`, `copiar-resumo.ts` e
  * `csv-botao.ts` — não editar style.css / main.ts.
  * Tokens locais (`--acx-*`) + tema (`data-tema="escuro"`).
- * Contraste AA, :focus-visible, 360px sem overflow, reduced-motion, print.
+ * Contraste AA, hairline, :focus-visible, 360px sem overflow, reduced-motion,
+ * print oculto.
  */
+
+/* —— Tokens —— */
 
 .copiar-link-area,
 .copiar-link,
 [data-copiar-link],
 [data-copiar-resumo],
 .baixar-csv,
-[data-baixar-csv] {
+[data-baixar-csv],
+.salvar-imagem,
+.copiar-imagem-mapa,
+#salvar-imagem,
+#copiar-imagem,
+.cartao-imagem,
+[data-cartao-imagem],
+.baixar-cartao,
+[data-baixar-cartao],
+.copiar-cartao,
+[data-copiar-cartao] {
   --acx-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento, #d9480f)));
   --acx-anel-halo: var(--cor-anel-foco-halo, #ffffff);
   --acx-ok: var(--cor-positivo, #1a7f37);
@@ -21,32 +34,56 @@
   --acx-texto: var(--cor-texto, #1f2328);
   --acx-link: var(--cor-link, #0969da);
   --acx-link-hover: var(--cor-link-hover, #1d68b2);
+  --acx-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 88%, transparent);
+  --acx-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda, #afb8c1)) 78%,
+    transparent
+  );
+  --acx-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #ffffff) 88%,
+    var(--cor-fundo, #f8fafc)
+  );
+  --acx-hover-bg: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #f1f5f9) 70%,
+    var(--acx-superficie) 30%
+  );
   --acx-busy: color-mix(
     in oklab,
     var(--cor-acento, #2171b5) 12%,
     var(--cor-superficie, #ffffff)
   );
+  --acx-ok-bg: color-mix(in oklab, var(--acx-ok) 12%, transparent);
+  --acx-erro-bg: color-mix(in oklab, var(--acx-erro) 12%, transparent);
+  --acx-raio: var(--ds-controle-raio, var(--raio-md, 8px));
+  --acx-gap: 0.28rem 0.4rem;
+  --acx-altura: 2.25rem;
   --acx-transicao:
     color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease,
     outline-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
 }
 
-/* Área: divulgação progressiva, sem overflow horizontal. */
+/* —— Área: barra flexível, divulgação progressiva, sem overflow —— */
+
 .copiar-link-area {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.15rem 0.4rem;
+  align-items: center;
+  gap: var(--acx-gap);
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
   overflow-x: clip;
   overflow-wrap: anywhere;
+  vertical-align: middle;
 }
 
 /*
- * Botões secundários discretos e coesos (link-style fora de mun-acao / menus).
- * Hierarquia abaixo de CTAs primários; feedback visual via data-ok/data-erro.
+ * Botões secundários coesos (fora de mun-acao / menus): altura, hairline,
+ * ícone alinhado e hierarquia abaixo de CTAs primários.
+ * Feedback visual via data-ok / data-erro / aria-busy / :active.
  */
 .copiar-link[data-copiar-link]:not(.mun-acao):not(.mun-mais-item):not(
     .pq-mais-item
@@ -59,16 +96,77 @@
   ),
 [data-baixar-csv].copiar-link:not(.mun-acao):not(.mun-mais-item):not(
     .rm-csv
-  ):not(.pq-mais-item) {
+  ):not(.pq-mais-item),
+.copiar-link.cartao-imagem:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ),
+.copiar-link[data-cartao-imagem]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ),
+.salvar-imagem:not(.mun-acao):not(.mun-mais-item),
+.copiar-imagem-mapa:not(.mun-acao):not(.mun-mais-item),
+#salvar-imagem:not(.mun-acao),
+#copiar-imagem:not(.mun-acao) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--acx-altura);
+  margin: 0;
+  padding: 0.28rem 0.62rem;
+  border: 1px solid var(--acx-borda);
+  border-radius: var(--acx-raio);
+  background: var(--acx-superficie);
   color: var(--acx-suave);
+  font: inherit;
   font-weight: 600;
   letter-spacing: -0.01em;
-  text-decoration-thickness: 1px;
+  line-height: 1.25;
+  text-decoration: none;
+  text-decoration-thickness: 0;
   text-underline-offset: 0.14em;
-  border-radius: var(--ds-controle-raio, var(--raio-md, 8px));
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+  cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: var(--acx-transicao);
+}
+
+.copiar-link[data-copiar-link]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):not(.rm-csv)
+  svg,
+.copiar-link[data-copiar-resumo]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  )
+  svg,
+.copiar-link.baixar-csv:not(.mun-acao):not(.mun-mais-item):not(.rm-csv):not(
+    .pq-mais-item
+  )
+  svg,
+[data-baixar-csv].copiar-link:not(.mun-acao):not(.mun-mais-item):not(
+    .rm-csv
+  ):not(.pq-mais-item)
+  svg,
+.copiar-link.cartao-imagem:not(.mun-acao):not(.mun-mais-item):not(.pq-mais-item)
+  svg,
+.copiar-link[data-cartao-imagem]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  )
+  svg,
+.salvar-imagem:not(.mun-acao) svg,
+.copiar-imagem-mapa:not(.mun-acao) svg,
+#salvar-imagem svg,
+#copiar-imagem svg {
+  flex: none;
+  display: block;
+  width: 1em;
+  height: 1em;
 }
 
 .copiar-link[data-copiar-link]:not(.mun-acao):not(.mun-mais-item):not(
@@ -82,19 +180,71 @@
   ):hover,
 [data-baixar-csv].copiar-link:not(.mun-acao):not(.mun-mais-item):not(
     .rm-csv
-  ):not(.pq-mais-item):hover {
+  ):not(.pq-mais-item):hover,
+.copiar-link.cartao-imagem:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):hover,
+.copiar-link[data-cartao-imagem]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):hover,
+.salvar-imagem:not(.mun-acao):hover:not(:disabled),
+.copiar-imagem-mapa:not(.mun-acao):hover:not(:disabled),
+#salvar-imagem:hover:not(:disabled),
+#copiar-imagem:hover:not(:disabled) {
   color: var(--acx-link-hover);
+  border-color: var(--acx-borda-forte);
+  background: var(--acx-hover-bg);
 }
+
+.copiar-link[data-copiar-link]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):not(.rm-csv):active,
+.copiar-link[data-copiar-resumo]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):active,
+.copiar-link.baixar-csv:not(.mun-acao):not(.mun-mais-item):not(.rm-csv):not(
+    .pq-mais-item
+  ):active,
+[data-baixar-csv].copiar-link:not(.mun-acao):not(.mun-mais-item):not(
+    .rm-csv
+  ):not(.pq-mais-item):active,
+.copiar-link.cartao-imagem:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):active,
+.copiar-link[data-cartao-imagem]:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ):active,
+.salvar-imagem:not(.mun-acao):active:not(:disabled),
+.copiar-imagem-mapa:not(.mun-acao):active:not(:disabled),
+#salvar-imagem:active:not(:disabled),
+#copiar-imagem:active:not(:disabled) {
+  color: var(--acx-texto);
+  border-color: var(--acx-borda-forte);
+  background: color-mix(in oklab, var(--acx-hover-bg) 72%, var(--acx-texto) 6%);
+}
+
+/* —— Foco: anel nítido só com teclado —— */
 
 .copiar-link[data-copiar-link]:focus-visible,
 [data-copiar-link]:focus-visible,
 .copiar-link[data-copiar-resumo]:focus-visible,
 [data-copiar-resumo]:focus-visible,
 .baixar-csv:focus-visible,
-[data-baixar-csv]:focus-visible {
+[data-baixar-csv]:focus-visible,
+.salvar-imagem:focus-visible,
+.copiar-imagem-mapa:focus-visible,
+#salvar-imagem:focus-visible,
+#copiar-imagem:focus-visible,
+.cartao-imagem:focus-visible,
+[data-cartao-imagem]:focus-visible,
+.baixar-cartao:focus-visible,
+[data-baixar-cartao]:focus-visible,
+.copiar-cartao:focus-visible,
+[data-copiar-cartao]:focus-visible {
   outline: 2px solid var(--acx-anel);
   outline-offset: 2px;
-  box-shadow: 0 0 0 3px var(--acx-anel-halo);
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--acx-anel-halo) 72%, transparent);
 }
 
 .copiar-link[data-copiar-link]:focus:not(:focus-visible),
@@ -102,33 +252,83 @@
 .copiar-link[data-copiar-resumo]:focus:not(:focus-visible),
 [data-copiar-resumo]:focus:not(:focus-visible),
 .baixar-csv:focus:not(:focus-visible),
-[data-baixar-csv]:focus:not(:focus-visible) {
+[data-baixar-csv]:focus:not(:focus-visible),
+.salvar-imagem:focus:not(:focus-visible),
+.copiar-imagem-mapa:focus:not(:focus-visible),
+#salvar-imagem:focus:not(:focus-visible),
+#copiar-imagem:focus:not(:focus-visible),
+.cartao-imagem:focus:not(:focus-visible),
+[data-cartao-imagem]:focus:not(:focus-visible),
+.baixar-cartao:focus:not(:focus-visible),
+[data-baixar-cartao]:focus:not(:focus-visible),
+.copiar-cartao:focus:not(:focus-visible),
+[data-copiar-cartao]:focus:not(:focus-visible) {
   outline: none;
   box-shadow: none;
 }
 
-/* Feedback temporário — não depende só da cor do status. */
+/* —— Feedback temporário (copiado / erro / busy) —— */
+
 [data-copiar-link][data-ok],
 [data-copiar-resumo][data-ok],
 [data-baixar-csv][data-ok],
-.baixar-csv[data-ok] {
+.baixar-csv[data-ok],
+.salvar-imagem[data-ok],
+.copiar-imagem-mapa[data-ok],
+#salvar-imagem[data-ok],
+#copiar-imagem[data-ok],
+.cartao-imagem[data-ok],
+[data-cartao-imagem][data-ok],
+.baixar-cartao[data-ok],
+[data-baixar-cartao][data-ok],
+.copiar-cartao[data-ok],
+[data-copiar-cartao][data-ok] {
   color: var(--acx-ok);
+  border-color: color-mix(in oklab, var(--acx-ok) 42%, var(--acx-borda));
+  background-color: var(--acx-ok-bg);
 }
 
 [data-copiar-link][data-erro],
 [data-copiar-resumo][data-erro],
 [data-baixar-csv][data-erro],
-.baixar-csv[data-erro] {
+.baixar-csv[data-erro],
+.salvar-imagem[data-erro],
+.copiar-imagem-mapa[data-erro],
+#salvar-imagem[data-erro],
+#copiar-imagem[data-erro],
+.cartao-imagem[data-erro],
+[data-cartao-imagem][data-erro],
+.baixar-cartao[data-erro],
+[data-baixar-cartao][data-erro],
+.copiar-cartao[data-erro],
+[data-copiar-cartao][data-erro] {
   color: var(--acx-erro);
+  border-color: color-mix(in oklab, var(--acx-erro) 42%, var(--acx-borda));
+  background-color: var(--acx-erro-bg);
 }
 
 [data-copiar-link][aria-busy="true"],
 [data-copiar-resumo][aria-busy="true"],
 [data-baixar-csv][aria-busy="true"],
-.baixar-csv[aria-busy="true"] {
+.baixar-csv[aria-busy="true"],
+.salvar-imagem[aria-busy="true"],
+.copiar-imagem-mapa[aria-busy="true"],
+#salvar-imagem[aria-busy="true"],
+#copiar-imagem[aria-busy="true"],
+.salvar-imagem:disabled,
+.copiar-imagem-mapa:disabled,
+#salvar-imagem:disabled,
+#copiar-imagem:disabled,
+.cartao-imagem[aria-busy="true"],
+[data-cartao-imagem][aria-busy="true"],
+.baixar-cartao[aria-busy="true"],
+[data-baixar-cartao][aria-busy="true"],
+.copiar-cartao[aria-busy="true"],
+[data-copiar-cartao][aria-busy="true"] {
   opacity: 0.78;
   cursor: progress;
   background-color: var(--acx-busy);
+  border-color: color-mix(in oklab, var(--acx-borda) 70%, var(--acx-link));
 }
 
 .copiar-link-status:not(:empty),
@@ -138,6 +338,7 @@
   font-weight: 600;
   line-height: 1.3;
   max-width: 100%;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -146,22 +347,33 @@
   color: var(--acx-erro);
 }
 
+/* —— 360px: quebra limpa, alvos táteis, zero overflow horizontal —— */
+
 @media (max-width: 360px) {
   .copiar-link-area {
     display: inline-flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.12rem 0.35rem;
+    align-items: center;
+    gap: 0.22rem 0.32rem;
     white-space: normal;
     max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
   }
 
   .copiar-link[data-copiar-link]:not(.mun-acao),
   .copiar-link[data-copiar-resumo]:not(.mun-acao),
   .copiar-link.baixar-csv:not(.mun-acao),
-  [data-baixar-csv]:not(.mun-acao) {
+  [data-baixar-csv]:not(.mun-acao),
+  .copiar-link.cartao-imagem:not(.mun-acao),
+  .copiar-link[data-cartao-imagem]:not(.mun-acao),
+  .salvar-imagem:not(.mun-acao),
+  .copiar-imagem-mapa:not(.mun-acao),
+  #salvar-imagem,
+  #copiar-imagem {
     max-width: 100%;
     min-height: 44px;
+    padding-inline: 0.55rem;
     word-break: break-word;
   }
 
@@ -172,18 +384,40 @@
   }
 }
 
+/* —— Tema escuro: contraste equilibrado —— */
+
 :root[data-tema="escuro"] .copiar-link-area,
 :root[data-tema="escuro"] .copiar-link,
 :root[data-tema="escuro"] [data-copiar-link],
 :root[data-tema="escuro"] [data-copiar-resumo],
 :root[data-tema="escuro"] .baixar-csv,
 :root[data-tema="escuro"] [data-baixar-csv],
+:root[data-tema="escuro"] .salvar-imagem,
+:root[data-tema="escuro"] .copiar-imagem-mapa,
+:root[data-tema="escuro"] #salvar-imagem,
+:root[data-tema="escuro"] #copiar-imagem,
+:root[data-tema="escuro"] .cartao-imagem,
+:root[data-tema="escuro"] [data-cartao-imagem],
+:root[data-tema="escuro"] .baixar-cartao,
+:root[data-tema="escuro"] [data-baixar-cartao],
+:root[data-tema="escuro"] .copiar-cartao,
+:root[data-tema="escuro"] [data-copiar-cartao],
 html[data-tema="escuro"] .copiar-link-area,
 html[data-tema="escuro"] .copiar-link,
 html[data-tema="escuro"] [data-copiar-link],
 html[data-tema="escuro"] [data-copiar-resumo],
 html[data-tema="escuro"] .baixar-csv,
-html[data-tema="escuro"] [data-baixar-csv] {
+html[data-tema="escuro"] [data-baixar-csv],
+html[data-tema="escuro"] .salvar-imagem,
+html[data-tema="escuro"] .copiar-imagem-mapa,
+html[data-tema="escuro"] #salvar-imagem,
+html[data-tema="escuro"] #copiar-imagem,
+html[data-tema="escuro"] .cartao-imagem,
+html[data-tema="escuro"] [data-cartao-imagem],
+html[data-tema="escuro"] .baixar-cartao,
+html[data-tema="escuro"] [data-baixar-cartao],
+html[data-tema="escuro"] .copiar-cartao,
+html[data-tema="escuro"] [data-copiar-cartao] {
   --acx-anel: var(--cor-anel-foco, var(--cor-foco, #fb923c));
   --acx-anel-halo: var(--cor-anel-foco-halo, #0f172a);
   --acx-ok: var(--cor-positivo, #3fb950);
@@ -192,11 +426,33 @@ html[data-tema="escuro"] [data-baixar-csv] {
   --acx-texto: var(--cor-texto, #e2e8f0);
   --acx-link: var(--cor-link, #60a5fa);
   --acx-link-hover: var(--cor-link-hover, #93c5fd);
+  --acx-borda: color-mix(
+    in oklab,
+    var(--cor-borda, rgba(255, 255, 255, 0.14)) 92%,
+    transparent
+  );
+  --acx-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, rgba(255, 255, 255, 0.22)) 88%,
+    transparent
+  );
+  --acx-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #111827) 86%,
+    var(--cor-fundo, #0f172a)
+  );
+  --acx-hover-bg: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #1e293b) 78%,
+    var(--acx-superficie) 22%
+  );
   --acx-busy: color-mix(
     in oklab,
     var(--cor-acento, #60a5fa) 16%,
     var(--cor-superficie, #111827)
   );
+  --acx-ok-bg: color-mix(in oklab, var(--acx-ok) 16%, transparent);
+  --acx-erro-bg: color-mix(in oklab, var(--acx-erro) 16%, transparent);
 }
 
 :root[data-tema="escuro"]
@@ -211,6 +467,15 @@ html[data-tema="escuro"] [data-baixar-csv] {
   .copiar-link.baixar-csv:not(.mun-acao):not(.mun-mais-item):not(.rm-csv):not(
     .pq-mais-item
   ),
+:root[data-tema="escuro"]
+  .copiar-link.cartao-imagem:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ),
+:root[data-tema="escuro"] .salvar-imagem:not(.mun-acao):not(.mun-mais-item),
+:root[data-tema="escuro"]
+  .copiar-imagem-mapa:not(.mun-acao):not(.mun-mais-item),
+:root[data-tema="escuro"] #salvar-imagem:not(.mun-acao),
+:root[data-tema="escuro"] #copiar-imagem:not(.mun-acao),
 html[data-tema="escuro"]
   .copiar-link[data-copiar-link]:not(.mun-acao):not(.mun-mais-item):not(
     .pq-mais-item
@@ -222,8 +487,18 @@ html[data-tema="escuro"]
 html[data-tema="escuro"]
   .copiar-link.baixar-csv:not(.mun-acao):not(.mun-mais-item):not(.rm-csv):not(
     .pq-mais-item
-  ) {
+  ),
+html[data-tema="escuro"]
+  .copiar-link.cartao-imagem:not(.mun-acao):not(.mun-mais-item):not(
+    .pq-mais-item
+  ),
+html[data-tema="escuro"] .salvar-imagem:not(.mun-acao):not(.mun-mais-item),
+html[data-tema="escuro"] .copiar-imagem-mapa:not(.mun-acao):not(.mun-mais-item),
+html[data-tema="escuro"] #salvar-imagem:not(.mun-acao),
+html[data-tema="escuro"] #copiar-imagem:not(.mun-acao) {
   color: var(--acx-suave);
+  border-color: var(--acx-borda);
+  background: var(--acx-superficie);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -233,6 +508,16 @@ html[data-tema="escuro"]
   [data-copiar-resumo],
   .baixar-csv,
   [data-baixar-csv],
+  .salvar-imagem,
+  .copiar-imagem-mapa,
+  #salvar-imagem,
+  #copiar-imagem,
+  .cartao-imagem,
+  [data-cartao-imagem],
+  .baixar-cartao,
+  [data-baixar-cartao],
+  .copiar-cartao,
+  [data-copiar-cartao],
   .copiar-link-status,
   [data-copiar-status] {
     transition: none !important;
@@ -246,6 +531,16 @@ html[data-tema="escuro"]
   [data-copiar-resumo],
   .baixar-csv,
   [data-baixar-csv],
+  .salvar-imagem,
+  .copiar-imagem-mapa,
+  #salvar-imagem,
+  #copiar-imagem,
+  .cartao-imagem,
+  [data-cartao-imagem],
+  .baixar-cartao,
+  [data-baixar-cartao],
+  .copiar-cartao,
+  [data-copiar-cartao],
   .copiar-link-status,
   [data-copiar-status] {
     display: none !important;
