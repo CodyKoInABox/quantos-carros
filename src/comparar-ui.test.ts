@@ -275,6 +275,25 @@ describe("CSS dedicado comparar-ui", () => {
     expect(css).toContain(".cmp-sugestoes-vazias");
   });
 
+  it("polimento: cards, delta/vencedor, foco, 360px, tema e print", () => {
+    const css = readFileSync(join(raizRepo, "src/comparar-ui.css"), "utf8");
+    expect(css).toContain(".cmp-pagina-limpa .cmp-ficha");
+    expect(css).toContain(".cmp-pagina-limpa .cmp-ficha-acoes");
+    expect(css).toContain(".cmp-pagina-limpa .cmp-placar-lider");
+    expect(css).toContain(".cmp-pagina-limpa .cmp-placar-diff");
+    expect(css).toContain('font-feature-settings: "tnum" 1');
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toMatch(/\.cmp-mais-acoes-gatilho:focus-visible/);
+    expect(css).toMatch(/\.cmp-inverter-selecao:focus-visible/);
+    expect(css).toMatch(/\.cmp-detalhe-resumo:focus-visible/);
+    expect(css).toMatch(
+      /@media print[\s\S]*\.cmp-pagina-limpa \.cmp-ficha-acoes/,
+    );
+    expect(css).toMatch(/@media print[\s\S]*\.cmp-mais-acoes/);
+  });
+
   it("importa o CSS unificado dos fluxos sem tocar style.css", () => {
     const modulo = readFileSync(join(raizRepo, "src/comparar-ui.ts"), "utf8");
     const style = readFileSync(join(raizRepo, "src/style.css"), "utf8");
