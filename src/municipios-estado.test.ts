@@ -28,6 +28,7 @@ import {
   filtrarMunicipiosPorUf,
   atalhoCompararTopMunicipios,
   hashMunicipiosLugar,
+  htmlAtalhoCompararCapitalMunicipio,
   htmlBadgeCapitalMunicipio,
   htmlCelulaValorMunicipioEstado,
   htmlComUfBlocosMais,
@@ -46,6 +47,7 @@ import {
   prepararMunicipiosEstado,
   proximoLimiteMunicipios,
   resumirMunicipiosEstado,
+  rotuloBotaoMaisMunicipios,
   rotuloCompararTopMunicipios,
   rotuloTodasUfs,
   sincronizarUrlMunicipiosLugar,
@@ -382,16 +384,33 @@ describe("capital do estado + Comparar com a capital", () => {
     expect(cap).toContain('class="rm-pos');
     expect(cap).toContain("#1");
     expect(cap).toContain("lug-mun-capital");
-    expect(cap).not.toContain("Comparar com a capital");
+    expect(cap).not.toContain("lug-mun-comparar-capital");
 
     const interior = htmlNomeMunicipioLugar(
       { codigo: "3509502", nome: "Campinas", uf: "SP" },
       12,
     );
     expect(interior).toContain("#12");
+    expect(interior).toContain("lug-mun-comparar-capital");
     expect(interior).toContain("Comparar com a capital");
     expect(interior).toContain("#/comparar?cidades=3509502,3550308");
+    expect(interior).toContain("lug-mun-comparar-capital-icone");
+    expect(interior).toContain("lug-mun-comparar-capital-texto");
+    expect(interior).toContain('aria-label="Comparar com a capital"');
     expect(interior).not.toContain("lug-mun-capital");
+  });
+
+  it("htmlAtalhoCompararCapitalMunicipio é compacto e acessível", () => {
+    const html = htmlAtalhoCompararCapitalMunicipio(
+      "#/comparar?cidades=3509502,3550308",
+    );
+    expect(html).toContain('class="lug-mun-comparar-capital"');
+    expect(html).toContain('aria-label="Comparar com a capital"');
+    expect(html).toContain('title="Comparar com a capital"');
+    expect(html).toContain("lug-mun-comparar-capital-icone");
+    expect(html).toContain(
+      '<span class="lug-mun-comparar-capital-texto">Comparar com a capital</span>',
+    );
   });
 });
 
@@ -693,6 +712,48 @@ describe("paginação", () => {
     expect(textoContagemMunicipios(1, 1)).toBe("Mostrando 1 de 1 município");
     expect(textoContagemMunicipios(0, 0)).toBe("Nenhum município encontrado");
   });
+  it("rótulos Mostrar mais municípios / Mostrar todos (N)", () => {
+    expect(rotuloBotaoMaisMunicipios(25, 645)).toBe("Mostrar mais municípios");
+    expect(rotuloBotaoMaisMunicipios(75, 645)).toBe("Mostrar mais municípios");
+    expect(rotuloBotaoMaisMunicipios(150, 645)).toBe("Mostrar todos (645)");
+    expect(rotuloBotaoMaisMunicipios(40, 40)).toBeNull();
+    expect(rotuloBotaoMaisMunicipios(25, 0)).toBeNull();
+    expect(rotuloBotaoMaisMunicipios(25, 40)).toBe("Mostrar todos (40)");
+  });
+  it("limite inicial + expandir + busca sobre a lista completa", () => {
+    const muitos = Array.from({ length: 80 }, (_, i) =>
+      m(
+        String(3500000 + i),
+        i === 10 ? "Campinas Extra" : `Cidade ${i}`,
+        1000 - i,
+        1000,
+      ),
+    );
+    expect(limiteInicialMunicipios(muitos.length)).toBe(25);
+    const semBusca = prepararMunicipiosEstado(muitos, "", "total");
+    expect(
+      fatiarMunicipiosEstado(semBusca, limiteInicialMunicipios(80)),
+    ).toHaveLength(25);
+    expect(rotuloBotaoMaisMunicipios(25, 80)).toBe("Mostrar mais municípios");
+    expect(proximoLimiteMunicipios(25, 80)).toBe(75);
+    expect(rotuloBotaoMaisMunicipios(75, 80)).toBe("Mostrar todos (80)");
+    expect(fatiarMunicipiosEstado(semBusca, 80)).toHaveLength(80);
+
+    // Busca instantânea filtra o conjunto completo, não só o Top 25.
+    const filtrados = prepararMunicipiosEstado(muitos, "campinas", "total");
+    expect(filtrados.map((x) => x.nome)).toEqual(["Campinas Extra"]);
+    expect(
+      fatiarMunicipiosEstado(filtrados, limiteInicialMunicipios(1)),
+    ).toHaveLength(1);
+    expect(rotuloBotaoMaisMunicipios(1, 1)).toBeNull();
+
+    const varios = prepararMunicipiosEstado(muitos, "cidade", "nome");
+    expect(varios.length).toBe(79);
+    expect(fatiarMunicipiosEstado(varios, 25)).toHaveLength(25);
+    expect(rotuloBotaoMaisMunicipios(25, varios.length)).toBe(
+      "Mostrar mais municípios",
+    );
+  });
 });
 
 describe("divulgação progressiva uf-blocos", () => {
@@ -702,6 +763,7 @@ describe("divulgação progressiva uf-blocos", () => {
       "utf8",
     );
     expect(src).toContain('import "./uf-blocos-moderno.css"');
+    expect(src).toContain('import "./municipios-estado-lista-moderno.css"');
     expect(LIMITE_UF_BLOCOS_VISIVEL).toBe(8);
     const { visiveis, resto } = partirUfBlocosVisivel(
       Array.from({ length: 10 }, (_, i) => i),
@@ -711,6 +773,36 @@ describe("divulgação progressiva uf-blocos", () => {
     const html = htmlComUfBlocosMais("<ul></ul>", "<ul></ul>", "Ver mais");
     expect(html).toContain('class="uf-blocos-mais"');
     expect(html).toContain("<summary>Ver mais</summary>");
+  });
+});
+
+describe("municipios-estado-lista-moderno.css (isolado)", () => {
+  it("é importado só por municipios-estado e não toca style.css / main.ts", () => {
+    const src = readFileSync(
+      new URL("./municipios-estado.ts", import.meta.url),
+      "utf8",
+    );
+    const css = readFileSync(
+      new URL("./municipios-estado-lista-moderno.css", import.meta.url),
+      "utf8",
+    );
+    const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+    const pagina = readFileSync(
+      new URL("./pagina-regiao-estado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain('import "./municipios-estado-lista-moderno.css"');
+    expect(main).not.toContain("municipios-estado-lista-moderno");
+    expect(style).not.toContain("municipios-estado-lista-moderno");
+    expect(css).not.toMatch(/@import\s+["'].*style\.css/);
+    expect(css).toContain(".lug-mun-comparar-capital-texto");
+    expect(css).toContain(".lug-mun-mais");
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media print");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("overflow-x: clip");
+    expect(pagina).toContain("rotuloBotaoMaisMunicipios");
   });
 });
 
