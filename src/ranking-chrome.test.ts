@@ -10,7 +10,9 @@ import {
   htmlPainelFiltrosRanking,
   htmlTopoRanking,
   htmlVoltarRanking,
+  ID_RM_ABAS_ORIENTACAO,
   ligarMaisAcoesRanking,
+  textoOrientacaoRanking,
 } from "./ranking-chrome";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,6 +24,7 @@ describe("abasRanking", () => {
     const html = abasRanking("municipios", null);
     expect(html).toContain('aria-label="Tipo de ranking"');
     expect(html).toContain("abas-ranking-segmento");
+    expect(html).toContain("rm-abas-bloco");
     expect(html).toContain(">Estados</a>");
     expect(html).toContain(">Municípios</a>");
     expect(html).toContain(">Marcas</a>");
@@ -29,6 +32,9 @@ describe("abasRanking", () => {
     expect(html).not.toContain(">Resumo</a>");
     expect(html).toContain('href="#/ranking/municipios"');
     expect(html).toContain('aria-current="page"');
+    expect(html).toContain("aba-ativa");
+    expect(html).toContain('title="Veja as maiores cidades"');
+    expect(html).toContain('aria-describedby="' + ID_RM_ABAS_ORIENTACAO + '"');
     const iEst = html.indexOf(">Estados</a>");
     const iMun = html.indexOf(">Municípios</a>");
     const iMar = html.indexOf(">Marcas</a>");
@@ -44,9 +50,33 @@ describe("abasRanking", () => {
     const marcas = abasRanking("marcas", null);
     expect(marcas).toContain('href="#/ranking?tipo=marcas"');
     expect(marcas).toContain('aria-current="page"');
+    expect(marcas).toContain("aba-ativa");
     const resumo = abasRanking("resumo", null);
     expect(resumo).not.toContain('aria-current="page"');
     expect(resumo).not.toContain("aba-ativa");
+  });
+
+  it("orientação é direta e ajuda a escolher a aba certa", () => {
+    expect(textoOrientacaoRanking("resumo")).toMatch(/maiores cidades/i);
+    expect(textoOrientacaoRanking("resumo")).toMatch(/estados/i);
+    expect(textoOrientacaoRanking("resumo")).toMatch(/marcas/i);
+    expect(textoOrientacaoRanking("resumo")).toMatch(/modelos/i);
+    expect(textoOrientacaoRanking("municipios")).toMatch(/Cidades/i);
+    expect(textoOrientacaoRanking("estados")).toMatch(/Estados/i);
+    expect(textoOrientacaoRanking("marcas")).toMatch(/Marcas/i);
+    expect(textoOrientacaoRanking("modelos")).toMatch(/Modelos/i);
+    for (const aba of [
+      "resumo",
+      "municipios",
+      "estados",
+      "marcas",
+      "modelos",
+    ] as const) {
+      const t = textoOrientacaoRanking(aba);
+      expect(t).not.toMatch(/RENAVAM|SENATRAN|hash|KPI|MM\b/i);
+      expect(abasRanking(aba, null)).toContain(t);
+      expect(abasRanking(aba, null)).toContain('id="' + ID_RM_ABAS_ORIENTACAO);
+    }
   });
 });
 
@@ -103,6 +133,7 @@ describe("painel Filtros e Mais ações", () => {
       });
       expect(topo).toContain("rm-chrome");
       expect(topo).toContain("rmm-chrome");
+      expect(topo).toContain("rm-chrome-sub");
       expect(topo).toContain("← Voltar ao mapa");
       expect(topo).toContain("Ranking de estados – Brasil");
       expect(htmlVoltarRanking()).toContain("data-voltar");
@@ -179,6 +210,9 @@ describe("páginas de ranking usam o chrome", () => {
     expect(fonte("pagina-ranking-estados.ts")).toContain("ranking-chrome");
     expect(fonte("pagina-ranking.ts")).toContain("ranking-chrome");
     expect(fonte("ranking-mm-vista.ts")).toContain("ranking-chrome");
+    expect(fonte("ranking-chrome.ts")).toContain(
+      'import "./ranking-moderno.css"',
+    );
     expect(fonte("style.css")).toContain(".rm-barra");
     expect(fonte("style.css")).toContain(".rm-mais-acoes");
     expect(fonte("style.css")).toContain(".rm-filtros");
