@@ -231,17 +231,20 @@ html[data-tema="escuro"] .qc-toast--info {
  */
 @media (max-width: 600px) {
   .qc-toast-regiao {
+    /* Reserva espaço à direita para o ↑ Topo flutuante (~3.25rem). */
     left: max(0.65rem, env(safe-area-inset-left, 0px));
-    right: max(0.65rem, env(safe-area-inset-right, 0px));
+    right: max(3.75rem, env(safe-area-inset-right, 0px));
     bottom: calc(
       var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
         0.85rem
     );
+    justify-content: flex-start;
   }
 
   .qc-toast {
-    max-width: 100%;
-    width: 100%;
+    /* Compacto (não faixa full-bleed) para não colidir com ↑ Topo. */
+    max-width: min(22rem, 100%);
+    width: max-content;
     padding: 0.72rem 0.78rem;
     font-size: 0.875rem;
   }
@@ -255,7 +258,7 @@ html[data-tema="escuro"] .qc-toast--info {
 @media (max-width: 360px) {
   .qc-toast-regiao {
     left: max(0.5rem, env(safe-area-inset-left, 0px));
-    right: max(0.5rem, env(safe-area-inset-right, 0px));
+    right: max(3.6rem, env(safe-area-inset-right, 0px));
     bottom: calc(
       var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
         0.95rem
@@ -263,6 +266,7 @@ html[data-tema="escuro"] .qc-toast--info {
   }
 
   .qc-toast {
+    max-width: 100%;
     padding: 0.68rem 0.72rem;
     font-size: 0.875rem;
   }

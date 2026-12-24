@@ -165,6 +165,13 @@ describe("feedback-toast-moderno.css (isolamento)", () => {
     expect(depois).toMatch(
       /@media \(max-width: 600px\)\s*\{[\s\S]*?\.qc-toast-regiao\s*\{[^}]*var\(--altura-nav-mobile,\s*58px\)/s,
     );
+    // Folga à direita evita sobrepor o ↑ Topo flutuante.
+    expect(depois).toMatch(
+      /@media \(max-width: 600px\)\s*\{[\s\S]*?\.qc-toast-regiao\s*\{[^}]*right:\s*max\(3\.75rem/s,
+    );
+    expect(depois).toMatch(
+      /@media \(max-width: 600px\)\s*\{[\s\S]*?\.qc-toast\s*\{[^}]*width:\s*max-content/s,
+    );
   });
 });
 
