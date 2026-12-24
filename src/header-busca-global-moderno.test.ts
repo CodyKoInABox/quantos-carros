@@ -154,6 +154,35 @@ describe("header-busca-global-moderno.css — cobertura visual / a11y", () => {
       /@media \(max-width:\s*(?:600|360)px\)[\s\S]*?body\.em-pagina header\.cabecalho[\s\S]*?padding-inline:\s*max\(/,
     );
   });
+
+  it("trunca o placeholder da pílula em body.em-pagina para o Ctrl+K não escapar", () => {
+    // Pílula: overflow + min-width 0 + max-width contido — nunca invade .nav-topo.
+    expect(css).toMatch(
+      /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.busca-global-botao\s*\{[\s\S]*?min-width:\s*0[\s\S]*?overflow:\s*hidden/s,
+    );
+    expect(css).toMatch(
+      /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.busca-global-botao\s*\{[\s\S]*?max-width:\s*16rem/s,
+    );
+    // Texto placeholder encolhe com reticências em vez de empurrar o <kbd>.
+    expect(css).toMatch(
+      /body\.em-pagina header\.cabecalho \.busca-global-botao-texto\s*\{[\s\S]*?min-width:\s*0[\s\S]*?flex:\s*1 1 auto[\s\S]*?overflow:\s*hidden[\s\S]*?text-overflow:\s*ellipsis[\s\S]*?white-space:\s*nowrap/s,
+    );
+    // Ícone e atalho não encolhem (ficam dentro da pílula).
+    expect(css).toMatch(
+      /body\.em-pagina header\.cabecalho \.busca-global-botao-icone,\s*body\.em-pagina header\.cabecalho \.busca-global-botao-atalho\s*\{[\s\S]*?flex:\s*0 0 auto/s,
+    );
+    // Larguras intermediárias (68–72rem): esconde o atalho para ganhar folga.
+    expect(css).toMatch(
+      /@media \(min-width:\s*68rem\)\s*and\s*\(max-width:\s*71\.98rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.busca-global-botao-atalho\s*\{[\s\S]*?display:\s*none/s,
+    );
+    // Home do mapa: sem truncamento/overflow forçado no seletor body:not(.em-pagina).
+    expect(css).not.toMatch(
+      /body:not\(\.em-pagina\)[^{]*\.busca-global-botao-texto[^{]*\{[^}]*text-overflow:\s*ellipsis/s,
+    );
+    expect(css).not.toMatch(
+      /body:not\(\.em-pagina\)[^{]*\.busca-global-botao[^{]*\{[^}]*overflow:\s*hidden/s,
+    );
+  });
 });
 
 describe("markup / contratos — header, Explorar e Busca Global", () => {
