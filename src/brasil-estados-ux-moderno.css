@@ -21,10 +21,11 @@
   --beu-foco: #0969da;
   --beu-trilha: #eaeef2;
   --beu-barra: #0969da;
-  --beu-gap: 0.75rem;
+  --beu-gap: 0.9rem;
+  --beu-gap-lg: 1.15rem;
   --beu-raio: var(--ds-controle-raio, var(--raio-md, 10px));
   --beu-transicao:
-    border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    border-color 0.15s ease, background-color 0.15s ease, color 0.12s ease;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
@@ -339,12 +340,15 @@ html[data-tema="escuro"] .br-resumo.br-estados-ux,
 
 .br-retrato.br-estados-ux .br-retrato-grade {
   gap: var(--beu-gap);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .br-retrato.br-estados-ux .br-retrato-numero,
 .br-retrato.br-estados-ux .br-retrato-destaque-meta {
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1;
+  letter-spacing: -0.02em;
 }
 
 .br-retrato.br-estados-ux .br-retrato-mais {
@@ -397,20 +401,23 @@ html[data-tema="escuro"] .br-resumo.br-estados-ux,
 }
 
 /* —— Cards das regiões + resumo: hierarquia + meta sob demanda —— */
+/* Em .pagina (64rem) as 5 regiões cabem numa fileira com min ~11.5rem. */
 
 .br-cards-regioes.br-estados-ux {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
   gap: var(--beu-gap);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .br-cards-regioes.br-estados-ux .br-card-regiao-item {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.4rem;
   min-width: 0;
   max-width: 100%;
 }
@@ -418,12 +425,12 @@ html[data-tema="escuro"] .br-resumo.br-estados-ux,
 .br-cards-regioes.br-estados-ux .br-card-regiao {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.4rem;
   min-height: 44px;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 0.9rem 1rem;
+  padding: 0.95rem 1.05rem;
   border: 1px solid
     color-mix(in oklab, var(--cor-borda, var(--beu-borda)) 85%, transparent);
   border-radius: var(--beu-raio);
@@ -438,11 +445,20 @@ html[data-tema="escuro"] .br-resumo.br-estados-ux,
 }
 
 .br-cards-regioes.br-estados-ux .br-card-regiao:hover {
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, var(--beu-superficie)) 78%,
+    var(--cor-fundo, var(--beu-fundo))
+  );
   border-color: color-mix(
     in oklab,
-    var(--cor-acento, var(--beu-link)) 40%,
+    var(--cor-acento, var(--beu-link)) 42%,
     var(--cor-borda, var(--beu-borda))
   );
+}
+
+.br-cards-regioes.br-estados-ux .br-card-regiao:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .br-cards-regioes.br-estados-ux .br-card-regiao:focus-visible {
@@ -455,14 +471,20 @@ html[data-tema="escuro"] .br-resumo.br-estados-ux,
   letter-spacing: -0.02em;
   line-height: 1.25;
   overflow-wrap: anywhere;
+  color: var(--cor-texto, var(--beu-texto));
+  transition: color 0.12s ease;
+}
+
+.br-cards-regioes.br-estados-ux .br-card-regiao:hover .br-card-regiao-nome {
+  color: var(--cor-link, var(--beu-link));
 }
 
 .br-cards-regioes.br-estados-ux .br-card-regiao-frota {
   font-size: 0.95rem;
-  font-weight: 650;
+  font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   color: var(--cor-texto, var(--beu-texto));
 }
 
@@ -535,7 +557,35 @@ html[data-tema="escuro"] .br-resumo.br-estados-ux,
 }
 
 .br-resumo.br-estados-ux {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
   gap: var(--beu-gap);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.br-resumo.br-estados-ux > div {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--beu-raio);
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, var(--beu-borda)) 85%, transparent);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, var(--beu-superficie)) 72%,
+    var(--cor-fundo, var(--beu-fundo))
+  );
+  box-shadow: none;
+}
+
+.br-resumo.br-estados-ux dt {
+  color: var(--cor-texto-suave, var(--beu-suave));
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
 }
 
 .br-resumo.br-estados-ux dd,
@@ -544,14 +594,54 @@ html[data-tema="escuro"] .br-resumo.br-estados-ux,
   font-feature-settings: "tnum" 1;
 }
 
+.br-resumo.br-estados-ux dd {
+  margin: 0.28rem 0 0;
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--cor-texto, var(--beu-texto));
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.br-resumo.br-estados-ux .sub {
+  margin-top: 0.2rem;
+  color: var(--cor-texto-suave, var(--beu-suave));
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 /* —— Tema escuro: superfícies —— */
 
 html[data-tema="escuro"] .ep-secao .ep-item,
 html[data-tema="escuro"] .br-cards-regioes.br-estados-ux .br-card-regiao,
+html[data-tema="escuro"] .br-resumo.br-estados-ux > div,
 :root[data-tema="escuro"] .ep-secao .ep-item,
-:root[data-tema="escuro"] .br-cards-regioes.br-estados-ux .br-card-regiao {
+:root[data-tema="escuro"] .br-cards-regioes.br-estados-ux .br-card-regiao,
+:root[data-tema="escuro"] .br-resumo.br-estados-ux > div {
   background: color-mix(in oklab, var(--beu-superficie) 88%, #000);
   border-color: color-mix(in oklab, var(--beu-borda) 80%, transparent);
+}
+
+html[data-tema="escuro"] .br-cards-regioes.br-estados-ux .br-card-regiao:hover,
+:root[data-tema="escuro"]
+  .br-cards-regioes.br-estados-ux
+  .br-card-regiao:hover {
+  background: color-mix(in oklab, var(--beu-superficie) 96%, #000);
+  border-color: color-mix(in oklab, var(--beu-link) 45%, var(--beu-borda));
+}
+
+html[data-tema="escuro"]
+  .br-cards-regioes.br-estados-ux
+  .br-card-regiao:hover
+  .br-card-regiao-nome,
+:root[data-tema="escuro"]
+  .br-cards-regioes.br-estados-ux
+  .br-card-regiao:hover
+  .br-card-regiao-nome {
+  color: var(--beu-link-hover);
 }
 
 html[data-tema="escuro"] .ep-secao .ep-delta-mais,
@@ -566,9 +656,21 @@ html[data-tema="escuro"] .ep-secao .ep-delta-menos,
 
 /* —— Mobile —— */
 
+/* Em telas médias (≥721px) dentro da coluna 64rem: até 5 regiões lado a lado. */
+@media (min-width: 721px) {
+  .br-cards-regioes.br-estados-ux {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  }
+
+  .br-resumo.br-estados-ux {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  }
+}
+
 @media (max-width: 720px) {
   .ep-secao .ep-lista,
-  .br-cards-regioes.br-estados-ux {
+  .br-cards-regioes.br-estados-ux,
+  .br-resumo.br-estados-ux {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -586,7 +688,8 @@ html[data-tema="escuro"] .ep-secao .ep-delta-menos,
   .br-retrato.br-estados-ux,
   .br-cards-regioes.br-estados-ux,
   .br-cards-regioes.br-estados-ux .br-card-regiao,
-  .br-resumo.br-estados-ux {
+  .br-resumo.br-estados-ux,
+  .br-resumo.br-estados-ux > div {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
@@ -604,6 +707,14 @@ html[data-tema="escuro"] .ep-secao .ep-delta-menos,
   .br-retrato.br-estados-ux .br-retrato-mais-corpo {
     font-size: 0.84rem;
   }
+
+  .br-resumo.br-estados-ux dd {
+    font-size: 1.2rem;
+  }
+
+  .br-cards-regioes.br-estados-ux .br-card-regiao {
+    padding: 0.8rem 0.85rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -612,6 +723,7 @@ html[data-tema="escuro"] .ep-secao .ep-delta-menos,
   .ep-secao .ep-nome,
   .ep-secao .ep-barra-preenchida,
   .br-cards-regioes.br-estados-ux .br-card-regiao,
+  .br-cards-regioes.br-estados-ux .br-card-regiao-nome,
   .br-cards-regioes.br-estados-ux .br-card-regiao-barra .barra,
   .br-retrato.br-estados-ux .br-retrato-link {
     transition: none;
@@ -633,7 +745,8 @@ html[data-tema="escuro"] .ep-secao .ep-delta-menos,
   }
 
   .ep-secao .ep-item,
-  .br-cards-regioes.br-estados-ux .br-card-regiao {
+  .br-cards-regioes.br-estados-ux .br-card-regiao,
+  .br-resumo.br-estados-ux > div {
     break-inside: avoid;
     page-break-inside: avoid;
     box-shadow: none;
@@ -657,7 +770,8 @@ html[data-tema="escuro"] .ep-secao .ep-delta-menos,
 
 @media (forced-colors: active) {
   .ep-secao .ep-item,
-  .br-cards-regioes.br-estados-ux .br-card-regiao {
+  .br-cards-regioes.br-estados-ux .br-card-regiao,
+  .br-resumo.br-estados-ux > div {
     border: 1px solid CanvasText;
   }
 

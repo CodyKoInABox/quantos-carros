@@ -73,12 +73,30 @@ describe("CSS dedicado de #/brasil (moderno)", () => {
     expect(css).toContain(".br-cat-mais-select");
     expect(css).toContain(".mun-nav-pill");
     expect(css).toContain("tabular-nums");
+    expect(css).toContain('font-feature-settings: "tnum" 1');
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("@media (max-width: 768px)");
     expect(css).not.toContain("@media (max-width: 720px)");
+  });
+
+  it("respeita coluna 64rem: overflow clip, KPIs/Top UFs e diretório de estados", () => {
+    expect(css).toMatch(/\.br-moderno\s*\{[^}]*overflow-x:\s*clip/);
+    expect(css).toMatch(/\.br-moderno\s*\{[^}]*max-width:\s*100%/);
+    expect(css).toContain(".br-top-ufs-sigla");
+    expect(css).toContain(".br-tabela-estados");
+    expect(css).toContain(".br-tabela-regioes");
+    expect(css).toContain(".br-estados-titulo");
+    expect(css).toContain(".br-estados-controles");
+    expect(css).toContain(".busca-uf");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain("@media (forced-colors: active)");
+    expect(css).toMatch(/@media \(max-width: 360px\)[\s\S]*overflow-x:\s*clip/);
+    expect(css).toMatch(
+      /@media print[\s\S]*\.br-estados-controles[\s\S]*display:\s*none/,
+    );
   });
 
   it("em ≤768px, identidade do hero não usa flex-basis que vira altura", () => {
