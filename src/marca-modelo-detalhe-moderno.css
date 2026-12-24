@@ -791,6 +791,104 @@ html[data-tema="escuro"] .mm-detalhe.marca-modelo-detalhe,
   }
 }
 
+/* —— Busca rápida cidade/UF na seção Cidades com mais —— */
+
+.mm-detalhe.marca-modelo-detalhe
+  [data-mm-cidades-secao]
+  .mm-cidades-busca-secao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+  margin: 0.35rem 0 0.75rem;
+  max-width: min(64rem, 100%);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mm-detalhe.marca-modelo-detalhe
+  [data-mm-cidades-secao]
+  .mm-cidades-busca-secao
+  .mm-cidades-busca {
+  flex: 1 1 14rem;
+  width: auto;
+  max-width: min(28rem, 100%);
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.mm-detalhe.marca-modelo-detalhe [data-mm-cidades-busca-painel] {
+  max-width: min(64rem, 100%);
+  min-width: 0;
+  margin: 0 0 0.85rem;
+  overflow-x: clip;
+}
+
+.mm-detalhe.marca-modelo-detalhe .mm-cidades-busca-resultado {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid color-mix(in oklab, var(--mmd-borda) 88%, transparent);
+  border-radius: var(--mmd-raio);
+  background: color-mix(in oklab, var(--cor-superficie) 70%, var(--cor-fundo));
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.mm-detalhe.marca-modelo-detalhe .mm-cidades-busca-lista {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.mm-detalhe.marca-modelo-detalhe .mm-cidades-busca-item {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  line-height: 1.35;
+}
+
+.mm-detalhe.marca-modelo-detalhe .mm-cidades-busca-rank {
+  font-weight: 650;
+  color: var(--mmd-meta);
+  margin-right: 0.15rem;
+}
+
+.mm-detalhe.marca-modelo-detalhe .mm-cidades-busca-qtd {
+  color: var(--mmd-meta);
+  font-weight: 550;
+}
+
+.mm-detalhe.marca-modelo-detalhe .mm-cidades-busca-vazio,
+.mm-detalhe.marca-modelo-detalhe .mm-cidades-busca-contagem,
+.mm-detalhe.marca-modelo-detalhe .mm-cidades-busca-mais {
+  margin: 0.15rem 0 0;
+}
+
+html[data-tema="escuro"]
+  .mm-detalhe.marca-modelo-detalhe
+  .mm-cidades-busca-resultado {
+  background: color-mix(in oklab, var(--cor-superficie) 82%, transparent);
+  border-color: color-mix(in oklab, var(--mmd-borda) 92%, transparent);
+}
+
+@media (max-width: 640px) {
+  .mm-detalhe.marca-modelo-detalhe
+    [data-mm-cidades-secao]
+    .mm-cidades-busca-secao
+    .mm-cidades-busca {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+}
+
 /* —— Impressão: oculta controles —— */
 
 @media print {
@@ -800,6 +898,8 @@ html[data-tema="escuro"] .mm-detalhe.marca-modelo-detalhe,
   .mm-detalhe.marca-modelo-detalhe .mm-mais-acoes-btn,
   .mm-detalhe.marca-modelo-detalhe .mm-bloco-recolhivel > summary,
   .mm-detalhe.marca-modelo-detalhe .mm-filtro-rapido,
+  .mm-detalhe.marca-modelo-detalhe .mm-cidades-busca-secao,
+  .mm-detalhe.marca-modelo-detalhe [data-mm-cidades-busca-painel],
   .mm-detalhe.marca-modelo-detalhe .mm-modelos-busca-controles,
   .mm-detalhe.marca-modelo-detalhe [data-mm-reg-csv],
   .mm-detalhe.marca-modelo-detalhe [data-mm-uf-csv],

@@ -2108,14 +2108,18 @@ describe("filtrarCidadesMM / textoContagemCidadesMM", () => {
     expect(nomes(filtrarCidadesMM(linhas, "pr"))).toEqual(["Curitiba"]);
   });
 
-  it("aceita combinação cidade + UF", () => {
+  it("aceita combinação cidade + UF (com ou sem vírgula)", () => {
     expect(nomes(filtrarCidadesMM(linhas, "Curitiba PR"))).toEqual([
+      "Curitiba",
+    ]);
+    expect(nomes(filtrarCidadesMM(linhas, "Curitiba, PR"))).toEqual([
       "Curitiba",
     ]);
     expect(nomes(filtrarCidadesMM(linhas, "joinville sc"))).toEqual([
       "Joinville",
     ]);
     expect(filtrarCidadesMM(linhas, "Curitiba SC")).toEqual([]);
+    expect(filtrarCidadesMM(linhas, "Curitiba, SP")).toEqual([]);
   });
 
   it("resultado vazio quando nada casa", () => {
@@ -2140,6 +2144,7 @@ describe("filtrarCidadesMM / textoContagemCidadesMM", () => {
     expect(html).toContain('type="search"');
     expect(html).toContain("mm-cidades-busca");
     expect(html).toContain("data-mm-cidades-limpar");
+    expect(html).toContain("Buscar cidade ou UF (ex.: Curitiba, SP)...");
     expect(html).toContain(" hidden>");
     const comValor = htmlFiltroRapidoBuscaCidadesMM(12, {
       valor: "sp",
