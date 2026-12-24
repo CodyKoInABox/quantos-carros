@@ -1085,6 +1085,7 @@ h1{font-size:clamp(1.45rem,3.2vw,2rem);line-height:1.2;margin:0 0 .75rem}
 .destaques{width:100%;border-collapse:collapse;margin:0 0 1.5rem;background:var(--card);border:1px solid var(--line);border-radius:.75rem;overflow:hidden}
 .destaques th,.destaques td{padding:.65rem .85rem;text-align:left;border-bottom:1px solid var(--line)}
 .destaques th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.destaques th:last-child{text-align:right}
 .destaques tr:last-child td{border-bottom:0}
 .destaques td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .cta{display:inline-block;background:var(--accent);color:var(--accent-fg);padding:.85rem 1.15rem;border-radius:.65rem;text-decoration:none;font-weight:700;margin:0 0 1.5rem}
@@ -1260,6 +1261,7 @@ export function montarHtmlPagina(pagina) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#1d68b2">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f172a">
+<link rel="icon" type="image/svg+xml" href="/quantos-carros/favicon.svg">
 ${metaTags({ titulo, descricao, canonical })}
 ${jsonLdScript("jsonld-seo-estatico", graph)}
 ${breadcrumbHtml}

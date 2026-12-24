@@ -171,6 +171,12 @@ html[data-tema="escuro"] .exc-cid-rank {
   transition: var(--ecr-transicao);
 }
 
+/* Oculta o × nativo (WebKit/Chromium); o limpar dedicado fica ao lado. */
+.exc-cid-rank-busca::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .exc-cid-rank-busca::placeholder {
   color: var(--ecr-suave);
   opacity: 0.9;
