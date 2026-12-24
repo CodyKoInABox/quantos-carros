@@ -123,6 +123,17 @@ describe("markup do hero / KPIs / ações", () => {
     );
   });
 
+  it("mun-nav-secoes fica fora de municipio-cabecalho (sticky no .pagina)", () => {
+    const fn = modulo.indexOf("function secaoCabecalho(");
+    expect(fn).toBeGreaterThan(-1);
+    const bloco = modulo.slice(fn, fn + 1400);
+    const fechaHeader = bloco.indexOf("`</header>`");
+    const navSecoes = bloco.indexOf("htmlNavSecoesMunicipio()");
+    expect(fechaHeader).toBeGreaterThan(-1);
+    expect(navSecoes).toBeGreaterThan(-1);
+    expect(navSecoes).toBeGreaterThan(fechaHeader);
+  });
+
   it("KPIs mantêm frota, por mil, posição e tipo com estrutura tabular", () => {
     const html = htmlKpisMunicipio(dados, "3550308", tipos);
     expect(html).toContain('class="resumo mun-kpis"');
