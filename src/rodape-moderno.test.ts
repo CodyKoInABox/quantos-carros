@@ -196,6 +196,37 @@ describe("rodape-moderno.css", () => {
     expect(navLinks![1]).toMatch(/flex:\s*0\s+0\s+auto/);
     expect(navLinks![1]).toMatch(/flex-shrink:\s*0/);
   });
+
+  it("separa .rodape-nav de .atalhos-rodape-area no desktop da Home", () => {
+    const css = ler("rodape-moderno.css");
+    const html = htmlRodape(OPCOES);
+
+    // Markup: div (não p) para a nav permanecer dentro do flex com gap.
+    expect(html).toMatch(
+      /<div class="rodape-linha rodape-resumo">[\s\S]*class="rodape-nav"[\s\S]*atalhos-rodape-area[\s\S]*<\/div>/,
+    );
+    expect(html).not.toMatch(/<p class="rodape-linha rodape-resumo">/);
+
+    const bloco601 = css.match(
+      /@media \(min-width:\s*601px\)\s*\{([\s\S]*?)\n\}/,
+    );
+    expect(bloco601).not.toBeNull();
+    const desktop = bloco601![1];
+
+    // Footer: column-gap no ritmo da nav (0.9rem).
+    const footer = desktop.match(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s*\{([^}]*)\}/,
+    );
+    expect(footer).not.toBeNull();
+    expect(footer![1]).toMatch(/column-gap:\s*0\.9rem/);
+
+    // Resumo: gap horizontal entre nav e Atalhos.
+    const resumo = desktop.match(
+      /body:not\(\.em-pagina\)\s+\.rodape\.rodape-moderno\s+\.rodape-resumo\s*\{([^}]*)\}/,
+    );
+    expect(resumo).not.toBeNull();
+    expect(resumo![1]).toMatch(/gap:\s*0\.5rem\s+1rem/);
+  });
 });
 
 describe("htmlRodape / sepRodape", () => {

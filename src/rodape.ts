@@ -51,6 +51,8 @@ export function sepRodape(): string {
  * em evidência; fontes longas na 1ª linha; nav sem `·` soltos no wrap.
  * No mapa desktop (`body:not(.em-pagina)`), o CSS compacta resumo + nav +
  * Atalhos numa única linha (~32–40px).
+ * O resumo é `<div>` (não `<p>`): `<nav>` não é phrasing content e o
+ * parser fecharia o `<p>` cedo, colando “recordes” em “Atalhos”.
  */
 export function htmlRodape(op: OpcoesRodape): string {
   const mes = esc(op.mesReferenciaRotulo);
@@ -76,7 +78,8 @@ export function htmlRodape(op: OpcoesRodape): string {
     `<a href="${ibgeMalha}" rel="noopener">IBGE – malha municipal</a> e ` +
     `<a href="${ibgePop}" rel="noopener">estimativa de população ${op.populacaoAno}</a>.` +
     `${notaNaoInf}</p>` +
-    `<p class="rodape-linha rodape-resumo">` +
+    // div (não p): <nav> não é phrasing — o parser fecharia o <p> cedo.
+    `<div class="rodape-linha rodape-resumo">` +
     `<span class="rodape-competencia">` +
     `<span class="rodape-competencia-fontes">Dados: SENATRAN + IBGE</span>` +
     `${sepRodape()}` +
@@ -92,7 +95,7 @@ export function htmlRodape(op: OpcoesRodape): string {
     `<button type="button" class="atalhos-rodape" data-atalhos-ajuda` +
     ` aria-label="Atalhos de teclado" title="Atalhos de teclado (?)">Atalhos</button>` +
     `</span>` +
-    `</p>`
+    `</div>`
   );
 }
 
