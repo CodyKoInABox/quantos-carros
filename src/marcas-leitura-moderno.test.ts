@@ -85,7 +85,7 @@ describe("marcas-leitura-moderno.css (isolamento)", () => {
     expect(css).not.toMatch(/@import\s+["'].*style\.css/);
   });
 
-  it("cobre pódio, ações recolhidas, tabular-nums, escuro, 360px, 1440 e print", () => {
+  it("cobre pódio, ações recolhidas, tabular-nums, escuro, 360px, 64rem e print", () => {
     expect(css).toContain(".rmm.marcas-leitura");
     expect(css).toContain(".mm-podio.marcas-leitura");
     expect(css).toContain(".mm-detalhe.marcas-leitura");
@@ -96,15 +96,40 @@ describe("marcas-leitura-moderno.css (isolamento)", () => {
     expect(css).toContain(":focus-visible");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (min-width: 64rem)");
     expect(css).toContain("@media (min-width: 1200px)");
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
+    expect(css).toMatch(/64rem/);
+    expect(css).toContain("focus-within");
     expect(css).toMatch(
       /@media print[\s\S]*\.mlr-acoes[\s\S]*display:\s*none\s*!important/s,
     );
     expect(css).toMatch(
       /@media print[\s\S]*\.mm-podio-duelo[\s\S]*display:\s*none\s*!important/s,
+    );
+  });
+
+  it("links de marca/modelo são óbvios (hover/focus) e números tabulares", () => {
+    expect(css).toContain(".rmm-linha-nome a");
+    expect(css).toMatch(
+      /\.rmm\.marcas-leitura \.rmm-linha-nome a(?::visited)?[^}]*text-decoration:\s*none/s,
+    );
+    expect(css).toMatch(
+      /\.rmm\.marcas-leitura \.rmm-linha-nome a:hover[\s\S]*text-decoration:\s*underline/,
+    );
+    expect(css).toMatch(
+      /\.rmm\.marcas-leitura \.rmm-linha-nome a:focus-visible[\s\S]*outline:\s*2px solid/,
+    );
+    expect(css).toMatch(
+      /\.mm-detalhe\.marcas-leitura[\s\S]*\[data-mm-modelos-secao\][\s\S]*\.tabela a:focus-visible[\s\S]*outline:\s*2px solid/s,
+    );
+    expect(css).toMatch(
+      /\.mm-podio\.marcas-leitura \.mm-podio-link:hover \.mm-podio-nome[\s\S]*text-decoration:\s*underline/,
+    );
+    expect(css).toMatch(
+      /@media \(min-width:\s*64rem\)[\s\S]*\.mm-podio\.marcas-leitura/,
     );
   });
 });
