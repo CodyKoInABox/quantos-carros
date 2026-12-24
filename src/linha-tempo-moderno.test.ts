@@ -217,6 +217,9 @@ describe("aprimorarControlesLinhaTempo", () => {
       setAttribute(nome: string, valor: string) {
         attrs.set(`play:${nome}`, valor);
       },
+      removeAttribute(nome: string) {
+        attrs.delete(`play:${nome}`);
+      },
     };
 
     const rotulo = {
@@ -299,13 +302,57 @@ describe("aprimorarControlesLinhaTempo", () => {
       },
     };
 
+    let velocidade: {
+      id: string;
+      className: string;
+      value: string;
+      disabled: boolean;
+      title: string;
+      children: unknown[];
+      parentElement: unknown;
+      setAttribute: (nome: string, valor: string) => void;
+      addEventListener: (tipo: string, fn: () => void) => void;
+      appendChild: (el: unknown) => unknown;
+    } | null = null;
+
     const caixa = {
       id: "linha-tempo",
       dataset,
       classList,
+      isConnected: true,
       ownerDocument: {
         createElement(tag: string) {
-          return { tagName: tag.toUpperCase(), className: "" };
+          const el: Record<string, unknown> = {
+            tagName: tag.toUpperCase(),
+            className: "",
+            id: "",
+            value: tag === "select" ? "1" : "",
+            textContent: "",
+            selected: false,
+            disabled: false,
+            title: "",
+            children: [] as unknown[],
+            parentElement: null,
+            style: { setProperty() {} },
+            setAttribute(nome: string, valor: string) {
+              attrs.set(`${tag}:${nome}`, valor);
+            },
+            addEventListener(tipo: string, fn: () => void) {
+              if (!listeners.has(`${tag}:${tipo}`))
+                listeners.set(`${tag}:${tipo}`, new Set());
+              listeners.get(`${tag}:${tipo}`)!.add(fn);
+            },
+            appendChild(child: unknown) {
+              (el.children as unknown[]).push(child);
+              return child;
+            },
+          };
+          if (tag === "select") {
+            velocidade = el as typeof velocidade;
+            el.id = "lt-velocidade";
+            el.className = "lt-velocidade";
+          }
+          return el;
         },
       },
       querySelector(sel: string) {
@@ -315,8 +362,14 @@ describe("aprimorarControlesLinhaTempo", () => {
         if (sel === "#lt-rotulo") return rotulo;
         if (sel === "#lt-anterior") return anterior;
         if (sel === "#lt-proximo") return proximo;
+        if (sel === "#lt-velocidade") return velocidade;
         return null;
       },
+    };
+
+    // slider precisa de style.setProperty p/ progresso visual
+    (slider as { style?: { setProperty: () => void } }).style = {
+      setProperty() {},
     };
 
     const raiz = {

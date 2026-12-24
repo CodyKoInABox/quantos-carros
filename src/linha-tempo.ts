@@ -3,12 +3,13 @@
  * O período fica em `periodo-mapa.ts` (chunk inicial); `decodificarTipo` /
  * `crescimento` / `valoresNoRecorte` puxam `historico` e entram no chunk lazy.
  *
- * CSS moderno isolado: `linha-tempo-moderno.css` (também importado pelo
- * chunk inicial via `periodo-mapa.ts`) + `graficos-export-ux-moderno.css`
- * + `graficos-leitura-moderno.css`.
+ * CSS moderno isolado: `linha-tempo-moderno.css` + `timeline-home-moderno.css`
+ * (também importados pelo chunk inicial via `periodo-mapa.ts`) +
+ * `graficos-export-ux-moderno.css` + `graficos-leitura-moderno.css`.
  */
 
 import "./linha-tempo-moderno.css";
+import "./timeline-home-moderno.css";
 import "./graficos-export-ux-moderno.css";
 import "./graficos-leitura-moderno.css";
 
@@ -21,17 +22,21 @@ export {
   ARIA_PAUSAR,
   ARIA_REPRODUZIR,
   ARIA_SLIDER,
+  ARIA_VELOCIDADE,
   INTERVALO_ANIMACAO_MS,
   INTERVALO_ANIMACAO_REDUZIDO_MS,
   PERIODO_ATUAL,
   TIPOS_LINHA_TEMPO,
+  VELOCIDADES_LINHA_TEMPO,
   agendarAprimoramentoLinhaTempo,
   aplicarAriaControlesLinhaTempo,
   aprimorarControlesLinhaTempo,
   atributosAriaSlider,
   deslocarIndicePeriodo,
   escreverPeriodo,
+  fatorVelocidadeLinhaTempo,
   indiceDoPeriodo,
+  intervaloAnimacaoComVelocidade,
   intervaloAnimacaoMs,
   lerPeriodo,
   mesDeCurto,
@@ -40,10 +45,11 @@ export {
   passosAnimacao,
   periodoDoIndice,
   rotuloAriaPlay,
+  sincronizarProgressoSlider,
   textoAriaDeRotulo,
   textoAriaValorPeriodo,
 } from "./periodo-mapa";
-export type { Periodo } from "./periodo-mapa";
+export type { Periodo, VelocidadeLinhaTempo } from "./periodo-mapa";
 
 /** Séries decodificadas por código IBGE (texto). */
 export function decodificarTipo(
