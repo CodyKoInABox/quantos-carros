@@ -7,9 +7,10 @@
  * não editar style.css / main.ts. Camada ortogonal aos CSS *-moderno*
  * existentes; tokens locais `--mcf-*` + design-system (`--ds-*`, `--cor-*`).
  *
- * Metas: mapa protagonista (~83% da viewport em 1440×900), superfície fosca
- * elevada, controles compactos, contraste AA claro/escuro, alvos ≥40px,
- * 0 overlap com a nav mobile em 360px, tabular-nums, print limpo.
+ * Metas: mapa protagonista full-bleed (`#mapa` inset 0 — este arquivo NÃO
+ * reposiciona o SVG), superfície fosca elevada, controles legíveis em 1s,
+ * contraste AA claro/escuro, alvos ≥40px, 0 overlap com a nav em 360px,
+ * tabular-nums, prefers-reduced-motion, print limpo.
  */
 
 /* -------------------------------------------------------------------------- */
@@ -29,10 +30,16 @@
   --mcf-anel-halo: var(--cor-anel-foco-halo, #fff);
   --mcf-raio: var(--ds-controle-raio, var(--raio-md, 10px));
   --mcf-blur: blur(12px) saturate(1.08);
+  /* Superfície um pouco mais opaca: contraste estável sobre o mapa claro/escuro. */
+  --mcf-superficie-overlay: color-mix(
+    in oklab,
+    var(--mcf-superficie) 90%,
+    transparent
+  );
   --mcf-sombra:
-    0 1px 2px color-mix(in oklab, var(--cor-sombra, #0f172a) 14%, transparent),
+    0 1px 2px color-mix(in oklab, var(--cor-sombra, #0f172a) 16%, transparent),
     0 4px 14px
-      color-mix(in oklab, var(--cor-sombra-forte, #0f172a) 9%, transparent);
+      color-mix(in oklab, var(--cor-sombra-forte, #0f172a) 10%, transparent);
   --mcf-sombra-dica:
     0 1px 2px color-mix(in oklab, var(--cor-sombra, #0f172a) 12%, transparent),
     0 6px 18px
@@ -58,6 +65,11 @@ html[data-tema="escuro"] .mapa-palco .onboarding-mapa {
   --mcf-borda: var(--ds-card-borda, rgba(255, 255, 255, 0.14));
   --mcf-borda-hairline: color-mix(in oklab, var(--mcf-borda) 92%, transparent);
   --mcf-superficie: var(--ds-card-bg, #111827);
+  --mcf-superficie-overlay: color-mix(
+    in oklab,
+    var(--mcf-superficie) 90%,
+    #000 10%
+  );
   --mcf-texto-suave: var(--cor-texto-suave, #94a3b8);
   --mcf-anel-halo: color-mix(in oklab, var(--cor-fundo, #0f172a) 72%, #fff);
   --mcf-sombra:
@@ -94,11 +106,29 @@ html[data-tema="escuro"] .mapa-palco .onboarding-mapa {
   overflow: hidden;
   border: 1px solid var(--mcf-borda-hairline);
   border-radius: var(--mcf-raio);
-  background: color-mix(in oklab, var(--mcf-superficie) 86%, transparent);
+  background: var(--mcf-superficie-overlay);
   box-shadow: var(--mcf-sombra);
   backdrop-filter: var(--mcf-blur);
   -webkit-backdrop-filter: var(--mcf-blur);
   box-sizing: border-box;
+}
+
+/*
+ * Vence `mapa-zoom-moderno.css` (@media hover → opacity 0.92): controles
+ * sempre nítidos para descoberta imediata de como explorar o mapa.
+ */
+body:not(.em-pagina) .mapa-zoom-controles,
+.mapa-palco .mapa-zoom-controles,
+.mapa-zoom-controles {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body:not(.em-pagina) .mapa-zoom-controles,
+  .mapa-palco .mapa-zoom-controles,
+  .mapa-zoom-controles {
+    opacity: 1;
+  }
 }
 
 .mapa-zoom-btn {
@@ -164,17 +194,6 @@ html[data-tema="escuro"] .mapa-palco .onboarding-mapa {
   opacity: 0.46;
   cursor: not-allowed;
   color: var(--cor-apagado, var(--mcf-texto-suave));
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mapa-zoom-controles {
-    opacity: 0.92;
-  }
-
-  .mapa-zoom-controles:hover,
-  .mapa-zoom-controles:focus-within {
-    opacity: 1;
-  }
 }
 
 @media (max-width: 600px) {
@@ -263,7 +282,7 @@ html[data-tema="escuro"] .mapa-zoom-btn:disabled {
   padding: 0.36rem 0.58rem 0.4rem;
   border: 1px solid var(--mcf-borda-hairline);
   border-radius: var(--mcf-raio);
-  background: color-mix(in oklab, var(--mcf-superficie) 88%, transparent);
+  background: var(--mcf-superficie-overlay);
   color: var(--mcf-texto);
   box-shadow: var(--mcf-sombra);
   font-size: 0.74rem;
@@ -476,7 +495,7 @@ body:not(.em-pagina) .mapa-palco .onboarding-mapa {
   padding: 0.24rem 0.3rem 0.24rem 0.62rem;
   border: 1px solid var(--mcf-borda-hairline);
   border-radius: 999px;
-  background: color-mix(in oklab, var(--mcf-superficie) 86%, transparent);
+  background: var(--mcf-superficie-overlay);
   box-shadow: var(--mcf-sombra);
   backdrop-filter: var(--mcf-blur);
   -webkit-backdrop-filter: var(--mcf-blur);
@@ -558,8 +577,47 @@ body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-acao {
   transition: var(--mcf-transicao);
 }
 
+/*
+ * Atalho «Minha cidade»: caminho óbvio para achar qualquer município sem
+ * empilhar painéis extras — só um leve realce sobre a pílula fosca.
+ */
+body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-acao[data-onboarding-acao="minha-cidade"] {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, var(--mcf-anel)) 38%,
+    var(--mcf-borda)
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-realce, var(--mcf-superficie)) 78%,
+    var(--mcf-superficie) 22%
+  );
+  color: var(--mcf-texto);
+  font-weight: 650;
+}
+
 body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-acao:hover {
   background: var(--mcf-hover);
+  color: var(--cor-link, var(--mcf-texto));
+}
+
+body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-acao[data-onboarding-acao="minha-cidade"]:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, var(--mcf-anel)) 52%,
+    var(--mcf-borda)
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-realce, var(--mcf-hover)) 88%,
+    transparent
+  );
   color: var(--cor-link, var(--mcf-texto));
 }
 
@@ -643,6 +701,43 @@ html[data-tema="escuro"]
   .mapa-palco
   .onboarding-mapa
   .onboarding-mapa-acao:hover {
+  background: var(--mcf-hover);
+  color: var(--cor-link, #93c5fd);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-acao[data-onboarding-acao="minha-cidade"],
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-acao[data-onboarding-acao="minha-cidade"] {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #60a5fa) 42%,
+    var(--mcf-borda)
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-realce, var(--mcf-superficie)) 62%,
+    var(--mcf-superficie) 38%
+  );
+  color: var(--mcf-texto);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-acao[data-onboarding-acao="minha-cidade"]:hover,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-acao[data-onboarding-acao="minha-cidade"]:hover {
   background: var(--mcf-hover);
   color: var(--cor-link, #93c5fd);
 }

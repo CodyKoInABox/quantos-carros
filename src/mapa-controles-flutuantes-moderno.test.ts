@@ -68,14 +68,22 @@ describe("mapa-controles-flutuantes-moderno.css (isolamento)", () => {
     );
   });
 
-  it("tokens: superfície fosca, hairline, blur e anel de foco", () => {
+  it("tokens: superfície fosca, hairline, blur, overlay e anel de foco", () => {
     expect(css).toContain("--mcf-borda");
     expect(css).toContain("--mcf-borda-hairline");
     expect(css).toContain("--mcf-sombra");
     expect(css).toContain("--mcf-blur");
     expect(css).toContain("--mcf-anel-halo");
+    expect(css).toContain("--mcf-superficie-overlay");
     expect(css).toMatch(/backdrop-filter:\s*var\(--mcf-blur\)/);
     expect(css).toMatch(/-webkit-backdrop-filter:\s*var\(--mcf-blur\)/);
+    expect(css).toMatch(/background:\s*var\(--mcf-superficie-overlay\)/);
+  });
+
+  it("não reposiciona #mapa (full-bleed inset 0 fica em style.css)", () => {
+    expect(css).not.toMatch(/#mapa\s*\{/);
+    expect(css).not.toMatch(/#mapa\s*,/);
+    expect(css).toMatch(/full-bleed|#mapa.*inset/i);
   });
 
   it("zoom: superfície, alvos ≥40/44px, focus-visible, escuro, 360px e print", () => {
@@ -88,6 +96,14 @@ describe("mapa-controles-flutuantes-moderno.css (isolamento)", () => {
     expect(css).toMatch(/min-height:\s*44px/);
     expect(css).toMatch(
       /\.mapa-zoom-btn:focus-visible\s*\{[\s\S]*?outline:\s*2px solid/s,
+    );
+    // Controles sempre opacos — descoberta imediata de como explorar o mapa.
+    // Controles sempre opacos — vence o 0.92 de mapa-zoom-moderno no hover.
+    expect(css).toMatch(
+      /@media \(hover:\s*hover\)\s+and\s+\(pointer:\s*fine\)[\s\S]*?\.mapa-zoom-controles\s*\{[\s\S]*?opacity:\s*1/s,
+    );
+    expect(css).toMatch(
+      /body:not\(\.em-pagina\)\s+\.mapa-zoom-controles[\s\S]*?opacity:\s*1/s,
     );
     expect(css).toMatch(/data-tema="escuro"[\s\S]*?\.mapa-zoom-controles/);
     expect(css).toContain("@media (max-width: 360px)");
@@ -122,13 +138,19 @@ describe("mapa-controles-flutuantes-moderno.css (isolamento)", () => {
     );
   });
 
-  it("pílula Brasil · Minha cidade: fosca, nav mobile, fechar e print", () => {
+  it("pílula Brasil · Minha cidade: fosca, CTA claro, nav mobile, fechar e print", () => {
     expect(css).toContain("body:not(.em-pagina) .mapa-palco .onboarding-mapa");
     expect(css).toContain(".onboarding-mapa-pilula");
     expect(css).toContain(".onboarding-mapa-fechar");
     expect(css).toContain(".onboarding-mapa-acao");
     expect(css).toMatch(
       /body:not\(\.em-pagina\)[\s\S]*?\.onboarding-mapa\s*\{[\s\S]*?backdrop-filter:\s*var\(--mcf-blur\)/s,
+    );
+    expect(css).toMatch(
+      /\.onboarding-mapa-acao\[data-onboarding-acao="minha-cidade"\]\s*\{/s,
+    );
+    expect(css).toMatch(
+      /data-onboarding-acao="minha-cidade"[\s\S]*?font-weight:\s*650/s,
     );
     expect(css).toMatch(
       /\.onboarding-mapa-fechar:focus-visible\s*\{[\s\S]*?outline:\s*2px solid/s,
@@ -144,6 +166,9 @@ describe("mapa-controles-flutuantes-moderno.css (isolamento)", () => {
     );
     expect(css).toMatch(
       /data-tema="escuro"[\s\S]*?\.mapa-palco \.onboarding-mapa/,
+    );
+    expect(css).toMatch(
+      /data-tema="escuro"[\s\S]*?data-onboarding-acao="minha-cidade"/,
     );
     expect(css).toMatch(
       /@media print[\s\S]*?\.onboarding-mapa[\s\S]*?display:\s*none\s*!important/s,
