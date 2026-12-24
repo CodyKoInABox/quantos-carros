@@ -777,13 +777,14 @@ describe("divulgação progressiva uf-blocos", () => {
 });
 
 describe("municipios-estado-lista-moderno.css (isolado)", () => {
+  const css = readFileSync(
+    new URL("./municipios-estado-lista-moderno.css", import.meta.url),
+    "utf8",
+  );
+
   it("é importado só por municipios-estado e não toca style.css / main.ts", () => {
     const src = readFileSync(
       new URL("./municipios-estado.ts", import.meta.url),
-      "utf8",
-    );
-    const css = readFileSync(
-      new URL("./municipios-estado-lista-moderno.css", import.meta.url),
       "utf8",
     );
     const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
@@ -803,6 +804,31 @@ describe("municipios-estado-lista-moderno.css (isolado)", () => {
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("overflow-x: clip");
     expect(pagina).toContain("rotuloBotaoMaisMunicipios");
+  });
+
+  it("refina busca, linhas clicáveis, hover/focus e tabular-nums na coluna 64rem", () => {
+    expect(css).toContain("64rem");
+    expect(css).toContain("--mel-anel");
+    expect(css).toContain("--mel-hover");
+    expect(css).toContain("--mel-sep");
+    expect(css).toContain(".lug-todos-municipios");
+    expect(css).toContain("#lug-mun-busca");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain('font-feature-settings: "tnum" 1');
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain(":focus-within");
+    expect(css).toContain("min-height: 44px");
+    expect(css).toMatch(
+      /@media \(hover:\s*hover\)\s+and\s+\(pointer:\s*fine\)[\s\S]*tbody tr:hover/,
+    );
+    expect(css).toContain("tbody tr:focus-within");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(
+      /@media print[\s\S]*\.lug-mun-controles[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*overflow-x:\s*clip/,
+    );
   });
 });
 

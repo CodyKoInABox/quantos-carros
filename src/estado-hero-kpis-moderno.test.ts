@@ -69,6 +69,7 @@ describe("estado-hero-kpis-moderno.css (isolamento)", () => {
     expect(css).toContain("--ehk-anel");
     expect(css).toContain("--ehk-titulo");
     expect(css).toContain("--ehk-kpi-bg");
+    expect(css).toContain("--ehk-kpi-gap");
     expect(css).toContain("tabular-nums");
     expect(css).toContain('font-feature-settings: "tnum" 1');
     expect(css).toContain('data-tema="escuro"');
@@ -82,6 +83,9 @@ describe("estado-hero-kpis-moderno.css (isolamento)", () => {
     expect(css).toContain(".lug-perfil");
     expect(css).toContain(".subsecao");
     expect(css).toContain(".mun-acao-secundaria");
+    expect(css).toContain("64rem");
+    expect(css).toMatch(/\.mun-kpis[\s\S]*?repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
+    expect(css).toMatch(/\.mun-kpis\s*>\s*div[\s\S]*?min-height:\s*4\.75rem/);
   });
 
   it("mobile 360/768: ações compactas (não stretch 50%), overflow e desktop 1440", () => {
@@ -99,6 +103,9 @@ describe("estado-hero-kpis-moderno.css (isolamento)", () => {
     );
     expect(css).toContain(":focus-visible");
     expect(css).toContain("outline: 2px solid var(--ehk-anel)");
+    expect(css).toMatch(
+      /@media \(max-width:\s*768px\)[\s\S]*\.mun-kpis[\s\S]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
+    );
   });
 
   it("reduced-motion e print ocultam controles interativos", () => {
