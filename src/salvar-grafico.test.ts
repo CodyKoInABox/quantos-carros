@@ -42,10 +42,13 @@ const SVG_EXEMPLO =
 describe("isolamento CSS / módulo", () => {
   it("importa CSS dedicado e não toca style.css / main.ts", () => {
     expect(modulo).toContain('import "./salvar-grafico-moderno.css"');
+    expect(modulo).toContain('import "./graficos-export-ux-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
     expect(main).not.toContain("salvar-grafico-moderno");
+    expect(main).not.toContain("graficos-export-ux-moderno");
     expect(style).not.toContain("data-export-fundo");
     expect(style).not.toContain("--sg-anel");
+    expect(style).not.toContain("--ge-ux-anel");
   });
 
   it("CSS cobre :focus-visible, tema escuro e @media print", () => {
@@ -70,9 +73,12 @@ describe("botões Salvar gráfico / Copiar imagem", () => {
     expect(html).toContain(TEXTO_BOTAO_COPIAR_GRAFICO);
     expect(html).toContain("salvar-grafico");
     expect(html).toContain("copiar-grafico");
+    expect(html).toContain("ge-ux-png");
     expect(html).toContain("data-salvar-grafico-status");
     expect(botaoSoSalvarGrafico()).toContain("data-salvar-grafico");
+    expect(botaoSoSalvarGrafico()).toContain("ge-ux-png");
     expect(botaoCopiarGrafico()).toContain("data-copiar-grafico");
+    expect(botaoCopiarGrafico()).toContain("ge-ux-png");
   });
 
   it("expõe aria-label, title e status acessível em pt-BR", () => {

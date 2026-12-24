@@ -25,11 +25,14 @@ const css = readFileSync(join(raiz, "src/compartilhar-moderno.css"), "utf8");
 describe("isolamento CSS / módulo", () => {
   it("importa CSS dedicado e não toca style.css / main.ts", () => {
     expect(modulo).toContain('import "./compartilhar-moderno.css"');
+    expect(modulo).toContain('import "./graficos-export-ux-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
     const main = readFileSync(join(raiz, "src/main.ts"), "utf8");
     const style = readFileSync(join(raiz, "src/style.css"), "utf8");
     expect(main).not.toContain("compartilhar-moderno");
+    expect(main).not.toContain("graficos-export-ux-moderno");
     expect(style).not.toContain("--cm-anel");
+    expect(style).not.toContain("--ge-ux-anel");
   });
 
   it("CSS cobre :focus-visible, tema escuro, contraste e @media print", () => {
