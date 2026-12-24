@@ -31,6 +31,7 @@ import {
   ligarMaisAcoes,
 } from "./comparar-ui";
 import "./comparar-duelo-moderno.css";
+import "./duelo-modelos-moderno.css";
 import { tituloPagina } from "./titulos";
 import { lerComModeloDoHash, NOTA_COM_MODELO_LISTA } from "./dados-mm";
 import { htmlCheckboxComModelo } from "./filtro-modelo";
@@ -90,6 +91,18 @@ import {
 } from "./comparar-ranking-ux";
 import { htmlExemplosDueloVazio } from "./comparar-exemplos-moderno";
 import { listarElegiveisDuelo, sortearDueloAleatorio } from "./duelo-sugestoes";
+
+/** Escopo do CSS `duelo-modelos-moderno.css` (só `#/comparar/modelos`). */
+export const CLASSE_DUELO_MODELOS_MODERNO = "duelo-modelos-moderno";
+
+/** Liga/desliga o polimento visual dedicado do Duelo de Modelos. */
+export function marcarDueloModelosModerno(
+  container: Element | null | undefined,
+  ativo: boolean,
+): void {
+  if (!container?.classList) return;
+  container.classList.toggle(CLASSE_DUELO_MODELOS_MODERNO, ativo);
+}
 
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
 
@@ -1113,8 +1126,10 @@ export async function renderizarComparadorMM(
         " para começar a comparação.</p>";
     }
     // Marcas e Modelos: escopo `.cmp-mm-moderno` (CSS isolado).
-    // Duelo mantém também `.cmp-moderno` (comparar-duelo-moderno.css).
+    // Duelo mantém também `.cmp-moderno` (comparar-duelo-moderno.css)
+    // e `.duelo-modelos-moderno` (duelo-modelos-moderno.css).
     marcarCompararMmModerno(container, true);
+    marcarDueloModelosModerno(container, paginaDuelo);
     if (paginaDuelo) {
       container.classList?.add("cmp-moderno");
     } else {
