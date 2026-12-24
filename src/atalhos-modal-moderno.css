@@ -79,7 +79,10 @@
 .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lead {
   color: var(--amm-suave);
   max-width: 38ch;
+  line-height: 1.45;
   overflow-wrap: anywhere;
+  /* Evita órfão "fecha." sozinho na 2ª linha (claro/escuro). */
+  text-wrap: balance;
 }
 
 .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-fechar {

@@ -83,6 +83,12 @@ describe("exclusivos-mobile-moderno.css (isolamento)", () => {
     expect(css).toContain("@media (forced-colors: active)");
   });
 
+  it("mantém rótulos das abas em uma linha no desktop (≥768px)", () => {
+    expect(css).toMatch(
+      /@media\s*\(min-width:\s*768px\)\s*\{[^}]*\.exc-tipo-seg-item[^}]*white-space:\s*nowrap/s,
+    );
+  });
+
   it("print oculta o alternador e controles interativos", () => {
     const print = css.slice(css.indexOf("@media print"));
     expect(print).toContain(".exc-tipo-seg");
