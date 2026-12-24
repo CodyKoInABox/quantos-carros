@@ -150,7 +150,8 @@ html[data-tema="escuro"] .mapa-palco .info.info--sheet {
 /* KPIs: hierarquia tipográfica, tabular-nums, menos ruído de caixa            */
 /* -------------------------------------------------------------------------- */
 
-.mapa-palco .info-principal {
+.mapa-palco .info .info-principal,
+.mapa-palco .info.info--sheet .info-principal {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -407,11 +408,19 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
     overflow-x: clip;
   }
 
+  .mapa-palco .info.info--sheet.info--expandido:has(.info-mais[open]) {
+    --info-sheet-altura: min(58dvh, 28rem);
+  }
+
+  .mapa-palco .info.info--sheet > .info-conteudo {
+    padding-bottom: 0.35rem;
+  }
+
   .mapa-palco .info-nome {
     font-size: 1.05rem;
   }
 
-  .mapa-palco .info-principal {
+  .mapa-palco .info.info--sheet .info-principal {
     margin-top: 0.55rem;
     padding-bottom: 0.5rem;
   }
@@ -483,17 +492,34 @@ html[data-tema="escuro"] .mapa-palco .info-mais-corpo .info-link {
     bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
     max-width: min(24.5rem, calc(100% - 5.75rem));
     height: auto;
-    max-height: min(46vh, 22rem);
+    max-height: min(58vh, 28rem);
     padding: 0.35rem 0.9rem 0.85rem;
     border-radius: var(--pmh-raio-lg);
     border-bottom: 1px solid var(--pmh-borda);
+    overflow: hidden;
+  }
+
+  /* Conteúdo rola quando Mais opções abre — evita cortar Comparar/Pesquisar. */
+  .mapa-palco .info.info--sheet > .info-conteudo {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow-x: clip;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-gutter: stable;
+  }
+
+  .mapa-palco .info.info--sheet:has(.info-mais[open]) {
+    max-height: min(68vh, 32rem);
   }
 
   .mapa-palco .info-cabecalho {
     padding-top: 0.15rem;
   }
 
-  .mapa-palco .info-principal {
+  .mapa-palco .info.info--sheet .info-principal {
     margin-top: 0.75rem;
   }
 

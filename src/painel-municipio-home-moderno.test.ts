@@ -64,7 +64,8 @@ describe("painel-municipio-home-moderno.css (visual)", () => {
   });
 
   it("KPIs com hierarquia tipográfica e tabular-nums, menos ruído de caixa", () => {
-    expect(css).toContain(".mapa-palco .info-principal");
+    expect(css).toContain(".mapa-palco .info .info-principal");
+    expect(css).toContain(".mapa-palco .info.info--sheet .info-principal");
     expect(css).toContain(".mapa-palco .info-principal-valor");
     expect(css).toContain(".mapa-palco .info-metrica-valor");
     expect(css).toMatch(
@@ -74,7 +75,17 @@ describe("painel-municipio-home-moderno.css (visual)", () => {
       /\.mapa-palco \.info-metrica-valor\s*\{[\s\S]*?font-variant-numeric:\s*tabular-nums/s,
     );
     expect(css).toMatch(
-      /\.mapa-palco \.info-principal\s*\{[\s\S]*?background:\s*transparent[\s\S]*?border:\s*0/s,
+      /\.mapa-palco \.info\.info--sheet \.info-principal\s*\{[\s\S]*?background:\s*transparent[\s\S]*?border:\s*0/s,
+    );
+  });
+
+  it("desktop: conteúdo rolável e cresce com Mais opções aberto", () => {
+    expect(css).toMatch(
+      /@media \(min-width:\s*769px\) and \(hover:\s*hover\)[\s\S]*?\.info-conteudo[\s\S]*?overflow-y:\s*auto/s,
+    );
+    expect(css).toContain(":has(.info-mais[open])");
+    expect(css).toMatch(
+      /@media \(min-width:\s*769px\) and \(hover:\s*hover\)[\s\S]*?max-height:\s*min\(58vh,\s*28rem\)/s,
     );
   });
 
