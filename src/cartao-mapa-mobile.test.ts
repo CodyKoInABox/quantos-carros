@@ -213,14 +213,13 @@ describe("htmlCartaoMapaMobile", () => {
     expect(h).toContain("Mais opções");
     expect(h).toContain("#/pesquisa?local=");
     expect(h).toContain("#/comparar?cidades=3550308");
-    // Comparar fica nas ações principais; pesquisa sob "Mais opções".
-    expect(h.indexOf("info-acoes")).toBeLessThan(
+    // CTA primário sozinho; Comparar e pesquisa sob "Mais opções".
+    expect(h.indexOf("info-acoes")).toBeLessThan(h.indexOf("info-link-ficha"));
+    expect(h.indexOf("info-link-ficha")).toBeLessThan(h.indexOf("info-mais"));
+    expect(h.indexOf("info-mais")).toBeLessThan(
       h.indexOf("info-link-comparar"),
     );
     expect(h.indexOf("info-link-comparar")).toBeLessThan(
-      h.indexOf("info-mais"),
-    );
-    expect(h.indexOf("info-mais")).toBeLessThan(
       h.indexOf("info-link-pesquisa"),
     );
     expect(h).toContain('data-favorito="3550308"');
