@@ -33,9 +33,10 @@ html[data-tema="escuro"],
 
 /* -------------------------------------------------------------------------- */
 /* Skip-link: pílula de alto contraste, fora do fluxo até o Tab                */
+/* `a.pular-conteudo` vence `.pular-conteudo` / `a:focus-visible` legados.     */
 /* -------------------------------------------------------------------------- */
 
-.pular-conteudo {
+a.pular-conteudo {
   position: absolute;
   inset-inline-start: max(0.75rem, env(safe-area-inset-left, 0px));
   inset-block-start: max(0.75rem, env(safe-area-inset-top, 0px));
@@ -65,12 +66,18 @@ html[data-tema="escuro"],
     border-color 0.15s ease;
 }
 
+a.pular-conteudo:hover,
+a.pular-conteudo:focus-visible {
+  color: var(--fam-skip-fg);
+  text-decoration: none;
+}
+
 /* Clique com mouse: sem anel residual no skip-link. */
-.pular-conteudo:focus:not(:focus-visible) {
+a.pular-conteudo:focus:not(:focus-visible) {
   outline: none;
 }
 
-.pular-conteudo:focus-visible {
+a.pular-conteudo:focus-visible {
   position: fixed;
   clip-path: none;
   display: inline-flex;
@@ -82,6 +89,11 @@ html[data-tema="escuro"],
   min-height: 44px;
   max-width: min(100vw - 1.5rem, 28rem);
   overflow: visible;
+  border-radius: 999px;
+  background: var(--fam-skip-bg);
+  color: var(--fam-skip-fg);
+  text-decoration: none;
+  border-color: var(--fam-skip-borda);
   outline: 3px solid var(--fam-anel);
   outline-offset: var(--fam-offset-denso);
   box-shadow:
@@ -94,12 +106,23 @@ html[data-tema="escuro"],
       );
 }
 
-:root[data-tema="escuro"] .pular-conteudo:focus-visible,
-html[data-tema="escuro"] .pular-conteudo:focus-visible,
-[data-tema="escuro"] .pular-conteudo:focus-visible {
-  background: var(--cor-painel, rgba(15, 23, 42, 0.97));
+:root[data-tema="escuro"] a.pular-conteudo,
+html[data-tema="escuro"] a.pular-conteudo,
+[data-tema="escuro"] a.pular-conteudo {
+  background: var(--fam-skip-bg);
   color: var(--fam-skip-fg);
   border-color: var(--fam-skip-borda);
+}
+
+:root[data-tema="escuro"] a.pular-conteudo:focus-visible,
+html[data-tema="escuro"] a.pular-conteudo:focus-visible,
+[data-tema="escuro"] a.pular-conteudo:focus-visible {
+  /* Opaco de propósito: evita a marca do cabeçalho “vazar” atrás da pílula. */
+  background: var(--cor-superficie, #1e293b);
+  color: var(--fam-skip-fg);
+  text-decoration: none;
+  border-color: var(--fam-skip-borda);
+  border-radius: 999px;
   outline-color: var(--fam-anel);
   box-shadow:
     0 0 0 3px var(--fam-anel-halo),
@@ -256,7 +279,7 @@ html[data-tema="escuro"] #pagina-municipio:focus-visible,
 /* -------------------------------------------------------------------------- */
 
 @media (max-width: 360px) {
-  .pular-conteudo:focus-visible {
+  a.pular-conteudo:focus-visible {
     inset-inline-start: max(0.5rem, env(safe-area-inset-left, 0px));
     inset-inline-end: max(0.5rem, env(safe-area-inset-right, 0px));
     inset-block-start: max(0.5rem, env(safe-area-inset-top, 0px));
@@ -271,13 +294,13 @@ html[data-tema="escuro"] #pagina-municipio:focus-visible,
 /* -------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .pular-conteudo {
+  a.pular-conteudo {
     transition: none;
   }
 }
 
 @media (forced-colors: active) {
-  .pular-conteudo:focus-visible {
+  a.pular-conteudo:focus-visible {
     border: 2px solid CanvasText;
     outline: 3px solid Highlight;
     outline-offset: 3px;
@@ -291,7 +314,7 @@ html[data-tema="escuro"] #pagina-municipio:focus-visible,
 }
 
 @media print {
-  .pular-conteudo,
+  a.pular-conteudo,
   #qc-anuncio-rota {
     display: none !important;
   }
