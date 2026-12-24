@@ -70,8 +70,28 @@ describe("home-mapa-ui.css (modernização da Home)", () => {
   });
 
   it("dá largura extra ao #tipo para 'Todos os veículos' sem subir a barra", () => {
-    expect(css()).toMatch(
-      /\.controle--barra-tipo select\s*\{[\s\S]*?max-width:\s*min\(14\.5rem/s,
+    const texto = css();
+    expect(texto).toMatch(
+      /\.controle--barra-tipo select#tipo\s*\{[\s\S]*?max-width:\s*min\(14\.5rem/s,
+    );
+    // Não encolhe no flex da barra (evita clip do rótulo longo).
+    expect(texto).toMatch(/\.controle--barra-tipo\s*\{[\s\S]*?flex:\s*none/s);
+  });
+
+  it("em ≤360px o #tipo cabe 'Todos os veículos' acima dos 132px do mobile-ux", () => {
+    const texto = css();
+    expect(texto).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?\.controle--barra-tipo select#tipo\s*\{[\s\S]*?max-width:\s*min\(9\.25rem/s,
+    );
+    expect(texto).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?\.controle--barra-tipo select#tipo\s*\{[\s\S]*?min-width:\s*9rem/s,
+    );
+    // Sem overflow horizontal forçado nem altura extra na barra.
+    expect(texto).not.toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?\.controle--barra-tipo select#tipo\s*\{[^}]*\bheight:\s*/s,
+    );
+    expect(texto).not.toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?\.mapa-shell-filtros\s*\{[^}]*overflow-x:\s*visible/s,
     );
   });
 

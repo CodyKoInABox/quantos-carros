@@ -249,10 +249,29 @@ body:not(.em-pagina) .barra-mapa-flutuante .controle--barra select {
 
 /*
  * "Todos os veículos" no #tipo (desambigua métrica "Total") precisa de um
- * pouco mais de largura; a barra permanece ~56px de altura.
+ * pouco mais de largura; a barra permanece ~56–57px de altura.
+ *
+ * Especificidade com select#tipo: mapa-mobile-ux-moderno.css (carregado
+ * depois via cartao-mapa-mobile) limita .controle--barra select a
+ * 8.25rem/132px em ≤360px — empatava a cascata e cortava o "s" final.
  */
-body:not(.em-pagina) .barra-mapa-flutuante .controle--barra-tipo select {
+body:not(.em-pagina) .barra-mapa-flutuante .controle--barra-tipo {
+  flex: none;
+  min-width: 0;
+}
+
+body:not(.em-pagina) .barra-mapa-flutuante .controle--barra-tipo select#tipo {
   max-width: min(14.5rem, 42vw);
+  box-sizing: border-box;
+}
+
+/* 360px: texto + padding + seta pedem ~140–148px (não os 132px do mobile-ux). */
+@media (max-width: 360px) {
+  body:not(.em-pagina) .barra-mapa-flutuante .controle--barra-tipo select#tipo {
+    max-width: min(9.25rem, 46vw);
+    min-width: 9rem;
+    padding-inline: 0.4rem 1.5rem;
+  }
 }
 
 body:not(.em-pagina) .barra-mapa-flutuante .metrica--barra {
