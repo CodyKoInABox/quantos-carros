@@ -12,6 +12,10 @@ import {
   normalizar,
   type ItemBusca,
 } from "./busca";
+import {
+  interpretarIntencaoBuscaGlobal,
+  type IntencaoBuscaGlobal,
+} from "./busca-global-intencao";
 import type { Municipios } from "./dados";
 import { listarFavoritos, type Favorito } from "./favoritos";
 import {
@@ -930,9 +934,133 @@ function buscarPaginas(
 }
 
 /**
- * Busca instantânea agrupada: consulta pronta, UF/região exata, atalhos de
- * página, municípios (com "Cidade UF" e apelidos), demais lugares, marcas e
- * ações. Consulta vazia → [].
+ * Resolve intenção NL → itens reais (páginas, municípios, UFs, marcas).
+ * Só usa rotas que existem no app / índices do contexto.
+ */
+export function itensPrioritariosDaIntencao(
+  intencao: IntencaoBuscaGlobal,
+  ctx: ContextoBuscaGlobal,
+): ItemBuscaGlobal[] {
+  const out: ItemBuscaGlobal[] = [];
+  const vistos = new Set<string>();
+  const add = (it: ItemBuscaGlobal | null | undefined) => {
+    if (!it || vistos.has(it.href)) return;
+    vistos.add(it.href);
+    out.push(it);
+  };
+
+  const paginaPorHref = new Map(
+    PAGINAS_BUSCA_GLOBAL.map((p) => [p.href, p] as const),
+  );
+  const addPagina = (href: string) => {
+    const p = paginaPorHref.get(href);
+    if (p) {
+      add({
+        id: "pagina:" + p.href,
+        categoria: "pagina",
+        titulo: p.titulo,
+        detalhe: p.detalhe,
+        href: p.href,
+      });
+      return;
+    }
+    if (href === HASH_BRASIL) {
+      add({
+        id: "pagina:" + HASH_BRASIL,
+        categoria: "pagina",
+        titulo: "Brasil",
+        detalhe: "página",
+        href: HASH_BRASIL,
+      });
+    }
+  };
+
+  const indiceMun = enriquecerIndiceMunicipios(criarIndice(ctx.municipios));
+  const indiceLugares = criarIndiceLugares(ctx.ufs);
+
+  const addMarcasCandidatas = () => {
+    if (!ctx.marcas?.length || !intencao.marcasCandidatas.length) return;
+    const soMarcas = ctx.marcas.filter(marcaOuModeloValidoParaBuscaGlobal);
+    for (const termo of intencao.marcasCandidatas) {
+      const achados = limitarPorTipo(
+        buscar(soMarcas as ItemBusca[], termo, 3),
+        2,
+        2,
+      );
+      for (const m of achados) {
+        const nota = melhorNotaRelevancia(
+          [m.chave, m.chave2, ...(m.aliases ?? [])].filter(
+            (x): x is string => !!x,
+          ),
+          normalizar(termo),
+        );
+        // Só prioriza acerto forte (exato / prefixo / início de palavra).
+        if (nota <= 2) add(itemDeBusca(m));
+      }
+    }
+  };
+
+  const resolverLocal = (termo: string) => {
+    const qn = normalizar(termo);
+    if (!qn) return;
+    // Sigla de UF (2 letras): só estado — evita “SP” → Campinas via chave2.
+    const lugares = limitarPorTipo(buscar(indiceLugares, qn, 4), 2, 2).filter(
+      (i) => i.tipo === "estado" || i.tipo === "regiao" || i.tipo === "brasil",
+    );
+    const ufExata = lugares.find(
+      (l) => l.tipo === "estado" && ehCorrespondenciaInstantaneaLugar(l, qn),
+    );
+    if (ufExata) {
+      add(itemDeBusca(ufExata));
+      return;
+    }
+    for (const l of lugares) {
+      if (ehCorrespondenciaInstantaneaLugar(l, qn) || l.chave === qn) {
+        add(itemDeBusca(l));
+      }
+    }
+    const viaApelido = APELIDOS_CIDADE_BUSCA_GLOBAL[qn];
+    const buscaMun = viaApelido ?? qn;
+    const muns = limitarPorTipo(buscar(indiceMun, buscaMun, 4), 2, 2);
+    for (const m of muns) {
+      const chaves = [m.chave, ...(m.aliases ?? [])].filter(
+        (x): x is string => !!x,
+      );
+      // chave2 ("nome uf") só conta em acerto exato (ex.: "campinas sp").
+      if (m.chave2 && m.chave2 === normalizar(buscaMun)) chaves.push(m.chave2);
+      if (melhorNotaRelevancia(chaves, normalizar(buscaMun)) <= 1) {
+        add(itemDeBusca(m));
+      }
+    }
+  };
+
+  const paginasNaoBrasil = intencao.paginasPrioritarias.filter(
+    (h) => h !== HASH_BRASIL,
+  );
+  const querPaginaBrasil = intencao.paginasPrioritarias.includes(HASH_BRASIL);
+
+  // Páginas estruturais (comparar / ranking / exclusivos) primeiro.
+  for (const href of paginasNaoBrasil) addPagina(href);
+
+  // Marca antes de Brasil/local quando a pergunta cita as duas
+  // (“quantas ferraris no brasil”).
+  addMarcasCandidatas();
+
+  if (intencao.localCandidato) resolverLocal(intencao.localCandidato);
+
+  if (intencao.querBrasil || querPaginaBrasil) {
+    const br = indiceLugares.find((i) => i.tipo === "brasil");
+    if (br) add(itemDeBusca(br));
+    addPagina(HASH_BRASIL);
+  }
+
+  return out;
+}
+
+/**
+ * Busca instantânea agrupada: intenção NL (pt-BR), consulta pronta, UF/região
+ * exata, atalhos de página, municípios (com "Cidade UF" e apelidos), demais
+ * lugares, marcas e ações. Consulta vazia → [].
  */
 export function buscarGlobal(
   consulta: string,
@@ -940,15 +1068,55 @@ export function buscarGlobal(
 ): ItemBuscaGlobal[] {
   const q = consulta.trim();
   if (!q) return [];
-  const qNorm = normalizar(q);
+
+  const intencao = interpretarIntencaoBuscaGlobal(q, {
+    ufs: ctx.ufs,
+    municipios: ctx.municipios,
+    apelidos: APELIDOS_CIDADE_BUSCA_GLOBAL,
+  });
+  // Fuzzy usa residual limpo quando a intenção removeu ruído; senão a consulta.
+  const qBusca =
+    intencao.consultaBusca.trim() || (intencao.perguntaNatural ? "" : q);
+  const qNorm = normalizar(qBusca || q);
 
   const out: ItemBuscaGlobal[] = [];
+  const prioritarios = itensPrioritariosDaIntencao(intencao, ctx);
   const consultaPronta = consultaProntaDeTexto(q, ctx);
-  if (consultaPronta) out.push(consultaPronta);
+  // Perguntas naturais (“quantos carros em X”) geram tipo=automóvel no parser;
+  // a intenção (lugar/marca/página) deve aparecer antes da consulta pronta.
+  // Consultas com dimensão real (“vermelha Curitiba”) mantêm a consulta no topo.
+  const paginaEstrutural = intencao.paginasPrioritarias.some(
+    (h) =>
+      h === "#/comparar" ||
+      h === "#/ranking" ||
+      h === HASH_EXCLUSIVOS ||
+      h.startsWith(HASH_EXCLUSIVOS + "?"),
+  );
+  if (prioritarios.length && (intencao.perguntaNatural || paginaEstrutural)) {
+    out.push(...prioritarios);
+    if (consultaPronta) out.push(consultaPronta);
+  } else {
+    if (consultaPronta) out.push(consultaPronta);
+    out.push(...prioritarios);
+  }
 
+  if (!qBusca) {
+    // Só intenção estrutural (ex.: “comparar cidades” sem residual) — dedupe.
+    const vistosSo = new Set<string>();
+    const dedupSo: ItemBuscaGlobal[] = [];
+    for (const it of out) {
+      if (vistosSo.has(it.href)) continue;
+      vistosSo.add(it.href);
+      dedupSo.push(it);
+    }
+    // Ainda tenta fuzzy com a consulta original para não esconder acertos.
+    if (dedupSo.length && !intencao.perguntaNatural) return dedupSo;
+  }
+
+  const textoFuzzy = qBusca || q;
   const indiceLugares = criarIndiceLugares(ctx.ufs);
   const lugaresBrutos = limitarPorTipo(
-    buscar(indiceLugares, q, LIMITE_LUGARES * 2),
+    buscar(indiceLugares, textoFuzzy, LIMITE_LUGARES * 2),
     LIMITE_LUGARES,
     LIMITE_LUGARES,
   ).filter(
@@ -962,32 +1130,65 @@ export function buscarGlobal(
     .map(itemDeBusca);
   out.push(...lugaresInstantaneos);
 
-  const paginas = buscarPaginas(q);
-  const paginasExatas = paginas.filter((p) => p.nota === 0).map((p) => p.item);
-  const paginasOutras = paginas.filter((p) => p.nota !== 0).map((p) => p.item);
+  const paginas = buscarPaginas(textoFuzzy);
+  // Também tenta páginas com a consulta original (atalhos exatos “ranking”).
+  const paginasOrig = textoFuzzy === q ? [] : buscarPaginas(q);
+  const paginasMerged = [...paginas, ...paginasOrig];
+  const paginasExatas = paginasMerged
+    .filter((p) => p.nota === 0)
+    .map((p) => p.item);
+  const paginasOutras = paginasMerged
+    .filter((p) => p.nota !== 0)
+    .map((p) => p.item);
   out.push(...paginasExatas);
 
   const indiceMun = enriquecerIndiceMunicipios(criarIndice(ctx.municipios));
   const municipios = limitarPorTipo(
-    buscar(indiceMun, q, LIMITE_MUNICIPIOS * 3),
+    buscar(indiceMun, textoFuzzy, LIMITE_MUNICIPIOS * 3),
     LIMITE_MUNICIPIOS,
     LIMITE_MUNICIPIOS,
   ).map(itemDeBusca);
   out.push(...municipios);
+
+  // Local da intenção: reforça fuzzy com o candidato (ex.: “sao paulo”).
+  if (
+    intencao.localCandidato &&
+    normalizar(intencao.localCandidato) !== normalizar(textoFuzzy)
+  ) {
+    out.push(
+      ...limitarPorTipo(
+        buscar(indiceMun, intencao.localCandidato, LIMITE_MUNICIPIOS),
+        LIMITE_MUNICIPIOS,
+        LIMITE_MUNICIPIOS,
+      ).map(itemDeBusca),
+    );
+  }
+
   out.push(...lugaresOutros);
 
   if (ctx.marcas?.length) {
     const soMarcas = ctx.marcas.filter(marcaOuModeloValidoParaBuscaGlobal);
     const marcas = limitarPorTipo(
-      buscar(soMarcas as ItemBusca[], q, LIMITE_MARCAS * 2),
+      buscar(soMarcas as ItemBusca[], textoFuzzy, LIMITE_MARCAS * 2),
       LIMITE_MARCAS,
       LIMITE_MARCAS,
     ).map(itemDeBusca);
     out.push(...marcas);
+    for (const termo of intencao.marcasCandidatas) {
+      if (normalizar(termo) === normalizar(textoFuzzy)) continue;
+      out.push(
+        ...limitarPorTipo(
+          buscar(soMarcas as ItemBusca[], termo, LIMITE_MARCAS),
+          LIMITE_MARCAS,
+          LIMITE_MARCAS,
+        ).map(itemDeBusca),
+      );
+    }
   }
 
   out.push(...paginasOutras);
-  out.push(...filtrarAcoesRapidas(q));
+  out.push(...filtrarAcoesRapidas(textoFuzzy));
+  if (textoFuzzy !== q) out.push(...filtrarAcoesRapidas(q));
 
   // Deduplica por href preservando a primeira ocorrência (consulta/UF no topo).
   // Ação de tema usa href sentinela e nunca colide com rotas reais.
