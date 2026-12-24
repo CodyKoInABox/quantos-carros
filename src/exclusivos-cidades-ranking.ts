@@ -5,8 +5,12 @@
  * categoria/UF/região/cidade ativos). Sempre ignora `"Sem modelo informado"`
  * (alinhado à visão de exclusivos em `#/municipio/:cod`).
  * Contas puras — sem rede e sem inventar totais.
+ *
+ * Filtro rápido por cidade/UF preserva a posição oficial `#N` do ranking
+ * nacional da categoria (nunca renumera ao filtrar).
  */
 
+import { normalizar } from "./busca";
 import type { Dados } from "./dados";
 import {
   modeloGenerico,
@@ -32,6 +36,39 @@ export const TOP_EXPANDIDO_CIDADES_RANKING_EXCLUSIVOS = 15;
 export const CRITERIO_RANKING_CIDADES_EXCLUSIVOS =
   "Mais unidades exclusivas primeiro (modelos nomeados do recorte ativo).";
 
+/** Placeholder do filtro rápido dentro do bloco. */
+export const PLACEHOLDER_FILTRO_RANKING_CIDADES_EXCLUSIVOS =
+  "Filtrar cidade ou UF (ex.: Curitiba, SC)...";
+
+/** Mensagem quando o filtro não casa com nenhuma cidade. */
+export const MSG_VAZIO_FILTRO_RANKING_CIDADES_EXCLUSIVOS =
+  "Nenhuma cidade corresponde a este filtro";
+
+/**
+ * Preposições/artigos removidos nas pontas da consulta
+ * (ex.: `"em curitiba"` → `"curitiba"`).
+ */
+const STOPWORDS_FILTRO_RANKING = new Set([
+  "em",
+  "no",
+  "na",
+  "nos",
+  "nas",
+  "do",
+  "da",
+  "dos",
+  "das",
+  "de",
+  "o",
+  "a",
+  "os",
+  "as",
+  "e",
+  "com",
+  "por",
+  "para",
+]);
+
 export interface CidadeRankingExclusivos {
   codigo: string;
   nome: string;
@@ -42,6 +79,11 @@ export interface CidadeRankingExclusivos {
   modelos: number;
   /** Deep-link `#/municipio/:ibge`. */
   href: string;
+}
+
+/** Cidade já ranqueada com posição oficial 1-based (nunca renumerada ao filtrar). */
+export interface CidadeRankingExclusivosComPosicao extends CidadeRankingExclusivos {
+  posicao: number;
 }
 
 export interface FiltroGeoRankingCidadesExclusivos {
@@ -74,6 +116,60 @@ export function ordenarCidadesRankingExclusivos(
   cidades: readonly CidadeRankingExclusivos[],
 ): CidadeRankingExclusivos[] {
   return [...cidades].sort(compararCidadesRankingExclusivos);
+}
+
+/** Anexa `posicao` 1-based na ordem já recebida (ranking nacional da categoria). */
+export function comPosicaoRankingCidadesExclusivos(
+  cidades: readonly CidadeRankingExclusivos[],
+): CidadeRankingExclusivosComPosicao[] {
+  return cidades.map((c, i) => ({ ...c, posicao: i + 1 }));
+}
+
+/**
+ * Normaliza a consulta do filtro: sem acento, minúsculas, pontuação de
+ * pergunta removida; tira stopwords nas pontas (`"em curitiba"` → `"curitiba"`).
+ */
+export function normalizarConsultaFiltroRankingCidades(
+  consulta: string,
+): string {
+  const n = normalizar(
+    consulta
+      .replace(/[?!¿¡]+/g, " ")
+      .replace(/[.,;:]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+  if (!n) return "";
+  const tokens = n.split(" ").filter(Boolean);
+  while (tokens.length && STOPWORDS_FILTRO_RANKING.has(tokens[0]!)) {
+    tokens.shift();
+  }
+  while (
+    tokens.length &&
+    STOPWORDS_FILTRO_RANKING.has(tokens[tokens.length - 1]!)
+  ) {
+    tokens.pop();
+  }
+  return tokens.join(" ");
+}
+
+/**
+ * Filtra cidades já ranqueadas sem reordenar nem renumerar `posicao`.
+ * Casa nome do município e/ou sigla de UF (sem acento / case-insensitive).
+ * Aceita consultas simples como `"curitiba"`, `"em curitiba"`, `"SC"`,
+ * `"curitiba pr"`.
+ */
+export function filtrarCidadesRankingExclusivos<
+  T extends { nome: string; uf: string; posicao: number },
+>(cidades: readonly T[], consulta: string): T[] {
+  const q = normalizarConsultaFiltroRankingCidades(consulta);
+  if (!q) return [...cidades];
+  const tokens = q.split(" ").filter(Boolean);
+  return cidades.filter((c) => {
+    const alvo = normalizar(`${c.nome} ${c.uf}`);
+    if (alvo.includes(q)) return true;
+    return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
+  });
 }
 
 function ufsDaRegiao(slug: string): Set<string> | null {
@@ -186,6 +282,17 @@ function htmlLinha(c: CidadeRankingExclusivos, pos: number): string {
   );
 }
 
+function htmlListaComPosicoes(
+  cidades: readonly CidadeRankingExclusivosComPosicao[],
+): string {
+  if (!cidades.length) return "";
+  return (
+    `<ol class="exc-cid-rank-lista">` +
+    cidades.map((c) => htmlLinha(c, c.posicao)).join("") +
+    `</ol>`
+  );
+}
+
 function htmlLista(
   cidades: readonly CidadeRankingExclusivos[],
   offset: number,
@@ -197,21 +304,41 @@ function htmlLista(
   );
 }
 
+/** Campo de busca + botão limpar (oculto sem valor). */
+export function htmlCampoFiltroRankingCidadesExclusivos(valor = ""): string {
+  const temValor = valor.trim().length > 0;
+  return (
+    `<div class="exc-cid-rank-filtro" data-exc-cid-rank-filtro>` +
+    `<label class="sr-only" for="exc-cid-rank-busca">Filtrar cidade ou UF</label>` +
+    `<input id="exc-cid-rank-busca" type="search" class="exc-cid-rank-busca" ` +
+    `data-exc-cid-rank-busca placeholder="${esc(PLACEHOLDER_FILTRO_RANKING_CIDADES_EXCLUSIVOS)}" ` +
+    `autocomplete="off" spellcheck="false" enterkeyhint="search" ` +
+    `aria-label="Filtrar cidade ou UF" value="${esc(valor)}" />` +
+    `<button type="button" class="exc-cid-rank-busca-limpar" ` +
+    `data-exc-cid-rank-limpar aria-label="Limpar filtro"` +
+    (temValor ? "" : " hidden") +
+    `>×</button>` +
+    `</div>`
+  );
+}
+
+/** Estado vazio claro quando o filtro não encontra cidades. */
+export function htmlVazioFiltroRankingCidadesExclusivos(): string {
+  return (
+    `<p class="exc-cid-rank-vazio" data-exc-cid-rank-vazio role="status">` +
+    `${esc(MSG_VAZIO_FILTRO_RANKING_CIDADES_EXCLUSIVOS)}</p>`
+  );
+}
+
 /**
- * HTML do bloco recolhível. `""` quando não há cidades (ou só genéricos).
- * Top {@link TOP_CIDADES_RANKING_EXCLUSIVOS} visíveis; resto sob “Ver mais”
- * até {@link TOP_EXPANDIDO_CIDADES_RANKING_EXCLUSIVOS}.
+ * Lista top N + “Ver mais” (posição = índice no ranking completo).
+ * Usado sem filtro ativo.
  */
-export function htmlRankingCidadesExclusivos(
+export function htmlListaPadraoRankingCidadesExclusivos(
   cidades: readonly CidadeRankingExclusivos[],
-  tipo: TipoExclusivo,
-  opcoes: {
-    limite?: number;
-    expandido?: number;
-  } = {},
+  opcoes: { limite?: number; expandido?: number } = {},
 ): string {
   if (!cidades.length) return "";
-
   const limite = opcoes.limite ?? TOP_CIDADES_RANKING_EXCLUSIVOS;
   const expandido =
     opcoes.expandido ?? TOP_EXPANDIDO_CIDADES_RANKING_EXCLUSIVOS;
@@ -219,12 +346,6 @@ export function htmlRankingCidadesExclusivos(
   const cortadas = cidades.slice(0, teto);
   const visiveis = cortadas.slice(0, limite);
   const resto = cortadas.slice(limite);
-  const rotulo = rotuloRankingCidadesExclusivos(tipo);
-  const grupo = ROTULO_GRUPO_EXCLUSIVOS[tipo].toLowerCase();
-  const meta =
-    cidades.length === 1
-      ? "1 cidade"
-      : `${formatarInteiro(cidades.length)} cidades`;
 
   let corpo = htmlLista(visiveis, 0);
   if (resto.length) {
@@ -234,6 +355,54 @@ export function htmlRankingCidadesExclusivos(
       `<div class="exc-cid-rank-mais-corpo">${htmlLista(resto, visiveis.length)}</div>` +
       `</details>`;
   }
+  return corpo;
+}
+
+/**
+ * HTML do bloco de resultados (lista padrão, filtrada com posição oficial,
+ * ou vazio). Contas/HTML puros — sem DOM.
+ */
+export function htmlResultadoFiltroRankingCidadesExclusivos(
+  cidades: readonly CidadeRankingExclusivos[],
+  consulta: string,
+  opcoes: { limite?: number; expandido?: number } = {},
+): string {
+  const q = consulta.trim();
+  if (!q) return htmlListaPadraoRankingCidadesExclusivos(cidades, opcoes);
+
+  const filtradas = filtrarCidadesRankingExclusivos(
+    comPosicaoRankingCidadesExclusivos(cidades),
+    q,
+  );
+  if (!filtradas.length) return htmlVazioFiltroRankingCidadesExclusivos();
+  return htmlListaComPosicoes(filtradas);
+}
+
+/**
+ * HTML do bloco recolhível. `""` quando não há cidades (ou só genéricos).
+ * Top {@link TOP_CIDADES_RANKING_EXCLUSIVOS} visíveis; resto sob “Ver mais”
+ * até {@link TOP_EXPANDIDO_CIDADES_RANKING_EXCLUSIVOS}. Inclui filtro rápido
+ * por cidade/UF (posição oficial preservada ao filtrar).
+ */
+export function htmlRankingCidadesExclusivos(
+  cidades: readonly CidadeRankingExclusivos[],
+  tipo: TipoExclusivo,
+  opcoes: {
+    limite?: number;
+    expandido?: number;
+    /** Valor inicial do campo de filtro (opcional). */
+    busca?: string;
+  } = {},
+): string {
+  if (!cidades.length) return "";
+
+  const rotulo = rotuloRankingCidadesExclusivos(tipo);
+  const grupo = ROTULO_GRUPO_EXCLUSIVOS[tipo].toLowerCase();
+  const meta =
+    cidades.length === 1
+      ? "1 cidade"
+      : `${formatarInteiro(cidades.length)} cidades`;
+  const busca = opcoes.busca ?? "";
 
   return (
     `<details class="exc-cid-rank" data-exc-cidades-ranking>` +
@@ -244,10 +413,55 @@ export function htmlRankingCidadesExclusivos(
     `<div class="exc-cid-rank-corpo">` +
     `<p class="exc-cid-rank-criterio">${esc(CRITERIO_RANKING_CIDADES_EXCLUSIVOS)} ` +
     `Abre a ficha do município com a visão de ${esc(grupo)}.</p>` +
-    corpo +
+    htmlCampoFiltroRankingCidadesExclusivos(busca) +
+    `<div class="exc-cid-rank-resultado" data-exc-cid-rank-resultado>` +
+    htmlResultadoFiltroRankingCidadesExclusivos(cidades, busca, opcoes) +
+    `</div>` +
     `</div>` +
     `</details>`
   );
+}
+
+/**
+ * Liga o filtro rápido no bloco já montado. Re-pinta a lista preservando a
+ * posição oficial `#N`. Opera só sobre a lista recebida (já restrita a
+ * carros OU motos).
+ */
+export function ligarFiltroRankingCidadesExclusivos(
+  raiz: ParentNode,
+  cidades: readonly CidadeRankingExclusivos[],
+  opcoes: { limite?: number; expandido?: number } = {},
+): void {
+  const bloco = raiz.querySelector<HTMLElement>("[data-exc-cidades-ranking]");
+  if (!bloco) return;
+  const input = bloco.querySelector<HTMLInputElement>(
+    "[data-exc-cid-rank-busca]",
+  );
+  const limparBtn = bloco.querySelector<HTMLButtonElement>(
+    "[data-exc-cid-rank-limpar]",
+  );
+  const destino = bloco.querySelector<HTMLElement>(
+    "[data-exc-cid-rank-resultado]",
+  );
+  if (!input || !destino) return;
+
+  const pintar = (consulta: string) => {
+    const q = consulta.trim();
+    if (limparBtn) limparBtn.hidden = !q;
+    destino.innerHTML = htmlResultadoFiltroRankingCidadesExclusivos(
+      cidades,
+      consulta,
+      opcoes,
+    );
+  };
+
+  input.addEventListener("input", () => pintar(input.value));
+  input.addEventListener("search", () => pintar(input.value));
+  limparBtn?.addEventListener("click", () => {
+    input.value = "";
+    pintar("");
+    input.focus({ preventScroll: true });
+  });
 }
 
 /**
@@ -264,4 +478,21 @@ export function secaoRankingCidadesExclusivos(
     rankingCidadesExclusivos(dados, indice, arquivos, filtro),
     tipo,
   );
+}
+
+/**
+ * Monta o ranking e devolve HTML + lista (para ligar o filtro sem re-agregar).
+ */
+export function montarSecaoRankingCidadesExclusivos(
+  dados: Pick<Dados, "municipios" | "frota">,
+  indice: Pick<IndiceMM, "modelos">,
+  arquivos: readonly ArquivoMarca[],
+  tipo: TipoExclusivo,
+  filtro: FiltroGeoRankingCidadesExclusivos = {},
+): { html: string; cidades: CidadeRankingExclusivos[] } {
+  const cidades = rankingCidadesExclusivos(dados, indice, arquivos, filtro);
+  return {
+    html: htmlRankingCidadesExclusivos(cidades, tipo),
+    cidades,
+  };
 }
