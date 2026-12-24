@@ -84,6 +84,7 @@ describe("layout-chrome-moderno.css", () => {
       "utf8",
     );
     expect(fonte).toContain('import "./layout-chrome-moderno.css"');
+    expect(fonte).toContain('import "./tipografia-interna-moderno.css"');
     expect(readFileSync(join(raiz, "src/style.css"), "utf8")).not.toContain(
       "layout-chrome-moderno",
     );

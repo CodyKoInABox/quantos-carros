@@ -1,14 +1,22 @@
 /**
  * Helpers do layout-base das páginas (em-página vs mapa, breadcrumbs).
- * CSS de polimento em `layout-chrome-moderno.css` — não edita style.css / main.ts.
+ * CSS de polimento em `layout-chrome-moderno.css` e tipografia editorial
+ * em `tipografia-interna-moderno.css` — não edita style.css / main.ts.
  */
 
 import "./layout-chrome-moderno.css";
+import "./tipografia-interna-moderno.css";
 
 import type { Rota } from "./rotas";
 
 /** Classe CSS dos breadcrumbs internos (município, estado, região). */
 export const CLASSE_BREADCRUMB = "mun-breadcrumb";
+
+/** Alias semântico da trilha / migalhas (CSS tipografia-interna). */
+export const CLASSE_TRILHA = "trilha";
+
+/** Largura desktop de referência para ritmo tipográfico editorial. */
+export const LARGURA_DESKTOP_EDITORIAL_PX = 1440;
 
 /**
  * Largura de referência para o polimento mobile dos breadcrumbs /
