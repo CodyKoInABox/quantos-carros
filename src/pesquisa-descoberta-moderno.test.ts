@@ -46,7 +46,7 @@ describe("pesquisa-descoberta-moderno.css", () => {
     expect(ler("main.ts")).not.toContain("pesquisa-descoberta-moderno");
   });
 
-  it("cobre histórico, sugestões, exemplos e CSV com foco visível", () => {
+  it("cobre histórico, sugestões, exemplos, atalhos e CSV com foco visível", () => {
     expect(css).toContain(".pq-recentes.pq-descoberta");
     expect(css).toContain(".pq-descoberta .pq-recente-chip:focus-visible");
     expect(css).toContain(".pq-descoberta .pq-recente-remover:focus-visible");
@@ -55,7 +55,9 @@ describe("pesquisa-descoberta-moderno.css", () => {
     expect(css).toContain(".pq-sugestao.pq-descoberta-sug:focus-visible");
     expect(css).toContain(".pq-exemplos.pq-descoberta");
     expect(css).toContain(".pq-descoberta .pq-exemplo-chip:focus-visible");
+    expect(css).toContain(".pq-descoberta .pq-exemplo-atalho:focus-visible");
     expect(css).toContain(".pq-descoberta .pq-exemplos-toggle:focus-visible");
+    expect(css).toContain(".pq-exemplos-destino");
     expect(css).toContain("button.rm-csv[data-pq-csv]");
     expect(css).toContain("button.rm-csv[data-pq-csv]:focus-visible");
   });
@@ -88,10 +90,12 @@ describe("pesquisa-descoberta-moderno.css", () => {
     expect(css).toContain("border-style: dashed");
   });
 
-  it("agrupa exemplos por categoria com hierarquia e wrap limpo", () => {
+  it("agrupa atalhos e exemplos por intenção com hierarquia e wrap limpo", () => {
     expect(css).toContain(".pq-exemplos-grupos");
     expect(css).toContain(".pq-exemplos-grupo");
     expect(css).toContain(".pq-exemplos-cat");
+    expect(css).toContain(".pq-exemplos-destino");
+    expect(css).toContain(".pq-exemplo-atalho");
     expect(css).toMatch(
       /\.pq-descoberta\s+\.pq-exemplos-grupos[\s\S]*?flex-direction:\s*column/,
     );
@@ -100,6 +104,9 @@ describe("pesquisa-descoberta-moderno.css", () => {
     );
     expect(css).toMatch(
       /@media \(max-width:\s*600px\)[\s\S]*\.pq-exemplos-chips[\s\S]*flex-wrap:\s*wrap/,
+    );
+    expect(css).toMatch(
+      /prefers-reduced-motion:\s*reduce[\s\S]*\.pq-exemplo-atalho/,
     );
   });
 });
@@ -165,15 +172,20 @@ describe("markup descoberta nos módulos", () => {
     expect(html).toContain('aria-selected="true"');
   });
 
-  it("exemplos incluem pq-descoberta, seções e status aria-live", () => {
+  it("exemplos incluem pq-descoberta, atalhos, seções e status aria-live", () => {
     const html = htmlGaleriaExemplosPesquisa(ESTADO_PESQUISA_PADRAO, {
       aberto: true,
     });
     expect(html).toContain('class="pq-exemplos pq-descoberta"');
     expect(html).toContain("data-pq-exemplos-status");
     expect(html).toContain('aria-live="polite"');
-    expect(html).toContain("O que dá para pesquisar");
+    expect(html).toContain("Por onde começar");
+    expect(html).toContain("Ir direto para");
+    expect(html).toContain("Brasil inteiro");
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
     expect(html).toContain('class="pq-exemplos-grupos"');
+    expect(html).toContain("pq-exemplos-destino");
     expect(html).toContain(
       `${EXEMPLOS_GALERIA_PESQUISA.length} exemplos visíveis`,
     );
