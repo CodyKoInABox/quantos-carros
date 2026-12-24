@@ -123,6 +123,7 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
       "utf8",
     );
     expect(fonte).toContain('import "./municipio-moderno.css"');
+    expect(fonte).toContain('import "./municipio-hero-kpis-moderno.css"');
     expect(fonte).not.toContain('import "./style.css"');
   });
 
@@ -142,10 +143,12 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     expect(html).toContain("Ver no mapa");
     expect(html).toContain("municipio=3550308");
     expect(html).toContain("Comparar");
+    expect(html).toContain('class="mun-acao mun-acao-secundaria"');
     expect(html).toContain("#/comparar?cidades=3550308");
     expect(html).toContain('data-favorito="3550308"');
     expect(html).toContain("Favoritar");
     expect(html).toContain("Mais ações");
+    expect(html).toContain("mun-acao-secundaria mun-mais-trigger");
     expect(html).toContain("data-mun-mais-acoes");
     expect(html).toContain("Pesquisar nesta cidade");
     expect(html).toContain("#/pesquisa?local=municipio%3A3550308");
