@@ -212,4 +212,40 @@ describe("controlesMM expõe chips na aba marcas", () => {
     expect(css).toMatch(/64rem|max-width:\s*100%/);
     expect(css).toContain('data-tema="escuro"');
   });
+
+  it("chips Carros/Motos exclusivas mantêm o popover Filtros fechado", () => {
+    for (const atalho of [
+      "carros",
+      "motos",
+      "todas",
+      "mais-emplacadas",
+    ] as const) {
+      const html = controlesMM(
+        aplicarAtalhoDescobertaMarcas(e(), atalho),
+        null,
+      );
+      // Popover só abre no clique em "Filtros" — nunca via chip rápido.
+      expect(html).not.toMatch(/<details class="rm-filtros[^"]*" open\b/);
+      expect(html).toContain("rm-filtros-botao");
+      expect(html).toContain(">Filtros</span>");
+      // Demais chips continuam no markup (fora do details), acessíveis.
+      expect(html).toContain("cat-mm-filtro-chips");
+      expect(html).toContain("Todas");
+      expect(html).toContain("Mais emplacadas");
+      expect(html).toContain("Carros exclusivos");
+      expect(html).toContain("Motos exclusivas");
+      // Chips ficam depois do painel (não cobertos pelo corpo aberto).
+      const iPainel = html.indexOf("rm-filtros-painel-mm");
+      const iChips = html.indexOf("cat-mm-filtro-chips");
+      expect(iPainel).toBeGreaterThan(-1);
+      expect(iChips).toBeGreaterThan(iPainel);
+    }
+    // Badge de exclusivas permanece; só o atributo open some.
+    const comExclusivas = controlesMM(
+      aplicarAtalhoDescobertaMarcas(e(), "carros"),
+      null,
+    );
+    expect(comExclusivas).toContain("rm-filtros-badge");
+    expect(comExclusivas).toContain("rm-filtros-ativos");
+  });
 });

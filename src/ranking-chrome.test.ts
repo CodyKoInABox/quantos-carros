@@ -96,6 +96,21 @@ describe("painel Filtros e Mais ações", () => {
     );
   });
 
+  it("respeita aberto:false mesmo com badge de filtros ativos", () => {
+    const html = htmlPainelFiltrosRanking({
+      ativos: 1,
+      corpo: "<label>Exclusivas</label>",
+      aberto: false,
+    });
+    expect(html).toContain("rm-filtros-badge");
+    expect(html).toContain("rm-filtros-ativos");
+    expect(html).not.toMatch(/<details class="rm-filtros[^"]*" open\b/);
+    // Sem `aberto`, mantém o padrão: abre quando há ativos.
+    expect(htmlPainelFiltrosRanking({ ativos: 1, corpo: "f" })).toMatch(
+      /<details class="rm-filtros[^"]*" open\b/,
+    );
+  });
+
   it("monta menu Mais ações com trigger acessível", () => {
     const html = htmlMaisAcoesRanking({
       itensHtml: '<button type="button">Copiar link</button>',
