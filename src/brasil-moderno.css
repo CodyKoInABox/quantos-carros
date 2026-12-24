@@ -1,14 +1,31 @@
 /**
  * Limpeza visual de `#/brasil`: cabeçalho no padrão Município, abas leves,
- * KPIs/Top UFs polidos e seletor de categoria sem corte feio.
+ * KPIs/Top UFs/diretório de estados polidos na coluna central de 64rem.
  * Importado só pelo chunk da página — não editar `style.css`.
  */
+
+/* —— Escopo: cabe na coluna .pagina (max 64rem) sem overflow —— */
+
+.br-moderno {
+  --brm-gap: 0.85rem;
+  --brm-gap-lg: 1.15rem;
+  --brm-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --brm-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --brm-transicao:
+    border-color 0.15s ease, background-color 0.15s ease, color 0.12s ease;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
 
 /* —— Hero: título + ações na mesma linha (desktop) —— */
 
 .br-moderno .br-hero {
-  margin-bottom: 0.55rem;
-  padding-bottom: 0.15rem;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.2rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .br-moderno .br-hero .br-hero-topo {
@@ -16,8 +33,8 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.65rem 1.1rem;
-  margin: 0 0 0.75rem;
+  gap: 0.7rem 1.25rem;
+  margin: 0 0 0.85rem;
 }
 
 .br-moderno .br-hero .br-hero-identidade {
@@ -44,20 +61,25 @@
   align-self: center;
 }
 
-/* —— KPIs: altura uniforme + números tabulares —— */
+/* —— KPIs: altura uniforme + números tabulares (grade na coluna 64rem) —— */
 
 .br-moderno .br-hero .mun-kpis[data-br-kpis] {
-  gap: 0.55rem;
-  margin: 0 0 0.7rem;
+  gap: var(--brm-gap);
+  margin: 0 0 0.85rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .br-moderno .br-hero .mun-kpis[data-br-kpis] > div {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  min-height: 5.35rem;
+  min-height: 5.5rem;
   box-sizing: border-box;
-  padding: 0.75rem 0.85rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: var(--brm-raio);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .br-moderno .br-hero .mun-kpis[data-br-kpis] dt {
@@ -66,8 +88,9 @@
 
 .br-moderno .br-hero .mun-kpis[data-br-kpis] dd {
   flex: 1 1 auto;
-  margin-top: 0.28rem;
-  font-variant-numeric: tabular-nums;
+  margin-top: 0.3rem;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -75,20 +98,23 @@
 }
 
 .br-moderno .br-hero .mun-kpis[data-br-kpis] .br-cat-num {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 /* —— Categoria: pills + select compacto, sem colisão com ações —— */
 
 .br-moderno .br-cat {
-  margin: 0 0 0.55rem;
+  margin: 0 0 0.65rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .br-moderno .br-cat-barra {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: 0.4rem 0.55rem;
+  gap: 0.45rem 0.6rem;
   max-width: 100%;
   min-width: 0;
 }
@@ -118,6 +144,7 @@
   min-height: 40px;
   padding: 0.38rem 0.75rem;
   font-size: 0.88rem;
+  transition: var(--brm-transicao);
 }
 
 .br-moderno .br-cat-mais {
@@ -154,21 +181,26 @@
   font-weight: 550;
   line-height: 1.2;
   cursor: pointer;
+  transition: var(--brm-transicao);
 }
 
 .br-moderno .br-cat-mais-select:hover {
   border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
 }
 
+.br-moderno .br-cat-mais-select:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .br-moderno .br-cat-mais-select:focus-visible {
-  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline: 2px solid var(--brm-anel);
   outline-offset: 2px;
 }
 
 /* —— Nav de seções: abas sutis (borda inferior), sem pills pesadas —— */
 
 .br-moderno .br-hero .mun-nav-secoes {
-  margin: 0.35rem -0.1rem 0.05rem;
+  margin: 0.4rem -0.1rem 0.1rem;
   padding: 0;
   background: transparent;
   border-bottom: 1px solid
@@ -177,6 +209,8 @@
   position: sticky;
   top: 0;
   z-index: 5;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .br-moderno .br-hero .mun-nav-secoes-rolagem {
@@ -201,6 +235,7 @@
   font-weight: 550;
   box-shadow: none;
   position: relative;
+  transition: var(--brm-transicao);
 }
 
 .br-moderno .br-hero .mun-nav-pill:hover {
@@ -208,8 +243,12 @@
   color: var(--cor-texto);
 }
 
+.br-moderno .br-hero .mun-nav-pill:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .br-moderno .br-hero .mun-nav-pill:focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--brm-anel);
   outline-offset: -2px;
   border-radius: var(--raio-sm, 4px);
 }
@@ -228,44 +267,57 @@
   border-block-end: 2.5px solid var(--cor-acento);
 }
 
-/* —— Distribuição por UF / Top UFs —— */
+/* —— Distribuição por UF / Top UFs (respiro na coluna 64rem) —— */
 
 .br-moderno .br-dist-uf {
-  margin-block: 0.35rem 1rem;
+  margin-block: 0.45rem 1.15rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .br-moderno .br-dist-uf.br-secao-aberta.secao {
-  padding: 0.75rem 0.9rem 0.9rem;
+  padding: 0.85rem 1rem 1rem;
 }
 
 .br-moderno .br-dist-uf-intro {
-  margin: 0.15rem 0 0.7rem;
+  margin: 0.2rem 0 0.85rem;
+}
+
+.br-moderno .br-dist-uf-grade {
+  gap: var(--brm-gap-lg) 1.5rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .br-moderno .br-top-ufs-titulo {
-  font-size: 0.95rem;
-  letter-spacing: -0.01em;
+  font-size: 0.98rem;
+  letter-spacing: -0.015em;
+  margin-bottom: 0.7rem;
 }
 
 .br-moderno .br-top-ufs-lista {
-  gap: 0.2rem;
+  gap: 0.5rem;
 }
 
 .br-moderno .br-top-ufs-item {
-  gap: 0.3rem 0.5rem;
-  padding: 0.3rem 0.1rem;
+  gap: 0.25rem 0.6rem;
+  padding: 0.6rem 0.75rem;
+  transition: var(--brm-transicao);
 }
 
 .br-moderno .br-top-ufs-pos,
 .br-moderno .br-top-ufs-qtd,
 .br-moderno .br-top-ufs-pct {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .br-moderno .br-top-ufs-nome {
   color: var(--cor-texto);
   font-weight: 600;
   text-decoration: none;
+  border-radius: var(--raio-sm, 4px);
+  transition: var(--brm-transicao);
 }
 
 .br-moderno .br-top-ufs-nome:hover {
@@ -274,13 +326,142 @@
   text-underline-offset: 0.12em;
 }
 
+.br-moderno .br-top-ufs-nome:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.br-moderno .br-top-ufs-nome:focus-visible {
+  outline: 2px solid var(--brm-anel);
+  outline-offset: 2px;
+}
+
 .br-moderno .br-top-ufs-sigla {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  font-size: 0.9em;
 }
 
 .br-moderno .br-top-ufs-qtd {
   font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+/* —— Diretório: tabelas de regiões/estados (27 UFs) —— */
+
+.br-moderno .br-lugares,
+.br-moderno #br-lugares-tabelas {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.br-moderno .br-estados-titulo {
+  margin: 1.45rem 0 0.55rem;
+  font-size: 1.08rem;
+  font-weight: 650;
+  letter-spacing: -0.018em;
+  line-height: 1.25;
+}
+
+.br-moderno .br-estados-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+  margin: 0 0 0.7rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.br-moderno .br-estados-controles #br-estados-busca {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.br-moderno .br-estados-controles #br-estados-busca:focus-visible,
+.br-moderno .br-estados-controles .br-ordem:focus-visible,
+.br-moderno .br-estados-controles .cmp-link-cidade:focus-visible,
+.br-moderno .br-estados-controles .rm-csv:focus-visible,
+.br-moderno .br-estados-controles button:focus-visible {
+  outline: 2px solid var(--brm-anel);
+  outline-offset: 2px;
+}
+
+.br-moderno .br-tabela-estados,
+.br-moderno .br-tabela-regioes {
+  width: 100%;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.br-moderno .br-tabela-estados td.num,
+.br-moderno .br-tabela-regioes td.num,
+.br-moderno .br-tabela-estados th.num,
+.br-moderno .br-tabela-regioes th.num {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.br-moderno .br-tabela-estados tbody th a,
+.br-moderno .br-tabela-regioes tbody th a,
+.br-moderno .br-tabela-estados tbody td a,
+.br-moderno .br-tabela-regioes tbody td a {
+  color: var(--cor-texto);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  border-radius: var(--raio-sm, 4px);
+  transition: var(--brm-transicao);
+}
+
+.br-moderno .br-tabela-estados tbody th a:hover,
+.br-moderno .br-tabela-regioes tbody th a:hover,
+.br-moderno .br-tabela-estados tbody td a:hover,
+.br-moderno .br-tabela-regioes tbody td a:hover {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.br-moderno .br-tabela-estados tbody th a:focus:not(:focus-visible),
+.br-moderno .br-tabela-regioes tbody th a:focus:not(:focus-visible),
+.br-moderno .br-tabela-estados tbody td a:focus:not(:focus-visible),
+.br-moderno .br-tabela-regioes tbody td a:focus:not(:focus-visible),
+.br-moderno .br-ordenar:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.br-moderno .br-tabela-estados tbody th a:focus-visible,
+.br-moderno .br-tabela-regioes tbody th a:focus-visible,
+.br-moderno .br-tabela-estados tbody td a:focus-visible,
+.br-moderno .br-tabela-regioes tbody td a:focus-visible,
+.br-moderno .br-ordenar:focus-visible {
+  outline: 2px solid var(--brm-anel);
+  outline-offset: 2px;
+}
+
+.br-moderno .br-tabela-estados .busca-uf {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: var(--raio-sm, 4px);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 88%,
+    transparent
+  );
+  color: var(--cor-texto-suave);
+  font-weight: 650;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  vertical-align: 0.05em;
 }
 
 /* —— Tema escuro —— */
@@ -297,15 +478,25 @@ html[data-tema="escuro"] .br-moderno .br-hero .mun-nav-secoes,
 }
 
 html[data-tema="escuro"] .br-moderno .br-top-ufs-nome,
-:root[data-tema="escuro"] .br-moderno .br-top-ufs-nome {
+:root[data-tema="escuro"] .br-moderno .br-top-ufs-nome,
+html[data-tema="escuro"] .br-moderno .br-tabela-estados tbody th a,
+:root[data-tema="escuro"] .br-moderno .br-tabela-estados tbody th a,
+html[data-tema="escuro"] .br-moderno .br-tabela-regioes tbody th a,
+:root[data-tema="escuro"] .br-moderno .br-tabela-regioes tbody th a {
   color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .br-moderno .br-tabela-estados .busca-uf,
+:root[data-tema="escuro"] .br-moderno .br-tabela-estados .busca-uf {
+  background: color-mix(in oklab, var(--cor-superficie) 70%, #000);
+  color: var(--cor-texto-suave);
 }
 
 /* —— Mobile (≤768px: mesmo breakpoint em que .mun-hero-topo vira coluna) —— */
 
 @media (max-width: 768px) {
   .br-moderno .br-hero .br-hero-topo {
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.65rem;
   }
 
   /* Em coluna (.mun-hero-topo ≤768px), flex-basis 12rem virava altura e
@@ -338,7 +529,7 @@ html[data-tema="escuro"] .br-moderno .br-top-ufs-nome,
   }
 
   .br-moderno .br-hero .mun-kpis[data-br-kpis] > div {
-    min-height: 4.85rem;
+    min-height: 4.95rem;
   }
 
   .br-moderno .br-cat-barra {
@@ -365,15 +556,29 @@ html[data-tema="escuro"] .br-moderno .br-top-ufs-nome,
     flex: 1 1 auto;
     min-width: 0;
   }
+
+  .br-moderno .br-estados-controles {
+    gap: 0.4rem;
+  }
+
+  .br-moderno .br-estados-controles #br-estados-busca {
+    flex: 1 1 100%;
+  }
 }
 
 @media (max-width: 360px) {
+  .br-moderno,
   .br-moderno .br-hero,
   .br-moderno .br-cat,
-  .br-moderno .br-dist-uf {
+  .br-moderno .br-dist-uf,
+  .br-moderno .br-lugares,
+  .br-moderno .br-estados-controles,
+  .br-moderno .br-tabela-estados,
+  .br-moderno .br-tabela-regioes {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
+    overflow-x: clip;
   }
 
   .br-moderno .br-hero .municipio-titulo {
@@ -389,13 +594,33 @@ html[data-tema="escuro"] .br-moderno .br-top-ufs-nome,
     padding: 0.35rem 0.65rem;
     font-size: 0.84rem;
   }
+
+  .br-moderno .br-estados-titulo {
+    font-size: 1.02rem;
+    overflow-wrap: anywhere;
+  }
+
+  .br-moderno .br-top-ufs-item {
+    padding: 0.5rem 0.55rem;
+  }
+
+  .br-moderno .br-tabela-estados .busca-uf {
+    margin-left: 0.2rem;
+    padding: 0.04rem 0.28rem;
+    font-size: 0.74rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .br-moderno .br-cat-pill,
   .br-moderno .br-cat-mais-select,
   .br-moderno .br-hero .mun-nav-pill,
-  .br-moderno .br-top-ufs-nome {
+  .br-moderno .br-top-ufs-nome,
+  .br-moderno .br-top-ufs-item,
+  .br-moderno .br-tabela-estados tbody th a,
+  .br-moderno .br-tabela-regioes tbody th a,
+  .br-moderno .br-tabela-estados tbody td a,
+  .br-moderno .br-tabela-regioes tbody td a {
     transition: none;
   }
 
@@ -407,7 +632,8 @@ html[data-tema="escuro"] .br-moderno .br-top-ufs-nome,
 @media print {
   .br-moderno .br-hero .br-acoes-hero,
   .br-moderno .br-hero .mun-nav-secoes,
-  .br-moderno .br-cat {
+  .br-moderno .br-cat,
+  .br-moderno .br-estados-controles {
     display: none !important;
   }
 
@@ -418,13 +644,36 @@ html[data-tema="escuro"] .br-moderno .br-top-ufs-nome,
     border: 1px solid #999;
   }
 
-  .br-moderno .br-top-ufs-nome {
+  .br-moderno .br-top-ufs-nome,
+  .br-moderno .br-tabela-estados tbody th a,
+  .br-moderno .br-tabela-regioes tbody th a {
     color: #000;
     text-decoration: none;
   }
 
   .br-moderno .br-dist-uf.br-secao-aberta.secao {
     border-color: #999;
+    background: transparent;
+  }
+
+  .br-moderno .br-tabela-estados .busca-uf {
+    background: transparent;
+    color: #333;
+    border: 1px solid #999;
+  }
+}
+
+@media (forced-colors: active) {
+  .br-moderno .br-top-ufs-nome:focus-visible,
+  .br-moderno .br-tabela-estados tbody th a:focus-visible,
+  .br-moderno .br-tabela-regioes tbody th a:focus-visible,
+  .br-moderno .br-cat-mais-select:focus-visible,
+  .br-moderno .br-hero .mun-nav-pill:focus-visible {
+    outline: 2px solid Highlight;
+  }
+
+  .br-moderno .br-tabela-estados .busca-uf {
+    border: 1px solid CanvasText;
     background: transparent;
   }
 }
