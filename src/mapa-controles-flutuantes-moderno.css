@@ -1,13 +1,15 @@
 /**
  * Polimento fino dos controles flutuantes do mapa na Home (`#/`):
- * legenda coroplética, zoom/reset e tooltip de hover/seleção (`.dica`).
+ * zoom/reset (+/−/Brasil), legenda coroplética, pílula «Brasil · Minha cidade»
+ * (`#onboarding-mapa`) e tooltip de hover/seleção (`.dica`).
  *
  * Importado por `mapa-zoom-controles.ts`, `legenda.ts` e `hover-mapa.ts` —
  * não editar style.css / main.ts. Camada ortogonal aos CSS *-moderno*
  * existentes; tokens locais `--mcf-*` + design-system (`--ds-*`, `--cor-*`).
  *
- * Metas: mapa protagonista, controles compactos, contraste AA claro/escuro,
- * alvos ≥40px, 0 overflow em 360px, tabular-nums, print sem controles.
+ * Metas: mapa protagonista (~83% da viewport em 1440×900), superfície fosca
+ * elevada, controles compactos, contraste AA claro/escuro, alvos ≥40px,
+ * 0 overlap com a nav mobile em 360px, tabular-nums, print limpo.
  */
 
 /* -------------------------------------------------------------------------- */
@@ -16,21 +18,25 @@
 
 .mapa-palco,
 .mapa-zoom-ctrl,
-.mapa-zoom-controles {
+.mapa-zoom-controles,
+.mapa-palco .onboarding-mapa {
   --mcf-borda: var(--ds-card-borda, var(--cor-borda));
+  --mcf-borda-hairline: color-mix(in oklab, var(--mcf-borda) 86%, transparent);
   --mcf-superficie: var(--ds-card-bg, var(--cor-painel, var(--cor-superficie)));
   --mcf-texto: var(--cor-texto);
   --mcf-texto-suave: var(--cor-texto-suave);
   --mcf-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --mcf-anel-halo: var(--cor-anel-foco-halo, #fff);
   --mcf-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mcf-blur: blur(12px) saturate(1.08);
   --mcf-sombra:
-    0 1px 2px color-mix(in oklab, var(--cor-sombra, #0f172a) 16%, transparent),
-    0 4px 12px
-      color-mix(in oklab, var(--cor-sombra-forte, #0f172a) 10%, transparent);
-  --mcf-sombra-dica:
     0 1px 2px color-mix(in oklab, var(--cor-sombra, #0f172a) 14%, transparent),
-    0 6px 16px
-      color-mix(in oklab, var(--cor-sombra-forte, #0f172a) 12%, transparent);
+    0 4px 14px
+      color-mix(in oklab, var(--cor-sombra-forte, #0f172a) 9%, transparent);
+  --mcf-sombra-dica:
+    0 1px 2px color-mix(in oklab, var(--cor-sombra, #0f172a) 12%, transparent),
+    0 6px 18px
+      color-mix(in oklab, var(--cor-sombra-forte, #0f172a) 11%, transparent);
   --mcf-hover: color-mix(
     in oklab,
     var(--cor-superficie-2, #f1f5f9) 70%,
@@ -44,12 +50,16 @@
 :root[data-tema="escuro"] .mapa-palco,
 :root[data-tema="escuro"] .mapa-zoom-ctrl,
 :root[data-tema="escuro"] .mapa-zoom-controles,
+:root[data-tema="escuro"] .mapa-palco .onboarding-mapa,
 html[data-tema="escuro"] .mapa-palco,
 html[data-tema="escuro"] .mapa-zoom-ctrl,
-html[data-tema="escuro"] .mapa-zoom-controles {
+html[data-tema="escuro"] .mapa-zoom-controles,
+html[data-tema="escuro"] .mapa-palco .onboarding-mapa {
   --mcf-borda: var(--ds-card-borda, rgba(255, 255, 255, 0.14));
+  --mcf-borda-hairline: color-mix(in oklab, var(--mcf-borda) 92%, transparent);
   --mcf-superficie: var(--ds-card-bg, #111827);
   --mcf-texto-suave: var(--cor-texto-suave, #94a3b8);
+  --mcf-anel-halo: color-mix(in oklab, var(--cor-fundo, #0f172a) 72%, #fff);
   --mcf-sombra:
     0 1px 0 color-mix(in oklab, #fff 5%, transparent) inset,
     0 1px 3px rgba(0, 0, 0, 0.38);
@@ -68,8 +78,8 @@ html[data-tema="escuro"] .mapa-zoom-controles {
 /* -------------------------------------------------------------------------- */
 
 .mapa-zoom-ctrl {
-  margin: 0.42rem;
-  max-width: min(4.85rem, calc(100vw - 1rem));
+  margin: 0.4rem;
+  max-width: min(4.75rem, calc(100vw - 1rem));
   box-sizing: border-box;
   pointer-events: auto;
 }
@@ -80,14 +90,14 @@ html[data-tema="escuro"] .mapa-zoom-controles {
   align-items: stretch;
   gap: 0;
   min-width: 2.5rem;
-  max-width: 4.65rem;
+  max-width: 4.55rem;
   overflow: hidden;
-  border: 1px solid color-mix(in oklab, var(--mcf-borda) 90%, transparent);
+  border: 1px solid var(--mcf-borda-hairline);
   border-radius: var(--mcf-raio);
-  background: color-mix(in oklab, var(--mcf-superficie) 88%, transparent);
+  background: color-mix(in oklab, var(--mcf-superficie) 86%, transparent);
   box-shadow: var(--mcf-sombra);
-  backdrop-filter: blur(10px) saturate(1.06);
-  -webkit-backdrop-filter: blur(10px) saturate(1.06);
+  backdrop-filter: var(--mcf-blur);
+  -webkit-backdrop-filter: var(--mcf-blur);
   box-sizing: border-box;
 }
 
@@ -98,12 +108,12 @@ html[data-tema="escuro"] .mapa-zoom-controles {
   min-width: 40px;
   min-height: 40px;
   margin: 0;
-  padding: 0.18rem 0.4rem;
+  padding: 0.16rem 0.38rem;
   border: 0;
   border-bottom: 1px solid
-    color-mix(in oklab, var(--mcf-borda) 72%, transparent);
+    color-mix(in oklab, var(--mcf-borda) 68%, transparent);
   border-radius: 0;
-  background: color-mix(in oklab, var(--mcf-superficie) 94%, transparent);
+  background: color-mix(in oklab, var(--mcf-superficie) 92%, transparent);
   color: var(--mcf-texto);
   font: inherit;
   font-size: 1.06rem;
@@ -121,10 +131,10 @@ html[data-tema="escuro"] .mapa-zoom-controles {
 }
 
 .mapa-zoom-btn--reset {
-  font-size: 0.66rem;
+  font-size: 0.65rem;
   font-weight: 650;
   letter-spacing: 0.01em;
-  padding: 0.26rem 0.34rem;
+  padding: 0.24rem 0.32rem;
   color: var(--mcf-texto);
 }
 
@@ -145,8 +155,9 @@ html[data-tema="escuro"] .mapa-zoom-controles {
   outline: 2px solid var(--mcf-anel);
   outline-offset: -2px;
   z-index: 1;
-  box-shadow: inset 0 0 0 1px
-    color-mix(in oklab, var(--mcf-anel) 32%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--mcf-anel) 36%, transparent),
+    0 0 0 3px color-mix(in oklab, var(--mcf-anel-halo) 62%, transparent);
 }
 
 .mapa-zoom-btn:disabled {
@@ -157,7 +168,7 @@ html[data-tema="escuro"] .mapa-zoom-controles {
 
 @media (hover: hover) and (pointer: fine) {
   .mapa-zoom-controles {
-    opacity: 0.9;
+    opacity: 0.92;
   }
 
   .mapa-zoom-controles:hover,
@@ -168,7 +179,7 @@ html[data-tema="escuro"] .mapa-zoom-controles {
 
 @media (max-width: 600px) {
   .mapa-zoom-ctrl {
-    margin: 0.34rem;
+    margin: 0.32rem;
   }
 
   .mapa-zoom-btn {
@@ -177,19 +188,19 @@ html[data-tema="escuro"] .mapa-zoom-controles {
   }
 
   .mapa-zoom-btn--reset {
-    font-size: 0.64rem;
+    font-size: 0.63rem;
   }
 }
 
 /* 360px: alvos confortáveis sem comer o mapa nem gerar overflow. */
 @media (max-width: 360px) {
   .mapa-zoom-ctrl {
-    margin: 0.26rem;
-    max-width: min(4.4rem, calc(100vw - 0.7rem));
+    margin: 0.24rem;
+    max-width: min(4.3rem, calc(100vw - 0.7rem));
   }
 
   .mapa-zoom-controles {
-    max-width: 4.15rem;
+    max-width: 4.05rem;
   }
 
   .mapa-zoom-btn {
@@ -208,26 +219,26 @@ html[data-tema="escuro"] .mapa-zoom-controles {
 /* Desktop largo (ex.: 1440px): bloco ainda mais enxuto. */
 @media (min-width: 1280px) {
   .mapa-zoom-ctrl {
-    margin: 0.5rem;
+    margin: 0.48rem;
   }
 
   .mapa-zoom-controles {
-    max-width: 4.5rem;
+    max-width: 4.4rem;
   }
 }
 
 :root[data-tema="escuro"] .mapa-zoom-controles,
 html[data-tema="escuro"] .mapa-zoom-controles {
-  background: color-mix(in oklab, var(--mcf-superficie) 90%, #000 10%);
-  border-color: var(--mcf-borda);
+  background: color-mix(in oklab, var(--mcf-superficie) 88%, #000 12%);
+  border-color: var(--mcf-borda-hairline);
   box-shadow: var(--mcf-sombra);
 }
 
 :root[data-tema="escuro"] .mapa-zoom-btn,
 html[data-tema="escuro"] .mapa-zoom-btn {
-  background: color-mix(in oklab, var(--mcf-superficie) 94%, transparent);
+  background: color-mix(in oklab, var(--mcf-superficie) 92%, transparent);
   color: var(--mcf-texto);
-  border-bottom-color: color-mix(in oklab, var(--mcf-borda) 88%, transparent);
+  border-bottom-color: color-mix(in oklab, var(--mcf-borda) 86%, transparent);
 }
 
 :root[data-tema="escuro"] .mapa-zoom-btn:hover:not(:disabled),
@@ -248,26 +259,26 @@ html[data-tema="escuro"] .mapa-zoom-btn:disabled {
 
 .mapa-palco .legenda {
   box-sizing: border-box;
-  max-width: min(15.5rem, calc(100% - 1.5rem));
-  padding: 0.4rem 0.62rem 0.46rem;
-  border: 1px solid color-mix(in oklab, var(--mcf-borda) 92%, transparent);
+  max-width: min(15.25rem, calc(100% - 1.5rem));
+  padding: 0.36rem 0.58rem 0.4rem;
+  border: 1px solid var(--mcf-borda-hairline);
   border-radius: var(--mcf-raio);
-  background: color-mix(in oklab, var(--mcf-superficie) 92%, transparent);
+  background: color-mix(in oklab, var(--mcf-superficie) 88%, transparent);
   color: var(--mcf-texto);
   box-shadow: var(--mcf-sombra);
-  font-size: 0.75rem;
-  line-height: 1.3;
+  font-size: 0.74rem;
+  line-height: 1.28;
   letter-spacing: 0.004em;
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1;
-  backdrop-filter: blur(10px) saturate(1.05);
-  -webkit-backdrop-filter: blur(10px) saturate(1.05);
+  backdrop-filter: var(--mcf-blur);
+  -webkit-backdrop-filter: var(--mcf-blur);
   overflow-x: clip;
 }
 
 .mapa-palco .legenda-titulo {
-  margin: 0 0 0.05rem;
-  font-size: 0.78rem;
+  margin: 0 0 0.04rem;
+  font-size: 0.76rem;
   font-weight: 650;
   letter-spacing: -0.015em;
   line-height: 1.25;
@@ -275,10 +286,10 @@ html[data-tema="escuro"] .mapa-zoom-btn:disabled {
 }
 
 .mapa-palco .legenda-unidade {
-  margin: 0 0 0.2rem;
+  margin: 0 0 0.16rem;
   color: var(--mcf-texto-suave);
-  font-size: 0.66rem;
-  line-height: 1.3;
+  font-size: 0.64rem;
+  line-height: 1.28;
   font-weight: 500;
 }
 
@@ -291,8 +302,8 @@ html[data-tema="escuro"] .mapa-zoom-btn:disabled {
 }
 
 .mapa-palco .legenda li {
-  gap: 0.36rem;
-  line-height: 1.3;
+  gap: 0.34rem;
+  line-height: 1.28;
   color: var(--mcf-texto);
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1;
@@ -302,18 +313,18 @@ html[data-tema="escuro"] .mapa-zoom-btn:disabled {
   min-width: 0;
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.012em;
 }
 
 /* Amostras nítidas: faixa curta + borda sutil (claro e escuro). */
 .mapa-palco .legenda .cor {
-  width: 0.82rem;
-  height: 0.54rem;
+  width: 0.8rem;
+  height: 0.5rem;
   border-radius: 2px;
   border: 1px solid
     color-mix(
       in oklab,
-      var(--cor-borda-amostra, var(--mcf-borda)) 88%,
+      var(--cor-borda-amostra, var(--mcf-borda)) 86%,
       transparent
     );
   box-shadow: inset 0 0 0 0.5px
@@ -324,10 +335,10 @@ html[data-tema="escuro"] .mapa-zoom-btn:disabled {
 }
 
 .mapa-palco .legenda-nota {
-  margin-top: 0.18rem;
+  margin-top: 0.14rem;
   color: var(--mcf-texto-suave);
-  font-size: 0.64rem;
-  line-height: 1.3;
+  font-size: 0.62rem;
+  line-height: 1.28;
 }
 
 .mapa-palco .legenda-toggle {
@@ -352,23 +363,25 @@ html[data-tema="escuro"] .mapa-zoom-btn:disabled {
 .mapa-palco .legenda-toggle:focus-visible {
   outline: 2px solid var(--mcf-anel);
   outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--mcf-anel-halo) 62%, transparent);
 }
 
 .mapa-palco .legenda-pilula-rotulo {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: 0.01em;
   color: var(--mcf-texto);
 }
 
 .mapa-palco .legenda-gradiente {
-  width: 1.5rem;
-  height: 0.52rem;
+  width: 1.45rem;
+  height: 0.5rem;
   border-radius: 3px;
   border: 1px solid
     color-mix(
       in oklab,
-      var(--cor-borda-amostra, var(--mcf-borda)) 88%,
+      var(--cor-borda-amostra, var(--mcf-borda)) 86%,
       transparent
     );
   box-shadow: inset 0 0 0 0.5px
@@ -379,8 +392,8 @@ html[data-tema="escuro"] .mapa-zoom-btn:disabled {
 
 :root[data-tema="escuro"] .mapa-palco .legenda,
 html[data-tema="escuro"] .mapa-palco .legenda {
-  background: color-mix(in oklab, var(--mcf-superficie) 90%, #000 10%);
-  border-color: var(--mcf-borda);
+  background: color-mix(in oklab, var(--mcf-superficie) 88%, #000 12%);
+  border-color: var(--mcf-borda-hairline);
   box-shadow: var(--mcf-sombra);
   color: var(--mcf-texto);
 }
@@ -403,13 +416,13 @@ html[data-tema="escuro"] .mapa-palco .legenda-toggle:hover {
 
 @media (max-width: 768px) {
   .mapa-palco .legenda {
-    max-width: min(10.85rem, calc(100% - 4.75rem));
-    padding: 0.3rem 0.46rem;
-    font-size: 0.71rem;
+    max-width: min(10.7rem, calc(100% - 4.75rem));
+    padding: 0.28rem 0.42rem;
+    font-size: 0.7rem;
   }
 
   .mapa-palco .legenda-titulo {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
   }
 
   .mapa-palco .legenda-toggle {
@@ -418,15 +431,15 @@ html[data-tema="escuro"] .mapa-palco .legenda-toggle:hover {
   }
 
   .mapa-palco .legenda.legenda--recolhida {
-    max-width: min(10.35rem, calc(100% - 4.75rem));
+    max-width: min(10.2rem, calc(100% - 4.75rem));
   }
 }
 
 @media (max-width: 360px) {
   .mapa-palco .legenda {
-    max-width: min(10.1rem, calc(100% - 4.5rem));
-    padding: 0.26rem 0.4rem;
-    font-size: 0.69rem;
+    max-width: min(9.9rem, calc(100% - 4.5rem));
+    padding: 0.24rem 0.38rem;
+    font-size: 0.68rem;
   }
 
   .mapa-palco .legenda-toggle {
@@ -437,7 +450,325 @@ html[data-tema="escuro"] .mapa-palco .legenda-toggle:hover {
 
 @media (min-width: 1280px) {
   .mapa-palco .legenda {
-    max-width: min(15.25rem, calc(100% - 1.75rem));
+    max-width: min(14.85rem, calc(100% - 1.75rem));
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Pílula «Brasil · Minha cidade» — fosca, compacta, acima da nav             */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * Especificidade acima de `home-mapa-ui.css` (`body:not(.em-pagina) …`)
+ * para unificar a superfície com zoom/legenda sem editar aquele arquivo.
+ */
+body:not(.em-pagina) .mapa-palco .onboarding-mapa {
+  left: 0.6rem;
+  right: auto;
+  bottom: 0.6rem;
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.3rem 0.4rem;
+  max-width: min(24.5rem, calc(100% - 5.25rem));
+  min-width: 0;
+  padding: 0.24rem 0.3rem 0.24rem 0.62rem;
+  border: 1px solid var(--mcf-borda-hairline);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mcf-superficie) 86%, transparent);
+  box-shadow: var(--mcf-sombra);
+  backdrop-filter: var(--mcf-blur);
+  -webkit-backdrop-filter: var(--mcf-blur);
+  color: var(--mcf-texto);
+  overflow-x: clip;
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+
+body:not(.em-pagina) .mapa-palco .onboarding-mapa[hidden] {
+  display: none !important;
+}
+
+body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-pilula {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.3rem 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-resumo {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 0.26rem;
+  min-width: 0;
+  flex: 1 1 auto;
+  color: var(--mcf-texto);
+  font-size: 0.78rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-lugar {
+  font-weight: 650;
+  color: var(--mcf-texto);
+}
+
+body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-sep {
+  color: var(--mcf-texto-suave);
+  font-weight: 500;
+}
+
+body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-valor {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.02em;
+  color: var(--mcf-texto);
+}
+
+body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-unidade {
+  color: var(--mcf-texto-suave);
+  font-weight: 550;
+  font-size: 0.74rem;
+}
+
+body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-acao {
+  flex: none;
+  min-height: 2rem;
+  min-width: 0;
+  padding: 0.18rem 0.58rem;
+  border: 1px solid color-mix(in oklab, var(--mcf-borda) 70%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mcf-superficie) 72%, transparent);
+  color: var(--mcf-texto);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--mcf-transicao);
+}
+
+body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-acao:hover {
+  background: var(--mcf-hover);
+  color: var(--cor-link, var(--mcf-texto));
+}
+
+body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-acao:focus-visible,
+body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-fechar:focus-visible {
+  outline: 2px solid var(--mcf-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--mcf-anel-halo) 62%, transparent);
+}
+
+body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-fechar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  margin-left: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mcf-texto-suave);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--mcf-transicao);
+}
+
+body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-fechar:hover {
+  color: var(--mcf-texto);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #f1f5f9) 55%,
+    transparent
+  );
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .onboarding-mapa,
+html[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .onboarding-mapa {
+  background: color-mix(in oklab, var(--mcf-superficie) 88%, #000 12%);
+  border-color: var(--mcf-borda-hairline);
+  box-shadow: var(--mcf-sombra);
+  color: var(--mcf-texto);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-acao,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-acao {
+  background: color-mix(in oklab, var(--mcf-superficie) 78%, transparent);
+  border-color: color-mix(in oklab, var(--mcf-borda) 88%, transparent);
+  color: var(--mcf-texto);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-acao:hover,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-acao:hover {
+  background: var(--mcf-hover);
+  color: var(--cor-link, #93c5fd);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-fechar:hover,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-fechar:hover {
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #1e293b) 70%,
+    transparent
+  );
+  color: var(--mcf-texto);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-unidade,
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-sep,
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-fechar,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-unidade,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-sep,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .onboarding-mapa
+  .onboarding-mapa-fechar {
+  color: var(--mcf-texto-suave);
+}
+
+@media (max-width: 768px) {
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa {
+    left: 0.48rem;
+    right: auto;
+    bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.42rem
+    );
+    max-width: min(21.5rem, calc(100% - 1rem));
+    padding: 0.2rem 0.26rem 0.2rem 0.55rem;
+  }
+
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-resumo {
+    font-size: 0.72rem;
+  }
+
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-unidade {
+    font-size: 0.68rem;
+  }
+
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-acao {
+    min-height: 1.85rem;
+    padding: 0.14rem 0.5rem;
+    font-size: 0.68rem;
+  }
+
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-fechar {
+    min-width: 1.85rem;
+    min-height: 1.85rem;
+  }
+}
+
+@media (max-width: 360px) {
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa {
+    left: 0.36rem;
+    right: auto;
+    bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.36rem
+    );
+    max-width: calc(100% - 0.72rem);
+    padding: 0.18rem 0.22rem 0.18rem 0.48rem;
+    overflow-x: clip;
+  }
+
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-pilula {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-resumo {
+    font-size: 0.7rem;
+  }
+
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-acao {
+    min-height: 1.75rem;
+    padding: 0.12rem 0.45rem;
+    font-size: 0.66rem;
+  }
+
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-fechar {
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa {
+    left: 0.7rem;
+    bottom: 0.7rem;
+    max-width: min(24rem, calc(100% - 5.5rem));
   }
 }
 
@@ -447,15 +778,15 @@ html[data-tema="escuro"] .mapa-palco .legenda-toggle:hover {
 
 .mapa-palco .dica {
   box-sizing: border-box;
-  max-width: min(14.75rem, calc(100% - 1.25rem));
-  padding: 0.44rem 0.62rem 0.48rem;
-  border: 1px solid color-mix(in oklab, var(--mcf-borda) 88%, transparent);
+  max-width: min(14.5rem, calc(100% - 1.25rem));
+  padding: 0.4rem 0.58rem 0.44rem;
+  border: 1px solid var(--mcf-borda-hairline);
   border-radius: var(--mcf-raio);
-  background: color-mix(in oklab, var(--mcf-superficie) 94%, transparent);
+  background: color-mix(in oklab, var(--mcf-superficie) 92%, transparent);
   color: var(--mcf-texto);
   box-shadow: var(--mcf-sombra-dica);
-  font-size: 0.78rem;
-  line-height: 1.35;
+  font-size: 0.76rem;
+  line-height: 1.34;
   letter-spacing: 0.004em;
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1;
@@ -470,9 +801,9 @@ html[data-tema="escuro"] .mapa-palco .legenda-toggle:hover {
   (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
 ) {
   .mapa-palco .dica {
-    background: color-mix(in oklab, var(--mcf-superficie) 90%, transparent);
-    -webkit-backdrop-filter: blur(10px) saturate(1.04);
-    backdrop-filter: blur(10px) saturate(1.04);
+    background: color-mix(in oklab, var(--mcf-superficie) 88%, transparent);
+    -webkit-backdrop-filter: var(--mcf-blur);
+    backdrop-filter: var(--mcf-blur);
   }
 }
 
@@ -483,14 +814,14 @@ html[data-tema="escuro"] .mapa-palco .legenda-toggle:hover {
 }
 
 .mapa-palco .dica > div + div {
-  margin-top: 0.14rem;
+  margin-top: 0.12rem;
 }
 
 .mapa-palco .dica strong {
   display: block;
-  margin: 0 0 0.22rem;
+  margin: 0 0 0.2rem;
   color: var(--mcf-texto);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.015em;
@@ -498,19 +829,19 @@ html[data-tema="escuro"] .mapa-palco .legenda-toggle:hover {
 }
 
 .mapa-palco .dica-acao {
-  margin-top: 0.28rem;
-  padding-top: 0.24rem;
-  border-top: 1px solid color-mix(in oklab, var(--mcf-borda) 78%, transparent);
+  margin-top: 0.24rem;
+  padding-top: 0.22rem;
+  border-top: 1px solid color-mix(in oklab, var(--mcf-borda) 76%, transparent);
   color: var(--mcf-texto-suave);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 550;
-  line-height: 1.3;
+  line-height: 1.28;
 }
 
 :root[data-tema="escuro"] .mapa-palco .dica,
 html[data-tema="escuro"] .mapa-palco .dica {
-  background: color-mix(in oklab, var(--mcf-superficie) 90%, #000 10%);
-  border-color: color-mix(in oklab, var(--mcf-borda) 92%, #fff 8%);
+  background: color-mix(in oklab, var(--mcf-superficie) 88%, #000 12%);
+  border-color: color-mix(in oklab, var(--mcf-borda) 90%, #fff 10%);
   box-shadow: var(--mcf-sombra-dica);
   color: var(--mcf-texto);
 }
@@ -529,28 +860,28 @@ html[data-tema="escuro"] .mapa-palco .dica-acao {
 
 @media (max-width: 768px) {
   .mapa-palco .dica {
-    max-width: min(13.75rem, calc(100% - 1rem));
-    font-size: 0.74rem;
-    padding: 0.38rem 0.52rem;
+    max-width: min(13.5rem, calc(100% - 1rem));
+    font-size: 0.72rem;
+    padding: 0.34rem 0.48rem;
   }
 }
 
 @media (max-width: 360px) {
   .mapa-palco .dica {
-    max-width: min(12.75rem, calc(100% - 0.75rem));
-    font-size: 0.72rem;
-    padding: 0.34rem 0.46rem;
-    line-height: 1.32;
+    max-width: min(12.5rem, calc(100% - 0.75rem));
+    font-size: 0.7rem;
+    padding: 0.3rem 0.42rem;
+    line-height: 1.3;
   }
 
   .mapa-palco .dica strong {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
 }
 
 @media (min-width: 1280px) {
   .mapa-palco .dica {
-    max-width: min(14.5rem, calc(100% - 1.5rem));
+    max-width: min(14.25rem, calc(100% - 1.5rem));
   }
 }
 
@@ -563,7 +894,10 @@ html[data-tema="escuro"] .mapa-palco .dica-acao {
   .mapa-zoom-controles,
   .mapa-palco .legenda-toggle,
   .mapa-palco .legenda-toggle-icone,
-  .mapa-palco .dica {
+  .mapa-palco .dica,
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa,
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-acao,
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa .onboarding-mapa-fechar {
     transition: none !important;
   }
 }
@@ -571,7 +905,8 @@ html[data-tema="escuro"] .mapa-palco .dica-acao {
 @media print {
   .mapa-zoom-ctrl,
   .mapa-zoom-controles,
-  .mapa-zoom-btn {
+  .mapa-zoom-btn,
+  body:not(.em-pagina) .mapa-palco .onboarding-mapa {
     display: none !important;
   }
 
