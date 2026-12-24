@@ -4,6 +4,7 @@
  */
 
 import "./brasil-estados-ux-moderno.css";
+import "./barras-sparklines";
 
 import { hashCompararEstados } from "./comparar-mm-rotas";
 import {

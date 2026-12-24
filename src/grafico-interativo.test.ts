@@ -844,6 +844,7 @@ describe("aprimorarSvgEvolucao / gradiente / rótulos", () => {
     });
     let defs: ReturnType<typeof elNs> | null = null;
     const svgAttrs = new Map<string, string>();
+    const classListAdd = vi.fn();
     const svg = {
       ownerDocument: {
         createElementNS(_ns: string, tag: string) {
@@ -851,6 +852,7 @@ describe("aprimorarSvgEvolucao / gradiente / rótulos", () => {
         },
       },
       firstChild: null as unknown,
+      classList: { add: classListAdd },
       getAttribute(k: string) {
         return svgAttrs.get(k) ?? null;
       },
@@ -873,11 +875,17 @@ describe("aprimorarSvgEvolucao / gradiente / rótulos", () => {
         return [];
       },
     };
-    return { svg: svg as unknown as SVGElement, areas, textos, svgAttrs };
+    return {
+      svg: svg as unknown as SVGElement,
+      areas,
+      textos,
+      svgAttrs,
+      classListAdd,
+    };
   }
 
   it("injeta gradiente idempotente e aplica fill nas áreas", () => {
-    const { svg, areas, svgAttrs } = svgComAreasERotulos([
+    const { svg, areas, svgAttrs, classListAdd } = svgComAreasERotulos([
       { x: 0, w: 20 },
       { x: 40, w: 20 },
       { x: 80, w: 20 },
@@ -892,6 +900,7 @@ describe("aprimorarSvgEvolucao / gradiente / rótulos", () => {
     expect(id2).toBe(id1);
     aprimorarSvgEvolucao(svg);
     expect(svgAttrs.get("data-ev-polido")).toBe("1");
+    expect(classListAdd).toHaveBeenCalledWith("bs-moderno");
   });
 
   it("oculta rótulos intermediários que se encavalam", () => {

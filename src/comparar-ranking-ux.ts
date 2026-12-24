@@ -24,6 +24,7 @@ import {
   hashRankingMunicipios,
   type EstadoRankingMunicipios,
 } from "./ranking-municipios-estado";
+import { CLASSE_BARRAS_SPARKLINES } from "./barras-sparklines";
 import "./comparar-ux-moderno.css";
 import "./comparar-hierarquia-moderno.css";
 
@@ -532,7 +533,7 @@ export function htmlPlacarComparacao(
               : l.rotulo;
       const barras = largurasBarrasPlacar(l.valorA, l.valorB);
       const barraHtml = barras
-        ? `<div class="cmp-placar-barra" aria-hidden="true">` +
+        ? `<div class="cmp-placar-barra ${CLASSE_BARRAS_SPARKLINES}" aria-hidden="true">` +
           `<span class="cmp-placar-barra-a" style="width:${barras.a.toFixed(1)}%"></span>` +
           `<span class="cmp-placar-barra-b" style="width:${barras.b.toFixed(1)}%"></span>` +
           `</div>`
@@ -1165,7 +1166,7 @@ export function htmlCelulaValorComBarra(
   return (
     `<td class="num rm-valor-celula${extra}"${rotulo}>` +
     `<span class="rm-valor-num">${textoValor}</span>` +
-    `<span class="rm-barra-inline" aria-hidden="true">` +
+    `<span class="rm-barra-inline ${CLASSE_BARRAS_SPARKLINES}" aria-hidden="true">` +
     `<span class="barra" style="width:${w.toFixed(1)}%"></span>` +
     `</span></td>`
   );

@@ -1,0 +1,445 @@
+/**
+ * Polimento visual compartilhado: barras proporcionais (frota / rankings)
+ * e mini-gráficos SVG de evolução (sparklines).
+ *
+ * Importado por `barras-sparklines.ts`. Não editar style.css / main.ts /
+ * dimensoes-frota-moderno.css / duelo-modelos-moderno.css.
+ *
+ * Âncora: `.bs-moderno` nos helpers compartilhados; seletores auxiliares
+ * cobrem trilhas já existentes (pp/ep) e SVGs marcados.
+ */
+
+/* —— Tokens locais (barra ≥ 3:1 na trilha; texto AA) —— */
+
+.barra-trilha.bs-moderno,
+.rm-barra-inline.bs-moderno,
+.cmp-placar-barra.bs-moderno,
+.pp-barra-trilha,
+.ep-barra-trilha,
+.ev-svg.bs-moderno,
+.cmp-svg.bs-moderno {
+  --bs-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 88%,
+    var(--cor-borda, #d0d7de)
+  );
+  --bs-trilha-borda: color-mix(
+    in oklab,
+    var(--cor-borda, #d0d7de) 55%,
+    transparent
+  );
+  --bs-fill: color-mix(
+    in oklab,
+    var(--cor-barra, #0969da) 94%,
+    var(--cor-texto, #1f2328)
+  );
+  --bs-fill-b: color-mix(
+    in oklab,
+    var(--cor-acento, #d9480f) 82%,
+    var(--cor-texto, #1f2328)
+  );
+  --bs-raio: 0.28rem;
+  --bs-altura: 0.42rem;
+  --bs-transicao: width 0.28s ease;
+  --bs-linha: color-mix(
+    in oklab,
+    var(--cor-acento, #0969da) 92%,
+    var(--cor-texto, #1f2328)
+  );
+  --bs-area: color-mix(in oklab, var(--cor-acento, #0969da) 22%, transparent);
+  --bs-ponto-fill: var(--cor-fundo, #fff);
+  --bs-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+}
+
+html[data-tema="escuro"] .barra-trilha.bs-moderno,
+html[data-tema="escuro"] .rm-barra-inline.bs-moderno,
+html[data-tema="escuro"] .cmp-placar-barra.bs-moderno,
+html[data-tema="escuro"] .pp-barra-trilha,
+html[data-tema="escuro"] .ep-barra-trilha,
+html[data-tema="escuro"] .ev-svg.bs-moderno,
+html[data-tema="escuro"] .cmp-svg.bs-moderno,
+:root[data-tema="escuro"] .barra-trilha.bs-moderno,
+:root[data-tema="escuro"] .rm-barra-inline.bs-moderno,
+:root[data-tema="escuro"] .cmp-placar-barra.bs-moderno,
+:root[data-tema="escuro"] .pp-barra-trilha,
+:root[data-tema="escuro"] .ep-barra-trilha,
+:root[data-tema="escuro"] .ev-svg.bs-moderno,
+:root[data-tema="escuro"] .cmp-svg.bs-moderno {
+  --bs-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #334155) 78%,
+    #0f172a
+  );
+  --bs-trilha-borda: color-mix(
+    in oklab,
+    var(--cor-borda, #475569) 70%,
+    transparent
+  );
+  --bs-fill: color-mix(in oklab, var(--cor-barra, #60a5fa) 90%, #e2e8f0);
+  --bs-fill-b: color-mix(in oklab, var(--cor-acento, #fb923c) 86%, #e2e8f0);
+  --bs-linha: color-mix(in oklab, var(--cor-acento, #60a5fa) 88%, #e2e8f0);
+  --bs-area: color-mix(in oklab, var(--cor-acento, #60a5fa) 30%, transparent);
+  --bs-ponto-fill: var(--cor-fundo, #0f172a);
+}
+
+/* —— Barras: trilha suave + preenchimento com contraste —— */
+
+.barra-trilha.bs-moderno {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: var(--bs-altura);
+  box-sizing: border-box;
+  background: var(--bs-trilha);
+  border-radius: var(--bs-raio);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--bs-trilha-borda);
+}
+
+.barra-trilha.bs-moderno .barra {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: inherit;
+  background: var(--bs-fill);
+  transition: var(--bs-transicao);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.rm-barra-inline.bs-moderno {
+  display: block;
+  width: min(100%, 7.75rem);
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 0.3rem;
+  margin-left: auto;
+  height: 0.38rem;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--bs-trilha);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--bs-trilha-borda);
+}
+
+.rm-barra-inline.bs-moderno .barra {
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: inherit;
+  background: var(--bs-fill);
+  transition: var(--bs-transicao);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.cmp-placar-barra.bs-moderno {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 0.5rem;
+  box-sizing: border-box;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bs-trilha);
+  box-shadow: inset 0 0 0 1px var(--bs-trilha-borda);
+}
+
+.cmp-placar-barra.bs-moderno .cmp-placar-barra-a,
+.cmp-placar-barra.bs-moderno .cmp-placar-barra-b {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  transition: var(--bs-transicao);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.cmp-placar-barra.bs-moderno .cmp-placar-barra-a {
+  background: var(--bs-fill);
+}
+
+.cmp-placar-barra.bs-moderno .cmp-placar-barra-b {
+  background: var(--bs-fill-b);
+}
+
+.pp-barra-trilha,
+.ep-barra-trilha {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: var(--bs-altura);
+  box-sizing: border-box;
+  background: var(--bs-trilha);
+  border-radius: var(--bs-raio);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--bs-trilha-borda);
+}
+
+.pp-barra-preenchida,
+.ep-barra-preenchida {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: inherit;
+  background: var(--bs-fill);
+  transition: var(--bs-transicao);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* —— Rótulos / valores: tabular, sem corte em 360px —— */
+
+.rm-valor-celula:has(.rm-barra-inline.bs-moderno) {
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.rm-valor-celula:has(.rm-barra-inline.bs-moderno) .rm-valor-num {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.barra-celula:has(.barra-trilha.bs-moderno) {
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+/* —— Sparklines SVG: traço limpo + área sutil —— */
+
+.ev-svg.bs-moderno,
+.cmp-svg.bs-moderno {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  overflow: visible;
+}
+
+.ev-svg.bs-moderno .ev-linha,
+.cmp-svg.bs-moderno .cmp-linha,
+.cmp-svg.bs-moderno .ev-linha {
+  fill: none;
+  stroke: var(--bs-linha);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ev-svg.bs-moderno .ev-area,
+.cmp-svg.bs-moderno .ev-area {
+  fill: var(--bs-area);
+  fill-opacity: 1;
+  pointer-events: none;
+}
+
+.ev-svg.bs-moderno .ev-area[fill^="url("],
+.cmp-svg.bs-moderno .ev-area[fill^="url("] {
+  /* Gradiente injetado: opacidade nos stops. */
+  fill-opacity: 1;
+}
+
+.ev-svg.bs-moderno .ev-ponto,
+.cmp-svg.bs-moderno .cmp-ponto,
+.cmp-svg.bs-moderno .ev-ponto {
+  fill: var(--bs-ponto-fill);
+  stroke: var(--bs-linha);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  transition:
+    fill 0.14s ease,
+    stroke 0.14s ease,
+    stroke-width 0.14s ease;
+}
+
+.ev-svg.bs-moderno .ev-ponto.ativo,
+.cmp-svg.bs-moderno .cmp-ponto.ativo,
+.cmp-svg.bs-moderno .ev-ponto.ativo {
+  fill: var(--bs-linha);
+  stroke: color-mix(in oklab, var(--bs-linha) 36%, transparent);
+  stroke-width: 8;
+  paint-order: stroke fill;
+}
+
+.ev-svg.bs-moderno .ev-rotulo-x,
+.ev-svg.bs-moderno .ev-rotulo-y,
+.cmp-svg.bs-moderno .ev-rotulo-x,
+.cmp-svg.bs-moderno .ev-rotulo-y {
+  fill: var(--cor-texto-suave, #57606a);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: 0.01em;
+}
+
+html[data-tema="escuro"] .ev-svg.bs-moderno .ev-rotulo-x,
+html[data-tema="escuro"] .ev-svg.bs-moderno .ev-rotulo-y,
+html[data-tema="escuro"] .cmp-svg.bs-moderno .ev-rotulo-x,
+html[data-tema="escuro"] .cmp-svg.bs-moderno .ev-rotulo-y,
+:root[data-tema="escuro"] .ev-svg.bs-moderno .ev-rotulo-x,
+:root[data-tema="escuro"] .ev-svg.bs-moderno .ev-rotulo-y,
+:root[data-tema="escuro"] .cmp-svg.bs-moderno .ev-rotulo-x,
+:root[data-tema="escuro"] .cmp-svg.bs-moderno .ev-rotulo-y {
+  fill: color-mix(in oklab, var(--cor-texto-suave, #94a3b8) 92%, #e2e8f0);
+}
+
+.ev-svg.bs-moderno:focus-visible,
+.cmp-svg.bs-moderno:focus-visible {
+  outline: 2px solid var(--bs-anel);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* —— Desktop ~1440: trilhas um pouco mais longas —— */
+
+@media (min-width: 1440px) {
+  .rm-barra-inline.bs-moderno {
+    width: min(100%, 9rem);
+    height: 0.4rem;
+  }
+
+  .barra-trilha.bs-moderno {
+    height: 0.46rem;
+  }
+}
+
+/* —— Mobile 360: zero overflow horizontal; rótulos compactos —— */
+
+@media (max-width: 360px) {
+  .rm-barra-inline.bs-moderno,
+  .barra-trilha.bs-moderno,
+  .cmp-placar-barra.bs-moderno,
+  .pp-barra-trilha,
+  .ep-barra-trilha,
+  .ev-svg.bs-moderno,
+  .cmp-svg.bs-moderno {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .rm-barra-inline.bs-moderno {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .rm-valor-celula:has(.rm-barra-inline.bs-moderno) .rm-valor-num {
+    font-size: 0.95em;
+  }
+
+  .ev-svg.bs-moderno .ev-rotulo-x,
+  .ev-svg.bs-moderno .ev-rotulo-y,
+  .cmp-svg.bs-moderno .ev-rotulo-x,
+  .cmp-svg.bs-moderno .ev-rotulo-y {
+    font-size: 9.25px;
+  }
+}
+
+@media (max-width: 600px) {
+  .ev-grafico:has(.ev-svg.bs-moderno),
+  .cmp-grafico:has(.cmp-svg.bs-moderno),
+  .ev-grafico:has(.cmp-svg.bs-moderno) {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+}
+
+/* —— Preferência de movimento reduzido —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-trilha.bs-moderno .barra,
+  .rm-barra-inline.bs-moderno .barra,
+  .cmp-placar-barra.bs-moderno .cmp-placar-barra-a,
+  .cmp-placar-barra.bs-moderno .cmp-placar-barra-b,
+  .pp-barra-preenchida,
+  .ep-barra-preenchida,
+  .ev-svg.bs-moderno .ev-ponto,
+  .cmp-svg.bs-moderno .cmp-ponto,
+  .cmp-svg.bs-moderno .ev-ponto {
+    transition: none !important;
+  }
+}
+
+/* —— Forced colors / impressão —— */
+
+@media (forced-colors: active) {
+  .barra-trilha.bs-moderno .barra,
+  .rm-barra-inline.bs-moderno .barra,
+  .cmp-placar-barra.bs-moderno .cmp-placar-barra-a,
+  .cmp-placar-barra.bs-moderno .cmp-placar-barra-b,
+  .pp-barra-preenchida,
+  .ep-barra-preenchida {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .barra-trilha.bs-moderno,
+  .rm-barra-inline.bs-moderno,
+  .cmp-placar-barra.bs-moderno,
+  .pp-barra-trilha,
+  .ep-barra-trilha {
+    outline: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .ev-svg.bs-moderno .ev-linha,
+  .cmp-svg.bs-moderno .cmp-linha,
+  .cmp-svg.bs-moderno .ev-linha {
+    stroke: CanvasText;
+  }
+
+  .ev-svg.bs-moderno .ev-area,
+  .cmp-svg.bs-moderno .ev-area {
+    fill: GrayText;
+  }
+}
+
+@media print {
+  .barra-trilha.bs-moderno .barra,
+  .rm-barra-inline.bs-moderno .barra,
+  .cmp-placar-barra.bs-moderno .cmp-placar-barra-a,
+  .cmp-placar-barra.bs-moderno .cmp-placar-barra-b,
+  .pp-barra-preenchida,
+  .ep-barra-preenchida,
+  .barra-trilha.bs-moderno,
+  .rm-barra-inline.bs-moderno,
+  .cmp-placar-barra.bs-moderno,
+  .pp-barra-trilha,
+  .ep-barra-trilha {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    box-shadow: none;
+  }
+
+  .ev-svg.bs-moderno .ev-linha,
+  .cmp-svg.bs-moderno .cmp-linha,
+  .cmp-svg.bs-moderno .ev-linha {
+    stroke: #1f2328;
+  }
+
+  .ev-svg.bs-moderno .ev-area,
+  .cmp-svg.bs-moderno .ev-area {
+    fill: color-mix(in oklab, #0969da 18%, transparent);
+  }
+
+  .ev-svg.bs-moderno .ev-rotulo-x,
+  .ev-svg.bs-moderno .ev-rotulo-y,
+  .cmp-svg.bs-moderno .ev-rotulo-x,
+  .cmp-svg.bs-moderno .ev-rotulo-y {
+    fill: #424a53;
+  }
+}
