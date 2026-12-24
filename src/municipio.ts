@@ -1,6 +1,7 @@
 /** Página de um município, montada em seções independentes. */
 
 import "./municipio-moderno.css";
+import "./municipio-hero-kpis-moderno.css";
 import "./minha-cidade-moderno.css";
 import {
   formatarData,
@@ -399,7 +400,7 @@ export function htmlMaisAcoesMunicipio(codigo: string): string {
     `<a class="mun-mais-item" role="menuitem" tabindex="-1" href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>`;
   return (
     `<div class="mun-mais-wrap">` +
-    `<button type="button" class="mun-acao mun-mais-trigger" data-mun-mais-acoes ` +
+    `<button type="button" class="mun-acao mun-acao-secundaria mun-mais-trigger" data-mun-mais-acoes ` +
     `aria-haspopup="menu" aria-expanded="false" aria-controls="mun-mais-menu" ` +
     `popovertarget="mun-mais-menu" popovertargetaction="toggle">Mais ações</button>` +
     `<div id="mun-mais-menu" class="mun-mais-menu" popover="auto" data-mun-mais-menu>` +
@@ -430,7 +431,7 @@ export function htmlAcoesRapidasMunicipio(
     `<div class="mun-acoes-rapidas" role="group" aria-label="Ações da cidade">` +
     fav +
     `<a class="mun-acao mun-acao-destaque" href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a>` +
-    `<a class="mun-acao" href="${esc(hashComparar([codigo]))}">Comparar</a>` +
+    `<a class="mun-acao mun-acao-secundaria" href="${esc(hashComparar([codigo]))}">Comparar</a>` +
     compararMinha +
     htmlMaisAcoesMunicipio(codigo) +
     `</div>`
@@ -630,7 +631,7 @@ function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
   const compararMinha = atalhoCompararComMinhaCidade(codigo, dados.municipios);
   const ehMinhaCidade = lerMinhaCidadeSalva() === codigo;
   return (
-    `<header class="municipio-cabecalho mun-hero">` +
+    `<header class="municipio-cabecalho mun-hero mun-hero-kpis-moderno">` +
     htmlBreadcrumbMunicipio(dados, codigo) +
     `<div class="mun-hero-topo">` +
     `<div class="mun-hero-identidade">` +
