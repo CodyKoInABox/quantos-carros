@@ -1,0 +1,476 @@
+/**
+ * Polimento visual unificado do pódio Top 3, vistas do ranking MM e
+ * ordenação compacta de marcas (`#/ranking?tipo=marcas|modelos`).
+ * Hierarquia clara 1º/2º/3º, controles escaneáveis, tabular-nums,
+ * contraste AA claro/escuro, 360px sem overflow e chrome oculto em print.
+ *
+ * Importado por mm-podio.ts, ranking-mm-ux.ts, ranking-mm-vista.ts e
+ * marcas-ordenacao.ts — não editar style.css / main.ts.
+ * Tokens locais `--mmrux-*` + tema (`data-tema="escuro"`).
+ */
+
+/* —— Tokens locais —— */
+.mm-podio.mm-ranking-ux,
+.rmm.mm-ranking-ux,
+.cat-mm-kpis.mm-ranking-ux,
+.cat-mm-acoes.mm-ranking-ux,
+.cat-mm-filtro-chips.mm-ranking-ux,
+.marcas-ord-seletor.mm-ranking-ux {
+  --mmrux-anel: var(
+    --cor-anel-foco,
+    var(--cor-foco, var(--cor-acento, #d9480f))
+  );
+  --mmrux-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --mmrux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 72%,
+    var(--cor-fundo)
+  );
+  --mmrux-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mmrux-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, transform 0.16s ease;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+html[data-tema="escuro"] .mm-podio.mm-ranking-ux,
+html[data-tema="escuro"] .rmm.mm-ranking-ux,
+html[data-tema="escuro"] .cat-mm-kpis.mm-ranking-ux,
+html[data-tema="escuro"] .cat-mm-acoes.mm-ranking-ux,
+html[data-tema="escuro"] .cat-mm-filtro-chips.mm-ranking-ux,
+html[data-tema="escuro"] .marcas-ord-seletor.mm-ranking-ux,
+:root[data-tema="escuro"] .mm-podio.mm-ranking-ux,
+:root[data-tema="escuro"] .rmm.mm-ranking-ux,
+:root[data-tema="escuro"] .cat-mm-kpis.mm-ranking-ux,
+:root[data-tema="escuro"] .cat-mm-acoes.mm-ranking-ux,
+:root[data-tema="escuro"] .cat-mm-filtro-chips.mm-ranking-ux,
+:root[data-tema="escuro"] .marcas-ord-seletor.mm-ranking-ux {
+  --mmrux-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --mmrux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 58%,
+    var(--cor-fundo)
+  );
+  --mmrux-anel: var(--cor-anel-foco, var(--cor-foco, #fb923c));
+}
+
+/* —— Pódio: hierarquia 1º > 2º > 3º + tabular-nums —— */
+.mm-podio.mm-ranking-ux {
+  margin: 0.9rem 0 0.5rem;
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-titulo {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--cor-texto);
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-lista {
+  align-items: stretch;
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-card {
+  gap: 0.22rem;
+  transition: var(--mmrux-transicao);
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-medalha {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-qtd,
+.mm-podio.mm-ranking-ux .mm-podio-pct {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-qtd {
+  font-size: 1.08rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: var(--cor-texto);
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-pct {
+  font-size: 0.82rem;
+  font-weight: 550;
+  color: var(--cor-texto-suave);
+}
+
+/* 1º lugar em destaque; no desktop, layout clássico 2º | 1º | 3º */
+.mm-podio.mm-ranking-ux .mm-podio-card-1 {
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--rm-podio-1-bg) 35%, transparent);
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-card-1 .mm-podio-medalha {
+  font-size: 1.05rem;
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-card-1 .mm-podio-qtd {
+  font-size: 1.18rem;
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-card-2 .mm-podio-medalha,
+.mm-podio.mm-ranking-ux .mm-podio-card-3 .mm-podio-medalha {
+  font-size: 0.95rem;
+  opacity: 0.92;
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-duelo {
+  min-height: 40px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.84rem;
+  font-weight: 650;
+  border-radius: var(--mmrux-raio);
+  border-color: var(--mmrux-borda);
+  background: var(--mmrux-superficie);
+  transition: var(--mmrux-transicao);
+}
+
+.mm-podio.mm-ranking-ux .mm-podio-duelo:focus-visible,
+.mm-podio.mm-ranking-ux .mm-podio-link:focus-visible {
+  outline: 2px solid var(--mmrux-anel);
+  outline-offset: 2px;
+}
+
+@media (min-width: 641px) {
+  .mm-podio.mm-ranking-ux .mm-podio-lista {
+    align-items: end;
+  }
+
+  .mm-podio.mm-ranking-ux .mm-podio-card-1 {
+    order: 2;
+    padding-block: 0.95rem;
+    transform: translateY(-0.2rem);
+  }
+
+  .mm-podio.mm-ranking-ux .mm-podio-card-2 {
+    order: 1;
+  }
+
+  .mm-podio.mm-ranking-ux .mm-podio-card-3 {
+    order: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-podio.mm-ranking-ux .mm-podio-card-1 {
+    transform: none;
+  }
+}
+
+/* —— KPIs / chips / ações do catálogo: compactos e escaneáveis —— */
+.cat-mm-kpis.mm-ranking-ux {
+  gap: 0.55rem 1.1rem;
+  max-width: 100%;
+}
+
+.cat-mm-kpis.mm-ranking-ux dt {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave);
+}
+
+.cat-mm-kpis.mm-ranking-ux dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.08rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: var(--cor-texto);
+  line-height: 1.2;
+}
+
+.cat-mm-kpis.mm-ranking-ux .sub,
+.cat-mm-kpis.mm-ranking-ux .mun-kpi-de {
+  display: block;
+  margin-top: 0.12rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.cat-mm-filtro-chips.mm-ranking-ux {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cat-mm-filtro-chips.mm-ranking-ux .preset-chip {
+  min-height: 36px;
+  padding: 0.28rem 0.65rem;
+  border-radius: var(--mmrux-raio);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  touch-action: manipulation;
+  transition: var(--mmrux-transicao);
+}
+
+.cat-mm-filtro-chips.mm-ranking-ux .preset-chip:focus-visible {
+  outline: 2px solid var(--mmrux-anel);
+  outline-offset: 2px;
+}
+
+.cat-mm-acoes.mm-ranking-ux {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cat-mm-acoes.mm-ranking-ux .mun-acao {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.cat-mm-acoes.mm-ranking-ux .mun-acao:focus-visible {
+  outline: 2px solid var(--mmrux-anel);
+  outline-offset: 2px;
+}
+
+/* —— Vista ranking: controles compactos + números tabulares —— */
+.rmm.mm-ranking-ux .rmm-resumo,
+.rmm.mm-ranking-ux .rmm-contagem,
+.rmm.mm-ranking-ux .rm-resumo-recorte .rm-resumo-item dd,
+.rmm.mm-ranking-ux .rmm-linha-cab .rm-pos,
+.rmm.mm-ranking-ux .rmm-tabela td.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.rmm.mm-ranking-ux .rm-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.rmm.mm-ranking-ux .preset-chip {
+  min-height: 36px;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  border-radius: var(--mmrux-raio);
+  touch-action: manipulation;
+}
+
+.rmm.mm-ranking-ux .preset-chip:focus-visible,
+.rmm.mm-ranking-ux #rmm-ordem-marcas:focus-visible,
+.rmm.mm-ranking-ux .rmm-busca:focus-visible,
+.rmm.mm-ranking-ux #rmm-q:focus-visible {
+  outline: 2px solid var(--mmrux-anel);
+  outline-offset: 2px;
+}
+
+.rmm.mm-ranking-ux .rmm-nota.rmm-descoberta {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--cor-texto-suave);
+}
+
+/* —— Seletor de ordenação de marcas: compacto e escaneável —— */
+.marcas-ord-seletor.mm-ranking-ux {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.marcas-ord-seletor.mm-ranking-ux .marcas-ord-rotulo {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave);
+}
+
+.marcas-ord-seletor.mm-ranking-ux #rmm-ordem-marcas {
+  min-height: 40px;
+  min-width: 9.5rem;
+  max-width: min(15rem, 100%);
+  padding: 0.35rem 1.7rem 0.35rem 0.6rem;
+  border-radius: var(--mmrux-raio);
+  border-color: var(--mmrux-borda);
+  background-color: var(--mmrux-superficie);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto);
+  transition: var(--mmrux-transicao);
+}
+
+.marcas-ord-seletor.mm-ranking-ux #rmm-ordem-marcas:focus-visible {
+  outline: 2px solid var(--mmrux-anel);
+  outline-offset: 2px;
+}
+
+.marcas-ord-seletor.mm-ranking-ux #rmm-ordem-marcas:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* —— Tema escuro: contraste AA —— */
+html[data-tema="escuro"] .mm-podio.mm-ranking-ux .mm-podio-titulo,
+html[data-tema="escuro"] .mm-podio.mm-ranking-ux .mm-podio-qtd,
+html[data-tema="escuro"] .cat-mm-kpis.mm-ranking-ux dd,
+html[data-tema="escuro"] .marcas-ord-seletor.mm-ranking-ux #rmm-ordem-marcas {
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .mm-podio.mm-ranking-ux .mm-podio-pct,
+html[data-tema="escuro"] .cat-mm-kpis.mm-ranking-ux dt,
+html[data-tema="escuro"] .cat-mm-kpis.mm-ranking-ux .sub,
+html[data-tema="escuro"] .marcas-ord-seletor.mm-ranking-ux .marcas-ord-rotulo,
+html[data-tema="escuro"] .rmm.mm-ranking-ux .rmm-nota.rmm-descoberta {
+  color: var(--cor-texto-suave);
+}
+
+html[data-tema="escuro"] .mm-podio.mm-ranking-ux .mm-podio-duelo:hover,
+html[data-tema="escuro"]
+  .mm-podio.mm-ranking-ux
+  .mm-podio-link:hover
+  .mm-podio-nome {
+  color: var(--cor-link-hover);
+}
+
+html[data-tema="escuro"] .mm-podio.mm-ranking-ux .mm-podio-card-1 {
+  box-shadow: none;
+  border-color: color-mix(in oklab, var(--rm-podio-1-bg) 42%, var(--cor-borda));
+}
+
+/* —— Mobile / 360px: zero overflow horizontal —— */
+@media (max-width: 640px) {
+  .mm-podio.mm-ranking-ux .mm-podio-lista {
+    grid-template-columns: 1fr;
+  }
+
+  .mm-podio.mm-ranking-ux .mm-podio-card-1,
+  .mm-podio.mm-ranking-ux .mm-podio-card-2,
+  .mm-podio.mm-ranking-ux .mm-podio-card-3 {
+    order: initial;
+    transform: none;
+  }
+
+  .cat-mm-filtro-chips.mm-ranking-ux .preset-chip,
+  .rmm.mm-ranking-ux .preset-chip {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .marcas-ord-seletor.mm-ranking-ux {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .marcas-ord-seletor.mm-ranking-ux #rmm-ordem-marcas {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .mm-podio.mm-ranking-ux,
+  .rmm.mm-ranking-ux,
+  .cat-mm-kpis.mm-ranking-ux,
+  .cat-mm-acoes.mm-ranking-ux,
+  .cat-mm-filtro-chips.mm-ranking-ux,
+  .marcas-ord-seletor.mm-ranking-ux,
+  .mm-podio.mm-ranking-ux .mm-podio-lista,
+  .mm-podio.mm-ranking-ux .mm-podio-card {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .mm-podio.mm-ranking-ux .mm-podio-titulo {
+    font-size: 0.88rem;
+  }
+
+  .mm-podio.mm-ranking-ux .mm-podio-card-1 .mm-podio-qtd {
+    font-size: 1.05rem;
+  }
+
+  .mm-podio.mm-ranking-ux .mm-podio-duelo {
+    min-height: 40px;
+    padding: 0.28rem 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .cat-mm-kpis.mm-ranking-ux dd {
+    font-size: 1rem;
+  }
+
+  .marcas-ord-seletor.mm-ranking-ux #rmm-ordem-marcas {
+    min-height: 44px;
+    font-size: 0.88rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-podio.mm-ranking-ux .mm-podio-card,
+  .mm-podio.mm-ranking-ux .mm-podio-duelo,
+  .cat-mm-filtro-chips.mm-ranking-ux .preset-chip,
+  .rmm.mm-ranking-ux .preset-chip,
+  .marcas-ord-seletor.mm-ranking-ux #rmm-ordem-marcas {
+    transition: none !important;
+  }
+}
+
+/* —— Print: só conteúdo útil (esconde chrome interativo) —— */
+@media print {
+  .mm-podio.mm-ranking-ux .mm-podio-duelo,
+  .mm-podio.mm-ranking-ux [data-mm-podio-duelo],
+  .cat-mm-acoes.mm-ranking-ux,
+  .cat-mm-filtro-chips.mm-ranking-ux,
+  .marcas-ord-seletor.mm-ranking-ux,
+  .rmm.mm-ranking-ux .rm-barra,
+  .rmm.mm-ranking-ux .rm-presets,
+  .rmm.mm-ranking-ux .rmm-acoes,
+  .rmm.mm-ranking-ux .botao-mais,
+  .rmm.mm-ranking-ux .rmm-nota.rmm-descoberta,
+  .rmm.mm-ranking-ux [data-rmm-csv],
+  .rmm.mm-ranking-ux [data-rmm-sortear-duelo],
+  .rmm.mm-ranking-ux [data-rmm-marca-aleatoria],
+  .rmm.mm-ranking-ux [data-rmm-modelo-aleatorio] {
+    display: none !important;
+  }
+
+  .mm-podio.mm-ranking-ux .mm-podio-card {
+    box-shadow: none;
+    break-inside: avoid;
+    background: transparent !important;
+    border-color: #ccc;
+  }
+
+  .mm-podio.mm-ranking-ux .mm-podio-card-1 {
+    transform: none;
+  }
+
+  .mm-podio.mm-ranking-ux .mm-podio-link,
+  .mm-podio.mm-ranking-ux .mm-podio-link:link,
+  .mm-podio.mm-ranking-ux .mm-podio-link:visited {
+    color: inherit;
+    text-decoration: underline;
+  }
+}

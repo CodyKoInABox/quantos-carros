@@ -87,7 +87,7 @@ describe("renderização e hierarquia do ranking MM", () => {
       { ...ESTADO_MM_PADRAO, tipo: "modelos", comModelo: true },
       null,
     );
-    expect(html).toContain('class="secao rmm rmm-moderno"');
+    expect(html).toContain('class="secao rmm rmm-moderno mm-ranking-ux"');
     expect(html).toContain('id="rmm"');
     expect(html).toContain('id="rmm-com-modelo"');
     expect(html).toContain("checked");
@@ -126,7 +126,7 @@ describe("renderização e hierarquia do ranking MM", () => {
     expect(vista).toContain("Ranking de marcas");
     expect(vista).toContain("Ranking de modelos");
     expect(vista).toContain("SUFIXO_COM_MODELO_ATIVO");
-    expect(vista).toContain('class="secao rmm rmm-moderno"');
+    expect(vista).toContain('class="secao rmm rmm-moderno mm-ranking-ux"');
   });
 });
 

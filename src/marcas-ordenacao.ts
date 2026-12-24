@@ -2,10 +2,12 @@
  * Ordenação compacta da listagem de marcas (`#/ranking?tipo=marcas`).
  * Critérios baseados só no `indice.json`: frota, contagem de modelos, A–Z.
  * Query `?ordem=frota|modelos|nome` (omite o padrão `frota`).
- * CSS: `marcas-ordenacao.css` + polimento `mm-filtros-moderno.css`.
+ * CSS: `marcas-ordenacao.css` + `mm-filtros-moderno.css` +
+ * `mm-ranking-ux-moderno.css`.
  */
 
 import "./mm-filtros-moderno.css";
+import "./mm-ranking-ux-moderno.css";
 
 import { eModeloSemInformacao } from "./dados-mm";
 import { esc } from "./html";
@@ -206,7 +208,7 @@ export function htmlSeletorOrdemMarcas(
         `<option value="${o.valor}"${o.valor === atual ? " selected" : ""}>${esc(o.rotulo)}</option>`,
     ).join("");
   return (
-    `<label class="marcas-ord-seletor mm-filtros-ordem" for="rmm-ordem-marcas">` +
+    `<label class="marcas-ord-seletor mm-filtros-ordem mm-ranking-ux" for="rmm-ordem-marcas">` +
     `<span class="marcas-ord-rotulo">Ordenar</span>` +
     `<select id="rmm-ordem-marcas" name="ordem" aria-label="Ordenar marcas"` +
     (opcoes.disabled ? " disabled" : "") +
