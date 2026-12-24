@@ -190,7 +190,7 @@ describe("htmlListaSugestoesPesquisa / partesSugestaoPesquisa", () => {
     expect(html).toContain('id="pq-sug-1"');
     expect(html).toContain('aria-selected="false"');
     expect(html).toContain('aria-selected="true"');
-    expect(html).toContain("pq-sugestao ativa");
+    expect(html).toContain("pq-sugestao pq-descoberta-sug ativa");
     expect(html).toContain('aria-label="Aplicar: Elétrico · SP"');
     expect(html).toContain('aria-label="Cidade: Curitiba (PR)"');
     expect(html).toContain('class="pq-sugestao-tipo"');
@@ -198,12 +198,29 @@ describe("htmlListaSugestoesPesquisa / partesSugestaoPesquisa", () => {
     expect(html).toContain(">Cidade<");
   });
 
-  it("importa CSS UX moderno dedicado", () => {
+  it("importa CSS UX e descoberta modernos dedicados", () => {
     const fonte = readFileSync(
       join(dirname(fileURLToPath(import.meta.url)), "pesquisa-sugestoes.ts"),
       "utf8",
     );
     expect(fonte).toContain('import "./pesquisa-ux-moderno.css"');
+    expect(fonte).toContain('import "./pesquisa-descoberta-moderno.css"');
     expect(fonte).toContain("htmlListaSugestoesPesquisa");
+  });
+
+  it("markup de descoberta marca tipo e classe pq-descoberta-sug", () => {
+    const html = htmlListaSugestoesPesquisa(
+      [
+        {
+          id: "aplicar",
+          tipo: "aplicar",
+          rotulo: "Aplicar: Elétrico · SP",
+          filtros: { resto: [] },
+        },
+      ],
+      0,
+    );
+    expect(html).toContain("pq-descoberta-sug");
+    expect(html).toContain('data-pq-sug-tipo="aplicar"');
   });
 });

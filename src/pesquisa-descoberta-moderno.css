@@ -1,0 +1,678 @@
+/**
+ * Descoberta moderna em `#/pesquisa`: sugestões, exemplos, histórico e CSV.
+ * Importado por pesquisa-sugestoes / pesquisa-exemplos / pesquisa-historico /
+ * pesquisa-csv — sem editar style.css nem main.ts.
+ *
+ * Foco: divulgação progressiva, chips escaneáveis, contraste claro/escuro,
+ * zero overflow em ~360px, chrome oculto em @media print.
+ */
+
+/* —— Tokens locais —— */
+.pq-moderna {
+  --pq-disc-raio: var(--raio-md, 10px);
+  --pq-disc-raio-sm: var(--raio-sm, 6px);
+  --pq-disc-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --pq-disc-gap: 0.5rem;
+  --pq-disc-transicao:
+    border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease,
+    box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+}
+
+/* —— Histórico recente: nuvem limpa, hierarquia acima dos exemplos —— */
+.pq-moderna .pq-recentes.pq-descoberta {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pq-moderna .pq-descoberta .pq-recentes-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 0.75rem;
+  margin: 0 0 0.4rem;
+}
+
+.pq-moderna .pq-descoberta .pq-recentes-titulo {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave, #57606a);
+}
+
+.pq-moderna .pq-descoberta .pq-recentes-limpar {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-height: 36px;
+  min-width: 36px;
+  margin: 0;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  border-radius: var(--pq-disc-raio-sm);
+  background: transparent;
+  color: var(--cor-texto-suave, #57606a);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+  cursor: pointer;
+  transition: var(--pq-disc-transicao);
+}
+
+.pq-moderna .pq-descoberta .pq-recentes-limpar:hover {
+  color: var(--cor-acento, #2171b5);
+}
+
+.pq-moderna .pq-descoberta .pq-recentes-limpar:focus-visible {
+  outline: 2px solid var(--pq-disc-anel);
+  outline-offset: 2px;
+  text-decoration: none;
+}
+
+.pq-moderna .pq-descoberta .pq-recentes-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pq-disc-gap);
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.pq-moderna .pq-descoberta .pq-recente-item {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: min(100%, 22rem);
+  min-width: 0;
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 85%, transparent);
+  border-radius: 999px;
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 78%,
+    transparent
+  );
+  overflow: hidden;
+  transition: var(--pq-disc-transicao);
+}
+
+.pq-moderna .pq-descoberta .pq-recente-item:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 42%,
+    var(--cor-borda, #d0d7de)
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 6%,
+    var(--cor-superficie, #f6f8fa)
+  );
+}
+
+.pq-moderna .pq-descoberta .pq-recente-chip {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0.28rem 0.85rem 0.28rem 0.95rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cor-texto, #1f2328);
+  font: inherit;
+  font-size: 0.84rem;
+  line-height: 1.3;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pq-moderna .pq-descoberta .pq-recente-chip:hover {
+  color: var(--cor-acento, #2171b5);
+}
+
+.pq-moderna .pq-descoberta .pq-recente-chip:focus-visible {
+  outline: 2px solid var(--pq-disc-anel);
+  outline-offset: -2px;
+}
+
+.pq-moderna .pq-descoberta .pq-recente-remover {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 0.4rem;
+  border: 0;
+  border-left: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 75%, transparent);
+  background: transparent;
+  color: var(--cor-texto-suave, #57606a);
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: var(--pq-disc-transicao);
+}
+
+.pq-moderna .pq-descoberta .pq-recente-remover:hover {
+  color: var(--cor-acento, #2171b5);
+  background: color-mix(in oklab, var(--cor-acento, #2171b5) 10%, transparent);
+}
+
+.pq-moderna .pq-descoberta .pq-recente-remover:focus-visible {
+  outline: 2px solid var(--pq-disc-anel);
+  outline-offset: -2px;
+}
+
+/* —— Sugestões do combobox: listbox limpo com tipo discreto —— */
+.pq-moderna .pq-busca-sugestoes:has(.pq-descoberta-sug) {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.28rem);
+  left: 0;
+  right: 0;
+  max-height: min(17.5rem, 52vh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0.28rem;
+  border: 1px solid var(--cor-borda-forte, #afb8c1);
+  border-radius: var(--pq-disc-raio);
+  background: var(--cor-fundo, #ffffff);
+  color: var(--cor-texto, #1f2328);
+  box-shadow:
+    0 0.25rem 0.15rem
+      color-mix(in oklab, var(--cor-texto, #1f2328) 3%, transparent),
+    0 0.55rem 1.25rem
+      color-mix(in oklab, var(--cor-texto, #1f2328) 10%, transparent);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pq-moderna .pq-sugestao.pq-descoberta-sug {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: 0.65rem;
+  row-gap: 0.05rem;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: var(--pq-disc-raio-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: var(--pq-disc-transicao);
+}
+
+.pq-moderna .pq-sugestao.pq-descoberta-sug:hover,
+.pq-moderna .pq-sugestao.pq-descoberta-sug.ativa,
+.pq-moderna .pq-sugestao.pq-descoberta-sug[aria-selected="true"] {
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 11%,
+    var(--cor-superficie, #f6f8fa)
+  );
+  color: var(--cor-acento, #2171b5);
+}
+
+.pq-moderna .pq-sugestao.pq-descoberta-sug:focus-visible {
+  outline: 2px solid var(--pq-disc-anel);
+  outline-offset: -2px;
+}
+
+.pq-moderna .pq-descoberta-sug .pq-sugestao-tipo {
+  display: inline-block;
+  margin: 0;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 88%,
+    transparent
+  );
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cor-apagado, #8b949e);
+  white-space: nowrap;
+}
+
+.pq-moderna .pq-descoberta-sug[data-pq-sug-tipo="aplicar"] .pq-sugestao-tipo {
+  background: color-mix(in oklab, var(--cor-acento, #2171b5) 14%, transparent);
+  color: var(--cor-acento, #2171b5);
+}
+
+.pq-moderna .pq-descoberta-sug .pq-sugestao-rotulo {
+  display: block;
+  min-width: 0;
+  color: inherit;
+  font-weight: 500;
+}
+
+/* —— Exemplos: secundários, sem empilhar aberto com histórico —— */
+.pq-moderna .pq-exemplos.pq-descoberta {
+  margin: 0.1rem 0 0;
+  padding: 0.7rem 0.8rem 0.8rem;
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 90%, transparent);
+  border-radius: var(--pq-disc-raio);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 65%,
+    transparent
+  );
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pq-moderna
+  .pq-atalhos:has(.pq-recentes.pq-descoberta)
+  .pq-exemplos.pq-descoberta {
+  margin-top: 0.1rem;
+  padding: 0.5rem 0.65rem 0.55rem;
+  border-style: dashed;
+  background: transparent;
+}
+
+.pq-moderna
+  .pq-atalhos:has(.pq-recentes.pq-descoberta)
+  .pq-exemplos.pq-descoberta
+  .pq-exemplos-titulo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cor-apagado, #8b949e);
+}
+
+.pq-moderna
+  .pq-atalhos:has(.pq-recentes.pq-descoberta)
+  .pq-exemplos.pq-descoberta:not(.pq-exemplos-recolhido)
+  .pq-exemplos-dica {
+  font-size: 0.78rem;
+  margin-bottom: 0.4rem;
+}
+
+.pq-moderna .pq-descoberta .pq-exemplos-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.pq-moderna .pq-descoberta .pq-exemplos-titulo {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto, #1f2328);
+}
+
+.pq-moderna .pq-descoberta .pq-exemplos-toggle {
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0.28rem 0.55rem;
+  border-radius: var(--pq-disc-raio-sm);
+  color: var(--cor-texto-suave, #57606a);
+  font-size: 0.78rem;
+  font-weight: 550;
+  transition: var(--pq-disc-transicao);
+}
+
+.pq-moderna .pq-descoberta .pq-exemplos-toggle:focus-visible {
+  outline: 2px solid var(--pq-disc-anel);
+  outline-offset: 2px;
+}
+
+.pq-moderna .pq-descoberta .pq-exemplos-dica {
+  display: block;
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--cor-texto-suave, #57606a);
+}
+
+.pq-moderna .pq-descoberta .pq-exemplos-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  padding: 0;
+}
+
+.pq-moderna .pq-descoberta .pq-exemplo-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.1rem;
+  flex: 1 1 10.25rem;
+  max-width: 100%;
+  min-width: min(100%, 9.25rem);
+  min-height: 44px;
+  margin: 0;
+  padding: 0.48rem 0.72rem;
+  border: 1px solid var(--cor-borda, #d0d7de);
+  border-radius: var(--pq-disc-raio-sm);
+  background: var(--cor-fundo, #ffffff);
+  color: var(--cor-texto, #1f2328);
+  font: inherit;
+  line-height: 1.25;
+  text-decoration: none;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px 0
+    color-mix(in oklab, var(--cor-texto, #1f2328) 4%, transparent);
+  transition: var(--pq-disc-transicao);
+}
+
+.pq-moderna .pq-descoberta .pq-exemplo-chip:hover {
+  border-color: var(--cor-acento, #2171b5);
+  color: var(--cor-acento, #2171b5);
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 7%,
+    var(--cor-fundo, #ffffff)
+  );
+  transform: translateY(-1px);
+}
+
+.pq-moderna .pq-descoberta .pq-exemplo-chip:focus-visible {
+  outline: 2px solid var(--pq-disc-anel);
+  outline-offset: 2px;
+}
+
+.pq-moderna .pq-descoberta .pq-exemplo-chip-cat {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: var(--cor-apagado, #8b949e);
+}
+
+.pq-moderna .pq-descoberta .pq-exemplo-chip-rotulo {
+  font-size: 0.85rem;
+  font-weight: 550;
+  color: inherit;
+}
+
+/* —— Exportar CSV: botão limpo, tocável, oculto na impressão —— */
+.pq-moderna button.rm-csv[data-pq-csv],
+button.rm-csv.pq-descoberta-csv[data-pq-csv] {
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--pq-disc-raio-sm, 6px);
+  font-weight: 550;
+  transition: var(--pq-disc-transicao);
+}
+
+.pq-moderna button.rm-csv[data-pq-csv]:focus-visible,
+button.rm-csv.pq-descoberta-csv[data-pq-csv]:focus-visible {
+  outline: 2px solid var(--pq-disc-anel, var(--cor-anel-foco, #d9480f));
+  outline-offset: 2px;
+}
+
+.pq-moderna button.rm-csv[data-pq-csv]:disabled,
+button.rm-csv.pq-descoberta-csv[data-pq-csv]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* —— Tema escuro: contraste AA —— */
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recentes-titulo,
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recentes-limpar,
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recente-remover,
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-exemplos-toggle,
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-exemplos-dica,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recentes-titulo,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recentes-limpar,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recente-remover,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-exemplos-toggle,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-exemplos-dica {
+  color: var(--cor-texto-suave, #8b949e);
+}
+
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recente-item,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recente-item {
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #334155) 86%,
+    transparent
+  );
+  border-color: var(--cor-borda-forte, #484f58);
+}
+
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recente-chip,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recente-chip {
+  color: var(--cor-texto, #e6edf3);
+}
+
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recente-chip:hover,
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recentes-limpar:hover,
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recente-remover:hover,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recente-chip:hover,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recentes-limpar:hover,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-recente-remover:hover {
+  color: var(--cor-acento, #58a6ff);
+}
+
+:root[data-tema="escuro"]
+  .pq-moderna
+  .pq-busca-sugestoes:has(.pq-descoberta-sug),
+html[data-tema="escuro"]
+  .pq-moderna
+  .pq-busca-sugestoes:has(.pq-descoberta-sug) {
+  background: var(--cor-superficie-2, #334155);
+  border-color: var(--cor-borda-forte, #484f58);
+  color: var(--cor-texto, #e6edf3);
+  box-shadow: 0 0.5rem 1.35rem rgba(0, 0, 0, 0.48);
+}
+
+:root[data-tema="escuro"] .pq-moderna .pq-sugestao.pq-descoberta-sug:hover,
+:root[data-tema="escuro"] .pq-moderna .pq-sugestao.pq-descoberta-sug.ativa,
+:root[data-tema="escuro"]
+  .pq-moderna
+  .pq-sugestao.pq-descoberta-sug[aria-selected="true"],
+html[data-tema="escuro"] .pq-moderna .pq-sugestao.pq-descoberta-sug:hover,
+html[data-tema="escuro"] .pq-moderna .pq-sugestao.pq-descoberta-sug.ativa,
+html[data-tema="escuro"]
+  .pq-moderna
+  .pq-sugestao.pq-descoberta-sug[aria-selected="true"] {
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, #58a6ff) 18%,
+    var(--cor-superficie-2, #334155)
+  );
+  color: var(--cor-acento, #58a6ff);
+}
+
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta-sug .pq-sugestao-tipo,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta-sug .pq-sugestao-tipo {
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 80%,
+    transparent
+  );
+  color: var(--cor-apagado, #8b949e);
+}
+
+:root[data-tema="escuro"]
+  .pq-moderna
+  .pq-descoberta-sug[data-pq-sug-tipo="aplicar"]
+  .pq-sugestao-tipo,
+html[data-tema="escuro"]
+  .pq-moderna
+  .pq-descoberta-sug[data-pq-sug-tipo="aplicar"]
+  .pq-sugestao-tipo {
+  background: color-mix(in oklab, var(--cor-acento, #58a6ff) 20%, transparent);
+  color: var(--cor-acento, #58a6ff);
+}
+
+:root[data-tema="escuro"] .pq-moderna .pq-exemplos.pq-descoberta,
+html[data-tema="escuro"] .pq-moderna .pq-exemplos.pq-descoberta {
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 88%,
+    transparent
+  );
+  border-color: var(--cor-borda-forte, #484f58);
+}
+
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-exemplos-titulo,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-exemplos-titulo {
+  color: var(--cor-texto, #e6edf3);
+}
+
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-exemplo-chip,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-exemplo-chip {
+  background: var(--cor-superficie-2, #334155);
+  color: var(--cor-texto, #e6edf3);
+  border-color: var(--cor-borda-forte, #484f58);
+  box-shadow: none;
+}
+
+:root[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-exemplo-chip:hover,
+html[data-tema="escuro"] .pq-moderna .pq-descoberta .pq-exemplo-chip:hover {
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, #58a6ff) 16%,
+    var(--cor-superficie-2, #334155)
+  );
+  color: var(--cor-acento, #58a6ff);
+  border-color: var(--cor-acento, #58a6ff);
+}
+
+:root[data-tema="escuro"] .pq-moderna button.rm-csv[data-pq-csv],
+:root[data-tema="escuro"] button.rm-csv.pq-descoberta-csv[data-pq-csv],
+html[data-tema="escuro"] .pq-moderna button.rm-csv[data-pq-csv],
+html[data-tema="escuro"] button.rm-csv.pq-descoberta-csv[data-pq-csv] {
+  color: var(--cor-link, #58a6ff);
+}
+
+/* —— Mobile 360: zero overflow horizontal —— */
+@media (max-width: 600px) {
+  .pq-moderna .pq-descoberta .pq-recentes-limpar,
+  .pq-moderna .pq-descoberta .pq-recente-chip,
+  .pq-moderna .pq-descoberta .pq-recente-remover,
+  .pq-moderna .pq-descoberta .pq-exemplos-toggle,
+  .pq-moderna .pq-descoberta .pq-exemplo-chip {
+    min-height: 44px;
+  }
+
+  .pq-moderna .pq-descoberta .pq-recente-remover {
+    min-width: 44px;
+  }
+
+  .pq-moderna .pq-descoberta .pq-recente-chip {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: unset;
+  }
+
+  .pq-moderna .pq-descoberta .pq-recente-item {
+    flex: 1 1 100%;
+    max-width: 100%;
+    border-radius: var(--pq-disc-raio-sm);
+  }
+
+  .pq-moderna .pq-descoberta .pq-exemplo-chip {
+    flex: 1 1 calc(50% - 0.45rem);
+    min-width: min(100%, 8.25rem);
+    min-height: 48px;
+  }
+
+  .pq-moderna .pq-busca-sugestoes:has(.pq-descoberta-sug) {
+    left: 0;
+    right: 0;
+    max-width: 100%;
+  }
+
+  .pq-moderna .pq-sugestao.pq-descoberta-sug {
+    grid-template-columns: 1fr;
+    row-gap: 0.15rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .pq-moderna .pq-recentes.pq-descoberta,
+  .pq-moderna .pq-descoberta .pq-recentes-lista,
+  .pq-moderna .pq-busca-sugestoes:has(.pq-descoberta-sug),
+  .pq-moderna .pq-exemplos.pq-descoberta,
+  .pq-moderna .pq-descoberta .pq-exemplos-chips {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .pq-moderna .pq-descoberta .pq-exemplo-chip {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pq-moderna .pq-descoberta .pq-recente-item,
+  .pq-moderna .pq-descoberta .pq-recente-chip,
+  .pq-moderna .pq-descoberta .pq-recente-remover,
+  .pq-moderna .pq-descoberta .pq-recentes-limpar,
+  .pq-moderna .pq-sugestao.pq-descoberta-sug,
+  .pq-moderna .pq-descoberta .pq-exemplo-chip,
+  .pq-moderna .pq-descoberta .pq-exemplos-toggle,
+  .pq-moderna button.rm-csv[data-pq-csv],
+  button.rm-csv.pq-descoberta-csv[data-pq-csv] {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .pq-moderna .pq-descoberta .pq-exemplo-chip:hover {
+    transform: none;
+  }
+}
+
+@media print {
+  .pq-moderna .pq-recentes.pq-descoberta,
+  .pq-moderna .pq-descoberta .pq-recentes-limpar,
+  .pq-moderna .pq-descoberta .pq-recente-remover,
+  .pq-moderna .pq-busca-sugestoes:has(.pq-descoberta-sug),
+  .pq-moderna .pq-exemplos.pq-descoberta,
+  .pq-moderna .pq-descoberta .pq-exemplos-toggle,
+  .pq-moderna button.rm-csv[data-pq-csv],
+  button.rm-csv.pq-descoberta-csv[data-pq-csv],
+  .pq-moderna [data-pq-historico-status],
+  .pq-moderna [data-pq-exemplos-status] {
+    display: none !important;
+  }
+}

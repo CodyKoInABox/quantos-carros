@@ -214,12 +214,21 @@ describe("filtrarHistoricoPesquisa / htmlHistoricoPesquisa", () => {
     expect(html).toContain("pq-recente-remover");
   });
 
-  it("importa CSS UX moderno dedicado", () => {
+  it("importa CSS UX e descoberta modernos dedicados", () => {
     const fonte = readFileSync(
       join(dirname(fileURLToPath(import.meta.url)), "pesquisa-historico.ts"),
       "utf8",
     );
     expect(fonte).toContain('import "./pesquisa-ux-moderno.css"');
+    expect(fonte).toContain('import "./pesquisa-descoberta-moderno.css"');
     expect(fonte).toContain("htmlHistoricoPesquisa");
+  });
+
+  it("markup de descoberta inclui aria-live e classe pq-descoberta", () => {
+    const html = htmlHistoricoPesquisa([sp, rj]);
+    expect(html).toContain('class="pq-recentes pq-descoberta"');
+    expect(html).toContain("data-pq-historico-status");
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain("2 buscas recentes");
   });
 });
