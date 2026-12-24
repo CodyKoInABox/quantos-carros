@@ -1,6 +1,7 @@
 /**
- * Polimento visual/tipográfico dos controles de `#/exclusivos`:
- * filtros (toolbar + chips), painel de detalhe, visão geográfica e sorteio.
+ * Polimento visual/tipográfico dos controles de `#/exclusivos`
+ * na coluna `.pagina` (64rem): filtros (toolbar + chips), painel de detalhe,
+ * visão geográfica e sorteio — respirados, sem empilhamento pesado.
  *
  * Importado por `exclusivos-filtros.ts`, `exclusivos-painel.ts`,
  * `exclusivos-geo.ts` e `exclusivos-sorteio.ts` — não editar style.css / main.ts.
@@ -8,6 +9,7 @@
  * Objetivo: faixa escaneável com divulgação progressiva, números tabulares,
  * contraste AA claro/escuro, :focus-visible, 360px sem overflow horizontal,
  * alvos táteis ≥44px, prefers-reduced-motion e ocultação em @media print.
+ * Carros exclusivos e motos exclusivas permanecem estritamente separados.
  */
 
 /* —— Tokens locais (claro; escuro reforça abaixo) —— */
@@ -33,7 +35,7 @@
   --exc-ctrl-fundo-2: var(--cor-superficie-2, #f6f8fa);
   --exc-ctrl-acento: var(--cor-acento, #0969da);
   --exc-ctrl-raio: var(--raio-sm, 6px);
-  --exc-ctrl-gap: 0.55rem;
+  --exc-ctrl-gap: 0.6rem;
   --exc-ctrl-transicao:
     border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease,
     box-shadow 0.14s ease, opacity 0.14s ease;
@@ -60,10 +62,10 @@ html[data-tema="escuro"] [data-exc-sorteios] {
   --exc-ctrl-acento: var(--cor-acento, #58a6ff);
 }
 
-/* —— Filtros: toolbar compacta + chips de divulgação progressiva —— */
+/* —— Filtros: toolbar respirada na coluna 64rem + chips progressivos —— */
 
 .exc-controles {
-  margin: 0.3rem 0 0.55rem;
+  margin: 0.35rem 0 0.65rem;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -74,7 +76,7 @@ html[data-tema="escuro"] [data-exc-sorteios] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 0.55rem;
+  gap: 0.45rem 0.6rem;
   max-width: 100%;
   min-width: 0;
 }
@@ -89,6 +91,17 @@ html[data-tema="escuro"] [data-exc-sorteios] {
   color: var(--exc-ctrl-suave);
   font-size: 0.88rem;
   box-sizing: border-box;
+}
+
+/* Desktop: ordem não compete com a busca na coluna centralizada */
+@media (min-width: 40rem) {
+  .exc-toolbar-ordem.exc-ctrl-ordem {
+    flex: 0 1 auto;
+  }
+
+  .exc-toolbar-ordem.exc-ctrl-ordem .exc-toolbar-ordem-sel {
+    max-width: 13.5rem;
+  }
 }
 
 .exc-toolbar-ordem.exc-ctrl-ordem .exc-toolbar-ordem-rotulo {
@@ -146,12 +159,13 @@ html[data-tema="escuro"] [data-exc-sorteios] {
 
 .exc-filtros-painel {
   gap: var(--exc-ctrl-gap);
-  margin-top: 0.7rem;
-  padding: 0.8rem 0.9rem;
+  margin-top: 0.65rem;
+  padding: 0.85rem 0.95rem;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  border-color: var(--exc-ctrl-borda);
+  border: 1px solid var(--exc-ctrl-borda);
+  border-radius: var(--exc-ctrl-raio);
   background: var(--exc-ctrl-fundo-2);
   overflow-x: clip;
 }
@@ -167,14 +181,14 @@ html[data-tema="escuro"] [data-exc-sorteios] {
   outline-offset: 2px;
 }
 
-/* Chips = divulgação progressiva dos filtros ativos */
+/* Chips = divulgação progressiva dos filtros ativos (sem empilhar ruído) */
 .exc-chips-ativos.exc-ctrl-chips,
 .exc-ctrl-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 0.5rem;
-  margin: 0.4rem 0 0.25rem;
+  gap: 0.35rem 0.45rem;
+  margin: 0.45rem 0 0.3rem;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -233,13 +247,13 @@ html[data-tema="escuro"] [data-exc-sorteios] {
   background: var(--exc-ctrl-fundo-2);
 }
 
-/* —— Painel: resumo geográfico tabular + respiro —— */
+/* —— Painel: resumo geográfico tabular + respiro na coluna —— */
 
 .exc-det-resumo.exc-ctrl-resumo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
-  gap: 0.55rem 0.85rem;
-  margin: 0 0 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.75rem), 1fr));
+  gap: 0.6rem 1rem;
+  margin: 0 0 0.85rem;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -247,7 +261,7 @@ html[data-tema="escuro"] [data-exc-sorteios] {
 
 .exc-det-resumo.exc-ctrl-resumo > div {
   min-width: 0;
-  padding: 0.2rem 0.05rem;
+  padding: 0.25rem 0.1rem;
   overflow-wrap: anywhere;
 }
 

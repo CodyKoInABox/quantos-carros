@@ -1,15 +1,61 @@
 /**
- * Limpeza visual e a11y de `#/exclusivos`: KPIs, filtros enxutos, cards,
- * painel de detalhe, divulgação progressiva e impressão limpa.
+ * Limpeza visual e a11y de `#/exclusivos` na coluna `.pagina` (64rem):
+ * seletor Carros|Motos inconfundível, filtros/busca respirados, KPIs e
+ * cards proporcionados, divulgação progressiva e impressão limpa.
  * Importado pelos módulos do chunk (painel / filtros / detalhe / página) —
  * não editar `style.css`.
+ * Carros exclusivos e motos exclusivas permanecem estritamente separados.
  */
+
+/* —— Tokens locais (claro; escuro reforça abaixo) —— */
+
+.exc-migalhas,
+.exc-cabecalho,
+.exc-tipo-seg,
+.exc-controles,
+.exc-resumo,
+.exc-barra-secundaria,
+.exc-grade-modelos,
+.exc-cartao-modelo,
+.exc-detalhe {
+  --exc-mod-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --exc-mod-texto: var(--cor-texto, #1f2328);
+  --exc-mod-suave: var(--cor-texto-suave, #57606a);
+  --exc-mod-borda: var(--cor-borda, #d0d7de);
+  --exc-mod-borda-forte: var(--cor-borda-forte, #afb8c1);
+  --exc-mod-fundo: var(--cor-superficie, #ffffff);
+  --exc-mod-fundo-2: var(--cor-superficie-2, #f6f8fa);
+  --exc-mod-acento: var(--cor-acento, #0969da);
+  --exc-mod-raio: var(--raio-md, 10px);
+  --exc-mod-raio-sm: var(--raio-sm, 6px);
+  --exc-mod-transicao:
+    border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease,
+    box-shadow 0.14s ease, font-weight 0.14s ease;
+}
+
+html[data-tema="escuro"] .exc-migalhas,
+html[data-tema="escuro"] .exc-cabecalho,
+html[data-tema="escuro"] .exc-tipo-seg,
+html[data-tema="escuro"] .exc-controles,
+html[data-tema="escuro"] .exc-resumo,
+html[data-tema="escuro"] .exc-barra-secundaria,
+html[data-tema="escuro"] .exc-grade-modelos,
+html[data-tema="escuro"] .exc-cartao-modelo,
+html[data-tema="escuro"] .exc-detalhe {
+  --exc-mod-texto: var(--cor-texto, #e6edf3);
+  --exc-mod-suave: var(--cor-texto-suave, #8b949e);
+  --exc-mod-borda: var(--cor-borda, #30363d);
+  --exc-mod-borda-forte: var(--cor-borda-forte, #484f58);
+  --exc-mod-fundo: var(--cor-superficie, #0d1117);
+  --exc-mod-fundo-2: var(--cor-superficie-2, #161b22);
+  --exc-mod-acento: var(--cor-acento, #58a6ff);
+}
 
 /* —— Migalhas: sem sublinhado azul padrão do navegador —— */
 .exc-migalhas a {
-  color: var(--cor-texto-suave);
+  color: var(--exc-mod-suave, var(--cor-texto-suave));
   text-decoration: none;
-  border-radius: var(--raio-sm);
+  border-radius: var(--exc-mod-raio-sm, var(--raio-sm));
 }
 
 .exc-migalhas a:hover {
@@ -19,20 +65,21 @@
 }
 
 .exc-migalhas a:focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--exc-mod-foco, var(--cor-foco));
   outline-offset: 2px;
 }
 
 .exc-migalhas [aria-current="page"] {
-  color: var(--cor-texto);
+  color: var(--exc-mod-texto, var(--cor-texto));
   font-weight: 600;
 }
 
-/* —— Cabeçalho / abas / toolbar mais compactos —— */
+/* —— Cabeçalho compacto na coluna 64rem —— */
 .exc-cabecalho {
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.55rem;
   min-width: 0;
   max-width: 100%;
+  box-sizing: border-box;
 }
 
 .exc-cabecalho .municipio-titulo {
@@ -41,10 +88,11 @@
 }
 
 .exc-cabecalho-sub {
-  margin: 0.2rem 0 0.45rem;
+  margin: 0.25rem 0 0.5rem;
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
+  color: var(--exc-mod-suave, var(--cor-texto-suave));
 }
 
 /*
@@ -64,43 +112,135 @@
   }
 }
 
+/* —— Seletor Carros | Motos: ativo inconfundível além da cor —— */
 .exc-tipo-seg {
-  margin: 0.35rem 0 0.25rem;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.2rem;
+  width: 100%;
   max-width: 100%;
   min-width: 0;
+  margin: 0.45rem 0 0.55rem;
+  padding: 0.25rem;
+  box-sizing: border-box;
+  border: 1px solid var(--exc-mod-borda, var(--cor-borda));
+  border-radius: var(--exc-mod-raio, var(--raio-md));
+  background: var(--exc-mod-fundo-2, var(--cor-superficie-2));
+  overflow-x: clip;
+}
+
+.exc-tipo-seg .exc-tipo-seg-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.45rem 0.9rem;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: calc(var(--exc-mod-raio, var(--raio-md)) - 3px);
+  background: transparent;
+  color: var(--exc-mod-suave, var(--cor-texto-suave));
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 550;
+  line-height: 1.25;
+  letter-spacing: 0.005em;
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: var(--exc-mod-transicao);
+}
+
+.exc-tipo-seg .exc-tipo-seg-item:hover {
+  color: var(--exc-mod-texto, var(--cor-texto));
+  background: color-mix(
+    in oklab,
+    var(--exc-mod-fundo, var(--cor-superficie)) 72%,
+    transparent
+  );
+}
+
+/*
+ * Ativo: peso + superfície elevada + anel interno — não só mudança de cor
+ * (WCAG 1.4.1 Use of Color; carros ≠ motos permanece óbvio).
+ */
+.exc-tipo-seg .exc-tipo-seg-item.aba-ativa,
+.exc-tipo-seg .exc-tipo-seg-item[aria-current="page"] {
+  background: var(--exc-mod-fundo, var(--cor-superficie));
+  color: var(--exc-mod-texto, var(--cor-texto));
+  font-weight: 700;
+  border-color: var(--exc-mod-borda-forte, var(--cor-borda-forte));
+  box-shadow:
+    0 1px 2px color-mix(in oklab, #000 7%, transparent),
+    inset 0 0 0 1px
+      color-mix(
+        in oklab,
+        var(--exc-mod-acento, var(--cor-acento)) 28%,
+        transparent
+      );
 }
 
 .exc-tipo-seg .exc-tipo-seg-item:focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--exc-mod-foco, var(--cor-foco));
   outline-offset: 2px;
+  z-index: 1;
 }
 
+/* Desktop na coluna 64rem: seletor compacto, rótulos numa linha */
+@media (min-width: 40rem) {
+  .exc-tipo-seg {
+    width: auto;
+    max-width: min(100%, 26rem);
+  }
+
+  .exc-tipo-seg .exc-tipo-seg-item {
+    flex: 1 1 auto;
+    padding-inline: 1.05rem;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}
+
+/* —— Controles / busca: faixa limpa na coluna —— */
 .exc-controles {
-  margin: 0.35rem 0 0.55rem;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.exc-toolbar {
-  gap: 0.5rem 0.65rem;
-}
-
-.exc-toolbar-busca,
-#exc-busca {
+  margin: 0.4rem 0 0.65rem;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
 }
 
+.exc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.exc-toolbar-busca,
+#exc-busca {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: min(100%, 22rem);
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
 .exc-toolbar-busca:focus-visible,
 #exc-busca:focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--exc-mod-foco, var(--cor-foco));
   outline-offset: 2px;
 }
 
 .exc-chips-ativos {
-  margin: 0.45rem 0 0.3rem;
-  gap: 0.45rem;
+  margin: 0.5rem 0 0.35rem;
+  gap: 0.4rem 0.5rem;
   min-width: 0;
   max-width: 100%;
 }
@@ -108,22 +248,22 @@
 .exc-chip-filtro {
   max-width: 100%;
   overflow-wrap: anywhere;
-  color: var(--cor-texto);
+  color: var(--exc-mod-texto, var(--cor-texto));
 }
 
 .exc-chip-filtro:hover {
   color: var(--cor-link);
-  border-color: var(--cor-borda-forte);
+  border-color: var(--exc-mod-borda-forte, var(--cor-borda-forte));
 }
 
 .exc-chip-filtro:focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--exc-mod-foco, var(--cor-foco));
   outline-offset: 2px;
 }
 
 .exc-filtros-painel {
-  gap: 0.75rem;
-  margin-top: 0.75rem;
+  gap: 0.7rem;
+  margin-top: 0.7rem;
   padding: 0.85rem 0.95rem;
   min-width: 0;
   max-width: 100%;
@@ -131,14 +271,14 @@
 }
 
 .exc-filtros-painel-grades {
-  gap: 0.65rem 0.85rem;
+  gap: 0.6rem 0.85rem;
 }
 
 .exc-filtros-painel select:focus-visible,
 .exc-filtros-painel input:focus-visible,
 .exc-filtros-btn:focus-visible,
 .exc-filtros-toggle:focus-visible + .exc-filtros-btn {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--exc-mod-foco, var(--cor-foco));
   outline-offset: 2px;
 }
 
@@ -146,21 +286,33 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* —— KPIs: altura equilibrada, números tabulares, valor limpo —— */
+/* —— KPIs: proporção limpa, números tabulares —— */
 .exc-resumo {
-  margin: 0.4rem 0 0.55rem;
+  margin: 0.45rem 0 0.7rem;
   gap: 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .exc-resumo > div {
   display: flex;
   flex-direction: column;
-  min-height: 5.5rem;
+  min-height: 5.25rem;
+  min-width: 0;
+  padding: 0.7rem 0.85rem;
   box-sizing: border-box;
+  border-color: var(--exc-mod-borda, var(--cor-borda));
+  background: var(--exc-mod-fundo, var(--cor-fundo));
+  box-shadow: none;
 }
 
 .exc-resumo dt {
   flex: 0 0 auto;
+  color: var(--exc-mod-suave, var(--cor-texto-suave));
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .exc-resumo dd {
@@ -168,13 +320,14 @@
   flex: 1 1 auto;
   flex-direction: column;
   justify-content: flex-start;
-  margin-top: 0.25rem;
+  margin-top: 0.3rem;
   min-width: 0;
-  font-size: 1.45rem;
+  font-size: 1.4rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
+  color: var(--exc-mod-texto, var(--cor-texto));
 }
 
 .exc-kpi-valor {
@@ -188,8 +341,8 @@
 
 .exc-resumo .sub {
   display: block;
-  margin-top: 0.2rem;
-  color: var(--cor-texto-suave);
+  margin-top: 0.25rem;
+  color: var(--exc-mod-suave, var(--cor-texto-suave));
   font-size: 0.78rem;
   font-weight: 400;
   letter-spacing: 0;
@@ -201,7 +354,7 @@
 .exc-kpi-link {
   color: inherit;
   text-decoration: none;
-  border-radius: var(--raio-sm);
+  border-radius: var(--exc-mod-raio-sm, var(--raio-sm));
   font: inherit;
   font-weight: inherit;
   font-variant-numeric: tabular-nums;
@@ -214,13 +367,14 @@
 }
 
 .exc-kpi-link:focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--exc-mod-foco, var(--cor-foco));
   outline-offset: 2px;
 }
 
-/* —— Cards / listas: hierarquia clara, números tabulares —— */
+/* —— Cards / listas: hierarquia clara, respiro na coluna —— */
 .exc-grade-modelos {
-  gap: 0.95rem;
+  gap: 0.85rem;
+  margin-top: 0.75rem;
   min-width: 0;
   max-width: 100%;
 }
@@ -228,7 +382,10 @@
 .exc-cartao-modelo {
   min-width: 0;
   max-width: 100%;
+  padding: 0.8rem 0.9rem;
   box-sizing: border-box;
+  border-color: var(--exc-mod-borda, var(--cor-borda));
+  background: var(--exc-mod-fundo, var(--cor-fundo));
   transition:
     border-color 0.15s ease,
     background-color 0.15s ease;
@@ -245,7 +402,7 @@
 }
 
 .exc-cartao-modelo-marca {
-  color: var(--cor-texto-suave);
+  color: var(--exc-mod-suave, var(--cor-texto-suave));
   text-decoration: none;
 }
 
@@ -256,9 +413,9 @@
 }
 
 .exc-cartao-modelo-marca:focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--exc-mod-foco, var(--cor-foco));
   outline-offset: 2px;
-  border-radius: var(--raio-sm);
+  border-radius: var(--exc-mod-raio-sm, var(--raio-sm));
   color: var(--cor-link);
 }
 
@@ -268,7 +425,7 @@
 .exc-mais-acoes-resumo:focus-visible,
 .exc-det-mais-acoes-resumo:focus-visible,
 .exc-bloco-recolhivel-resumo:focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--exc-mod-foco, var(--cor-foco));
   outline-offset: 2px;
 }
 
@@ -279,12 +436,12 @@
 }
 
 .exc-det-total {
-  color: var(--cor-texto-suave);
+  color: var(--exc-mod-suave, var(--cor-texto-suave));
 }
 
 .exc-det-resumo dd {
   font-weight: 650;
-  color: var(--cor-texto);
+  color: var(--exc-mod-texto, var(--cor-texto));
 }
 
 .exc-det-nav {
@@ -299,26 +456,43 @@ html[data-tema="escuro"] .exc-chip-filtro:hover {
   color: var(--cor-link-hover);
 }
 
+html[data-tema="escuro"] .exc-tipo-seg {
+  background: var(--exc-mod-fundo-2);
+  border-color: var(--exc-mod-borda);
+}
+
+html[data-tema="escuro"] .exc-tipo-seg .exc-tipo-seg-item.aba-ativa,
+html[data-tema="escuro"] .exc-tipo-seg .exc-tipo-seg-item[aria-current="page"] {
+  background: var(--exc-mod-fundo);
+  color: var(--exc-mod-texto);
+  border-color: var(--exc-mod-borda-forte);
+  box-shadow:
+    0 1px 3px color-mix(in oklab, #000 32%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--exc-mod-acento) 40%, transparent);
+}
+
 html[data-tema="escuro"] .exc-toolbar-busca,
 html[data-tema="escuro"] #exc-busca,
 html[data-tema="escuro"] .exc-filtros-painel,
 html[data-tema="escuro"] .exc-cartao-modelo,
-html[data-tema="escuro"] .exc-chip-filtro {
-  background: var(--cor-fundo);
-  color: var(--cor-texto);
-  border-color: var(--cor-borda-forte);
+html[data-tema="escuro"] .exc-chip-filtro,
+html[data-tema="escuro"] .exc-resumo > div {
+  background: var(--exc-mod-fundo, var(--cor-fundo));
+  color: var(--exc-mod-texto, var(--cor-texto));
+  border-color: var(--exc-mod-borda-forte, var(--cor-borda-forte));
 }
 
 html[data-tema="escuro"] .exc-cartao-modelo--aberto {
   background: var(--cor-realce);
-  border-color: var(--cor-acento);
+  border-color: var(--exc-mod-acento, var(--cor-acento));
 }
 
 html[data-tema="escuro"] .exc-resumo .sub,
 html[data-tema="escuro"] .exc-cabecalho-sub,
 html[data-tema="escuro"] .exc-det-total,
-html[data-tema="escuro"] .exc-cartao-modelo-marca {
-  color: var(--cor-texto-suave);
+html[data-tema="escuro"] .exc-cartao-modelo-marca,
+html[data-tema="escuro"] .exc-resumo dt {
+  color: var(--exc-mod-suave, var(--cor-texto-suave));
 }
 
 /* —— Barra secundária: composição + comparativos em 1 linha —— */
@@ -326,8 +500,8 @@ html[data-tema="escuro"] .exc-cartao-modelo-marca {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: 0.45rem 0.65rem;
-  margin: 0 0 0.55rem;
+  gap: 0.5rem 0.7rem;
+  margin: 0 0 0.65rem;
   min-width: 0;
   max-width: 100%;
 }
@@ -339,9 +513,10 @@ html[data-tema="escuro"] .exc-cartao-modelo-marca {
 }
 
 .exc-barra-secundaria .exc-bloco-recolhivel-resumo {
-  min-height: 40px;
-  padding: 0.35rem 0.75rem;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
   font-size: 0.9rem;
+  box-sizing: border-box;
 }
 
 .exc-comparativos-corpo {
@@ -372,7 +547,7 @@ html[data-tema="escuro"] .exc-cartao-modelo-marca {
 }
 
 .exc-comparativos-corpo .preset-chip:focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--exc-mod-foco, var(--cor-foco));
   outline-offset: 2px;
 }
 
@@ -449,6 +624,18 @@ html[data-tema="escuro"] .exc-cartao-modelo-marca {
     flex: 1 1 auto;
     width: 100%;
   }
+
+  .exc-tipo-seg {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .exc-toolbar-busca,
+  #exc-busca {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
 }
 
 /* —— 360px: zero overflow; #exc-busca e subtítulo sem clipping —— */
@@ -470,6 +657,12 @@ html[data-tema="escuro"] .exc-cartao-modelo-marca {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
+  }
+
+  .exc-tipo-seg .exc-tipo-seg-item {
+    min-height: 44px;
+    padding-inline: 0.4rem;
+    font-size: 0.84rem;
   }
 
   .exc-toolbar-busca,
@@ -510,7 +703,8 @@ html[data-tema="escuro"] .exc-cartao-modelo-marca {
   .exc-chip-filtro,
   .exc-filtros-btn,
   .exc-toolbar-busca,
-  #exc-busca {
+  #exc-busca,
+  .exc-tipo-seg .exc-tipo-seg-item {
     transition: none !important;
   }
 }
@@ -561,5 +755,22 @@ html[data-tema="escuro"] .exc-cartao-modelo-marca {
   [data-exc-sorteios],
   .exc-tipo-seg {
     display: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .exc-tipo-seg .exc-tipo-seg-item:focus-visible,
+  .exc-toolbar-busca:focus-visible,
+  #exc-busca:focus-visible,
+  .exc-kpi-link:focus-visible,
+  .exc-chip-filtro:focus-visible,
+  .exc-cartao-modelo-marca:focus-visible {
+    outline: 2px solid CanvasText;
+  }
+
+  .exc-tipo-seg .exc-tipo-seg-item.aba-ativa,
+  .exc-tipo-seg .exc-tipo-seg-item[aria-current="page"] {
+    outline: 2px solid CanvasText;
+    font-weight: 700;
   }
 }
