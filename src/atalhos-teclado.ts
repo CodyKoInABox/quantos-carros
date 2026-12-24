@@ -7,6 +7,7 @@
 import "./atalhos-teclado.css";
 import "./atalhos-moderno.css";
 import "./atalhos-ux-moderno.css";
+import "./atalhos-modal-moderno.css";
 
 const ID_TITULO_AJUDA = "atalhos-ajuda-titulo";
 
@@ -129,7 +130,7 @@ function markupGrupo(g: GrupoAjudaAtalhos): string {
 export function markupAjudaAtalhos(): string {
   const grupos = GRUPOS_AJUDA.map(markupGrupo).join("");
   return (
-    `<dialog class="atalhos-ajuda atalhos-ajuda-moderna atalhos-ajuda-ux" role="dialog" aria-modal="true"` +
+    `<dialog class="atalhos-ajuda atalhos-ajuda-moderna atalhos-ajuda-ux atalhos-ajuda-modal" role="dialog" aria-modal="true"` +
     ` aria-labelledby="${ID_TITULO_AJUDA}" closedby="any">` +
     `<div class="atalhos-ajuda-caixa">` +
     `<div class="atalhos-ajuda-cabecalho">` +
