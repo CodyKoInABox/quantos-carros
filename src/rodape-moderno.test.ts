@@ -103,12 +103,15 @@ describe("rodape-moderno.css", () => {
   it("é importado por rodape.ts / a11y-navegacao e não por style.css/main.ts", () => {
     expect(ler("rodape.ts")).toContain('import "./rodape-moderno.css"');
     expect(ler("rodape.ts")).toContain('import "./layout-chrome-moderno.css"');
+    expect(ler("rodape.ts")).toContain('import "./impressao-moderno.css"');
     expect(ler("a11y-navegacao.ts")).toContain('from "./rodape"');
     expect(ler("a11y-navegacao.ts")).toContain("ligarRodapeModerno");
     expect(ler("style.css")).not.toContain("rodape-moderno");
     expect(ler("main.ts")).not.toContain("rodape-moderno");
     expect(ler("style.css")).not.toContain("layout-chrome-moderno");
     expect(ler("main.ts")).not.toContain("layout-chrome-moderno");
+    expect(ler("style.css")).not.toContain("impressao-moderno");
+    expect(ler("main.ts")).not.toContain("impressao-moderno");
   });
 
   it("define layout, nav sem órfãos, mobile 360px, tema escuro e print", () => {
