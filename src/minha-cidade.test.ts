@@ -609,6 +609,9 @@ describe("formatação e autocomplete de Minha cidade", () => {
     expect(vazio).toContain('aria-live="polite"');
     expect(vazio).toContain('aria-atomic="true"');
     expect(vazio).toContain("minha-cidade-status");
+    expect(vazio).toContain('aria-expanded="false"');
+    expect(vazio).toContain('aria-controls="mc-p"');
+    expect(vazio).toContain('aria-haspopup="dialog"');
 
     const comCidade = htmlControleMinhaCidade({
       idPainel: "mc-p",
@@ -683,8 +686,11 @@ describe("CSS UX Minha cidade (polimento a11y)", () => {
 
   it("é importado por minha-cidade.ts e não por main/style", () => {
     expect(modulo).toContain('import "./minha-cidade-ux-moderno.css"');
+    expect(modulo).toContain('import "./mapa-mobile-ux-moderno.css"');
     expect(main).not.toContain("minha-cidade-ux-moderno");
+    expect(main).not.toContain("mapa-mobile-ux-moderno");
     expect(style).not.toContain("minha-cidade-ux-moderno");
+    expect(style).not.toContain("mapa-mobile-ux-moderno");
   });
 
   it("cobre foco, contraste claro/escuro, 360px, reduced-motion e print", () => {

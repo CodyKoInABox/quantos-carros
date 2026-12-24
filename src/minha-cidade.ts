@@ -16,6 +16,7 @@ import { mostrarToast } from "./toast";
 
 import "./minha-cidade-moderno.css";
 import "./minha-cidade-ux-moderno.css";
+import "./mapa-mobile-ux-moderno.css";
 
 /** Distância máxima (km) até o centróide mais próximo para aceitar o resultado. */
 export const DISTANCIA_MAX_KM = 250;
@@ -814,6 +815,7 @@ export function htmlControleMinhaCidade(opcoes: {
     `<div class="mc-moderno" data-mc-controle>` +
     `<button type="button" class="minha-cidade mc-gatilho" id="${escAttr(idGatilho)}" ` +
     `popovertarget="${escAttr(opcoes.idPainel)}" aria-haspopup="dialog" ` +
+    `aria-expanded="false" aria-controls="${escAttr(opcoes.idPainel)}" ` +
     `title="${escAttr(titulo)}" aria-label="${escAttr(ROTULO_MINHA_CIDADE)}">` +
     (cidade
       ? `<span class="mc-gatilho-rotulo">${escAttr(ROTULO_MINHA_CIDADE)}</span>` +
@@ -936,12 +938,18 @@ export function montarControleMinhaCidade(
     const gatilho = document.getElementById(idGatilho);
     if (!painel || !busca || !lista) return;
 
+    const sincronizarAriaGatilho = (aberto: boolean) => {
+      gatilho?.setAttribute("aria-expanded", aberto ? "true" : "false");
+      gatilho?.setAttribute("aria-controls", idPainel);
+    };
+
     const fecharPainel = () => {
       try {
         (painel as HTMLElement & { hidePopover?: () => void }).hidePopover?.();
       } catch {
         /* ignore */
       }
+      sincronizarAriaGatilho(false);
     };
 
     const abrirPainel = () => {
@@ -950,6 +958,7 @@ export function montarControleMinhaCidade(
       } catch {
         /* ignore */
       }
+      sincronizarAriaGatilho(true);
       queueMicrotask(() => {
         busca.focus();
         busca.select?.();
@@ -1081,6 +1090,7 @@ export function montarControleMinhaCidade(
       const aberto =
         (ev as ToggleEvent).newState === "open" ||
         painel.matches?.(":popover-open");
+      sincronizarAriaGatilho(aberto);
       if (aberto) {
         queueMicrotask(() => {
           busca.focus();
@@ -1088,12 +1098,15 @@ export function montarControleMinhaCidade(
       }
     };
 
-    // popovertarget já abre; garantimos foco na busca.
+    // popovertarget já abre; garantimos foco na busca + aria-expanded.
     gatilho?.addEventListener("click", () => {
       queueMicrotask(() => {
-        if (painel.matches?.(":popover-open")) busca.focus();
+        const aberto = !!painel.matches?.(":popover-open");
+        sincronizarAriaGatilho(aberto);
+        if (aberto) busca.focus();
       });
     });
+    sincronizarAriaGatilho(!!painel.matches?.(":popover-open"));
 
     busca.addEventListener("input", onInput);
     busca.addEventListener("keydown", onKeydown);
