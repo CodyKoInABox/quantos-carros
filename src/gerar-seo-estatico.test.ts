@@ -9,10 +9,13 @@ import {
   HASH_EXCLUSIVOS_CARROS,
   HASH_EXCLUSIVOS_MOTOS,
   MARCAS_CARROS_EXCLUSIVOS,
+  MARCAS_LUXO_TODOS_ESTADOS,
+  MARCAS_MARCA_ESTADO,
   MARCAS_MOTOS_EXCLUSIVAS,
   NOME_SEM_MODELO_INFORMADO,
   URL_BASE,
   agregarCidadesDoBlocoMarca,
+  agregarEstadosDaMarca,
   atribuirSlugsCidades,
   desfazerDelta,
   eModeloSemInformacao,
@@ -20,17 +23,22 @@ import {
   formatarNumero,
   formatarParticipacao,
   gerarSeoEstatico,
+  incluirTodosEstadosDaMarca,
   lastmodDeMeta,
   linksPaginasSeoAltaIntencao,
+  montarH1MarcaEstado,
   montarHtmlPagina,
   montarSitemap,
+  montarTituloMarcaEstado,
   rotuloMes,
   selecionarCidades,
   selecionarMarcas,
   selecionarMarcasExclusivas,
   selecionarMarcasParaMarcaCidade,
+  selecionarMarcasParaMarcaEstado,
   slugNome,
   topCidadesDaMarca,
+  topEstadosDaMarca,
   topModelosDaMarca,
   topModelosNacionais,
 } from "../scripts/gerar-seo-estatico.mjs";
@@ -159,6 +167,143 @@ describe("selecionarMarcasParaMarcaCidade", () => {
       "ferrari",
       "honda",
     ]);
+  });
+});
+
+describe("Marca × Estado (helpers)", () => {
+  it("selecionarMarcasParaMarcaEstado só inclui curadas com total > 0", () => {
+    const indiceMarcas = {
+      nome: ["Volkswagen", "Ferrari", "Mini"],
+      slug: ["volkswagen", "ferrari", "mini"],
+      grupo: [0, 0, 0],
+      total: [1000, 20, 5],
+      arquivo: [-1, -1, -1],
+    };
+    const sel = selecionarMarcasParaMarcaEstado(indiceMarcas, {
+      curadas: ["ferrari", "volkswagen", "porsche"],
+    });
+    expect(sel.map((m: { slug: string }) => m.slug)).toEqual([
+      "ferrari",
+      "volkswagen",
+    ]);
+  });
+
+  it("catálogo Marca × Estado cobre luxo e volume listados", () => {
+    for (const slug of [
+      "ferrari",
+      "porsche",
+      "volkswagen",
+      "chevrolet",
+      "byd",
+      "bmw",
+    ]) {
+      expect(MARCAS_MARCA_ESTADO).toContain(slug);
+    }
+    for (const slug of MARCAS_LUXO_TODOS_ESTADOS) {
+      expect(MARCAS_MARCA_ESTADO).toContain(slug);
+      expect(incluirTodosEstadosDaMarca(slug)).toBe(true);
+    }
+    expect(incluirTodosEstadosDaMarca("volkswagen")).toBe(false);
+  });
+
+  it("títulos naturais sem truncar (luxo vs frota)", () => {
+    expect(
+      montarTituloMarcaEstado("Ferrari", "ferrari", "São Paulo", "SP"),
+    ).toBe("Quantas Ferrari existem em São Paulo (SP)? — Quantos Carros");
+    expect(montarH1MarcaEstado("Ferrari", "ferrari", "São Paulo", "SP")).toBe(
+      "Quantas Ferrari existem em São Paulo (SP)?",
+    );
+    expect(
+      montarTituloMarcaEstado("Volkswagen", "volkswagen", "Minas Gerais", "MG"),
+    ).toBe("Frota Volkswagen em Minas Gerais (MG) — Quantos Carros");
+    expect(
+      montarH1MarcaEstado("Volkswagen", "volkswagen", "Minas Gerais", "MG"),
+    ).toBe("Frota Volkswagen em Minas Gerais (MG)");
+  });
+
+  it("agrega por UF e omite Sem modelo informado nos destaques", () => {
+    const porPos = new Map([
+      [
+        0,
+        {
+          qtd: 10,
+          modelos: new Map([
+            [1, 7],
+            [2, 3],
+          ]),
+        },
+      ],
+      [1, { qtd: 5, modelos: new Map([[1, 5]]) }],
+      [2, { qtd: 2, modelos: new Map([[2, 2]]) }],
+    ]);
+    const geoCodigos = ["c0", "c1", "c2"];
+    const municipios = {
+      c0: { nome: "Alpha", uf: "SP" },
+      c1: { nome: "Beta", uf: "SP" },
+      c2: { nome: "Gama", uf: "MG" },
+    };
+    const porUf = agregarEstadosDaMarca(porPos, { geoCodigos, municipios });
+    expect(porUf.get("SP")?.qtd).toBe(15);
+    expect(porUf.get("MG")?.qtd).toBe(2);
+
+    const top = topEstadosDaMarca(porUf, {
+      nomesUf: { SP: "São Paulo", MG: "Minas Gerais" },
+      nomesModelos: {
+        1: "458",
+        2: NOME_SEM_MODELO_INFORMADO,
+      },
+      municipios,
+      topN: 10,
+      todosEstados: true,
+    });
+    expect(top).toHaveLength(2);
+    expect(top[0]!.uf).toBe("SP");
+    expect(top[0]!.nome).toBe("São Paulo");
+    expect(top[0]!.qtd).toBe(15);
+    expect(top[0]!.modelos.map((m: { nome: string }) => m.nome)).toEqual([
+      "458",
+    ]);
+    expect(
+      top[0]!.modelos.every(
+        (m: { nome: string }) => m.nome !== NOME_SEM_MODELO_INFORMADO,
+      ),
+    ).toBe(true);
+    expect(top[0]!.cidades[0]!.nome).toBe("Alpha");
+    expect(top[1]!.uf).toBe("MG");
+  });
+
+  it("respeita teto TOP_ESTADOS quando todosEstados=false", () => {
+    const porUf = new Map(
+      ["SP", "MG", "RJ", "PR", "SC"].map((uf, i) => [
+        uf,
+        {
+          qtd: 100 - i,
+          modelos: new Map([[1, 100 - i]]),
+          cidades: new Map([[`c${i}`, 100 - i]]),
+        },
+      ]),
+    );
+    const top = topEstadosDaMarca(porUf, {
+      nomesUf: {
+        SP: "São Paulo",
+        MG: "Minas Gerais",
+        RJ: "Rio de Janeiro",
+        PR: "Paraná",
+        SC: "Santa Catarina",
+      },
+      nomesModelos: { 1: "Gol" },
+      municipios: {
+        c0: { nome: "A", uf: "SP" },
+        c1: { nome: "B", uf: "MG" },
+        c2: { nome: "C", uf: "RJ" },
+        c3: { nome: "D", uf: "PR" },
+        c4: { nome: "E", uf: "SC" },
+      },
+      topN: 3,
+      todosEstados: false,
+    });
+    expect(top).toHaveLength(3);
+    expect(top.map((e: { uf: string }) => e.uf)).toEqual(["SP", "MG", "RJ"]);
   });
 });
 
@@ -395,6 +540,70 @@ describe("montarHtmlPagina", () => {
     expect(html).toContain("&lt;b&gt;y&lt;/b&gt;");
   });
 
+  it("monta página Marca × Estado com profundidade 3, secoesExtra e JSON-LD", () => {
+    const html = montarHtmlPagina({
+      profundidade: 3,
+      titulo: "Quantas Ferrari existem em São Paulo (SP)? — Quantos Carros",
+      descricao: "Há 838 veículos Ferrari em São Paulo (SP).",
+      canonical: `${URL_BASE}/marca/ferrari/sp/`,
+      h1: "Quantas Ferrari existem em São Paulo (SP)?",
+      lead: "Frota oficial.",
+      total: 838,
+      competenciaRotulo: "outubro de 2026",
+      fonteNome: "SENATRAN",
+      fonteUrl: "https://www.gov.br/example",
+      ctas: [
+        {
+          href: "../../../#/marca/ferrari",
+          rotulo: "Abrir painel da marca Ferrari →",
+        },
+      ],
+      destaquesTitulo: "Modelos",
+      destaques: [{ rotulo: "458", total: 32 }],
+      secoesExtra: [
+        {
+          titulo: "Cidades com mais Ferrari em São Paulo",
+          links: [{ href: "../sao-paulo/", rotulo: "São Paulo (478)" }],
+        },
+      ],
+      links: [
+        { href: "../", rotulo: "Ferrari no Brasil" },
+        { href: "../../../estado/sp/", rotulo: "Frota total em São Paulo" },
+      ],
+      faq: [
+        {
+          pergunta: "Quantas Ferrari tem em São Paulo?",
+          resposta: "Há 838 veículos.",
+        },
+      ],
+      datasetNome: "Frota Ferrari em São Paulo/SP",
+      datasetDescricao: "Dados SENATRAN",
+      temporalCoverage: "2026-10",
+    });
+
+    expect(html).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/marca/ferrari/sp/"',
+    );
+    expect(html).toContain(
+      "<h1>Quantas Ferrari existem em São Paulo (SP)?</h1>",
+    );
+    expect(html).toContain("838");
+    expect(html).toContain("Cidades com mais Ferrari em São Paulo");
+    expect(html).toContain('href="../sao-paulo/"');
+    expect(html).toContain('href="../../../estado/sp/"');
+    expect(html).not.toMatch(/\bNaN\b/);
+    expect(html).not.toContain("undefined");
+
+    const m = html.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(m).not.toBeNull();
+    const dados = JSON.parse(m![1]!);
+    const tipos = dados["@graph"].map((n: { "@type": string }) => n["@type"]);
+    expect(tipos).toContain("Dataset");
+    expect(tipos).toContain("FAQPage");
+  });
+
   it("monta página Marca × Cidade com profundidade 3, CTAs e JSON-LD", () => {
     const html = montarHtmlPagina({
       profundidade: 3,
@@ -492,7 +701,7 @@ describe("montarSitemap", () => {
 });
 
 describe("gerarSeoEstatico (integração leve)", () => {
-  it("grava brasil, estado, cidade, marca, marca×cidade e sitemap com números reais", () => {
+  it("grava brasil, estado, cidade, marca, marca×cidade, marca×estado e sitemap com números reais", () => {
     const dirDist = mkdtempSync(join(tmpdir(), "qc-seo-"));
     dirsTemp.push(dirDist);
 
@@ -501,6 +710,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       topCidades: 30,
       topMarcas: 20,
       topCidadesPorMarca: 15,
+      topEstadosPorMarca: 15,
     });
 
     expect(stats.brasil).toBe(1);
@@ -509,6 +719,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.marcas).toBeGreaterThanOrEqual(20);
     expect(stats.marcaCidades).toBeGreaterThanOrEqual(15 * 10);
     expect(stats.marcaCidades).toBeLessThanOrEqual(30 * 20);
+    expect(stats.marcaEstados).toBeGreaterThanOrEqual(150);
+    expect(stats.marcaEstados).toBeLessThanOrEqual(450);
 
     const brasil = readFileSync(join(dirDist, "brasil/index.html"), "utf8");
     expect(brasil).toContain("Quantos carros tem no Brasil?");
@@ -549,10 +761,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
     for (const m of modelos) {
       expect(ferrari).toContain(escapeHtml(m.nome));
     }
-    // Cross-links para páginas Marca × Cidade
+    // Cross-links para páginas Marca × Cidade e Marca × Estado
     expect(ferrari).toContain("Cidades com mais Ferrari");
     expect(ferrari).toContain("./sao-paulo/");
     expect(ferrari).toContain("São Paulo (SP)");
+    expect(ferrari).toContain("Estados com mais Ferrari");
+    expect(ferrari).toContain("./sp/");
 
     const mcPath = join(dirDist, "marca/ferrari/sao-paulo/index.html");
     expect(existsSync(mcPath)).toBe(true);
@@ -566,7 +780,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(mc).toContain('href="../../../#/marca/ferrari"');
     expect(mc).toContain('href="../"');
     expect(mc).toContain('href="../../../cidade/sao-paulo/"');
-    expect(mc).toContain("478"); // total real Ferrari em SP
+    expect(mc).toContain("478"); // total real Ferrari em SP (cidade)
     expect(mc).not.toMatch(/http-equiv=["']refresh/i);
 
     const mJson = mc.match(
@@ -580,6 +794,73 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(
       ld["@graph"].some((n: { "@type": string }) => n["@type"] === "FAQPage"),
     ).toBe(true);
+
+    // Marca × Estado: Ferrari em SP / Porsche em SC / Volkswagen em MG
+    const meFerrariSp = join(dirDist, "marca/ferrari/sp/index.html");
+    expect(existsSync(meFerrariSp)).toBe(true);
+    const meSp = readFileSync(meFerrariSp, "utf8");
+    expect(meSp).toContain("Quantas Ferrari existem em São Paulo (SP)?");
+    expect(meSp).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/marca/ferrari/sp/"',
+    );
+    expect(meSp).toContain('property="og:title"');
+    expect(meSp).toContain('property="og:description"');
+    expect(meSp).toContain('property="og:url"');
+    expect(meSp).toContain("838"); // total real Ferrari no estado SP
+    expect(meSp).toContain('href="../../../#/marca/ferrari"');
+    expect(meSp).toContain('href="../../../estado/sp/"');
+    expect(meSp).toContain('href="../"');
+    expect(meSp).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(meSp).not.toMatch(/\bNaN\b/);
+    expect(meSp).not.toContain("undefined");
+    expect(meSp).not.toMatch(/http-equiv=["']refresh/i);
+    const meSpLd = meSp.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(meSpLd).not.toBeNull();
+    const ldMeSp = JSON.parse(meSpLd![1]!);
+    expect(
+      ldMeSp["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    expect(
+      ldMeSp["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+
+    expect(existsSync(join(dirDist, "marca/porsche/sc/index.html"))).toBe(true);
+    const mePorscheSc = readFileSync(
+      join(dirDist, "marca/porsche/sc/index.html"),
+      "utf8",
+    );
+    expect(mePorscheSc).toContain(
+      "Quantas Porsche existem em Santa Catarina (SC)?",
+    );
+    expect(mePorscheSc).not.toContain(NOME_SEM_MODELO_INFORMADO);
+
+    expect(existsSync(join(dirDist, "marca/volkswagen/mg/index.html"))).toBe(
+      true,
+    );
+    const meVwMg = readFileSync(
+      join(dirDist, "marca/volkswagen/mg/index.html"),
+      "utf8",
+    );
+    expect(meVwMg).toContain("Frota Volkswagen em Minas Gerais (MG)");
+    expect(meVwMg).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/marca/volkswagen/mg/"',
+    );
+    expect(meVwMg).toContain(
+      "Quantos carros da Volkswagen tem em Minas Gerais?",
+    );
+    expect(meVwMg).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(meVwMg).not.toMatch(/\bNaN\b/);
+    expect(meVwMg).not.toContain("undefined");
+
+    // Cross-links em /estado/sp/ para Marca × Estado
+    expect(sp).toContain("../../marca/ferrari/sp/");
+    expect(sp).toMatch(/Marcas em destaque/);
 
     // BYD × Brasília (busca real típica)
     expect(existsSync(join(dirDist, "marca/byd/brasilia/index.html"))).toBe(
@@ -608,6 +889,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/cidade/sao-paulo/`);
     expect(sitemap).toContain(`${URL_BASE}/marca/ferrari/`);
     expect(sitemap).toContain(`${URL_BASE}/marca/ferrari/sao-paulo/`);
+    expect(sitemap).toContain(`${URL_BASE}/marca/ferrari/sp/`);
+    expect(sitemap).toContain(`${URL_BASE}/marca/porsche/sc/`);
+    expect(sitemap).toContain(`${URL_BASE}/marca/volkswagen/mg/`);
     expect(sitemap).toContain(`${URL_BASE}/marca/byd/brasilia/`);
     expect(sitemap).toContain(`${URL_BASE}/exclusivos/carros/`);
     expect(sitemap).toContain(`${URL_BASE}/exclusivos/motos/`);
@@ -618,6 +902,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     // sem duplicatas de loc
     const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
     expect(new Set(locs).size).toBe(locs.length);
+    const locsMarcaEstado = locs.filter((loc) =>
+      /\/marca\/[^/]+\/[a-z]{2}\/$/.test(loc),
+    );
+    expect(locsMarcaEstado.length).toBe(stats.marcaEstados);
 
     // ——— 4 páginas de alta intenção ———
     expect(stats.exclusivosCarros).toBe(1);
