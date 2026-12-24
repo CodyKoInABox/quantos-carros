@@ -87,6 +87,21 @@ describe("pesquisa-descoberta-moderno.css", () => {
     expect(css).toContain(":has(.pq-recentes.pq-descoberta)");
     expect(css).toContain("border-style: dashed");
   });
+
+  it("agrupa exemplos por categoria com hierarquia e wrap limpo", () => {
+    expect(css).toContain(".pq-exemplos-grupos");
+    expect(css).toContain(".pq-exemplos-grupo");
+    expect(css).toContain(".pq-exemplos-cat");
+    expect(css).toMatch(
+      /\.pq-descoberta\s+\.pq-exemplos-grupos[\s\S]*?flex-direction:\s*column/,
+    );
+    expect(css).toMatch(
+      /\.pq-descoberta\s+\.pq-exemplos-chips[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*600px\)[\s\S]*\.pq-exemplos-chips[\s\S]*flex-wrap:\s*wrap/,
+    );
+  });
 });
 
 describe("textoStatus* descoberta", () => {
@@ -150,13 +165,15 @@ describe("markup descoberta nos módulos", () => {
     expect(html).toContain('aria-selected="true"');
   });
 
-  it("exemplos incluem pq-descoberta e status aria-live", () => {
+  it("exemplos incluem pq-descoberta, seções e status aria-live", () => {
     const html = htmlGaleriaExemplosPesquisa(ESTADO_PESQUISA_PADRAO, {
       aberto: true,
     });
     expect(html).toContain('class="pq-exemplos pq-descoberta"');
     expect(html).toContain("data-pq-exemplos-status");
     expect(html).toContain('aria-live="polite"');
+    expect(html).toContain("O que dá para pesquisar");
+    expect(html).toContain('class="pq-exemplos-grupos"');
     expect(html).toContain(
       `${EXEMPLOS_GALERIA_PESQUISA.length} exemplos visíveis`,
     );
