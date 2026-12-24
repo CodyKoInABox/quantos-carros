@@ -3,6 +3,7 @@
 import "./estado-regiao-busca.css";
 import "./estado-regiao-moderno.css";
 import "./pagina-regiao-ux-moderno.css";
+import "./regiao-cards-moderno.css";
 import type { Dados } from "./dados";
 import {
   formatarCompacto,
@@ -1673,21 +1674,37 @@ function tabelaEstados(
   );
 }
 
+/** Summary do `<details>` com atalhos secundários da lista de estados. */
+const SUMARIO_ESTADOS_MAIS_ATALHOS = "Mais atalhos";
+
+function htmlAtalhosSecundariosEstadosRegiao(ufs: readonly string[]): string {
+  const secundarios = [
+    botaoEstadoAleatorioRegiao(ufs),
+    botaoSortearDueloEstadosRegiao(ufs),
+  ]
+    .filter((s) => !!s && s.trim())
+    .join("");
+  if (!secundarios) return "";
+  return (
+    `<details class="lug-estados-mais rc-mais">` +
+    `<summary>${SUMARIO_ESTADOS_MAIS_ATALHOS}</summary>` +
+    `<div class="lug-estados-mais-corpo">${secundarios}</div>` +
+    `</details>`
+  );
+}
+
 function secaoEstadosRegiao(
   c: Contexto,
   cresc: Map<string, number | null> | null,
   ordem: OrdemEstadosRegiao,
 ): string {
   const linhas = linhasEstadosDoLugar(c);
-  const botaoAleatorio = botaoEstadoAleatorioRegiao(c.lugar.ufs);
-  const botaoDuelo = botaoSortearDueloEstadosRegiao(c.lugar.ufs);
   return (
-    `<div class="lug-estados"><section class="secao"><h3>Estados da região</h3>` +
+    `<div class="lug-estados lug-rc-estados"><section class="secao"><h3>Estados da região</h3>` +
     `<div class="lista-controles lug-estados-controles">` +
     seletorOrdemEstadosRegiao(ordem) +
     linkAtalhoCompararEstados(linhas, ordem, cresc) +
-    botaoAleatorio +
-    botaoDuelo +
+    htmlAtalhosSecundariosEstadosRegiao(c.lugar.ufs) +
     `</div>` +
     `<div data-estados>${tabelaEstados(c, cresc, ordem)}</div>` +
     `<p class="nota">Clique no estado para abrir a página dele. Para ordenar, clique no título de uma coluna ou use o seletor. Crescimento da frota total desde dezembro de 2013.</p></section></div>`
@@ -2914,6 +2931,8 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     botaoOutraRegiao,
   ].filter((s) => !!s && s.trim());
   container.classList.add("lug-moderno", "lug-pagina-ux");
+  container.classList.toggle("lug-pagina-regiao", lugar.tipo === "regiao");
+  container.classList.toggle("lug-rc", lugar.tipo === "regiao");
   container.innerHTML = comCabecalhoImpressao(
     secaoHeroLugar(c, titulo, extrasAcoes) +
       secaoVisaoGeralLugar(c) +

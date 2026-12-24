@@ -139,6 +139,11 @@ describe("KPIs territoriais", () => {
     expect(html).toContain("Participação no Brasil");
     expect(html).toContain("20,0%");
     expect(html).toContain("Motocicleta");
+    expect(html).toContain('class="mun-kpi mun-kpi--frota"');
+    expect(html).toContain('class="mun-kpi mun-kpi--participacao"');
+    expect(html).toContain('class="mun-kpi-valor"');
+    expect(html).toContain('class="mun-kpi-contexto"');
+    expect(html).toContain("da frota nacional");
   });
 
   it("tipoPredominanteLugar ignora TOTAL", () => {
