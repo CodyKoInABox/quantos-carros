@@ -451,7 +451,7 @@ describe("CSS moderno das pills de seção (territorio-ux)", () => {
     expect(moduloUx()).toContain('import "./territorio-ux-moderno.css"');
   });
 
-  it("cobre aria-pressed, dark, mobile 360, focus-visible, motion e print", () => {
+  it("cobre aria-pressed, dark, sticky blur, mobile 360–768, focus-visible, motion e print", () => {
     const texto = cssModerno();
     expect(texto).toMatch(
       /\.lug-nav-secoes \.mun-nav-pill\[aria-pressed="true"\]/,
@@ -459,6 +459,13 @@ describe("CSS moderno das pills de seção (territorio-ux)", () => {
     expect(texto).toMatch(/data-tema="escuro"/);
     expect(texto).toMatch(
       /html\[data-tema="escuro"\][\s\S]*?\.mun-nav-pill\[aria-pressed="true"\]/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-secoes \{[\s\S]*?position:\s*sticky[\s\S]*?backdrop-filter:\s*blur/,
+    );
+    expect(texto).toMatch(/@media \(max-width: 768px\)/);
+    expect(texto).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*?\.lug-nav-secoes[\s\S]*?overflow-x:\s*hidden/,
     );
     expect(texto).toMatch(/@media \(max-width: 360px\)/);
     expect(texto).toMatch(
