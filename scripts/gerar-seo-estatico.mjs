@@ -97,7 +97,7 @@ export const TOP_DESTAQUES = 8;
 /** Top cidades/estados na página `/rankings/`. */
 export const TOP_RANKINGS = 15;
 /** Top municípios com unidades da marca (páginas Marca × Cidade). */
-export const TOP_CIDADES_POR_MARCA = 20;
+export const TOP_CIDADES_POR_MARCA = 25;
 /** Top estados com unidades da marca (páginas Marca × Estado; luxo ignora o teto). */
 export const TOP_ESTADOS_POR_MARCA = 15;
 /**
@@ -1766,15 +1766,31 @@ export function gerarSeoEstatico({
         href: `../../marca/${m.slug}/${uf}/`,
         rotulo: m.luxo ? `${m.nome} em ${nome}` : `Frota ${m.nome} em ${nome}`,
       }));
-    const secaoMarcasEstado =
-      linksMarcasEstado.length > 0
-        ? {
-            titulo: marcasNoEstado.some((m) => m.luxo)
-              ? `Marcas em destaque e de luxo em ${nome}`
-              : `Marcas em destaque em ${nome}`,
-            links: linksMarcasEstado,
-          }
-        : undefined;
+    // Só municípios com página `/cidade/<slug>/` gerada neste build
+    const linksCidadesEstado = cidadesSel
+      .filter((c) => c.uf === agg.uf)
+      .sort((a, b) => b.total - a.total || a.codigo.localeCompare(b.codigo))
+      .slice(0, TOP_DESTAQUES)
+      .map((c) => ({
+        href: `../../cidade/${c.slug}/`,
+        rotulo: c.nome,
+      }));
+    const regiaoDoEstado = REGIOES.find((r) => r.ufs.includes(agg.uf));
+    const secoesEstado = [];
+    if (linksMarcasEstado.length > 0) {
+      secoesEstado.push({
+        titulo: marcasNoEstado.some((m) => m.luxo)
+          ? `Marcas em destaque e de luxo em ${nome}`
+          : `Marcas em destaque em ${nome}`,
+        links: linksMarcasEstado,
+      });
+    }
+    if (linksCidadesEstado.length > 0) {
+      secoesEstado.push({
+        titulo: `Principais municípios em ${nome}`,
+        links: linksCidadesEstado,
+      });
+    }
 
     const html = montarHtmlPagina({
       profundidade: 2,
@@ -1790,7 +1806,7 @@ export function gerarSeoEstatico({
       ctaHref: `../../#/estado/${uf}`,
       destaquesTitulo: `Destaques em ${nome}`,
       destaques,
-      secaoExtra: secaoMarcasEstado,
+      secoesExtra: secoesEstado,
       breadcrumb: [
         breadcrumbInicio(),
         { nome: "Brasil", url: `${URL_BASE}/brasil/` },
@@ -1798,6 +1814,14 @@ export function gerarSeoEstatico({
       ],
       links: [
         { href: "../../brasil/", rotulo: "Brasil" },
+        ...(regiaoDoEstado
+          ? [
+              {
+                href: `../../regiao/${regiaoDoEstado.slug}/`,
+                rotulo: `Região ${regiaoDoEstado.nome}`,
+              },
+            ]
+          : []),
         { href: "../../#/ranking/estados", rotulo: "Ranking de estados" },
         { href: "../../#/pesquisa", rotulo: "Pesquisa" },
         ...linksPaginasSeoAltaIntencao(2),
