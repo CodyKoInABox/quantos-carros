@@ -6,6 +6,7 @@
  * `storage` (outras abas / `localStorage.clear`).
  */
 
+import "./nav-explorar-moderno.css";
 import {
   CHAVE_FAVORITOS,
   EVENTO_FAVORITOS,

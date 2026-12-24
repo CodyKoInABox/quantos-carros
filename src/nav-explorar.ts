@@ -4,6 +4,7 @@
  */
 
 import "./nav-topo-moderno.css";
+import "./nav-explorar-moderno.css";
 
 /** Id do botão que abre o menu. */
 export const ID_NAV_EXPLORAR_BOTAO = "nav-explorar-botao";
@@ -13,6 +14,26 @@ export const ID_NAV_EXPLORAR_MENU = "nav-explorar-menu";
 
 /** Rótulo acessível do botão. */
 export const ROTULO_NAV_EXPLORAR = "Explorar";
+
+/** Páginas secundárias divulgadas no menu Explorar. */
+export const PAGINAS_NAV_EXPLORAR = [
+  "exclusivos",
+  "comparar",
+  "favoritos",
+  "sobre",
+] as const;
+
+export type PaginaNavExplorar = (typeof PAGINAS_NAV_EXPLORAR)[number];
+
+/** True se a página ativa vive no menu Explorar (divulgação progressiva). */
+export function paginaNoMenuExplorar(
+  pagina: string | null | undefined,
+): pagina is PaginaNavExplorar {
+  return (
+    pagina != null &&
+    (PAGINAS_NAV_EXPLORAR as readonly string[]).includes(pagina)
+  );
+}
 
 export interface BotaoNavExplorar {
   setAttribute(nome: string, valor: string): void;
@@ -140,6 +161,11 @@ export function ligarNavExplorar(
     if (ev.key === "End") {
       ev.preventDefault();
       itens[itens.length - 1]?.focus();
+      return;
+    }
+    if (ev.key === "Tab") {
+      // Sai do menu composto: fecha para não deixar foco em painel oculto.
+      fechar();
     }
   }) as EventListener);
 
