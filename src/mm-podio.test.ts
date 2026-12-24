@@ -225,7 +225,24 @@ describe("CSS dedicado mm-podio-moderno", () => {
     expect(css).toMatch(/\.mm-podio-nome\s*\{[^}]*text-overflow:\s*ellipsis/s);
     expect(css).toMatch(/\.mm-podio-qtd\s*\{[^}]*tabular-nums/s);
     expect(css).toMatch(/\.mm-podio-pct\s*\{[^}]*tabular-nums/s);
+    expect(css).toMatch(/\.mm-podio-medalha\s*\{[^}]*tabular-nums/s);
     expect(css).toMatch(/min-height:\s*44px/);
+  });
+
+  it("bordas ouro/prata/bronze, elevação e hover/focus-within", () => {
+    expect(css).toContain("--mm-podio-ouro");
+    expect(css).toContain("--mm-podio-prata");
+    expect(css).toContain("--mm-podio-bronze");
+    expect(css).toMatch(/\.mm-podio-card-1\s*\{[^}]*border-color:/s);
+    expect(css).toMatch(/\.mm-podio-card-2\s*\{[^}]*border-color:/s);
+    expect(css).toMatch(/\.mm-podio-card-3\s*\{[^}]*border-color:/s);
+    expect(css).toMatch(
+      /\.mm-podio-card-1 \.mm-podio-medalha\s*\{[^}]*border-color:/s,
+    );
+    expect(css).toContain("--mm-podio-sombra-hover");
+    expect(css).toMatch(/\.mm-podio-card:hover/);
+    expect(css).toMatch(/\.mm-podio-card:focus-within/);
+    expect(css).toMatch(/\.mm-podio-card\s*\{[^}]*transition:/s);
   });
 
   it("modo escuro, focus-visible, 360px, reduced-motion e print", () => {
@@ -237,10 +254,14 @@ describe("CSS dedicado mm-podio-moderno", () => {
     expect(css).toMatch(
       /@media \(max-width:\s*360px\)[\s\S]*\.mm-podio[\s\S]*max-width:\s*100%/s,
     );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*overflow-x:\s*clip/s,
+    );
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toMatch(
       /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*transition:\s*none/s,
     );
+    expect(css).toContain("@media (forced-colors: active)");
     expect(css).toMatch(/@media print\s*\{[\s\S]*\.mm-podio-duelo/);
     expect(css).toMatch(/@media print[\s\S]*\.mm-detalhe \.mm-detalhe-acoes/);
   });

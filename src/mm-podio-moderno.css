@@ -1,6 +1,7 @@
 /**
- * Polimento visual do Pódio Top 3 (`#/ranking?tipo=marcas|modelos`) e
- * reforço de hierarquia/a11y nas fichas de marca/modelo (`.mm-detalhe`).
+ * Polimento visual do Pódio Top 3 (`#/ranking?tipo=marcas|modelos` e
+ * listagens em `#/municipio`, `#/estado`, `#/brasil`) e reforço de
+ * hierarquia/a11y nas fichas de marca/modelo (`.mm-detalhe`).
  * Importado por `mm-podio.ts` e `mm-detalhe-ui.ts` — não editar style.css.
  */
 
@@ -10,8 +11,19 @@
   --mm-podio-pad: 0.75rem 0.8rem;
   --mm-podio-raio: var(--ds-controle-raio, var(--raio-md, 10px));
   --mm-podio-borda: var(--ds-card-borda, var(--cor-linha));
-  --mm-podio-sombra: var(--ds-card-sombra, none);
+  --mm-podio-sombra: var(--ds-card-sombra, 0 1px 2px rgba(15, 23, 42, 0.04));
+  --mm-podio-sombra-hover: var(
+    --ds-card-sombra-hover,
+    0 2px 8px rgba(15, 23, 42, 0.06)
+  );
   --mm-podio-anel: var(--cor-foco, var(--cor-anel-foco, var(--cor-acento)));
+  --mm-podio-transicao:
+    box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease,
+    transform 0.16s ease;
+  /* Ouro / prata / bronze discretos a partir dos tokens WCAG --rm-podio-* */
+  --mm-podio-ouro: var(--rm-podio-1-bg);
+  --mm-podio-prata: var(--rm-podio-2-bg);
+  --mm-podio-bronze: var(--rm-podio-3-bg);
   margin: 0.85rem 0 0.45rem;
   min-width: 0;
   max-width: 100%;
@@ -60,6 +72,7 @@
   text-decoration: none;
   touch-action: manipulation;
   box-sizing: border-box;
+  transition: var(--mm-podio-transicao);
 }
 
 .mm-podio-duelo:hover {
@@ -98,51 +111,154 @@
   background: var(--ds-card-bg, var(--cor-superficie));
   box-shadow: var(--mm-podio-sombra);
   overflow: hidden;
+  transition: var(--mm-podio-transicao);
 }
 
+/* Hover / foco: elevação leve sem “saltar” o layout */
+@media (hover: hover) and (pointer: fine) {
+  .mm-podio-card:hover {
+    box-shadow: var(--mm-podio-sombra-hover);
+    border-color: color-mix(
+      in oklab,
+      var(--cor-borda-forte, var(--cor-borda)) 55%,
+      var(--mm-podio-borda)
+    );
+  }
+
+  .mm-podio-card-1:hover {
+    border-color: color-mix(
+      in oklab,
+      var(--mm-podio-ouro) 62%,
+      var(--mm-podio-borda)
+    );
+    box-shadow:
+      var(--mm-podio-sombra-hover),
+      0 0 0 1px color-mix(in oklab, var(--mm-podio-ouro) 28%, transparent);
+  }
+
+  .mm-podio-card-2:hover {
+    border-color: color-mix(
+      in oklab,
+      var(--mm-podio-prata) 58%,
+      var(--mm-podio-borda)
+    );
+  }
+
+  .mm-podio-card-3:hover {
+    border-color: color-mix(
+      in oklab,
+      var(--mm-podio-bronze) 58%,
+      var(--mm-podio-borda)
+    );
+  }
+}
+
+.mm-podio-card:focus-within {
+  box-shadow: var(--mm-podio-sombra-hover);
+  border-color: color-mix(
+    in oklab,
+    var(--mm-podio-anel) 42%,
+    var(--mm-podio-borda)
+  );
+}
+
+/* —— 1º / 2º / 3º: bordas metálicas sutis + elevação hierárquica —— */
 .mm-podio-card-1 {
   background: color-mix(
     in oklab,
-    var(--rm-podio-1-bg) 42%,
+    var(--mm-podio-ouro) 38%,
     var(--cor-superficie)
   );
   border-color: color-mix(
     in oklab,
-    var(--rm-podio-1-bg) 55%,
+    var(--mm-podio-ouro) 58%,
     var(--mm-podio-borda)
   );
+  box-shadow:
+    var(--mm-podio-sombra),
+    0 1px 0 color-mix(in oklab, var(--mm-podio-ouro) 32%, transparent);
 }
 
 .mm-podio-card-2 {
   background: color-mix(
     in oklab,
-    var(--rm-podio-2-bg) 38%,
+    var(--mm-podio-prata) 34%,
     var(--cor-superficie)
   );
   border-color: color-mix(
     in oklab,
-    var(--rm-podio-2-bg) 50%,
+    var(--mm-podio-prata) 52%,
     var(--mm-podio-borda)
   );
+  box-shadow:
+    var(--mm-podio-sombra),
+    0 1px 0 color-mix(in oklab, var(--mm-podio-prata) 26%, transparent);
 }
 
 .mm-podio-card-3 {
   background: color-mix(
     in oklab,
-    var(--rm-podio-3-bg) 38%,
+    var(--mm-podio-bronze) 34%,
     var(--cor-superficie)
   );
   border-color: color-mix(
     in oklab,
-    var(--rm-podio-3-bg) 50%,
+    var(--mm-podio-bronze) 52%,
     var(--mm-podio-borda)
   );
+  box-shadow:
+    var(--mm-podio-sombra),
+    0 1px 0 color-mix(in oklab, var(--mm-podio-bronze) 26%, transparent);
 }
 
+/* —— Badge de posição: tabular, compacto, anel metálico discreto —— */
 .mm-podio-medalha {
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.85rem;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.12rem 0.42rem;
+  border-radius: var(--raio-sm, 6px);
+  border: 1px solid transparent;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
+  font-weight: 750;
+  font-size: 0.78rem;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.mm-podio-card-1 .mm-podio-medalha {
+  border-color: color-mix(
+    in oklab,
+    var(--rm-podio-1-fg) 22%,
+    var(--mm-podio-ouro)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--mm-podio-ouro) 35%, transparent);
+}
+
+.mm-podio-card-2 .mm-podio-medalha {
+  border-color: color-mix(
+    in oklab,
+    var(--rm-podio-2-fg) 18%,
+    var(--mm-podio-prata)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--mm-podio-prata) 30%, transparent);
+}
+
+.mm-podio-card-3 .mm-podio-medalha {
+  border-color: color-mix(
+    in oklab,
+    var(--rm-podio-3-fg) 18%,
+    var(--mm-podio-bronze)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--mm-podio-bronze) 30%, transparent);
 }
 
 .mm-podio-link,
@@ -201,6 +317,11 @@
   color: var(--cor-texto-suave);
 }
 
+.mm-podio-card-1 .mm-podio-qtd {
+  font-size: 1.1rem;
+  letter-spacing: -0.025em;
+}
+
 /* —— Detalhe marca/modelo: hierarquia e números —— */
 .mm-detalhe {
   max-width: 100%;
@@ -233,37 +354,95 @@
 }
 
 /* —— Modo escuro (contraste WCAG AA com tokens --rm-podio-*) —— */
+html[data-tema="escuro"] .mm-podio {
+  --mm-podio-sombra: var(--ds-card-sombra, 0 1px 2px rgba(0, 0, 0, 0.35));
+  --mm-podio-sombra-hover: var(
+    --ds-card-sombra-hover,
+    0 2px 10px rgba(0, 0, 0, 0.45)
+  );
+}
+
 html[data-tema="escuro"] .mm-podio-card {
   background: var(--ds-card-bg, var(--cor-superficie));
   border-color: var(--ds-card-borda, var(--cor-borda));
-  box-shadow: var(--ds-card-sombra, none);
+  box-shadow: var(--mm-podio-sombra);
 }
 
 html[data-tema="escuro"] .mm-podio-card-1 {
   background: color-mix(
     in oklab,
-    var(--rm-podio-1-bg) 28%,
+    var(--mm-podio-ouro) 26%,
     var(--cor-superficie)
   );
-  border-color: color-mix(in oklab, var(--rm-podio-1-bg) 40%, var(--cor-borda));
+  border-color: color-mix(in oklab, var(--mm-podio-ouro) 44%, var(--cor-borda));
+  box-shadow:
+    var(--mm-podio-sombra),
+    0 1px 0 color-mix(in oklab, var(--mm-podio-ouro) 28%, transparent);
 }
 
 html[data-tema="escuro"] .mm-podio-card-2 {
   background: color-mix(
     in oklab,
-    var(--rm-podio-2-bg) 24%,
+    var(--mm-podio-prata) 22%,
     var(--cor-superficie)
   );
-  border-color: color-mix(in oklab, var(--rm-podio-2-bg) 36%, var(--cor-borda));
+  border-color: color-mix(
+    in oklab,
+    var(--mm-podio-prata) 38%,
+    var(--cor-borda)
+  );
+  box-shadow:
+    var(--mm-podio-sombra),
+    0 1px 0 color-mix(in oklab, var(--mm-podio-prata) 22%, transparent);
 }
 
 html[data-tema="escuro"] .mm-podio-card-3 {
   background: color-mix(
     in oklab,
-    var(--rm-podio-3-bg) 24%,
+    var(--mm-podio-bronze) 22%,
     var(--cor-superficie)
   );
-  border-color: color-mix(in oklab, var(--rm-podio-3-bg) 36%, var(--cor-borda));
+  border-color: color-mix(
+    in oklab,
+    var(--mm-podio-bronze) 38%,
+    var(--cor-borda)
+  );
+  box-shadow:
+    var(--mm-podio-sombra),
+    0 1px 0 color-mix(in oklab, var(--mm-podio-bronze) 22%, transparent);
+}
+
+html[data-tema="escuro"] .mm-podio-card-1 .mm-podio-medalha {
+  border-color: color-mix(
+    in oklab,
+    var(--rm-podio-1-fg) 28%,
+    var(--mm-podio-ouro)
+  );
+}
+
+html[data-tema="escuro"] .mm-podio-card-2 .mm-podio-medalha {
+  border-color: color-mix(
+    in oklab,
+    var(--rm-podio-2-fg) 24%,
+    var(--mm-podio-prata)
+  );
+}
+
+html[data-tema="escuro"] .mm-podio-card-3 .mm-podio-medalha {
+  border-color: color-mix(
+    in oklab,
+    var(--rm-podio-3-fg) 24%,
+    var(--mm-podio-bronze)
+  );
+}
+
+html[data-tema="escuro"] .mm-podio-qtd,
+html[data-tema="escuro"] .mm-podio-nome {
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .mm-podio-pct {
+  color: var(--cor-texto-suave);
 }
 
 html[data-tema="escuro"] .mm-podio-duelo:hover,
@@ -291,12 +470,19 @@ html[data-tema="escuro"] .mm-detalhe .mm-painel {
   .mm-podio-card {
     padding: 0.65rem 0.75rem;
   }
+
+  .mm-podio-card-1 .mm-podio-qtd {
+    font-size: 1.05rem;
+  }
 }
 
 @media (max-width: 360px) {
   .mm-podio,
   .mm-podio-lista,
   .mm-podio-card,
+  .mm-podio-cab,
+  .mm-podio-nome,
+  .mm-podio-link,
   .mm-detalhe,
   .mm-detalhe .mm-detalhe-hero,
   .mm-detalhe .mm-detalhe-kpis,
@@ -308,6 +494,18 @@ html[data-tema="escuro"] .mm-detalhe .mm-painel {
 
   .mm-podio {
     margin: 0.65rem 0 0.35rem;
+    --mm-podio-gap: 0.45rem;
+    --mm-podio-pad: 0.6rem 0.65rem;
+    overflow-x: clip;
+  }
+
+  .mm-podio-lista {
+    gap: var(--mm-podio-gap);
+  }
+
+  .mm-podio-card {
+    padding: var(--mm-podio-pad);
+    overflow: hidden;
   }
 
   .mm-podio-titulo {
@@ -320,7 +518,14 @@ html[data-tema="escuro"] .mm-detalhe .mm-painel {
     font-size: 0.82rem;
   }
 
-  .mm-podio-qtd {
+  .mm-podio-medalha {
+    min-width: 1.7rem;
+    padding: 0.1rem 0.36rem;
+    font-size: 0.74rem;
+  }
+
+  .mm-podio-qtd,
+  .mm-podio-card-1 .mm-podio-qtd {
     font-size: 0.98rem;
   }
 
@@ -352,6 +557,33 @@ html[data-tema="escuro"] .mm-detalhe .mm-painel {
   }
 }
 
+@media (forced-colors: active) {
+  .mm-podio-card,
+  .mm-podio-card-1,
+  .mm-podio-card-2,
+  .mm-podio-card-3 {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .mm-podio-medalha {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .mm-podio-duelo,
+  .mm-podio-link {
+    forced-color-adjust: none;
+  }
+
+  .mm-podio-duelo:focus-visible,
+  .mm-podio-link:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
 /* —— Print: só conteúdo útil —— */
 @media print {
   .mm-podio-duelo,
@@ -366,11 +598,19 @@ html[data-tema="escuro"] .mm-detalhe .mm-painel {
     display: none !important;
   }
 
-  .mm-podio-card {
+  .mm-podio-card,
+  .mm-podio-card-1,
+  .mm-podio-card-2,
+  .mm-podio-card-3 {
     box-shadow: none;
     break-inside: avoid;
     border-color: #ccc;
     background: transparent !important;
+  }
+
+  .mm-podio-medalha {
+    box-shadow: none;
+    border-color: #999;
   }
 
   .mm-podio-link,
