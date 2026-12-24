@@ -42,14 +42,28 @@ describe("nav-explorar-moderno.css — cobertura visual / a11y", () => {
     expect(texto).toContain(".nav-explorar-grupo-rotulo");
     expect(texto).toContain(".nav-explorar[data-explorar-ativo]");
     expect(texto).toMatch(/\.nav-topo a\[aria-current="page"\]\s*\{/);
+    expect(texto).toMatch(/\.nav-explorar-menu a\[aria-current="page"\]/);
+    expect(texto).toMatch(/\.nav-explorar-menu a\[aria-current="page"\]:hover/);
     expect(texto).toMatch(/:focus-visible/);
     expect(texto).toMatch(/outline:\s*2px solid/);
     expect(texto).toMatch(/font-variant-numeric:\s*tabular-nums/);
     expect(texto).toMatch(/\.nav-favoritos-badge\[hidden\]/);
     expect(texto).toMatch(/data-tema="escuro"/);
+    expect(texto).toMatch(/--ne-sombra:/);
+    expect(texto).toMatch(/0 0 0 1px/);
+    expect(texto).toMatch(/--ne-borda-div:/);
     expect(texto).toMatch(/@media \(max-width:\s*360px\)/);
     expect(texto).toMatch(
       /@media \(max-width:\s*360px\)[\s\S]*\.nav-favoritos-badge/,
+    );
+    expect(texto).toMatch(
+      /@media \(min-width:\s*601px\) and \(max-width:\s*1440px\)/,
+    );
+    expect(texto).toMatch(
+      /@media \(min-width:\s*601px\) and \(max-width:\s*1440px\)[\s\S]*?env\(safe-area-inset-right/s,
+    );
+    expect(texto).toMatch(
+      /@media \(min-width:\s*601px\) and \(max-width:\s*1440px\)[\s\S]*?inset-inline-end:\s*0/s,
     );
     expect(texto).toMatch(
       /@media print[\s\S]*\.nav-topo[\s\S]*display:\s*none\s*!important/,
