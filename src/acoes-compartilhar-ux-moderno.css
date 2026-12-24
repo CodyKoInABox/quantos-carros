@@ -546,3 +546,19 @@ html[data-tema="escuro"] #copiar-imagem:not(.mun-acao) {
     display: none !important;
   }
 }
+
+/*
+ * Menu "Mais ações" (município): ancora o popover no gatilho.
+ * Sem `anchor-name` / `position-anchor`, `left: anchor(right)` em style.css
+ * cai em 0 e o `translate: -100%` empurra o painel para fora da viewport.
+ * Mesmo padrão limpo de comparar-ui.css / mm-detalhe-ui.css.
+ */
+@supports (anchor-name: --x) {
+  .mun-mais-trigger {
+    anchor-name: --mun-mais;
+  }
+
+  .mun-mais-menu {
+    position-anchor: --mun-mais;
+  }
+}
