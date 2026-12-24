@@ -168,32 +168,42 @@ body:not(.em-pagina) .rodape.rodape-moderno .rodape-legal {
     flex-wrap: nowrap;
     align-items: center;
     gap: 0.5rem 1rem;
-    width: 100%;
+    /* Cresce/encolhe; nunca força 100% e espreme a nav. */
+    width: auto;
+    flex: 1 1 auto;
     min-width: 0;
     margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   body:not(.em-pagina) .rodape.rodape-moderno .rodape-competencia {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     flex-wrap: nowrap;
     align-items: center;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   body:not(.em-pagina) .rodape.rodape-moderno .rodape-nav {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
+    flex-shrink: 0;
     flex-wrap: nowrap;
     align-items: center;
     gap: 0.5rem 0.9rem;
-    min-width: 0;
   }
 
   body:not(.em-pagina) .rodape.rodape-moderno .atalhos-rodape-area {
     flex: 0 0 auto;
+    flex-shrink: 0;
   }
 
   body:not(.em-pagina) .rodape.rodape-moderno .rodape-nav a,
   body:not(.em-pagina) .rodape.rodape-moderno .atalhos-rodape {
+    flex: 0 0 auto;
+    flex-shrink: 0;
     min-height: 1.75rem;
     min-width: 1.75rem;
     padding-block: 0.1rem;
