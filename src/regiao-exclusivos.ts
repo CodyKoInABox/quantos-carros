@@ -4,8 +4,13 @@
  * Fonte = mesmo catálogo e definição de `#/exclusivos` (`buscarCatalogoExclusivo`
  * + frota MM agregada das UFs da região). Carros e motos ficam estritamente
  * separados. Contas puras — sem rede e sem inventar totais.
+ *
+ * Filtro rápido (marca/modelo/categoria) só aparece quando a aba ativa tem
+ * mais de {@link TOP_EXCLUSIVOS_REGIAO} itens; preserva a posição oficial
+ * `#N` e nunca mistura carros com motos.
  */
 
+import { normalizar } from "./busca";
 import {
   buscarCatalogoExclusivo,
   ESTADO_EXCLUSIVOS_PADRAO,
@@ -33,6 +38,14 @@ export const TOP_EXCLUSIVOS_REGIAO = 8;
 /** Critério real do ranking (uma linha, pt-BR). */
 export const CRITERIO_RANKING_EXCLUSIVOS_REGIAO =
   "Mais exclusivos primeiro: menor frota no Brasil (catálogo de exclusivos).";
+
+/** Placeholder do filtro rápido dentro do bloco (só quando N > top). */
+export const PLACEHOLDER_FILTRO_EXCLUSIVOS_REGIAO =
+  "Filtrar marca ou modelo (ex.: Ferrari, 911)…";
+
+/** Prefixo da mensagem de estado vazio (o trecho entre aspas é a consulta). */
+export const MSG_VAZIO_FILTRO_EXCLUSIVOS_REGIAO =
+  "Nenhum exclusivo encontrado para";
 
 /** Frota por UF já carregada (opcional) — só para rótulo de UF real. */
 export interface FrotaUfExclusivosRegiao {
@@ -67,6 +80,44 @@ export interface ItemExclusivoRegiao {
 export interface RankingExclusivosRegiao {
   carros: ItemExclusivoRegiao[];
   motos: ItemExclusivoRegiao[];
+}
+
+/** Item já ranqueado com posição oficial 1-based (nunca renumerada ao filtrar). */
+export interface ItemExclusivoRegiaoComPosicao extends ItemExclusivoRegiao {
+  posicao: number;
+}
+
+/** Anexa `posicao` 1-based na ordem já recebida (ranking da região). */
+export function comPosicaoExclusivosRegiao(
+  itens: readonly ItemExclusivoRegiao[],
+): ItemExclusivoRegiaoComPosicao[] {
+  return itens.map((it, i) => ({ ...it, posicao: i + 1 }));
+}
+
+/**
+ * Filtra itens já ranqueados sem reordenar nem renumerar `posicao`.
+ * Casa marca, modelo ou categoria (sem acento / case-insensitive).
+ * Texto vazio = cópia rasa. Opera só sobre a lista recebida (já restrita
+ * a carros OU motos; `"Sem modelo informado"` nunca entra no ranking).
+ */
+export function filtrarExclusivosRegiao<
+  T extends Pick<
+    ItemExclusivoRegiao,
+    "marcaNome" | "modeloNome" | "rotuloCategoria" | "categoria"
+  >,
+>(itens: readonly T[], consulta: string): T[] {
+  const q = normalizar(consulta);
+  if (!q) return [...itens];
+  return itens.filter((it) =>
+    normalizar(
+      `${it.marcaNome} ${it.modeloNome} ${it.rotuloCategoria} ${it.categoria}`,
+    ).includes(q),
+  );
+}
+
+/** Mostra o campo de busca só quando a aba tem mais itens que o top inicial. */
+export function mostrarFiltroExclusivosRegiao(qtdItens: number): boolean {
+  return qtdItens > TOP_EXCLUSIVOS_REGIAO;
 }
 
 /**
@@ -247,7 +298,34 @@ function htmlItem(item: ItemExclusivoRegiao, pos: number): string {
   );
 }
 
-function htmlLista(
+function htmlListaOl(
+  itens: readonly ItemExclusivoRegiao[],
+  offset: number,
+): string {
+  return (
+    `<ol class="reg-exc-lista" start="${offset + 1}">` +
+    itens.map((it, i) => htmlItem(it, offset + i + 1)).join("") +
+    `</ol>`
+  );
+}
+
+/** Lista filtrada com posição oficial (sem “Ver todos”). */
+function htmlListaComPosicoes(
+  itens: readonly ItemExclusivoRegiaoComPosicao[],
+): string {
+  if (!itens.length) return "";
+  return (
+    `<ol class="reg-exc-lista">` +
+    itens.map((it) => htmlItem(it, it.posicao)).join("") +
+    `</ol>`
+  );
+}
+
+/**
+ * Lista top N + “Ver todos” (posição = índice no ranking completo).
+ * Usado sem filtro ativo.
+ */
+export function htmlListaPadraoExclusivosRegiao(
   itens: readonly ItemExclusivoRegiao[],
   limite = TOP_EXCLUSIVOS_REGIAO,
 ): string {
@@ -260,36 +338,99 @@ function htmlLista(
           resto: itens.slice(limite) as ItemExclusivoRegiao[],
         };
 
-  const ol = (lista: readonly ItemExclusivoRegiao[], offset: number) =>
-    `<ol class="reg-exc-lista" start="${offset + 1}">` +
-    lista.map((it, i) => htmlItem(it, offset + i + 1)).join("") +
-    `</ol>`;
-
-  let html = ol(visiveis, 0);
+  let html = htmlListaOl(visiveis, 0);
   if (resto.length) {
     html +=
       `<details class="reg-exc-mais">` +
       `<summary>Ver todos (${formatarInteiro(itens.length)})</summary>` +
-      `<div class="reg-exc-mais-corpo">${ol(resto, visiveis.length)}</div>` +
+      `<div class="reg-exc-mais-corpo">${htmlListaOl(resto, visiveis.length)}</div>` +
       `</details>`;
   }
   return html;
+}
+
+/** Campo de busca + botão limpar (oculto sem valor). Por painel (carros ≠ motos). */
+export function htmlCampoFiltroExclusivosRegiao(
+  tipo: TipoExclusivo,
+  valor = "",
+): string {
+  const id = `reg-exc-busca-${tipo}`;
+  const temValor = valor.trim().length > 0;
+  const rotulo =
+    tipo === "motos" ? "Filtrar motos exclusivas" : "Filtrar carros exclusivos";
+  return (
+    `<div class="reg-exc-filtro" data-reg-exc-filtro="${esc(tipo)}">` +
+    `<label class="sr-only" for="${esc(id)}">${esc(rotulo)}</label>` +
+    `<input id="${esc(id)}" type="search" class="reg-exc-busca" ` +
+    `data-reg-exc-busca="${esc(tipo)}" ` +
+    `placeholder="${esc(PLACEHOLDER_FILTRO_EXCLUSIVOS_REGIAO)}" ` +
+    `autocomplete="off" spellcheck="false" enterkeyhint="search" ` +
+    `aria-label="${esc(rotulo)}" value="${esc(valor)}" />` +
+    `<button type="button" class="reg-exc-busca-limpar" ` +
+    `data-reg-exc-limpar="${esc(tipo)}" aria-label="Limpar busca"` +
+    (temValor ? "" : " hidden") +
+    `>×</button>` +
+    `</div>`
+  );
+}
+
+/** Estado vazio claro quando o filtro não encontra exclusivos. */
+export function htmlVazioFiltroExclusivosRegiao(
+  consulta: string,
+  tipo: TipoExclusivo,
+): string {
+  const q = consulta.trim();
+  return (
+    `<div class="reg-exc-vazio" data-reg-exc-vazio role="status">` +
+    `<p class="reg-exc-vazio-texto">` +
+    `${esc(MSG_VAZIO_FILTRO_EXCLUSIVOS_REGIAO)} &quot;${esc(q)}&quot;</p>` +
+    `<button type="button" class="reg-exc-vazio-limpar" ` +
+    `data-reg-exc-vazio-limpar="${esc(tipo)}">Limpar busca</button>` +
+    `</div>`
+  );
+}
+
+/**
+ * HTML do bloco de resultados (lista padrão, filtrada com posição oficial,
+ * ou vazio). Contas/HTML puros — sem DOM. Com filtro ativo: todos os casados,
+ * sem “Ver todos”.
+ */
+export function htmlResultadoFiltroExclusivosRegiao(
+  itens: readonly ItemExclusivoRegiao[],
+  consulta: string,
+  tipo: TipoExclusivo,
+  limite = TOP_EXCLUSIVOS_REGIAO,
+): string {
+  const q = consulta.trim();
+  if (!q) return htmlListaPadraoExclusivosRegiao(itens, limite);
+
+  const filtrados = filtrarExclusivosRegiao(
+    comPosicaoExclusivosRegiao(itens),
+    q,
+  );
+  if (!filtrados.length) return htmlVazioFiltroExclusivosRegiao(q, tipo);
+  return htmlListaComPosicoes(filtrados);
 }
 
 function htmlPainel(
   tipo: TipoExclusivo,
   itens: readonly ItemExclusivoRegiao[],
   slugRegiao: string,
-  opcoes: { idTab: string; idPainel: string; oculto: boolean },
+  opcoes: { idTab: string; idPainel: string; oculto: boolean; busca?: string },
 ): string {
   const href = hashExclusivosRegiaoTipo(slugRegiao, tipo);
   const rotulo = ROTULO_GRUPO_EXCLUSIVOS[tipo];
   const hiddenAttr = opcoes.oculto ? ` hidden="until-found"` : "";
+  const busca = opcoes.busca ?? "";
+  const comFiltro = mostrarFiltroExclusivosRegiao(itens.length);
   return (
     `<div class="reg-exc-painel" role="tabpanel" id="${esc(opcoes.idPainel)}" ` +
     `aria-labelledby="${esc(opcoes.idTab)}" data-reg-exc-painel="${esc(tipo)}"${hiddenAttr}>` +
     `<div class="reg-exc-painel-interno">` +
-    htmlLista(itens) +
+    (comFiltro ? htmlCampoFiltroExclusivosRegiao(tipo, busca) : "") +
+    `<div class="reg-exc-resultado" data-reg-exc-resultado="${esc(tipo)}">` +
+    htmlResultadoFiltroExclusivosRegiao(itens, busca, tipo) +
+    `</div>` +
     `<p class="reg-exc-acoes">` +
     `<a class="reg-exc-ver" href="${esc(href)}">Ver ${esc(rotulo.toLowerCase())} →</a>` +
     `</p>` +
@@ -376,13 +517,85 @@ export function htmlExclusivosRegiao(
 }
 
 /**
- * Liga o alternador Carros exclusivos | Motos exclusivas
- * (seleção segue o foco / clique). No-op se não houver abas
- * (região com um só tipo).
+ * Liga o filtro rápido num painel já montado. Re-pinta só
+ * `[data-reg-exc-resultado]` (o `<input>` permanece no DOM — foco intacto).
+ * Opera só sobre a lista recebida (já restrita a carros OU motos).
  */
-export function ligarExclusivosRegiao(raiz: HTMLElement): void {
+export function ligarFiltroExclusivosRegiao(
+  painel: ParentNode,
+  tipo: TipoExclusivo,
+  itens: readonly ItemExclusivoRegiao[],
+): void {
+  if (!mostrarFiltroExclusivosRegiao(itens.length)) return;
+
+  const input = painel.querySelector<HTMLInputElement>(
+    `[data-reg-exc-busca="${tipo}"]`,
+  );
+  const limparBtn = painel.querySelector<HTMLButtonElement>(
+    `[data-reg-exc-limpar="${tipo}"]`,
+  );
+  const destino = painel.querySelector<HTMLElement>(
+    `[data-reg-exc-resultado="${tipo}"]`,
+  );
+  if (!input || !destino) return;
+
+  const pintar = (consulta: string) => {
+    const q = consulta.trim();
+    if (limparBtn) limparBtn.hidden = !q;
+    destino.innerHTML = htmlResultadoFiltroExclusivosRegiao(
+      itens,
+      consulta,
+      tipo,
+    );
+  };
+
+  input.addEventListener("input", () => pintar(input.value));
+  input.addEventListener("search", () => pintar(input.value));
+  limparBtn?.addEventListener("click", () => {
+    input.value = "";
+    pintar("");
+    input.focus({ preventScroll: true });
+  });
+  destino.addEventListener("click", (ev) => {
+    const alvo = ev.target;
+    if (!(alvo instanceof Element)) return;
+    const btn = alvo.closest<HTMLButtonElement>(
+      `[data-reg-exc-vazio-limpar="${tipo}"]`,
+    );
+    if (!btn) return;
+    input.value = "";
+    pintar("");
+    input.focus({ preventScroll: true });
+  });
+}
+
+/**
+ * Liga o alternador Carros exclusivos | Motos exclusivas
+ * (seleção segue o foco / clique) e o filtro rápido por painel.
+ * Abas: no-op se houver um só tipo. Filtro: só quando N > top.
+ */
+export function ligarExclusivosRegiao(
+  raiz: HTMLElement,
+  ranking?: RankingExclusivosRegiao,
+): void {
   const secao = raiz.querySelector<HTMLElement>("[data-reg-exc]");
   if (!secao) return;
+
+  if (ranking) {
+    if (ranking.carros.length) {
+      const painel = secao.querySelector<HTMLElement>(
+        '[data-reg-exc-painel="carros"]',
+      );
+      if (painel) ligarFiltroExclusivosRegiao(painel, "carros", ranking.carros);
+    }
+    if (ranking.motos.length) {
+      const painel = secao.querySelector<HTMLElement>(
+        '[data-reg-exc-painel="motos"]',
+      );
+      if (painel) ligarFiltroExclusivosRegiao(painel, "motos", ranking.motos);
+    }
+  }
+
   const abas = [
     ...secao.querySelectorAll<HTMLButtonElement>("[data-reg-exc-aba]"),
   ];

@@ -4,12 +4,20 @@ import type { IndiceMM, Marca, Modelo } from "./mm";
 import {
   CRITERIO_RANKING_EXCLUSIVOS_REGIAO,
   ID_EXCLUSIVOS_REGIAO,
+  MSG_VAZIO_FILTRO_EXCLUSIVOS_REGIAO,
+  PLACEHOLDER_FILTRO_EXCLUSIVOS_REGIAO,
   ROTULO_NAV_EXCLUSIVOS_REGIAO,
   TOP_EXCLUSIVOS_REGIAO,
   abrirBlocoPaiExclusivosRegiao,
+  comPosicaoExclusivosRegiao,
   compararExclusivosRegiao,
+  filtrarExclusivosRegiao,
   hashExclusivosRegiaoTipo,
+  htmlCampoFiltroExclusivosRegiao,
   htmlExclusivosRegiao,
+  htmlResultadoFiltroExclusivosRegiao,
+  htmlVazioFiltroExclusivosRegiao,
+  mostrarFiltroExclusivosRegiao,
   ordenarExclusivosRegiao,
   rankingExclusivosRegiao,
   secaoExclusivosRegiao,
@@ -310,10 +318,239 @@ describe("htmlExclusivosRegiao", () => {
     );
     expect(html).toContain(`Ver todos (${TOP_EXCLUSIVOS_REGIAO + 3})`);
     expect(html).toContain('class="reg-exc-mais"');
+    expect(html).toContain("data-reg-exc-busca");
+    expect(html).toContain(PLACEHOLDER_FILTRO_EXCLUSIVOS_REGIAO);
+  });
+
+  it("região pequena (≤ top) não mostra campo de busca", () => {
+    const poucos: ItemExclusivoRegiao[] = Array.from(
+      { length: TOP_EXCLUSIVOS_REGIAO },
+      (_, i) =>
+        item({
+          marcaNome: "Ferrari",
+          marcaSlug: "ferrari",
+          modeloNome: `M${i}`,
+          modeloSlug: `m${i}`,
+          qtdRegiao: 1,
+          totalBrasil: i + 1,
+          tipo: "carros",
+          soNestaRegiao: false,
+        }),
+    );
+    const html = htmlExclusivosRegiao(
+      { carros: ordenarExclusivosRegiao(poucos), motos: [] },
+      "sul",
+    );
+    expect(html).not.toContain("data-reg-exc-busca");
+    expect(html).not.toContain("reg-exc-filtro");
+    expect(html).not.toContain("Ver todos");
+  });
+
+  it("filtro só no painel com mais de top (carros ≠ motos)", () => {
+    const muitosCarros: ItemExclusivoRegiao[] = Array.from(
+      { length: TOP_EXCLUSIVOS_REGIAO + 2 },
+      (_, i) =>
+        item({
+          marcaNome: "Ferrari",
+          marcaSlug: "ferrari",
+          modeloNome: `C${i}`,
+          modeloSlug: `c${i}`,
+          qtdRegiao: 1,
+          totalBrasil: i + 1,
+          tipo: "carros",
+          soNestaRegiao: false,
+        }),
+    );
+    const poucasMotos = [
+      item({
+        marcaNome: "Ducati",
+        marcaSlug: "ducati",
+        modeloNome: "Monster",
+        modeloSlug: "monster",
+        qtdRegiao: 1,
+        totalBrasil: 2,
+        tipo: "motos",
+        categoria: "motos-exclusivas",
+        rotuloCategoria: "Motos exclusivas",
+      }),
+    ];
+    const html = htmlExclusivosRegiao(
+      {
+        carros: ordenarExclusivosRegiao(muitosCarros),
+        motos: poucasMotos,
+      },
+      "sul",
+    );
+    expect(html).toContain('data-reg-exc-busca="carros"');
+    expect(html).not.toContain('data-reg-exc-busca="motos"');
+    expect(html).toContain('data-reg-exc-resultado="carros"');
+    expect(html).toContain('data-reg-exc-resultado="motos"');
   });
 
   it("vazio devolve string vazia", () => {
     expect(htmlExclusivosRegiao({ carros: [], motos: [] }, "sul")).toBe("");
+  });
+});
+
+describe("filtrarExclusivosRegiao — marca / modelo / categoria / posição", () => {
+  const base: ItemExclusivoRegiao[] = ordenarExclusivosRegiao([
+    item({
+      marcaNome: "Ferrari",
+      marcaSlug: "ferrari",
+      modeloNome: "Roma",
+      modeloSlug: "roma",
+      qtdRegiao: 1,
+      totalBrasil: 5,
+      tipo: "carros",
+      categoria: "superesportivos",
+      rotuloCategoria: "Superesportivos",
+    }),
+    item({
+      marcaNome: "Porsche",
+      marcaSlug: "porsche",
+      modeloNome: "911",
+      modeloSlug: "911",
+      qtdRegiao: 2,
+      totalBrasil: 3000,
+      tipo: "carros",
+      categoria: "esportivos-iconicos",
+      rotuloCategoria: "Esportivos icônicos",
+    }),
+    item({
+      marcaNome: "Bugatti",
+      marcaSlug: "bugatti",
+      modeloNome: "Chiron",
+      modeloSlug: "chiron",
+      qtdRegiao: 1,
+      totalBrasil: 1,
+      tipo: "carros",
+      categoria: "alto-luxo",
+      rotuloCategoria: "Alto luxo",
+    }),
+  ]);
+  const comPos = comPosicaoExclusivosRegiao(base);
+
+  it("mostrarFiltroExclusivosRegiao: só acima do top", () => {
+    expect(mostrarFiltroExclusivosRegiao(TOP_EXCLUSIVOS_REGIAO)).toBe(false);
+    expect(mostrarFiltroExclusivosRegiao(TOP_EXCLUSIVOS_REGIAO + 1)).toBe(true);
+    expect(mostrarFiltroExclusivosRegiao(0)).toBe(false);
+  });
+
+  it("filtra por marca, modelo e categoria (NFD / case-insensitive)", () => {
+    expect(
+      filtrarExclusivosRegiao(comPos, "ferrari").map((i) => i.modeloSlug),
+    ).toEqual(["roma"]);
+    expect(
+      filtrarExclusivosRegiao(comPos, "911").map((i) => i.modeloSlug),
+    ).toEqual(["911"]);
+    expect(
+      filtrarExclusivosRegiao(comPos, "PORSCHE").map((i) => i.modeloSlug),
+    ).toEqual(["911"]);
+    expect(
+      filtrarExclusivosRegiao(comPos, "alto luxo").map((i) => i.modeloSlug),
+    ).toEqual(["chiron"]);
+    expect(
+      filtrarExclusivosRegiao(comPos, "iconicos").map((i) => i.modeloSlug),
+    ).toEqual(["911"]);
+    expect(
+      filtrarExclusivosRegiao(comPos, "Superesportivos").map(
+        (i) => i.modeloSlug,
+      ),
+    ).toEqual(["roma"]);
+  });
+
+  it("preserva a posição real (#rank) ao filtrar — não renumera", () => {
+    const porsche = filtrarExclusivosRegiao(comPos, "porsche");
+    expect(porsche).toHaveLength(1);
+    expect(porsche[0]!.posicao).toBe(3);
+    expect(comPos.map((i) => i.posicao)).toEqual([1, 2, 3]);
+  });
+
+  it("consulta vazia devolve cópia rasa; sem matches = []", () => {
+    const todas = filtrarExclusivosRegiao(comPos, "  ");
+    expect(todas).toEqual(comPos);
+    expect(todas).not.toBe(comPos);
+    expect(filtrarExclusivosRegiao(comPos, "xyzzy")).toEqual([]);
+  });
+
+  it("carros e motos permanecem estritamente separados", () => {
+    const carros = comPos;
+    const motos = comPosicaoExclusivosRegiao([
+      item({
+        marcaNome: "Ducati",
+        marcaSlug: "ducati",
+        modeloNome: "Panigale V4",
+        modeloSlug: "panigale",
+        qtdRegiao: 1,
+        totalBrasil: 80,
+        tipo: "motos",
+        categoria: "motos-exclusivas",
+        rotuloCategoria: "Motos exclusivas",
+      }),
+    ]);
+    expect(filtrarExclusivosRegiao(carros, "ducati")).toEqual([]);
+    expect(filtrarExclusivosRegiao(motos, "ferrari")).toEqual([]);
+    expect(
+      filtrarExclusivosRegiao(motos, "panigale").map((i) => i.modeloSlug),
+    ).toEqual(["panigale"]);
+  });
+
+  it("htmlResultado: filtro ativo esconde Ver todos e mostra todos os casados", () => {
+    const muitos = ordenarExclusivosRegiao(
+      Array.from({ length: TOP_EXCLUSIVOS_REGIAO + 4 }, (_, i) =>
+        item({
+          marcaNome: i % 2 === 0 ? "Ferrari" : "Porsche",
+          marcaSlug: i % 2 === 0 ? "ferrari" : "porsche",
+          modeloNome: `M${i}`,
+          modeloSlug: `m${i}`,
+          qtdRegiao: 1,
+          totalBrasil: i + 1,
+          tipo: "carros",
+          soNestaRegiao: false,
+        }),
+      ),
+    );
+    const semFiltro = htmlResultadoFiltroExclusivosRegiao(muitos, "", "carros");
+    expect(semFiltro).toContain("Ver todos");
+    expect(semFiltro).toContain("reg-exc-mais");
+
+    const filtrado = htmlResultadoFiltroExclusivosRegiao(
+      muitos,
+      "ferrari",
+      "carros",
+    );
+    expect(filtrado).not.toContain("Ver todos");
+    expect(filtrado).not.toContain("reg-exc-mais");
+    expect(filtrado).toContain("Ferrari");
+    expect(filtrado).toMatch(/reg-exc-pos[^>]*>\d+/);
+  });
+
+  it("estado vazio em pt-BR com consulta e botão limpar", () => {
+    const vazio = htmlVazioFiltroExclusivosRegiao("xyzzy", "carros");
+    expect(vazio).toContain(MSG_VAZIO_FILTRO_EXCLUSIVOS_REGIAO);
+    expect(vazio).toContain("&quot;xyzzy&quot;");
+    expect(vazio).toContain("Limpar busca");
+    expect(vazio).toContain('data-reg-exc-vazio-limpar="carros"');
+    expect(vazio).toContain('role="status"');
+
+    const resultado = htmlResultadoFiltroExclusivosRegiao(
+      base,
+      "xyzzy",
+      "carros",
+    );
+    expect(resultado).toContain(MSG_VAZIO_FILTRO_EXCLUSIVOS_REGIAO);
+  });
+
+  it("campo de filtro: limpar oculto sem valor; × customizado", () => {
+    const vazio = htmlCampoFiltroExclusivosRegiao("carros");
+    expect(vazio).toContain('type="search"');
+    expect(vazio).toContain('data-reg-exc-limpar="carros"');
+    expect(vazio).toMatch(/data-reg-exc-limpar="carros"[^>]* hidden/);
+    expect(vazio).toContain("×");
+
+    const preenchido = htmlCampoFiltroExclusivosRegiao("motos", "ducati");
+    expect(preenchido).not.toMatch(/data-reg-exc-limpar="motos"[^>]* hidden/);
+    expect(preenchido).toContain('value="ducati"');
   });
 });
 
@@ -385,9 +622,23 @@ describe("CSS dedicado regiao-exclusivos", () => {
     expect(style).not.toContain(".reg-exc-abas");
   });
 
+  it("CSS do filtro: layout, cancel nativo oculto, print e foco", () => {
+    const css = ler("regiao-exclusivos.css");
+    expect(css).toContain(".reg-exc-filtro");
+    expect(css).toContain(".reg-exc-busca");
+    expect(css).toContain(".reg-exc-busca-limpar");
+    expect(css).toContain("::-webkit-search-cancel-button");
+    expect(css).toContain(".reg-exc-vazio");
+    expect(css).toMatch(
+      /@media print[\s\S]*\.reg-exc-filtro\s*\{\s*display:\s*none\s*!important/,
+    );
+    expect(css).toContain("min-height: 44px");
+  });
+
   it("integração mínima em pagina-regiao-estado (#/regiao)", () => {
     const pag = ler("pagina-regiao-estado.ts");
-    expect(pag).toContain("secaoExclusivosRegiao");
+    expect(pag).toContain("htmlExclusivosRegiao");
+    expect(pag).toContain("rankingExclusivosRegiao");
     expect(pag).toContain("ligarExclusivosRegiao");
     expect(pag).toContain('from "./regiao-exclusivos"');
   });

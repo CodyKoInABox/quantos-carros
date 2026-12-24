@@ -4,8 +4,13 @@
  * Fonte = mesmo catálogo e definição de `#/exclusivos` (`buscarCatalogoExclusivo`
  * + frota MM da UF). Carros e motos ficam estritamente separados.
  * Contas puras — sem rede e sem inventar totais.
+ *
+ * Filtro rápido (marca/modelo/categoria) só aparece quando a aba ativa tem
+ * mais de {@link TOP_EXCLUSIVOS_ESTADO} itens; preserva a posição oficial
+ * `#N` e nunca mistura carros com motos.
  */
 
+import { normalizar } from "./busca";
 import {
   buscarCatalogoExclusivo,
   ESTADO_EXCLUSIVOS_PADRAO,
@@ -34,6 +39,14 @@ export const TOP_EXCLUSIVOS_ESTADO = 8;
 export const CRITERIO_RANKING_EXCLUSIVOS_ESTADO =
   "Mais exclusivos primeiro: menor frota no Brasil (catálogo de exclusivos).";
 
+/** Placeholder do filtro rápido dentro do bloco (só quando N > top). */
+export const PLACEHOLDER_FILTRO_EXCLUSIVOS_ESTADO =
+  "Filtrar marca ou modelo (ex.: Ferrari, 911)…";
+
+/** Prefixo da mensagem de estado vazio (o trecho entre aspas é a consulta). */
+export const MSG_VAZIO_FILTRO_EXCLUSIVOS_ESTADO =
+  "Nenhum exclusivo encontrado para";
+
 export interface ItemExclusivoEstado {
   marcaSlug: string;
   marcaNome: string;
@@ -56,6 +69,44 @@ export interface ItemExclusivoEstado {
 export interface RankingExclusivosEstado {
   carros: ItemExclusivoEstado[];
   motos: ItemExclusivoEstado[];
+}
+
+/** Item já ranqueado com posição oficial 1-based (nunca renumerada ao filtrar). */
+export interface ItemExclusivoEstadoComPosicao extends ItemExclusivoEstado {
+  posicao: number;
+}
+
+/** Anexa `posicao` 1-based na ordem já recebida (ranking do estado). */
+export function comPosicaoExclusivosEstado(
+  itens: readonly ItemExclusivoEstado[],
+): ItemExclusivoEstadoComPosicao[] {
+  return itens.map((it, i) => ({ ...it, posicao: i + 1 }));
+}
+
+/**
+ * Filtra itens já ranqueados sem reordenar nem renumerar `posicao`.
+ * Casa marca, modelo ou categoria (sem acento / case-insensitive).
+ * Texto vazio = cópia rasa. Opera só sobre a lista recebida (já restrita
+ * a carros OU motos; `"Sem modelo informado"` nunca entra no ranking).
+ */
+export function filtrarExclusivosEstado<
+  T extends Pick<
+    ItemExclusivoEstado,
+    "marcaNome" | "modeloNome" | "rotuloCategoria" | "categoria"
+  >,
+>(itens: readonly T[], consulta: string): T[] {
+  const q = normalizar(consulta);
+  if (!q) return [...itens];
+  return itens.filter((it) =>
+    normalizar(
+      `${it.marcaNome} ${it.modeloNome} ${it.rotuloCategoria} ${it.categoria}`,
+    ).includes(q),
+  );
+}
+
+/** Mostra o campo de busca só quando a aba tem mais itens que o top inicial. */
+export function mostrarFiltroExclusivosEstado(qtdItens: number): boolean {
+  return qtdItens > TOP_EXCLUSIVOS_ESTADO;
 }
 
 /**
@@ -204,7 +255,34 @@ function htmlItem(item: ItemExclusivoEstado, pos: number): string {
   );
 }
 
-function htmlLista(
+function htmlListaOl(
+  itens: readonly ItemExclusivoEstado[],
+  offset: number,
+): string {
+  return (
+    `<ol class="est-exc-lista" start="${offset + 1}">` +
+    itens.map((it, i) => htmlItem(it, offset + i + 1)).join("") +
+    `</ol>`
+  );
+}
+
+/** Lista filtrada com posição oficial (sem “Ver todos”). */
+function htmlListaComPosicoes(
+  itens: readonly ItemExclusivoEstadoComPosicao[],
+): string {
+  if (!itens.length) return "";
+  return (
+    `<ol class="est-exc-lista">` +
+    itens.map((it) => htmlItem(it, it.posicao)).join("") +
+    `</ol>`
+  );
+}
+
+/**
+ * Lista top N + “Ver todos” (posição = índice no ranking completo).
+ * Usado sem filtro ativo.
+ */
+export function htmlListaPadraoExclusivosEstado(
   itens: readonly ItemExclusivoEstado[],
   limite = TOP_EXCLUSIVOS_ESTADO,
 ): string {
@@ -217,36 +295,99 @@ function htmlLista(
           resto: itens.slice(limite) as ItemExclusivoEstado[],
         };
 
-  const ol = (lista: readonly ItemExclusivoEstado[], offset: number) =>
-    `<ol class="est-exc-lista" start="${offset + 1}">` +
-    lista.map((it, i) => htmlItem(it, offset + i + 1)).join("") +
-    `</ol>`;
-
-  let html = ol(visiveis, 0);
+  let html = htmlListaOl(visiveis, 0);
   if (resto.length) {
     html +=
       `<details class="est-exc-mais">` +
       `<summary>Ver todos (${formatarInteiro(itens.length)})</summary>` +
-      `<div class="est-exc-mais-corpo">${ol(resto, visiveis.length)}</div>` +
+      `<div class="est-exc-mais-corpo">${htmlListaOl(resto, visiveis.length)}</div>` +
       `</details>`;
   }
   return html;
+}
+
+/** Campo de busca + botão limpar (oculto sem valor). Por painel (carros ≠ motos). */
+export function htmlCampoFiltroExclusivosEstado(
+  tipo: TipoExclusivo,
+  valor = "",
+): string {
+  const id = `est-exc-busca-${tipo}`;
+  const temValor = valor.trim().length > 0;
+  const rotulo =
+    tipo === "motos" ? "Filtrar motos exclusivas" : "Filtrar carros exclusivos";
+  return (
+    `<div class="est-exc-filtro" data-est-exc-filtro="${esc(tipo)}">` +
+    `<label class="sr-only" for="${esc(id)}">${esc(rotulo)}</label>` +
+    `<input id="${esc(id)}" type="search" class="est-exc-busca" ` +
+    `data-est-exc-busca="${esc(tipo)}" ` +
+    `placeholder="${esc(PLACEHOLDER_FILTRO_EXCLUSIVOS_ESTADO)}" ` +
+    `autocomplete="off" spellcheck="false" enterkeyhint="search" ` +
+    `aria-label="${esc(rotulo)}" value="${esc(valor)}" />` +
+    `<button type="button" class="est-exc-busca-limpar" ` +
+    `data-est-exc-limpar="${esc(tipo)}" aria-label="Limpar busca"` +
+    (temValor ? "" : " hidden") +
+    `>×</button>` +
+    `</div>`
+  );
+}
+
+/** Estado vazio claro quando o filtro não encontra exclusivos. */
+export function htmlVazioFiltroExclusivosEstado(
+  consulta: string,
+  tipo: TipoExclusivo,
+): string {
+  const q = consulta.trim();
+  return (
+    `<div class="est-exc-vazio" data-est-exc-vazio role="status">` +
+    `<p class="est-exc-vazio-texto">` +
+    `${esc(MSG_VAZIO_FILTRO_EXCLUSIVOS_ESTADO)} &quot;${esc(q)}&quot;</p>` +
+    `<button type="button" class="est-exc-vazio-limpar" ` +
+    `data-est-exc-vazio-limpar="${esc(tipo)}">Limpar busca</button>` +
+    `</div>`
+  );
+}
+
+/**
+ * HTML do bloco de resultados (lista padrão, filtrada com posição oficial,
+ * ou vazio). Contas/HTML puros — sem DOM. Com filtro ativo: todos os casados,
+ * sem “Ver todos”.
+ */
+export function htmlResultadoFiltroExclusivosEstado(
+  itens: readonly ItemExclusivoEstado[],
+  consulta: string,
+  tipo: TipoExclusivo,
+  limite = TOP_EXCLUSIVOS_ESTADO,
+): string {
+  const q = consulta.trim();
+  if (!q) return htmlListaPadraoExclusivosEstado(itens, limite);
+
+  const filtrados = filtrarExclusivosEstado(
+    comPosicaoExclusivosEstado(itens),
+    q,
+  );
+  if (!filtrados.length) return htmlVazioFiltroExclusivosEstado(q, tipo);
+  return htmlListaComPosicoes(filtrados);
 }
 
 function htmlPainel(
   tipo: TipoExclusivo,
   itens: readonly ItemExclusivoEstado[],
   uf: string,
-  opcoes: { idTab: string; idPainel: string; oculto: boolean },
+  opcoes: { idTab: string; idPainel: string; oculto: boolean; busca?: string },
 ): string {
   const href = hashExclusivosEstadoTipo(uf, tipo);
   const rotulo = ROTULO_GRUPO_EXCLUSIVOS[tipo];
   const hiddenAttr = opcoes.oculto ? ` hidden="until-found"` : "";
+  const busca = opcoes.busca ?? "";
+  const comFiltro = mostrarFiltroExclusivosEstado(itens.length);
   return (
     `<div class="est-exc-painel" role="tabpanel" id="${esc(opcoes.idPainel)}" ` +
     `aria-labelledby="${esc(opcoes.idTab)}" data-est-exc-painel="${esc(tipo)}"${hiddenAttr}>` +
     `<div class="est-exc-painel-interno">` +
-    htmlLista(itens) +
+    (comFiltro ? htmlCampoFiltroExclusivosEstado(tipo, busca) : "") +
+    `<div class="est-exc-resultado" data-est-exc-resultado="${esc(tipo)}">` +
+    htmlResultadoFiltroExclusivosEstado(itens, busca, tipo) +
+    `</div>` +
     `<p class="est-exc-acoes">` +
     `<a class="est-exc-ver" href="${esc(href)}">Ver ${esc(rotulo.toLowerCase())} →</a>` +
     `</p>` +
@@ -333,13 +474,85 @@ export function htmlExclusivosEstado(
 }
 
 /**
- * Liga o alternador Carros exclusivos | Motos exclusivas
- * (seleção segue o foco / clique). No-op se não houver abas
- * (estado com um só tipo).
+ * Liga o filtro rápido num painel já montado. Re-pinta só
+ * `[data-est-exc-resultado]` (o `<input>` permanece no DOM — foco intacto).
+ * Opera só sobre a lista recebida (já restrita a carros OU motos).
  */
-export function ligarExclusivosEstado(raiz: HTMLElement): void {
+export function ligarFiltroExclusivosEstado(
+  painel: ParentNode,
+  tipo: TipoExclusivo,
+  itens: readonly ItemExclusivoEstado[],
+): void {
+  if (!mostrarFiltroExclusivosEstado(itens.length)) return;
+
+  const input = painel.querySelector<HTMLInputElement>(
+    `[data-est-exc-busca="${tipo}"]`,
+  );
+  const limparBtn = painel.querySelector<HTMLButtonElement>(
+    `[data-est-exc-limpar="${tipo}"]`,
+  );
+  const destino = painel.querySelector<HTMLElement>(
+    `[data-est-exc-resultado="${tipo}"]`,
+  );
+  if (!input || !destino) return;
+
+  const pintar = (consulta: string) => {
+    const q = consulta.trim();
+    if (limparBtn) limparBtn.hidden = !q;
+    destino.innerHTML = htmlResultadoFiltroExclusivosEstado(
+      itens,
+      consulta,
+      tipo,
+    );
+  };
+
+  input.addEventListener("input", () => pintar(input.value));
+  input.addEventListener("search", () => pintar(input.value));
+  limparBtn?.addEventListener("click", () => {
+    input.value = "";
+    pintar("");
+    input.focus({ preventScroll: true });
+  });
+  destino.addEventListener("click", (ev) => {
+    const alvo = ev.target;
+    if (!(alvo instanceof Element)) return;
+    const btn = alvo.closest<HTMLButtonElement>(
+      `[data-est-exc-vazio-limpar="${tipo}"]`,
+    );
+    if (!btn) return;
+    input.value = "";
+    pintar("");
+    input.focus({ preventScroll: true });
+  });
+}
+
+/**
+ * Liga o alternador Carros exclusivos | Motos exclusivas
+ * (seleção segue o foco / clique) e o filtro rápido por painel.
+ * Abas: no-op se houver um só tipo. Filtro: só quando N > top.
+ */
+export function ligarExclusivosEstado(
+  raiz: HTMLElement,
+  ranking?: RankingExclusivosEstado,
+): void {
   const secao = raiz.querySelector<HTMLElement>("[data-est-exc]");
   if (!secao) return;
+
+  if (ranking) {
+    if (ranking.carros.length) {
+      const painel = secao.querySelector<HTMLElement>(
+        '[data-est-exc-painel="carros"]',
+      );
+      if (painel) ligarFiltroExclusivosEstado(painel, "carros", ranking.carros);
+    }
+    if (ranking.motos.length) {
+      const painel = secao.querySelector<HTMLElement>(
+        '[data-est-exc-painel="motos"]',
+      );
+      if (painel) ligarFiltroExclusivosEstado(painel, "motos", ranking.motos);
+    }
+  }
+
   const abas = [
     ...secao.querySelectorAll<HTMLButtonElement>("[data-est-exc-aba]"),
   ];

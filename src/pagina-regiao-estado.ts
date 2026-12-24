@@ -198,12 +198,14 @@ import {
 } from "./grafico-interativo";
 import { marcasEixo } from "./municipio-historico";
 import {
+  htmlExclusivosEstado,
   ligarExclusivosEstado,
-  secaoExclusivosEstado,
+  rankingExclusivosEstado,
 } from "./estado-exclusivos";
 import {
+  htmlExclusivosRegiao,
   ligarExclusivosRegiao,
-  secaoExclusivosRegiao,
+  rankingExclusivosRegiao,
 } from "./regiao-exclusivos";
 import {
   carregarIndice,
@@ -2354,10 +2356,19 @@ async function preencherMM(
             modelos: lugares[i]!.modelos,
           }))
         : undefined;
-    const secaoExclusivos =
+    const rankingExcEstado =
       lugar.tipo === "estado"
-        ? secaoExclusivosEstado(indice, modelosLugar, lugar.chave)
-        : secaoExclusivosRegiao(indice, modelosLugar, lugar.chave, porUf);
+        ? rankingExclusivosEstado(indice, modelosLugar)
+        : null;
+    const rankingExcRegiao =
+      lugar.tipo === "regiao"
+        ? rankingExclusivosRegiao(indice, modelosLugar, porUf)
+        : null;
+    const secaoExclusivos = rankingExcEstado
+      ? htmlExclusivosEstado(rankingExcEstado, lugar.chave)
+      : rankingExcRegiao
+        ? htmlExclusivosRegiao(rankingExcRegiao, lugar.chave)
+        : "";
     el.innerHTML =
       `<section class="secao" data-lug-mm-secao><h2>Marcas e modelos</h2>` +
       `<div class="lug-mm-colunas" data-lug-mm-colunas>${htmlTabelas()}</div>` +
@@ -2368,8 +2379,8 @@ async function preencherMM(
       `</section>` +
       secaoExclusivos;
     el.removeAttribute("aria-busy");
-    if (lugar.tipo === "estado") ligarExclusivosEstado(el);
-    else ligarExclusivosRegiao(el);
+    if (rankingExcEstado) ligarExclusivosEstado(el, rankingExcEstado);
+    else if (rankingExcRegiao) ligarExclusivosRegiao(el, rankingExcRegiao);
 
     const lugarCsv = {
       tipo: (lugar.tipo === "regiao" ? "regiao" : "estado") as
