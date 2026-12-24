@@ -48,6 +48,19 @@ describe("rotuloSlugSeo / pluralMarcaSeo", () => {
 });
 
 describe("títulos naturais de município / marca / modelo", () => {
+  /** Garante título ≤65, com UF quando possível, sem "Frota de" solto. */
+  function assertTituloMunicipioLimpo(t: string, uf: string) {
+    expect(t.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(t).toContain(NOME_SITE);
+    expect(t).toMatch(/Quantos carros tem em /i);
+    expect(t).not.toMatch(/\sFrota de(\s|–|$)/u);
+    expect(t).not.toMatch(
+      /\s(de|da|do|dos|das|em|e|com|Frota|–)\s*–\s*Quantos Carros$/u,
+    );
+    // UF só some em casos extremos; para os exemplos da suíte deve permanecer.
+    expect(t).toContain(`(${uf})`);
+  }
+
   it("município sem total não inventa número", () => {
     const t = tituloMunicipioBusca("Campinas", "SP");
     expect(t).toMatch(/Quantos carros tem em Campinas \(SP\)\?/i);
@@ -58,27 +71,52 @@ describe("títulos naturais de município / marca / modelo", () => {
     );
   });
 
-  it("município com total real inclui a frota formatada", () => {
+  it("município com total real: frota na description; no título só se couber inteira", () => {
     const t = tituloMunicipioBusca("Campinas", "SP", 1_234_567);
-    expect(t).toMatch(/Frota de 1\.234\.567 veículos/);
+    assertTituloMunicipioLimpo(t, "SP");
+    expect(t).toMatch(/Campinas \(SP\)/);
+    // "Frota de 1.234.567 veículos" + cidade média estoura 65 — omite do título.
+    expect(t).not.toMatch(/Frota de/);
     const d = descricaoMunicipioBusca("Campinas", "SP", 1_234_567);
     expect(d).toMatch(/1\.234\.567/);
     expect(d).toMatch(/SENATRAN/);
   });
 
+  it("municípios curtos, médios e longos mantêm frase + (UF) sem corte sujo", () => {
+    const casos: { nome: string; uf: string; total?: number }[] = [
+      { nome: "Itu", uf: "SP", total: 50_000 },
+      { nome: "São Paulo", uf: "SP", total: 8_000_000 },
+      { nome: "Brasília", uf: "DF", total: 1_500_000 },
+      { nome: "Alta Floresta D'Oeste", uf: "RO", total: 30_000 },
+      { nome: "Vila Bela da Santíssima Trindade", uf: "MT", total: 20_000 },
+    ];
+    for (const c of casos) {
+      const t = tituloMunicipioBusca(c.nome, c.uf, c.total);
+      assertTituloMunicipioLimpo(t, c.uf);
+      // Nome (ou prefixo significativo) ainda aparece.
+      expect(t).toContain(c.nome.split(/\s+/u)[0]!);
+    }
+  });
+
   it("marca feminina usa Quantas + plural (Ferrari)", () => {
     const t = tituloMarcaBusca("ferrari");
+    expect(t.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
     expect(t).toMatch(/Quantas Ferraris existem no Brasil/i);
+    expect(t).not.toMatch(/\sFrota de(\s|–|$)/u);
     expect(descricaoMarcaBusca("Ferrari")).toMatch(/SENATRAN/);
   });
 
   it("marca masculina/genérica usa Quantos", () => {
-    expect(tituloMarcaBusca("fiat")).toMatch(/Quantos Fiat existem no Brasil/i);
+    const t = tituloMarcaBusca("fiat");
+    expect(t.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(t).toMatch(/Quantos Fiat existem no Brasil/i);
   });
 
-  it("modelo monta pergunta natural", () => {
+  it("modelo monta pergunta natural sem estourar o limite", () => {
     const t = tituloModeloBusca("Volkswagen", "Gol");
+    expect(t.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
     expect(t).toMatch(/Quantos Volkswagen Gol tem no Brasil/i);
+    expect(t).not.toMatch(/\sFrota de(\s|–|$)/u);
   });
 });
 
@@ -160,14 +198,15 @@ describe("frasesSeoPorRota — rotas principais", () => {
     expect(titulos.size).toBe(casos.length);
   });
 
-  it("enriquece município com nome e total reais", () => {
+  it("enriquece município com nome e total reais (total na description)", () => {
     const f = frasesSeoPorRota(lerRota("#/municipio/3509502"), {
       nomeMunicipio: "Campinas",
       uf: "SP",
       totalVeiculos: 500_000,
     });
+    expect(f.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
     expect(f.titulo).toMatch(/Campinas \(SP\)/);
-    expect(f.titulo).toMatch(/500\.000/);
+    expect(f.titulo).not.toMatch(/\sFrota de(\s|–|$)/u);
     expect(f.descricao).toMatch(/500\.000/);
   });
 });

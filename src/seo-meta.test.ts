@@ -7,6 +7,7 @@ import {
   DESCRICAO_PADRAO,
   ID_JSONLD_FAQ,
   ID_JSONLD_GRAFO,
+  LIMITE_TITULO_SEO,
   TOTAL_MUNICIPIOS_IBGE,
   URL_BUSCA_TEMPLATE,
   URL_CANONICA,
@@ -15,11 +16,14 @@ import {
   aplicarFaqJsonLd,
   atualizarMetaPorRota,
   jsonLdFaqSobre,
+  limparFinalTituloSeo,
   montarDatasetJsonLd,
   montarWebSiteJsonLd,
   perguntasFaqSobre,
+  sanitizarTituloSeo,
   temporalCoverageDeCompetencia,
 } from "./seo-meta";
+import { tituloMunicipioBusca } from "./seo-metadados";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const metaDados = JSON.parse(
@@ -195,6 +199,67 @@ describe("FAQPage em #/sobre", () => {
     );
     aplicarFaqJsonLd(false, doc);
     expect(scripts.has(ID_JSONLD_FAQ)).toBe(false);
+  });
+});
+
+describe("sanitizarTituloSeo — corte limpo de títulos longos", () => {
+  it("não deixa 'Frota de' solto ao encurtar títulos de município", () => {
+    const bruto =
+      "Quantos carros tem em São Paulo (SP)? Frota de 8.000.000 veículos – Quantos Carros";
+    const t = sanitizarTituloSeo(bruto);
+    expect(t.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(t.endsWith(" – Quantos Carros")).toBe(true);
+    expect(t).toContain("(SP)");
+    expect(t).not.toMatch(/Frota de\s*–/u);
+    expect(t).not.toMatch(/\sFrota(\s|–|$)/u);
+    expect(t).not.toMatch(
+      /\s(de|da|do|dos|das|em|e|com|Frota)\s*–\s*Quantos Carros$/u,
+    );
+  });
+
+  it("preserva (UF) em nomes longos quando possível", () => {
+    const alta = sanitizarTituloSeo(
+      "Quantos carros tem em Alta Floresta D'Oeste (RO)? – Quantos Carros",
+    );
+    expect(alta.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(alta).toContain("(RO)");
+    expect(alta).toMatch(/Alta Floresta D'Oeste/);
+
+    const vila = sanitizarTituloSeo(
+      "Quantos carros tem em Vila Bela da Santíssima Trindade (MT)? – Quantos Carros",
+    );
+    expect(vila.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(vila).toContain("(MT)");
+    expect(vila).toMatch(/Vila Bela/);
+    expect(vila).not.toMatch(/\sda\s*–\s*Quantos Carros$/u);
+  });
+
+  it("limparFinalTituloSeo remove preposições e Frota incompleta", () => {
+    expect(limparFinalTituloSeo("São Paulo (SP)? Frota de")).toBe(
+      "São Paulo (SP)?",
+    );
+    expect(limparFinalTituloSeo("cidade de")).toBe("cidade");
+    expect(limparFinalTituloSeo("frota em –")).toBe("frota");
+  });
+
+  it("pipeline builder + sanitizer cobre Itu, SP, Brasília e nomes longos", () => {
+    const casos = [
+      { nome: "Itu", uf: "SP", total: 50_000 },
+      { nome: "São Paulo", uf: "SP", total: 8_000_000 },
+      { nome: "Brasília", uf: "DF", total: 1_500_000 },
+      { nome: "Alta Floresta D'Oeste", uf: "RO", total: 30_000 },
+      { nome: "Vila Bela da Santíssima Trindade", uf: "MT", total: 20_000 },
+    ];
+    for (const c of casos) {
+      const bruto = tituloMunicipioBusca(c.nome, c.uf, c.total);
+      const t = sanitizarTituloSeo(bruto);
+      expect(t.length, c.nome).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+      expect(t, c.nome).toContain(`(${c.uf})`);
+      expect(t, c.nome).not.toMatch(/\sFrota de(\s|–|$)/u);
+      expect(t, c.nome).not.toMatch(
+        /\s(de|da|do|dos|das|em|e|com|Frota)\s*–\s*Quantos Carros$/u,
+      );
+    }
   });
 });
 
