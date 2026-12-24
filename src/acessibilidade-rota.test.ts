@@ -199,6 +199,7 @@ describe("ponte acessibilidade → atalhos-teclado", () => {
     );
     expect(fonte).toContain('from "./acessibilidade"');
     expect(fonte).toContain("carregarAjudaAtalhosTeclado");
+    expect(fonte).toContain('import "./sobre-a11y-ux-moderno.css"');
   });
 
   it("acessibilidade carrega a ajuda de atalhos sob demanda", () => {

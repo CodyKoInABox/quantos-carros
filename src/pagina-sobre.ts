@@ -3,6 +3,7 @@
 import "./sobre-ui.css";
 import "./sobre-busca-moderno.css";
 import "./sobre-pagina-moderno.css";
+import "./sobre-a11y-ux-moderno.css";
 import { buscarJson } from "./dados";
 import type { Dados } from "./dados";
 import { formatarData, formatarInteiro, formatarMes } from "./format";
@@ -568,7 +569,7 @@ export function htmlSobre(
     ".</p></section>";
 
   return (
-    '<div class="sobre-ui sobre-moderno sobre-pagina">' +
+    '<div class="sobre-ui sobre-moderno sobre-pagina sobre-a11y-ux">' +
     '<p class="sobre-topo sobre-ui-topo"><a href="' +
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +
