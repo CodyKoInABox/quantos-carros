@@ -148,7 +148,9 @@ describe("htmlAcoesLeituraRankingMM (divulgação progressiva)", () => {
   it("vista e ficha usam o marcador marcas-leitura", () => {
     expect(vistaTs).toContain("htmlAcoesLeituraRankingMM");
     expect(vistaTs).toContain("marcas-leitura");
-    expect(paginaTs).toContain('class="mm-detalhe mm-moderno marcas-leitura"');
+    expect(paginaTs).toContain(
+      'class="mm-detalhe mm-moderno marcas-leitura marca-modelo-detalhe"',
+    );
     expect(podioTs).toContain("marcas-leitura");
     const html = controlesMM(
       { ...ESTADO_MM_PADRAO, tipo: "modelos", comModelo: true },
