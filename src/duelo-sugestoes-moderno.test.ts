@@ -53,14 +53,24 @@ describe("duelo-sugestoes-moderno.css (isolamento)", () => {
     expect(css).toContain("tabular-nums");
     expect(css).toContain(":focus-visible");
     expect(css).toContain("min-height: 44px");
+    expect(css).toContain("64rem");
+    expect(css).toMatch(/max-width:\s*min\(64rem,\s*100%\)/);
   });
 
-  it("tem contraste no tema escuro, motion reduzido, 360px e print", () => {
+  it("tem contraste no tema escuro, motion reduzido, 360px, 64rem e print", () => {
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (min-width: 64rem)");
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain("@media print");
+    expect(css).toContain("@media (forced-colors: active)");
+    expect(css).toMatch(
+      /@media \(min-width: 64rem\)[\s\S]*\.dsg-lista[\s\S]*minmax\(min\(100%,\s*17rem\),\s*1fr\)/,
+    );
+    expect(css).toMatch(
+      /\.dsg-chip:hover[\s\S]*border-color:[\s\S]*cor-acento/,
+    );
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition:\s*none/,
     );

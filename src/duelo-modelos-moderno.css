@@ -3,6 +3,8 @@
  * Importado por `pagina-comparar-mm.ts` — não editar style.css / main.ts /
  * marca-modelo-detalhe-moderno.css.
  * Escopo: `.duelo-modelos-moderno` (só na aba Modelos).
+ * Coluna da página: max 64rem (`.pagina`); cartões A×B equilibrados, placar
+ * com tabular-nums e diferença fácil de bater o olho.
  * Tokens: design-system (`--cor-*`, `--raio-*`).
  */
 
@@ -22,8 +24,9 @@
   --dm-transicao:
     background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
     transform 0.12s ease;
+  width: 100%;
   min-width: 0;
-  max-width: 100%;
+  max-width: min(64rem, 100%);
   overflow-x: clip;
   overflow-wrap: anywhere;
   box-sizing: border-box;
@@ -145,7 +148,7 @@ html[data-tema="escuro"] .duelo-modelos-moderno {
   outline-offset: 2px;
 }
 
-/* —— Placar: barras nítidas, tabular-nums, líder discreto —— */
+/* —— Placar: barras nítidas, tabular-nums, líder e diferença óbvios —— */
 
 .duelo-modelos-moderno .cmp-placar {
   margin: 1.1rem 0 1.3rem;
@@ -180,13 +183,26 @@ html[data-tema="escuro"] .duelo-modelos-moderno {
 }
 
 .duelo-modelos-moderno .cmp-placar-linha {
-  padding: 0.65rem 0.55rem;
+  padding: 0.7rem 0.6rem;
   border-radius: var(--raio-sm, 6px);
   background: transparent;
   border-bottom: 1px solid
     color-mix(in oklab, var(--cor-linha, var(--cor-borda)) 78%, transparent);
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1;
+  /* Colunas equilibradas na coluna 64rem: rótulo | A×B | diff */
+  grid-template-columns: minmax(6.5rem, 1.1fr) minmax(0, 1.55fr) minmax(
+      4.75rem,
+      0.95fr
+    );
+  gap: 0.35rem 0.8rem;
+  align-items: center;
+}
+
+.duelo-modelos-moderno .cmp-placar-linha:has(.cmp-placar-barra) {
+  grid-template-columns:
+    minmax(6.5rem, 1.05fr) minmax(0, 1.45fr) minmax(0, 1.15fr)
+    minmax(4.75rem, 0.95fr);
 }
 
 .duelo-modelos-moderno .cmp-placar-linha:last-child {
@@ -223,6 +239,39 @@ html[data-tema="escuro"] .duelo-modelos-moderno {
   font-size: 1.06rem;
   font-weight: 650;
   color: var(--cor-texto);
+}
+
+/* Diferença: abs em destaque, relativa secundária — fácil de bater o olho */
+.duelo-modelos-moderno .cmp-placar-diff,
+.duelo-modelos-moderno .cmp-diff-hint {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.12rem 0.35rem;
+  text-align: end;
+  line-height: 1.3;
+  color: var(--cor-texto-suave);
+}
+
+.duelo-modelos-moderno .cmp-placar-diff .cmp-diff-abs,
+.duelo-modelos-moderno .cmp-diff-hint .cmp-diff-abs {
+  font-weight: 750;
+  font-size: 0.98rem;
+  color: var(--cor-texto);
+}
+
+.duelo-modelos-moderno .cmp-placar-diff .cmp-diff-rel,
+.duelo-modelos-moderno .cmp-diff-hint .cmp-diff-rel {
+  font-weight: 550;
+  font-size: 0.8rem;
+  color: var(--cor-texto-suave);
+}
+
+.duelo-modelos-moderno .cmp-placar-diff-vazia,
+.duelo-modelos-moderno .cmp-diff-hint.cmp-diff-vazia {
+  font-weight: 500;
+  opacity: 0.7;
 }
 
 /* Líder: peso + traço (não depende só de cor). */
@@ -293,14 +342,15 @@ html[data-tema="escuro"] .duelo-modelos-moderno {
   font-weight: 650;
 }
 
-/* —— Cartões Top estados/municípios lado a lado —— */
+/* —— Cartões Top estados/municípios lado a lado (coluna 64rem) —— */
 
 .duelo-modelos-moderno .cmp-mm-cartoes {
   display: grid;
   grid-template-columns: repeat(var(--cmp-n, 2), minmax(0, 1fr));
-  gap: 0.9rem 1rem;
-  margin: 0.4rem 0 0;
+  gap: 0.95rem 1.1rem;
+  margin: 0.5rem 0 0;
   max-width: 100%;
+  width: 100%;
   min-width: 0;
   align-items: stretch;
 }
@@ -308,12 +358,13 @@ html[data-tema="escuro"] .duelo-modelos-moderno {
 .duelo-modelos-moderno .cmp-mm-cartao {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.45rem;
   min-width: 0;
   max-width: 100%;
+  width: 100%;
   height: 100%;
   box-sizing: border-box;
-  padding: 0.8rem 0.95rem 0.9rem;
+  padding: 0.85rem 1rem 0.95rem;
   border: 1px solid var(--dm-borda);
   border-top: 3px solid var(--cmp-cor, var(--cor-borda));
   border-radius: var(--dm-raio);
@@ -328,6 +379,7 @@ html[data-tema="escuro"] .duelo-modelos-moderno {
   letter-spacing: -0.018em;
   line-height: 1.25;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 /* Ranking por UF / município: lista escaneável, sem ruído */
@@ -427,7 +479,7 @@ html[data-tema="escuro"] .duelo-modelos-moderno {
   letter-spacing: -0.015em;
 }
 
-/* —— Tema escuro —— */
+/* —— Tema escuro (contraste AA) —— */
 
 :root[data-tema="escuro"] .duelo-modelos-moderno .cmp-ficha,
 html[data-tema="escuro"] .duelo-modelos-moderno .cmp-ficha,
@@ -454,8 +506,19 @@ html[data-tema="escuro"] .duelo-modelos-moderno .cmp-placar-rotulo,
 :root[data-tema="escuro"] .duelo-modelos-moderno .cmp-mm-top-val,
 html[data-tema="escuro"] .duelo-modelos-moderno .cmp-mm-top-val,
 :root[data-tema="escuro"] .duelo-modelos-moderno .cmp-mm-top li::marker,
-html[data-tema="escuro"] .duelo-modelos-moderno .cmp-mm-top li::marker {
+html[data-tema="escuro"] .duelo-modelos-moderno .cmp-mm-top li::marker,
+:root[data-tema="escuro"] .duelo-modelos-moderno .cmp-diff-rel,
+html[data-tema="escuro"] .duelo-modelos-moderno .cmp-diff-rel,
+:root[data-tema="escuro"] .duelo-modelos-moderno .cmp-placar-diff .cmp-diff-rel,
+html[data-tema="escuro"] .duelo-modelos-moderno .cmp-placar-diff .cmp-diff-rel {
   color: color-mix(in oklab, var(--cor-texto-suave) 92%, var(--cor-texto));
+}
+
+:root[data-tema="escuro"] .duelo-modelos-moderno .cmp-diff-abs,
+html[data-tema="escuro"] .duelo-modelos-moderno .cmp-diff-abs,
+:root[data-tema="escuro"] .duelo-modelos-moderno .cmp-placar-diff .cmp-diff-abs,
+html[data-tema="escuro"] .duelo-modelos-moderno .cmp-placar-diff .cmp-diff-abs {
+  color: var(--cor-texto);
 }
 
 :root[data-tema="escuro"] .duelo-modelos-moderno .cmp-inverter-selecao,
@@ -463,15 +526,19 @@ html[data-tema="escuro"] .duelo-modelos-moderno .cmp-inverter-selecao {
   background: color-mix(in oklab, var(--cor-superficie) 80%, var(--cor-fundo));
 }
 
-/* —— Desktop ~1440 —— */
+/* —— Coluna 64rem / desktop confortável —— */
 
-@media (min-width: 1100px) {
+@media (min-width: 64rem) {
   .duelo-modelos-moderno .cmp-placar {
     padding: 1.15rem 1.3rem 1.25rem;
   }
 
   .duelo-modelos-moderno .cmp-mm-cartoes {
-    gap: 1.05rem 1.15rem;
+    gap: 1.1rem 1.25rem;
+  }
+
+  .duelo-modelos-moderno .cmp-mm-cartao {
+    padding: 0.95rem 1.1rem 1.05rem;
   }
 
   .duelo-modelos-moderno .cmp-ficha {
@@ -481,11 +548,26 @@ html[data-tema="escuro"] .duelo-modelos-moderno .cmp-inverter-selecao {
   .duelo-modelos-moderno .cmp-busca {
     max-width: min(28rem, 100%);
   }
+
+  .duelo-modelos-moderno .cmp-placar-diff .cmp-diff-abs,
+  .duelo-modelos-moderno .cmp-diff-hint .cmp-diff-abs {
+    font-size: 1.02rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .duelo-modelos-moderno .cmp-placar {
+    padding: 1.2rem 1.35rem 1.3rem;
+  }
+
+  .duelo-modelos-moderno .cmp-mm-cartoes {
+    gap: 1.15rem 1.35rem;
+  }
 }
 
 @media (min-width: 1440px) {
   .duelo-modelos-moderno .cmp-placar {
-    padding: 1.2rem 1.4rem 1.3rem;
+    padding: 1.25rem 1.45rem 1.35rem;
   }
 
   .duelo-modelos-moderno .cmp-placar-a,
@@ -498,6 +580,7 @@ html[data-tema="escuro"] .duelo-modelos-moderno .cmp-inverter-selecao {
 @container dm-pagina (max-width: 36rem) {
   .cmp-mm-cartoes {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
   }
 
   .cmp-fichas {
@@ -514,6 +597,18 @@ html[data-tema="escuro"] .duelo-modelos-moderno .cmp-inverter-selecao {
   .cmp-busca {
     max-width: 100%;
     flex-basis: 100%;
+  }
+
+  .cmp-placar-linha,
+  .cmp-placar-linha:has(.cmp-placar-barra) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
+  }
+
+  .cmp-placar-diff,
+  .cmp-diff-hint {
+    justify-content: flex-start;
+    text-align: start;
   }
 }
 
@@ -556,6 +651,18 @@ html[data-tema="escuro"] .duelo-modelos-moderno .cmp-inverter-selecao {
 
   .duelo-modelos-moderno .cmp-placar {
     padding: 0.9rem 0.8rem 1rem;
+  }
+
+  .duelo-modelos-moderno .cmp-placar-linha,
+  .duelo-modelos-moderno .cmp-placar-linha:has(.cmp-placar-barra) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.28rem;
+  }
+
+  .duelo-modelos-moderno .cmp-placar-diff,
+  .duelo-modelos-moderno .cmp-diff-hint {
+    justify-content: flex-start;
+    text-align: start;
   }
 
   .duelo-modelos-moderno .cmp-duelo-acoes {
@@ -614,6 +721,10 @@ html[data-tema="escuro"] .duelo-modelos-moderno .cmp-inverter-selecao {
     padding: 0.7rem 0.75rem 0.75rem;
   }
 
+  .duelo-modelos-moderno .cmp-mm-cartoes {
+    gap: 0.65rem;
+  }
+
   .duelo-modelos-moderno .cmp-mm-tabela {
     font-size: 0.64rem;
     table-layout: fixed;
@@ -638,6 +749,27 @@ html[data-tema="escuro"] .duelo-modelos-moderno .cmp-inverter-selecao {
 
   .duelo-modelos-moderno .cmp-inverter-selecao:active {
     transform: none;
+  }
+}
+
+/* —— Forced colors: foco e líder sem depender só de cor —— */
+
+@media (forced-colors: active) {
+  .duelo-modelos-moderno .cmp-ficha a:focus-visible,
+  .duelo-modelos-moderno .cmp-ficha-acoes button:focus-visible,
+  .duelo-modelos-moderno .cmp-inverter-selecao:focus-visible,
+  .duelo-modelos-moderno .cmp-busca input[type="search"]:focus-visible,
+  .duelo-modelos-moderno .mun-acao:focus-visible,
+  .duelo-modelos-moderno .cmp-mm-top a:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+
+  .duelo-modelos-moderno .cmp-placar-lider,
+  .duelo-modelos-moderno .cmp-tabela td.cmp-lider {
+    outline: 1px solid CanvasText;
+    font-weight: 750;
+    box-shadow: none;
   }
 }
 
@@ -679,6 +811,11 @@ html[data-tema="escuro"] .duelo-modelos-moderno .cmp-inverter-selecao {
     box-shadow: none;
     padding: 0;
     margin: 0;
+  }
+
+  .duelo-modelos-moderno .cmp-diff-abs {
+    font-weight: 700;
+    color: #000;
   }
 
   .duelo-modelos-moderno .cmp-barra,
