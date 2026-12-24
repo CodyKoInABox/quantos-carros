@@ -279,6 +279,14 @@ describe("página e CSS: integração das ações", () => {
       resolve(__dirname, "destaques-favoritos-moderno.css"),
       "utf8",
     );
+    const temasModerno = readFileSync(
+      resolve(__dirname, "destaques-temas-moderno.css"),
+      "utf8",
+    );
+    const fonteAcoes = readFileSync(
+      resolve(__dirname, "destaques-acoes.ts"),
+      "utf8",
+    );
     expect(css).toMatch(/\.dst-acao-rapida[\s\S]*min-height:\s*44px/);
     expect(css).toMatch(/\.dst-descoberta-btn[\s\S]*min-height:\s*44px/);
     expect(css).toMatch(/\.dst-me-surpreenda/);
@@ -294,5 +302,9 @@ describe("página e CSS: integração das ações", () => {
     expect(moderno).toContain("tabular-nums");
     expect(moderno).toMatch(/@media \(prefers-reduced-motion:\s*reduce\)/);
     expect(moderno).toMatch(/@media print[\s\S]*\.dst-temas/);
+    expect(fonteAcoes).toContain('import "./destaques-temas-moderno.css"');
+    expect(temasModerno).toContain(".dst-acoes-mais");
+    expect(temasModerno).toMatch(/min-height:\s*44px/);
+    expect(temasModerno).toMatch(/@media print[\s\S]*\.dst-acoes/);
   });
 });

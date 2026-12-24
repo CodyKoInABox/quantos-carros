@@ -8,6 +8,7 @@
  */
 
 import "./destaques-ux-moderno.css";
+import "./destaques-temas-moderno.css";
 
 import { eModeloSemInformacao } from "./dados-mm";
 import {
@@ -189,14 +190,16 @@ export function hashPesquisaDoCartaoDestaque(
   return hashPesquisaDestaques(filtro, { ...base, ...extra });
 }
 
-/** Âncora "Explorar na Pesquisa" (pt-BR). */
+/** Âncora "Explorar na Pesquisa" (pt-BR) — ação secundária tipográfica. */
 export function linkExplorarNaPesquisa(
   id: IdCartaoDestaque,
   filtro: FiltroDestaques,
   extra: CriterioPesquisaDestaque = {},
 ): string {
   return (
-    `<a href="${esc(hashPesquisaDoCartaoDestaque(id, filtro, extra))}">` +
+    `<a class="dst-acao-rapida" data-dst-acao="explorar-na-pesquisa"` +
+    ` href="${esc(hashPesquisaDoCartaoDestaque(id, filtro, extra))}"` +
+    ` title="Abrir a Pesquisa com o recorte deste destaque">` +
     `Explorar na Pesquisa</a>`
   );
 }
