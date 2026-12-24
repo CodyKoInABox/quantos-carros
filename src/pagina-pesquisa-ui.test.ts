@@ -14,6 +14,10 @@ const modernaCss = readFileSync(
   new URL("./pesquisa-moderna.css", import.meta.url),
   "utf8",
 );
+const resultadosCss = readFileSync(
+  new URL("./pesquisa-resultados-moderno.css", import.meta.url),
+  "utf8",
+);
 
 describe("UI progressiva de #/pesquisa", () => {
   it("hero limpo + busca + filtros essenciais + Mais filtros", () => {
@@ -79,10 +83,19 @@ describe("UI progressiva de #/pesquisa", () => {
 describe("visual moderno de #/pesquisa", () => {
   it("importa CSS dedicado e envolve a página em .pq-moderna", () => {
     expect(src).toContain('import "./pesquisa-moderna.css"');
+    expect(src).toContain('import "./pesquisa-resultados-moderno.css"');
     expect(src).toContain('class="pq-moderna"');
     expect(src).not.toContain("chipsPresets");
     expect(src).not.toContain("pq-presets");
     expect(src).not.toContain("← Voltar ao mapa");
+  });
+
+  it("pesquisa-resultados-moderno.css cobre leitura tabular e filtros recolhidos", () => {
+    expect(resultadosCss).toContain(".pq-resultados-mod");
+    expect(resultadosCss).toContain(".pq-filtros-mod");
+    expect(resultadosCss).toContain("font-variant-numeric: tabular-nums");
+    expect(resultadosCss).toContain("@media (max-width: 360px)");
+    expect(resultadosCss).toContain("@media print");
   });
 
   it("placeholder da busca rápida cabe inteiro em 360px", () => {

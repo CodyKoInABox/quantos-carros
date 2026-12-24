@@ -4,6 +4,7 @@
 
 import "./pesquisa-chips.css";
 import "./pesquisa-moderna.css";
+import "./pesquisa-resultados-moderno.css";
 import { criarIndice, normalizar } from "./busca";
 import { criarBusca } from "./busca-ui";
 import { compartilharRota, podeCompartilharNativo } from "./compartilhar";
@@ -421,7 +422,7 @@ function valorAnoInput(v: number | FaixaAno | null): string {
 
 /**
  * Filtros fora da linha essencial (escopo/tipo/marca).
- * Usado no badge de “Mais filtros” e para abrir o painel automaticamente.
+ * Usado no badge de “Mais filtros” — o painel permanece fechado por padrão.
  */
 function quantidadeFiltrosSecundarios(e: EstadoPesquisa): number {
   let n = 0;
@@ -559,7 +560,7 @@ function controles(
   const ctx = ctxControles(dados, e, metaDim, indice);
   const nSec = quantidadeFiltrosSecundarios(e);
   return (
-    '<div class="pq-filtros-topo">' +
+    '<div class="pq-filtros-topo pq-filtros-mod">' +
     '<div class="pq-essenciais" role="group" aria-label="Filtros principais">' +
     '<label class="pq-essencial">Onde <select id="pq-escopo" aria-label="Escopo geográfico">' +
     '<option value=""' +
@@ -708,7 +709,7 @@ function htmlKpi(
   porMil: number | null,
 ): string {
   return (
-    '<dl class="resumo pq-resumo">' +
+    '<dl class="resumo pq-resumo pq-kpi" aria-label="Totais oficiais">' +
     "<div><dt>Total oficial</dt><dd>" +
     esc(formatarInteiro(total)) +
     "</dd></div>" +
@@ -954,7 +955,7 @@ function htmlRanking(
     esc(titulo) +
     " (até " +
     TOP_N +
-    ')</h3><div class="tabela-rolagem"><table class="tabela tabela-cartoes pq-tabela"><thead><tr>' +
+    ')</h3><div class="tabela-rolagem"><table class="tabela tabela-cartoes pq-tabela pq-rank-tabela"><thead><tr>' +
     '<th scope="col">#</th><th scope="col">' +
     (resultado.tipoRanking === "uf" ? "Estado" : "Município") +
     '</th><th scope="col" class="num">Veículos</th>' +
@@ -967,22 +968,28 @@ function htmlRanking(
         const largura = Math.max(2, Math.round((100 * l.qtd) / max));
         const nome =
           resultado.tipoRanking === "municipio" && l.uf
-            ? esc(l.nome) + ' <span class="pq-uf">' + esc(l.uf) + "</span>"
+            ? esc(l.nome) +
+              ' <span class="pq-uf pq-rank-meta">' +
+              esc(l.uf) +
+              "</span>"
             : esc(l.nome);
         return (
-          '<tr><td data-rotulo="#">' +
+          '<tr class="pq-rank-linha">' +
+          '<td class="pq-rank-pos" data-rotulo="#">' +
           (i + 1) +
-          '</td><td data-rotulo="Nome"><a class="cmp-link-cidade" href="' +
+          '</td><td class="pq-rank-nome" data-rotulo="Nome">' +
+          '<a class="cmp-link-cidade pq-rank-link" href="' +
           esc(l.hash) +
           '">' +
           nome +
-          '</a></td><td class="num" data-rotulo="Veículos">' +
+          "</a></td>" +
+          '<td class="num pq-rank-qtd" data-rotulo="Veículos">' +
           esc(formatarInteiro(l.qtd)) +
-          '</td><td class="num" data-rotulo="% frota">' +
+          '</td><td class="num pq-rank-pct" data-rotulo="% frota">' +
           esc(pctTxt(l.pct)) +
-          '</td><td class="num" data-rotulo="/1.000">' +
+          '</td><td class="num pq-rank-pormil" data-rotulo="/1.000">' +
           esc(porMilTxt(l.porMil)) +
-          '</td><td class="barra-celula"><span class="barra" style="width:' +
+          '</td><td class="barra-celula pq-rank-barra"><span class="barra" style="width:' +
           largura +
           '%"></span></td></tr>'
         );
@@ -1052,7 +1059,7 @@ function htmlResultado(
 
   if (resultado.modo === "vazio") {
     return (
-      '<div class="pq-resultado rm-vazio" data-pq-resultado>' +
+      '<div class="pq-resultado pq-resultados-mod rm-vazio" data-pq-resultado>' +
       "<p>Escolha um filtro acima ou use uma consulta pronta para ver os totais oficiais do SENATRAN em " +
       esc(localTxt) +
       ".</p></div>"
@@ -1168,7 +1175,7 @@ function htmlResultado(
       })
       .join("");
     return (
-      '<div class="pq-resultado" data-pq-resultado>' +
+      '<div class="pq-resultado pq-resultados-mod" data-pq-resultado>' +
       '<div class="pq-resultado-cabecalho">' +
       '<p class="pq-escopo-rotulo">Resultados oficiais em <strong>' +
       esc(localTxt) +
@@ -1199,7 +1206,7 @@ function htmlResultado(
       : htmlKpi(resultado.kpi.total, resultado.kpi.pct, resultado.kpi.porMil);
 
   return (
-    '<div class="pq-resultado" data-pq-resultado>' +
+    '<div class="pq-resultado pq-resultados-mod" data-pq-resultado>' +
     '<div class="pq-resultado-cabecalho">' +
     '<p class="pq-escopo-rotulo"><strong>' +
     esc(resultado.kpi.criterio.rotulo) +
