@@ -200,6 +200,137 @@ html[data-tema="escuro"] .est-exc {
   max-width: 100%;
 }
 
+/* —— Filtro rápido marca/modelo (só quando N > top) —— */
+
+.est-exc-filtro {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0 0 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.est-exc-busca {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  box-sizing: border-box;
+  border: 1px solid var(--eex-borda);
+  border-radius: var(--eex-raio-sm);
+  background: var(--eex-superficie-2);
+  color: var(--eex-texto);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  transition: var(--eex-transicao);
+}
+
+.est-exc-busca::placeholder {
+  color: var(--eex-suave);
+  opacity: 0.9;
+}
+
+.est-exc-busca:hover {
+  border-color: var(--eex-borda-forte);
+}
+
+.est-exc-busca:focus-visible {
+  outline: 2px solid var(--eex-foco);
+  outline-offset: 2px;
+}
+
+/* Esconde o × nativo do type=search: usamos o botão próprio. */
+.est-exc-busca::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.est-exc-busca-limpar {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--eex-borda);
+  border-radius: var(--eex-raio-sm);
+  background: var(--eex-superficie-2);
+  color: var(--eex-suave);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: var(--eex-transicao);
+}
+
+.est-exc-busca-limpar[hidden] {
+  display: none;
+}
+
+.est-exc-busca-limpar:hover {
+  border-color: var(--eex-borda-forte);
+  color: var(--eex-texto);
+  background: var(--eex-superficie);
+}
+
+.est-exc-busca-limpar:focus-visible {
+  outline: 2px solid var(--eex-foco);
+  outline-offset: 2px;
+}
+
+.est-exc-resultado {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.est-exc-vazio {
+  margin: 0.15rem 0 0;
+  padding: 0.55rem 0.15rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.est-exc-vazio-texto {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--eex-suave);
+  overflow-wrap: anywhere;
+}
+
+.est-exc-vazio-limpar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  border-radius: var(--eex-raio-sm);
+  background: transparent;
+  color: var(--cor-link, var(--eex-acento));
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.est-exc-vazio-limpar:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.est-exc-vazio-limpar:focus-visible {
+  outline: 2px solid var(--eex-foco);
+  outline-offset: 2px;
+}
+
 .est-exc-lista {
   list-style: none;
   margin: 0;
@@ -402,7 +533,9 @@ html[data-tema="escuro"] .est-exc {
   .est-exc-item,
   .est-exc-lista,
   .est-exc-painel,
-  .est-exc-painel-interno {
+  .est-exc-painel-interno,
+  .est-exc-filtro,
+  .est-exc-resultado {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
@@ -430,10 +563,17 @@ html[data-tema="escuro"] .est-exc {
   .est-exc-titulo {
     font-size: 0.9rem;
   }
+
+  .est-exc-busca {
+    font-size: 0.84rem;
+    padding: 0.35rem 0.55rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .est-exc-aba,
+  .est-exc-busca,
+  .est-exc-busca-limpar,
   .est-exc-mais > summary::before {
     transition: none !important;
   }
@@ -441,6 +581,10 @@ html[data-tema="escuro"] .est-exc {
 
 @media print {
   .est-exc-abas {
+    display: none !important;
+  }
+
+  .est-exc-filtro {
     display: none !important;
   }
 
@@ -475,6 +619,9 @@ html[data-tema="escuro"] .est-exc {
   .est-exc-marca-link:focus-visible,
   .est-exc-modelo:focus-visible,
   .est-exc-ver:focus-visible,
+  .est-exc-busca:focus-visible,
+  .est-exc-busca-limpar:focus-visible,
+  .est-exc-vazio-limpar:focus-visible,
   .est-exc-mais > summary:focus-visible {
     outline: 2px solid CanvasText;
   }
@@ -488,5 +635,10 @@ html[data-tema="escuro"] .est-exc {
   .est-exc-aba.est-exc-aba-ativa::after,
   .est-exc-aba[aria-selected="true"]::after {
     border-block-end-color: CanvasText;
+  }
+
+  .est-exc-busca,
+  .est-exc-busca-limpar {
+    border: 1px solid CanvasText;
   }
 }

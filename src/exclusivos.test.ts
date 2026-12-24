@@ -3491,10 +3491,12 @@ describe("integração em pagina-regiao-estado", () => {
       new URL("./pagina-regiao-estado.ts", import.meta.url),
       "utf8",
     );
-    expect(src).toContain("secaoExclusivosEstado");
+    expect(src).toContain("htmlExclusivosEstado");
+    expect(src).toContain("rankingExclusivosEstado");
     expect(src).toContain("ligarExclusivosEstado");
     expect(src).toContain('from "./estado-exclusivos"');
-    expect(src).toContain("secaoExclusivosRegiao");
+    expect(src).toContain("htmlExclusivosRegiao");
+    expect(src).toContain("rankingExclusivosRegiao");
     expect(src).toContain("ligarExclusivosRegiao");
     expect(src).toContain('from "./regiao-exclusivos"');
     expect(src).not.toContain("exclusivosDoLugar");
