@@ -133,6 +133,7 @@ import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
+import { htmlMarcaModeloNaoEncontrado } from "./estado-vazio";
 import { renderizarSkeletonPagina } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { linkMapaVeiculo } from "./selecao";
@@ -2545,7 +2546,7 @@ function secundariasMmDetalhe(extras: readonly string[] = []): string[] {
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
   const adj = o === "Marca" ? "encontrada" : "encontrado";
-  container.innerHTML = `${voltar()}<h2>${o} não ${adj}</h2><p>Confira o endereço ou use a busca.</p>`;
+  container.innerHTML = `${voltar()}${htmlMarcaModeloNaoEncontrado(o)}`;
   document.title = tituloPagina(`${o} não ${adj}`);
 }
 

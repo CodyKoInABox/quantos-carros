@@ -27,6 +27,7 @@ import { resumoTextoRanking } from "./copiar-resumo-paginas";
 import { botaoImprimir } from "./imprimir";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { limparCacheCartaoRanking } from "./cartao-ranking-dados";
+import { htmlTerritorioNaoEncontrado } from "./estado-vazio";
 import { renderizarSkeletonPagina } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import {
@@ -451,7 +452,7 @@ export async function renderizarRanking(
     const sigla = uf?.toUpperCase() ?? null;
     if (sigla && !dados.meta.ufs[sigla]) {
       limparCacheCartaoRanking();
-      container.innerHTML = `${chromeTopo("Estado não encontrado")}`;
+      container.innerHTML = `${chromeTopo("Estado não encontrado")}${htmlTerritorioNaoEncontrado("Estado", sigla)}`;
       return;
     }
     const lugar = sigla ? await carregarUfMM(indice, sigla) : null;

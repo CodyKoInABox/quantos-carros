@@ -48,6 +48,7 @@ import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
+import { htmlTerritorioNaoEncontrado } from "./estado-vazio";
 import { renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
@@ -2930,13 +2931,13 @@ function fontes(dados: Dados): string {
 
 function naoEncontrado(
   container: HTMLElement,
-  oque: string,
+  oque: "Estado" | "Região",
   valor: string,
   mes: string,
 ): void {
   container.innerHTML = comCabecalhoImpressao(
     `<p><a href="${esc(linkMapa())}" class="${CLASSE_LINK_MAPA_UX}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>` +
-      `<h2>${esc(oque)} ${oque === "Região" ? "não encontrada" : "não encontrado"}</h2><p>Não há página para "${esc(valor)}".</p>` +
+      htmlTerritorioNaoEncontrado(oque, valor) +
       htmlNavPillsRegiao(""),
     mes,
   );

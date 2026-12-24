@@ -34,6 +34,7 @@ import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoFavorito } from "./favoritos";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
+import { htmlMunicipioNaoEncontrado } from "./estado-vazio";
 import { tituloMunicipio, tituloPagina } from "./titulos";
 import {
   aplicarBreadcrumbJsonLd,
@@ -1225,7 +1226,7 @@ export function renderizarMunicipio(
   const m = dados.municipios[codigo];
   if (!m) {
     container.innerHTML = comCabecalhoImpressao(
-      `${voltar}<h2>Município não encontrado</h2><p>Não há dados para o código ${esc(codigo)}.</p>`,
+      `${voltar}${htmlMunicipioNaoEncontrado(codigo)}`,
       mesRef,
     );
     document.title = tituloPagina("Município não encontrado");

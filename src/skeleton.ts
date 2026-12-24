@@ -1,8 +1,9 @@
 /**
- * Placeholders de carregamento (skeletons) e helper de estado vazio.
+ * Placeholders de carregamento (skeletons) e helper de estado vazio leve.
  * Acessíveis via role="status" + aria-busy; animação em CSS (.esqueleto-shimmer).
  * Polimento: feedback-ux-moderno.css + estados-feedback-ux-moderno.css
- * + feedback-toast-moderno.css (não editar style.css / main.ts).
+ * + feedback-toast-moderno.css. Cards de página “não encontrado”:
+ * `estado-vazio.ts` + `estado-vazio-moderno.css` (não editar style.css / main.ts).
  */
 import "./feedback-ui.css";
 import "./feedback-moderno.css";
@@ -176,6 +177,8 @@ export function renderizarSkeletonParaRota(pagina: string): string {
 /**
  * Estado vazio calmo (sem resultados, erro de carregamento ou offline)
  * com hierarquia limpa e ação opcional de recuperação.
+ * Para cards de página (município/estado/marca ausentes), preferir
+ * `htmlMunicipioNaoEncontrado` / etc. em `estado-vazio.ts`.
  */
 export function renderizarEstadoVazio(opcoes: OpcoesEstadoVazio): string {
   const variante: VarianteEstadoVazio = opcoes.variante ?? "vazio";
