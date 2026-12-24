@@ -299,7 +299,7 @@ describe("htmlControlesFavoritos / página #/favoritos", () => {
     expect(html).toContain("data-fav-controles");
     expect(html).toContain("Copiar lista");
     expect(html).toContain("Fiat");
-    expect(html).not.toContain("São Paulo (SP)");
+    expect(html).not.toContain('data-fav-id="municipio:3550308"');
     expect(html).not.toContain("Nenhum favorito ainda");
   });
 
@@ -411,7 +411,7 @@ describe("renderizarFavoritos com busca/ordem", () => {
 
     try {
       renderizarFavoritos(container, store);
-      expect(container.innerHTML).toContain("São Paulo (SP)");
+      expect(container.innerHTML).toContain('data-fav-id="municipio:3550308"');
       expect(container.innerHTML).toContain("Fiat");
 
       const input = listeners.get("input");
@@ -427,7 +427,9 @@ describe("renderizarFavoritos com busca/ordem", () => {
       input!({ target: campo } as unknown as Event);
 
       expect(container.innerHTML).toContain("Fiat");
-      expect(container.innerHTML).not.toContain("São Paulo (SP)");
+      expect(container.innerHTML).not.toContain(
+        'data-fav-id="municipio:3550308"',
+      );
       expect(container.innerHTML).toContain('value="fiat"');
     } finally {
       if (prev === undefined) delete doc.document;

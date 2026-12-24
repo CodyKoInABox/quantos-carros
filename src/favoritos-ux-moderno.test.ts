@@ -124,7 +124,8 @@ describe("divulgação progressiva — Limpar filtros", () => {
     const comTipo = htmlPaginaFavoritos(lista, "municipio");
     expect(comTipo).toContain("data-fav-limpar-filtros");
     expect(comTipo).toContain("Limpar filtro");
-    expect(comTipo).toContain("São Paulo (SP)");
+    expect(comTipo).toContain('data-fav-id="municipio:3550308"');
+    expect(comTipo).toContain('class="fav-item-titulo">São Paulo</span>');
     expect(comTipo).not.toContain('data-fav-id="marca:fiat"');
 
     const comBusca = htmlPaginaFavoritos(lista, "todos", { busca: "fiat" });
@@ -165,7 +166,7 @@ describe("renderização, estado vazio e acessibilidade", () => {
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('aria-label="Remover São Paulo (SP) dos favoritos"');
     expect(html).toContain('class="fav-lista"');
-    expect(html).toContain('class="fav-item"');
+    expect(html).toContain('class="fav-item fav-item--cards"');
   });
 
   it("Limpar filtros reseta busca, ordem, tipo e UF na interação", () => {
@@ -198,7 +199,7 @@ describe("renderização, estado vazio e acessibilidade", () => {
 
     try {
       renderizarFavoritos(container, store);
-      expect(container.innerHTML).toContain("São Paulo (SP)");
+      expect(container.innerHTML).toContain('data-fav-id="municipio:3550308"');
       expect(container.innerHTML).toContain("Fiat");
 
       const click = listeners.get("click")!;
@@ -218,7 +219,10 @@ describe("renderização, estado vazio e acessibilidade", () => {
 
       click({ target: filtroBtn } as unknown as Event);
       expect(container.innerHTML).toContain("data-fav-limpar-filtros");
-      expect(container.innerHTML).toContain("São Paulo (SP)");
+      expect(container.innerHTML).toContain('data-fav-id="municipio:3550308"');
+      expect(container.innerHTML).toContain(
+        'class="fav-item-titulo">São Paulo</span>',
+      );
       expect(container.innerHTML).not.toContain('data-fav-id="marca:fiat"');
 
       const limparBtn = {
@@ -228,7 +232,7 @@ describe("renderização, estado vazio e acessibilidade", () => {
       };
       click({ target: limparBtn } as unknown as Event);
       expect(container.innerHTML).toContain("Fiat");
-      expect(container.innerHTML).toContain("São Paulo (SP)");
+      expect(container.innerHTML).toContain('data-fav-id="municipio:3550308"');
       expect(container.innerHTML).not.toContain("data-fav-limpar-filtros");
     } finally {
       if (prev === undefined) delete doc.document;

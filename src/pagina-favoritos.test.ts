@@ -160,8 +160,9 @@ describe("filtragem e contagens", () => {
     expect(html).toMatch(/Municípios[\s\S]*?>3</);
     expect(html).toMatch(/Estados[\s\S]*?>2</);
     expect(html).toMatch(/Marcas\/Modelos[\s\S]*?>3</);
-    // Só municípios na lista filtrada.
-    expect(html).toContain("São Paulo (SP)");
+    // Só municípios na lista filtrada (nome + UF separados no card).
+    expect(html).toContain('class="fav-item-titulo">São Paulo</span>');
+    expect(html).toContain('class="fav-item-uf">SP</span>');
     expect(html).toContain('data-fav-id="municipio:3550308"');
     expect(html).not.toContain('data-fav-id="estado:SP"');
   });
@@ -200,8 +201,9 @@ describe("filtragem e contagens", () => {
     const html = htmlPaginaFavoritos(soMun, "todos", { filtroUf: "SP" });
     expect(html).toContain('data-fav-filtro-uf="SP"');
     expect(html).toContain('data-fav-filtro-uf=""');
-    expect(html).toContain("São Paulo (SP)");
-    expect(html).not.toContain("Rio de Janeiro (RJ)");
+    expect(html).toContain('data-fav-id="municipio:3550308"');
+    expect(html).toContain('class="fav-item-titulo">São Paulo</span>');
+    expect(html).not.toContain('data-fav-id="municipio:3304557"');
     expect(filtrarFavoritosPorUf(soMun, "RJ")).toHaveLength(1);
 
     // Uma só UF → sem pílulas.
@@ -339,8 +341,15 @@ describe("remoção individual", () => {
       renderizarFavoritos(container, store);
       expect(classes.has("df-ui")).toBe(true);
       expect(classes.has("fav-moderno")).toBe(true);
-      expect(container.innerHTML).toContain("São Paulo (SP)");
-      expect(container.innerHTML).toContain("Rio de Janeiro (RJ)");
+      expect(classes.has("fav-cards")).toBe(true);
+      expect(container.innerHTML).toContain('data-fav-id="municipio:3550308"');
+      expect(container.innerHTML).toContain('data-fav-id="municipio:3304557"');
+      expect(container.innerHTML).toContain(
+        'class="fav-item-titulo">São Paulo</span>',
+      );
+      expect(container.innerHTML).toContain(
+        'class="fav-item-titulo">Rio de Janeiro</span>',
+      );
 
       const click = listeners.get("click");
       expect(click).toBeTypeOf("function");
@@ -361,8 +370,13 @@ describe("remoção individual", () => {
       expect(listarFavoritos(store).map((f) => f.id)).toEqual([
         `municipio:${RJ}`,
       ]);
-      expect(container.innerHTML).not.toContain("São Paulo (SP)");
-      expect(container.innerHTML).toContain("Rio de Janeiro (RJ)");
+      expect(container.innerHTML).not.toContain(
+        'data-fav-id="municipio:3550308"',
+      );
+      expect(container.innerHTML).toContain('data-fav-id="municipio:3304557"');
+      expect(container.innerHTML).toContain(
+        'class="fav-item-titulo">Rio de Janeiro</span>',
+      );
       expect(toastSpy).toHaveBeenCalledWith("Removido dos favoritos");
     } finally {
       toastSpy.mockRestore();
@@ -505,6 +519,15 @@ describe("CSS da página favoritos", () => {
     expect(favUx).toContain('data-tema="escuro"');
     expect(favUx).toMatch(/@media \(max-width:\s*360px\)/);
     expect(favUx).toMatch(/@media print[\s\S]*\.fav-limpar-filtros/);
+    const favCards = readFileSync(
+      new URL("./favoritos-cards-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(paginaTs).toContain('import "./favoritos-cards-moderno.css"');
+    expect(favCards).toContain(".fav-cards");
+    expect(favCards).toContain(".fav-item--cards");
+    expect(favCards).toContain(".fav-comparar-rapido--discreto");
+    expect(favCards).toMatch(/@media \(min-width:\s*1440px\)/);
   });
 
   it("HTML enxuto: busca + Mais ações + atalho Comparar discreto", () => {
