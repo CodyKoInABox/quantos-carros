@@ -421,6 +421,15 @@ describe("CSS isolado de #/brasil cat", () => {
     expect(base).toMatch(/\.br-cat-seletor\s*\{[^}]*flex-wrap:\s*nowrap/);
     expect(base).toContain("overflow-x: auto");
 
+    // mobile-polish (≤640px) força nowrap com body.em-pagina — vencer isso.
+    const polish = readFileSync(
+      new URL("./mobile-polish.css", import.meta.url),
+      "utf8",
+    );
+    expect(polish).toMatch(
+      /body\.em-pagina\s+\.br-cat-seletor[\s\S]*?flex-wrap:\s*nowrap/,
+    );
+
     const tablet = blocoMediaMaxWidth(css, 860);
     expect(tablet).toMatch(/\.br-cat-seletor[\s\S]*?\{[^}]*flex-wrap:\s*wrap/);
     expect(tablet).toMatch(/\.br-cat-seletor[\s\S]*?\{[^}]*overflow-x:\s*clip/);
@@ -428,8 +437,18 @@ describe("CSS isolado de #/brasil cat", () => {
     expect(tablet).toMatch(
       /\.br-cat-seletor[\s\S]*?\{[^}]*scroll-snap-type:\s*none/,
     );
+    // Especificidade ≥ body.em-pagina (.br-moderno) .br-cat-seletor (vence polish).
+    expect(tablet).toContain("body.em-pagina .br-cat-seletor");
+    expect(tablet).toContain("body.em-pagina .br-moderno .br-cat-seletor");
+    expect(tablet).toMatch(
+      /body\.em-pagina\s+\.br-moderno\s+\.br-cat-seletor[\s\S]*?\{[^}]*flex-wrap:\s*wrap/,
+    );
+    expect(tablet).toMatch(
+      /body\.em-pagina\s+\.br-moderno\s+\.br-cat-seletor[\s\S]*?\{[^}]*overflow-x:\s*clip/,
+    );
     // Chips compactos (não blocos que preenchem a fileira).
     expect(tablet).toMatch(/\.br-cat-pill[\s\S]*?\{[^}]*flex:\s*0\s+0\s+auto/);
+    expect(tablet).toContain("body.em-pagina .br-cat-pill");
     // Destaque inclui Utilitário como último pill — alvo do corte em 601–768.
     expect([...CAT_PILLS_DESTAQUE_BRASIL].at(-1)).toBe("UTILITARIO");
   });
