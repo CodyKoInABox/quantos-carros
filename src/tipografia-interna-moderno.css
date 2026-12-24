@@ -1,0 +1,434 @@
+/**
+ * Tipografia editorial das páginas internas (fora da Home `#/`).
+ * Breadcrumbs, títulos h1–h3 e ritmo vertical com respiro visual.
+ *
+ * Importado por `layout-pagina.ts` — isolado de style.css e main.ts.
+ * Escopo: `body.em-pagina` (Home intacta; header tablet intacto).
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais (texto AA no claro e no escuro)                               */
+/* -------------------------------------------------------------------------- */
+
+body.em-pagina {
+  --ti-medida: min(65ch, 100%);
+  --ti-espaco-secao: 2rem;
+  --ti-espaco-secao-sm: 1.55rem;
+  --ti-espaco-titulo: 0.55rem;
+  --ti-tracking-h1: -0.028em;
+  --ti-tracking-h2: -0.02em;
+  --ti-tracking-h3: -0.015em;
+  --ti-texto: var(--cor-texto, #1f2328);
+  --ti-texto-suave: var(--cor-texto-suave, #57606a);
+  --ti-apagado: var(--cor-apagado, #6e7781);
+  --ti-link: var(--cor-link, #0969da);
+  --ti-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --ti-realce: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 72%,
+    transparent
+  );
+}
+
+:root[data-tema="escuro"] body.em-pagina,
+html[data-tema="escuro"] body.em-pagina,
+[data-tema="escuro"] body.em-pagina {
+  --ti-texto: var(--cor-texto, #f8fafc);
+  --ti-texto-suave: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #cbd5e1) 88%,
+    var(--cor-texto, #f8fafc)
+  );
+  --ti-apagado: color-mix(
+    in oklab,
+    var(--cor-apagado, #94a3b8) 82%,
+    var(--cor-texto-suave, #cbd5e1)
+  );
+  --ti-link: var(--cor-link, #60a5fa);
+  --ti-anel: var(--cor-anel-foco, #fb923c);
+  --ti-realce: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #334155) 55%,
+    transparent
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Breadcrumbs / trilha estrutural — discretos, alinhados, toque ≥44px         */
+/* -------------------------------------------------------------------------- */
+
+body.em-pagina nav[aria-label="Navegação estrutural"],
+body.em-pagina nav[aria-label="Você está em"],
+body.em-pagina .mun-breadcrumb,
+body.em-pagina .lug-migalhas,
+body.em-pagina .exc-migalhas,
+body.em-pagina .pq-breadcrumb,
+body.em-pagina .breadcrumb,
+body.em-pagina .trilha {
+  margin: 0 0 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  letter-spacing: 0.005em;
+  color: var(--ti-texto-suave);
+}
+
+body.em-pagina .mun-breadcrumb ol,
+body.em-pagina .lug-migalhas ol,
+body.em-pagina .exc-migalhas ol,
+body.em-pagina .breadcrumb ol,
+body.em-pagina .trilha ol,
+body.em-pagina nav[aria-label="Navegação estrutural"] ol,
+body.em-pagina nav[aria-label="Você está em"] ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+body.em-pagina .mun-breadcrumb li,
+body.em-pagina .lug-migalhas li,
+body.em-pagina .exc-migalhas li,
+body.em-pagina .breadcrumb li,
+body.em-pagina .trilha li,
+body.em-pagina nav[aria-label="Navegação estrutural"] li,
+body.em-pagina nav[aria-label="Você está em"] li {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Separador suave (fora da árvore de acessibilidade). */
+body.em-pagina .mun-breadcrumb li + li::before,
+body.em-pagina .lug-migalhas li + li::before,
+body.em-pagina .exc-migalhas li + li::before,
+body.em-pagina .breadcrumb li + li::before,
+body.em-pagina .trilha li + li::before,
+body.em-pagina nav[aria-label="Navegação estrutural"] li + li::before,
+body.em-pagina nav[aria-label="Você está em"] li + li::before {
+  content: "/" / "";
+  margin: 0 0.38rem;
+  flex-shrink: 0;
+  color: var(--ti-apagado);
+  font-weight: 450;
+  opacity: 0.85;
+}
+
+body.em-pagina .pq-breadcrumb-sep {
+  margin: 0 0.38rem;
+  color: var(--ti-apagado);
+  font-weight: 450;
+  opacity: 0.85;
+  user-select: none;
+}
+
+body.em-pagina .mun-breadcrumb a,
+body.em-pagina .lug-migalhas a,
+body.em-pagina .exc-migalhas a,
+body.em-pagina .pq-breadcrumb-link,
+body.em-pagina .breadcrumb a,
+body.em-pagina .trilha a,
+body.em-pagina nav[aria-label="Navegação estrutural"] a,
+body.em-pagina nav[aria-label="Você está em"] a {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.2rem 0.28rem;
+  margin: 0 -0.08rem;
+  border-radius: var(--raio-sm, 6px);
+  color: var(--ti-texto-suave);
+  text-decoration: none;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    color 0.14s ease,
+    background-color 0.14s ease;
+}
+
+body.em-pagina .mun-breadcrumb a:hover,
+body.em-pagina .lug-migalhas a:hover,
+body.em-pagina .exc-migalhas a:hover,
+body.em-pagina .pq-breadcrumb-link:hover,
+body.em-pagina .breadcrumb a:hover,
+body.em-pagina .trilha a:hover,
+body.em-pagina nav[aria-label="Navegação estrutural"] a:hover,
+body.em-pagina nav[aria-label="Você está em"] a:hover {
+  color: var(--ti-texto);
+  background: var(--ti-realce);
+  text-decoration: none;
+}
+
+body.em-pagina .mun-breadcrumb a:focus-visible,
+body.em-pagina .lug-migalhas a:focus-visible,
+body.em-pagina .exc-migalhas a:focus-visible,
+body.em-pagina .pq-breadcrumb-link:focus-visible,
+body.em-pagina .breadcrumb a:focus-visible,
+body.em-pagina .trilha a:focus-visible,
+body.em-pagina nav[aria-label="Navegação estrutural"] a:focus-visible,
+body.em-pagina nav[aria-label="Você está em"] a:focus-visible {
+  outline: 2px solid var(--ti-anel);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+body.em-pagina .mun-breadcrumb a[aria-current="page"],
+body.em-pagina .lug-migalhas [aria-current="page"],
+body.em-pagina .exc-migalhas [aria-current="page"],
+body.em-pagina .pq-breadcrumb-atual,
+body.em-pagina .breadcrumb a[aria-current="page"],
+body.em-pagina .trilha a[aria-current="page"],
+body.em-pagina nav[aria-label="Navegação estrutural"] a[aria-current="page"],
+body.em-pagina nav[aria-label="Você está em"] a[aria-current="page"] {
+  color: var(--ti-texto);
+  font-weight: 650;
+  text-decoration: none;
+  pointer-events: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Títulos h1 / h2 / h3 — balance + tracking refinado                          */
+/* -------------------------------------------------------------------------- */
+
+body.em-pagina .pagina h1,
+body.em-pagina #pagina-municipio h1,
+body.em-pagina .municipio-titulo,
+body.em-pagina .pagina > h1 {
+  margin: 0 0 var(--ti-espaco-titulo);
+  color: var(--ti-texto);
+  letter-spacing: var(--ti-tracking-h1);
+  line-height: 1.18;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+body.em-pagina .pagina h2,
+body.em-pagina #pagina-municipio h2,
+body.em-pagina .secao > h2,
+body.em-pagina .mun-bloco > h2 {
+  margin: 0 0 0.55rem;
+  color: var(--ti-texto);
+  letter-spacing: var(--ti-tracking-h2);
+  line-height: 1.22;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+body.em-pagina .pagina h3,
+body.em-pagina #pagina-municipio h3,
+body.em-pagina .secao > h3,
+body.em-pagina .subsecao,
+body.em-pagina .mun-bloco > h3 {
+  margin: 0 0 0.45rem;
+  color: var(--ti-texto);
+  letter-spacing: var(--ti-tracking-h3);
+  line-height: 1.28;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Subtítulos / apoio — medida ~65ch e contraste suave AA                      */
+/* -------------------------------------------------------------------------- */
+
+body.em-pagina .municipio-sub,
+body.em-pagina .mun-hero-meta,
+body.em-pagina .sub-info,
+body.em-pagina .sub-data,
+body.em-pagina .pq-breadcrumb-meta,
+body.em-pagina .secao > p:first-of-type,
+body.em-pagina .pagina > .lead,
+body.em-pagina .pagina .texto-apoio {
+  max-width: var(--ti-medida);
+  color: var(--ti-texto-suave);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+body.em-pagina .municipio-sub,
+body.em-pagina .mun-hero-meta {
+  margin-block: 0.35rem 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Ritmo vertical entre seções (desktop 1440px com respiro)                    */
+/* -------------------------------------------------------------------------- */
+
+body.em-pagina .pagina > .secao,
+body.em-pagina #pagina-municipio > .secao,
+body.em-pagina .pagina > .mun-bloco,
+body.em-pagina #pagina-municipio > .mun-bloco {
+  margin-block-start: var(--ti-espaco-secao);
+}
+
+body.em-pagina .pagina > .secao:first-child,
+body.em-pagina #pagina-municipio > .secao:first-child,
+body.em-pagina .pagina > .mun-bloco:first-child,
+body.em-pagina #pagina-municipio > .mun-bloco:first-child,
+body.em-pagina .pagina > .mun-hero,
+body.em-pagina #pagina-municipio > .mun-hero,
+body.em-pagina .pagina > .lug-hero,
+body.em-pagina .pagina > .br-hero {
+  margin-block-start: 0;
+}
+
+body.em-pagina .pagina > .secao + .secao,
+body.em-pagina #pagina-municipio > .secao + .secao,
+body.em-pagina .pagina > .mun-bloco + .mun-bloco,
+body.em-pagina #pagina-municipio > .mun-bloco + .mun-bloco {
+  margin-block-start: calc(var(--ti-espaco-secao) + 0.15rem);
+}
+
+@media (min-width: 1440px) {
+  body.em-pagina {
+    --ti-espaco-secao: 2.25rem;
+    --ti-espaco-titulo: 0.65rem;
+  }
+
+  body.em-pagina .municipio-titulo,
+  body.em-pagina .pagina h1,
+  body.em-pagina #pagina-municipio h1 {
+    letter-spacing: -0.03em;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile 360px — sem overflow horizontal, toque e quebra de título            */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  body.em-pagina {
+    --ti-espaco-secao: var(--ti-espaco-secao-sm);
+    --ti-espaco-titulo: 0.45rem;
+  }
+
+  body.em-pagina .pagina,
+  body.em-pagina #pagina-municipio {
+    overflow-x: clip;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.em-pagina nav[aria-label="Navegação estrutural"],
+  body.em-pagina nav[aria-label="Você está em"],
+  body.em-pagina .mun-breadcrumb,
+  body.em-pagina .lug-migalhas,
+  body.em-pagina .exc-migalhas,
+  body.em-pagina .pq-breadcrumb,
+  body.em-pagina .breadcrumb,
+  body.em-pagina .trilha {
+    font-size: 0.8rem;
+  }
+
+  body.em-pagina .mun-breadcrumb li + li::before,
+  body.em-pagina .lug-migalhas li + li::before,
+  body.em-pagina .exc-migalhas li + li::before,
+  body.em-pagina .breadcrumb li + li::before,
+  body.em-pagina .trilha li + li::before,
+  body.em-pagina nav[aria-label="Navegação estrutural"] li + li::before,
+  body.em-pagina nav[aria-label="Você está em"] li + li::before,
+  body.em-pagina .pq-breadcrumb-sep {
+    margin-inline: 0.22rem;
+  }
+
+  body.em-pagina .mun-breadcrumb a,
+  body.em-pagina .lug-migalhas a,
+  body.em-pagina .exc-migalhas a,
+  body.em-pagina .pq-breadcrumb-link,
+  body.em-pagina .breadcrumb a,
+  body.em-pagina .trilha a,
+  body.em-pagina nav[aria-label="Navegação estrutural"] a,
+  body.em-pagina nav[aria-label="Você está em"] a {
+    padding: 0.15rem 0.2rem;
+    min-height: 44px;
+  }
+
+  body.em-pagina .municipio-titulo,
+  body.em-pagina .pagina h1,
+  body.em-pagina #pagina-municipio h1 {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  body.em-pagina .municipio-sub,
+  body.em-pagina .mun-hero-meta,
+  body.em-pagina .sub-info,
+  body.em-pagina .sub-data,
+  body.em-pagina .pq-breadcrumb-meta,
+  body.em-pagina .texto-apoio {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion                                                              */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  body.em-pagina .mun-breadcrumb a,
+  body.em-pagina .lug-migalhas a,
+  body.em-pagina .exc-migalhas a,
+  body.em-pagina .pq-breadcrumb-link,
+  body.em-pagina .breadcrumb a,
+  body.em-pagina .trilha a,
+  body.em-pagina nav[aria-label="Navegação estrutural"] a,
+  body.em-pagina nav[aria-label="Você está em"] a {
+    transition: none !important;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão: tipografia limpa, sem truncar migalhas                           */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  body.em-pagina .mun-breadcrumb a,
+  body.em-pagina .lug-migalhas a,
+  body.em-pagina .exc-migalhas a,
+  body.em-pagina .pq-breadcrumb-link,
+  body.em-pagina .breadcrumb a,
+  body.em-pagina .trilha a,
+  body.em-pagina nav[aria-label="Navegação estrutural"] a,
+  body.em-pagina nav[aria-label="Você está em"] a {
+    min-height: 0;
+    padding: 0;
+    color: #333 !important;
+    background: transparent !important;
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+  }
+
+  body.em-pagina .municipio-titulo,
+  body.em-pagina .pagina h1,
+  body.em-pagina .pagina h2,
+  body.em-pagina .pagina h3,
+  body.em-pagina #pagina-municipio h1,
+  body.em-pagina #pagina-municipio h2,
+  body.em-pagina #pagina-municipio h3 {
+    color: #111 !important;
+    text-wrap: balance;
+  }
+
+  body.em-pagina .municipio-sub,
+  body.em-pagina .mun-hero-meta,
+  body.em-pagina .sub-info,
+  body.em-pagina .sub-data,
+  body.em-pagina .texto-apoio {
+    color: #444 !important;
+    max-width: none;
+  }
+}
