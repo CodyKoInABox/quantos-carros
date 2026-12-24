@@ -3,12 +3,13 @@
  * `#/ranking?tipo=modelos`. Seleção pura (sem fetch) a partir da lista já
  * carregada; em modelos, sempre exclui `"Sem modelo informado"`.
  * Estilos isolados em `mm-podio-moderno.css` + `mm-ranking-ux-moderno.css` +
- * `marcas-leitura-moderno.css`.
+ * `marcas-leitura-moderno.css` + `rankings-tabela-moderno.css`.
  */
 
 import "./mm-podio-moderno.css";
 import "./mm-ranking-ux-moderno.css";
 import "./marcas-leitura-moderno.css";
+import "./rankings-tabela-moderno.css";
 
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { eModeloSemInformacaoPorChave } from "./dados-mm";
@@ -243,7 +244,7 @@ export function htmlPodioMM(podio: PodioMM): string {
       : "";
 
   return (
-    `<section class="mm-podio mm-ranking-ux marcas-leitura" data-mm-podio="${esc(podio.tipo)}" ` +
+    `<section class="mm-podio mm-ranking-ux marcas-leitura rankings-tabela" data-mm-podio="${esc(podio.tipo)}" ` +
     `data-mm-podio-nacional="${podio.nacional ? "1" : "0"}" ` +
     `aria-label="${esc(podio.rotulo)}">` +
     `<div class="mm-podio-cab">` +

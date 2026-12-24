@@ -1,0 +1,534 @@
+/**
+ * Leitura visual da tabela/cards e do pódio Top 3 em `#/ranking(s)`
+ * (marcas/modelos): hierarquia posição → nome → métrica → barra relativa,
+ * números tabulares, respiro em 1440px e alvos confortáveis em 360px.
+ *
+ * Importado por pagina-ranking.ts, ranking-mm-vista.ts e mm-podio.ts —
+ * não editar style.css / main.ts. Complementa ranking-mm-moderno /
+ * mm-ranking-ux-moderno / marcas-leitura-moderno /
+ * rankings-acoes-mobile-moderno (PR #756: "Abrir na Pesquisa" em Mais ações).
+ */
+
+/* —— Tokens locais —— */
+.rmm.rankings-tabela,
+.mm-podio.rankings-tabela {
+  --rtt-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --rtt-borda: color-mix(in oklab, var(--cor-borda) 72%, transparent);
+  --rtt-sep: color-mix(in oklab, var(--cor-borda) 48%, transparent);
+  --rtt-pos: var(--cor-texto-suave);
+  --rtt-nome: var(--cor-texto);
+  --rtt-metrica: var(--cor-texto);
+  --rtt-barra-trilho: color-mix(
+    in oklab,
+    var(--cor-superficie-2, var(--cor-borda)) 70%,
+    var(--cor-fundo)
+  );
+  --rtt-barra-fill: var(--cor-barra);
+  --rtt-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --rtt-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    width 0.2s ease;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+html[data-tema="escuro"] .rmm.rankings-tabela,
+html[data-tema="escuro"] .mm-podio.rankings-tabela,
+:root[data-tema="escuro"] .rmm.rankings-tabela,
+:root[data-tema="escuro"] .mm-podio.rankings-tabela {
+  --rtt-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --rtt-sep: color-mix(in oklab, var(--cor-borda) 62%, transparent);
+  --rtt-pos: color-mix(in oklab, var(--cor-texto-suave) 88%, var(--cor-texto));
+  --rtt-barra-trilho: color-mix(
+    in oklab,
+    var(--cor-superficie) 55%,
+    var(--cor-fundo)
+  );
+  --rtt-barra-fill: var(--cor-barra);
+}
+
+/* —— Pódio: contraste nítido 1º/2º/3º + tabular-nums —— */
+.mm-podio.rankings-tabela {
+  margin: 0.7rem 0 0.65rem;
+}
+
+.mm-podio.rankings-tabela .mm-podio-cab {
+  margin-bottom: 0.5rem;
+  gap: 0.4rem 0.7rem;
+}
+
+.mm-podio.rankings-tabela .mm-podio-titulo {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--rtt-nome);
+}
+
+.mm-podio.rankings-tabela .mm-podio-lista {
+  gap: 0.55rem;
+}
+
+.mm-podio.rankings-tabela .mm-podio-card {
+  gap: 0.2rem;
+  padding: 0.72rem 0.82rem;
+  border-color: var(--rtt-borda);
+  transition: var(--rtt-transicao);
+}
+
+.mm-podio.rankings-tabela .mm-podio-medalha,
+.mm-podio.rankings-tabela .mm-podio-qtd,
+.mm-podio.rankings-tabela .mm-podio-pct {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.mm-podio.rankings-tabela .mm-podio-medalha {
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.mm-podio.rankings-tabela .mm-podio-nome {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--rtt-nome);
+  line-height: 1.3;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mm-podio.rankings-tabela .mm-podio-qtd {
+  font-size: 1.1rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: var(--rtt-metrica);
+  line-height: 1.15;
+}
+
+.mm-podio.rankings-tabela .mm-podio-pct {
+  font-size: 0.82rem;
+  font-weight: 550;
+  color: var(--rtt-pos);
+}
+
+.mm-podio.rankings-tabela .mm-podio-link {
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  touch-action: manipulation;
+}
+
+.mm-podio.rankings-tabela .mm-podio-duelo {
+  min-height: 44px;
+  touch-action: manipulation;
+  border-radius: var(--rtt-raio);
+  transition: var(--rtt-transicao);
+}
+
+.mm-podio.rankings-tabela .mm-podio-duelo:focus-visible,
+.mm-podio.rankings-tabela .mm-podio-link:focus-visible {
+  outline: 2px solid var(--rtt-anel);
+  outline-offset: 2px;
+}
+
+/* —— Tabela: hierarquia posição / nome / métrica / barra —— */
+.rmm.rankings-tabela .rmm-tabela {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.rmm.rankings-tabela .rmm-tabela thead th {
+  padding: 0.48rem 0.6rem;
+  color: var(--rtt-pos);
+  border-bottom-color: var(--rtt-borda);
+}
+
+.rmm.rankings-tabela .rmm-tabela tbody th,
+.rmm.rankings-tabela .rmm-tabela tbody td {
+  padding: 0.62rem 0.6rem;
+  border-bottom: 1px solid var(--rtt-sep);
+  vertical-align: middle;
+  min-width: 0;
+}
+
+.rmm.rankings-tabela .rmm-linha-cab {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.rmm.rankings-tabela .rmm-linha-cab .rm-pos {
+  flex: 0 0 auto;
+  min-width: 2.25rem;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 650;
+  font-size: 0.92rem;
+  letter-spacing: -0.02em;
+  color: var(--rtt-pos);
+}
+
+.rmm.rankings-tabela .rmm-linha-cab .rm-pos-podio-1,
+.rmm.rankings-tabela .rmm-linha-cab .rm-pos-podio-2,
+.rmm.rankings-tabela .rmm-linha-cab .rm-pos-podio-3 {
+  min-width: 0;
+  color: inherit;
+}
+
+.rmm.rankings-tabela .rmm-linha-nome {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color: var(--rtt-nome);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.rmm.rankings-tabela .rmm-linha-nome a,
+.rmm.rankings-tabela .rmm-linha-nome a:link,
+.rmm.rankings-tabela .rmm-linha-nome a:visited {
+  color: var(--rtt-nome);
+  text-decoration: none;
+}
+
+.rmm.rankings-tabela .rmm-linha-nome a:hover,
+.rmm.rankings-tabela .rmm-linha-nome a:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.rmm.rankings-tabela .rmm-linha-nome a:focus-visible {
+  outline: 2px solid var(--rtt-anel);
+  outline-offset: 2px;
+  border-radius: var(--raio-sm, 6px);
+}
+
+/* Métrica principal: contraste forte vs posição —— */
+.rmm.rankings-tabela .rm-valor-celula {
+  min-width: 5.75rem;
+}
+
+.rmm.rankings-tabela .rm-valor-num,
+.rmm.rankings-tabela .rmm-tabela td.num,
+.rmm.rankings-tabela .rmm-tabela th.num,
+.rmm.rankings-tabela .rmm-tabela td.rmm-destaque {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.rmm.rankings-tabela .rm-valor-num {
+  display: block;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--rtt-metrica);
+  line-height: 1.2;
+}
+
+.rmm.rankings-tabela .rmm-tabela td.rmm-destaque .rm-valor-num {
+  font-weight: 780;
+}
+
+/* Barra relativa: trilho discreto, fill nítido —— */
+.rmm.rankings-tabela .rm-barra-inline {
+  display: block;
+  width: min(100%, 8rem);
+  margin-top: 0.32rem;
+  margin-left: auto;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--rtt-barra-trilho);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--rtt-borda) 55%, transparent);
+}
+
+.rmm.rankings-tabela .rm-barra-inline .barra {
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: var(--rtt-barra-fill);
+  transition: width 0.2s ease;
+}
+
+.rmm.rankings-tabela .tabela-rolagem {
+  margin-top: 0.2rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.rmm.rankings-tabela .botao-mais {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.rmm.rankings-tabela .rmm-ordenar {
+  min-height: 40px;
+  touch-action: manipulation;
+}
+
+.rmm.rankings-tabela .rmm-ordenar:focus-visible {
+  outline: 2px solid var(--rtt-anel);
+  outline-offset: 2px;
+}
+
+/* —— Desktop ~1440: mais respiro entre linhas e cards —— */
+@media (min-width: 1440px) {
+  .mm-podio.rankings-tabela {
+    margin: 0.9rem 0 0.95rem;
+  }
+
+  .mm-podio.rankings-tabela .mm-podio-lista {
+    gap: 0.8rem;
+  }
+
+  .mm-podio.rankings-tabela .mm-podio-card {
+    padding: 0.9rem 1rem;
+  }
+
+  .mm-podio.rankings-tabela .mm-podio-qtd {
+    font-size: 1.18rem;
+  }
+
+  .rmm.rankings-tabela .rmm-tabela thead th {
+    padding: 0.55rem 0.75rem;
+  }
+
+  .rmm.rankings-tabela .rmm-tabela tbody th,
+  .rmm.rankings-tabela .rmm-tabela tbody td {
+    padding: 0.78rem 0.75rem;
+  }
+
+  .rmm.rankings-tabela .rmm-linha-cab {
+    gap: 0.4rem 0.75rem;
+  }
+
+  .rmm.rankings-tabela .rm-barra-inline {
+    width: min(100%, 9.5rem);
+    height: 0.42rem;
+  }
+
+  .rmm.rankings-tabela .rm-valor-celula {
+    min-width: 6.5rem;
+  }
+}
+
+/* —— Tema escuro: reforço de contraste —— */
+html[data-tema="escuro"] .mm-podio.rankings-tabela .mm-podio-titulo,
+html[data-tema="escuro"] .mm-podio.rankings-tabela .mm-podio-qtd,
+html[data-tema="escuro"] .mm-podio.rankings-tabela .mm-podio-nome,
+html[data-tema="escuro"] .rmm.rankings-tabela .rmm-linha-nome,
+html[data-tema="escuro"] .rmm.rankings-tabela .rmm-linha-nome a,
+html[data-tema="escuro"] .rmm.rankings-tabela .rmm-linha-nome a:link,
+html[data-tema="escuro"] .rmm.rankings-tabela .rmm-linha-nome a:visited,
+html[data-tema="escuro"] .rmm.rankings-tabela .rm-valor-num {
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .mm-podio.rankings-tabela .mm-podio-pct,
+html[data-tema="escuro"] .rmm.rankings-tabela .rmm-linha-cab .rm-pos,
+html[data-tema="escuro"] .rmm.rankings-tabela .rmm-tabela thead th {
+  color: var(--rtt-pos);
+}
+
+html[data-tema="escuro"] .rmm.rankings-tabela .rmm-linha-nome a:hover,
+html[data-tema="escuro"] .rmm.rankings-tabela .rmm-linha-nome a:focus-visible,
+html[data-tema="escuro"]
+  .mm-podio.rankings-tabela
+  .mm-podio-link:hover
+  .mm-podio-nome,
+html[data-tema="escuro"] .mm-podio.rankings-tabela .mm-podio-duelo:hover {
+  color: var(--cor-link-hover);
+}
+
+html[data-tema="escuro"] .rmm.rankings-tabela .rm-barra-inline {
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--cor-borda) 70%, transparent);
+}
+
+/* —— Mobile / cards (tabela-cartoes) —— */
+@media (max-width: 640px) {
+  .mm-podio.rankings-tabela .mm-podio-lista {
+    grid-template-columns: 1fr;
+    gap: 0.45rem;
+  }
+
+  .mm-podio.rankings-tabela .mm-podio-nome {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .rmm.rankings-tabela .rmm-tabela thead th {
+    font-size: 0.72rem;
+    padding: 0.4rem 0.42rem;
+  }
+
+  .rmm.rankings-tabela .rmm-tabela tbody th,
+  .rmm.rankings-tabela .rmm-tabela tbody td {
+    padding: 0.55rem 0.42rem;
+  }
+
+  .rmm.rankings-tabela.tabela-cartoes tr,
+  .rmm.rankings-tabela .tabela-cartoes tr {
+    border-color: var(--rtt-sep);
+  }
+
+  .rmm.rankings-tabela .tabela-cartoes tbody th {
+    min-height: 44px;
+    padding-block: 0.65rem;
+  }
+
+  .rmm.rankings-tabela .tabela-cartoes .rm-valor-celula {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .rmm.rankings-tabela .tabela-cartoes .rm-barra-inline {
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    height: 0.45rem;
+  }
+
+  .rmm.rankings-tabela .rmm-linha-cab {
+    gap: 0.3rem 0.5rem;
+    width: 100%;
+  }
+
+  .rmm.rankings-tabela .rmm-linha-cab .rm-pos {
+    min-width: 2rem;
+  }
+
+  .rmm.rankings-tabela .rmm-linha-nome a {
+    display: inline-block;
+    min-height: 44px;
+    padding-block: 0.35rem;
+    box-sizing: border-box;
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 360px) {
+  .rmm.rankings-tabela,
+  .mm-podio.rankings-tabela,
+  .rmm.rankings-tabela .rmm-corpo,
+  .rmm.rankings-tabela .tabela-rolagem,
+  .rmm.rankings-tabela .rmm-tabela,
+  .mm-podio.rankings-tabela .mm-podio-lista,
+  .mm-podio.rankings-tabela .mm-podio-card {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .mm-podio.rankings-tabela {
+    margin: 0.45rem 0 0.55rem;
+  }
+
+  .mm-podio.rankings-tabela .mm-podio-card {
+    padding: 0.62rem 0.7rem;
+  }
+
+  .mm-podio.rankings-tabela .mm-podio-qtd {
+    font-size: 1.02rem;
+  }
+
+  .rmm.rankings-tabela .rmm-tabela tbody th,
+  .rmm.rankings-tabela .rmm-tabela tbody td {
+    padding: 0.5rem 0.35rem;
+  }
+
+  .rmm.rankings-tabela .rmm-linha-cab .rm-pos {
+    min-width: 1.85rem;
+    font-size: 0.86rem;
+  }
+
+  .rmm.rankings-tabela .rm-valor-num {
+    font-size: 0.95rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-podio.rankings-tabela .mm-podio-card,
+  .mm-podio.rankings-tabela .mm-podio-duelo,
+  .rmm.rankings-tabela .rm-barra-inline .barra,
+  .rmm.rankings-tabela .rmm-linha-nome a {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .rmm.rankings-tabela .rm-barra-inline {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .rmm.rankings-tabela .rm-barra-inline .barra {
+    background: Highlight;
+  }
+
+  .mm-podio.rankings-tabela .mm-podio-card {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* —— Print: oculta controles interativos —— */
+@media print {
+  .mm-podio.rankings-tabela .mm-podio-duelo,
+  .mm-podio.rankings-tabela [data-mm-podio-duelo],
+  .rmm.rankings-tabela .rm-barra,
+  .rmm.rankings-tabela .rmm-acoes,
+  .rmm.rankings-tabela .rm-acoes.rmm-acoes,
+  .rmm.rankings-tabela .botao-mais,
+  .rmm.rankings-tabela .rmm-ordenar,
+  .rmm.rankings-tabela .rmm-nota.rmm-descoberta,
+  .rmm.rankings-tabela [data-rmm-mais],
+  .rmm.rankings-tabela [data-rmm-csv],
+  .rmm.rankings-tabela [data-rmm-sortear-duelo],
+  .rmm.rankings-tabela [data-rmm-marca-aleatoria],
+  .rmm.rankings-tabela [data-rmm-modelo-aleatorio],
+  .rmm.rankings-tabela [data-rmm-limpar] {
+    display: none !important;
+  }
+
+  .mm-podio.rankings-tabela .mm-podio-card {
+    box-shadow: none;
+    break-inside: avoid;
+    background: transparent !important;
+    border-color: #ccc;
+  }
+
+  .rmm.rankings-tabela .rm-barra-inline {
+    box-shadow: none;
+    background: #e5e7eb;
+  }
+
+  .rmm.rankings-tabela .rm-barra-inline .barra {
+    background: #64748b;
+  }
+
+  .rmm.rankings-tabela .rmm-linha-nome a,
+  .rmm.rankings-tabela .rmm-linha-nome a:link,
+  .rmm.rankings-tabela .rmm-linha-nome a:visited,
+  .mm-podio.rankings-tabela .mm-podio-link,
+  .mm-podio.rankings-tabela .mm-podio-link:link,
+  .mm-podio.rankings-tabela .mm-podio-link:visited {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
