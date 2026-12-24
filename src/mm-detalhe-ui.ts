@@ -2,7 +2,8 @@
  * Chrome das páginas `#/marca/:slug` e `#/modelo/:slug`:
  * hero enxuto, KPIs, menu "Mais ações" e painéis com divulgação progressiva.
  * Estilos isolados em `mm-detalhe-ui.css` + polimento em
- * `mm-podio-moderno.css` / `mm-detalhe-moderno.css`.
+ * `mm-podio-moderno.css` / `mm-detalhe-moderno.css` /
+ * `marca-modelo-detalhe-moderno.css` (via `pagina-mm.ts`).
  */
 
 import "./mm-detalhe-ui.css";
@@ -352,7 +353,7 @@ export function htmlHeroMmDetalhe(o: OpcoesHeroMmDetalhe): string {
     : "";
   const extras = o.extrasHtml?.trim() ?? "";
   return (
-    `<header class="mm-detalhe-hero">` +
+    `<header class="mm-detalhe-hero mm-detalhe-hero-fino">` +
     `<div class="mm-detalhe-hero-corpo">` +
     media +
     `<div class="mm-detalhe-hero-texto">` +

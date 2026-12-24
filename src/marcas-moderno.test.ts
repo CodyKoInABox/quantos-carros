@@ -49,7 +49,9 @@ describe("CSS dedicado marcas-moderno", () => {
 
 describe("HTML da ficha marca/modelo (divulgação progressiva)", () => {
   it("wrapper mm-moderno e Pesquisa no menu Mais ações", () => {
-    expect(pagina).toContain('class="mm-detalhe mm-moderno marcas-leitura"');
+    expect(pagina).toContain(
+      'class="mm-detalhe mm-moderno marcas-leitura marca-modelo-detalhe"',
+    );
     expect(pagina).toContain("linkPesquisaMaisAcoesMm");
     expect(pagina).toContain("Explorar na Pesquisa avançada");
     // Não renderiza mais o bloco solto acima da dobra.

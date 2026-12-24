@@ -77,6 +77,7 @@ describe("mm-detalhe-ui builders", () => {
         }),
       });
       expect(html).toContain("mm-detalhe-hero");
+      expect(html).toContain("mm-detalhe-hero-fino");
       expect(html).toContain("municipio-titulo");
       expect(html).toContain("municipio-sub");
       expect(html).toContain("foto-modelo-espaco");

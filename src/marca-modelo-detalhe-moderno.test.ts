@@ -1,0 +1,166 @@
+/**
+ * CSS isolado + hierarquia do hero / KPIs / tabelas nas fichas
+ * `#/marca/:slug` e `#/modelo/:marca/:slug`.
+ */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  htmlAcoesHeroMmDetalhe,
+  htmlHeroMmDetalhe,
+  htmlKpisMmDetalhe,
+  htmlVoltarMmDetalhe,
+} from "./mm-detalhe-ui";
+
+const ler = (rel: string) =>
+  readFileSync(new URL(rel, import.meta.url), "utf8");
+
+const css = ler("./marca-modelo-detalhe-moderno.css");
+const pagina = ler("./pagina-mm.ts");
+const detalheUi = ler("./mm-detalhe-ui.ts");
+const main = ler("./main.ts");
+const style = ler("./style.css");
+const marcasLeitura = ler("./marcas-leitura-moderno.css");
+
+describe("marca-modelo-detalhe-moderno.css (isolamento)", () => {
+  it("é importado por pagina-mm.ts e não edita style.css / main.ts", () => {
+    expect(pagina).toContain('import "./marca-modelo-detalhe-moderno.css"');
+    expect(pagina).toContain('import "./marcas-moderno.css"');
+    expect(pagina).toContain('import "./marcas-leitura-moderno.css"');
+    expect(pagina).not.toContain('import "./style.css"');
+    expect(main).not.toContain("marca-modelo-detalhe-moderno");
+    expect(style).not.toContain("marca-modelo-detalhe-moderno");
+    expect(style).not.toContain("marca-modelo-detalhe");
+    expect(style).not.toContain("--mmd-");
+    expect(css).not.toMatch(/@import\s+["'].*style\.css/);
+    expect(css).not.toMatch(/@import\s+["'].*design-system\.css/);
+  });
+
+  it("escopo, tokens, tabular-nums e contraste claro/escuro", () => {
+    expect(css).toContain(".mm-detalhe.marca-modelo-detalhe");
+    expect(css).toContain(".mm-detalhe-hero.mm-detalhe-hero-fino");
+    expect(css).toContain("--mmd-anel");
+    expect(css).toContain("--mmd-titulo");
+    expect(css).toContain("--mmd-kpi-bg");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain('font-feature-settings: "tnum" 1');
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain(".mm-detalhe-voltar");
+    expect(css).toContain(".mm-detalhe-titulo");
+    expect(css).toContain(".mm-kpi-valor");
+    expect(css).toContain(".mm-kpi-detalhe");
+    expect(css).toContain(".mm-mais-acoes-btn");
+    expect(css).toContain("[data-mm-modelos-secao]");
+    expect(css).toContain("[data-mm-reg-secao]");
+    expect(css).toContain("[data-mm-uf-secao]");
+  });
+
+  it("mobile 360/768, overflow e desktop ~1440", () => {
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (max-width: 768px)");
+    expect(css).toContain("@media (max-width: 640px)");
+    expect(css).toContain("@media (min-width: 1100px)");
+    expect(css).toContain("@media (min-width: 1400px)");
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(
+      /\.mm-detalhe-acoes\s*>\s*\.mun-acao[\s\S]*?flex:\s*0\s+1\s+auto/,
+    );
+    expect(css).toMatch(
+      /\.mm-detalhe-acoes\s*>\s*\.mm-mais-acoes[\s\S]*?width:\s*auto/,
+    );
+  });
+
+  it("print oculta controles interativos", () => {
+    expect(css).toContain("@media print");
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.mm-detalhe-acoes[\s\S]*?display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.mm-mais-acoes[\s\S]*?display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.mm-bloco-recolhivel\s*>\s*summary[\s\S]*?display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.baixar-csv[\s\S]*?display:\s*none\s*!important/,
+    );
+  });
+
+  it("não reescreve o catálogo #/ranking já polido em marcas-leitura", () => {
+    expect(css).not.toContain(".rmm.marcas-leitura");
+    expect(css).not.toContain(".mm-podio.marcas-leitura");
+    expect(css).not.toContain("mlr-acoes");
+    expect(css).not.toContain("htmlAcoesLeituraRankingMM");
+    expect(marcasLeitura).toContain(".rmm.marcas-leitura");
+  });
+});
+
+describe("markup da ficha marca/modelo", () => {
+  it("wrapper marca marca-modelo-detalhe junto de marcas-leitura", () => {
+    expect(pagina).toContain(
+      'class="mm-detalhe mm-moderno marcas-leitura marca-modelo-detalhe"',
+    );
+    expect(pagina).toContain("marca-modelo-detalhe");
+    // Duas fichas (marca + modelo).
+    expect(
+      pagina.split("marca-modelo-detalhe").length - 1,
+    ).toBeGreaterThanOrEqual(2);
+  });
+
+  it("hero usa mm-detalhe-hero-fino; KPIs e voltar em pt-BR", () => {
+    expect(detalheUi).toContain('class="mm-detalhe-hero mm-detalhe-hero-fino"');
+    const g = globalThis as unknown as {
+      window?: { location: { pathname: string; search: string } };
+    };
+    const prev = g.window;
+    g.window = { location: { pathname: "/quantos-carros/", search: "" } };
+    try {
+      const hero = htmlHeroMmDetalhe({
+        tituloHtml: "Volkswagen",
+        subtituloHtml: "Marca · dados de teste",
+        acoesHtml: htmlAcoesHeroMmDetalhe({
+          principais: [
+            '<a class="mun-acao mun-acao-destaque" href="#/">Ver no mapa</a>',
+          ],
+          secundarias: [
+            '<button type="button" class="copiar-link">Copiar link</button>',
+          ],
+        }),
+      });
+      expect(hero).toContain("mm-detalhe-hero-fino");
+      expect(hero).toContain("Mais ações");
+      expect(hero).toContain("Ver no mapa");
+
+      const kpis = htmlKpisMmDetalhe([
+        { rotulo: "Frota no Brasil", valor: "1.234.567" },
+        { rotulo: "UF líder", valor: "SP", detalhe: "São Paulo · 28%" },
+      ]);
+      expect(kpis).toContain("Frota no Brasil");
+      expect(kpis).toContain("mm-kpi-valor");
+      expect(kpis).toContain("mm-kpi-detalhe");
+
+      expect(htmlVoltarMmDetalhe()).toContain("Voltar ao mapa");
+    } finally {
+      if (prev === undefined) delete g.window;
+      else g.window = prev;
+    }
+  });
+
+  it("respeita ?com_modelo=1 e exclusivos carros/motos na página", () => {
+    expect(pagina).toContain("htmlCheckboxComModelo");
+    expect(pagina).toContain("htmlDetalheComModelo");
+    expect(pagina).toContain('id: "mm-com-modelo"');
+    expect(pagina).toContain("ehCategoriaMoto");
+    expect(pagina).toContain("hashExclusivosDoGrupo");
+    expect(pagina).toContain("eModeloSemInformacao");
+  });
+
+  it("ações secundárias (copiar / exportar / duelo) ficam no menu Mais ações", () => {
+    expect(pagina).toContain("secundariasMmDetalhe");
+    expect(pagina).toContain("botaoCopiarLink");
+    expect(pagina).toContain("botaoBaixarCsv");
+    expect(pagina).toContain("htmlAtalhoDuelarMaisAcoesMm");
+    expect(pagina).toContain("htmlAcoesHeroMmDetalhe");
+  });
+});
