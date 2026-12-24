@@ -1,0 +1,371 @@
+/**
+ * Polimento visual do modal de Atalhos de teclado (`?` / botão Atalhos).
+ * Importado só por atalhos-teclado.ts — depois dos CSS base/moderno/ux.
+ * Não editar style.css, main.ts, rodape-moderno.css nem home-mapa-ui.css.
+ *
+ * Foco: chips <kbd> com relevo e contraste, lista alinhada com respiro,
+ * fechar ≥40px + :focus-visible nítido, fluido em 360px, desktop 1440px,
+ * claro/escuro, prefers-reduced-motion e @media print.
+ */
+
+/* —— Tokens locais —— */
+
+.atalhos-ajuda.atalhos-ajuda-modal {
+  --amm-borda: color-mix(
+    in oklab,
+    var(--cor-borda, #d0d7de) 90%,
+    var(--cor-texto, #1f2328) 6%
+  );
+  --amm-superficie: var(--ds-card-bg, var(--cor-fundo, #ffffff));
+  --amm-texto: var(--cor-texto, #1f2328);
+  --amm-suave: var(--cor-texto-suave, #57606a);
+  --amm-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento, #d9480f)));
+  --amm-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --amm-alvo: 2.5rem; /* 40px */
+  --amm-kbd-top: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 62%,
+    #ffffff 38%
+  );
+  --amm-kbd-bot: var(--cor-superficie-2, var(--cor-superficie, #eef1f4));
+  --amm-kbd-borda: color-mix(
+    in oklab,
+    var(--cor-borda, #d0d7de) 70%,
+    var(--cor-texto, #1f2328) 24%
+  );
+  --amm-linha-hover: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eef1f4) 72%,
+    transparent
+  );
+  --amm-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, opacity 0.14s ease, transform 0.14s ease;
+  box-sizing: border-box;
+  max-width: min(28rem, calc(100vw - 1.5rem));
+  width: 100%;
+  color: var(--amm-texto);
+  overflow-x: clip;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-caixa,
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-corpo,
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista,
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista li,
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-desc,
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-titulo-bloco {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-caixa {
+  overflow-x: clip;
+}
+
+/* —— Cabeçalho + fechar (≥40px) —— */
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-cabecalho {
+  align-items: flex-start;
+  gap: 0.75rem 0.9rem;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-cabecalho h2 {
+  color: var(--amm-texto);
+  letter-spacing: -0.022em;
+  line-height: 1.25;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lead {
+  color: var(--amm-suave);
+  max-width: 38ch;
+  overflow-wrap: anywhere;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-fechar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--amm-alvo);
+  height: var(--amm-alvo);
+  min-width: var(--amm-alvo);
+  min-height: var(--amm-alvo);
+  margin: -0.2rem -0.15rem 0 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  background: transparent;
+  color: var(--amm-suave);
+  font: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: var(--amm-transicao);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-fechar:hover {
+  background: var(--amm-linha-hover);
+  border-color: color-mix(in oklab, var(--amm-borda) 75%, transparent);
+  color: var(--amm-texto);
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-fechar:focus-visible {
+  outline: 2px solid var(--amm-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--amm-anel-halo) 78%, transparent);
+}
+
+/* —— Grupos e lista: alinhamento limpo + respiro —— */
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-corpo {
+  gap: 1.05rem;
+  overflow-x: clip;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-grupo {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-grupo-titulo {
+  color: var(--amm-suave);
+  letter-spacing: 0.048em;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista {
+  gap: 0.28rem;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista li {
+  display: grid;
+  /* Descrição à esquerda, teclas à direita — alinhamento limpo sem vão vazio. */
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.85rem;
+  row-gap: 0.3rem;
+  padding: 0.42rem 0.55rem;
+  border-radius: var(--raio-md, 10px);
+  overflow-x: clip;
+  transition: background-color 0.12s ease;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista li:hover {
+  background: var(--amm-linha-hover);
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-teclas {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.28rem;
+  min-width: 0;
+  max-width: 100%;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-desc {
+  color: var(--amm-texto);
+  text-align: left;
+  font-weight: 450;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  grid-column: 1;
+  grid-row: 1;
+}
+
+/* —— Chips <kbd>: borda sutil, elevação discreta, alto contraste —— */
+
+.atalhos-ajuda.atalhos-ajuda-modal kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0.2rem 0.46rem;
+  border: 1px solid var(--amm-kbd-borda);
+  border-bottom-width: 2.5px;
+  border-radius: 7px;
+  background: linear-gradient(
+    180deg,
+    var(--amm-kbd-top) 0%,
+    var(--amm-kbd-bot) 100%
+  );
+  color: var(--amm-texto);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow:
+    0 1px 0
+      color-mix(
+        in oklab,
+        var(--cor-sombra, rgba(0, 0, 0, 0.16)) 70%,
+        transparent
+      ),
+    0 1px 3px
+      color-mix(
+        in oklab,
+        var(--cor-sombra, rgba(0, 0, 0, 0.12)) 55%,
+        transparent
+      ),
+    inset 0 1px 0 color-mix(in oklab, #ffffff 70%, transparent);
+}
+
+/* —— Tema escuro —— */
+
+:root[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-modal,
+html[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-modal {
+  --amm-borda: color-mix(
+    in oklab,
+    var(--cor-borda, rgba(255, 255, 255, 0.12)) 82%,
+    #fff 8%
+  );
+  --amm-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #111827) 64%,
+    var(--cor-fundo, #0b1120) 36%
+  );
+  --amm-texto: var(--cor-texto, #f1f5f9);
+  --amm-suave: var(--cor-texto-suave, #94a3b8);
+  --amm-anel: var(--cor-anel-foco, var(--cor-foco, #fb923c));
+  --amm-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+  --amm-kbd-top: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #1e293b) 70%,
+    #fff 10%
+  );
+  --amm-kbd-bot: var(--cor-superficie, #111827);
+  --amm-kbd-borda: color-mix(in srgb, #fff 20%, transparent);
+  --amm-linha-hover: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #1e293b) 55%,
+    transparent
+  );
+}
+
+:root[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-modal kbd,
+html[data-tema="escuro"] .atalhos-ajuda.atalhos-ajuda-modal kbd {
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.5),
+    0 1px 3px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent);
+}
+
+/* —— Desktop 1440px: respiro e coluna estável —— */
+
+@media (min-width: 1440px) {
+  .atalhos-ajuda.atalhos-ajuda-modal {
+    max-width: min(30rem, calc(100vw - 2rem));
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista {
+    gap: 0.32rem;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista li {
+    padding: 0.48rem 0.65rem;
+    column-gap: 1.05rem;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-corpo {
+    gap: 1.15rem;
+  }
+}
+
+/* —— Mobile 360px: sem overflow horizontal, texto sem corte —— */
+
+@media (max-width: 360px) {
+  .atalhos-ajuda.atalhos-ajuda-modal {
+    max-width: calc(100vw - 0.75rem);
+    margin-inline: auto;
+    overflow-x: clip;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-cabecalho,
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-corpo {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lead {
+    max-width: none;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.5rem;
+    padding-inline: 0.28rem;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-teclas {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    max-width: none;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-desc {
+    text-align: left;
+    width: auto;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-fechar {
+    width: var(--amm-alvo);
+    height: var(--amm-alvo);
+    min-width: var(--amm-alvo);
+    min-height: var(--amm-alvo);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atalhos-ajuda.atalhos-ajuda-modal,
+  .atalhos-ajuda.atalhos-ajuda-modal::backdrop,
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-fechar,
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-lista li {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal::backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .atalhos-ajuda.atalhos-ajuda-modal {
+    border: 1px solid CanvasText;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal kbd {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+  }
+
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-fechar:focus-visible {
+    outline: 2px solid Highlight;
+    box-shadow: none;
+  }
+}
+
+@media print {
+  .atalhos-ajuda.atalhos-ajuda-modal,
+  .atalhos-ajuda.atalhos-ajuda-modal::backdrop,
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-caixa,
+  .atalhos-ajuda.atalhos-ajuda-modal .atalhos-ajuda-fechar {
+    display: none !important;
+  }
+}
