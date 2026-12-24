@@ -23,10 +23,12 @@
   --ne-borda-div: color-mix(in oklab, var(--cor-borda) 68%, transparent);
   --ne-acento: var(--cor-acento);
   --ne-sobre-acento: var(--cor-sobre-acento);
-  --ne-item-pad-y: 0.5rem;
-  --ne-item-pad-x: 0.7rem;
+  --ne-item-pad-y: 0.48rem;
+  --ne-item-pad-x: 0.72rem;
   --ne-menu-gap: 0.28rem;
-  --ne-menu-pad: 0.38rem;
+  --ne-menu-pad: 0.42rem;
+  --ne-menu-min: 16.25rem; /* ~260px */
+  --ne-menu-max: 17.5rem; /* ~280px */
   --ne-sombra:
     0 0 0 1px color-mix(in oklab, var(--cor-borda) 55%, transparent),
     0 1px 2px
@@ -202,8 +204,27 @@ html[data-tema="escuro"] .nav-favoritos-badge,
   display: flex;
   flex-direction: column;
   gap: var(--ne-menu-gap);
-  min-width: min(12.75rem, calc(100vw - 1.5rem));
-  max-width: min(16.75rem, calc(100vw - 1.25rem));
+  width: min(
+    var(--ne-menu-max),
+    calc(
+      100vw - 1.25rem - env(safe-area-inset-right, 0px) -
+        env(safe-area-inset-left, 0px)
+    )
+  );
+  min-width: min(
+    var(--ne-menu-min),
+    calc(
+      100vw - 1.5rem - env(safe-area-inset-right, 0px) -
+        env(safe-area-inset-left, 0px)
+    )
+  );
+  max-width: min(
+    var(--ne-menu-max),
+    calc(
+      100vw - 1.25rem - env(safe-area-inset-right, 0px) -
+        env(safe-area-inset-left, 0px)
+    )
+  );
   padding: var(--ne-menu-pad);
   border: 1px solid var(--ne-borda);
   border-radius: var(--raio-md, 10px);
@@ -250,9 +271,12 @@ html[data-tema="escuro"] .nav-favoritos-badge,
 
 .nav-explorar-menu a {
   display: flex;
-  align-items: center;
-  gap: 0.45rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.12rem;
   box-sizing: border-box;
+  min-width: 0;
   min-height: 44px;
   padding: var(--ne-item-pad-y) var(--ne-item-pad-x);
   border-radius: var(--raio-sm, 6px);
@@ -260,11 +284,37 @@ html[data-tema="escuro"] .nav-favoritos-badge,
   text-decoration: none;
   font-weight: 550;
   line-height: 1.25;
-  white-space: nowrap;
+  white-space: normal;
   transition:
     color 0.14s ease,
     background-color 0.14s ease,
     box-shadow 0.14s ease;
+}
+
+.nav-explorar-item-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 650;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  color: inherit;
+}
+
+.nav-explorar-item-desc {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.72rem;
+  font-weight: 450;
+  line-height: 1.3;
+  letter-spacing: 0.005em;
+  color: var(--ne-texto-suave);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .nav-explorar-menu a:hover {
@@ -275,6 +325,10 @@ html[data-tema="escuro"] .nav-favoritos-badge,
     var(--ne-acento) 8%
   );
   text-decoration: none;
+}
+
+.nav-explorar-menu a:hover .nav-explorar-item-desc {
+  color: color-mix(in oklab, var(--ne-texto-suave) 82%, var(--ne-texto) 18%);
 }
 
 .nav-explorar-menu a:focus:not(:focus-visible) {
@@ -292,16 +346,26 @@ html[data-tema="escuro"] .nav-favoritos-badge,
   );
 }
 
+.nav-explorar-menu a:focus-visible .nav-explorar-item-desc {
+  color: color-mix(in oklab, var(--ne-texto-suave) 78%, var(--ne-texto) 22%);
+}
+
 /* Especificidade acima de style.css (box-shadow: none no ativo). */
 .nav-explorar .nav-explorar-menu a[aria-current="page"] {
   color: var(--ne-texto);
-  font-weight: 700;
   background: color-mix(
     in oklab,
     var(--ne-acento) 16%,
     var(--ne-superficie) 84%
   );
   box-shadow: inset 3px 0 0 var(--ne-acento);
+}
+
+.nav-explorar
+  .nav-explorar-menu
+  a[aria-current="page"]
+  .nav-explorar-item-titulo {
+  font-weight: 700;
 }
 
 .nav-explorar .nav-explorar-menu a[aria-current="page"]:hover,
@@ -398,10 +462,34 @@ html[data-tema="escuro"] .nav-explorar-menu a,
   color: var(--ne-texto);
 }
 
+:root[data-tema="escuro"] .nav-explorar-item-desc,
+html[data-tema="escuro"] .nav-explorar-item-desc,
+[data-tema="escuro"] .nav-explorar-item-desc {
+  color: var(--ne-texto-suave);
+}
+
 :root[data-tema="escuro"] .nav-explorar-menu a:hover,
 html[data-tema="escuro"] .nav-explorar-menu a:hover,
 [data-tema="escuro"] .nav-explorar-menu a:hover {
   background: color-mix(in oklab, var(--ne-acento) 18%, transparent);
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu a:hover .nav-explorar-item-desc,
+:root[data-tema="escuro"]
+  .nav-explorar-menu
+  a:focus-visible
+  .nav-explorar-item-desc,
+html[data-tema="escuro"] .nav-explorar-menu a:hover .nav-explorar-item-desc,
+html[data-tema="escuro"]
+  .nav-explorar-menu
+  a:focus-visible
+  .nav-explorar-item-desc,
+[data-tema="escuro"] .nav-explorar-menu a:hover .nav-explorar-item-desc,
+[data-tema="escuro"]
+  .nav-explorar-menu
+  a:focus-visible
+  .nav-explorar-item-desc {
+  color: color-mix(in oklab, var(--ne-texto-suave) 72%, var(--ne-texto) 28%);
 }
 
 :root[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
@@ -492,15 +580,22 @@ html[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
     inset-inline-end: 0;
     inset-inline-start: auto;
     margin-inline-end: max(0px, env(safe-area-inset-right, 0px));
+    width: min(
+      var(--ne-menu-max),
+      calc(
+        100vw - 1.5rem - env(safe-area-inset-right, 0px) -
+          env(safe-area-inset-left, 0px)
+      )
+    );
     min-width: min(
-      12.75rem,
+      var(--ne-menu-min),
       calc(
         100vw - 1.75rem - env(safe-area-inset-right, 0px) -
           env(safe-area-inset-left, 0px)
       )
     );
     max-width: min(
-      16.5rem,
+      var(--ne-menu-max),
       calc(
         100vw - 1.5rem - env(safe-area-inset-right, 0px) -
           env(safe-area-inset-left, 0px)
@@ -548,7 +643,20 @@ html[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
     inset-inline-end: 0;
     inset-inline-start: auto;
     margin-inline-end: max(0px, env(safe-area-inset-right, 0px));
-    min-width: min(12rem, calc(100vw - 1.25rem));
+    width: min(
+      var(--ne-menu-max),
+      calc(
+        100vw - 1rem - env(safe-area-inset-right, 0px) -
+          env(safe-area-inset-left, 0px)
+      )
+    );
+    min-width: min(
+      15rem,
+      calc(
+        100vw - 1.25rem - env(safe-area-inset-right, 0px) -
+          env(safe-area-inset-left, 0px)
+      )
+    );
     max-width: calc(
       100vw - 1rem - env(safe-area-inset-right, 0px) -
         env(safe-area-inset-left, 0px)
@@ -571,6 +679,13 @@ html[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
   }
 
   .nav-explorar-menu {
+    width: min(
+      var(--ne-menu-max),
+      calc(
+        100vw - 0.75rem - env(safe-area-inset-right, 0px) -
+          env(safe-area-inset-left, 0px)
+      )
+    );
     min-width: 0;
     max-width: calc(
       100vw - 0.75rem - env(safe-area-inset-right, 0px) -
@@ -590,6 +705,14 @@ html[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
   .nav-explorar-menu a {
     min-height: 44px;
     padding: var(--ne-item-pad-y) var(--ne-item-pad-x);
+  }
+
+  .nav-explorar-item-titulo {
+    font-size: 0.86rem;
+  }
+
+  .nav-explorar-item-desc {
+    font-size: 0.68rem;
   }
 
   .nav-favoritos-badge {
