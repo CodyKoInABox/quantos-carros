@@ -98,13 +98,33 @@ html[data-tema="escuro"] .busca-global.busca-global-moderna {
   }
 
   /*
-   * Pílula Ctrl+K mais contida (~60rem úteis = 64rem − paddings da coluna)
-   * para .nav-topo não quebrar linha nem estourar no desktop largo.
+   * Pílula Ctrl+K contida (~60rem úteis = 64rem − paddings da coluna).
+   * overflow + texto com ellipsis evitam o <kbd> escapar da pílula e
+   * sobrepor o link "Mapa" em .nav-topo (auditoria Playwright ≥1088px).
    */
+  body.em-pagina header.cabecalho .cabecalho-acoes {
+    gap: 0.35rem 0.5rem;
+    min-width: 0;
+  }
+
   body.em-pagina header.cabecalho .busca-global-botao {
-    flex: 1 1 12rem;
+    flex: 0 1 17rem;
     max-width: 16rem;
     min-width: 0;
+    overflow: hidden;
+  }
+
+  body.em-pagina header.cabecalho .busca-global-botao-texto {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.em-pagina header.cabecalho .busca-global-botao-icone,
+  body.em-pagina header.cabecalho .busca-global-botao-atalho {
+    flex: 0 0 auto;
   }
 
   body.em-pagina header.cabecalho .nav-topo {
@@ -116,6 +136,17 @@ html[data-tema="escuro"] .busca-global.busca-global-moderna {
   body.em-pagina header.cabecalho .nav-topo a,
   body.em-pagina header.cabecalho .nav-topo .nav-explorar-botao {
     white-space: nowrap;
+  }
+}
+
+/*
+ * Em larguras intermediárias da coluna (68–72rem ≈ 1088–1152px) o atalho
+ * Ctrl+K cede espaço; o placeholder já encolhe com ellipsis acima.
+ * Home (body:not(.em-pagina)) não é afetada.
+ */
+@media (min-width: 68rem) and (max-width: 71.98rem) {
+  body.em-pagina header.cabecalho .busca-global-botao-atalho {
+    display: none;
   }
 }
 
