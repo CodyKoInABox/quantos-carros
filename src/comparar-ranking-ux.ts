@@ -25,6 +25,7 @@ import {
   type EstadoRankingMunicipios,
 } from "./ranking-municipios-estado";
 import "./comparar-ux-moderno.css";
+import "./comparar-hierarquia-moderno.css";
 
 // ---------- pares populares (códigos / slugs reais) ----------
 
@@ -334,20 +335,62 @@ export function largurasBarrasPlacar(
   };
 }
 
+/** Partes tipográficas da diferença (absoluta vs. relativa). */
+export type PartesDiffPlacar =
+  | { tipo: "empate" }
+  | { tipo: "vazio" }
+  | { tipo: "valor"; abs: string; rel: string | null };
+
+/**
+ * Separa o valor principal da diferença relativa para hierarquia visual.
+ * `textoDiffPlacar` continua a juntar as partes em prosa (aria / CSV).
+ */
+export function partesDiffPlacar(linha: LinhaPlacar): PartesDiffPlacar {
+  if (linha.lider === "empate") return { tipo: "empate" };
+  if (linha.lider === "indisponivel" || linha.diffAbs === null) {
+    return { tipo: "vazio" };
+  }
+  const abs =
+    linha.id === "por-mil"
+      ? `+${formatarPorMil(linha.diffAbs)}`
+      : `+${formatarInteiro(linha.diffAbs)}`;
+  const rel =
+    linha.diffPct === null ? null : `(${formatarVariacaoPct(linha.diffPct)})`;
+  return { tipo: "valor", abs, rel };
+}
+
 /** Texto da diferença (absoluta + %); vazio em indisponível. */
 export function textoDiffPlacar(linha: LinhaPlacar): string {
-  if (linha.lider === "empate") return "Empate";
-  if (linha.lider === "indisponivel" || linha.diffAbs === null) return "";
-  if (linha.id === "por-mil") {
-    const absMil = formatarPorMil(linha.diffAbs);
-    const pct =
-      linha.diffPct === null ? "" : ` (${formatarVariacaoPct(linha.diffPct)})`;
-    return `+${absMil}${pct}`;
+  const partes = partesDiffPlacar(linha);
+  if (partes.tipo === "empate") return "Empate";
+  if (partes.tipo === "vazio") return "";
+  return partes.rel ? `${partes.abs} ${partes.rel}` : partes.abs;
+}
+
+/**
+ * Markup hierárquico da diferença: abs em destaque, relativa secundária.
+ * Usado no placar e na coluna Diferença das tabelas A×B.
+ */
+export function htmlDiffHierarquia(
+  partes: PartesDiffPlacar,
+  classeExterna: string,
+): string {
+  if (partes.tipo === "vazio") {
+    return `<span class="${classeExterna} cmp-diff-vazia cmp-placar-diff-vazia">–</span>`;
   }
-  const abs = formatarInteiro(linha.diffAbs);
-  const pct =
-    linha.diffPct === null ? "" : ` (${formatarVariacaoPct(linha.diffPct)})`;
-  return `+${abs}${pct}`;
+  if (partes.tipo === "empate") {
+    return (
+      `<span class="${classeExterna}">` +
+      `<span class="cmp-diff-abs">Empate</span></span>`
+    );
+  }
+  const rel = partes.rel
+    ? ` <span class="cmp-diff-rel">${esc(partes.rel)}</span>`
+    : "";
+  return (
+    `<span class="${classeExterna}">` +
+    `<span class="cmp-diff-abs">${esc(partes.abs)}</span>${rel}</span>`
+  );
 }
 
 /**
@@ -401,23 +444,34 @@ export function htmlCelulaDiffComparacao(
     const base = Math.min(brutoA, brutoB);
     linha.diffPct = base > 0 ? (linha.diffAbs / base) * 100 : null;
   }
-  let texto: string;
-  if (linha.lider === "empate") texto = "Empate";
-  else if (linha.lider === "indisponivel" || linha.diffAbs === null) texto = "";
-  else if (opcoes.formatar) {
-    const abs = opcoes.formatar(linha.diffAbs);
-    const pct =
-      linha.diffPct === null ? "" : ` (${formatarVariacaoPct(linha.diffPct)})`;
-    texto = `+${abs}${pct}`;
+  let partes: PartesDiffPlacar;
+  if (linha.lider === "empate") partes = { tipo: "empate" };
+  else if (linha.lider === "indisponivel" || linha.diffAbs === null) {
+    partes = { tipo: "vazio" };
+  } else if (opcoes.formatar) {
+    partes = {
+      tipo: "valor",
+      abs: `+${opcoes.formatar(linha.diffAbs)}`,
+      rel:
+        linha.diffPct === null
+          ? null
+          : `(${formatarVariacaoPct(linha.diffPct)})`,
+    };
   } else {
-    texto = textoDiffPlacar(linha);
+    partes = partesDiffPlacar(linha);
   }
-  if (!texto) {
+  if (partes.tipo === "vazio") {
     return (
       `<td class="num cmp-diff-celula">` +
       `<span class="cmp-diff-hint cmp-diff-vazia">–</span></td>`
     );
   }
+  const texto =
+    partes.tipo === "empate"
+      ? "Empate"
+      : partes.rel
+        ? `${partes.abs} ${partes.rel}`
+        : partes.abs;
   const aria =
     linha.lider === "empate"
       ? "Empate"
@@ -428,9 +482,13 @@ export function htmlCelulaDiffComparacao(
           : texto;
   return (
     `<td class="num cmp-diff-celula" aria-label="${esc(aria)}">` +
-    `<span class="cmp-diff-hint">${esc(texto)}</span></td>`
+    htmlDiffHierarquia(partes, "cmp-diff-hint") +
+    `</td>`
   );
 }
+
+/** Summary do `<details>` com ações secundárias do placar. */
+export const SUMARIO_PLACAR_MAIS = "Mais opções";
 
 /**
  * Card "Placar da comparação" com A × B, barras proporcionais, líderes e
@@ -451,7 +509,7 @@ export function htmlPlacarComparacao(
     : "";
   const cards = linhas
     .map((l) => {
-      const diff = textoDiffPlacar(l);
+      const partes = partesDiffPlacar(l);
       const classeA =
         l.lider === "a"
           ? " cmp-placar-lider"
@@ -488,15 +546,19 @@ export function htmlPlacarComparacao(
         `<span class="cmp-placar-b${classeB}">${esc(l.textoB)}</span>` +
         `</span>` +
         barraHtml +
-        (diff
-          ? `<span class="cmp-placar-diff">${esc(diff)}</span>`
-          : `<span class="cmp-placar-diff cmp-placar-diff-vazia">–</span>`) +
+        htmlDiffHierarquia(partes, "cmp-placar-diff") +
         `</li>`
       );
     })
     .join("");
+  const acoesSecundarias = botaoInverter
+    ? `<details class="cmp-placar-mais">` +
+      `<summary>${esc(SUMARIO_PLACAR_MAIS)}</summary>` +
+      `<div class="cmp-placar-mais-corpo">${botaoInverter}</div>` +
+      `</details>`
+    : "";
   return (
-    `<section class="cmp-placar cmp-ux-placar" aria-label="Placar da comparação">` +
+    `<section class="cmp-placar cmp-ux-placar cmp-hierarquia" aria-label="Placar da comparação">` +
     `<div class="cmp-placar-cabecalho">` +
     `<h3 class="cmp-placar-titulo">Placar da comparação</h3>` +
     `<p class="cmp-placar-duelo"><span class="cmp-placar-lado-a">${esc(nomeA)}</span>` +
@@ -505,8 +567,8 @@ export function htmlPlacarComparacao(
     `</div>` +
     `<ul class="cmp-placar-lista">${cards}</ul>` +
     `<div class="mun-acoes-rapidas cmp-placar-acoes" role="group" aria-label="Ações do placar">` +
-    botaoInverter +
     `<a class="mun-acao mun-acao-destaque" href="${esc(hrefPesquisa)}">Abrir na Pesquisa</a>` +
+    acoesSecundarias +
     `</div></section>`
   );
 }
@@ -520,24 +582,39 @@ export const MAX_CHIPS_RANKING_POPULARES = 4;
 /** Summary do `<details>` com atalhos de ranking secundários. */
 export const SUMARIO_RANKING_MAIS = "Mais rankings";
 
-/** Faixa de chips de comparações populares. */
+/** Summary do `<details>` com sugestões de comparação secundárias. */
+export const SUMARIO_CHIPS_MAIS = "Mais sugestões";
+
+function htmlChipCompararItem(chip: { href: string; rotulo: string }): string {
+  return (
+    `<li><a class="cmp-exemplo preset-chip" href="${esc(chip.href)}">` +
+    `${esc(chip.rotulo)}</a></li>`
+  );
+}
+
+/** Faixa de chips de comparações populares (extras sob `<details>`). */
 export function htmlChipsComparar(
   titulo: string,
   chips: readonly { href: string; rotulo: string }[],
   limite = MAX_CHIPS_SUGESTOES_VAZIAS,
 ): string {
-  const lista =
-    Number.isFinite(limite) && limite > 0 ? chips.slice(0, limite) : chips;
-  if (!lista.length) return "";
-  const itens = lista
-    .map(
-      (c) =>
-        `<li><a class="cmp-exemplo preset-chip" href="${esc(c.href)}">${esc(c.rotulo)}</a></li>`,
-    )
-    .join("");
+  if (!chips.length) return "";
+  const max =
+    Number.isFinite(limite) && limite > 0 ? Math.floor(limite) : chips.length;
+  const primarios = chips.slice(0, max);
+  const extras = chips.slice(max);
+  if (!primarios.length) return "";
+  const itens = primarios.map(htmlChipCompararItem).join("");
+  const mais = extras.length
+    ? `<details class="cmp-chips-mais">` +
+      `<summary>${esc(SUMARIO_CHIPS_MAIS)}</summary>` +
+      `<ul class="cmp-chips-mais-lista">${extras.map(htmlChipCompararItem).join("")}</ul>` +
+      `</details>`
+    : "";
   return (
-    `<div class="cmp-exemplos cmp-populares cmp-sugestoes-vazias rm-presets" role="group" aria-label="${esc(titulo)}">` +
-    `<span>${esc(titulo)}</span><ul>${itens}</ul></div>`
+    `<div class="cmp-exemplos cmp-populares cmp-sugestoes-vazias cmp-hierarquia rm-presets" role="group" aria-label="${esc(titulo)}">` +
+    `<span class="cmp-chips-titulo">${esc(titulo)}</span>` +
+    `<ul class="cmp-chips-primarios">${itens}</ul>${mais}</div>`
   );
 }
 

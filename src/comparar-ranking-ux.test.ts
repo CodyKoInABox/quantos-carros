@@ -331,13 +331,15 @@ describe("placar da comparação", () => {
       "#/pesquisa?local=municipio%3A3550308",
     );
     expect(html).toContain("Placar da comparação");
-    expect(html).toContain('class="cmp-placar cmp-ux-placar"');
+    expect(html).toContain('class="cmp-placar cmp-ux-placar cmp-hierarquia"');
     expect(html).toContain("Trocar A ↔ B");
     expect(html).toContain("data-cmp-inverter-ordem-mun");
     expect(html).toContain("Abrir na Pesquisa");
     expect(html).toContain("#/pesquisa?local=municipio%3A3550308");
     expect(html).toContain("cmp-placar-barra");
     expect(html).toContain("cmp-placar-barra-a");
+    expect(html).toContain("cmp-diff-abs");
+    expect(html).toContain("cmp-placar-mais");
   });
 
   it("célula Diferença A×B: líder, empate, zero e menorMelhor", () => {
@@ -347,7 +349,9 @@ describe("placar da comparação", () => {
 
     const lider = htmlCelulaDiffComparacao(200, 100);
     expect(lider).toContain("cmp-diff-celula");
-    expect(lider).toContain("+100 (+100,00%)");
+    expect(lider).toContain("cmp-diff-abs");
+    expect(lider).toContain(">+100<");
+    expect(lider).toContain(">(+100,00%)<");
     expect(lider).toContain('aria-label="A lidera por +100 (+100,00%)"');
 
     const empate = htmlCelulaDiffComparacao(50, 50);
