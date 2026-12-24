@@ -3,6 +3,8 @@
  * Separado de `main.ts` para testar sem MapLibre.
  */
 
+import "./mapa-leitura-ux-moderno.css";
+
 export const TEXTO_CARREGANDO_DADOS = "Carregando dados…";
 export const TEXTO_CARREGANDO_MAPA = "Carregando mapa…";
 export const TEXTO_ERRO_MAPA =
@@ -66,6 +68,7 @@ export function ligarMapaCarregando(
   const mostrar = (mensagem = TEXTO_CARREGANDO_MAPA) => {
     limparTimer();
     el.classList.remove(CLASSE_SUMINDO, CLASSE_ERRO);
+    el.setAttribute("aria-live", "polite");
     aplicarMensagem(mensagem);
     el.hidden = false;
     el.setAttribute("aria-busy", "true");
@@ -95,6 +98,8 @@ export function ligarMapaCarregando(
     limparTimer();
     el.classList.remove(CLASSE_SUMINDO);
     el.classList.add(CLASSE_ERRO);
+    // Erro precisa de anúncio imediato (assertive) sem manter aria-busy.
+    el.setAttribute("aria-live", "assertive");
     aplicarMensagem(mensagem);
     el.hidden = false;
     el.setAttribute("aria-busy", "false");

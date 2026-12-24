@@ -4,6 +4,7 @@
  */
 
 import "./composicao-parecidas-moderno.css";
+import "./mapa-leitura-ux-moderno.css";
 import {
   calcularComposicaoFrota,
   type IdGrupoComposicao,
@@ -111,7 +112,7 @@ export function renderizarComposicaoMapaCompacta(
     .join('<span class="info-composicao-sep" aria-hidden="true">·</span>');
 
   return (
-    `<div class="info-composicao composicao-frota composicao-frota--mapa cp-moderno">` +
+    `<div class="info-composicao composicao-frota composicao-frota--mapa cp-moderno" aria-live="polite">` +
     `<div class="composicao-barra info-composicao-barra" role="img" ` +
     `aria-label="${esc(ariaBarraMapa(visiveis))}">${segmentos}</div>` +
     `<p class="info-composicao-legenda">${itensLegenda}</p>` +

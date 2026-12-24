@@ -32,6 +32,7 @@ describe("composicao-mapa-compact", () => {
     expect(html).toContain("cp-moderno");
     expect(html).toContain("info-composicao");
     expect(html).toContain('role="img"');
+    expect(html).toContain('aria-live="polite"');
     expect(html).toContain("Automóveis");
     expect(html).toContain("info-composicao-pct");
     expect(viaMunicipioHtml({ AUTOMOVEL: 100 }, 100)).toBe(html);
@@ -43,6 +44,7 @@ describe("composicao-mapa-compact", () => {
       "utf8",
     );
     expect(fonte).toContain('import "./composicao-parecidas-moderno.css"');
+    expect(fonte).toContain('import "./mapa-leitura-ux-moderno.css"');
   });
 
   it("valoresPorTipoDeLinha monta o mapa de colunas", () => {

@@ -4,12 +4,35 @@ import {
   MARGEM_DICA_ESTREITA,
   MARGEM_DICA_PADRAO,
   agruparPorQuadro,
+  aplicarPosicaoDica,
   criarDestaqueDeduplicado,
   dicaDentroDaArea,
   htmlConteudoDica,
   posicaoDica,
   prepararDicaMapa,
+  prepararElementoDica,
 } from "./hover-mapa";
+
+describe("prepararElementoDica / aplicarPosicaoDica", () => {
+  it("define aria-live e pointer-events:none sem capturar o mouse", () => {
+    const attrs: Record<string, string> = {};
+    const style: { pointerEvents?: string; left?: string; top?: string } = {};
+    const el = {
+      setAttribute(n: string, v: string) {
+        attrs[n] = v;
+      },
+      style,
+    };
+    prepararElementoDica(el);
+    expect(attrs.role).toBe("status");
+    expect(attrs["aria-live"]).toBe("polite");
+    expect(attrs["aria-atomic"]).toBe("true");
+    expect(style.pointerEvents).toBe("none");
+    aplicarPosicaoDica(el, { esquerda: 40, topo: 80 });
+    expect(style.left).toBe("40px");
+    expect(style.top).toBe("80px");
+  });
+});
 
 describe("criarDestaqueDeduplicado", () => {
   it("só aplica quando o município apontado muda", () => {

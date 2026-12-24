@@ -4,6 +4,7 @@
  */
 
 import "./mapa-leitura-moderno.css";
+import "./mapa-leitura-ux-moderno.css";
 
 import { esc } from "./html";
 
@@ -27,6 +28,31 @@ export function criarDestaqueDeduplicado(
 export interface PosicaoDica {
   esquerda: number;
   topo: number;
+}
+
+/** Alvo mínimo do balão `#dica` (DOM real ou fake de teste). */
+export interface AlvoDica {
+  setAttribute(nome: string, valor: string): void;
+  getAttribute?(nome: string): string | null;
+  style?: { pointerEvents?: string; left?: string; top?: string };
+}
+
+/**
+ * Garante a11y do tooltip: status educado, atômico, sem capturar ponteiro.
+ * O CSS reforça `pointer-events: none` em `.dica`.
+ */
+export function prepararElementoDica(el: AlvoDica): void {
+  el.setAttribute("role", "status");
+  el.setAttribute("aria-live", "polite");
+  el.setAttribute("aria-atomic", "true");
+  if (el.style) el.style.pointerEvents = "none";
+}
+
+/** Aplica `left`/`top` em px a partir de `posicaoDica`. */
+export function aplicarPosicaoDica(el: AlvoDica, pos: PosicaoDica): void {
+  if (!el.style) return;
+  el.style.left = `${pos.esquerda}px`;
+  el.style.top = `${pos.topo}px`;
 }
 
 /** Margem padrão entre cursor e dica (desktop / área larga). */
