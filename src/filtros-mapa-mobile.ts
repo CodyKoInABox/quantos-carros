@@ -6,6 +6,7 @@
 
 import "./mapa-mobile-moderno.css";
 import "./mapa-mobile-ux-moderno.css";
+import "./filtros-popover-home-moderno.css";
 
 import type { Foco } from "./foco-mapa";
 import type { Periodo } from "./periodo-mapa";

@@ -1,0 +1,759 @@
+/**
+ * Popover / sheet `"Filtros"` da Home (`#/`): superfície moderna, seções
+ * agrupadas, alvos de toque confortáveis e posicionamento seguro.
+ *
+ * Importado por `filtros-mapa-mobile.ts` (depois de mapa-mobile-*-moderno).
+ * Camada ortogonal: não editar style.css, main.ts, rodape-moderno.css
+ * nem painel-municipio-home-moderno.css.
+ *
+ * Meta: claro/escuro impecáveis, 0 overflow-x em 360px, :focus-visible
+ * nítido, @media print ocultando controles, UI pt-BR (rótulos no HTML).
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens                                                                      */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) dialog.filtros-mapa-painel,
+body:not(.em-pagina) .filtros-mapa-abrir {
+  --fph-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --fph-raio-lg: calc(var(--fph-raio) + 6px);
+  --fph-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --fph-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 88%,
+    transparent
+  );
+  --fph-texto: var(--cor-texto);
+  --fph-suave: var(--cor-texto-suave);
+  --fph-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --fph-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --fph-superficie: var(--cor-fundo, var(--cor-superficie));
+  --fph-superficie-2: color-mix(
+    in oklab,
+    var(--cor-superficie-2, var(--cor-superficie)) 88%,
+    transparent
+  );
+  --fph-alvo: 2.5rem; /* 40px */
+  --fph-alvo-min: 2.25rem; /* 36px */
+  --fph-gap: 0.55rem;
+  --fph-pad: 0.85rem;
+  --fph-sombra:
+    0 1px 2px
+      color-mix(
+        in oklab,
+        var(--cor-sombra, rgba(15, 23, 42, 0.08)) 70%,
+        transparent
+      ),
+    0 10px 28px
+      color-mix(
+        in oklab,
+        var(--cor-sombra-forte, rgba(15, 23, 42, 0.14)) 55%,
+        transparent
+      );
+  --fph-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, opacity 0.12s ease;
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) dialog.filtros-mapa-painel,
+:root[data-tema="escuro"] body:not(.em-pagina) .filtros-mapa-abrir,
+html[data-tema="escuro"] body:not(.em-pagina) dialog.filtros-mapa-painel,
+html[data-tema="escuro"] body:not(.em-pagina) .filtros-mapa-abrir {
+  --fph-borda: color-mix(in oklab, var(--cor-borda) 88%, #fff 8%);
+  --fph-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 82%,
+    #fff 10%
+  );
+  --fph-suave: color-mix(
+    in oklab,
+    var(--cor-texto-suave) 90%,
+    var(--cor-texto) 10%
+  );
+  --fph-anel-halo: color-mix(in oklab, #0b1120 70%, transparent);
+  --fph-sombra: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 36px rgba(0, 0, 0, 0.42);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Superfície do dialog: borda sutil, elevação suave, respiro                  */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) dialog.filtros-mapa-painel {
+  box-sizing: border-box;
+  color: var(--fph-texto);
+  background: var(--fph-superficie);
+  border-color: var(--fph-borda);
+  overflow-x: clip;
+  overscroll-behavior: contain;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .filtros-mapa-painel-cabecalho,
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles,
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles-principais,
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles-refinar,
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles-acoes,
+body:not(.em-pagina) dialog.filtros-mapa-painel .presets-mapa,
+body:not(.em-pagina) dialog.filtros-mapa-painel .mapa-zoom-regiao,
+body:not(.em-pagina) dialog.filtros-mapa-painel .controle,
+body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .filtros-mapa-painel-cabecalho {
+  gap: 0.65rem 0.85rem;
+  padding: 0.75rem var(--fph-pad) 0.65rem;
+  border-bottom: 1px solid var(--fph-borda);
+  background: color-mix(in oklab, var(--fph-superficie) 92%, transparent);
+}
+
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .filtros-mapa-painel-cabecalho
+  h2 {
+  margin: 0;
+  min-width: 0;
+  color: var(--fph-texto);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .filtros-mapa-fechar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--fph-alvo);
+  height: var(--fph-alvo);
+  min-width: var(--fph-alvo);
+  min-height: var(--fph-alvo);
+  margin: -0.15rem -0.1rem 0 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--fph-raio);
+  background: transparent;
+  color: var(--fph-suave);
+  font: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: var(--fph-transicao);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .filtros-mapa-fechar:hover {
+  background: var(--fph-superficie-2);
+  border-color: color-mix(in oklab, var(--fph-borda) 70%, transparent);
+  color: var(--fph-texto);
+}
+
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .filtros-mapa-fechar:focus-visible {
+  outline: 2px solid var(--fph-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--fph-anel-halo) 78%, transparent);
+}
+
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .filtros-mapa-fechar:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Seções agrupadas com rótulos discretos (aria-label → visual)                */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles-principais,
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles-refinar,
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles-acoes {
+  gap: var(--fph-gap) 0.7rem;
+  padding: 0.7rem var(--fph-pad);
+  background: transparent;
+  border-bottom: 1px solid var(--fph-borda);
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles-acoes {
+  border-bottom: 0;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles-principais::before,
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles-refinar::before,
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles-acoes::before {
+  content: attr(aria-label);
+  flex: 1 0 100%;
+  margin: 0 0 0.15rem;
+  color: var(--fph-suave);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .presets-mapa,
+body:not(.em-pagina) dialog.filtros-mapa-painel .mapa-zoom-regiao {
+  padding: 0.65rem var(--fph-pad) 0.75rem;
+  border-top: 1px solid var(--fph-borda);
+  border-bottom: 0;
+  background: color-mix(in oklab, var(--fph-superficie) 96%, transparent);
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .controle > span {
+  color: var(--fph-suave);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Controles internos: selects, chips, botões — alvos e foco                   */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles select,
+body:not(.em-pagina) dialog.filtros-mapa-painel .mais-filtros summary,
+body:not(.em-pagina) dialog.filtros-mapa-painel .linha-tempo summary,
+body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa a,
+body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa button,
+body:not(.em-pagina) dialog.filtros-mapa-painel .cidade-aleatoria-mapa,
+body:not(.em-pagina) dialog.filtros-mapa-painel .minha-cidade,
+body:not(.em-pagina) dialog.filtros-mapa-painel .copiar-link,
+body:not(.em-pagina) dialog.filtros-mapa-painel .ver-ranking,
+body:not(.em-pagina) dialog.filtros-mapa-painel .salvar-imagem,
+body:not(.em-pagina) dialog.filtros-mapa-painel .mapa-zoom-regiao-pilula,
+body:not(.em-pagina) dialog.filtros-mapa-painel .preset-mapa,
+body:not(.em-pagina) dialog.filtros-mapa-painel .presets-mapa-grupo,
+body:not(.em-pagina) dialog.filtros-mapa-painel .presets-mapa-aleatorio,
+body:not(.em-pagina) dialog.filtros-mapa-painel .lt-passo,
+body:not(.em-pagina) dialog.filtros-mapa-painel .lt-play {
+  min-height: var(--fph-alvo-min);
+  box-sizing: border-box;
+  max-width: 100%;
+  border-radius: var(--fph-raio);
+  transition: var(--fph-transicao);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles select {
+  width: 100%;
+  max-width: none;
+  min-height: var(--fph-alvo);
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--fph-borda-forte);
+  background-color: color-mix(in oklab, var(--cor-superficie) 70%, transparent);
+  color: var(--fph-texto);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 550;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles select:hover {
+  border-color: color-mix(in oklab, var(--cor-acento) 35%, var(--fph-borda));
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .controle {
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.45rem;
+  width: 100%;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa a,
+body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa button {
+  min-height: var(--fph-alvo);
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--fph-borda-forte);
+  background: color-mix(in oklab, var(--cor-superficie) 65%, transparent);
+  color: var(--fph-texto);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: center;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa a:hover,
+body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa button:hover {
+  background: var(--fph-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 30%, var(--fph-borda));
+  color: var(--fph-texto);
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .mais-filtros summary,
+body:not(.em-pagina) dialog.filtros-mapa-painel .linha-tempo summary {
+  min-height: var(--fph-alvo);
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--fph-borda-forte);
+  background: color-mix(in oklab, var(--cor-superficie) 65%, transparent);
+  color: var(--fph-texto);
+  font-weight: 600;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .mais-filtros-corpo {
+  position: static;
+  box-shadow: none;
+  margin-top: 0.4rem;
+  width: 100%;
+  max-width: none;
+  padding: 0.45rem 0 0.1rem;
+  overflow-x: clip;
+}
+
+body:not(.em-pagina) dialog.filtros-mapa-painel .controles select:focus-visible,
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .mais-filtros
+  summary:focus-visible,
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .linha-tempo
+  summary:focus-visible,
+body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa a:focus-visible,
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .acoes-mapa
+  button:focus-visible,
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .cidade-aleatoria-mapa:focus-visible,
+body:not(.em-pagina) dialog.filtros-mapa-painel .minha-cidade:focus-visible,
+body:not(.em-pagina) dialog.filtros-mapa-painel .copiar-link:focus-visible,
+body:not(.em-pagina) dialog.filtros-mapa-painel .ver-ranking:focus-visible,
+body:not(.em-pagina) dialog.filtros-mapa-painel .salvar-imagem:focus-visible,
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .mapa-zoom-regiao-pilula:focus-visible,
+body:not(.em-pagina) dialog.filtros-mapa-painel .preset-mapa:focus-visible,
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .presets-mapa-grupo:focus-visible,
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .presets-mapa-aleatorio:focus-visible,
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .presets-mapa-busca-input:focus-visible,
+body:not(.em-pagina) dialog.filtros-mapa-painel .lt-passo:focus-visible,
+body:not(.em-pagina) dialog.filtros-mapa-painel .lt-play:focus-visible,
+body:not(.em-pagina) dialog.filtros-mapa-painel .lt-slider:focus-visible,
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .lt-crescimento-opcao:focus-within {
+  outline: 2px solid var(--fph-anel);
+  outline-offset: 2px;
+}
+
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .controles
+  select:focus:not(:focus-visible),
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .acoes-mapa
+  a:focus:not(:focus-visible),
+body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .acoes-mapa
+  button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Botão gatilho "Filtros" (barra) — leve alinhamento visual                   */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .filtros-mapa-abrir {
+  min-height: var(--fph-alvo);
+  min-width: var(--fph-alvo);
+  border-color: color-mix(in oklab, var(--fph-borda) 80%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 55%, transparent);
+  color: var(--fph-texto);
+  font-weight: 600;
+  transition: var(--fph-transicao);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+body:not(.em-pagina) .filtros-mapa-abrir:hover {
+  background: var(--fph-superficie-2);
+  color: var(--fph-texto);
+}
+
+body:not(.em-pagina) .filtros-mapa-abrir:focus-visible {
+  outline: 2px solid var(--fph-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--fph-anel-halo) 78%, transparent);
+}
+
+body:not(.em-pagina) .filtros-mapa-abrir:focus:not(:focus-visible) {
+  outline: none;
+}
+
+body:not(.em-pagina) .filtros-mapa-abrir[aria-expanded="true"] {
+  border-color: color-mix(in oklab, var(--cor-acento) 48%, var(--fph-borda));
+  background: color-mix(
+    in oklab,
+    var(--cor-acento) 10%,
+    var(--cor-painel, var(--fph-superficie))
+  );
+  color: var(--fph-texto);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Desktop ≥601px: popover modal centrado, seguro na viewport                  */
+/* -------------------------------------------------------------------------- */
+
+@media (min-width: 601px) {
+  body:not(.em-pagina) dialog.filtros-mapa-painel {
+    width: min(40rem, calc(100vw - 2rem));
+    max-width: calc(100vw - 2rem);
+    max-height: min(78dvh, 78vh, 38rem);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--fph-borda);
+    border-radius: var(--fph-raio-lg);
+    background: var(--fph-superficie);
+    box-shadow: var(--fph-sombra);
+    overflow: auto;
+    overflow-x: clip;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel::backdrop {
+    background: color-mix(in oklab, #0f172a 28%, transparent);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles {
+    gap: 0;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controle {
+    flex: 1 1 12rem;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles select {
+    width: auto;
+    min-width: min(12rem, 100%);
+    max-width: 100%;
+  }
+}
+
+/* Tablet ~700px: margem generosa, sem sair da viewport */
+@media (min-width: 601px) and (max-width: 900px) {
+  body:not(.em-pagina) dialog.filtros-mapa-painel {
+    width: min(36rem, calc(100vw - 1.5rem));
+    max-width: calc(100vw - 1.5rem);
+    max-height: min(82dvh, 82vh, 36rem);
+  }
+
+  body:not(.em-pagina)
+    dialog.filtros-mapa-painel
+    .filtros-mapa-painel-cabecalho,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-principais,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-refinar,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-acoes,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .presets-mapa,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .mapa-zoom-regiao {
+    padding-inline: 0.75rem;
+  }
+}
+
+/* Desktop amplo 1440px+: respiro e coluna estável */
+@media (min-width: 1440px) {
+  body:not(.em-pagina) dialog.filtros-mapa-painel {
+    width: min(42rem, calc(100vw - 3rem));
+    max-height: min(76dvh, 76vh, 40rem);
+  }
+
+  body:not(.em-pagina)
+    dialog.filtros-mapa-painel
+    .filtros-mapa-painel-cabecalho,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-principais,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-refinar,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-acoes,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .presets-mapa,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .mapa-zoom-regiao {
+    padding-inline: 1rem;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-principais,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-refinar,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-acoes {
+    gap: 0.65rem 0.85rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile ≤600px: bottom sheet acima da nav, alvos ≥40px                       */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  body:not(.em-pagina) dialog.filtros-mapa-painel {
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: min(
+      88dvh,
+      calc(
+        100% - var(--altura-nav-mobile, 58px) - env(safe-area-inset-bottom, 0px)
+      )
+    );
+    margin: 0;
+    padding: 0;
+    padding-bottom: max(0.45rem, env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 28px
+      color-mix(
+        in oklab,
+        var(--cor-sombra-forte, rgba(15, 23, 42, 0.2)) 70%,
+        transparent
+      );
+    overflow: hidden;
+    overflow-x: clip;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel:modal {
+    overscroll-behavior: contain;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel::backdrop {
+    background: color-mix(in oklab, #0f172a 42%, transparent);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles {
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-content: flex-start;
+    overflow-y: auto;
+    overflow-x: clip;
+    overscroll-behavior: contain;
+    padding: 0;
+    gap: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-principais,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-refinar,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-acoes {
+    padding: 0.7rem 0.8rem;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controle {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controle > span {
+    flex: 1 1 100%;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles select,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .mais-filtros summary,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .linha-tempo summary,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa a,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa button,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .cidade-aleatoria-mapa,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .minha-cidade,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .copiar-link,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .ver-ranking,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .salvar-imagem,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .mapa-zoom-regiao-pilula {
+    min-height: var(--fph-alvo);
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles select {
+    width: 100%;
+    max-width: none;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .presets-mapa {
+    flex: none;
+    max-height: 42%;
+    overflow: auto;
+    overflow-x: clip;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body:not(.em-pagina) .filtros-mapa-abrir {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* 360px: sem overflow horizontal, textos sem corte */
+@media (max-width: 360px) {
+  body:not(.em-pagina) dialog.filtros-mapa-painel {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  body:not(.em-pagina)
+    dialog.filtros-mapa-painel
+    .filtros-mapa-painel-cabecalho,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-principais,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-refinar,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles-acoes,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .presets-mapa,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .mapa-zoom-regiao {
+    padding-inline: 0.65rem;
+  }
+
+  body:not(.em-pagina)
+    dialog.filtros-mapa-painel
+    .filtros-mapa-painel-cabecalho
+    h2 {
+    font-size: 0.96rem;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa a,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa button {
+    padding-inline: 0.55rem;
+    font-size: 0.82rem;
+  }
+
+  body:not(.em-pagina) .filtros-mapa-abrir {
+    padding-inline: 0.5rem;
+    font-size: 0.78rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tema escuro                                                                 */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] body:not(.em-pagina) dialog.filtros-mapa-painel,
+html[data-tema="escuro"] body:not(.em-pagina) dialog.filtros-mapa-painel {
+  background: var(--cor-fundo, var(--fph-superficie));
+  color: var(--fph-texto);
+  border-color: var(--fph-borda);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  dialog.filtros-mapa-painel::backdrop,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  dialog.filtros-mapa-painel::backdrop {
+  background: color-mix(in oklab, #020617 58%, transparent);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .filtros-mapa-painel-cabecalho,
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .presets-mapa,
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .mapa-zoom-regiao,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .filtros-mapa-painel-cabecalho,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .presets-mapa,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  dialog.filtros-mapa-painel
+  .mapa-zoom-regiao {
+  background: color-mix(in oklab, var(--cor-superficie) 55%, transparent);
+  border-color: var(--fph-borda);
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .filtros-mapa-abrir,
+html[data-tema="escuro"] body:not(.em-pagina) .filtros-mapa-abrir {
+  border-color: var(--fph-borda);
+  background: color-mix(in oklab, var(--cor-superficie) 70%, transparent);
+  color: var(--fph-texto);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Motion / forced-colors / print                                              */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.em-pagina) dialog.filtros-mapa-painel,
+  body:not(.em-pagina) dialog.filtros-mapa-painel::backdrop,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .filtros-mapa-fechar,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .controles select,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa a,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa button,
+  body:not(.em-pagina) .filtros-mapa-abrir {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  body:not(.em-pagina) dialog.filtros-mapa-painel::backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  body:not(.em-pagina) dialog.filtros-mapa-painel {
+    border: 1px solid CanvasText;
+  }
+
+  body:not(.em-pagina)
+    dialog.filtros-mapa-painel
+    .filtros-mapa-fechar:focus-visible,
+  body:not(.em-pagina) .filtros-mapa-abrir:focus-visible,
+  body:not(.em-pagina)
+    dialog.filtros-mapa-painel
+    .controles
+    select:focus-visible,
+  body:not(.em-pagina) dialog.filtros-mapa-painel .acoes-mapa a:focus-visible,
+  body:not(.em-pagina)
+    dialog.filtros-mapa-painel
+    .acoes-mapa
+    button:focus-visible {
+    outline: 2px solid Highlight;
+    box-shadow: none;
+  }
+}
+
+@media print {
+  body:not(.em-pagina) .filtros-mapa-abrir,
+  body:not(.em-pagina) .filtros-mapa-badge,
+  body:not(.em-pagina) .filtros-mapa-resumo,
+  body:not(.em-pagina) dialog.filtros-mapa-painel,
+  body:not(.em-pagina) dialog.filtros-mapa-painel::backdrop,
+  body:not(.em-pagina) .filtros-mapa-painel-cabecalho,
+  body:not(.em-pagina) .filtros-mapa-fechar {
+    display: none !important;
+  }
+}
