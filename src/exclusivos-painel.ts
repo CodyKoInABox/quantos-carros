@@ -41,6 +41,7 @@ import { hashMunicipio, hashRegiao } from "./rotas";
 import "./exclusivos-moderno.css";
 import "./exclusivos-detalhe.css";
 import "./exclusivos-controles-moderno.css";
+import "./mais-acoes-menu-moderno.css";
 
 function htmlPerfilSlotCarregando(lugar: string): string {
   return (

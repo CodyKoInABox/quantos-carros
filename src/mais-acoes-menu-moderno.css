@@ -1,0 +1,516 @@
+/**
+ * Polimento unificado dos menus "Mais ações" (details / popover de
+ * divulgação progressiva) em município, estado, brasil, rankings,
+ * comparar, exclusivos, etc.
+ *
+ * Importado por módulos compartilhados de ações/UI
+ * (`ranking-chrome`, `comparar-ui`, `territorio-ux`, `municipio`,
+ * `pagina-brasil`, `exclusivos-painel`, `pagina-exclusivos`) —
+ * sem editar style.css / main.ts / CSS de página.
+ *
+ * Tokens locais (`--mam-*`) + tema (`data-tema="escuro"`).
+ * Contraste AA, :focus-visible, ≤600px / 360px sem overflow,
+ * prefers-reduced-motion e @media print.
+ */
+
+/* —— Tokens —— */
+
+.mun-mais-wrap,
+.lug-mais-acoes,
+.br-mais-acoes,
+.rm-mais-acoes,
+.cmp-mais-acoes,
+.exc-mais-acoes,
+.exc-det-mais-acoes,
+.pq-mais-acoes-wrap {
+  --mam-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mam-raio-item: var(--raio-sm, 6px);
+  --mam-borda: color-mix(in oklab, var(--cor-borda) 82%, transparent);
+  --mam-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 78%,
+    transparent
+  );
+  --mam-superficie: var(--cor-superficie, var(--cor-fundo));
+  --mam-painel: var(--cor-fundo, var(--cor-superficie));
+  --mam-texto: var(--cor-texto);
+  --mam-suave: var(--cor-texto-suave);
+  --mam-realce: var(
+    --cor-realce,
+    color-mix(in oklab, var(--cor-acento) 10%, transparent)
+  );
+  --mam-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --mam-sombra: 0 0.45rem 1.25rem color-mix(in oklab, #000 12%, transparent);
+  --mam-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, transform 0.14s ease, outline-color 0.12s ease;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+html[data-tema="escuro"] .mun-mais-wrap,
+html[data-tema="escuro"] .lug-mais-acoes,
+html[data-tema="escuro"] .br-mais-acoes,
+html[data-tema="escuro"] .rm-mais-acoes,
+html[data-tema="escuro"] .cmp-mais-acoes,
+html[data-tema="escuro"] .exc-mais-acoes,
+html[data-tema="escuro"] .exc-det-mais-acoes,
+html[data-tema="escuro"] .pq-mais-acoes-wrap,
+:root[data-tema="escuro"] .mun-mais-wrap,
+:root[data-tema="escuro"] .lug-mais-acoes,
+:root[data-tema="escuro"] .br-mais-acoes,
+:root[data-tema="escuro"] .rm-mais-acoes,
+:root[data-tema="escuro"] .cmp-mais-acoes,
+:root[data-tema="escuro"] .exc-mais-acoes,
+:root[data-tema="escuro"] .exc-det-mais-acoes,
+:root[data-tema="escuro"] .pq-mais-acoes-wrap {
+  --mam-borda: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+  --mam-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 88%,
+    transparent
+  );
+  --mam-sombra: 0 0.5rem 1.4rem color-mix(in oklab, #000 42%, transparent);
+  --mam-realce: color-mix(in oklab, var(--cor-acento) 16%, transparent);
+}
+
+/* —— Wrappers: ancoragem limpa —— */
+
+.mun-mais-wrap,
+.lug-mais-acoes,
+.br-mais-acoes,
+.rm-mais-acoes,
+.cmp-mais-acoes,
+.exc-mais-acoes,
+.exc-det-mais-acoes,
+.pq-mais-acoes-wrap {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  overflow-x: clip;
+}
+
+/* —— Gatilho <summary> (details): sem marcador nativo + seta que gira —— */
+
+.exc-mais-acoes-resumo,
+.exc-det-mais-acoes-resumo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  min-width: 44px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--mam-borda);
+  border-radius: var(--mam-raio);
+  background: color-mix(in oklab, var(--mam-superficie) 72%, var(--mam-painel));
+  color: var(--mam-suave);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  list-style: none;
+  box-sizing: border-box;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--mam-transicao);
+}
+
+.exc-mais-acoes-resumo::-webkit-details-marker,
+.exc-det-mais-acoes-resumo::-webkit-details-marker {
+  display: none;
+}
+
+.exc-mais-acoes-resumo::marker,
+.exc-det-mais-acoes-resumo::marker {
+  content: "";
+  font-size: 0;
+}
+
+.exc-mais-acoes-resumo::after,
+.exc-det-mais-acoes-resumo::after {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-inline-start: 0.05rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: translateY(-0.08rem) rotate(45deg);
+  opacity: 0.72;
+  transition:
+    transform 0.14s ease,
+    opacity 0.12s ease;
+  flex-shrink: 0;
+}
+
+.exc-mais-acoes[open] > .exc-mais-acoes-resumo::after,
+.exc-det-mais-acoes[open] > .exc-det-mais-acoes-resumo::after {
+  transform: translateY(0.08rem) rotate(225deg);
+  opacity: 0.9;
+}
+
+.exc-mais-acoes-resumo:hover,
+.exc-det-mais-acoes-resumo:hover {
+  border-color: var(--mam-borda-forte);
+  color: var(--mam-texto);
+  background: var(--mam-superficie);
+}
+
+.exc-mais-acoes-resumo:focus-visible,
+.exc-det-mais-acoes-resumo:focus-visible {
+  outline: 2px solid var(--mam-anel);
+  outline-offset: 2px;
+  color: var(--mam-texto);
+}
+
+.exc-mais-acoes-resumo:focus:not(:focus-visible),
+.exc-det-mais-acoes-resumo:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* —— Gatilhos botão (popover / menu hidden) —— */
+
+.mun-mais-trigger,
+.lug-mais-acoes-btn,
+.br-mais-acoes-btn,
+.rm-mais-acoes-botao,
+.cmp-mais-acoes-gatilho,
+.pq-mais-acoes-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  box-sizing: border-box;
+  border-radius: var(--mam-raio);
+  border-color: var(--mam-borda);
+  transition: var(--mam-transicao);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mun-mais-trigger:focus-visible,
+.lug-mais-acoes-btn:focus-visible,
+.br-mais-acoes-btn:focus-visible,
+.rm-mais-acoes-botao:focus-visible,
+.cmp-mais-acoes-gatilho:focus-visible,
+.pq-mais-acoes-trigger:focus-visible {
+  outline: 2px solid var(--mam-anel);
+  outline-offset: 2px;
+}
+
+.mun-mais-trigger:focus:not(:focus-visible),
+.lug-mais-acoes-btn:focus:not(:focus-visible),
+.br-mais-acoes-btn:focus:not(:focus-visible),
+.rm-mais-acoes-botao:focus:not(:focus-visible),
+.cmp-mais-acoes-gatilho:focus:not(:focus-visible),
+.pq-mais-acoes-trigger:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Seta discreta nos gatilhos sem marcador próprio (CSS-only). */
+.mun-mais-trigger::after,
+.lug-mais-acoes-btn::after,
+.br-mais-acoes-btn::after,
+.pq-mais-acoes-trigger::after {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: translateY(-0.08rem) rotate(45deg);
+  opacity: 0.72;
+  transition:
+    transform 0.14s ease,
+    opacity 0.12s ease;
+  flex-shrink: 0;
+}
+
+.mun-mais-trigger[aria-expanded="true"]::after,
+.lug-mais-acoes-btn[aria-expanded="true"]::after,
+.br-mais-acoes-btn[aria-expanded="true"]::after,
+.pq-mais-acoes-trigger[aria-expanded="true"]::after {
+  transform: translateY(0.08rem) rotate(225deg);
+  opacity: 0.9;
+}
+
+/* Seta já presente no markup (rankings / comparar). */
+.rm-mais-acoes-seta,
+.cmp-mais-acoes-seta {
+  display: inline-block;
+  transition:
+    transform 0.14s ease,
+    opacity 0.12s ease;
+  opacity: 0.75;
+}
+
+.rm-mais-acoes-botao[aria-expanded="true"] .rm-mais-acoes-seta {
+  transform: rotate(180deg);
+  opacity: 0.95;
+}
+
+.cmp-mais-acoes-aberto .cmp-mais-acoes-seta,
+.cmp-mais-acoes:has([popover]:popover-open) .cmp-mais-acoes-seta {
+  transform: translateY(0.1rem) rotate(225deg);
+  opacity: 0.95;
+}
+
+/* —— Painel suspenso: superfície moderna —— */
+
+.mun-mais-menu,
+.lug-mais-acoes-menu,
+.br-mais-acoes-menu,
+.rm-mais-acoes-menu,
+.cmp-mais-acoes-painel,
+.exc-mais-acoes-corpo,
+.exc-det-mais-acoes-corpo,
+.pq-mais-acoes-menu {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.4rem;
+  min-width: min(14.5rem, calc(100vw - 1.5rem));
+  max-width: min(22rem, calc(100vw - 1.25rem));
+  max-height: min(70vh, 28rem);
+  overflow: auto;
+  overflow-x: clip;
+  border: 1px solid var(--mam-borda);
+  border-radius: var(--mam-raio);
+  background: var(--mam-painel);
+  color: var(--mam-texto);
+  box-shadow: var(--mam-sombra);
+}
+
+.exc-mais-acoes-corpo,
+.exc-det-mais-acoes-corpo {
+  position: absolute;
+  z-index: 12;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.15rem;
+}
+
+/* —— Itens: toque confortável (≥ 38px) e alinhamento —— */
+
+.mun-mais-item,
+.mun-mais-menu a.mun-mais-item,
+.mun-mais-menu button.mun-mais-item,
+.lug-mais-acoes-item .lug-mais-acoes-ctrl,
+.lug-mais-acoes-item a,
+.lug-mais-acoes-item button,
+.lug-mais-acoes-item .copiar-link,
+.br-mais-acoes-item .br-mais-acoes-ctrl,
+.br-mais-acoes-item a,
+.br-mais-acoes-item button,
+.br-mais-acoes-item .copiar-link,
+.rm-mais-acoes-menu > a,
+.rm-mais-acoes-menu > button,
+.rm-mais-acoes-menu .copiar-link,
+.rm-mais-acoes-menu .btn-imprimir,
+.rm-mais-acoes-menu .rm-csv,
+.rm-mais-acoes-menu .rm-mais-acoes-item,
+.cmp-mais-acoes-acao > a,
+.cmp-mais-acoes-acao > button,
+.cmp-mais-acoes-acao > .copiar-link,
+.cmp-mais-acoes-acao .copiar-link-area > .copiar-link,
+.exc-mais-acoes-corpo > *,
+.exc-det-mais-acoes-corpo > *,
+.pq-mais-acoes-menu a.pq-mais-item,
+.pq-mais-acoes-menu button.pq-mais-item,
+.pq-mais-acoes-menu .copiar-link.pq-mais-item,
+.pq-mais-acoes-menu .btn-imprimir.pq-mais-item,
+.pq-mais-acoes-menu .rm-csv.pq-mais-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 38px;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  box-sizing: border-box;
+  border-radius: var(--mam-raio-item);
+  text-align: left;
+  text-decoration: none;
+  transition: var(--mam-transicao);
+}
+
+.mun-mais-item:hover,
+.lug-mais-acoes-item a:hover,
+.lug-mais-acoes-item button:hover,
+.lug-mais-acoes-item .lug-mais-acoes-ctrl:hover,
+.lug-mais-acoes-item .copiar-link:hover,
+.br-mais-acoes-item a:hover,
+.br-mais-acoes-item button:hover,
+.br-mais-acoes-item .br-mais-acoes-ctrl:hover,
+.br-mais-acoes-item .copiar-link:hover,
+.rm-mais-acoes-menu > a:hover,
+.rm-mais-acoes-menu > button:hover,
+.rm-mais-acoes-menu .copiar-link:hover,
+.rm-mais-acoes-menu .btn-imprimir:hover,
+.rm-mais-acoes-menu .rm-mais-acoes-item:hover,
+.cmp-mais-acoes-acao > a:hover,
+.cmp-mais-acoes-acao > button:hover,
+.cmp-mais-acoes-acao > .copiar-link:hover,
+.cmp-mais-acoes-acao .copiar-link-area > .copiar-link:hover,
+.exc-mais-acoes-corpo > *:hover,
+.exc-det-mais-acoes-corpo > *:hover,
+.pq-mais-acoes-menu a.pq-mais-item:hover,
+.pq-mais-acoes-menu button.pq-mais-item:hover,
+.pq-mais-acoes-menu .copiar-link.pq-mais-item:hover {
+  background: var(--mam-realce);
+}
+
+.mun-mais-item:focus-visible,
+.lug-mais-acoes-item a:focus-visible,
+.lug-mais-acoes-item button:focus-visible,
+.lug-mais-acoes-item .lug-mais-acoes-ctrl:focus-visible,
+.br-mais-acoes-item a:focus-visible,
+.br-mais-acoes-item button:focus-visible,
+.br-mais-acoes-item .br-mais-acoes-ctrl:focus-visible,
+.rm-mais-acoes-menu > a:focus-visible,
+.rm-mais-acoes-menu > button:focus-visible,
+.rm-mais-acoes-menu .copiar-link:focus-visible,
+.rm-mais-acoes-menu .rm-mais-acoes-item:focus-visible,
+.cmp-mais-acoes-acao > a:focus-visible,
+.cmp-mais-acoes-acao > button:focus-visible,
+.cmp-mais-acoes-acao > .copiar-link:focus-visible,
+.exc-mais-acoes-corpo > *:focus-visible,
+.exc-det-mais-acoes-corpo > *:focus-visible,
+.pq-mais-acoes-menu a.pq-mais-item:focus-visible,
+.pq-mais-acoes-menu button.pq-mais-item:focus-visible,
+.pq-mais-acoes-menu .copiar-link.pq-mais-item:focus-visible {
+  outline: 2px solid var(--mam-anel);
+  outline-offset: 1px;
+}
+
+/* —— Mobile ≤600px: largura/alinhamento seguros (360px sem vazamento) —— */
+
+@media (max-width: 600px) {
+  .mun-mais-wrap,
+  .lug-mais-acoes,
+  .br-mais-acoes,
+  .rm-mais-acoes,
+  .cmp-mais-acoes,
+  .exc-mais-acoes,
+  .exc-det-mais-acoes,
+  .pq-mais-acoes-wrap {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .mun-mais-menu,
+  .lug-mais-acoes-menu,
+  .br-mais-acoes-menu,
+  .rm-mais-acoes-menu,
+  .cmp-mais-acoes-painel,
+  .exc-mais-acoes-corpo,
+  .exc-det-mais-acoes-corpo,
+  .pq-mais-acoes-menu {
+    left: auto;
+    right: 0;
+    width: max-content;
+    min-width: min(12.5rem, calc(100vw - 1.25rem));
+    max-width: calc(100vw - 1.25rem);
+    box-sizing: border-box;
+  }
+
+  .exc-mais-acoes-corpo,
+  .exc-det-mais-acoes-corpo {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+  }
+}
+
+@media (max-width: 360px) {
+  .mun-mais-wrap,
+  .lug-mais-acoes,
+  .br-mais-acoes,
+  .rm-mais-acoes,
+  .cmp-mais-acoes,
+  .exc-mais-acoes,
+  .exc-det-mais-acoes,
+  .pq-mais-acoes-wrap,
+  .mun-mais-menu,
+  .lug-mais-acoes-menu,
+  .br-mais-acoes-menu,
+  .rm-mais-acoes-menu,
+  .cmp-mais-acoes-painel,
+  .exc-mais-acoes-corpo,
+  .exc-det-mais-acoes-corpo,
+  .pq-mais-acoes-menu {
+    max-width: calc(100vw - 1rem);
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .mun-mais-trigger,
+  .lug-mais-acoes-btn,
+  .br-mais-acoes-btn,
+  .rm-mais-acoes-botao,
+  .cmp-mais-acoes-gatilho,
+  .pq-mais-acoes-trigger,
+  .exc-mais-acoes-resumo,
+  .exc-det-mais-acoes-resumo {
+    max-width: 100%;
+  }
+}
+
+/* —— Redução de movimento —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .mun-mais-trigger,
+  .lug-mais-acoes-btn,
+  .br-mais-acoes-btn,
+  .rm-mais-acoes-botao,
+  .cmp-mais-acoes-gatilho,
+  .pq-mais-acoes-trigger,
+  .exc-mais-acoes-resumo,
+  .exc-det-mais-acoes-resumo,
+  .mun-mais-trigger::after,
+  .lug-mais-acoes-btn::after,
+  .br-mais-acoes-btn::after,
+  .pq-mais-acoes-trigger::after,
+  .exc-mais-acoes-resumo::after,
+  .exc-det-mais-acoes-resumo::after,
+  .rm-mais-acoes-seta,
+  .cmp-mais-acoes-seta,
+  .mun-mais-item,
+  .lug-mais-acoes-item a,
+  .lug-mais-acoes-item button,
+  .br-mais-acoes-item a,
+  .br-mais-acoes-item button,
+  .rm-mais-acoes-menu > a,
+  .rm-mais-acoes-menu > button,
+  .exc-mais-acoes-corpo > *,
+  .exc-det-mais-acoes-corpo > * {
+    transition: none !important;
+  }
+}
+
+/* —— Impressão: oculta o menu de ações secundárias —— */
+
+@media print {
+  .mun-mais-wrap,
+  .mun-mais-menu,
+  .lug-mais-acoes,
+  .lug-mais-acoes-menu,
+  .br-mais-acoes,
+  .br-mais-acoes-menu,
+  .rm-mais-acoes,
+  .rm-mais-acoes-menu,
+  .cmp-mais-acoes,
+  .cmp-mais-acoes-painel,
+  .exc-mais-acoes,
+  .exc-det-mais-acoes,
+  .pq-mais-acoes-wrap,
+  .pq-mais-acoes-menu {
+    display: none !important;
+  }
+}

@@ -6,6 +6,7 @@
  */
 
 import "./ranking-municipios-moderno.css";
+import "./mais-acoes-menu-moderno.css";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import {
