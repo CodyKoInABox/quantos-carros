@@ -4,6 +4,7 @@ import "./sobre-ui.css";
 import "./sobre-busca-moderno.css";
 import "./sobre-pagina-moderno.css";
 import "./sobre-a11y-ux-moderno.css";
+import "./sobre-leitura-moderno.css";
 import { buscarJson } from "./dados";
 import type { Dados } from "./dados";
 import { formatarData, formatarInteiro, formatarMes } from "./format";
@@ -203,6 +204,48 @@ export function htmlDetalheSobre(
     `</summary>` +
     `<div class="sobre-ui-detalhe-corpo">${corpo}</div>` +
     `</details>`
+  );
+}
+
+/**
+ * Resumo rápido no topo do bloco de fontes: mês de referência em destaque
+ * e fontes principais em uma linha (dados reais de meta / índices).
+ */
+export function htmlResumoRapidoLeitura(
+  dados: Dados,
+  metas: MetasSobre,
+): string {
+  const { meta } = dados;
+  const mesRef = mes(meta.mes_referencia) || meta.mes_referencia;
+  const publicado = meta.senatran.modificado_em
+    ? formatarData(meta.senatran.modificado_em)
+    : "";
+  const meses = metas.historico?.meses ?? [];
+  const inicio = meses[0];
+  const fim = meses[meses.length - 1];
+  const serie =
+    inicio && fim ? `${mes(inicio) || inicio} → ${mes(fim) || fim}` : "";
+  const mmMes = metas.mm?.mes;
+  const mmRotulo = mmMes ? mes(mmMes) || mmMes : "";
+
+  return (
+    `<aside class="sobre-leitura-resumo" aria-label="Resumo rápido das fontes">` +
+    `<p class="sobre-leitura-mes">` +
+    `<span class="sobre-leitura-mes-rotulo">Mês de referência</span>` +
+    `<strong class="sobre-leitura-mes-valor">${esc(mesRef)}</strong>` +
+    (publicado
+      ? `<span class="sobre-leitura-mes-extra">publicado em ${esc(publicado)}</span>`
+      : "") +
+    `</p>` +
+    `<p class="sobre-leitura-fontes-linha">` +
+    `<strong>Fontes:</strong> SENATRAN (frota)` +
+    ` · IBGE (malha e população ${esc(String(meta.populacao.ano))})` +
+    ` · RENAVAM (marcas e modelos` +
+    (mmRotulo ? `, ${esc(mmRotulo)}` : "") +
+    `)` +
+    (serie ? ` · série ${esc(serie)}` : "") +
+    `.</p>` +
+    `</aside>`
   );
 }
 
@@ -437,9 +480,12 @@ export function htmlSobre(
     '">Exclusivos</a> mostram o total oficial de cada critério lado a lado, sem inventar a interseção entre dimensões.</p>';
 
   const fontes =
-    '<section id="sobre-fontes" class="secao sobre-secao sobre-ui-secao"><h3>De onde vêm os números</h3>' +
+    '<section id="sobre-fontes" class="secao sobre-secao sobre-ui-secao sobre-leitura-secao">' +
+    "<h3>De onde vêm os números</h3>" +
     '<p class="sobre-lead sobre-ui-secao-lead">Datas e arquivos vêm dos metadados oficiais embutidos no site (<code>meta.json</code> e <code>dim/meta.json</code>), não de textos fixos.</p>' +
+    htmlResumoRapidoLeitura(dados, metas) +
     htmlCartoesFontesPrincipais(dados, metas) +
+    '<p class="sobre-leitura-dica">Detalhes técnicos longos ficam recolhidos — abra só o que precisar.</p>' +
     htmlDetalheSobre(
       "Dicionário de fontes oficiais",
       "SENATRAN, RENAVAM, IBGE e datas reais",
@@ -477,8 +523,10 @@ export function htmlSobre(
     "</ul>";
 
   const cuidados =
-    '<section id="sobre-cuidados" class="secao sobre-secao sobre-ui-secao"><h3>Cuidados na leitura</h3>' +
+    '<section id="sobre-cuidados" class="secao sobre-secao sobre-ui-secao sobre-leitura-secao">' +
+    "<h3>Cuidados na leitura</h3>" +
     '<p class="sobre-lead sobre-ui-secao-lead">Pontos de atenção ao interpretar rankings, mapas e cruzamentos aparentes entre dimensões.</p>' +
+    '<p class="sobre-leitura-dica">A lista completa de limitações abre sob demanda, para não pesar a leitura no celular.</p>' +
     htmlDetalheSobre(
       "Limitações e particularidades",
       "Locadoras, municípios novos, grafias e elétricos",
@@ -569,7 +617,7 @@ export function htmlSobre(
     ".</p></section>";
 
   return (
-    '<div class="sobre-ui sobre-moderno sobre-pagina sobre-a11y-ux">' +
+    '<div class="sobre-ui sobre-moderno sobre-pagina sobre-a11y-ux sobre-leitura">' +
     '<p class="sobre-topo sobre-ui-topo"><a href="' +
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +

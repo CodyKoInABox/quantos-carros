@@ -92,7 +92,7 @@ describe("HTML moderno e acessível de #/sobre", () => {
 
   it("marca o wrapper com sobre-pagina e cartões SENATRAN/IBGE", () => {
     expect(html).toContain(
-      'class="sobre-ui sobre-moderno sobre-pagina sobre-a11y-ux"',
+      'class="sobre-ui sobre-moderno sobre-pagina sobre-a11y-ux sobre-leitura"',
     );
     expect(html).toContain("sobre-fontes-grade");
     expect(html).toContain("sobre-fonte-card");
