@@ -5,12 +5,20 @@
  */
 
 import { normalizar } from "./busca";
+import { REGIOES } from "./regiao-estado-base";
 import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
 
 export const HASH_COMPARAR_INTENCAO = "#/comparar";
 export const HASH_RANKING_INTENCAO = "#/ranking";
 export const HASH_MOTOS_EXCLUSIVAS_INTENCAO =
   HASH_EXCLUSIVOS + "?cat=motos-exclusivas";
+
+/** Recorte de exclusivos detectado na consulta (carros e motos são estritos). */
+export type GrupoExclusivosIntencao = "carros" | "motos";
+
+/** Escopo geográfico do local casado (para subtítulo de exclusivos). */
+export type TipoLocalExclusivosIntencao =
+  "cidade" | "estado" | "regiao" | "brasil";
 
 /** Plurais comuns de marcas/modelos → singular canônico (normalizado). */
 export const PLURAIS_MARCA_PT: Readonly<Record<string, string>> = {
@@ -49,6 +57,8 @@ const RUIDO_PERGUNTA = new Set([
   "quanta",
   "quantos",
   "quantas",
+  "qual",
+  "quais",
   "tem",
   "ha",
   "há",
@@ -137,6 +147,28 @@ const TOKEN_PAGINA = new Set([
   "top",
 ]);
 
+/** Enchimento geográfico (“na região sul”) — não vira marca. */
+const RUIDO_GEO = new Set([
+  "regiao",
+  "regioes",
+  "estado",
+  "estados",
+  "municipio",
+  "municipios",
+  "capital",
+  "capitais",
+]);
+
+const TOKENS_BRASIL = new Set([
+  "brasil",
+  "brasileiro",
+  "brasileira",
+  "brasileiros",
+  "brasileiras",
+  "nacional",
+  "pais",
+]);
+
 export interface ContextoIntencaoBuscaGlobal {
   /** Sigla → nome do estado. */
   ufs?: Readonly<Record<string, string>>;
@@ -171,6 +203,16 @@ export interface IntencaoBuscaGlobal {
   localCandidato: string | null;
   /** Mencionou Brasil como lugar / frota nacional. */
   querBrasil: boolean;
+  /**
+   * Recorte de exclusivos (carros vs motos). Null se a consulta não fala
+   * de exclusivos/raros/luxo. Nunca mistura os dois grupos num só valor.
+   */
+  grupoExclusivos: GrupoExclusivosIntencao | null;
+  /**
+   * Subtítulo claro da sugestão de exclusivos (seção da cidade/UF/região
+   * ou ranking nacional). Null sem intenção de exclusivos.
+   */
+  subtituloExclusivos: string | null;
 }
 
 /** Remove pontuação de pergunta e normaliza. */
@@ -217,12 +259,7 @@ function montarFrasesLocal(ctx?: ContextoIntencaoBuscaGlobal): FraseLocal[] {
     frases.push({ frase: n, tokens });
   };
 
-  if (ctx?.ufs) {
-    for (const [uf, nome] of Object.entries(ctx.ufs)) {
-      push(uf);
-      push(nome);
-    }
-  }
+  // Municípios antes de UFs: “são paulo” / “rio de janeiro” preferem a cidade.
   if (ctx?.municipios) {
     for (const m of Object.values(ctx.municipios)) {
       push(m.nome);
@@ -233,6 +270,17 @@ function montarFrasesLocal(ctx?: ContextoIntencaoBuscaGlobal): FraseLocal[] {
     for (const apelido of Object.keys(ctx.apelidos)) {
       push(apelido);
     }
+  }
+  if (ctx?.ufs) {
+    for (const [uf, nome] of Object.entries(ctx.ufs)) {
+      push(uf);
+      push(nome);
+    }
+  }
+  // Regiões IBGE (sul, nordeste, centro-oeste…).
+  for (const r of REGIOES) {
+    push(r.nome);
+    push(r.slug);
   }
 
   // Mais tokens primeiro (São Paulo antes de São).
@@ -261,27 +309,8 @@ function casarFrase(
   return true;
 }
 
-/**
- * Detecta páginas a partir dos tokens (comparar, ranking, exclusivos/motos).
- */
-export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
-  const set = new Set(tokens);
-  const out: string[] = [];
-
-  if (set.has("comparar") || set.has("comparador")) {
-    out.push(HASH_COMPARAR_INTENCAO);
-  }
-
-  const temRanking =
-    set.has("ranking") ||
-    set.has("rankings") ||
-    (set.has("cidades") && set.has("mais")) ||
-    (set.has("mais") && (set.has("carros") || set.has("veiculos"))) ||
-    (set.has("maiores") &&
-      (set.has("cidades") || set.has("frota") || set.has("frotas")));
-  if (temRanking) out.push(HASH_RANKING_INTENCAO);
-
-  const temExclusivo =
+function temTokenExclusivo(set: ReadonlySet<string>): boolean {
+  return (
     set.has("exclusivo") ||
     set.has("exclusivos") ||
     set.has("exclusiva") ||
@@ -292,19 +321,111 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     set.has("raras") ||
     set.has("raridade") ||
     set.has("raridades") ||
-    set.has("luxo");
-  const temMoto =
+    set.has("luxo")
+  );
+}
+
+function temTokenMoto(set: ReadonlySet<string>): boolean {
+  return (
     set.has("moto") ||
     set.has("motos") ||
     set.has("motocicleta") ||
-    set.has("motocicletas");
-  const temCarro =
+    set.has("motocicletas")
+  );
+}
+
+function temTokenCarro(set: ReadonlySet<string>): boolean {
+  return (
     set.has("carro") ||
     set.has("carros") ||
     set.has("veiculo") ||
     set.has("veiculos") ||
     set.has("automovel") ||
-    set.has("automoveis");
+    set.has("automoveis")
+  );
+}
+
+/**
+ * Classifica o local casado (cidade / estado / região) a partir do contexto.
+ * Homônimos cidade+UF (“são paulo”) preferem cidade quando o município existe.
+ */
+export function classificarLocalIntencao(
+  local: string | null,
+  ctx?: ContextoIntencaoBuscaGlobal,
+): TipoLocalExclusivosIntencao | null {
+  if (!local) return null;
+  const n = normalizar(local);
+  if (!n) return null;
+  if (TOKENS_BRASIL.has(n)) return "brasil";
+
+  for (const r of REGIOES) {
+    if (normalizar(r.nome) === n || normalizar(r.slug) === n) return "regiao";
+  }
+
+  if (ctx?.apelidos && ctx.apelidos[n]) return "cidade";
+
+  if (ctx?.municipios) {
+    for (const m of Object.values(ctx.municipios)) {
+      if (normalizar(m.nome) === n || normalizar(`${m.nome} ${m.uf}`) === n) {
+        return "cidade";
+      }
+    }
+  }
+
+  if (ctx?.ufs) {
+    for (const [uf, nome] of Object.entries(ctx.ufs)) {
+      if (uf.toLowerCase() === n || normalizar(nome) === n) return "estado";
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Subtítulo sugerido para o resultado de exclusivos (cidade/UF/região/Brasil).
+ * Mantém carros e motos estritamente separados no texto.
+ */
+export function montarSubtituloExclusivos(
+  grupo: GrupoExclusivosIntencao,
+  tipoLocal: TipoLocalExclusivosIntencao | null,
+): string {
+  const base = grupo === "motos" ? "motos exclusivas" : "carros exclusivos";
+  if (tipoLocal === "cidade") return `seção de ${base} da cidade`;
+  if (tipoLocal === "estado") return `seção de ${base} do estado`;
+  if (tipoLocal === "regiao") return `seção de ${base} da região`;
+  if (tipoLocal === "brasil") return `ranking de ${base} no Brasil`;
+  return `página de ${base}`;
+}
+
+function ehPaginaExclusivos(href: string): boolean {
+  return href === HASH_EXCLUSIVOS || href.startsWith(HASH_EXCLUSIVOS + "?");
+}
+
+/**
+ * Detecta páginas a partir dos tokens (comparar, ranking, exclusivos/motos).
+ * “ranking de carros/motos exclusivos” prioriza `#/exclusivos` (não `#/ranking`).
+ */
+export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
+  const set = new Set(tokens);
+  const out: string[] = [];
+
+  if (set.has("comparar") || set.has("comparador")) {
+    out.push(HASH_COMPARAR_INTENCAO);
+  }
+
+  const temExclusivo = temTokenExclusivo(set);
+  const temMoto = temTokenMoto(set);
+  const temCarro = temTokenCarro(set);
+
+  const temRanking =
+    set.has("ranking") ||
+    set.has("rankings") ||
+    (set.has("cidades") && set.has("mais")) ||
+    (set.has("mais") && (set.has("carros") || set.has("veiculos"))) ||
+    (set.has("maiores") &&
+      (set.has("cidades") || set.has("frota") || set.has("frotas")));
+  // Ranking de exclusivos → página de exclusivos (não o ranking de frota).
+  if (temRanking && !temExclusivo) out.push(HASH_RANKING_INTENCAO);
 
   if (temExclusivo) {
     if (temMoto && temCarro) {
@@ -313,6 +434,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     } else if (temMoto) {
       out.push(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
     } else {
+      // Sem “motos” → aba de carros (padrão de `#/exclusivos`).
       out.push(HASH_EXCLUSIVOS);
     }
   }
@@ -333,19 +455,21 @@ export function interpretarIntencaoBuscaGlobal(
   consulta: string,
   ctx?: ContextoIntencaoBuscaGlobal,
 ): IntencaoBuscaGlobal {
+  const vazio: IntencaoBuscaGlobal = {
+    normalizada: "",
+    perguntaNatural: false,
+    consultaBusca: "",
+    tokensUteis: [],
+    paginasPrioritarias: [],
+    marcasCandidatas: [],
+    localCandidato: null,
+    querBrasil: false,
+    grupoExclusivos: null,
+    subtituloExclusivos: null,
+  };
+
   const normalizada = normalizarConsultaNatural(consulta);
-  if (!normalizada) {
-    return {
-      normalizada: "",
-      perguntaNatural: false,
-      consultaBusca: "",
-      tokensUteis: [],
-      paginasPrioritarias: [],
-      marcasCandidatas: [],
-      localCandidato: null,
-      querBrasil: false,
-    };
-  }
+  if (!normalizada) return vazio;
 
   const tokens = normalizada.split(" ").filter(Boolean);
   const perguntaNatural = tokens.some(
@@ -354,24 +478,21 @@ export function interpretarIntencaoBuscaGlobal(
       t === "frota" ||
       t === "total" ||
       (t === "carros" && tokens.length > 1) ||
-      (t === "veiculos" && tokens.length > 1),
+      (t === "veiculos" && tokens.length > 1) ||
+      (t === "motos" && tokens.length > 1),
   );
 
+  const tokenSet = new Set(tokens);
   const paginasPrioritarias = detectarPaginasIntencao(tokens);
-  const querBrasil = tokens.some(
-    (t) =>
-      t === "brasil" ||
-      t === "brasileiro" ||
-      t === "brasileira" ||
-      t === "brasileiros" ||
-      t === "brasileiras" ||
-      t === "nacional" ||
-      t === "pais",
-  );
+  const mencionouBrasil = tokens.some((t) => TOKENS_BRASIL.has(t));
+  const temPaginaExclusivos = paginasPrioritarias.some(ehPaginaExclusivos);
+
   // “frota do brasil” / “quantos carros no brasil” → página nacional no topo.
+  // Com exclusivos (“carros exclusivos no brasil”) a página é `#/exclusivos`.
   // Com marca (“ferraris no brasil”) o motor ainda sobe #/brasil via querBrasil.
   if (
-    querBrasil &&
+    mencionouBrasil &&
+    !temPaginaExclusivos &&
     !paginasPrioritarias.includes(HASH_BRASIL) &&
     !paginasPrioritarias.includes(HASH_COMPARAR_INTENCAO) &&
     !paginasPrioritarias.includes(HASH_RANKING_INTENCAO)
@@ -416,17 +537,8 @@ export function interpretarIntencaoBuscaGlobal(
     if (RUIDO_PERGUNTA.has(t)) continue;
     if (RUIDO_TIPO_VEICULO.has(t)) continue;
     if (TOKEN_PAGINA.has(t)) continue;
-    if (
-      t === "brasil" ||
-      t === "brasileiro" ||
-      t === "brasileira" ||
-      t === "brasileiros" ||
-      t === "brasileiras" ||
-      t === "nacional" ||
-      t === "pais"
-    ) {
-      continue;
-    }
+    if (RUIDO_GEO.has(t)) continue;
+    if (TOKENS_BRASIL.has(t)) continue;
     const singular = singularizarTermoMarca(t);
     tokensUteis.push(singular);
     // Candidato a marca se não for só lixo numérico curto.
@@ -450,7 +562,7 @@ export function interpretarIntencaoBuscaGlobal(
   const semLimpeza =
     !perguntaNatural &&
     paginasPrioritarias.length === 0 &&
-    !querBrasil &&
+    !mencionouBrasil &&
     marcas.length === 0 &&
     !localCandidato;
   let consultaBusca = "";
@@ -464,6 +576,49 @@ export function interpretarIntencaoBuscaGlobal(
     consultaBusca = tokensUteis.join(" ");
   }
 
+  // Grupo de exclusivos: motos só com token de moto; senão carros (padrão).
+  // Ambos → null (páginas carros + motos já estão em paginasPrioritarias).
+  let grupoExclusivos: GrupoExclusivosIntencao | null = null;
+  let subtituloExclusivos: string | null = null;
+  if (temPaginaExclusivos || temTokenExclusivo(tokenSet)) {
+    const moto = temTokenMoto(tokenSet);
+    const carro = temTokenCarro(tokenSet);
+    if (moto && carro) {
+      grupoExclusivos = null;
+      const tipoLocal =
+        classificarLocalIntencao(localCandidato, ctx) ??
+        (mencionouBrasil ? "brasil" : null);
+      const localTxt =
+        tipoLocal === "cidade"
+          ? "da cidade"
+          : tipoLocal === "estado"
+            ? "do estado"
+            : tipoLocal === "regiao"
+              ? "da região"
+              : tipoLocal === "brasil"
+                ? "no Brasil"
+                : "";
+      subtituloExclusivos = localTxt
+        ? `seções de carros e motos exclusivos ${localTxt}`
+        : "páginas de carros e motos exclusivos";
+    } else if (moto) {
+      grupoExclusivos = "motos";
+      const tipoLocal =
+        classificarLocalIntencao(localCandidato, ctx) ??
+        (mencionouBrasil ? "brasil" : null);
+      subtituloExclusivos = montarSubtituloExclusivos("motos", tipoLocal);
+    } else {
+      grupoExclusivos = "carros";
+      const tipoLocal =
+        classificarLocalIntencao(localCandidato, ctx) ??
+        (mencionouBrasil ? "brasil" : null);
+      subtituloExclusivos = montarSubtituloExclusivos("carros", tipoLocal);
+    }
+  }
+
+  // Exclusivos nacionais absorvem “brasil”: motor não deve priorizar `#/brasil`.
+  const querBrasil = mencionouBrasil && !temPaginaExclusivos;
+
   return {
     normalizada,
     perguntaNatural,
@@ -473,5 +628,7 @@ export function interpretarIntencaoBuscaGlobal(
     marcasCandidatas: marcas,
     localCandidato,
     querBrasil,
+    grupoExclusivos,
+    subtituloExclusivos,
   };
 }

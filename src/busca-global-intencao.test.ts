@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  classificarLocalIntencao,
   detectarPaginasIntencao,
   HASH_COMPARAR_INTENCAO,
   HASH_MOTOS_EXCLUSIVAS_INTENCAO,
   HASH_RANKING_INTENCAO,
   interpretarIntencaoBuscaGlobal,
+  montarSubtituloExclusivos,
   normalizarConsultaNatural,
   PLURAIS_MARCA_PT,
   singularizarTermoMarca,
@@ -18,10 +20,12 @@ const ufs = {
   MG: "Minas Gerais",
   SC: "Santa Catarina",
   BA: "Bahia",
+  RS: "Rio Grande do Sul",
 };
 
 const municipios = {
   "3550308": { nome: "São Paulo", uf: "SP", populacao: 12_000_000 },
+  "3304557": { nome: "Rio de Janeiro", uf: "RJ", populacao: 6_000_000 },
   "4106902": { nome: "Curitiba", uf: "PR", populacao: 1_800_000 },
   "4205407": { nome: "Florianópolis", uf: "SC", populacao: 500_000 },
   "3509502": { nome: "Campinas", uf: "SP", populacao: 1_200_000 },
@@ -89,6 +93,48 @@ describe("detectarPaginasIntencao", () => {
       detectarPaginasIntencao(["carros", "e", "motos", "exclusivos"]),
     ).toEqual([HASH_EXCLUSIVOS, HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
   });
+
+  it("ranking de exclusivos prioriza #/exclusivos (não #/ranking)", () => {
+    expect(
+      detectarPaginasIntencao(["ranking", "de", "carros", "exclusivos"]),
+    ).toEqual([HASH_EXCLUSIVOS]);
+    expect(
+      detectarPaginasIntencao(["ranking", "de", "motos", "exclusivas"]),
+    ).toEqual([HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["ranking", "de", "carros", "exclusivos"]),
+    ).not.toContain(HASH_RANKING_INTENCAO);
+  });
+});
+
+describe("classificarLocalIntencao / montarSubtituloExclusivos", () => {
+  it("classifica cidade, estado e região", () => {
+    expect(classificarLocalIntencao("curitiba", ctx)).toBe("cidade");
+    expect(classificarLocalIntencao("sc", ctx)).toBe("estado");
+    expect(classificarLocalIntencao("santa catarina", ctx)).toBe("estado");
+    expect(classificarLocalIntencao("sul", ctx)).toBe("regiao");
+    expect(classificarLocalIntencao("centro oeste", ctx)).toBe("regiao");
+    expect(classificarLocalIntencao("sampa", ctx)).toBe("cidade");
+    expect(classificarLocalIntencao("sao paulo", ctx)).toBe("cidade");
+  });
+
+  it("monta subtítulos separados para carros e motos", () => {
+    expect(montarSubtituloExclusivos("carros", "cidade")).toBe(
+      "seção de carros exclusivos da cidade",
+    );
+    expect(montarSubtituloExclusivos("motos", "estado")).toBe(
+      "seção de motos exclusivas do estado",
+    );
+    expect(montarSubtituloExclusivos("carros", "regiao")).toBe(
+      "seção de carros exclusivos da região",
+    );
+    expect(montarSubtituloExclusivos("motos", "brasil")).toBe(
+      "ranking de motos exclusivas no Brasil",
+    );
+    expect(montarSubtituloExclusivos("carros", null)).toBe(
+      "página de carros exclusivos",
+    );
+  });
 });
 
 describe("interpretarIntencaoBuscaGlobal — municípios", () => {
@@ -103,6 +149,7 @@ describe("interpretarIntencaoBuscaGlobal — municípios", () => {
     expect(i.perguntaNatural).toBe(true);
     expect(i.localCandidato).toMatch(/curitiba|campinas/);
     expect(i.consultaBusca).toMatch(/curitiba|campinas/);
+    expect(i.grupoExclusivos).toBeNull();
   });
 
   it("aceita floripa / florianopolis sem acento", () => {
@@ -126,6 +173,7 @@ describe("interpretarIntencaoBuscaGlobal — Brasil", () => {
     const i = interpretarIntencaoBuscaGlobal(q, ctx);
     expect(i.querBrasil).toBe(true);
     expect(i.paginasPrioritarias).toContain(HASH_BRASIL);
+    expect(i.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
   });
 });
 
@@ -172,27 +220,150 @@ describe("interpretarIntencaoBuscaGlobal — marcas", () => {
   });
 });
 
-describe("interpretarIntencaoBuscaGlobal — exclusivos / comparar / ranking", () => {
-  it("exclusivos em curitiba", () => {
-    const i = interpretarIntencaoBuscaGlobal("exclusivos em curitiba", ctx);
+describe("interpretarIntencaoBuscaGlobal — exclusivos locais (cidade/UF/região)", () => {
+  it.each([
+    "carros exclusivos em curitiba",
+    "Carros Exclusivos em Curitiba",
+    "carros exclusivos em cúritiba",
+    "exclusivos em curitiba",
+    "quais carros exclusivos tem no rio de janeiro",
+    "exclusivos em sao paulo",
+  ])("cidade: “%s” → local + carros exclusivos + subtítulo", (q) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
     expect(i.paginasPrioritarias).toContain(HASH_EXCLUSIVOS);
-    expect(i.localCandidato).toBe("curitiba");
+    expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
+    expect(i.localCandidato).toMatch(/curitiba|rio de janeiro|sao paulo/);
+    expect(i.grupoExclusivos).toBe("carros");
+    expect(i.subtituloExclusivos).toBe("seção de carros exclusivos da cidade");
+    expect(i.consultaBusca).toMatch(/curitiba|rio de janeiro|sao paulo/);
   });
 
-  it("carros exclusivos / motos exclusivas / carros raros", () => {
-    expect(
-      interpretarIntencaoBuscaGlobal("carros exclusivos", ctx)
-        .paginasPrioritarias,
-    ).toContain(HASH_EXCLUSIVOS);
-    expect(
-      interpretarIntencaoBuscaGlobal("motos exclusivas", ctx)
-        .paginasPrioritarias,
-    ).toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
-    expect(
-      interpretarIntencaoBuscaGlobal("carros raros", ctx).paginasPrioritarias,
-    ).toContain(HASH_EXCLUSIVOS);
+  it.each([
+    "motos exclusivas em curitiba",
+    "MOTOS EXCLUSIVAS EM CURITIBA",
+    "motos exclusivas em sp",
+    "quais motos exclusivas tem em floripa",
+  ])("motos + local: “%s” → motos (nunca carros)", (q) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
+    expect(i.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
+    expect(i.localCandidato).toMatch(/curitiba|sp|floripa/);
+    expect(i.grupoExclusivos).toBe("motos");
+    expect(i.subtituloExclusivos).toMatch(/motos exclusivas/);
+    expect(i.subtituloExclusivos).not.toMatch(/carros/);
   });
 
+  it.each([
+    ["carros exclusivos em sc", "sc", "estado"],
+    ["carros exclusivos em SC", "sc", "estado"],
+    ["carros exclusivos em santa catarina", "santa catarina", "estado"],
+    ["carros exclusivos no sul", "sul", "regiao"],
+    ["carros exclusivos na região sul", "sul", "regiao"],
+    ["carros exclusivos no centro-oeste", "centro oeste", "regiao"],
+  ])("UF/região: “%s” → local=%s (%s) + carros", (q, local, tipo) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toContain(HASH_EXCLUSIVOS);
+    expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
+    expect(i.localCandidato).toBe(local);
+    expect(i.grupoExclusivos).toBe("carros");
+    expect(classificarLocalIntencao(i.localCandidato, ctx)).toBe(tipo);
+    expect(i.subtituloExclusivos).toBe(
+      tipo === "estado"
+        ? "seção de carros exclusivos do estado"
+        : "seção de carros exclusivos da região",
+    );
+  });
+
+  it("motos exclusivas em sp → estado, sem misturar carros", () => {
+    const i = interpretarIntencaoBuscaGlobal("motos exclusivas em sp", ctx);
+    expect(i.localCandidato).toBe("sp");
+    expect(i.grupoExclusivos).toBe("motos");
+    expect(i.subtituloExclusivos).toBe("seção de motos exclusivas do estado");
+    expect(i.paginasPrioritarias).toEqual([HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
+  });
+
+  it("rio grande do sul não colapsa em região “sul”", () => {
+    const i = interpretarIntencaoBuscaGlobal(
+      "carros exclusivos no rio grande do sul",
+      ctx,
+    );
+    expect(i.localCandidato).toBe("rio grande do sul");
+    expect(classificarLocalIntencao(i.localCandidato, ctx)).toBe("estado");
+    expect(i.subtituloExclusivos).toBe("seção de carros exclusivos do estado");
+  });
+});
+
+describe("interpretarIntencaoBuscaGlobal — exclusivos nacionais / ranking", () => {
+  it.each([
+    "carros exclusivos no brasil",
+    "Carros exclusivos no Brasil",
+    "carros exclusivos no país",
+    "ranking de carros exclusivos",
+    "Ranking de Carros Exclusivos",
+  ])("carros nacionais: “%s” → #/exclusivos (aba carros)", (q) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([HASH_EXCLUSIVOS]);
+    expect(i.paginasPrioritarias).not.toContain(HASH_BRASIL);
+    expect(i.paginasPrioritarias).not.toContain(HASH_RANKING_INTENCAO);
+    expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
+    expect(i.grupoExclusivos).toBe("carros");
+    expect(i.querBrasil).toBe(false);
+    expect(i.subtituloExclusivos).toMatch(/carros exclusivos/);
+    expect(i.subtituloExclusivos).not.toMatch(/motos/);
+  });
+
+  it.each([
+    "motos exclusivas no brasil",
+    "Motos exclusivas no Brasil?",
+    "ranking de motos exclusivas",
+    "ranking de motos exclusivas no brasil",
+  ])("motos nacionais: “%s” → #/exclusivos?cat=motos-exclusivas", (q) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
+    expect(i.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
+    expect(i.paginasPrioritarias).not.toContain(HASH_BRASIL);
+    expect(i.paginasPrioritarias).not.toContain(HASH_RANKING_INTENCAO);
+    expect(i.grupoExclusivos).toBe("motos");
+    expect(i.querBrasil).toBe(false);
+    expect(i.subtituloExclusivos).toMatch(/motos exclusivas/);
+    expect(i.subtituloExclusivos).not.toMatch(/carros/);
+  });
+
+  it("carros exclusivos / motos exclusivas / carros raros (sem local)", () => {
+    const carros = interpretarIntencaoBuscaGlobal("carros exclusivos", ctx);
+    expect(carros.paginasPrioritarias).toEqual([HASH_EXCLUSIVOS]);
+    expect(carros.grupoExclusivos).toBe("carros");
+
+    const motos = interpretarIntencaoBuscaGlobal("motos exclusivas", ctx);
+    expect(motos.paginasPrioritarias).toEqual([HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
+    expect(motos.grupoExclusivos).toBe("motos");
+
+    const raros = interpretarIntencaoBuscaGlobal("carros raros", ctx);
+    expect(raros.paginasPrioritarias).toEqual([HASH_EXCLUSIVOS]);
+    expect(raros.grupoExclusivos).toBe("carros");
+  });
+
+  it("nunca mistura páginas de carros e motos exclusivos no mesmo grupo", () => {
+    const soCarros = interpretarIntencaoBuscaGlobal(
+      "carros exclusivos em curitiba",
+      ctx,
+    );
+    expect(soCarros.grupoExclusivos).toBe("carros");
+    expect(soCarros.paginasPrioritarias).not.toContain(
+      HASH_MOTOS_EXCLUSIVAS_INTENCAO,
+    );
+
+    const soMotos = interpretarIntencaoBuscaGlobal(
+      "motos exclusivas no sul",
+      ctx,
+    );
+    expect(soMotos.grupoExclusivos).toBe("motos");
+    expect(soMotos.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
+    expect(soMotos.localCandidato).toBe("sul");
+  });
+});
+
+describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)", () => {
   it("comparar sp e rj / comparar cidades", () => {
     expect(
       interpretarIntencaoBuscaGlobal("comparar sp e rj", ctx)
@@ -221,11 +392,37 @@ describe("interpretarIntencaoBuscaGlobal — sem regressão em termo curto", () 
     const i = interpretarIntencaoBuscaGlobal("curitiba", ctx);
     expect(i.consultaBusca).toBe("curitiba");
     expect(i.localCandidato).toBe("curitiba");
+    expect(i.grupoExclusivos).toBeNull();
   });
 
   it("consulta vazia", () => {
     const i = interpretarIntencaoBuscaGlobal("   ");
     expect(i.consultaBusca).toBe("");
     expect(i.paginasPrioritarias).toEqual([]);
+    expect(i.grupoExclusivos).toBeNull();
+    expect(i.subtituloExclusivos).toBeNull();
+  });
+
+  it("não quebra intenções existentes de frota/marca/Brasil", () => {
+    const frota = interpretarIntencaoBuscaGlobal(
+      "quantos carros em curitiba",
+      ctx,
+    );
+    expect(frota.localCandidato).toBe("curitiba");
+    expect(frota.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
+
+    const ferrari = interpretarIntencaoBuscaGlobal(
+      "quantas ferraris em sao paulo",
+      ctx,
+    );
+    expect(ferrari.marcasCandidatas).toContain("ferrari");
+    expect(ferrari.grupoExclusivos).toBeNull();
+
+    const brasil = interpretarIntencaoBuscaGlobal(
+      "quantos carros no brasil",
+      ctx,
+    );
+    expect(brasil.querBrasil).toBe(true);
+    expect(brasil.paginasPrioritarias).toContain(HASH_BRASIL);
   });
 });
