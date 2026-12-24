@@ -2,10 +2,11 @@
  * Filtro rápido de cidade/UF na seção de cidades da página de marca.
  */
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   PLACEHOLDER_BUSCA_CIDADES_MARCA,
   TEXTO_VAZIO_BUSCA_CIDADES_MARCA,
+  aplicarBuscaCidadesSecaoMm,
   cidadeCorrespondeBuscaCidadeUf,
   filtrarCidadesMarca,
   htmlBuscaCidadesMarca,
@@ -15,6 +16,8 @@ import {
   type CidadeBuscaMarca,
 } from "./marca-cidades-busca";
 import { ranquearCidadesMmComPosicaoOficial } from "./mm-enriquecido";
+import { lerBuscaMmCidades } from "./mm-geo";
+import { painelMmDetalhe } from "./mm-detalhe-ui";
 
 const ler = (rel: string) =>
   readFileSync(new URL(rel, import.meta.url), "utf8");
@@ -176,10 +179,12 @@ describe("integração na página de marca", () => {
     const css = ler("./marca-modelo-detalhe-moderno.css");
     expect(pagina).toContain('from "./marca-cidades-busca"');
     expect(pagina).toContain("htmlBuscaCidadesMarca");
+    expect(pagina).toContain("aplicarBuscaCidadesSecaoMm");
     expect(pagina).toContain("data-mm-cidades-busca-secao");
-    expect(pagina).toContain("filtrarCidadesMarca");
+    expect(pagina).toContain("painelSecao");
     expect(css).toContain(".mm-cidades-busca-secao");
     expect(css).toContain("[data-mm-cidades-busca-painel]");
+    expect(css).toContain("::-webkit-search-cancel-button");
     expect(css).toMatch(
       /@media print[\s\S]*?\.mm-cidades-busca-secao[\s\S]*?display:\s*none\s*!important/,
     );
@@ -190,5 +195,87 @@ describe("integração na página de marca", () => {
   it("placeholder alinhado em htmlFiltroRapidoBuscaCidadesMM", () => {
     const geo = ler("./mm-geo.ts");
     expect(geo).toContain(PLACEHOLDER_BUSCA_CIDADES_MARCA);
+  });
+
+  it("?q=Curitiba abre o painel mm-cidades no markup inicial", () => {
+    expect(lerBuscaMmCidades("#/marca/ferrari?q=Curitiba")).toBe("Curitiba");
+    const aberto = painelMmDetalhe(
+      "mm-cidades",
+      "Cidades com mais",
+      "filtro",
+      "<section data-mm-cidades-secao></section>",
+      true,
+    );
+    expect(aberto).toContain('id="mm-cidades"');
+    expect(aberto).toContain(" open");
+    const pagina = ler("./pagina-mm.ts");
+    // Markup da marca passa aberto=true quando há ?q= na URL.
+    expect(pagina).toContain("lerBuscaMmCidades(");
+    expect(pagina).toMatch(
+      /painelMmDetalhe\(\s*"mm-cidades"[\s\S]*?Boolean\(\s*lerBuscaMmCidades/,
+    );
+  });
+});
+
+describe("aplicarBuscaCidadesSecaoMm (foco + seção aberta)", () => {
+  it("digitação contínua atualiza o painel in-place sem fechar a seção", () => {
+    const painel = { innerHTML: "" };
+    const btnLimpar = { hidden: true };
+    const painelSecao = { open: true };
+    const urls: string[] = [];
+    const atualizarLista = vi.fn();
+
+    // Simula letra a letra: "C" → "Cu" → "Curitiba"
+    for (const trecho of ["C", "Cu", "Cur", "Curi", "Curitiba"]) {
+      aplicarBuscaCidadesSecaoMm({
+        valor: trecho,
+        ranqueadas: CIDADES,
+        painel,
+        btnLimpar,
+        painelSecao,
+        sincronizarUrl: (v) => urls.push(v),
+        atualizarListaMontada: atualizarLista,
+      });
+      // Seção permanece aberta; botão Limpar visível; painel com resultado.
+      expect(painelSecao.open).toBe(true);
+      expect(btnLimpar.hidden).toBe(false);
+      expect(painel.innerHTML).toContain("data-mm-cidades-busca-resultado");
+      expect(painel.innerHTML).toContain("Curitiba");
+    }
+    expect(urls).toEqual(["C", "Cu", "Cur", "Curi", "Curitiba"]);
+    expect(atualizarLista).toHaveBeenCalledTimes(5);
+  });
+
+  it("abertura inicial com ?q=Curitiba expande a seção fechada", () => {
+    const painel = { innerHTML: "" };
+    const btnLimpar = { hidden: true };
+    const painelSecao = { open: false };
+    const urls: string[] = [];
+
+    aplicarBuscaCidadesSecaoMm({
+      valor: "Curitiba",
+      ranqueadas: CIDADES,
+      painel,
+      btnLimpar,
+      painelSecao,
+      sincronizarUrl: (v) => urls.push(v),
+    });
+
+    expect(painelSecao.open).toBe(true);
+    expect(btnLimpar.hidden).toBe(false);
+    expect(painel.innerHTML).toContain("Curitiba");
+    expect(painel.innerHTML).toContain("#2");
+    expect(urls).toEqual(["Curitiba"]);
+  });
+
+  it("não mexe em lista-completa: só o painel rápido e a URL", () => {
+    const pagina = ler("./pagina-mm.ts");
+    // Regressão: não reabrir det.open ao digitar (fechava o mm-painel).
+    expect(pagina).toContain("aplicarBuscaCidadesSecaoMm");
+    expect(pagina).not.toMatch(
+      /atualizarBuscaSecao[\s\S]*?if \(filtrando && !det\.open\) det\.open = true/,
+    );
+    expect(pagina).toContain("Não abre «Ver todas» ao");
+    expect(pagina).toContain("fechava o mm-painel via acordeão");
   });
 });

@@ -228,7 +228,17 @@ export function ligarPaineisAcordeaoMm(container: HTMLElement): void {
       for (const outro of container.querySelectorAll<HTMLDetailsElement>(
         SELETORES_PAINEIS_ACORDEAO_MM,
       )) {
-        if (outro !== det && outro.open) outro.open = false;
+        // Não fecha ancestrais nem descendentes: «Ver todas» (lista-completa)
+        // vive dentro do painel «Cidades com mais» — fechar o pai ao abrir o
+        // filho destruía o input de busca e o foco ao digitar ?q=.
+        if (
+          outro !== det &&
+          outro.open &&
+          !outro.contains(det) &&
+          !det.contains(outro)
+        ) {
+          outro.open = false;
+        }
       }
     });
   }
