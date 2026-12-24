@@ -73,6 +73,13 @@ describe("sobre-pagina-moderno.css", () => {
     expect(css).toContain(".sobre-ui-detalhe-sumario:focus-visible");
     expect(css).toContain("tabular-nums");
     expect(css).toContain("--ds-card-borda");
+    // Medida ~68–72ch e coluna alinhada a 64rem; sumário de seções claro.
+    expect(css).toMatch(/--spg-medida:\s*min\(\s*7[0-2]ch/);
+    expect(css).toContain("64rem");
+    expect(css).toMatch(
+      /\.mun-nav-secoes\s*\{[\s\S]*?border-bottom:\s*1px solid/,
+    );
+    expect(css).toMatch(/\.sobre-ui-secao\s*\{[\s\S]*?border-top:\s*1px solid/);
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toMatch(/::details-content/);
     expect(css).toContain("@media (max-width: 360px)");
