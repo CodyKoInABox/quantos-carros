@@ -1,9 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
   catalogoPadraoParser,
+  detectarExclusivosParser,
   filtrosParserTemConteudo,
+  hrefExclusivosDoParser,
   parsearBuscaRapida,
 } from "./pesquisa-parser";
+
+/** Catálogo com municípios usados nas perguntas naturais. */
+function catalogoComCidades() {
+  const cat = catalogoPadraoParser();
+  return {
+    ...cat,
+    municipios: new Map([
+      ["4106902", ["curitiba", "curitiba pr"]],
+      ["3509502", ["campinas", "campinas sp"]],
+      ["4205407", ["florianopolis", "florianopolis sc"]],
+      ["3550308", ["sao paulo", "sao paulo sp"]],
+      ["4202008", ["balneario camboriu", "balneario camboriu sc"]],
+    ]),
+  };
+}
 
 describe("parsearBuscaRapida", () => {
   const cat = catalogoPadraoParser();
@@ -215,6 +232,131 @@ describe("expressões naturais expandido", () => {
     expect(parsearBuscaRapida("antigos", cat).anoFab).toEqual({
       de: 1900,
       ate: 1990,
+    });
+  });
+});
+
+describe("perguntas naturais em pt-BR", () => {
+  const cat = catalogoComCidades();
+
+  it.each([
+    "quantos carros em curitiba",
+    "quantos carros tem em curitiba?",
+    "Quantos carros em Curitiba",
+    "frota de curitiba",
+  ])("resolve município em “%s”", (q) => {
+    const r = parsearBuscaRapida(q, cat);
+    expect(r.local).toEqual({ tipo: "municipio", valor: "4106902" });
+    expect(r.resto).not.toContain("quantos");
+    expect(r.resto).not.toContain("tem");
+    expect(r.resto).not.toContain("frota");
+    expect(filtrosParserTemConteudo(r)).toBe(true);
+  });
+
+  it("frota de campinas → município", () => {
+    const r = parsearBuscaRapida("frota de campinas", cat);
+    expect(r.local).toEqual({ tipo: "municipio", valor: "3509502" });
+    expect(r.resto).toEqual([]);
+  });
+
+  it("florianopolis sem acento", () => {
+    const r = parsearBuscaRapida("quantos carros tem em florianopolis", cat);
+    expect(r.local).toEqual({ tipo: "municipio", valor: "4205407" });
+    expect(r.tipo).toBe("AUTOMOVEL");
+  });
+
+  it.each([
+    "quantos carros no brasil",
+    "frota do brasil",
+    "total de veículos no Brasil?",
+  ])("resolve Brasil em “%s”", (q) => {
+    const r = parsearBuscaRapida(q, cat);
+    expect(r.local).toEqual({ tipo: "brasil", valor: "brasil" });
+    expect(r.resto).not.toContain("quantos");
+    expect(r.resto).not.toContain("frota");
+    expect(r.resto).not.toContain("total");
+  });
+
+  it.each([
+    ["quantos carros em sp", "SP"],
+    ["quantos carros em minas gerais", "MG"],
+    ["frota do parana", "PR"],
+  ])("resolve UF em “%s”", (q, uf) => {
+    const r = parsearBuscaRapida(q, cat);
+    expect(r.local).toEqual({ tipo: "uf", valor: uf });
+  });
+
+  it.each([
+    ["quantas ferraris", "ferrari"],
+    ["quantas porsches", "porsche"],
+    ["quantas lamborghinis", "lamborghini"],
+    ["bmws", "bmw"],
+    ["carros da volkswagen", "volkswagen"],
+    ["Ferraris", "ferrari"],
+    ["PORSCHES", "porsche"],
+  ])("singulariza marca em “%s” → %s", (q, marca) => {
+    const r = parsearBuscaRapida(q, cat);
+    expect(r.marca).toBe(marca);
+    expect(r.resto).not.toContain(q.toLowerCase().split(/\s+/).pop());
+  });
+
+  it("marca plural + local (cidade ou UF)", () => {
+    const sp = parsearBuscaRapida("quantas ferraris em sao paulo", cat);
+    expect(sp.marca).toBe("ferrari");
+    expect(sp.local?.tipo === "uf" || sp.local?.tipo === "municipio").toBe(
+      true,
+    );
+
+    const sc = parsearBuscaRapida("quantas porsches em santa catarina", cat);
+    expect(sc.marca).toBe("porsche");
+    expect(sc.local).toEqual({ tipo: "uf", valor: "SC" });
+
+    const mg = parsearBuscaRapida("carros da volkswagen em mg", cat);
+    expect(mg.marca).toBe("volkswagen");
+    expect(mg.tipo).toBe("AUTOMOVEL");
+    expect(mg.local).toEqual({ tipo: "uf", valor: "MG" });
+  });
+
+  it("preserva carros exclusivos ≠ motos exclusivas", () => {
+    const carros = parsearBuscaRapida("carros exclusivos em curitiba", cat);
+    expect(carros.exclusivos).toBe("carros");
+    expect(carros.tipo).toBeUndefined();
+    expect(carros.local).toEqual({ tipo: "municipio", valor: "4106902" });
+    expect(carros.resto).not.toContain("exclusivos");
+    expect(hrefExclusivosDoParser(carros)).toBe("#/exclusivos?cidade=4106902");
+
+    const motos = parsearBuscaRapida("motos exclusivas", cat);
+    expect(motos.exclusivos).toBe("motos");
+    expect(motos.tipo).toBeUndefined();
+    expect(hrefExclusivosDoParser(motos)).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
+
+    const raros = parsearBuscaRapida("carros raros", cat);
+    expect(raros.exclusivos).toBe("carros");
+    expect(hrefExclusivosDoParser(raros)).toBe("#/exclusivos");
+
+    expect(hrefExclusivosDoParser(carros)).not.toBe(
+      hrefExclusivosDoParser(motos),
+    );
+  });
+
+  it("detectarExclusivosParser separa grupos", () => {
+    expect(detectarExclusivosParser(["carros", "exclusivos"])).toBe("carros");
+    expect(detectarExclusivosParser(["motos", "exclusivas"])).toBe("motos");
+    expect(detectarExclusivosParser(["exclusivos"])).toBe("carros");
+    expect(detectarExclusivosParser(["ferrari", "em", "sp"])).toBeNull();
+  });
+
+  it("consulta simples continua intacta (sem regressão)", () => {
+    expect(parsearBuscaRapida("Curitiba", cat).local).toEqual({
+      tipo: "municipio",
+      valor: "4106902",
+    });
+    expect(parsearBuscaRapida("Porsche", cat).marca).toBe("porsche");
+    expect(parsearBuscaRapida("vermelha SP", cat)).toMatchObject({
+      cor: "vermelha",
+      local: { tipo: "uf", valor: "SP" },
     });
   });
 });
