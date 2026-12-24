@@ -12,6 +12,7 @@ import {
 } from "./atalhos";
 import "./mapa-controles-moderno.css";
 import "./mapa-zoom-moderno.css";
+import "./mapa-controles-flutuantes-moderno.css";
 
 /** Limites alinhados a `criarMapa` em mapa.ts. */
 export const ZOOM_MIN_MAPA = 2;

@@ -5,6 +5,7 @@
 
 import "./mapa-leitura-moderno.css";
 import "./mapa-leitura-ux-moderno.css";
+import "./mapa-controles-flutuantes-moderno.css";
 
 import { formatarInteiro, formatarPorMil } from "./format";
 import { esc } from "./html";
