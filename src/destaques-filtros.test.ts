@@ -171,6 +171,19 @@ describe("CSS isolado do filtro temático", () => {
     expect(texto).toContain('[aria-pressed="true"]');
   });
 
+  it("pagina-destaques usa formatarPercentual para participações (não pct1)", () => {
+    const fonte = readFileSync(join(raiz, "pagina-destaques.ts"), "utf8");
+    expect(fonte).toContain("formatarPercentual");
+    expect(fonte).toMatch(/case "pct":\s*return formatarPercentual\(v\);/);
+    expect(fonte).toContain("formatarPercentual(r.pctBrasil)");
+    expect(fonte).toContain("formatarPercentual(m.pctImportados * 100)");
+    expect(fonte).toContain("formatarPercentual(cat.pct)");
+    // Variações com sinal continuam em pctVar (sem piso < 0,1%).
+    expect(fonte).toContain("pctVar");
+    expect(fonte).toMatch(/case "pct-variacao":\s*return pctVar\.format\(v\)/);
+    expect(fonte).not.toMatch(/const pct1 = new Intl\.NumberFormat/);
+  });
+
   it("pagina-destaques importa o CSS dedicado (não style.css)", () => {
     const fonte = readFileSync(join(raiz, "pagina-destaques.ts"), "utf8");
     expect(fonte).toContain('import "./destaques-filtros.css"');

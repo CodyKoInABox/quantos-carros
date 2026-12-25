@@ -6,6 +6,7 @@ import {
   ESCALA_CARTAO,
   LARGURA_CARTAO,
   nomeArquivoCartao,
+  segmentosComposicaoCartao,
 } from "./cartao-resumo-png";
 import {
   montarDadosCartaoComparacaoCidades,
@@ -239,6 +240,37 @@ describe("texto de crescimento e título", () => {
         anoPara: 2026,
       }),
     ).toBe("−3,5% (2015 → 2026)");
+  });
+
+  it("crescimento minúsculo positivo mantém sinal (sem piso de participação)", () => {
+    expect(
+      textoCrescimentoComparacao({
+        percentual: 0.04,
+        anoDe: 2013,
+        anoPara: 2026,
+      }),
+    ).toBe("+0,0% (2013 → 2026)");
+    expect(
+      textoCrescimentoComparacao({
+        percentual: 0,
+        anoDe: 2013,
+        anoPara: 2026,
+      }),
+    ).toBe("0,0% (2013 → 2026)");
+  });
+
+  it("legenda de composição (via segmentosComposicaoCartao) usa piso < 0,1%", () => {
+    const segs = segmentosComposicaoCartao(
+      calcularComposicaoFrota(
+        { AUTOMOVEL: 999_960, MOTOCICLETA: 40 },
+        1_000_000,
+      ),
+      "claro",
+    );
+    expect(segs.find((s) => s.id === "motos")!.texto).toBe("Motos < 0,1%");
+    expect(segs.find((s) => s.id === "automoveis")!.texto).toBe(
+      "Automóveis 100,0%",
+    );
   });
 
   it("junta nomes com ×", () => {

@@ -43,7 +43,12 @@ import {
   type TemaDestaques,
 } from "./destaques";
 import { baixarBlob, periodoCurto } from "./exportar-mapa-png";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPercentual,
+  formatarPorMil,
+} from "./format";
 import {
   desenharCabecalhoCartao,
   ajustarTextoCartao,
@@ -221,7 +226,7 @@ function fmtPorMil(r: RecordeMunicipio): string {
 }
 
 function fmtPct(r: RecordeMunicipio): string {
-  return `${pct1.format(r.valor)}%`;
+  return formatarPercentual(r.valor);
 }
 
 function fmtCrescimento(r: RecordeMunicipio): string {
@@ -237,7 +242,7 @@ function fmtIdade(idade: number): string {
 }
 
 function fmtImportados(pct: number): string {
-  return `${pct1.format(pct * 100)}% importados`;
+  return `${formatarPercentual(pct * 100)} importados`;
 }
 
 function fmtEspalhados(n: number): string {
@@ -274,7 +279,7 @@ function blocoCategoria(
   return {
     rotulo,
     cidade: cat.rotulo,
-    valor: `${pct1.format(cat.pct)}%`,
+    valor: formatarPercentual(cat.pct),
   };
 }
 
