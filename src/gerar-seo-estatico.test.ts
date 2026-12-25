@@ -97,6 +97,7 @@ import {
   PAGINAS_BRASIL_TEMATICAS,
   qtdSlugDim,
   somaSlugsDim,
+  somarSeriesHistoricoUfs,
   variacaoHistorico,
   listarExclusivosNaCidade,
   listarExclusivosNaRegiao,
@@ -1930,6 +1931,30 @@ describe("rankings específicos (helpers)", () => {
     expect(variacaoHistorico(null, 10)).toBeNull();
   });
 
+  it("somarSeriesHistoricoUfs soma mês a mês sem interpolar", () => {
+    const series = {
+      SP: { TOTAL: [100, 110, 120] },
+      RJ: { TOTAL: [50, 55, 60] },
+      MG: { TOTAL: [30, 40, 45] },
+    };
+    expect(somarSeriesHistoricoUfs(series, ["SP", "RJ", "MG"], 3)).toEqual([
+      180, 205, 225,
+    ]);
+    expect(somarSeriesHistoricoUfs(series, ["sp", "rj"], 3)).toEqual([
+      150, 165, 180,
+    ]);
+    expect(() => somarSeriesHistoricoUfs(series, ["SP"], 2)).toThrow(
+      /incompleta/i,
+    );
+    expect(() =>
+      somarSeriesHistoricoUfs(
+        { SP: { TOTAL: [1, null as unknown as number, 3] } },
+        ["SP"],
+        3,
+      ),
+    ).toThrow(/ausente/i);
+  });
+
   it("lerSequenciasAnos / itensAnoFabricacao / itensDimDensa usam só dados oficiais", () => {
     const mapa = lerSequenciasAnos([0, 1, 10, 2024, 2, 100, 50]);
     expect(mapa.get(0)).toBe(10);
@@ -2734,6 +2759,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.regiaoCombustivel).toBe(5);
     expect(stats.regiaoCores).toBe(5);
     expect(stats.regiaoAnoFabricacao).toBe(5);
+    expect(stats.regiaoTipos).toBe(5);
+    expect(stats.regiaoHistorico).toBe(5);
     expect(stats.cidades).toBeGreaterThanOrEqual(27);
     expect(stats.marcas).toBeGreaterThanOrEqual(20);
     expect(stats.modelos).toBeGreaterThanOrEqual(40);
@@ -2844,8 +2871,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(htmlReg).toContain('href="cores/"');
       expect(htmlReg).toContain('href="ano-fabricacao/"');
       expect(htmlReg).toContain('href="tipos-de-veiculos/"');
-      expect(htmlReg).toContain(`href="../../#/regiao/${slug}/historico"`);
+      expect(htmlReg).toContain('href="historico/"');
       expect(htmlReg).toContain("Evolução histórica da frota");
+      expect(htmlReg).not.toContain(`href="../../#/regiao/${slug}/historico"`);
+      expect(
+        existsSync(join(dirDist, `regiao/${slug}/historico/index.html`)),
+      ).toBe(true);
       expect(htmlReg).toContain(
         `rel="canonical" href="https://codykoinabox.github.io/quantos-carros/regiao/${slug}/"`,
       );
@@ -3779,6 +3810,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(sitemap).toContain(
         `${URL_BASE}/regiao/${r.slug}/tipos-de-veiculos/`,
       );
+      expect(sitemap).toContain(`${URL_BASE}/regiao/${r.slug}/historico/`);
     }
     expect(sitemap).toContain(`${URL_BASE}/modelo/volkswagen/gol/`);
     expect(sitemap).toContain(`${URL_BASE}/modelo/ferrari/488/`);
@@ -3846,12 +3878,18 @@ describe("gerarSeoEstatico (integração leve)", () => {
         /\/quantos-carros\/regiao\/[^/]+\/tipos-de-veiculos\/$/.test(l ?? ""),
       ).length,
     ).toBe(5);
+    expect(
+      locs.filter((l) =>
+        /\/quantos-carros\/regiao\/[^/]+\/historico\/$/.test(l ?? ""),
+      ).length,
+    ).toBe(5);
     expect(stats.regiaoMarcas).toBe(5);
     expect(stats.regiaoModelos).toBe(5);
     expect(stats.regiaoCombustivel).toBe(5);
     expect(stats.regiaoCores).toBe(5);
     expect(stats.regiaoAnoFabricacao).toBe(5);
     expect(stats.regiaoTipos).toBe(5);
+    expect(stats.regiaoHistorico).toBe(5);
     expect(
       locs.filter((l) => l?.includes("/exclusivos/carros/regiao/")).length,
     ).toBe(5);
@@ -5461,6 +5499,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(htmlHistorico).toContain(
       "Evolução anual da frota (marcos oficiais SENATRAN)",
     );
+    expect(htmlHistorico).toContain("Histórico da frota nas regiões");
+    for (const r of REGIOES) {
+      expect(htmlHistorico).toContain(`../../regiao/${r.slug}/historico/`);
+    }
     expect(htmlHistorico).not.toMatch(/\bNaN\b/);
     expect(htmlHistorico).not.toContain("undefined");
     // Hub /brasil/ e sitemap já cobertos acima; reforço local do path gerado
@@ -5468,6 +5510,39 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(readFileSync(join(dirDist, "sitemap.xml"), "utf8")).toContain(
       `${URL_BASE}/brasil/historico/`,
     );
+
+    // ——— Auditoria v21: rodapé /brasil/* sem repetir "Outras distribuições nacionais" ———
+    for (const slug of PAGINAS_BRASIL_TEMATICAS.map((p) => p.slug)) {
+      const htmlBr = readFileSync(
+        join(dirDist, `brasil/${slug}/index.html`),
+        "utf8",
+      );
+      const idxOutras = htmlBr.indexOf("Outras distribuições nacionais");
+      expect(idxOutras).toBeGreaterThanOrEqual(0);
+      const aposOutras = htmlBr.slice(idxOutras);
+      const navs = [
+        ...aposOutras.matchAll(
+          /<nav class="links" aria-label="Links relacionados">([\s\S]*?)<\/nav>/g,
+        ),
+      ];
+      expect(navs.length).toBeGreaterThanOrEqual(2);
+      const secaoOutras = navs[0]![1]!;
+      const rodape = navs[navs.length - 1]![1]!;
+      const hrefsSecao = [...secaoOutras.matchAll(/href="([^"]+)"/g)].map(
+        (m) => m[1]!,
+      );
+      const hrefsRodape = [...rodape.matchAll(/href="([^"]+)"/g)].map(
+        (m) => m[1]!,
+      );
+      for (const href of hrefsSecao) {
+        expect(
+          hrefsRodape,
+          `rodapé de /brasil/${slug}/ não deve repetir ${href}`,
+        ).not.toContain(href);
+      }
+      expect(rodape).not.toContain("Painel #/");
+      expect(htmlBr).not.toContain(".json");
+    }
 
     // ——— Páginas /estado/<uf>/historico/ (27 UFs; série oficial SENATRAN) ———
     const nomesUfHistorico: Record<string, string> = {
@@ -5608,6 +5683,140 @@ describe("gerarSeoEstatico (integração leve)", () => {
         rel = rel.replace(/\/$/, "");
         if (!rel) continue;
         expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
+    }
+
+    // ——— Páginas /regiao/<slug>/historico/ (5 regiões; soma das UFs) ———
+    {
+      const historicoNacReg = historicoNacional as {
+        meses: string[];
+        series: Record<string, { TOTAL: number[] }>;
+      };
+      const sitemapRegHist = readFileSync(join(dirDist, "sitemap.xml"), "utf8");
+      for (const regiao of REGIOES) {
+        const relDir = `regiao/${regiao.slug}/historico`;
+        const pathHist = join(dirDist, `${relDir}/index.html`);
+        expect(existsSync(pathHist)).toBe(true);
+        const html = readFileSync(pathHist, "utf8");
+        const serieReg = somarSeriesHistoricoUfs(
+          historicoNacReg.series,
+          [...regiao.ufs],
+          historicoNacReg.meses.length,
+        );
+        // Confere com a série pré-agregada oficial da região (quando existir)
+        const serieOficial = historicoNacReg.series[regiao.slug]?.TOTAL;
+        if (Array.isArray(serieOficial)) {
+          expect(serieReg).toEqual(serieOficial);
+        }
+        const marcosReg = marcosHistorico(historicoNacReg.meses, serieReg);
+        expect(marcosReg.length).toBeGreaterThanOrEqual(2);
+        const varReg = variacaoHistorico(
+          marcosReg[0]!.total,
+          marcosReg[marcosReg.length - 1]!.total,
+        );
+        expect(varReg).not.toBeNull();
+
+        expect(html).toContain(
+          `Evolução da frota de veículos no ${regiao.nome}`,
+        );
+        expect(html).toContain(`rel="canonical" href="${URL_BASE}/${relDir}/"`);
+        expect(html).toContain('rel="icon" type="image/svg+xml"');
+        expect(html).toContain('property="og:title"');
+        expect(html).toContain('name="description"');
+        expect(html).toMatch(
+          new RegExp(`hist[oó]rico de carros no ${regiao.nome}`, "i"),
+        );
+        expect(html).toMatch(
+          new RegExp(`crescimento da frota no ${regiao.nome}`, "i"),
+        );
+        expect(html).toMatch(
+          new RegExp(`evolução da frota.*${regiao.nome}`, "i"),
+        );
+        expect(html).toContain(
+          `class="cta" href="../../../#/regiao/${regiao.slug}/historico"`,
+        );
+        expect(html).toContain("Ver evolução interativa");
+        expect(html).not.toContain("Painel #/");
+        expect(html).not.toContain("public/data/");
+        expect(html).not.toContain(".json");
+        expect(html).toContain(formatarNumero(marcosReg[0]!.total));
+        expect(html).toContain(
+          formatarNumero(marcosReg[marcosReg.length - 1]!.total),
+        );
+        expect(html).toContain(formatarNumero(Math.abs(varReg!.absoluta)));
+        expect(html).toContain(marcosReg[0]!.rotulo);
+        expect(html).toContain(marcosReg[marcosReg.length - 1]!.rotulo);
+        expect(html).toContain(
+          "Evolução anual da frota (marcos oficiais SENATRAN)",
+        );
+        expect(html).toContain("../../../brasil/historico/");
+        expect(html).toContain('href="../"');
+        for (const ufUpper of regiao.ufs) {
+          expect(html).toContain(
+            `../../../estado/${ufUpper.toLowerCase()}/historico/`,
+          );
+          expect(
+            existsSync(
+              join(process.cwd(), `public/data/historico/uf/${ufUpper}.json`),
+            ),
+          ).toBe(true);
+        }
+        expect(html).not.toMatch(/\bNaN\b/);
+        expect(html).not.toContain("undefined");
+
+        const mLdRegHist = html.match(
+          /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+        );
+        expect(mLdRegHist).not.toBeNull();
+        const ldRegHist = JSON.parse(mLdRegHist![1]!);
+        expect(
+          ldRegHist["@graph"].some(
+            (n: { "@type": string }) => n["@type"] === "Dataset",
+          ),
+        ).toBe(true);
+        expect(
+          ldRegHist["@graph"].some(
+            (n: { "@type": string }) => n["@type"] === "FAQPage",
+          ),
+        ).toBe(true);
+
+        const { ld: ldBcRegHist, ultimo: ultimoBcRegHist } =
+          lerBreadcrumbList(html);
+        expect(ultimoBcRegHist.item).toBe(`${URL_BASE}/${relDir}/`);
+        expect(
+          ldBcRegHist.itemListElement.map((c: { name: string }) => c.name),
+        ).toEqual(["Início", "Brasil", regiao.nome, "Histórico"]);
+        expect(ldBcRegHist.itemListElement[2]!.item).toBe(
+          `${URL_BASE}/regiao/${regiao.slug}/`,
+        );
+
+        const hubRegHist = readFileSync(
+          join(dirDist, `regiao/${regiao.slug}/index.html`),
+          "utf8",
+        );
+        expect(hubRegHist).toContain('href="historico/"');
+        expect(hubRegHist).toContain(">Evolução histórica da frota</a>");
+
+        expect(sitemapRegHist).toContain(`${URL_BASE}/${relDir}/`);
+
+        const hrefsRegHist = [
+          ...html.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g),
+        ].map((m) => m[1]!);
+        for (const href of hrefsRegHist) {
+          if (href.includes("/#/")) continue;
+          let rel = href;
+          if (rel.startsWith("../../../")) rel = rel.slice(9);
+          else if (rel.startsWith("../../")) rel = `regiao/${rel.slice(6)}`;
+          else if (rel.startsWith("../")) {
+            rel =
+              rel === "../"
+                ? `regiao/${regiao.slug}`
+                : `regiao/${regiao.slug}/${rel.slice(3)}`;
+          }
+          rel = rel.replace(/\/$/, "");
+          if (!rel) continue;
+          expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+        }
       }
     }
 
@@ -6815,6 +7024,27 @@ describe("gerarSeoEstatico (integração leve)", () => {
           "utf8",
         ),
         canonical: `${URL_BASE}/regiao/sul/tipos-de-veiculos/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "regiao/sudeste/historico/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/regiao/sudeste/historico/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "regiao/sul/historico/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/regiao/sul/historico/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "regiao/nordeste/historico/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/regiao/nordeste/historico/`,
       },
       { html: sp, canonical: `${URL_BASE}/estado/sp/` },
       {
