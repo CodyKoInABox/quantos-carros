@@ -10,10 +10,16 @@ import type { IndiceMM, Marca, Modelo } from "./mm";
 import { CAPITAIS } from "./regiao-estado-base";
 import {
   MAX_CHIPS_DUELO_POR_GRUPO,
+  MAX_CHIPS_INTENCAO,
   MAX_CHIPS_PRIMARIOS,
+  ORDEM_INTENCOES_EXEMPLO,
   PARES_COMPARAR_CAPITAIS_DESTAQUE,
+  ROTULOS_INTENCAO_EXEMPLO,
   gerarSugestoesDueloPorGrupo,
+  gerarSugestoesEstadosComparar,
+  gerarSugestoesMarcasPorGrupo,
   gerarSugestoesMunicipiosComparar,
+  gerarSugestoesRegioesComparar,
   htmlExemplosCompararVazio,
   htmlExemplosDueloVazio,
 } from "./comparar-exemplos-moderno";
@@ -76,6 +82,23 @@ describe("PARES_COMPARAR_CAPITAIS_DESTAQUE", () => {
   });
 });
 
+describe("intenções e rótulos", () => {
+  it("expõe rótulos claros na ordem Cidades → Estados → Regiões → Marcas", () => {
+    expect(ORDEM_INTENCOES_EXEMPLO).toEqual([
+      "cidades",
+      "estados",
+      "regioes",
+      "marcas-carros",
+      "marcas-motos",
+    ]);
+    expect(ROTULOS_INTENCAO_EXEMPLO.cidades).toBe("Cidades");
+    expect(ROTULOS_INTENCAO_EXEMPLO.estados).toBe("Estados");
+    expect(ROTULOS_INTENCAO_EXEMPLO.regioes).toBe("Regiões");
+    expect(ROTULOS_INTENCAO_EXEMPLO["marcas-carros"]).toBe("Marcas de carros");
+    expect(ROTULOS_INTENCAO_EXEMPLO["marcas-motos"]).toBe("Marcas de motos");
+  });
+});
+
 describe("gerarSugestoesMunicipiosComparar", () => {
   it("só devolve pares presentes no predicado existe", () => {
     const ok = new Set([
@@ -89,12 +112,71 @@ describe("gerarSugestoesMunicipiosComparar", () => {
     for (const c of chips) {
       expect(c.href).toMatch(/^#\/comparar\?cidades=/);
       expect(c.rotulo).toMatch(/×/);
+      expect(c.intencao).toBe("cidades");
     }
     expect(chips.some((c) => c.rotulo.includes("São Paulo"))).toBe(true);
   });
 
   it("retorna vazio se nenhum par existe", () => {
     expect(gerarSugestoesMunicipiosComparar(() => false)).toEqual([]);
+  });
+});
+
+describe("gerarSugestoesEstadosComparar / Regioes", () => {
+  it("estados usam rota real #/comparar/estados", () => {
+    const chips = gerarSugestoesEstadosComparar();
+    expect(chips.length).toBeGreaterThanOrEqual(2);
+    for (const c of chips) {
+      expect(c.href).toMatch(/^#\/comparar\/estados\?itens=[A-Z]{2},[A-Z]{2}$/);
+      expect(c.intencao).toBe("estados");
+      expect(c.rotulo).toMatch(/×/);
+    }
+  });
+
+  it("regiões usam rota real #/comparar/regioes", () => {
+    const chips = gerarSugestoesRegioesComparar();
+    expect(chips.length).toBeGreaterThanOrEqual(2);
+    for (const c of chips) {
+      expect(c.href).toMatch(/^#\/comparar\/regioes\?itens=/);
+      expect(c.intencao).toBe("regioes");
+      expect(c.rotulo).toMatch(/×/);
+    }
+  });
+});
+
+describe("gerarSugestoesMarcasPorGrupo", () => {
+  it("separa estritamente marcas de carros e de motos", () => {
+    const { carros, motos } = gerarSugestoesMarcasPorGrupo();
+    expect(carros.length).toBeGreaterThanOrEqual(1);
+    expect(motos.length).toBeGreaterThanOrEqual(1);
+    for (const c of carros) {
+      expect(c.grupo).toBe("carros");
+      expect(c.intencao).toBe("marcas-carros");
+      expect(c.href).toMatch(/^#\/comparar\/marcas\?itens=/);
+      expect(c.rotulo.toLowerCase()).not.toMatch(/yamaha|suzuki|kawasaki/);
+      expect(c.href).not.toContain(SLUG_SEM_MODELO_INFORMADO);
+      expect(c.rotulo).not.toMatch(/sem modelo informado/i);
+    }
+    for (const m of motos) {
+      expect(m.grupo).toBe("motos");
+      expect(m.intencao).toBe("marcas-motos");
+      expect(m.href).toMatch(/^#\/comparar\/marcas\?itens=/);
+      expect(m.rotulo.toLowerCase()).not.toMatch(
+        /volkswagen|fiat|ferrari|porsche|chevrolet/,
+      );
+      expect(m.href).not.toContain("com_modelo");
+    }
+    // Nenhum chip aparece nas duas listas.
+    const hrefsCarros = new Set(carros.map((c) => c.href));
+    expect(motos.some((m) => hrefsCarros.has(m.href))).toBe(false);
+  });
+
+  it(`nunca sugere "${NOME_SEM_MODELO_INFORMADO}"`, () => {
+    const { carros, motos } = gerarSugestoesMarcasPorGrupo();
+    for (const c of [...carros, ...motos]) {
+      expect(JSON.stringify(c)).not.toContain(NOME_SEM_MODELO_INFORMADO);
+      expect(c.href).not.toContain(SLUG_SEM_MODELO_INFORMADO);
+    }
   });
 });
 
@@ -185,21 +267,51 @@ describe("gerarSugestoesDueloPorGrupo", () => {
 });
 
 describe("htmlExemplosCompararVazio / htmlExemplosDueloVazio", () => {
-  it("renderiza divulgacao progressiva com poucos chips primarios", () => {
+  it("organiza por intenção com rótulos claros e divulgação progressiva", () => {
     const html = htmlExemplosCompararVazio(() => true);
     expect(html).toContain("cmp-ex-moderno");
-    expect(html).toContain("Capitais e destaques");
     expect(html).toContain("cmp-sugestoes-vazias");
     expect(html).toContain("preset-chip");
-    // Primários ≤ MAX; extras sob details.
-    const primarios = html.match(
-      /aria-label="Capitais e destaques"[\s\S]*?<\/div>/,
-    )?.[0];
+    expect(html).toContain('data-intencao="cidades"');
+    expect(html).toContain("Cidades");
+    expect(html).toContain("Estados, regiões e marcas");
+    expect(html).toContain('data-intencao="estados"');
+    expect(html).toContain("Estados");
+    expect(html).toContain('data-intencao="regioes"');
+    expect(html).toContain("Regiões");
+    expect(html).toContain('data-intencao="marcas-carros"');
+    expect(html).toContain("Marcas de carros");
+    expect(html).toContain('data-intencao="marcas-motos"');
+    expect(html).toContain("Marcas de motos");
+    expect(html).toContain('data-grupo="carros"');
+    expect(html).toContain('data-grupo="motos"');
+    // Primários de cidades ≤ MAX; extras sob details.
+    const primarios = html.match(/data-intencao="cidades"[\s\S]*?<\/div>/)?.[0];
     expect(primarios).toBeTruthy();
     const nPrimarios = (primarios!.match(/<li>/g) ?? []).length;
     expect(nPrimarios).toBeLessThanOrEqual(MAX_CHIPS_PRIMARIOS);
     expect(html).toContain("<details");
-    expect(html).toContain("Mais sugestões");
+    expect(html).toContain("Mais cidades");
+    // Links válidos nas rotas reais.
+    expect(html).toMatch(/href="#\/comparar\?cidades=/);
+    expect(html).toMatch(/href="#\/comparar\/estados\?itens=/);
+    expect(html).toMatch(/href="#\/comparar\/regioes\?itens=/);
+    expect(html).toMatch(/href="#\/comparar\/marcas\?itens=/);
+    expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(html).not.toContain(SLUG_SEM_MODELO_INFORMADO);
+    // Faixas secundárias respeitam o teto.
+    for (const intencao of [
+      "estados",
+      "regioes",
+      "marcas-carros",
+      "marcas-motos",
+    ] as const) {
+      const re = new RegExp(`data-intencao="${intencao}"[\\s\\S]*?<\\/div>`);
+      const faixa = html.match(re)?.[0];
+      expect(faixa).toBeTruthy();
+      const n = (faixa!.match(/<li>/g) ?? []).length;
+      expect(n).toBeLessThanOrEqual(MAX_CHIPS_INTENCAO);
+    }
   });
 
   it("duelo separa faixas data-grupo carros e motos", () => {
@@ -242,6 +354,9 @@ describe("contrato CSS / imports", () => {
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("display: none !important");
+    expect(css).toContain("data-intencao");
+    expect(css).toContain(".cmp-ex-moderno-outras");
+    expect(css).toContain("margin: 1.05rem auto 0");
 
     expect(paginaComparar).toContain("htmlExemplosCompararVazio");
     expect(paginaDuelo).toContain("htmlExemplosDueloVazio");
@@ -249,10 +364,10 @@ describe("contrato CSS / imports", () => {
     expect(paginaDuelo).not.toContain('import "./style.css"');
   });
 
-  it("CSS usa coluna 64rem, foco, motion e grade escaneável sem overflow", () => {
+  it("CSS usa coluna centralizada, foco, motion e grade escaneável sem overflow", () => {
     const css = ler("comparar-exemplos-moderno.css");
 
-    expect(css).toContain("max-width: 100%");
+    expect(css).toContain("max-width: min(100%, 40rem)");
     expect(css).toContain("@media (min-width: 64rem)");
     expect(css).toContain("@media (min-width: 520px)");
     expect(css).toContain(":focus-visible");

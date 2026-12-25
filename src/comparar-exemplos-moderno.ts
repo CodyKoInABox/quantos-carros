@@ -1,15 +1,24 @@
 /**
  * Estados vazios modernos de `#/comparar` e Duelo (`#/comparar/modelos`).
- * Sugestões em 1 toque com dados reais (capitais/destaques; duelos carros≠motos).
- * Estilos: `comparar-exemplos-moderno.css` (não editar style.css / main.ts).
+ * Exemplos em 1 toque organizados por intenção (Cidades, Estados, Regiões,
+ * Marcas de carros ≠ Marcas de motos). Estilos: `comparar-exemplos-moderno.css`
+ * (não editar style.css / main.ts).
  */
 
 import "./comparar-exemplos-moderno.css";
 
 import { hashComparar } from "./comparar";
 import {
+  hashCompararEstados,
+  hashCompararMM,
+  hashCompararRegioes,
+} from "./comparar-mm-rotas";
+import {
+  PARES_COMPARAR_ESTADOS,
+  PARES_COMPARAR_MARCAS,
   PARES_COMPARAR_MODELOS,
   PARES_COMPARAR_MUNICIPIOS,
+  PARES_COMPARAR_REGIOES,
 } from "./comparar-ranking-ux";
 import { NOME_SEM_MODELO_INFORMADO } from "./dados-mm";
 import {
@@ -23,17 +32,54 @@ import { esc } from "./html";
 import type { IndiceMM } from "./mm";
 import { CAPITAIS } from "./regiao-estado-base";
 
-/** Chips primários visíveis no estado vazio (divulgação progressiva). */
+/** Chips primários visíveis por faixa (divulgação progressiva). */
 export const MAX_CHIPS_PRIMARIOS = 3;
 
 /** Máximo por grupo (carros / motos) na faixa principal do Duelo. */
 export const MAX_CHIPS_DUELO_POR_GRUPO = 2;
 
+/** Máximo visível nas faixas secundárias (estados, regiões, marcas). */
+export const MAX_CHIPS_INTENCAO = 2;
+
+/**
+ * Intenção didática do exemplo — o que o duelo compara.
+ * Marcas de carros e de motos ficam sempre em intenções distintas.
+ */
+export type IntencaoExemploComparar =
+  "cidades" | "estados" | "regioes" | "marcas-carros" | "marcas-motos";
+
+/** Rótulos claros na UI (títulos de faixa). */
+export const ROTULOS_INTENCAO_EXEMPLO: Record<IntencaoExemploComparar, string> =
+  {
+    cidades: "Cidades",
+    estados: "Estados",
+    regioes: "Regiões",
+    "marcas-carros": "Marcas de carros",
+    "marcas-motos": "Marcas de motos",
+  };
+
+/** Ordem de exibição no estado vazio de `#/comparar`. */
+export const ORDEM_INTENCOES_EXEMPLO: readonly IntencaoExemploComparar[] = [
+  "cidades",
+  "estados",
+  "regioes",
+  "marcas-carros",
+  "marcas-motos",
+];
+
+/**
+ * Slugs de marcas tratadas como duelo de motos nos exemplos curados.
+ * Nunca misturar com pares de carros na mesma faixa.
+ */
+const SLUGS_MARCAS_MOTOS = new Set(["honda", "yamaha", "suzuki", "kawasaki"]);
+
 export interface ChipExemploModerno {
   href: string;
   rotulo: string;
-  /** Só no Duelo: mantém carros e motos em faixas distintas. */
+  /** Duelo de modelos ou faixa de marcas: carros ≠ motos. */
   grupo?: GrupoDuelo;
+  /** Intenção territorial / marcas no hub de `#/comparar`. */
+  intencao?: IntencaoExemploComparar;
 }
 
 /**
@@ -84,23 +130,48 @@ function rotuloTemSemModelo(rotulo: string): boolean {
   );
 }
 
-function chipSeguroDuelo(chip: ChipExemploModerno): boolean {
-  if (!chip.href.includes("/comparar/modelos")) return false;
-  if (rotuloTemSemModelo(chip.rotulo)) return false;
-  // Extrai slugs do hash `…?itens=a,b`
-  const q = chip.href.indexOf("?");
-  if (q < 0) return false;
-  const itens = new URLSearchParams(chip.href.slice(q + 1)).get("itens");
-  if (!itens) return false;
-  const partes = itens
+function itensDoHash(href: string): string[] {
+  const q = href.indexOf("?");
+  if (q < 0) return [];
+  const itens = new URLSearchParams(href.slice(q + 1)).get("itens");
+  if (!itens) return [];
+  return itens
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+}
+
+function chipSeguroDuelo(chip: ChipExemploModerno): boolean {
+  if (!chip.href.includes("/comparar/modelos")) return false;
+  if (rotuloTemSemModelo(chip.rotulo)) return false;
+  const partes = itensDoHash(chip.href);
   if (partes.length !== 2 || partes[0] === partes[1]) return false;
   return (
     !chaveEhSemModeloInformado(partes[0]!) &&
     !chaveEhSemModeloInformado(partes[1]!)
   );
+}
+
+/** Valida href de marca: rota real, 2 slugs, sem "Sem modelo informado". */
+function chipSeguroMarca(chip: ChipExemploModerno): boolean {
+  if (!chip.href.startsWith("#/comparar/marcas?itens=")) return false;
+  if (rotuloTemSemModelo(chip.rotulo)) return false;
+  const partes = itensDoHash(chip.href);
+  if (partes.length !== 2 || partes[0] === partes[1]) return false;
+  return partes.every(
+    (p) => !chaveEhSemModeloInformado(p) && /^[a-z0-9-]+$/.test(p),
+  );
+}
+
+function grupoMarcaDosItens(
+  itens: readonly [string, string],
+): GrupoDuelo | null {
+  const aMoto = SLUGS_MARCAS_MOTOS.has(itens[0].toLowerCase());
+  const bMoto = SLUGS_MARCAS_MOTOS.has(itens[1].toLowerCase());
+  if (aMoto && bMoto) return "motos";
+  if (!aMoto && !bMoto) return "carros";
+  // Mistura carro×moto: inválido para os exemplos.
+  return null;
 }
 
 /**
@@ -123,7 +194,9 @@ export function gerarSugestoesMunicipiosComparar(
     const chave = [a, b].sort().join("\0");
     if (vistos.has(chave)) return;
     vistos.add(chave);
-    out.push({ href: hashComparar([a, b]), rotulo });
+    const href = hashComparar([a, b]);
+    if (!href.startsWith("#/comparar?cidades=")) return;
+    out.push({ href, rotulo, intencao: "cidades" });
   };
 
   for (const p of PARES_COMPARAR_CAPITAIS_DESTAQUE) {
@@ -133,6 +206,81 @@ export function gerarSugestoesMunicipiosComparar(
     tentar(p.codigos, p.rotulo);
   }
   return out;
+}
+
+/** Chips de estados para `#/comparar/estados?itens=…`. */
+export function gerarSugestoesEstadosComparar(
+  existe?: (uf: string) => boolean,
+  limite = 4,
+): ChipExemploModerno[] {
+  const max = Number.isFinite(limite) && limite > 0 ? Math.floor(limite) : 4;
+  const out: ChipExemploModerno[] = [];
+  for (const p of PARES_COMPARAR_ESTADOS) {
+    if (out.length >= max) break;
+    const [a, b] = p.itens;
+    if (!a || !b || a === b) continue;
+    if (existe && (!existe(a) || !existe(b))) continue;
+    const href = hashCompararEstados([a, b]);
+    if (!href.startsWith("#/comparar/estados?itens=")) continue;
+    out.push({ href, rotulo: p.rotulo, intencao: "estados" });
+  }
+  return out;
+}
+
+/** Chips de regiões para `#/comparar/regioes?itens=…`. */
+export function gerarSugestoesRegioesComparar(
+  limite = 4,
+): ChipExemploModerno[] {
+  const max = Number.isFinite(limite) && limite > 0 ? Math.floor(limite) : 4;
+  const out: ChipExemploModerno[] = [];
+  for (const p of PARES_COMPARAR_REGIOES) {
+    if (out.length >= max) break;
+    const [a, b] = p.itens;
+    if (!a || !b || a === b) continue;
+    const href = hashCompararRegioes([a, b]);
+    if (!href.startsWith("#/comparar/regioes?itens=")) continue;
+    out.push({ href, rotulo: p.rotulo, intencao: "regioes" });
+  }
+  return out;
+}
+
+/**
+ * Chips de marcas separados por grupo. Nunca mistura carros e motos;
+ * nunca inclui {@link NOME_SEM_MODELO_INFORMADO}.
+ */
+export function gerarSugestoesMarcasPorGrupo(
+  existe?: (slug: string) => boolean,
+  limitePorGrupo = 4,
+): { carros: ChipExemploModerno[]; motos: ChipExemploModerno[] } {
+  const max =
+    Number.isFinite(limitePorGrupo) && limitePorGrupo > 0
+      ? Math.floor(limitePorGrupo)
+      : 4;
+  const carros: ChipExemploModerno[] = [];
+  const motos: ChipExemploModerno[] = [];
+
+  for (const p of PARES_COMPARAR_MARCAS) {
+    const [a, b] = p.itens;
+    if (!a || !b || a === b) continue;
+    if (chaveEhSemModeloInformado(a) || chaveEhSemModeloInformado(b)) continue;
+    if (rotuloTemSemModelo(p.rotulo)) continue;
+    if (existe && (!existe(a) || !existe(b))) continue;
+    const grupo = grupoMarcaDosItens(p.itens);
+    if (!grupo) continue;
+    const alvo = grupo === "carros" ? carros : motos;
+    if (alvo.length >= max) continue;
+    const intencao: IntencaoExemploComparar =
+      grupo === "carros" ? "marcas-carros" : "marcas-motos";
+    const chip: ChipExemploModerno = {
+      href: hashCompararMM("marcas", [a, b], { comModelo: p.comModelo }),
+      rotulo: p.rotulo,
+      grupo,
+      intencao,
+    };
+    if (!chipSeguroMarca(chip)) continue;
+    alvo.push(chip);
+  }
+  return { carros, motos };
 }
 
 type ExisteOuIndice =
@@ -215,25 +363,28 @@ function htmlListaChips(
   return `<ul class="${esc(classeUl)}">${itens}</ul>`;
 }
 
-function htmlFaixaPrimariaEMais(
-  rotulo: string,
+function htmlFaixaIntencao(
+  intencao: IntencaoExemploComparar,
   chips: readonly ChipExemploModerno[],
   maxPrimarios: number,
-  attrs = "",
+  attrsExtras = "",
 ): string {
   if (!chips.length) return "";
+  const rotulo = ROTULOS_INTENCAO_EXEMPLO[intencao];
   const primarios = chips.slice(0, maxPrimarios);
   const extras = chips.slice(maxPrimarios);
-  const extraAttr = attrs.trim() ? " " + attrs.trim() : "";
+  const attrs =
+    ` data-intencao="${esc(intencao)}"` +
+    (attrsExtras.trim() ? " " + attrsExtras.trim() : "");
   let html =
-    `<div class="cmp-ex-moderno-faixa cmp-sugestoes-vazias"${extraAttr} role="group" aria-label="${esc(rotulo)}">` +
+    `<div class="cmp-ex-moderno-faixa cmp-sugestoes-vazias"${attrs} role="group" aria-label="${esc(rotulo)}">` +
     `<span class="cmp-ex-moderno-rotulo">${esc(rotulo)}</span>` +
     htmlListaChips(primarios) +
     `</div>`;
   if (extras.length) {
     html +=
-      `<details class="cmp-ex-moderno-mais">` +
-      `<summary>Mais sugestões</summary>` +
+      `<details class="cmp-ex-moderno-mais" data-intencao="${esc(intencao)}">` +
+      `<summary>Mais ${esc(rotulo.toLowerCase())}</summary>` +
       htmlListaChips(extras) +
       `</details>`;
   }
@@ -242,22 +393,56 @@ function htmlFaixaPrimariaEMais(
 
 /**
  * Markup do estado vazio de `#/comparar` (sem cidades selecionadas).
- * Poucos chips visíveis; o restante sob `<details>`.
+ * Organizado por intenção; poucos chips por faixa; extras sob `<details>`.
  */
 export function htmlExemplosCompararVazio(
   existe: (codigo: string) => boolean,
   limitePrimarios = MAX_CHIPS_PRIMARIOS,
 ): string {
-  const chips = gerarSugestoesMunicipiosComparar(existe);
-  if (!chips.length) return "";
-  const max =
+  const maxCid =
     Number.isFinite(limitePrimarios) && limitePrimarios > 0
       ? Math.floor(limitePrimarios)
       : MAX_CHIPS_PRIMARIOS;
+  const cidades = gerarSugestoesMunicipiosComparar(existe);
+  // Sem cidades resolvíveis, o hub de `#/comparar` fica vazio (contrato do
+  // predicado `existe` da aba Municípios).
+  if (!cidades.length) return "";
+
+  const estados = gerarSugestoesEstadosComparar(undefined, MAX_CHIPS_INTENCAO);
+  const regioes = gerarSugestoesRegioesComparar(MAX_CHIPS_INTENCAO);
+  const { carros: marcasCarros, motos: marcasMotos } =
+    gerarSugestoesMarcasPorGrupo(undefined, MAX_CHIPS_INTENCAO);
+
+  // Cidades em destaque; demais intenções sob divulgação progressiva.
+  const outras =
+    htmlFaixaIntencao("estados", estados, MAX_CHIPS_INTENCAO) +
+    htmlFaixaIntencao("regioes", regioes, MAX_CHIPS_INTENCAO) +
+    htmlFaixaIntencao(
+      "marcas-carros",
+      marcasCarros,
+      MAX_CHIPS_INTENCAO,
+      'data-grupo="carros"',
+    ) +
+    htmlFaixaIntencao(
+      "marcas-motos",
+      marcasMotos,
+      MAX_CHIPS_INTENCAO,
+      'data-grupo="motos"',
+    );
+
+  const blocoOutras = outras
+    ? `<details class="cmp-ex-moderno-mais cmp-ex-moderno-outras">` +
+      `<summary>Estados, regiões e marcas</summary>` +
+      `<div class="cmp-ex-moderno-outras-corpo">` +
+      outras +
+      `</div></details>`
+    : "";
+
   return (
     `<section class="cmp-ex-moderno cmp-exemplos cmp-populares rm-presets" aria-label="Sugestões rápidas">` +
-    `<p class="cmp-ex-moderno-intro">Compare capitais e cidades de destaque em 1 toque</p>` +
-    htmlFaixaPrimariaEMais("Capitais e destaques", chips, max) +
+    `<p class="cmp-ex-moderno-intro">Compare em 1 toque — cidades, estados, regiões ou marcas</p>` +
+    htmlFaixaIntencao("cidades", cidades, maxCid) +
+    blocoOutras +
     `</section>`
   );
 }
