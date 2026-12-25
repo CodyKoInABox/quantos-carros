@@ -7,6 +7,7 @@ import {
   formatarDecimal,
   formatarInteiro,
   formatarMes,
+  formatarPct,
   formatarPercentual,
   formatarPorMil,
   formatarVariacaoPct,
@@ -121,29 +122,54 @@ describe("formatarPorMil", () => {
   });
 });
 
-describe("formatarPercentual", () => {
-  it("uma casa fixa sem sinal", () => {
-    expect(formatarPercentual(12.34)).toBe("12,3%");
+describe("formatarPct / formatarPercentual (participação)", () => {
+  it("1 casa: zero real, limiar < 0,1% e valores normais", () => {
+    expect(formatarPct(0, 1)).toBe("0,0%");
+    expect(formatarPct(-0, 1)).toBe("0,0%");
     expect(formatarPercentual(0)).toBe("0,0%");
-    expect(formatarPercentual(-0)).toBe("0,0%");
+
+    expect(formatarPct(0.004, 1)).toBe("< 0,1%");
+    expect(formatarPct(0.04, 1)).toBe("< 0,1%");
+    expect(formatarPercentual(0.04)).toBe("< 0,1%");
+
+    expect(formatarPct(0.1, 1)).toBe("0,1%");
+    expect(formatarPct(12.34, 1)).toBe("12,3%");
+    expect(formatarPercentual(12.34)).toBe("12,3%");
     expect(formatarPercentual(-1.44)).toBe("-1,4%");
   });
 
-  it("rejeita não-finitos", () => {
+  it("2 casas: zero real, limiar < 0,01% e valores normais", () => {
+    expect(formatarPct(0, 2)).toBe("0,00%");
+    expect(formatarPct(-0, 2)).toBe("0,00%");
+
+    expect(formatarPct(0.004, 2)).toBe("< 0,01%");
+    expect(formatarPct(0.04, 2)).toBe("0,04%");
+    expect(formatarPct(0.01, 2)).toBe("0,01%");
+    expect(formatarPct(12.34, 2)).toBe("12,34%");
+  });
+
+  it("não duplica % e rejeita não-finitos", () => {
+    expect(formatarPct(0.004, 1)).toBe("< 0,1%");
+    expect(formatarPct(0.004, 1)).not.toContain("%%");
+    expect(formatarPct(0.004, 2)).toBe("< 0,01%");
+    expect(formatarPct(0.004, 2)).not.toContain("%%");
     for (const v of NAO_FINITOS) {
+      expect(formatarPct(v, 1)).toBe(FORMAT_VAZIO);
       expect(formatarPercentual(v)).toBe(FORMAT_VAZIO);
     }
   });
 });
 
 describe("formatarVariacaoPct", () => {
-  it("sinal tipográfico e duas casas", () => {
+  it("sinal tipográfico e duas casas (sem limiar de participação)", () => {
     expect(formatarVariacaoPct(12.345)).toBe("+12,35%");
     expect(formatarVariacaoPct(2.3)).toBe("+2,30%");
     expect(formatarVariacaoPct(-1.4)).toBe("−1,40%");
     expect(formatarVariacaoPct(-4)).toBe("−4,00%");
     expect(formatarVariacaoPct(0)).toBe("0,00%");
     expect(formatarVariacaoPct(-0)).toBe("0,00%");
+    // Variações minúsculas positivas continuam com sinal + casas (não "< 0,01%").
+    expect(formatarVariacaoPct(0.004)).toBe("+0,00%");
   });
 
   it("fallback limpo para nulos e divisão por zero / não-finitos", () => {

@@ -302,6 +302,51 @@ describe("renderização — painel com tabular-nums e divulgação progressiva"
     expect(motos).toContain("Moto exclusiva");
     expect(motos).not.toContain("Carro exclusivo");
   });
+
+  it("concentração minúscula positiva vira < 0,1% (zero real permanece 0,0%)", () => {
+    const minuscula: PegadaExclusivo = {
+      ...pegadaVazia,
+      pctCidadeLider: 0.0004,
+      pctTop3Ufs: 0.00004,
+      cidades: pegadaVazia.cidades.map((c) => ({ ...c, pct: 0.0004 })),
+    };
+    const html = htmlPainelModeloExclusivo({
+      marcaSlug: "ferrari",
+      marcaNome: "Ferrari",
+      modeloSlug: "488-gtb",
+      modeloNome: "488 GTB",
+      total: 4,
+      comModelo: true,
+      tipo: "carros",
+      pegada: minuscula,
+      bloco: null,
+    });
+    expect(html).toContain("% na cidade líder");
+    // `esc()` transforma "< 0,1%" em "&lt; 0,1%" no HTML.
+    expect(html).toContain("&lt; 0,1%");
+    expect(html).not.toMatch(/>0,0%</);
+    expect(html).not.toContain("%%");
+
+    const zerada: PegadaExclusivo = {
+      ...pegadaVazia,
+      pctCidadeLider: 0,
+      pctTop3Ufs: 0,
+      cidades: pegadaVazia.cidades.map((c) => ({ ...c, pct: 0 })),
+    };
+    const htmlZero = htmlPainelModeloExclusivo({
+      marcaSlug: "ferrari",
+      marcaNome: "Ferrari",
+      modeloSlug: "488-gtb",
+      modeloNome: "488 GTB",
+      total: 4,
+      comModelo: true,
+      tipo: "carros",
+      pegada: zerada,
+      bloco: null,
+    });
+    expect(htmlZero).toContain("0,0%");
+    expect(htmlZero).not.toContain("&lt; 0,1%");
+  });
 });
 
 describe("renderização — geo e sorteio (separação + Sem modelo informado)", () => {
