@@ -4038,6 +4038,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(excCarrosSp).toContain(
       `class="cta" href="../../../${hashExclusivosCarrosUf("sp")}"`,
     );
+    expect(excCarrosSp).toContain('href="../../../#/estado/sp/exclusivos"');
     expect(excCarrosSp).toContain('href="../"');
     expect(excCarrosSp).toContain('href="../../../estado/sp/"');
     expect(excCarrosSp).toContain('href="../regiao/sudeste/"');
@@ -4088,6 +4089,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(excMotosSc).toContain(
       `class="cta" href="../../../${escapeHtml(hashExclusivosMotosUf("sc"))}"`,
     );
+    expect(excMotosSc).toContain('href="../../../#/estado/sc/exclusivos"');
     expect(excMotosSc).toContain('href="../"');
     expect(excMotosSc).toContain('href="../../../estado/sc/"');
     expect(excMotosSc).toContain('href="../regiao/sul/"');
@@ -4146,6 +4148,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         const regUf = regiaoDaUf(uf);
         expect(regUf).not.toBeNull();
         expect(htmlUf).toContain(`href="../regiao/${regUf!.slug}/"`);
+        expect(htmlUf).toContain(`href="../../../#/estado/${uf}/exclusivos"`);
         if (tipo === "carros") {
           expect(htmlUf).not.toMatch(/<td>Ducati<\/td>/);
           expect(htmlUf).not.toMatch(/<td>Harley-Davidson<\/td>/);
@@ -4227,6 +4230,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
           if (!rel) continue;
           expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
         }
+        expect(htmlRegExc).toContain(
+          `href="../../../../#/regiao/${regiao.slug}/exclusivos"`,
+        );
         if (tipo === "carros") {
           expect(htmlRegExc).toContain(`Carros exclusivos no ${regiao.nome}`);
           expect(htmlRegExc).toContain(
@@ -4267,6 +4273,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(excCarrosSul).toContain(
       `class="cta" href="../../../../${hashExclusivosCarrosRegiao("sul")}"`,
     );
+    expect(excCarrosSul).toContain(
+      'href="../../../../#/regiao/sul/exclusivos"',
+    );
 
     const excMotosNordeste = readFileSync(
       join(dirDist, "exclusivos/motos/regiao/nordeste/index.html"),
@@ -4280,6 +4289,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(excMotosNordeste).toContain(
       `class="cta" href="../../../../${escapeHtml(hashExclusivosMotosRegiao("nordeste"))}"`,
+    );
+    expect(excMotosNordeste).toContain(
+      'href="../../../../#/regiao/nordeste/exclusivos"',
     );
     expect(excMotosNordeste).not.toMatch(/<td>Ferrari<\/td>/);
 
