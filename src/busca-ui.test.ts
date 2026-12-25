@@ -696,6 +696,7 @@ describe("botão Sortear duelo no painel de Favoritas", () => {
 describe("intenções frota nacional / rankings na busca da Home", () => {
   const municipiosHome = {
     "3550308": { nome: "São Paulo", uf: "SP", populacao: 12_000_000 },
+    "3304557": { nome: "Rio de Janeiro", uf: "RJ", populacao: 6_000_000 },
     "4106902": { nome: "Curitiba", uf: "PR", populacao: 1_800_000 },
     "3509502": { nome: "Campinas", uf: "SP", populacao: 1_200_000 },
     "3106200": { nome: "Belo Horizonte", uf: "MG", populacao: 2_500_000 },
@@ -704,6 +705,10 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     "2304400": { nome: "Fortaleza", uf: "CE", populacao: 2_400_000 },
     "4205407": { nome: "Florianópolis", uf: "SC", populacao: 500_000 },
     "5208707": { nome: "Goiânia", uf: "GO", populacao: 1_400_000 },
+    "2927408": { nome: "Salvador", uf: "BA", populacao: 2_400_000 },
+    "3548500": { nome: "Santos", uf: "SP", populacao: 430_000 },
+    "3543402": { nome: "Ribeirão Preto", uf: "SP", populacao: 700_000 },
+    "4209102": { nome: "Joinville", uf: "SC", populacao: 590_000 },
   };
   const ufsHome = {
     SP: "São Paulo",
@@ -901,6 +906,17 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     ["volkswagen contra fiat", "#/comparar/marcas?itens=volkswagen,fiat"],
     ["onix vs hb20", "#/comparar/modelos?itens=chevrolet/onix,hyundai/hb20"],
     ["gol x palio", "#/comparar/modelos?itens=volkswagen/gol,fiat/palio"],
+    ["comparar campinas e curitiba", "#/comparar?cidades=3509502,4106902"],
+    ["curitiba vs porto alegre", "#/comparar?cidades=4106902,4314902"],
+    ["santos x ribeirao preto", "#/comparar?cidades=3548500,3543402"],
+    ["belo horizonte contra salvador", "#/comparar?cidades=3106200,2927408"],
+    [
+      "comparar florianopolis e joinville",
+      "#/comparar?cidades=4205407,4209102",
+    ],
+    ["sao paulo x curitiba", "#/comparar?cidades=3550308,4106902"],
+    ["sao paulo x rio de janeiro", "#/comparar/estados?itens=SP,RJ"],
+    ["campinas sp x curitiba pr", "#/comparar?cidades=3509502,4106902"],
     ["comparar cidades", HASH_COMPARAR_INTENCAO],
     ["carros eletricos no brasil", HASH_BRASIL_COMBUSTIVEL_INTENCAO],
     ["quantos carros eletricos no brasil", HASH_BRASIL_COMBUSTIVEL_INTENCAO],

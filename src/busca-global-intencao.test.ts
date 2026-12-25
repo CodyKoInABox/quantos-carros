@@ -29,8 +29,10 @@ import {
   ehHrefCompararIntencao,
   extrairMarcasCompararIntencao,
   extrairModelosCompararIntencao,
+  extrairMunicipiosCompararIntencao,
   extrairRegioesCompararIntencao,
   extrairUfsCompararIntencao,
+  hashCompararCidadesIntencao,
   hashCompararEstadosIntencao,
   hashCompararMarcasIntencao,
   hashCompararModelosIntencao,
@@ -76,6 +78,10 @@ const municipios = {
   "2304400": { nome: "Fortaleza", uf: "CE", populacao: 2_400_000 },
   "2611606": { nome: "Recife", uf: "PE", populacao: 1_500_000 },
   "5208707": { nome: "Goiânia", uf: "GO", populacao: 1_400_000 },
+  "2927408": { nome: "Salvador", uf: "BA", populacao: 2_400_000 },
+  "3548500": { nome: "Santos", uf: "SP", populacao: 430_000 },
+  "3543402": { nome: "Ribeirão Preto", uf: "SP", populacao: 700_000 },
+  "4209102": { nome: "Joinville", uf: "SC", populacao: 590_000 },
   // Homônimo menor — população resolve quando a UF é omitida.
   "2504009": { nome: "Campina Grande", uf: "PB", populacao: 400_000 },
   "2202709": { nome: "Campinas", uf: "PI", populacao: 5_000 },
@@ -836,14 +842,18 @@ describe("interpretarIntencaoBuscaGlobal — exclusivos nacionais / ranking", ()
   });
 });
 
-describe("comparar estados / regiões / marcas / modelos (hrefs reais)", () => {
-  it("monta ?itens= com UFs, regiões, marcas e modelos válidos", () => {
+describe("comparar estados / regiões / cidades / marcas / modelos (hrefs reais)", () => {
+  it("monta ?itens= / ?cidades= com UFs, regiões, cidades, marcas e modelos válidos", () => {
     expect(hashCompararEstadosIntencao(["sp", "RJ", "sp"])).toBe(
       "#/comparar/estados?itens=SP,RJ",
     );
     expect(hashCompararRegioesIntencao(["Sudeste", "sul", "xyz"])).toBe(
       "#/comparar/regioes?itens=sudeste,sul",
     );
+    expect(hashCompararCidadesIntencao(["4106902", "3509502", "4106902"])).toBe(
+      "#/comparar?cidades=4106902,3509502",
+    );
+    expect(hashCompararCidadesIntencao(["abc", "123"])).toBe("#/comparar");
     expect(hashCompararMarcasIntencao(["Ferrari", "porsche", "ferrari"])).toBe(
       "#/comparar/marcas?itens=ferrari,porsche",
     );
@@ -856,13 +866,16 @@ describe("comparar estados / regiões / marcas / modelos (hrefs reais)", () => {
       ]),
     ).toBe("#/comparar/modelos?itens=chevrolet/onix,hyundai/hb20");
     expect(ehHrefCompararIntencao("#/comparar/estados?itens=SP,RJ")).toBe(true);
+    expect(ehHrefCompararIntencao("#/comparar?cidades=4106902,3509502")).toBe(
+      true,
+    );
     expect(ehHrefCompararIntencao("#/comparar/marcas?itens=fiat,vw")).toBe(
       true,
     );
     expect(ehHrefCompararIntencao("#/comparar/modelos")).toBe(true);
   });
 
-  it("extrai UFs, regiões, marcas e modelos na ordem da consulta", () => {
+  it("extrai UFs, regiões, municípios, marcas e modelos na ordem da consulta", () => {
     expect(extrairUfsCompararIntencao(["sp", "e", "rj"], ctx)).toEqual([
       "SP",
       "RJ",
@@ -876,6 +889,22 @@ describe("comparar estados / regiões / marcas / modelos (hrefs reais)", () => {
     expect(
       extrairRegioesCompararIntencao(["sudeste", "x", "centro", "oeste"]),
     ).toEqual(["sudeste", "centro-oeste"]);
+    expect(
+      extrairMunicipiosCompararIntencao(["campinas", "e", "curitiba"], ctx),
+    ).toEqual(["3509502", "4106902"]);
+    expect(
+      extrairMunicipiosCompararIntencao(
+        ["campinas", "sp", "x", "campinas", "pi"],
+        ctx,
+      ),
+    ).toEqual(["3509502", "2202709"]);
+    // Homônimo sem UF → maior população (Campinas/SP).
+    expect(
+      extrairMunicipiosCompararIntencao(["campinas", "vs", "recife"], ctx),
+    ).toEqual(["3509502", "2611606"]);
+    expect(
+      extrairMunicipiosCompararIntencao(["cwb", "x", "floripa"], ctx),
+    ).toEqual(["4106902", "4205407"]);
     expect(
       extrairMarcasCompararIntencao(["ferrari", "e", "porsche"], ctxMm),
     ).toEqual(["ferrari", "porsche"]);
@@ -901,9 +930,27 @@ describe("comparar estados / regiões / marcas / modelos (hrefs reais)", () => {
     ["sp x mg", "#/comparar/estados?itens=SP,MG"],
     ["sao paulo vs parana", "#/comparar/estados?itens=SP,PR"],
     ["comparar bahia e ceara", "#/comparar/estados?itens=BA,CE"],
+    // Homônimos cidade+UF dos dois lados → estados (PR #988).
+    ["sao paulo x rio de janeiro", "#/comparar/estados?itens=SP,RJ"],
+    ["sao paulo vs minas gerais", "#/comparar/estados?itens=SP,MG"],
     ["comparar sudeste e sul", "#/comparar/regioes?itens=sudeste,sul"],
     ["norte vs nordeste", "#/comparar/regioes?itens=norte,nordeste"],
     ["sudeste x centro-oeste", "#/comparar/regioes?itens=sudeste,centro-oeste"],
+    ["comparar campinas e curitiba", "#/comparar?cidades=3509502,4106902"],
+    ["curitiba vs porto alegre", "#/comparar?cidades=4106902,4314902"],
+    ["santos x ribeirao preto", "#/comparar?cidades=3548500,3543402"],
+    ["belo horizonte contra salvador", "#/comparar?cidades=3106200,2927408"],
+    [
+      "comparar florianopolis e joinville",
+      "#/comparar?cidades=4205407,4209102",
+    ],
+    // Misto: um lado é cidade inequívoca → municípios (não estados).
+    ["sao paulo x curitiba", "#/comparar?cidades=3550308,4106902"],
+    ["campinas sp x curitiba pr", "#/comparar?cidades=3509502,4106902"],
+    [
+      "comparar cidades sao paulo e rio de janeiro",
+      "#/comparar?cidades=3550308,3304557",
+    ],
     ["comparar ferrari e porsche", "#/comparar/marcas?itens=ferrari,porsche"],
     ["toyota x honda", "#/comparar/marcas?itens=toyota,honda"],
     ["bmw vs mercedes", "#/comparar/marcas?itens=bmw,mercedes-benz"],
@@ -958,9 +1005,20 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ["sp x mg", "#/comparar/estados?itens=SP,MG"],
     ["sao paulo vs parana", "#/comparar/estados?itens=SP,PR"],
     ["comparar bahia e ceara", "#/comparar/estados?itens=BA,CE"],
+    ["sao paulo x rio de janeiro", "#/comparar/estados?itens=SP,RJ"],
     ["comparar sudeste e sul", "#/comparar/regioes?itens=sudeste,sul"],
     ["norte vs nordeste", "#/comparar/regioes?itens=norte,nordeste"],
     ["sudeste x centro-oeste", "#/comparar/regioes?itens=sudeste,centro-oeste"],
+    ["comparar campinas e curitiba", "#/comparar?cidades=3509502,4106902"],
+    ["curitiba vs porto alegre", "#/comparar?cidades=4106902,4314902"],
+    ["santos x ribeirao preto", "#/comparar?cidades=3548500,3543402"],
+    ["belo horizonte contra salvador", "#/comparar?cidades=3106200,2927408"],
+    [
+      "comparar florianopolis e joinville",
+      "#/comparar?cidades=4205407,4209102",
+    ],
+    ["sao paulo x curitiba", "#/comparar?cidades=3550308,4106902"],
+    ["campinas sp x curitiba pr", "#/comparar?cidades=3509502,4106902"],
     ["comparar ferrari e porsche", "#/comparar/marcas?itens=ferrari,porsche"],
     ["toyota x honda", "#/comparar/marcas?itens=toyota,honda"],
     ["bmw vs mercedes", "#/comparar/marcas?itens=bmw,mercedes-benz"],
@@ -972,7 +1030,7 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     const i = interpretarIntencaoBuscaGlobal(q, ctxMm);
     expect(i.paginasPrioritarias).toEqual([href]);
     expect(i.grupoExclusivos).toBeNull();
-    if (href.includes("itens=")) {
+    if (href.includes("itens=") || href.includes("cidades=")) {
       expect(i.consultaBusca).toBe("");
       expect(i.localCandidato).toBeNull();
       expect(i.marcasCandidatas).toEqual([]);

@@ -55,6 +55,10 @@ const MAX_UFS_COMPARAR_INTENCAO = 3;
 const MAX_REGIOES_COMPARAR_INTENCAO = 5;
 /** Máximo de marcas/modelos no duelo MM (`MAX_ITENS` em `comparar-mm-rotas.ts`). */
 const MAX_MM_COMPARAR_INTENCAO = 3;
+/** Máximo de municípios no comparador (`MAX_CIDADES` em `comparar.ts`). */
+const MAX_CIDADES_COMPARAR_INTENCAO = 3;
+/** Código IBGE de 7 dígitos em `#/comparar?cidades=`. */
+const CODIGO_IBGE_COMPARAR = /^\d{7}$/;
 
 /** Slug de marca em `#/comparar/marcas?itens=` (`lerItensComparar`). */
 const SLUG_MARCA_COMPARAR = /^[a-z0-9-]+$/;
@@ -127,7 +131,7 @@ export function ehHrefRankingIntencao(href: string): boolean {
 
 /**
  * True se o href é comparador de cidades / estados / regiões / marcas /
- * modelos (com ou sem `?itens=`).
+ * modelos (com ou sem `?itens=` / `?cidades=`).
  */
 export function ehHrefCompararIntencao(href: string): boolean {
   const base = href.split("?")[0] ?? href;
@@ -138,6 +142,15 @@ export function ehHrefCompararIntencao(href: string): boolean {
     base === HASH_COMPARAR_MARCAS_INTENCAO ||
     base === HASH_COMPARAR_MODELOS_INTENCAO
   );
+}
+
+/**
+ * True se o comparador já veio com pares concretos
+ * (`?itens=` ou `?cidades=`).
+ */
+export function ehHrefCompararComParesIntencao(href: string): boolean {
+  if (!ehHrefCompararIntencao(href) || !href.includes("?")) return false;
+  return href.includes("itens=") || href.includes("cidades=");
 }
 
 /**
@@ -209,6 +222,25 @@ export function hashCompararModelosIntencao(chaves: readonly string[]): string {
   return (
     HASH_COMPARAR_MODELOS_INTENCAO +
     (lista.length ? "?itens=" + lista.join(",") : "")
+  );
+}
+
+/**
+ * Hash `#/comparar` ou `#/comparar?cidades=3550308,4106902`
+ * (formato de `hashComparar` / `lerCidadesComparar` — só IBGE de 7 dígitos).
+ */
+export function hashCompararCidadesIntencao(
+  codigos: readonly string[],
+): string {
+  const lista: string[] = [];
+  for (const bruto of codigos) {
+    const c = bruto.trim();
+    if (!CODIGO_IBGE_COMPARAR.test(c) || lista.includes(c)) continue;
+    lista.push(c);
+    if (lista.length >= MAX_CIDADES_COMPARAR_INTENCAO) break;
+  }
+  return (
+    HASH_COMPARAR_INTENCAO + (lista.length ? "?cidades=" + lista.join(",") : "")
   );
 }
 
@@ -1262,9 +1294,95 @@ export function extrairModelosCompararIntencao(
 }
 
 /**
- * Resolve o href do comparador: estados/regiões/marcas/modelos com `?itens=`
- * quando há pares claros; senão aba genérica ou `#/comparar` (cidades).
- * UFs e regiões têm prioridade sobre marcas/modelos.
+ * Extrai códigos IBGE de municípios citados, na ordem da consulta.
+ * Aceita nome, “nome uf” e apelidos; homônimos sem UF → maior população
+ * (proxy de tamanho no contexto da busca; nunca inventa código).
+ */
+export function extrairMunicipiosCompararIntencao(
+  tokens: readonly string[],
+  ctx?: ContextoIntencaoBuscaGlobal,
+): string[] {
+  if (!ctx?.municipios) return [];
+  type FraseMun = { codigo: string; tokens: string[]; peso: number };
+  const frases: FraseMun[] = [];
+  const push = (codigo: string, texto: string, peso: number) => {
+    const n = normalizar(texto);
+    if (!n || !CODIGO_IBGE_COMPARAR.test(codigo)) return;
+    const parts = n.split(" ").filter(Boolean);
+    if (!parts.length) return;
+    frases.push({ codigo, tokens: parts, peso });
+  };
+  for (const [codigo, m] of Object.entries(ctx.municipios)) {
+    const peso = m.populacao ?? 0;
+    push(codigo, m.nome, peso);
+    push(codigo, `${m.nome} ${m.uf}`, peso);
+  }
+  if (ctx.apelidos) {
+    for (const [apelido, alvo] of Object.entries(ctx.apelidos)) {
+      const busca = normalizar(alvo);
+      if (!busca) continue;
+      const entries = Object.entries(ctx.municipios);
+      let melhor: { codigo: string; peso: number } | null = null;
+      for (const [codigo, m] of entries) {
+        if (normalizar(`${m.nome} ${m.uf}`) === busca) {
+          melhor = { codigo, peso: m.populacao ?? 0 };
+          break;
+        }
+      }
+      if (!melhor) {
+        const porNome = entries.filter(([, m]) => normalizar(m.nome) === busca);
+        if (porNome.length) {
+          porNome.sort((a, b) => (b[1].populacao ?? 0) - (a[1].populacao ?? 0));
+          melhor = {
+            codigo: porNome[0]![0],
+            peso: porNome[0]![1].populacao ?? 0,
+          };
+        }
+      }
+      if (melhor) push(melhor.codigo, apelido, melhor.peso);
+    }
+  }
+  frases.sort(
+    (a, b) =>
+      b.tokens.length - a.tokens.length ||
+      b.tokens.join(" ").length - a.tokens.join(" ").length ||
+      b.peso - a.peso,
+  );
+  const usados = new Array(tokens.length).fill(false);
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (usados[i]) continue;
+    let melhor: FraseMun | null = null;
+    for (const f of frases) {
+      if (!casarFrase(tokens, i, f)) continue;
+      if (
+        !melhor ||
+        f.tokens.length > melhor.tokens.length ||
+        (f.tokens.length === melhor.tokens.length && f.peso > melhor.peso)
+      ) {
+        melhor = f;
+      }
+    }
+    if (!melhor) continue;
+    if (!out.includes(melhor.codigo)) out.push(melhor.codigo);
+    for (let k = 0; k < melhor.tokens.length; k++) usados[i + k] = true;
+    i += melhor.tokens.length - 1;
+    if (out.length >= MAX_CIDADES_COMPARAR_INTENCAO) break;
+  }
+  return out.slice(0, MAX_CIDADES_COMPARAR_INTENCAO);
+}
+
+/**
+ * Resolve o href do comparador: estados/regiões/cidades/marcas/modelos
+ * com pares reais quando há ≥2 itens claros; senão aba genérica.
+ *
+ * Precedência (PR #988 / #990 + municípios):
+ * 1. UFs ≥ 2 — homônimos cidade+UF (“são paulo x rio de janeiro”) → estados,
+ *    salvo pedido explícito de cidades/municípios.
+ * 2. Regiões ≥ 2.
+ * 3. Municípios ≥ 2 — cobre “curitiba x campinas” e misto
+ *    “são paulo x curitiba” (só 1 UF + cidade inequívoca).
+ * 4. Marcas / modelos ≥ 2.
  */
 export function resolverHrefCompararIntencao(
   tokens: readonly string[],
@@ -1275,22 +1393,52 @@ export function resolverHrefCompararIntencao(
 
   const ufs = extrairUfsCompararIntencao(tokens, ctx);
   const regioes = extrairRegioesCompararIntencao(tokens);
+  const cidades = extrairMunicipiosCompararIntencao(tokens, ctx);
   const pediuEstado = set.has("estado") || set.has("estados");
   const pediuRegiao = set.has("regiao") || set.has("regioes");
   const pediuCidade = set.has("cidade") || set.has("cidades");
+  const pediuMunicipio = set.has("municipio") || set.has("municipios");
+  const pediuCidadeOuMun = pediuCidade || pediuMunicipio;
   const pediuMarca = set.has("marca") || set.has("marcas");
   const pediuModelo = set.has("modelo") || set.has("modelos");
   const temPalavraComparar = set.has("comparar") || set.has("comparador");
 
+  // Municípios cujos nomes NÃO são também nome de UF (ex.: Curitiba).
+  // Homônimos cidade+UF (São Paulo, Rio de Janeiro) não entram aqui.
+  const nomesUfNorm = new Set(
+    Object.values(ufsParaFrases(ctx)).map((n) => normalizar(n)),
+  );
+  const cidadeNaoHomomimaDeUf = (codigo: string): boolean => {
+    const m = ctx?.municipios?.[codigo];
+    if (!m) return false;
+    return !nomesUfNorm.has(normalizar(m.nome));
+  };
+  const temCidadeInequivoca =
+    cidades.length >= 2 && cidades.some(cidadeNaoHomomimaDeUf);
+  // Preferir municípios quando o usuário pediu cidades OU há cidade
+  // inequívoca (evita “campinas sp x curitiba pr” virar estados SP,PR).
+  const preferirCidades =
+    cidades.length >= 2 &&
+    !pediuEstado &&
+    (pediuCidadeOuMun || temCidadeInequivoca);
+
   // Pares concretos: UFs ganham de regiões se ambos ≥ 2 (ex.: raro).
+  // Homônimos cidade+UF (“são paulo x rio de janeiro”) → estados (PR #988),
+  // salvo pedido explícito de cidades ou cidade inequívoca no par.
   if (
     ufs.length >= 2 &&
-    (!pediuRegiao || pediuEstado || ufs.length >= regioes.length)
+    (!pediuRegiao || pediuEstado || ufs.length >= regioes.length) &&
+    !preferirCidades
   ) {
     return hashCompararEstadosIntencao(ufs);
   }
-  if (regioes.length >= 2) {
+  if (regioes.length >= 2 && !preferirCidades) {
     return hashCompararRegioesIntencao(regioes);
+  }
+
+  // Municípios reais (IBGE) — antes de marcas/modelos.
+  if (cidades.length >= 2) {
+    return hashCompararCidadesIntencao(cidades);
   }
 
   // Duelo MM: só com marcas/modelos reais do índice (nunca inventa).
@@ -1307,17 +1455,17 @@ export function resolverHrefCompararIntencao(
   }
 
   // “comparar marcas/modelos” sem par concreto → aba MM vazia.
-  if (temPalavraComparar && pediuMarca && !pediuModelo && !pediuCidade) {
+  if (temPalavraComparar && pediuMarca && !pediuModelo && !pediuCidadeOuMun) {
     return HASH_COMPARAR_MARCAS_INTENCAO;
   }
-  if (temPalavraComparar && pediuModelo && !pediuCidade) {
+  if (temPalavraComparar && pediuModelo && !pediuCidadeOuMun) {
     return HASH_COMPARAR_MODELOS_INTENCAO;
   }
 
   // “sp x …” / “onix vs …” sem par completo: não inventa comparador genérico.
   if (!temPalavraComparar) return null;
-  if (pediuEstado && !pediuCidade) return HASH_COMPARAR_ESTADOS_INTENCAO;
-  if (pediuRegiao && !pediuCidade) return HASH_COMPARAR_REGIOES_INTENCAO;
+  if (pediuEstado && !pediuCidadeOuMun) return HASH_COMPARAR_ESTADOS_INTENCAO;
+  if (pediuRegiao && !pediuCidadeOuMun) return HASH_COMPARAR_REGIOES_INTENCAO;
   return HASH_COMPARAR_INTENCAO;
 }
 
@@ -1486,12 +1634,7 @@ export function interpretarIntencaoBuscaGlobal(
   const mencionouBrasil = tokens.some((t) => TOKENS_BRASIL.has(t));
   const temPaginaExclusivos = paginasPrioritarias.some(ehPaginaExclusivos);
   const temCompararComItens = paginasPrioritarias.some(
-    (h) =>
-      (h.startsWith(HASH_COMPARAR_ESTADOS_INTENCAO + "?") ||
-        h.startsWith(HASH_COMPARAR_REGIOES_INTENCAO + "?") ||
-        h.startsWith(HASH_COMPARAR_MARCAS_INTENCAO + "?") ||
-        h.startsWith(HASH_COMPARAR_MODELOS_INTENCAO + "?")) &&
-      h.includes("itens="),
+    ehHrefCompararComParesIntencao,
   );
 
   const frasesLocal = montarFrasesLocal(ctx);

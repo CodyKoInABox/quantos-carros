@@ -1486,6 +1486,28 @@ export function itensPrioritariosDaIntencao(
       });
       return;
     }
+    if (base === HASH_COMPARAR_INTENCAO && href.includes("cidades=")) {
+      const itens = new URLSearchParams(href.split("?")[1] ?? "").get(
+        "cidades",
+      );
+      const lista = (itens ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const basePage = paginaPorHref.get(base);
+      const rotulos = lista.map((cod) => ctx.municipios[cod]?.nome ?? cod);
+      add({
+        id: "pagina:" + href,
+        categoria: "pagina",
+        titulo:
+          rotulos.length >= 2
+            ? `Comparar ${rotulos.join(" e ")}`
+            : (basePage?.titulo ?? "Comparar"),
+        detalhe: basePage?.detalhe ?? "cidades lado a lado",
+        href,
+      });
+      return;
+    }
     if (
       base === HASH_COMPARAR_ESTADOS_INTENCAO ||
       base === HASH_COMPARAR_REGIOES_INTENCAO ||
@@ -1652,10 +1674,12 @@ export function buscarGlobal(
     marcas: ctx.marcas,
   });
   const compararComItens = intencao.paginasPrioritarias.some(
-    (h) => ehHrefCompararIntencao(h) && h.includes("itens="),
+    (h) =>
+      ehHrefCompararIntencao(h) &&
+      (h.includes("itens=") || h.includes("cidades=")),
   );
   // Fuzzy usa residual limpo quando a intenção removeu ruído; senão a consulta.
-  // Comparar com `?itens=` (UFs/regiões/marcas/modelos) não reintroduz a frase.
+  // Comparar com pares (`?itens=` / `?cidades=`) não reintroduz a frase.
   const qBusca =
     intencao.consultaBusca.trim() ||
     (intencao.perguntaNatural || compararComItens ? "" : q);
