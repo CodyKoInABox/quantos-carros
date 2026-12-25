@@ -13,6 +13,7 @@
  *   /marca/<marca-slug>/<uf>/  (curadoria Marca × Estado; uf em minúsculas)
  *   /marca/<marca-slug>/regiao/<regiao>/  (curadoria Marca × Região IBGE)
  *   /exclusivos/carros/  /exclusivos/motos/  /rankings/  /comparar/
+ *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
  *   /exclusivos/carros/regiao/<regiao>/  /exclusivos/motos/regiao/<regiao>/  (5 cada)
  *   /exclusivos/carros/<uf>/  /exclusivos/motos/<uf>/  (27 UFs cada)
  *   /exclusivos/carros/<slug-cidade>/  /exclusivos/motos/<slug-cidade>/
@@ -1165,6 +1166,20 @@ export function linksPaginasSeoAltaIntencao(profundidade = 2) {
     { href: `${prefix}exclusivos/motos/`, rotulo: "Motos exclusivas" },
     { href: `${prefix}rankings/`, rotulo: "Rankings" },
     { href: `${prefix}comparar/`, rotulo: "Comparar frotas" },
+  ];
+}
+
+/**
+ * Links discretos para os hubs de topo de funil (`/marcas/`, `/modelos/`, `/pesquisa/`).
+ * `profundidade`: níveis de `../` até a raiz (1 = brasil/rankings/comparar).
+ */
+export function linksDiretoriosSeoTopoFunil(profundidade = 1) {
+  const n = Math.max(1, Number(profundidade) || 1);
+  const prefix = "../".repeat(n);
+  return [
+    { href: `${prefix}marcas/`, rotulo: "Diretório de marcas" },
+    { href: `${prefix}modelos/`, rotulo: "Diretório de modelos" },
+    { href: `${prefix}pesquisa/`, rotulo: "Pesquisar frota" },
   ];
 }
 
@@ -3055,12 +3070,17 @@ export function gerarSeoEstatico({
             { href: "../comparar/", rotulo: "Comparar frotas" },
           ],
         },
+        {
+          titulo: "Marcas, modelos e pesquisa",
+          links: linksDiretoriosSeoTopoFunil(1),
+        },
       ],
       links: [
         { href: "../#/pesquisa", rotulo: "Pesquisa avançada" },
         { href: "../#/ranking/estados", rotulo: "Ranking de estados" },
         { href: "../#/ranking", rotulo: "Marcas e modelos" },
         { href: "../estado/sp/", rotulo: "São Paulo (estado)" },
+        ...linksDiretoriosSeoTopoFunil(1),
         ...linksPaginasSeoAltaIntencao(1),
       ],
       faq,
@@ -6101,6 +6121,7 @@ export function gerarSeoEstatico({
         { href: "../exclusivos/carros/", rotulo: "Carros exclusivos" },
         { href: "../exclusivos/motos/", rotulo: "Motos exclusivas" },
         { href: "../comparar/", rotulo: "Comparar frotas" },
+        ...linksDiretoriosSeoTopoFunil(1),
       ],
       faq,
       datasetNome: `Ranking de frota no Brasil (${competenciaRotulo})`,
@@ -6253,6 +6274,7 @@ export function gerarSeoEstatico({
         { href: "../rankings/", rotulo: "Rankings" },
         { href: "../exclusivos/carros/", rotulo: "Carros exclusivos" },
         { href: "../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ...linksDiretoriosSeoTopoFunil(1),
         ...linksExemplos,
       ],
       faq,
@@ -6261,6 +6283,375 @@ export function gerarSeoEstatico({
       temporalCoverage: mes,
     });
     escreverArquivo(join(dirDist, "comparar/index.html"), html);
+    pushUrl(canonical, "0.85");
+  }
+
+  // ——— Hub /marcas/ (populares + exclusivos carros ≠ motos) ———
+  {
+    const slugsComPagina = new Set(marcasSel.map((m) => m.slug));
+    const populares = marcasSel.filter(
+      (m) => !ehMarcaCarroExclusivo(m.slug) && !ehMarcaMotoExclusiva(m.slug),
+    );
+    const carrosExcHub = exclusivosCarrosMarcas.filter((m) =>
+      slugsComPagina.has(m.slug),
+    );
+    const motosExcHub = exclusivosMotosMarcas.filter((m) =>
+      slugsComPagina.has(m.slug),
+    );
+    const lider = populares[0] ?? marcasSel[0];
+    const totalHub = marcasSel.reduce((s, m) => s + (Number(m.total) || 0), 0);
+    const h1 = "Marcas de veículos registrados no Brasil";
+    const lead = `Diretório das principais marcas da frota SENATRAN (${competenciaRotulo}): populares, carros exclusivos e motos exclusivas em seções separadas.`;
+    const descricao = lider
+      ? `Principais marcas de veículos no Brasil (${competenciaRotulo}, SENATRAN). ${lider.nome} lidera o recorte popular com ${formatarNumero(lider.total)} unidades. Carros e motos exclusivas ficam em listas distintas.`
+      : `Principais marcas de veículos registrados no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/marcas/`;
+    const titulo =
+      "Marcas de veículos registrados no Brasil — SENATRAN | Quantos Carros";
+    const destaques = populares.slice(0, TOP_DESTAQUES).map((m) => ({
+      rotulo: m.nome,
+      total: m.total,
+    }));
+    const faq = [
+      {
+        pergunta: "Quais marcas de carros existem no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), o diretório lista ${formatarNumero(marcasSel.length)} marcas com página estática. No recorte popular, ${lider.nome} aparece com ${formatarNumero(lider.total)} veículos.`
+          : "Consulte o painel de marcas do Quantos Carros.",
+      },
+      {
+        pergunta: "Carros exclusivos e motos exclusivas aparecem juntos?",
+        resposta:
+          "Não. Carros exclusivos e motos exclusivas ficam em seções e páginas distintas — nunca misturados nas listas.",
+      },
+      {
+        pergunta: "Como ver o ranking interativo de marcas?",
+        resposta:
+          "Use o botão Abrir painel interativo completo para `#/ranking?tipo=marcas` com os mesmos totais SENATRAN.",
+      },
+    ];
+    const secoesExtra = [
+      {
+        titulo: "Marcas populares",
+        links: populares.map((m) => ({
+          href: `../marca/${m.slug}/`,
+          rotulo: `${m.nome} (${formatarNumero(m.total)})`,
+        })),
+      },
+      {
+        titulo: "Carros exclusivos",
+        destaques: carrosExcHub.map((m) => ({
+          rotulo: m.nome,
+          total: m.total,
+        })),
+      },
+      {
+        titulo: "Páginas de carros exclusivos",
+        links: [
+          {
+            href: "../exclusivos/carros/",
+            rotulo: "Hub de carros exclusivos",
+          },
+          ...carrosExcHub.map((m) => ({
+            href: `../marca/${m.slug}/`,
+            rotulo: `${m.nome} (${formatarNumero(m.total)})`,
+          })),
+        ],
+      },
+      {
+        titulo: "Motos exclusivas",
+        destaques: motosExcHub.map((m) => ({
+          rotulo: m.nome,
+          total: m.total,
+        })),
+      },
+      {
+        titulo: "Páginas de motos exclusivas",
+        links: [
+          {
+            href: "../exclusivos/motos/",
+            rotulo: "Hub de motos exclusivas",
+          },
+          ...motosExcHub.map((m) => ({
+            href: `../marca/${m.slug}/`,
+            rotulo: `${m.nome} (${formatarNumero(m.total)})`,
+          })),
+        ],
+      },
+    ].filter(
+      (s) =>
+        (Array.isArray(s.links) && s.links.length > 0) ||
+        (Array.isArray(s.destaques) && s.destaques.length > 0),
+    );
+    const html = montarHtmlPagina({
+      profundidade: 1,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? totalHub,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../#/ranking?tipo=marcas",
+      destaquesTitulo: "Principais marcas (volume)",
+      destaques,
+      breadcrumb: [breadcrumbInicio(), { nome: "Marcas", url: canonical }],
+      secoesExtra,
+      links: [
+        { href: "../brasil/", rotulo: "Brasil" },
+        { href: "../modelos/", rotulo: "Modelos" },
+        { href: "../pesquisa/", rotulo: "Pesquisar frota" },
+        { href: "../rankings/", rotulo: "Rankings" },
+        { href: "../comparar/", rotulo: "Comparar frotas" },
+        { href: "../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        { href: "../exclusivos/motos/", rotulo: "Motos exclusivas" },
+      ],
+      faq,
+      datasetNome: `Marcas de veículos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(join(dirDist, "marcas/index.html"), html);
+    pushUrl(canonical, "0.85");
+  }
+
+  // ——— Hub /modelos/ (sem "Sem modelo informado") ———
+  {
+    const modelosHub = modelosSel.filter((m) => !eModeloSemInformacao(m));
+    const lider = modelosHub[0];
+    const totalHub = modelosHub.reduce((s, m) => s + (Number(m.total) || 0), 0);
+    const h1 = "Modelos de veículos registrados no Brasil";
+    const lead = `Diretório dos principais modelos da frota SENATRAN (${competenciaRotulo}), sem entradas genéricas do RENAVAM.`;
+    const descricao = lider
+      ? `Principais modelos de veículos no Brasil (${competenciaRotulo}, SENATRAN). ${lider.marcaNome} ${lider.nome} lidera com ${formatarNumero(lider.total)} unidades — sem entradas genéricas do RENAVAM.`
+      : `Principais modelos de veículos registrados no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/modelos/`;
+    const titulo =
+      "Modelos de veículos registrados no Brasil — SENATRAN | Quantos Carros";
+    const destaques = modelosHub.slice(0, TOP_DESTAQUES).map((m) => ({
+      rotulo: `${m.marcaNome} ${m.nome}`,
+      total: m.total,
+    }));
+    const faq = [
+      {
+        pergunta: "Quais modelos de carros existem no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), o diretório lista ${formatarNumero(modelosHub.length)} modelos com página estática. O líder do recorte é ${lider.marcaNome} ${lider.nome} (${formatarNumero(lider.total)}).`
+          : "Consulte a pesquisa do Quantos Carros.",
+      },
+      {
+        pergunta: "As listas incluem entradas genéricas do RENAVAM?",
+        resposta:
+          "Não. Entradas genéricas do RENAVAM sem nome útil de modelo são omitidas deste diretório e das páginas de modelo.",
+      },
+      {
+        pergunta: "Como pesquisar um modelo específico?",
+        resposta:
+          "Use o botão Abrir painel interativo completo para a pesquisa avançada (`#/pesquisa`) com os mesmos dados SENATRAN.",
+      },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 1,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? totalHub,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../#/pesquisa",
+      destaquesTitulo: "Principais modelos (frota)",
+      destaques,
+      breadcrumb: [breadcrumbInicio(), { nome: "Modelos", url: canonical }],
+      secoesExtra: [
+        {
+          titulo: "Todas as páginas de modelos",
+          links: modelosHub.map((m) => ({
+            href: `../modelo/${m.marcaSlug}/${m.slug}/`,
+            rotulo: `${m.marcaNome} ${m.nome} (${formatarNumero(m.total)})`,
+          })),
+        },
+      ],
+      links: [
+        { href: "../brasil/", rotulo: "Brasil" },
+        { href: "../marcas/", rotulo: "Marcas" },
+        { href: "../pesquisa/", rotulo: "Pesquisar frota" },
+        { href: "../rankings/", rotulo: "Rankings" },
+        { href: "../comparar/", rotulo: "Comparar frotas" },
+      ],
+      faq,
+      datasetNome: `Modelos de veículos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(join(dirDist, "modelos/index.html"), html);
+    pushUrl(canonical, "0.85");
+  }
+
+  // ——— Hub /pesquisa/ (perguntas naturais → páginas reais) ———
+  {
+    const topCidPesq = [...cidadesSel]
+      .sort((a, b) => b.total - a.total || a.codigo.localeCompare(b.codigo))
+      .slice(0, 3);
+    const marcaPesq =
+      marcasSel.find(
+        (m) => !ehMarcaCarroExclusivo(m.slug) && !ehMarcaMotoExclusiva(m.slug),
+      ) ?? marcasSel[0];
+    const marcaExcPesq = exclusivosCarrosMarcas.find((m) =>
+      marcasSel.some((x) => x.slug === m.slug),
+    );
+    const motoExcPesq = exclusivosMotosMarcas.find((m) =>
+      marcasSel.some((x) => x.slug === m.slug),
+    );
+    const cidadeLider = topCidPesq[0];
+    const slugCidLider = cidadeLider
+      ? (slugPorCodigo.get(cidadeLider.codigo) ?? cidadeLider.slug)
+      : null;
+    const h1 = "Pesquisar quantos carros existem por marca e cidade no Brasil";
+    const lead = `Exemplos reais de buscas com dados SENATRAN (${competenciaRotulo}) — páginas estáticas e pesquisa interativa do Quantos Carros.`;
+    const descricao = cidadeLider
+      ? `Pesquise quantos carros existem por marca e cidade no Brasil (${competenciaRotulo}, SENATRAN). Exemplos: ${cidadeLider.nome}, marcas populares, carros exclusivos e motos exclusivas.`
+      : `Pesquise quantos carros existem por marca e cidade no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/pesquisa/`;
+    const titulo =
+      "Pesquisar quantos carros existem por marca e cidade no Brasil — Quantos Carros";
+    const destaques = topCidPesq.map((c) => ({
+      rotulo: `${c.nome} (${c.uf})`,
+      total: c.total,
+    }));
+    const qCidade = cidadeLider
+      ? `quantos carros tem em ${cidadeLider.nome}`
+      : "quantos carros tem no Brasil";
+    const qMarca = marcaPesq
+      ? `quantas ${marcaPesq.nome} existem no Brasil`
+      : "quantas marcas existem no Brasil";
+    const qMarcaCidade =
+      marcaPesq && cidadeLider
+        ? `${marcaPesq.nome} em ${cidadeLider.nome}`
+        : "marca e cidade no Brasil";
+    const faq = [
+      {
+        pergunta:
+          "Como pesquisar quantos carros existem por marca e cidade no Brasil?",
+        resposta:
+          "Use a pesquisa avançada do Quantos Carros (`#/pesquisa`) ou abra as páginas estáticas de cidade, marca e exclusivos com os totais SENATRAN.",
+      },
+      {
+        pergunta: cidadeLider
+          ? `Quantos carros tem em ${cidadeLider.nome}?`
+          : "Quantos carros tem no Brasil?",
+        resposta: cidadeLider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${cidadeLider.nome} (${cidadeLider.uf}) tem ${formatarNumero(cidadeLider.total)} veículos registrados.`
+          : `Segundo a SENATRAN (${competenciaRotulo}), a frota nacional soma ${formatarNumero(totalNacional)} veículos.`,
+      },
+      {
+        pergunta: "Posso buscar carros exclusivos e motos exclusivas?",
+        resposta:
+          "Sim. Carros exclusivos e motos exclusivas têm hubs e painéis separados — nunca misturados na mesma lista.",
+      },
+    ];
+    const exemplosLinks = [];
+    if (slugCidLider && cidadeLider) {
+      exemplosLinks.push({
+        href: `../cidade/${slugCidLider}/`,
+        rotulo: `Quantos carros tem em ${cidadeLider.nome}?`,
+      });
+    }
+    if (marcaPesq) {
+      exemplosLinks.push({
+        href: `../marca/${marcaPesq.slug}/`,
+        rotulo: `Quantas ${marcaPesq.nome} existem no Brasil?`,
+      });
+    }
+    if (marcaExcPesq) {
+      exemplosLinks.push({
+        href: `../marca/${marcaExcPesq.slug}/`,
+        rotulo: `Quantas ${marcaExcPesq.nome} (carro exclusivo) existem?`,
+      });
+    }
+    exemplosLinks.push({
+      href: "../exclusivos/carros/",
+      rotulo: "Carros exclusivos e raros no Brasil",
+    });
+    exemplosLinks.push({
+      href: "../exclusivos/motos/",
+      rotulo: "Motos exclusivas e raras no Brasil",
+    });
+    if (motoExcPesq) {
+      exemplosLinks.push({
+        href: `../marca/${motoExcPesq.slug}/`,
+        rotulo: `Quantas ${motoExcPesq.nome} (moto exclusiva) existem?`,
+      });
+    }
+    exemplosLinks.push({
+      href: `../#/pesquisa?q=${encodeURIComponent(qCidade)}`,
+      rotulo: `Pesquisar: ${qCidade}`,
+    });
+    exemplosLinks.push({
+      href: `../#/pesquisa?q=${encodeURIComponent(qMarca)}`,
+      rotulo: `Pesquisar: ${qMarca}`,
+    });
+    exemplosLinks.push({
+      href: `../#/pesquisa?q=${encodeURIComponent(qMarcaCidade)}`,
+      rotulo: `Pesquisar: ${qMarcaCidade}`,
+    });
+    const html = montarHtmlPagina({
+      profundidade: 1,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: cidadeLider?.total ?? totalNacional,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../#/pesquisa",
+          rotulo: "Abrir pesquisa avançada →",
+        },
+        {
+          href: `../#/pesquisa?q=${encodeURIComponent("pesquisar quantos carros existem por marca e cidade no Brasil")}`,
+          rotulo: "Buscar por marca e cidade →",
+        },
+      ],
+      destaquesTitulo: "Exemplos de frota municipal",
+      destaques,
+      breadcrumb: [breadcrumbInicio(), { nome: "Pesquisa", url: canonical }],
+      secoesExtra: [
+        {
+          titulo: "Perguntas naturais com páginas reais",
+          links: exemplosLinks,
+        },
+        {
+          titulo: "Diretórios e exclusivos",
+          links: [
+            { href: "../marcas/", rotulo: "Diretório de marcas" },
+            { href: "../modelos/", rotulo: "Diretório de modelos" },
+            { href: "../exclusivos/carros/", rotulo: "Carros exclusivos" },
+            { href: "../exclusivos/motos/", rotulo: "Motos exclusivas" },
+            { href: "../brasil/", rotulo: "Frota nacional" },
+          ],
+        },
+      ],
+      links: [
+        { href: "../brasil/", rotulo: "Brasil" },
+        { href: "../marcas/", rotulo: "Marcas" },
+        { href: "../modelos/", rotulo: "Modelos" },
+        { href: "../rankings/", rotulo: "Rankings" },
+        { href: "../comparar/", rotulo: "Comparar frotas" },
+      ],
+      faq,
+      datasetNome: `Pesquisa de frota no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(join(dirDist, "pesquisa/index.html"), html);
     pushUrl(canonical, "0.85");
   }
 
@@ -6291,6 +6682,9 @@ export function gerarSeoEstatico({
     exclusivosMotosRegiao: nExclusivosMotosRegiao,
     rankings: 1,
     comparar: 1,
+    hubMarcas: 1,
+    hubModelos: 1,
+    hubPesquisa: 1,
     urls: urls.length,
     lastmod,
     mes,
@@ -6302,7 +6696,7 @@ function main() {
   const stats = gerarSeoEstatico();
   const ms = Date.now() - inicio;
   console.log(
-    `SEO estático: brasil=${stats.brasil} estados=${stats.estados} regioes=${stats.regioes} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} urls=${stats.urls} (${ms} ms)`,
+    `SEO estático: brasil=${stats.brasil} estados=${stats.estados} regioes=${stats.regioes} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
   );
 }
 

@@ -71,6 +71,7 @@ import {
   linksMarcaCidadeDeExclusivos,
   linksMarcaCidadeDeExclusivosNoMunicipio,
   linksMarcaEstadoDeExclusivos,
+  linksDiretoriosSeoTopoFunil,
   linksPaginasSeoAltaIntencao,
   listarExclusivosNaCidade,
   listarExclusivosNaRegiao,
@@ -1240,6 +1241,15 @@ describe("constantes SEO / links alta intenção", () => {
     );
   });
 
+  it("linksDiretoriosSeoTopoFunil aponta para marcas, modelos e pesquisa", () => {
+    expect(linksDiretoriosSeoTopoFunil(1)).toEqual([
+      { href: "../marcas/", rotulo: "Diretório de marcas" },
+      { href: "../modelos/", rotulo: "Diretório de modelos" },
+      { href: "../pesquisa/", rotulo: "Pesquisar frota" },
+    ]);
+    expect(linksDiretoriosSeoTopoFunil(2)[1]!.href).toBe("../../modelos/");
+  });
+
   it("TOP_CIDADES cobre 1000 municípios no build padrão", () => {
     expect(TOP_CIDADES).toBe(1000);
   });
@@ -2153,6 +2163,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(brasil).toContain("../exclusivos/motos/");
     expect(brasil).toContain("../rankings/");
     expect(brasil).toContain("../comparar/");
+    expect(brasil).toContain("Marcas, modelos e pesquisa");
+    expect(brasil).toContain("../marcas/");
+    expect(brasil).toContain("../modelos/");
+    expect(brasil).toContain("../pesquisa/");
     expect(brasil).not.toMatch(/http-equiv=["']refresh/i);
     expect(brasil).not.toMatch(/\bNaN\b/);
     expect(brasil).not.toContain("undefined");
@@ -3038,6 +3052,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/exclusivos/motos/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/`);
     expect(sitemap).toContain(`${URL_BASE}/comparar/`);
+    expect(sitemap).toContain(`${URL_BASE}/marcas/`);
+    expect(sitemap).toContain(`${URL_BASE}/modelos/`);
+    expect(sitemap).toContain(`${URL_BASE}/pesquisa/`);
     expect(sitemap).toContain("<changefreq>monthly</changefreq>");
     expect(sitemap).toContain(`<lastmod>${stats.lastmod}</lastmod>`);
     // sem duplicatas de loc
@@ -3105,6 +3122,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
     expect(stats.rankings).toBe(1);
     expect(stats.comparar).toBe(1);
+    expect(stats.hubMarcas).toBe(1);
+    expect(stats.hubModelos).toBe(1);
+    expect(stats.hubPesquisa).toBe(1);
 
     const excCarros = readFileSync(
       join(dirDist, "exclusivos/carros/index.html"),
@@ -3683,6 +3703,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("../cidade/sao-paulo/");
     expect(rankings).toContain("../estado/sp/");
     expect(rankings).toContain("São Paulo");
+    expect(rankings).toContain("../marcas/");
+    expect(rankings).toContain("../modelos/");
+    expect(rankings).toContain("../pesquisa/");
     const mRank = rankings.match(
       /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
     );
@@ -3705,6 +3728,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(comparar).toContain("#/comparar?cidades=");
     expect(comparar).toContain("3550308");
     expect(comparar).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(comparar).toContain("../marcas/");
+    expect(comparar).toContain("../modelos/");
+    expect(comparar).toContain("../pesquisa/");
     const mCmp = comparar.match(
       /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
     );
@@ -3713,6 +3739,163 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(
       ldCmp["@graph"].some(
         (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+
+    // ——— Hubs topo de funil: /marcas/ /modelos/ /pesquisa/ ———
+    const hubMarcas = readFileSync(join(dirDist, "marcas/index.html"), "utf8");
+    expect(hubMarcas).toContain(
+      "Marcas de veículos registrados no Brasil — SENATRAN | Quantos Carros",
+    );
+    expect(hubMarcas).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/marcas/"',
+    );
+    expect(hubMarcas).toContain('rel="icon" type="image/svg+xml"');
+    expect(hubMarcas).toContain('property="og:title"');
+    expect(hubMarcas).toContain('name="description"');
+    expect(hubMarcas).toContain('class="cta" href="../#/ranking?tipo=marcas"');
+    expect(hubMarcas).toContain("Marcas populares");
+    expect(hubMarcas).toContain("Carros exclusivos");
+    expect(hubMarcas).toContain("Motos exclusivas");
+    expect(hubMarcas).toContain("<th>Quantidade</th>");
+    expect(hubMarcas).toContain(".destaques th:last-child{text-align:right}");
+    expect(hubMarcas).toContain("../marca/ferrari/");
+    expect(hubMarcas).toContain("../marca/ducati/");
+    expect(hubMarcas).toContain("../exclusivos/carros/");
+    expect(hubMarcas).toContain("../exclusivos/motos/");
+    expect(hubMarcas).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(hubMarcas).not.toMatch(/\bNaN\b/);
+    expect(hubMarcas).not.toContain("undefined");
+    // Carros exclusivos ≠ motos exclusivas (seções e tabelas)
+    const idxCarrosHub = hubMarcas.indexOf("<h2>Carros exclusivos</h2>");
+    const idxMotosHub = hubMarcas.indexOf("<h2>Motos exclusivas</h2>");
+    expect(idxCarrosHub).toBeGreaterThan(0);
+    expect(idxMotosHub).toBeGreaterThan(idxCarrosHub);
+    const blocoCarrosHub = hubMarcas.slice(idxCarrosHub, idxMotosHub);
+    expect(blocoCarrosHub).toMatch(/<td>Ferrari<\/td>/);
+    expect(blocoCarrosHub).not.toMatch(/<td>Ducati<\/td>/);
+    expect(blocoCarrosHub).not.toMatch(/<td>Harley-Davidson<\/td>/);
+    const blocoMotosHub = hubMarcas.slice(idxMotosHub);
+    expect(blocoMotosHub).toMatch(/<td>Ducati<\/td>/);
+    expect(blocoMotosHub).not.toMatch(/<td>Ferrari<\/td>/);
+    expect(blocoMotosHub).not.toMatch(/<td>Porsche<\/td>/);
+    const hrefsMarcaHub = [
+      ...hubMarcas.matchAll(/href="(\.\.\/marca\/[^"]+\/)"/g),
+    ].map((m) => m[1]!);
+    expect(hrefsMarcaHub.length).toBeGreaterThan(10);
+    for (const href of hrefsMarcaHub) {
+      const rel = href.replace("../", "");
+      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
+    const mHubMarcas = hubMarcas.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mHubMarcas).not.toBeNull();
+    const ldHubMarcas = JSON.parse(mHubMarcas![1]!);
+    expect(
+      ldHubMarcas["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    expect(
+      ldHubMarcas["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+
+    const hubModelos = readFileSync(
+      join(dirDist, "modelos/index.html"),
+      "utf8",
+    );
+    expect(hubModelos).toContain(
+      "Modelos de veículos registrados no Brasil — SENATRAN | Quantos Carros",
+    );
+    expect(hubModelos).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/modelos/"',
+    );
+    expect(hubModelos).toContain('rel="icon" type="image/svg+xml"');
+    expect(hubModelos).toContain('property="og:title"');
+    expect(hubModelos).toContain('class="cta" href="../#/pesquisa"');
+    expect(hubModelos).toContain("<th>Quantidade</th>");
+    expect(hubModelos).toContain(".destaques th:last-child{text-align:right}");
+    expect(hubModelos).toContain("../modelo/volkswagen/gol/");
+    expect(hubModelos).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(hubModelos).not.toContain("sem-modelo-informado");
+    expect(hubModelos).not.toMatch(/\bNaN\b/);
+    expect(hubModelos).not.toContain("undefined");
+    const hrefsModeloHub = [
+      ...hubModelos.matchAll(/href="(\.\.\/modelo\/[^"]+\/)"/g),
+    ].map((m) => m[1]!);
+    expect(hrefsModeloHub.length).toBe(stats.modelos);
+    for (const href of hrefsModeloHub) {
+      const rel = href.replace("../", "");
+      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      expect(rel).not.toContain("sem-modelo-informado");
+    }
+    const mHubModelos = hubModelos.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mHubModelos).not.toBeNull();
+    const ldHubModelos = JSON.parse(mHubModelos![1]!);
+    expect(
+      ldHubModelos["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    expect(
+      ldHubModelos["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+
+    const hubPesquisa = readFileSync(
+      join(dirDist, "pesquisa/index.html"),
+      "utf8",
+    );
+    expect(hubPesquisa).toContain(
+      "Pesquisar quantos carros existem por marca e cidade no Brasil — Quantos Carros",
+    );
+    expect(hubPesquisa).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/pesquisa/"',
+    );
+    expect(hubPesquisa).toContain('rel="icon" type="image/svg+xml"');
+    expect(hubPesquisa).toContain('property="og:title"');
+    expect(hubPesquisa).toContain('name="description"');
+    expect(hubPesquisa).toContain("../#/pesquisa");
+    expect(hubPesquisa).toContain("#/pesquisa?q=");
+    expect(hubPesquisa).toContain("../cidade/sao-paulo/");
+    expect(hubPesquisa).toContain("../exclusivos/carros/");
+    expect(hubPesquisa).toContain("../exclusivos/motos/");
+    expect(hubPesquisa).toContain("../marcas/");
+    expect(hubPesquisa).toContain("../modelos/");
+    expect(hubPesquisa).toContain("<th>Quantidade</th>");
+    expect(hubPesquisa).toContain(".destaques th:last-child{text-align:right}");
+    expect(hubPesquisa).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(hubPesquisa).not.toMatch(/\bNaN\b/);
+    expect(hubPesquisa).not.toContain("undefined");
+    const hrefsEstaticosPesq = [
+      ...hubPesquisa.matchAll(
+        /href="(\.\.\/(?:cidade|marca|exclusivos)\/[^"]+\/)"/g,
+      ),
+    ].map((m) => m[1]!);
+    expect(hrefsEstaticosPesq.length).toBeGreaterThan(3);
+    for (const href of hrefsEstaticosPesq) {
+      const rel = href.replace("../", "");
+      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
+    const mHubPesq = hubPesquisa.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mHubPesq).not.toBeNull();
+    const ldHubPesq = JSON.parse(mHubPesq![1]!);
+    expect(
+      ldHubPesq["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    expect(
+      ldHubPesq["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
       ),
     ).toBe(true);
 
@@ -3770,6 +3953,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
       },
       { html: rankings, canonical: `${URL_BASE}/rankings/` },
       { html: comparar, canonical: `${URL_BASE}/comparar/` },
+      { html: hubMarcas, canonical: `${URL_BASE}/marcas/` },
+      { html: hubModelos, canonical: `${URL_BASE}/modelos/` },
+      { html: hubPesquisa, canonical: `${URL_BASE}/pesquisa/` },
     ];
     for (const p of paginasBreadcrumb) {
       const { ultimo } = lerBreadcrumbList(p.html);
