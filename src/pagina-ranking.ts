@@ -41,6 +41,7 @@ import {
 import { REGIOES } from "./regiao-estado";
 import {
   htmlMaisAcoesRanking,
+  htmlOrientacaoRankingHub,
   htmlTopoRanking,
   ligarMaisAcoesNaPagina,
 } from "./ranking-chrome";
@@ -439,6 +440,7 @@ export async function renderizarRanking(
     ufAtual: string | null = null,
     hrefPesquisa: string | null = null,
   ) =>
+    htmlOrientacaoRankingHub() +
     htmlTopoRanking({
       titulo,
       subtitulo: sub,
