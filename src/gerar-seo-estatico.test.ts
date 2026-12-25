@@ -2267,6 +2267,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.brasil).toBe(1);
     expect(stats.brasilTematicas).toBe(4);
     expect(stats.estados).toBe(27);
+    expect(stats.estadoCombustivel).toBe(27);
     expect(stats.regioes).toBe(5);
     expect(stats.cidades).toBeGreaterThanOrEqual(27);
     expect(stats.marcas).toBeGreaterThanOrEqual(20);
@@ -3151,12 +3152,14 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(mrDucatiNe).not.toContain(NOME_SEM_MODELO_INFORMADO);
     expect(mrDucatiNe).not.toMatch(/\bNaN\b/);
 
-    // Cross-links em /estado/sp/: Marca×Estado, municípios, região e exclusivos por UF
+    // Cross-links em /estado/sp/: Marca×Estado, municípios, região, combustível e exclusivos
     expect(sp).toContain("../../marca/ferrari/sp/");
     expect(sp).toMatch(/Marcas em destaque/);
     expect(sp).toContain("Principais municípios em São Paulo");
     expect(sp).toContain("../../cidade/sao-paulo/");
     expect(sp).toContain("../../regiao/sudeste/");
+    expect(sp).toContain('href="combustivel/"');
+    expect(sp).toContain(">Frota por combustível</a>");
     expect(sp).toContain("../../exclusivos/carros/sp/");
     expect(sp).toContain("../../exclusivos/motos/sp/");
     expect(sp).toContain(">Carros exclusivos</a>");
@@ -3164,6 +3167,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sp).not.toMatch(/\bNaN\b/);
     expect(sp).not.toContain("undefined");
     expect(sp).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(existsSync(join(dirDist, "estado/sp/combustivel/index.html"))).toBe(
+      true,
+    );
     // Todos os alvos internos estáticos existem no output gerado
     const hrefsEstadoSp = [
       ...sp.matchAll(/href="(\.\.\/\.\.\/[^"#][^"]*)"/g),
@@ -3218,6 +3224,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/brasil/ano-fabricacao/`);
     expect(sitemap).toContain(`${URL_BASE}/brasil/tipos-de-veiculos/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/sp/`);
+    expect(sitemap).toContain(`${URL_BASE}/estado/sp/combustivel/`);
+    expect(sitemap).toContain(`${URL_BASE}/estado/rj/combustivel/`);
+    expect(sitemap).toContain(`${URL_BASE}/estado/pr/combustivel/`);
+    for (const uf of ufsBrasil) {
+      expect(sitemap).toContain(`${URL_BASE}/estado/${uf}/combustivel/`);
+    }
     expect(sitemap).toContain(`${URL_BASE}/cidade/sao-paulo/`);
     expect(sitemap).toContain(`${URL_BASE}/marca/ferrari/`);
     expect(sitemap).toContain(`${URL_BASE}/marca/ferrari/sao-paulo/`);
@@ -4297,6 +4309,112 @@ describe("gerarSeoEstatico (integração leve)", () => {
       /Álcool \/ Gasolina \(flex\)|Gasolina|Diesel|Elétrico/i,
     );
     expect(htmlCombustivel).toContain("flex");
+    expect(htmlCombustivel).toContain("Frota por combustível nos estados");
+    for (const uf of ufsBrasil) {
+      expect(htmlCombustivel).toContain(`../../estado/${uf}/combustivel/`);
+    }
+
+    // ——— Páginas /estado/<uf>/combustivel/ (27 UFs; d_combustivel) ———
+    const nomesUfCombustivel: Record<string, string> = {
+      ac: "Acre",
+      al: "Alagoas",
+      ap: "Amapá",
+      am: "Amazonas",
+      ba: "Bahia",
+      ce: "Ceará",
+      df: "Distrito Federal",
+      es: "Espírito Santo",
+      go: "Goiás",
+      ma: "Maranhão",
+      mt: "Mato Grosso",
+      ms: "Mato Grosso do Sul",
+      mg: "Minas Gerais",
+      pa: "Pará",
+      pb: "Paraíba",
+      pr: "Paraná",
+      pe: "Pernambuco",
+      pi: "Piauí",
+      rj: "Rio de Janeiro",
+      rn: "Rio Grande do Norte",
+      rs: "Rio Grande do Sul",
+      ro: "Rondônia",
+      rr: "Roraima",
+      sc: "Santa Catarina",
+      sp: "São Paulo",
+      se: "Sergipe",
+      to: "Tocantins",
+    };
+    expect(Object.keys(nomesUfCombustivel)).toHaveLength(27);
+    for (const uf of ufsBrasil) {
+      const relDir = `estado/${uf}/combustivel`;
+      const pathComb = join(dirDist, `${relDir}/index.html`);
+      expect(existsSync(pathComb)).toBe(true);
+      const html = readFileSync(pathComb, "utf8");
+      const nomeUf = nomesUfCombustivel[uf]!;
+      const ufUpper = uf.toUpperCase();
+      expect(html).toContain(
+        `Quantos carros elétricos, híbridos, flex e a gasolina existem em ${nomeUf} (${ufUpper})`,
+      );
+      expect(html).toContain(`rel="canonical" href="${URL_BASE}/${relDir}/"`);
+      expect(html).toContain('rel="icon" type="image/svg+xml"');
+      expect(html).toContain('property="og:title"');
+      expect(html).toContain('name="description"');
+      expect(html).toContain("<th>Quantidade</th>");
+      expect(html).toContain(".destaques th:last-child{text-align:right}");
+      expect(html).toMatch(/\d{1,3}(\.\d{3})+\s*\(\d/); // quantidade + %
+      expect(html).toMatch(
+        /Álcool \/ Gasolina \(flex\)|Gasolina|Diesel|Elétrico/i,
+      );
+      expect(html).toContain("../../../brasil/combustivel/");
+      expect(html).toContain('href="../"');
+      expect(html).toContain(`../../../#/estado/${uf}`);
+      expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
+      expect(html).not.toMatch(/\bNaN\b/);
+      expect(html).not.toContain("undefined");
+
+      const mLd = html.match(
+        /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+      );
+      expect(mLd).not.toBeNull();
+      const ld = JSON.parse(mLd![1]!);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "Dataset"),
+      ).toBe(true);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "FAQPage"),
+      ).toBe(true);
+
+      const { ld: ldBc, ultimo } = lerBreadcrumbList(html);
+      expect(ultimo.item).toBe(`${URL_BASE}/${relDir}/`);
+      expect(ldBc.itemListElement.map((c: { name: string }) => c.name)).toEqual(
+        ["Início", "Brasil", nomeUf, "Combustível"],
+      );
+      expect(ldBc.itemListElement[2]!.item).toBe(`${URL_BASE}/estado/${uf}/`);
+
+      // Hub do estado aponta para esta página
+      const hubEstado = readFileSync(
+        join(dirDist, `estado/${uf}/index.html`),
+        "utf8",
+      );
+      expect(hubEstado).toContain('href="combustivel/"');
+
+      // Links internos estáticos (exceto hash SPA) devem existir
+      const hrefs = [...html.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g)].map(
+        (m) => m[1]!,
+      );
+      for (const href of hrefs) {
+        if (href.includes("/#/")) continue;
+        let rel = href;
+        if (rel.startsWith("../../../")) rel = rel.slice(9);
+        else if (rel.startsWith("../../")) rel = `estado/${rel.slice(6)}`;
+        else if (rel.startsWith("../")) {
+          rel = rel === "../" ? `estado/${uf}` : `estado/${uf}/${rel.slice(3)}`;
+        }
+        rel = rel.replace(/\/$/, "");
+        if (!rel) continue;
+        expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
+    }
 
     const htmlCores = assertPaginaBrasilTematica(
       "cores",
@@ -4336,6 +4454,20 @@ describe("gerarSeoEstatico (integração leve)", () => {
       },
       { html: nordeste, canonical: `${URL_BASE}/regiao/nordeste/` },
       { html: sp, canonical: `${URL_BASE}/estado/sp/` },
+      {
+        html: readFileSync(
+          join(dirDist, "estado/sp/combustivel/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/estado/sp/combustivel/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "estado/pr/combustivel/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/estado/pr/combustivel/`,
+      },
       { html: cidade, canonical: `${URL_BASE}/cidade/sao-paulo/` },
       { html: ferrari, canonical: `${URL_BASE}/marca/ferrari/` },
       {
