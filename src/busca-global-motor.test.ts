@@ -1244,7 +1244,30 @@ describe("intenção em linguagem natural (pt-BR)", () => {
   });
 
   it("comparar e ranking em frases naturais", () => {
-    expect(buscarGlobal("comparar sp e rj", ctxNl)[0]?.href).toBe("#/comparar");
+    expect(buscarGlobal("comparar sp e rj", ctxNl)[0]?.href).toBe(
+      "#/comparar/estados?itens=SP,RJ",
+    );
+    expect(buscarGlobal("comparar sp e rj", ctxNl)[0]?.titulo).toMatch(
+      /Comparar SP e RJ/i,
+    );
+    expect(buscarGlobal("sp x mg", ctxNl)[0]?.href).toBe(
+      "#/comparar/estados?itens=SP,MG",
+    );
+    expect(buscarGlobal("sao paulo vs parana", ctxNl)[0]?.href).toBe(
+      "#/comparar/estados?itens=SP,PR",
+    );
+    expect(buscarGlobal("comparar bahia e ceara", ctxNl)[0]?.href).toBe(
+      "#/comparar/estados?itens=BA,CE",
+    );
+    expect(buscarGlobal("comparar sudeste e sul", ctxNl)[0]?.href).toBe(
+      "#/comparar/regioes?itens=sudeste,sul",
+    );
+    expect(buscarGlobal("norte vs nordeste", ctxNl)[0]?.href).toBe(
+      "#/comparar/regioes?itens=norte,nordeste",
+    );
+    expect(buscarGlobal("sudeste x centro-oeste", ctxNl)[0]?.href).toBe(
+      "#/comparar/regioes?itens=sudeste,centro-oeste",
+    );
     expect(buscarGlobal("comparar cidades", ctxNl)[0]?.href).toBe("#/comparar");
     expect(buscarGlobal("ranking de cidades", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios",
@@ -1255,6 +1278,9 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("carros por habitante", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=automoveis-por-mil",
     );
+    expect(
+      buscarGlobal("cidades com mais carros por habitante", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=automoveis-por-mil");
     expect(buscarGlobal("cidades com mais motos", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?tipo=motocicleta",
     );
@@ -1264,6 +1290,23 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("estados com mais carros", ctxNl)[0]?.href).toBe(
       "#/ranking/estados",
     );
+    expect(
+      buscarGlobal("ranking de estados por habitante", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=automoveis-por-mil");
+    expect(
+      buscarGlobal("estados com mais carros por habitante", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=automoveis-por-mil");
+  });
+
+  it("comparar estados/regiões suprime ruído fuzzy dos pares", () => {
+    const spRj = buscarGlobal("comparar sp e rj", ctxNl);
+    expect(spRj[0]?.href).toBe("#/comparar/estados?itens=SP,RJ");
+    expect(spRj.every((i) => i.categoria === "pagina")).toBe(true);
+    expect(spRj.some((i) => i.href === "#/estado/SP")).toBe(false);
+
+    const regioes = buscarGlobal("norte vs nordeste", ctxNl);
+    expect(regioes[0]?.href).toBe("#/comparar/regioes?itens=norte,nordeste");
+    expect(regioes.every((i) => i.categoria === "pagina")).toBe(true);
   });
 
   it("dimensões temáticas nacionais (combustível / cores / ano / tipos / histórico)", () => {

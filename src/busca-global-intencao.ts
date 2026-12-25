@@ -10,6 +10,10 @@ import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
 import { hashMunicipioTema, nomeUfSeo } from "./seo-metadados";
 
 export const HASH_COMPARAR_INTENCAO = "#/comparar";
+/** Comparador de estados. Rota real em `rotas.ts` / `comparar-mm-rotas.ts`. */
+export const HASH_COMPARAR_ESTADOS_INTENCAO = "#/comparar/estados";
+/** Comparador de regiões. Rota real em `rotas.ts` / `comparar-mm-rotas.ts`. */
+export const HASH_COMPARAR_REGIOES_INTENCAO = "#/comparar/regioes";
 export const HASH_RANKING_INTENCAO = "#/ranking";
 /** Ranking de municípios (frota / cidades). Rota real em `rotas.ts`. */
 export const HASH_RANKING_MUNICIPIOS_INTENCAO = "#/ranking/municipios";
@@ -17,10 +21,16 @@ export const HASH_RANKING_MUNICIPIOS_INTENCAO = "#/ranking/municipios";
 export const HASH_RANKING_ESTADOS_INTENCAO = "#/ranking/estados";
 /**
  * Carros por habitante — `?indicador=automoveis-por-mil` é o parâmetro real
- * de `#/ranking/municipios` (`ranking-municipios-estado.ts`).
+ * de `#/ranking/municipios` (`ranking-municipios.ts`).
  */
 export const HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO =
   HASH_RANKING_MUNICIPIOS_INTENCAO + "?indicador=automoveis-por-mil";
+/**
+ * Estados por habitante — mesmo `?indicador=automoveis-por-mil` em
+ * `#/ranking/estados` (`ranking-estados.ts`).
+ */
+export const HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO =
+  HASH_RANKING_ESTADOS_INTENCAO + "?indicador=automoveis-por-mil";
 /**
  * Cidades com mais motos — `?tipo=motocicleta` é o filtro SENATRAN real
  * (`slugTipo("MOTOCICLETA")` em `selecao.ts` / `hashRankingMunicipios`).
@@ -29,6 +39,17 @@ export const HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO =
   HASH_RANKING_MUNICIPIOS_INTENCAO + "?tipo=motocicleta";
 export const HASH_MOTOS_EXCLUSIVAS_INTENCAO =
   HASH_EXCLUSIVOS + "?cat=motos-exclusivas";
+
+/** Máximo de UFs no comparador (`MAX_ITENS` em `comparar-mm-rotas.ts`). */
+const MAX_UFS_COMPARAR_INTENCAO = 3;
+/** Máximo de regiões no comparador (`MAX_REGIOES` em `comparar-mm-rotas.ts`). */
+const MAX_REGIOES_COMPARAR_INTENCAO = 5;
+
+/** Slugs IBGE válidos em `#/comparar/regioes?itens=`. */
+const SLUGS_REGIAO_COMPARAR = new Set(REGIOES.map((r) => r.slug));
+
+/** Conectores de duelo (“sp x mg”, “sul vs sudeste”). */
+const TOKEN_CONECTOR_COMPARAR = new Set(["vs", "versus", "x"]);
 
 /**
  * Páginas temáticas nacionais (espelham `/brasil/<slug>/` do SEO estático).
@@ -85,6 +106,55 @@ export function ehHrefRankingIntencao(href: string): boolean {
     href === HASH_RANKING_ESTADOS_INTENCAO ||
     href.startsWith(HASH_RANKING_MUNICIPIOS_INTENCAO + "?") ||
     href.startsWith(HASH_RANKING_ESTADOS_INTENCAO + "?")
+  );
+}
+
+/**
+ * True se o href é comparador de cidades / estados / regiões
+ * (com ou sem `?itens=`). Não inclui marcas/modelos (duelo MM).
+ */
+export function ehHrefCompararIntencao(href: string): boolean {
+  const base = href.split("?")[0] ?? href;
+  return (
+    base === HASH_COMPARAR_INTENCAO ||
+    base === HASH_COMPARAR_ESTADOS_INTENCAO ||
+    base === HASH_COMPARAR_REGIOES_INTENCAO
+  );
+}
+
+/**
+ * Hash `#/comparar/estados` ou `#/comparar/estados?itens=SP,RJ`
+ * (formato de `hashCompararEstados` / `lerEstadosComparar`).
+ */
+export function hashCompararEstadosIntencao(ufs: readonly string[]): string {
+  const lista: string[] = [];
+  for (const bruto of ufs) {
+    const u = bruto.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(u) || lista.includes(u)) continue;
+    lista.push(u);
+    if (lista.length >= MAX_UFS_COMPARAR_INTENCAO) break;
+  }
+  return (
+    HASH_COMPARAR_ESTADOS_INTENCAO +
+    (lista.length ? "?itens=" + lista.join(",") : "")
+  );
+}
+
+/**
+ * Hash `#/comparar/regioes` ou `#/comparar/regioes?itens=sudeste,sul`
+ * (formato de `hashCompararRegioes` / `lerRegioesComparar`).
+ */
+export function hashCompararRegioesIntencao(slugs: readonly string[]): string {
+  const lista: string[] = [];
+  for (const bruto of slugs) {
+    const s = bruto.trim().toLowerCase();
+    if (!SLUGS_REGIAO_COMPARAR.has(s) || lista.includes(s)) continue;
+    lista.push(s);
+    if (lista.length >= MAX_REGIOES_COMPARAR_INTENCAO) break;
+  }
+  return (
+    HASH_COMPARAR_REGIOES_INTENCAO +
+    (lista.length ? "?itens=" + lista.join(",") : "")
   );
 }
 
@@ -262,6 +332,9 @@ const STOPWORDS = new Set([
 const TOKEN_PAGINA = new Set([
   "comparar",
   "comparador",
+  "vs",
+  "versus",
+  "x",
   "ranking",
   "rankings",
   "exclusivo",
@@ -620,7 +693,7 @@ function montarFrasesLocal(ctx?: ContextoIntencaoBuscaGlobal): FraseLocal[] {
 function casarFrase(
   tokens: readonly string[],
   i: number,
-  frase: FraseLocal,
+  frase: { readonly tokens: readonly string[] },
 ): boolean {
   if (i + frase.tokens.length > tokens.length) return false;
   for (let k = 0; k < frase.tokens.length; k++) {
@@ -872,6 +945,149 @@ export function codigoMunicipioDoLocalTematicoIntencao(
   return porNome[0]![0];
 }
 
+/** True se a consulta pede comparar (palavra ou conector vs/x/versus). */
+export function temIntencaoCompararTokens(tokens: readonly string[]): boolean {
+  const set = new Set(tokens);
+  if (set.has("comparar") || set.has("comparador")) return true;
+  for (let i = 1; i < tokens.length - 1; i++) {
+    if (TOKEN_CONECTOR_COMPARAR.has(tokens[i]!)) return true;
+  }
+  return false;
+}
+
+/**
+ * Extrai UFs citadas (sigla ou nome), na ordem da consulta.
+ * Homônimos cidade+UF (“são paulo”) contam como estado.
+ */
+export function extrairUfsCompararIntencao(
+  tokens: readonly string[],
+  ctx?: ContextoIntencaoBuscaGlobal,
+): string[] {
+  const ufsMap = ufsParaFrases(ctx);
+  type FraseUf = { uf: string; tokens: string[] };
+  const frases: FraseUf[] = [];
+  for (const [uf, nome] of Object.entries(ufsMap)) {
+    const nUf = uf.toLowerCase();
+    if (nUf) frases.push({ uf: uf.toUpperCase(), tokens: [nUf] });
+    const nNome = normalizar(nome);
+    if (nNome) {
+      const parts = nNome.split(" ").filter(Boolean);
+      if (parts.length) frases.push({ uf: uf.toUpperCase(), tokens: parts });
+    }
+  }
+  frases.sort(
+    (a, b) =>
+      b.tokens.length - a.tokens.length ||
+      b.tokens.join(" ").length - a.tokens.join(" ").length,
+  );
+  const usados = new Array(tokens.length).fill(false);
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (usados[i]) continue;
+    for (const f of frases) {
+      if (!casarFrase(tokens, i, f)) continue;
+      if (!out.includes(f.uf)) out.push(f.uf);
+      for (let k = 0; k < f.tokens.length; k++) usados[i + k] = true;
+      i += f.tokens.length - 1;
+      break;
+    }
+    if (out.length >= MAX_UFS_COMPARAR_INTENCAO) break;
+  }
+  return out.slice(0, MAX_UFS_COMPARAR_INTENCAO);
+}
+
+/**
+ * Extrai regiões IBGE citadas (nome ou slug), na ordem da consulta.
+ * “centro oeste” / “centro-oeste” → `centro-oeste`.
+ */
+export function extrairRegioesCompararIntencao(
+  tokens: readonly string[],
+): string[] {
+  type FraseReg = { slug: string; tokens: string[] };
+  const frases: FraseReg[] = [];
+  for (const r of REGIOES) {
+    const nNome = normalizar(r.nome);
+    if (nNome) {
+      const parts = nNome.split(" ").filter(Boolean);
+      if (parts.length) frases.push({ slug: r.slug, tokens: parts });
+    }
+    const nSlug = normalizar(r.slug);
+    if (nSlug) {
+      const parts = nSlug.split(" ").filter(Boolean);
+      if (parts.length) frases.push({ slug: r.slug, tokens: parts });
+    }
+  }
+  frases.sort(
+    (a, b) =>
+      b.tokens.length - a.tokens.length ||
+      b.tokens.join(" ").length - a.tokens.join(" ").length,
+  );
+  const usados = new Array(tokens.length).fill(false);
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (usados[i]) continue;
+    for (const f of frases) {
+      if (!casarFrase(tokens, i, f)) continue;
+      if (!out.includes(f.slug)) out.push(f.slug);
+      for (let k = 0; k < f.tokens.length; k++) usados[i + k] = true;
+      i += f.tokens.length - 1;
+      break;
+    }
+    if (out.length >= MAX_REGIOES_COMPARAR_INTENCAO) break;
+  }
+  return out.slice(0, MAX_REGIOES_COMPARAR_INTENCAO);
+}
+
+/**
+ * Resolve o href do comparador: estados/regiões com `?itens=` quando há
+ * pares claros; senão aba genérica ou `#/comparar` (cidades).
+ */
+export function resolverHrefCompararIntencao(
+  tokens: readonly string[],
+  ctx?: ContextoIntencaoBuscaGlobal,
+): string | null {
+  if (!temIntencaoCompararTokens(tokens)) return null;
+  const set = new Set(tokens);
+  // “comparar modelos/marcas” → duelo MM fica a cargo do motor/fuzzy.
+  if (
+    (set.has("modelo") ||
+      set.has("modelos") ||
+      set.has("marca") ||
+      set.has("marcas")) &&
+    !set.has("estado") &&
+    !set.has("estados") &&
+    !set.has("regiao") &&
+    !set.has("regioes") &&
+    !set.has("cidade") &&
+    !set.has("cidades")
+  ) {
+    return null;
+  }
+
+  const ufs = extrairUfsCompararIntencao(tokens, ctx);
+  const regioes = extrairRegioesCompararIntencao(tokens);
+  const pediuEstado = set.has("estado") || set.has("estados");
+  const pediuRegiao = set.has("regiao") || set.has("regioes");
+  const pediuCidade = set.has("cidade") || set.has("cidades");
+  const temPalavraComparar = set.has("comparar") || set.has("comparador");
+
+  // Pares concretos: UFs ganham de regiões se ambos ≥ 2 (ex.: raro).
+  if (
+    ufs.length >= 2 &&
+    (!pediuRegiao || pediuEstado || ufs.length >= regioes.length)
+  ) {
+    return hashCompararEstadosIntencao(ufs);
+  }
+  if (regioes.length >= 2) {
+    return hashCompararRegioesIntencao(regioes);
+  }
+  // “sp x …” / “sul vs …” sem par completo: não inventa comparador genérico.
+  if (!temPalavraComparar) return null;
+  if (pediuEstado && !pediuCidade) return HASH_COMPARAR_ESTADOS_INTENCAO;
+  if (pediuRegiao && !pediuCidade) return HASH_COMPARAR_REGIOES_INTENCAO;
+  return HASH_COMPARAR_INTENCAO;
+}
+
 /**
  * Detecta páginas a partir dos tokens (comparar, ranking, exclusivos/motos,
  * dimensões temáticas nacionais).
@@ -879,12 +1095,15 @@ export function codigoMunicipioDoLocalTematicoIntencao(
  * Rankings de frota apontam para rotas reais (`#/ranking/municipios|estados`)
  * e query params já suportados (`indicador=`, `tipo=`).
  * Dimensões: `#/brasil/combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico`.
+ * Comparar com pares (UFs/regiões) é resolvido em `interpretarIntencaoBuscaGlobal`
+ * via `resolverHrefCompararIntencao` (precisa do contexto de nomes).
  */
 export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const set = new Set(tokens);
   const out: string[] = [];
 
-  if (set.has("comparar") || set.has("comparador")) {
+  if (temIntencaoCompararTokens(tokens)) {
+    // Sem ctx aqui: placeholder; `interpretar` reescreve com UFs/regiões.
     out.push(HASH_COMPARAR_INTENCAO);
   }
 
@@ -913,12 +1132,20 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     !temMaisComum &&
     (temTokenRanking ||
       temMaisFrota ||
-      (temHabitante && (temCarro || temMoto || set.has("veiculos"))));
+      (temHabitante &&
+        (temCarro ||
+          temMoto ||
+          set.has("veiculos") ||
+          temEstadoTok ||
+          temCidade)));
 
   // Ranking de exclusivos → página de exclusivos (não o ranking de frota).
   if (temRanking && !temExclusivo) {
-    if (temHabitante && temCarro && !temMoto) {
-      // “carros por habitante” / “mais carros por habitante”.
+    if (temHabitante && temEstadoTok) {
+      // “ranking de estados por habitante” / “estados com mais carros por habitante”.
+      out.push(HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO);
+    } else if (temHabitante && (temCarro || temCidade) && !temMoto) {
+      // “carros por habitante” / “cidades com mais carros por habitante”.
       out.push(HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO);
     } else if (temCidade && temMoto && !temCarro) {
       // “cidades/municípios com mais motos”.
@@ -1010,8 +1237,27 @@ export function interpretarIntencaoBuscaGlobal(
 
   const tokenSet = new Set(tokens);
   const paginasPrioritarias = detectarPaginasIntencao(tokens);
+  // Reescreve `#/comparar` → estados/regiões com `?itens=` reais quando der.
+  const hrefComparar = resolverHrefCompararIntencao(tokens, ctx);
+  const tinhaCompararPlaceholder = paginasPrioritarias.some(
+    ehHrefCompararIntencao,
+  );
+  if (tinhaCompararPlaceholder || hrefComparar) {
+    for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
+      if (ehHrefCompararIntencao(paginasPrioritarias[i]!)) {
+        paginasPrioritarias.splice(i, 1);
+      }
+    }
+    if (hrefComparar) paginasPrioritarias.unshift(hrefComparar);
+  }
   const mencionouBrasil = tokens.some((t) => TOKENS_BRASIL.has(t));
   const temPaginaExclusivos = paginasPrioritarias.some(ehPaginaExclusivos);
+  const temCompararComItens = paginasPrioritarias.some(
+    (h) =>
+      (h.startsWith(HASH_COMPARAR_ESTADOS_INTENCAO + "?") ||
+        h.startsWith(HASH_COMPARAR_REGIOES_INTENCAO + "?")) &&
+      h.includes("itens="),
+  );
 
   const frasesLocal = montarFrasesLocal(ctx);
   const usados = new Array(tokens.length).fill(false);
@@ -1058,7 +1304,7 @@ export function interpretarIntencaoBuscaGlobal(
   );
   const temConcorrenteEstrutural =
     temPaginaExclusivos ||
-    paginasPrioritarias.includes(HASH_COMPARAR_INTENCAO) ||
+    paginasPrioritarias.some(ehHrefCompararIntencao) ||
     paginasPrioritarias.some(ehHrefRankingIntencao);
   const removerBrasilTematico = () => {
     for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
@@ -1131,7 +1377,7 @@ export function interpretarIntencaoBuscaGlobal(
     !temPaginaExclusivos &&
     !temPaginaTematica &&
     !paginasPrioritarias.includes(HASH_BRASIL) &&
-    !paginasPrioritarias.includes(HASH_COMPARAR_INTENCAO) &&
+    !paginasPrioritarias.some(ehHrefCompararIntencao) &&
     !paginasPrioritarias.some(ehHrefRankingIntencao)
   ) {
     paginasPrioritarias.push(HASH_BRASIL);
@@ -1167,23 +1413,33 @@ export function interpretarIntencaoBuscaGlobal(
     marcas = [];
   }
 
+  // Comparar com pares resolvidos: não vaza UFs/regiões para o fuzzy.
+  let localFinal = localCandidato;
+  let marcasFinais = marcas;
+  let tokensUteisFinais = tokensUteis;
+  if (temCompararComItens) {
+    localFinal = null;
+    marcasFinais = [];
+    tokensUteisFinais = [];
+  }
+
   // Consulta fuzzy: marcas → local → tokens úteis.
   // Sem limpeza efetiva, mantém a consulta original (não regressa fuzzy).
   const semLimpeza =
     !perguntaNatural &&
     paginasPrioritarias.length === 0 &&
     !mencionouBrasil &&
-    marcas.length === 0 &&
-    !localCandidato;
+    marcasFinais.length === 0 &&
+    !localFinal;
   let consultaBusca = "";
   if (semLimpeza) {
     consultaBusca = normalizada;
-  } else if (marcas.length) {
-    consultaBusca = marcas.join(" ");
-  } else if (localCandidato) {
-    consultaBusca = localCandidato;
-  } else if (tokensUteis.length) {
-    consultaBusca = tokensUteis.join(" ");
+  } else if (marcasFinais.length) {
+    consultaBusca = marcasFinais.join(" ");
+  } else if (localFinal) {
+    consultaBusca = localFinal;
+  } else if (tokensUteisFinais.length) {
+    consultaBusca = tokensUteisFinais.join(" ");
   }
 
   // Grupo de exclusivos: motos só com token de moto; senão carros (padrão).
@@ -1254,10 +1510,10 @@ export function interpretarIntencaoBuscaGlobal(
     normalizada,
     perguntaNatural,
     consultaBusca,
-    tokensUteis: [...new Set(tokensUteis)],
+    tokensUteis: [...new Set(tokensUteisFinais)],
     paginasPrioritarias: [...new Set(paginasPrioritarias)],
-    marcasCandidatas: marcas,
-    localCandidato,
+    marcasCandidatas: marcasFinais,
+    localCandidato: localFinal,
     querBrasil,
     grupoExclusivos,
     subtituloExclusivos,
