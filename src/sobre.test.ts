@@ -230,10 +230,13 @@ describe("página sobre", () => {
     expect(html).toContain("/brasil/*");
     expect(html).toContain("/regiao/*");
     expect(html).toContain("/estado/&lt;uf&gt;/*");
-    expect(html).toContain("30");
-    expect(html).toContain("162");
+    expect(html).toContain("35");
+    expect(html).toContain("189");
     expect(html).toContain("temáticas regionais");
     expect(html).toContain("temáticas estaduais");
+    expect(html).toContain("/brasil/historico/");
+    expect(html).toContain("/regiao/&lt;slug&gt;/historico/");
+    expect(html).toContain("/estado/&lt;uf&gt;/historico/");
     expect(html).toContain("/cidade/*");
     expect(html).toContain("/marca/*");
     expect(html).toContain("/modelo/*");
@@ -243,6 +246,11 @@ describe("página sobre", () => {
     expect(html).toContain("/modelos/");
     expect(html).toContain("/pesquisa/");
     expect(html).toContain("/comparar/");
+    expect(html).toContain("comparar sp e rj");
+    expect(html).toContain("norte vs nordeste");
+    expect(html).toContain("ferrari vs porsche");
+    expect(html).toContain("toyota x honda");
+    expect(html).toContain("cidades com mais carros por habitante");
 
     const readme = readFileSync(
       new URL("../README.md", import.meta.url),
@@ -254,14 +262,17 @@ describe("página sobre", () => {
     expect(readme).toContain("/regiao/<slug>/");
     expect(readme).toContain("/estado/<uf>/");
     expect(readme).toContain(
-      "/regiao/<slug>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos}/",
+      "/regiao/<slug>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos,historico}/",
     );
     expect(readme).toContain(
-      "/estado/<uf>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos}/",
+      "/estado/<uf>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos,historico}/",
     );
-    expect(readme).toContain("**30** temáticas");
-    expect(readme).toContain("**162** temáticas");
-    expect(readme).toContain("3.332 URLs");
+    expect(readme).toContain("**35** temáticas");
+    expect(readme).toContain("**189** temáticas");
+    expect(readme).toContain("3.365 URLs");
+    expect(readme).toContain("/brasil/historico/");
+    expect(readme).toContain("/regiao/<slug>/historico/");
+    expect(readme).toContain("/estado/<uf>/historico/");
     expect(readme).toContain("#/brasil/<tema>");
     expect(readme).toContain("#/regiao/<slug>/<tema>");
     expect(readme).toContain("#/estado/<UF>/<tema>");
@@ -270,6 +281,11 @@ describe("página sobre", () => {
     expect(readme).toContain("`exclusivos`");
     expect(readme).toContain("Ctrl+K` / `⌘K` e Home");
     expect(readme).toContain("evolução histórica");
+    expect(readme).toContain('"comparar sp e rj"');
+    expect(readme).toContain('"norte vs nordeste"');
+    expect(readme).toContain('"ferrari vs porsche"');
+    expect(readme).toContain('"toyota x honda"');
+    expect(readme).toContain('"cidades com mais carros por habitante"');
     expect(readme).toContain("chunk separado");
     expect(readme).toContain("/cidade/<slug>/");
     expect(readme).toContain("/exclusivos/carros/");
