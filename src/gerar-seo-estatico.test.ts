@@ -2290,7 +2290,7 @@ describe("montarHtmlPagina", () => {
       competenciaRotulo: "outubro de 2026",
       fonteNome: "SENATRAN",
       fonteUrl: "https://www.gov.br/example",
-      ctaHref: "../../../#/ranking/sp?tipo=marcas",
+      ctaHref: "../../../#/estado/sp/marcas",
       destaquesTitulo: "Principais marcas em São Paulo",
       destaques: [
         { rotulo: "Volkswagen", total: 7_032_236 },
@@ -4812,7 +4812,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain('name="description"');
       expect(html).toContain("<th>Quantidade</th>");
       expect(html).toContain(".destaques th:last-child{text-align:right}");
-      expect(html).toContain("../../#/brasil");
+      expect(html).toContain(`class="cta" href="../../#/brasil/${slug}"`);
+      expect(html).toContain(`href="../../#/brasil/${slug}"`);
+      expect(html).toContain(`Painel #/brasil/${slug}`);
+      expect(html).not.toMatch(
+        /class="cta" href="\.\.\/\.\.\/#\/brasil"(?!\/)/,
+      );
       expect(html).toContain("../"); // volta para /brasil/
       expect(html).toContain('href="../"');
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
@@ -4938,6 +4943,44 @@ describe("gerarSeoEstatico (integração leve)", () => {
       }
     }
 
+    // ——— CTAs temáticos → sub-rotas SPA (#/brasil|estado|regiao/<tema>) ———
+    const assertCtaTematico = (
+      relDir: string,
+      ctaHash: string,
+      painelHubHash?: string,
+    ) => {
+      const html = readFileSync(join(dirDist, `${relDir}/index.html`), "utf8");
+      expect(html).toContain(`class="cta" href="${ctaHash}"`);
+      if (painelHubHash) {
+        expect(html).toContain(`href="${painelHubHash}"`);
+      }
+    };
+    for (const slug of PAGINAS_BRASIL_TEMATICAS.map((p) => p.slug)) {
+      assertCtaTematico(
+        `brasil/${slug}`,
+        `../../#/brasil/${slug}`,
+        `../../#/brasil/${slug}`,
+      );
+    }
+    for (const uf of ufsBrasil) {
+      for (const fam of familiasEstadoTematicas) {
+        assertCtaTematico(
+          `estado/${uf}/${fam}`,
+          `../../../#/estado/${uf}/${fam}`,
+          `../../../#/estado/${uf}`,
+        );
+      }
+    }
+    for (const r of REGIOES) {
+      for (const fam of familiasRegiaoTematicas) {
+        assertCtaTematico(
+          `regiao/${r.slug}/${fam}`,
+          `../../../#/regiao/${r.slug}/${fam}`,
+          `../../../#/regiao/${r.slug}`,
+        );
+      }
+    }
+
     // ——— Páginas /estado/<uf>/combustivel/ (27 UFs; d_combustivel) ———
     const nomesUfCombustivel: Record<string, string> = {
       ac: "Acre",
@@ -4991,7 +5034,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       );
       expect(html).toContain("../../../brasil/combustivel/");
       expect(html).toContain('href="../"');
-      expect(html).toContain(`../../../#/estado/${uf}`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/estado/${uf}/combustivel"`,
+      );
+      expect(html).toContain(`Painel #/estado/${uf}`);
+      expect(html).toContain(`href="../../../#/estado/${uf}"`);
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
       expect(html).not.toMatch(/\bNaN\b/);
       expect(html).not.toContain("undefined");
@@ -5105,7 +5152,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toMatch(/Branca|Preta|Prata|Vermelha|Cinza/i);
       expect(html).toContain("../../../brasil/cores/");
       expect(html).toContain('href="../"');
-      expect(html).toContain(`../../../#/estado/${uf}`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/estado/${uf}/cores"`,
+      );
+      expect(html).toContain(`Painel #/estado/${uf}`);
+      expect(html).toContain(`href="../../../#/estado/${uf}"`);
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
       expect(html).not.toMatch(/\bNaN\b/);
       expect(html).not.toContain("undefined");
@@ -5219,7 +5270,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toMatch(/20\d{2}/);
       expect(html).toContain("../../../brasil/ano-fabricacao/");
       expect(html).toContain('href="../"');
-      expect(html).toContain(`../../../#/estado/${uf}`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/estado/${uf}/ano-fabricacao"`,
+      );
+      expect(html).toContain(`Painel #/estado/${uf}`);
+      expect(html).toContain(`href="../../../#/estado/${uf}"`);
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
       expect(html).not.toMatch(/\bNaN\b/);
       expect(html).not.toContain("undefined");
@@ -5337,7 +5392,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain("Caminhão");
       expect(html).toContain("../../../brasil/tipos-de-veiculos/");
       expect(html).toContain('href="../"');
-      expect(html).toContain(`../../../#/estado/${uf}`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/estado/${uf}/tipos-de-veiculos"`,
+      );
+      expect(html).toContain(`Painel #/estado/${uf}`);
+      expect(html).toContain(`href="../../../#/estado/${uf}"`);
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
       expect(html).not.toMatch(/\bNaN\b/);
       expect(html).not.toContain("undefined");
@@ -5440,7 +5499,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain("../../../marcas/");
       expect(html).toContain("../../../rankings/marcas-mais-registradas/");
       expect(html).toContain('href="../"');
-      expect(html).toContain(`../../../#/estado/${uf}`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/estado/${uf}/marcas"`,
+      );
+      expect(html).toContain(`Painel #/estado/${uf}`);
+      expect(html).toContain(`href="../../../#/estado/${uf}"`);
+      expect(html).not.toContain(`#/ranking/${uf}?tipo=marcas`);
       expect(html).toContain(`../../../exclusivos/carros/${uf}/`);
       expect(html).toContain(`../../../exclusivos/motos/${uf}/`);
       expect(html).toContain(">Carros exclusivos</a>");
@@ -5524,7 +5588,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain("../../../marcas/");
       expect(html).toContain("../../../rankings/marcas-mais-registradas/");
       expect(html).toContain('href="../"');
-      expect(html).toContain(`../../../#/regiao/${regiao.slug}`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/regiao/${regiao.slug}/marcas"`,
+      );
+      expect(html).toContain(`Painel #/regiao/${regiao.slug}`);
+      expect(html).toContain(`href="../../../#/regiao/${regiao.slug}"`);
       expect(html).toContain(
         `../../../exclusivos/carros/regiao/${regiao.slug}/`,
       );
@@ -5632,7 +5700,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain("../../../modelos/");
       expect(html).toContain('href="../"');
       expect(html).toContain('href="../marcas/"');
-      expect(html).toContain(`../../../#/regiao/${regiao.slug}`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/regiao/${regiao.slug}/modelos"`,
+      );
+      expect(html).toContain(`Painel #/regiao/${regiao.slug}`);
+      expect(html).toContain(`href="../../../#/regiao/${regiao.slug}"`);
       expect(html).toContain(
         `../../../exclusivos/carros/regiao/${regiao.slug}/`,
       );
@@ -5758,7 +5830,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain('href="../cores/"');
       expect(html).toContain('href="../ano-fabricacao/"');
       expect(html).toContain('href="../tipos-de-veiculos/"');
-      expect(html).toContain(`../../../#/regiao/${regiao.slug}`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/regiao/${regiao.slug}/combustivel"`,
+      );
+      expect(html).toContain(`Painel #/regiao/${regiao.slug}`);
+      expect(html).toContain(`href="../../../#/regiao/${regiao.slug}"`);
       expect(html).toContain("líder na região");
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
       expect(html).not.toMatch(/\bNaN\b/);
@@ -5880,7 +5956,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain('href="../combustivel/"');
       expect(html).toContain('href="../ano-fabricacao/"');
       expect(html).toContain('href="../tipos-de-veiculos/"');
-      expect(html).toContain(`../../../#/regiao/${regiao.slug}`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/regiao/${regiao.slug}/cores"`,
+      );
+      expect(html).toContain(`Painel #/regiao/${regiao.slug}`);
+      expect(html).toContain(`href="../../../#/regiao/${regiao.slug}"`);
       expect(html).toContain("líder na região");
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
       expect(html).not.toMatch(/\bNaN\b/);
@@ -6001,7 +6081,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain('href="../combustivel/"');
       expect(html).toContain('href="../cores/"');
       expect(html).toContain('href="../tipos-de-veiculos/"');
-      expect(html).toContain(`../../../#/regiao/${regiao.slug}`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/regiao/${regiao.slug}/ano-fabricacao"`,
+      );
+      expect(html).toContain(`Painel #/regiao/${regiao.slug}`);
+      expect(html).toContain(`href="../../../#/regiao/${regiao.slug}"`);
       expect(html).toContain("líder na região");
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
       expect(html).not.toMatch(/\bNaN\b/);
@@ -6127,7 +6211,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain('href="../combustivel/"');
       expect(html).toContain('href="../cores/"');
       expect(html).toContain('href="../ano-fabricacao/"');
-      expect(html).toContain(`../../../#/regiao/${regiao.slug}`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/regiao/${regiao.slug}/tipos-de-veiculos"`,
+      );
+      expect(html).toContain(`Painel #/regiao/${regiao.slug}`);
+      expect(html).toContain(`href="../../../#/regiao/${regiao.slug}"`);
       expect(html).toContain("líder na região");
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
       expect(html).not.toMatch(/\bNaN\b/);
@@ -6244,8 +6332,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain("../../../modelos/");
       expect(html).toContain('href="../"');
       expect(html).toContain('href="../marcas/"');
-      expect(html).toContain(`../../../#/estado/${uf}`);
-      expect(html).toContain(`../../../#/ranking/${uf}?tipo=modelos`);
+      expect(html).toContain(
+        `class="cta" href="../../../#/estado/${uf}/modelos"`,
+      );
+      expect(html).toContain(`Painel #/estado/${uf}`);
+      expect(html).toContain(`href="../../../#/estado/${uf}"`);
+      expect(html).not.toContain(`#/ranking/${uf}?tipo=modelos`);
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
       expect(html).not.toContain("sem-modelo-informado");
       expect(html).not.toMatch(/\bNaN\b/);
