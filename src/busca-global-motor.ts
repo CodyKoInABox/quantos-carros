@@ -20,6 +20,7 @@ import type { Municipios } from "./dados";
 import { listarFavoritos, type Favorito } from "./favoritos";
 import {
   catalogoPadraoParser,
+  hrefExclusivosDoParser,
   parsearBuscaRapida,
   type CatalogoParser,
   type FiltrosParser,
@@ -36,6 +37,8 @@ import {
 import { slugTipo } from "./selecao";
 
 const HASH_MAPA = "#/";
+/** Página nacional de motos exclusivas (mesmo href indexado em `PAGINAS_BUSCA_GLOBAL`). */
+const HASH_MOTOS_EXCLUSIVAS = HASH_EXCLUSIVOS + "?cat=motos-exclusivas";
 
 /**
  * Apelidos comuns de cidades (normalizados) → nome normalizado do município.
@@ -933,18 +936,78 @@ function buscarPaginas(
   return achados.slice(0, LIMITE_PAGINAS);
 }
 
+/** Href nacional do grupo (carros vs motos) a partir de um hash de exclusivos. */
+export function baseExclusivosDoGrupo(href: string): string {
+  return href.includes("cat=motos-exclusivas")
+    ? HASH_MOTOS_EXCLUSIVAS
+    : HASH_EXCLUSIVOS;
+}
+
+/** True se o hash de exclusivos carrega cidade, UF ou região. */
+export function exclusivosComRecorteLocal(href: string): boolean {
+  if (!href.startsWith(HASH_EXCLUSIVOS)) return false;
+  return (
+    href.includes("cidade=") || href.includes("uf=") || href.includes("regiao=")
+  );
+}
+
+/**
+ * Atalho Ctrl+K para `#/exclusivos` alinhado ao parser de `#/pesquisa`:
+ * preserva cidade/UF/região e separa carros ≠ motos.
+ */
+export function itemExclusivosDaConsulta(
+  consulta: string,
+  ctx: ContextoBuscaGlobal,
+  intencao?: IntencaoBuscaGlobal,
+): ItemBuscaGlobal | null {
+  const q = consulta.trim();
+  if (!q) return null;
+  const catalogo =
+    ctx.catalogo ?? catalogoParaBuscaGlobal(ctx.municipios, ctx.ufs);
+  const filtros = parsearBuscaRapida(q, catalogo);
+  const href = hrefExclusivosDoParser(filtros);
+  if (!href) return null;
+
+  const grupo =
+    filtros.exclusivos === "motos" ? "Motos exclusivas" : "Carros exclusivos";
+  const local = rotuloLocal(filtros, ctx);
+  const tipoLocal = filtros.local?.tipo;
+  const detalhe =
+    intencao?.subtituloExclusivos ??
+    (local && tipoLocal && tipoLocal !== "brasil" ? local : "página");
+
+  let titulo = grupo;
+  if (local && tipoLocal && tipoLocal !== "brasil") {
+    titulo =
+      tipoLocal === "regiao" ? `${grupo} no ${local}` : `${grupo} em ${local}`;
+  }
+
+  return {
+    id: "pagina:" + href,
+    categoria: "pagina",
+    titulo,
+    detalhe,
+    href,
+  };
+}
+
 /**
  * Resolve intenção NL → itens reais (páginas, municípios, UFs, marcas).
  * Só usa rotas que existem no app / índices do contexto.
+ * Com exclusivos + local, o 1º item preserva cidade/UF/região na URL real.
  */
 export function itensPrioritariosDaIntencao(
   intencao: IntencaoBuscaGlobal,
   ctx: ContextoBuscaGlobal,
+  consultaOriginal = "",
 ): ItemBuscaGlobal[] {
   const out: ItemBuscaGlobal[] = [];
   const vistos = new Set<string>();
+  /** Bases nacionais a omitir quando já há exclusivos com recorte local. */
+  const basesExclusivosSuprimidas = new Set<string>();
   const add = (it: ItemBuscaGlobal | null | undefined) => {
     if (!it || vistos.has(it.href)) return;
+    if (basesExclusivosSuprimidas.has(it.href)) return;
     vistos.add(it.href);
     out.push(it);
   };
@@ -1038,9 +1101,29 @@ export function itensPrioritariosDaIntencao(
     (h) => h !== HASH_BRASIL,
   );
   const querPaginaBrasil = intencao.paginasPrioritarias.includes(HASH_BRASIL);
+  const querExclusivos = paginasNaoBrasil.some(
+    (h) => h === HASH_EXCLUSIVOS || h.startsWith(HASH_EXCLUSIVOS + "?"),
+  );
+
+  // Exclusivos com cidade/UF/região antes da página nacional genérica
+  // (alinhado a `#/pesquisa` via hrefExclusivosDoParser).
+  const exclusivosDaConsulta = querExclusivos
+    ? itemExclusivosDaConsulta(consultaOriginal, ctx, intencao)
+    : null;
+  if (exclusivosDaConsulta) {
+    add(exclusivosDaConsulta);
+    if (exclusivosComRecorteLocal(exclusivosDaConsulta.href)) {
+      basesExclusivosSuprimidas.add(
+        baseExclusivosDoGrupo(exclusivosDaConsulta.href),
+      );
+    }
+  }
 
   // Páginas estruturais (comparar / ranking / exclusivos) primeiro.
-  for (const href of paginasNaoBrasil) addPagina(href);
+  for (const href of paginasNaoBrasil) {
+    if (basesExclusivosSuprimidas.has(href)) continue;
+    addPagina(href);
+  }
 
   // Marca antes de Brasil/local quando a pergunta cita as duas
   // (“quantas ferraris no brasil”).
@@ -1080,7 +1163,7 @@ export function buscarGlobal(
   const qNorm = normalizar(qBusca || q);
 
   const out: ItemBuscaGlobal[] = [];
-  const prioritarios = itensPrioritariosDaIntencao(intencao, ctx);
+  const prioritarios = itensPrioritariosDaIntencao(intencao, ctx, q);
   const consultaPronta = consultaProntaDeTexto(q, ctx);
   // Perguntas naturais (“quantos carros em X”) geram tipo=automóvel no parser;
   // a intenção (lugar/marca/página) deve aparecer antes da consulta pronta.
@@ -1192,10 +1275,18 @@ export function buscarGlobal(
 
   // Deduplica por href preservando a primeira ocorrência (consulta/UF no topo).
   // Ação de tema usa href sentinela e nunca colide com rotas reais.
+  // Com exclusivos locais no topo, omite a página nacional genérica do mesmo grupo.
+  const basesExclusivosSuprimidas = new Set<string>();
+  for (const it of out) {
+    if (exclusivosComRecorteLocal(it.href)) {
+      basesExclusivosSuprimidas.add(baseExclusivosDoGrupo(it.href));
+    }
+  }
   const vistos = new Set<string>();
   const dedup: ItemBuscaGlobal[] = [];
   for (const it of out) {
     if (vistos.has(it.href)) continue;
+    if (basesExclusivosSuprimidas.has(it.href)) continue;
     vistos.add(it.href);
     dedup.push(it);
   }

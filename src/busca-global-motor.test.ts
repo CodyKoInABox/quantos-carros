@@ -1006,8 +1006,8 @@ describe("intenção em linguagem natural (pt-BR)", () => {
 
   it("exclusivos / raros / motos exclusivas separados", () => {
     const ex = buscarGlobal("exclusivos em curitiba", ctxNl);
-    expect(ex.some((i) => i.href === "#/exclusivos")).toBe(true);
-    expect(ex.some((i) => i.href.includes("4106902"))).toBe(true);
+    expect(ex[0]?.href).toBe("#/exclusivos?cidade=4106902");
+    expect(ex.some((i) => i.href === "#/exclusivos")).toBe(false);
 
     expect(
       buscarGlobal("carros exclusivos", ctxNl).some(
@@ -1024,6 +1024,47 @@ describe("intenção em linguagem natural (pt-BR)", () => {
         (i) => i.href === "#/exclusivos",
       ),
     ).toBe(true);
+  });
+
+  it("1º resultado Ctrl+K preserva exclusivos + cidade/UF/região", () => {
+    const curitiba = buscarGlobal("carros exclusivos em curitiba", ctxNl);
+    expect(curitiba[0]?.href).toBe("#/exclusivos?cidade=4106902");
+    expect(curitiba[0]?.titulo).toMatch(/curitiba/i);
+    expect(curitiba[0]?.detalhe).toMatch(/cidade/);
+    expect(curitiba.some((i) => i.href === "#/exclusivos")).toBe(false);
+    expect(curitiba.some((i) => i.href.includes("cat=motos-exclusivas"))).toBe(
+      false,
+    );
+
+    const motosSp = buscarGlobal("motos exclusivas em sp", ctxNl);
+    expect(motosSp[0]?.href).toBe("#/exclusivos?cat=motos-exclusivas&uf=sp");
+    expect(motosSp[0]?.titulo).toMatch(/motos exclusivas/i);
+    expect(motosSp[0]?.detalhe).toMatch(/estado/);
+    expect(motosSp.some((i) => i.href === "#/exclusivos")).toBe(false);
+    expect(
+      motosSp.some((i) => i.href === "#/exclusivos?cat=motos-exclusivas"),
+    ).toBe(false);
+
+    const sul = buscarGlobal("carros exclusivos no sul", ctxNl);
+    expect(sul[0]?.href).toBe("#/exclusivos?regiao=sul");
+    expect(sul[0]?.titulo).toMatch(/sul/i);
+    expect(sul.some((i) => i.href === "#/exclusivos")).toBe(false);
+    expect(sul.some((i) => i.href.includes("motos"))).toBe(false);
+  });
+
+  it("exclusivos no brasil: ranking nacional separado carros ≠ motos", () => {
+    const carrosBr = buscarGlobal("carros exclusivos no brasil", ctxNl);
+    expect(carrosBr[0]?.href).toBe("#/exclusivos");
+    expect(carrosBr[0]?.detalhe).toMatch(/brasil/i);
+    expect(carrosBr.some((i) => i.href.includes("cat=motos-exclusivas"))).toBe(
+      false,
+    );
+
+    const motosBr = buscarGlobal("motos exclusivas no brasil", ctxNl);
+    expect(motosBr[0]?.href).toBe("#/exclusivos?cat=motos-exclusivas");
+    expect(motosBr[0]?.detalhe).toMatch(/motos exclusivas/);
+    expect(motosBr[0]?.detalhe).not.toMatch(/carros/);
+    expect(motosBr.some((i) => i.href === "#/exclusivos")).toBe(false);
   });
 
   it("comparar e ranking em frases naturais", () => {
