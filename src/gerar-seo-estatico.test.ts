@@ -23,12 +23,14 @@ import {
   MODELOS_ICONICOS_CIDADE,
   MODELOS_ICONICOS_ESTADO,
   NOME_SEM_MODELO_INFORMADO,
+  POP_MINIMA_RANKING_POR_MIL,
   REGIOES,
   SLUG_SEM_MODELO_INFORMADO,
   SLUGS_UF,
   TOP_CIDADES,
   TOP_CIDADES_EXCLUSIVOS,
   TOP_CIDADES_POR_MARCA,
+  TOP_RANKINGS_ESPECIFICOS,
   TOP_CIDADES_POR_MODELO,
   TOP_CIDADES_POR_MODELO_ICONICO,
   TOP_CIDADES_POR_MODELO_LUXO,
@@ -73,10 +75,12 @@ import {
   linksMarcaEstadoDeExclusivos,
   linksDiretoriosSeoTopoFunil,
   linksPaginasSeoAltaIntencao,
+  linksRankingsEspecificos,
   listarExclusivosNaCidade,
   listarExclusivosNaRegiao,
   listarExclusivosNoEstado,
   listarExclusivosNoMunicipio,
+  listarMunicipiosComFrota,
   regiaoDaUf,
   montarBreadcrumbList,
   montarH1MarcaEstado,
@@ -94,6 +98,11 @@ import {
   secaoExclusivosCidade,
   selecionarCidades,
   selecionarMarcas,
+  topEstadosPorAutomoveis,
+  topMarcasPorRegistros,
+  topMunicipiosPorAutomoveis,
+  topMunicipiosPorAutomoveisPorHabitante,
+  topMunicipiosPorMotocicletas,
   selecionarMarcasExclusivas,
   selecionarMarcasParaMarcaCidade,
   selecionarMarcasParaMarcaEstado,
@@ -1350,6 +1359,28 @@ describe("selecionarCidades / selecionarMarcas", () => {
     expect(codigos.has("1200401")).toBe(true);
   });
 
+  it("inclui codigosExtra além do top N e capitais", () => {
+    const municipios = {
+      "3550308": { nome: "São Paulo", uf: "SP", populacao: 1 },
+      "4305439": { nome: "Chuí", uf: "RS", populacao: 6409 },
+      "9999999": { nome: "Gigante", uf: "SP", populacao: 1 },
+    };
+    const frotaPorCodigo = new Map([
+      ["3550308", 100],
+      ["4305439", 50],
+      ["9999999", 1_000_000],
+    ]);
+    const sel = selecionarCidades({
+      municipios,
+      frotaPorCodigo,
+      topN: 1,
+      codigosExtra: ["4305439"],
+    });
+    const codigos = new Set(sel.map((c: { codigo: string }) => c.codigo));
+    expect(codigos.has("9999999")).toBe(true);
+    expect(codigos.has("4305439")).toBe(true);
+  });
+
   it("une top N com marcas icônicas presentes", () => {
     const indiceMarcas = {
       nome: ["Honda", "Mini", "Ferrari"],
@@ -1367,6 +1398,102 @@ describe("selecionarCidades / selecionarMarcas", () => {
     expect(slugs).toContain("ferrari");
     expect(slugs).not.toContain("porsche");
     expect(slugs).not.toContain("mini");
+  });
+});
+
+describe("rankings específicos (helpers)", () => {
+  const colunas = ["TOTAL", "AUTOMOVEL", "MOTOCICLETA"];
+  const municipios = {
+    "3550308": { nome: "São Paulo", uf: "SP", populacao: 12_000_000 },
+    "3304557": { nome: "Rio de Janeiro", uf: "RJ", populacao: 6_000_000 },
+    "4305439": { nome: "Chuí", uf: "RS", populacao: 6_409 },
+    "1100015": { nome: "Alta Floresta D'Oeste", uf: "RO", populacao: 500 },
+  };
+  const frotaMunicipios = {
+    "3550308": [1000, 800, 150],
+    "3304557": [500, 400, 200],
+    "4305439": [100, 90, 5],
+    "1100015": [20, 15, 3],
+  };
+
+  it("listarMunicipiosComFrota e tops por autos/motos/por habitante", () => {
+    const lista = listarMunicipiosComFrota({
+      municipios,
+      frotaMunicipios,
+      colunas,
+    });
+    expect(lista).toHaveLength(4);
+    const autos = topMunicipiosPorAutomoveis(lista, 2);
+    expect(autos.map((c) => c.codigo)).toEqual(["3550308", "3304557"]);
+    const motos = topMunicipiosPorMotocicletas(lista, 2);
+    expect(motos[0]!.codigo).toBe("3304557");
+    const porHab = topMunicipiosPorAutomoveisPorHabitante(
+      lista,
+      10,
+      POP_MINIMA_RANKING_POR_MIL,
+    );
+    expect(porHab.every((c) => c.populacao >= POP_MINIMA_RANKING_POR_MIL)).toBe(
+      true,
+    );
+    expect(porHab.map((c) => c.codigo)).not.toContain("1100015");
+    expect(porHab[0]!.codigo).toBe("4305439");
+    expect(porHab[0]!.taxa).toBeCloseTo(porMil(90, 6409)!, 5);
+  });
+
+  it("topEstadosPorAutomoveis ordena pelos autos do vetor", () => {
+    const porUf = new Map([
+      [
+        "SP",
+        {
+          uf: "SP",
+          nome: "São Paulo",
+          vetor: [0, 100],
+          total: 200,
+          populacao: 1,
+        },
+      ],
+      [
+        "RJ",
+        {
+          uf: "RJ",
+          nome: "Rio de Janeiro",
+          vetor: [0, 80],
+          total: 300,
+          populacao: 1,
+        },
+      ],
+    ]);
+    const top = topEstadosPorAutomoveis(porUf, 1);
+    expect(top.map((e) => e.uf)).toEqual(["SP", "RJ"]);
+    expect(top[0]!.automoveis).toBe(100);
+  });
+
+  it("topMarcasPorRegistros exclui Sem modelo informado", () => {
+    const indiceMarcas = {
+      nome: ["Honda", NOME_SEM_MODELO_INFORMADO, "Fiat"],
+      slug: ["honda", SLUG_SEM_MODELO_INFORMADO, "fiat"],
+      grupo: [0, 0, 0],
+      total: [1000, 999, 500],
+      arquivo: [-1, -1, -1],
+    };
+    const top = topMarcasPorRegistros(indiceMarcas, 10);
+    expect(top.map((m) => m.slug)).toEqual(["honda", "fiat"]);
+    expect(top.every((m) => !eModeloSemInformacao(m))).toBe(true);
+  });
+
+  it("linksRankingsEspecificos cobre as 5 URLs com profundidade relativa", () => {
+    expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
+    const hub = linksRankingsEspecificos(1);
+    expect(hub).toHaveLength(5);
+    expect(hub.map((l) => l.href)).toEqual([
+      "cidades-mais-carros/",
+      "carros-por-habitante/",
+      "estados-mais-carros/",
+      "cidades-mais-motos/",
+      "marcas-mais-registradas/",
+    ]);
+    const sub = linksRankingsEspecificos(2);
+    expect(sub.every((l) => l.href.startsWith("../"))).toBe(true);
   });
 });
 
@@ -3051,6 +3178,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/exclusivos/carros/`);
     expect(sitemap).toContain(`${URL_BASE}/exclusivos/motos/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-carros/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/carros-por-habitante/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/estados-mais-carros/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-motos/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/marcas-mais-registradas/`);
     expect(sitemap).toContain(`${URL_BASE}/comparar/`);
     expect(sitemap).toContain(`${URL_BASE}/marcas/`);
     expect(sitemap).toContain(`${URL_BASE}/modelos/`);
@@ -3120,7 +3252,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(1);
+    expect(stats.rankings).toBe(6);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -3706,6 +3838,19 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("../marcas/");
     expect(rankings).toContain("../modelos/");
     expect(rankings).toContain("../pesquisa/");
+    expect(rankings).toContain("cidades-mais-carros/");
+    expect(rankings).toContain("carros-por-habitante/");
+    expect(rankings).toContain("estados-mais-carros/");
+    expect(rankings).toContain("cidades-mais-motos/");
+    expect(rankings).toContain("marcas-mais-registradas/");
+    expect(rankings).toContain("../#/ranking/municipios");
+    expect(rankings).toContain("../#/ranking/estados");
+    expect(rankings).toContain("../#/ranking?tipo=marcas");
+    expect(rankings).toContain("<th>Quantidade</th>");
+    expect(rankings).toContain(".destaques th:last-child{text-align:right}");
+    expect(rankings).not.toMatch(/\bNaN\b/);
+    expect(rankings).not.toContain("undefined");
+    expect(rankings).not.toContain(NOME_SEM_MODELO_INFORMADO);
     const mRank = rankings.match(
       /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
     );
@@ -3716,6 +3861,115 @@ describe("gerarSeoEstatico (integração leve)", () => {
         (n: { "@type": string }) => n["@type"] === "FAQPage",
       ),
     ).toBe(true);
+    expect(
+      ldRank["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+
+    const assertPaginaRankingEspecifico = (
+      relDir: string,
+      tituloParcial: string,
+      ctaHash: string,
+    ) => {
+      const html = readFileSync(join(dirDist, relDir, "index.html"), "utf8");
+      expect(html).toContain(tituloParcial);
+      expect(html).toContain(`rel="canonical" href="${URL_BASE}/${relDir}/"`);
+      expect(html).toContain('rel="icon" type="image/svg+xml"');
+      expect(html).toContain('property="og:title"');
+      expect(html).toContain('name="description"');
+      expect(html).toContain(`class="cta" href="../../${ctaHash}"`);
+      expect(html).toContain("<th>Quantidade</th>");
+      expect(html).toContain(".destaques th:last-child{text-align:right}");
+      expect(html).toContain('href="../"');
+      expect(html).toContain('href="../../brasil/"');
+      expect(html).not.toMatch(/\bNaN\b/);
+      expect(html).not.toContain("undefined");
+      expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
+      const mLd = html.match(
+        /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+      );
+      expect(mLd).not.toBeNull();
+      const ld = JSON.parse(mLd![1]!);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "Dataset"),
+      ).toBe(true);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "FAQPage"),
+      ).toBe(true);
+      const { ultimo } = lerBreadcrumbList(html);
+      expect(ultimo.item).toBe(`${URL_BASE}/${relDir}/`);
+      // Links internos estáticos devem existir
+      const hrefs = [...html.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g)].map(
+        (m) => m[1]!,
+      );
+      for (const href of hrefs) {
+        if (href.includes("/#/")) continue;
+        let rel = href;
+        if (rel.startsWith("../../")) rel = rel.slice(6);
+        else if (rel.startsWith("../")) {
+          rel = rel === "../" ? "rankings" : `rankings/${rel.slice(3)}`;
+        }
+        rel = rel.replace(/\/$/, "");
+        if (!rel) continue;
+        expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
+      return html;
+    };
+
+    const rankCidAutos = assertPaginaRankingEspecifico(
+      "rankings/cidades-mais-carros",
+      "Cidades com mais carros no Brasil — SENATRAN | Quantos Carros",
+      "#/ranking/municipios",
+    );
+    expect(rankCidAutos).toContain("../../cidade/sao-paulo/");
+    expect(rankCidAutos).toContain("São Paulo");
+    expect(rankCidAutos).toContain("../carros-por-habitante/");
+
+    const rankPorHab = assertPaginaRankingEspecifico(
+      "rankings/carros-por-habitante",
+      "Cidades com mais carros por habitante no Brasil — SENATRAN | Quantos Carros",
+      "#/ranking/municipios",
+    );
+    expect(rankPorHab).toMatch(/por 1\.000 habitantes/i);
+    expect(rankPorHab).toContain("../../cidade/");
+
+    const rankEstados = assertPaginaRankingEspecifico(
+      "rankings/estados-mais-carros",
+      "Estados com mais carros no Brasil — SENATRAN | Quantos Carros",
+      "#/ranking/estados",
+    );
+    expect(rankEstados).toContain("../../estado/sp/");
+    expect(rankEstados).toContain("../../estado/rj/");
+    expect(rankEstados).toContain("../../estado/mg/");
+
+    const rankMotos = assertPaginaRankingEspecifico(
+      "rankings/cidades-mais-motos",
+      "Cidades com mais motos no Brasil — SENATRAN | Quantos Carros",
+      "#/ranking/municipios",
+    );
+    expect(rankMotos).toContain("../../cidade/sao-paulo/");
+    expect(rankMotos).toContain("../../exclusivos/motos/");
+    expect(rankMotos).toContain("../../exclusivos/carros/");
+
+    const rankMarcas = assertPaginaRankingEspecifico(
+      "rankings/marcas-mais-registradas",
+      "Marcas de veículos com mais registros no Brasil — SENATRAN | Quantos Carros",
+      "#/ranking?tipo=marcas",
+    );
+    expect(rankMarcas).toContain("../../marca/");
+    expect(rankMarcas).not.toContain("sem-modelo-informado");
+    const idxCarrosRank = rankMarcas.indexOf("<h2>Carros exclusivos</h2>");
+    const idxMotosRank = rankMarcas.indexOf("<h2>Motos exclusivas</h2>");
+    if (idxCarrosRank > 0 && idxMotosRank > 0) {
+      expect(idxMotosRank).toBeGreaterThan(idxCarrosRank);
+      const blocoCarros = rankMarcas.slice(idxCarrosRank, idxMotosRank);
+      expect(blocoCarros).not.toMatch(/<td>Ducati<\/td>/);
+      expect(blocoCarros).not.toMatch(/<td>Harley-Davidson<\/td>/);
+      const blocoMotos = rankMarcas.slice(idxMotosRank);
+      expect(blocoMotos).not.toMatch(/<td>Ferrari<\/td>/);
+      expect(blocoMotos).not.toMatch(/<td>Porsche<\/td>/);
+    }
 
     const comparar = readFileSync(join(dirDist, "comparar/index.html"), "utf8");
     expect(comparar).toContain(
@@ -3952,6 +4206,26 @@ describe("gerarSeoEstatico (integração leve)", () => {
         canonical: `${URL_BASE}/exclusivos/motos/sao-paulo/`,
       },
       { html: rankings, canonical: `${URL_BASE}/rankings/` },
+      {
+        html: rankCidAutos,
+        canonical: `${URL_BASE}/rankings/cidades-mais-carros/`,
+      },
+      {
+        html: rankPorHab,
+        canonical: `${URL_BASE}/rankings/carros-por-habitante/`,
+      },
+      {
+        html: rankEstados,
+        canonical: `${URL_BASE}/rankings/estados-mais-carros/`,
+      },
+      {
+        html: rankMotos,
+        canonical: `${URL_BASE}/rankings/cidades-mais-motos/`,
+      },
+      {
+        html: rankMarcas,
+        canonical: `${URL_BASE}/rankings/marcas-mais-registradas/`,
+      },
       { html: comparar, canonical: `${URL_BASE}/comparar/` },
       { html: hubMarcas, canonical: `${URL_BASE}/marcas/` },
       { html: hubModelos, canonical: `${URL_BASE}/modelos/` },

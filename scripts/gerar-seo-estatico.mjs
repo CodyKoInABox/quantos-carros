@@ -13,6 +13,9 @@
  *   /marca/<marca-slug>/<uf>/  (curadoria Marca × Estado; uf em minúsculas)
  *   /marca/<marca-slug>/regiao/<regiao>/  (curadoria Marca × Região IBGE)
  *   /exclusivos/carros/  /exclusivos/motos/  /rankings/  /comparar/
+ *   /rankings/cidades-mais-carros/  /rankings/carros-por-habitante/
+ *   /rankings/estados-mais-carros/  /rankings/cidades-mais-motos/
+ *   /rankings/marcas-mais-registradas/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
  *   /exclusivos/carros/regiao/<regiao>/  /exclusivos/motos/regiao/<regiao>/  (5 cada)
  *   /exclusivos/carros/<uf>/  /exclusivos/motos/<uf>/  (27 UFs cada)
@@ -105,6 +108,13 @@ export const TOP_MARCAS = 150;
 export const TOP_DESTAQUES = 8;
 /** Top cidades/estados na página `/rankings/`. */
 export const TOP_RANKINGS = 15;
+/** Top N nas páginas `/rankings/<slug>/` de alta busca natural. */
+export const TOP_RANKINGS_ESPECIFICOS = 50;
+/**
+ * População mínima IBGE para ranking de automóveis por 1.000 habitantes
+ * (espelha `POP_MINIMA_POR_MIL` em `src/pagina-mm.ts`).
+ */
+export const POP_MINIMA_RANKING_POR_MIL = 5_000;
 /** Top municípios com unidades da marca (páginas Marca × Cidade). */
 export const TOP_CIDADES_POR_MARCA = 25;
 /**
@@ -553,11 +563,19 @@ export function atribuirSlugsCidades(cidades) {
 
 /**
  * Seleciona capitais ∪ top N por frota TOTAL (códigos com frota).
+ * `codigosExtra`: municípios que devem ter `/cidade/<slug>/` (ex.: rankings).
+ * @param {{
+ *   municipios: Record<string, { nome: string, uf: string, populacao?: number }>,
+ *   frotaPorCodigo: Map<string, number>,
+ *   topN?: number,
+ *   codigosExtra?: string[],
+ * }} opts
  */
 export function selecionarCidades({
   municipios,
   frotaPorCodigo,
   topN = TOP_CIDADES,
+  codigosExtra = /** @type {string[]} */ ([]),
 }) {
   const capitais = new Set(Object.values(CODIGOS_CAPITAIS));
   const lista = [];
@@ -581,6 +599,10 @@ export function selecionarCidades({
   }
   for (const item of lista.slice(0, topN)) {
     escolhidos.set(item.codigo, item);
+  }
+  for (const cod of codigosExtra) {
+    const item = lista.find((c) => c.codigo === cod);
+    if (item) escolhidos.set(cod, item);
   }
   return atribuirSlugsCidades([...escolhidos.values()]);
 }
@@ -789,6 +811,169 @@ export function formatarPorMil(valor) {
     minimumFractionDigits: v < 100 ? 1 : 0,
     maximumFractionDigits: v < 100 ? 1 : 0,
   });
+}
+
+/**
+ * Lista municípios com frota TOTAL, automóveis e motocicletas (dados reais).
+ * Ignora códigos sem cadastro IBGE ou sem frota positiva.
+ */
+export function listarMunicipiosComFrota({
+  municipios,
+  frotaMunicipios,
+  colunas,
+}) {
+  const iTotal = colunas.indexOf("TOTAL");
+  const iAutomovel = colunas.indexOf("AUTOMOVEL");
+  const iMotocicleta = colunas.indexOf("MOTOCICLETA");
+  const out = [];
+  for (const [codigo, vals] of Object.entries(frotaMunicipios || {})) {
+    const info = municipios?.[codigo];
+    if (!info) continue;
+    const total = iTotal >= 0 ? Number(vals[iTotal]) || 0 : 0;
+    if (total <= 0) continue;
+    out.push({
+      codigo,
+      nome: info.nome,
+      uf: info.uf,
+      populacao: Number(info.populacao) || 0,
+      total,
+      automoveis: iAutomovel >= 0 ? Number(vals[iAutomovel]) || 0 : 0,
+      motocicletas: iMotocicleta >= 0 ? Number(vals[iMotocicleta]) || 0 : 0,
+    });
+  }
+  return out;
+}
+
+/** Top N municípios por automóveis (coluna AUTOMOVEL). */
+export function topMunicipiosPorAutomoveis(
+  lista,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  return [...lista]
+    .filter((c) => (Number(c.automoveis) || 0) > 0)
+    .sort(
+      (a, b) =>
+        b.automoveis - a.automoveis ||
+        a.codigo.localeCompare(b.codigo) ||
+        a.nome.localeCompare(b.nome, "pt-BR"),
+    )
+    .slice(0, topN);
+}
+
+/** Top N municípios por motocicletas (coluna MOTOCICLETA). */
+export function topMunicipiosPorMotocicletas(
+  lista,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  return [...lista]
+    .filter((c) => (Number(c.motocicletas) || 0) > 0)
+    .sort(
+      (a, b) =>
+        b.motocicletas - a.motocicletas ||
+        a.codigo.localeCompare(b.codigo) ||
+        a.nome.localeCompare(b.nome, "pt-BR"),
+    )
+    .slice(0, topN);
+}
+
+/**
+ * Top N municípios por automóveis por 1.000 habitantes (IBGE + SENATRAN).
+ * Exige população ≥ `popMinima` e automóveis > 0.
+ */
+export function topMunicipiosPorAutomoveisPorHabitante(
+  lista,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+  popMinima = POP_MINIMA_RANKING_POR_MIL,
+) {
+  const comTaxa = [];
+  for (const c of lista) {
+    const autos = Number(c.automoveis) || 0;
+    const pop = Number(c.populacao) || 0;
+    if (autos <= 0 || pop < popMinima) continue;
+    const taxa = porMil(autos, pop);
+    if (taxa == null) continue;
+    comTaxa.push({ ...c, taxa });
+  }
+  comTaxa.sort(
+    (a, b) =>
+      b.taxa - a.taxa ||
+      b.automoveis - a.automoveis ||
+      a.codigo.localeCompare(b.codigo),
+  );
+  return comTaxa.slice(0, topN);
+}
+
+/**
+ * Estados ordenados por automóveis (`agg.vetor[iAutomovel]` ou `agg.automoveis`).
+ * Sem teto por padrão — os 27 estados da federação.
+ */
+export function topEstadosPorAutomoveis(porUf, iAutomovel = -1) {
+  const lista = [];
+  for (const agg of porUf.values()) {
+    const autos =
+      iAutomovel >= 0 && Array.isArray(agg.vetor)
+        ? Number(agg.vetor[iAutomovel]) || 0
+        : Number(agg.automoveis) || 0;
+    if (autos <= 0) continue;
+    lista.push({
+      uf: agg.uf,
+      nome: agg.nome,
+      automoveis: autos,
+      total: Number(agg.total) || 0,
+      populacao: Number(agg.populacao) || 0,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.automoveis - a.automoveis ||
+      a.uf.localeCompare(b.uf) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  return lista;
+}
+
+/**
+ * Top N marcas por registros, sem entradas `"Sem modelo informado"`.
+ */
+export function topMarcasPorRegistros(
+  indiceMarcas,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  return selecionarMarcas(indiceMarcas, { topN, iconicas: [] }).filter(
+    (m) => !eModeloSemInformacao(m),
+  );
+}
+
+/**
+ * Links das 5 páginas de rankings específicos de alta busca.
+ * `profundidade`: níveis de `../` até a raiz (1 = hub `/rankings/`).
+ * Em profundidade 1, os hrefs ficam relativos ao hub (`cidades-mais-carros/`).
+ */
+export function linksRankingsEspecificos(profundidade = 1) {
+  const n = Math.max(1, Number(profundidade) || 1);
+  const prefix = n === 1 ? "" : n === 2 ? "../" : "../".repeat(n - 1);
+  return [
+    {
+      href: `${prefix}cidades-mais-carros/`,
+      rotulo: "Cidades com mais carros",
+    },
+    {
+      href: `${prefix}carros-por-habitante/`,
+      rotulo: "Carros por habitante",
+    },
+    {
+      href: `${prefix}estados-mais-carros/`,
+      rotulo: "Estados com mais carros",
+    },
+    {
+      href: `${prefix}cidades-mais-motos/`,
+      rotulo: "Cidades com mais motos",
+    },
+    {
+      href: `${prefix}marcas-mais-registradas/`,
+      rotulo: "Marcas mais registradas",
+    },
+  ];
 }
 
 /**
@@ -2304,10 +2489,17 @@ function tabelaDestaques(titulo, linhas, { nivel = 2 } = {}) {
   if (!linhas.length) return "";
   const tag = nivel === 3 ? "h3" : "h2";
   const rows = linhas
-    .map(
-      (l) =>
-        `<tr><td>${escapeHtml(l.rotulo)}</td><td>${escapeHtml(formatarNumero(l.total))}</td></tr>`,
-    )
+    .map((l) => {
+      const rotulo =
+        l.href && String(l.href).trim()
+          ? `<a href="${escapeHtml(l.href)}">${escapeHtml(l.rotulo)}</a>`
+          : escapeHtml(l.rotulo);
+      const qtd =
+        typeof l.quantidade === "string" && l.quantidade.length > 0
+          ? l.quantidade
+          : formatarNumero(l.total);
+      return `<tr><td>${rotulo}</td><td>${escapeHtml(qtd)}</td></tr>`;
+    })
     .join("");
   return `<${tag}>${escapeHtml(titulo)}</${tag}>
 <table class="destaques"><thead><tr><th>Item</th><th>Quantidade</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -2608,12 +2800,38 @@ export function gerarSeoEstatico({
     });
   }
 
+  const municipiosFrota = listarMunicipiosComFrota({
+    municipios,
+    frotaMunicipios: frota.municipios,
+    colunas,
+  });
+  const rankingCidadesAutos = topMunicipiosPorAutomoveis(municipiosFrota);
+  const rankingCidadesMotos = topMunicipiosPorMotocicletas(municipiosFrota);
+  const rankingCidadesPorHab =
+    topMunicipiosPorAutomoveisPorHabitante(municipiosFrota);
+  const rankingEstadosAutos = topEstadosPorAutomoveis(porUf, iAutomovel);
+  const codigosRankingCidades = [
+    ...new Set(
+      [
+        ...rankingCidadesAutos,
+        ...rankingCidadesMotos,
+        ...rankingCidadesPorHab,
+      ].map((c) => c.codigo),
+    ),
+  ];
+
   const cidadesSel = selecionarCidades({
     municipios,
     frotaPorCodigo,
     topN: topCidades,
+    codigosExtra: codigosRankingCidades,
   });
-  const marcasSel = selecionarMarcas(indice.marcas, { topN: topMarcas });
+  const marcasSel = selecionarMarcas(indice.marcas, {
+    topN: Math.max(topMarcas, TOP_RANKINGS_ESPECIFICOS),
+  });
+  const rankingMarcas = marcasSel
+    .filter((m) => !eModeloSemInformacao(m))
+    .slice(0, TOP_RANKINGS_ESPECIFICOS);
   const marcasMc = selecionarMarcasParaMarcaCidade(indice.marcas);
   const marcasMe = selecionarMarcasParaMarcaEstado(indice.marcas);
   const marcasMr = selecionarMarcasParaMarcaRegiao(indice.marcas);
@@ -6037,7 +6255,8 @@ export function gerarSeoEstatico({
     nExclusivosMotosCid += 1;
   }
 
-  // ——— Rankings (cidades + estados) ———
+  // ——— Rankings (hub + páginas específicas de alta busca) ———
+  let nRankings = 0;
   {
     const topCid = [...cidadesSel]
       .sort((a, b) => b.total - a.total || a.codigo.localeCompare(b.codigo))
@@ -6056,10 +6275,14 @@ export function gerarSeoEstatico({
     const canonical = `${URL_BASE}/rankings/`;
     const titulo =
       "Ranking de cidades e estados com mais carros no Brasil — SENATRAN | Quantos Carros";
-    const destaques = topCid.slice(0, TOP_DESTAQUES).map((c) => ({
-      rotulo: `${c.nome} (${c.uf})`,
-      total: c.total,
-    }));
+    const destaques = topCid.slice(0, TOP_DESTAQUES).map((c) => {
+      const slug = slugPorCodigo.get(c.codigo) ?? c.slug;
+      return {
+        rotulo: `${c.nome} (${c.uf})`,
+        total: c.total,
+        ...(slug ? { href: `../cidade/${slug}/` } : {}),
+      };
+    });
     const faq = [
       {
         pergunta: "Qual cidade tem mais carros no Brasil?",
@@ -6093,6 +6316,7 @@ export function gerarSeoEstatico({
       href: `../estado/${e.uf.toLowerCase()}/`,
       rotulo: `${e.nome} (${e.uf})`,
     }));
+    const linksRankingsEsp = linksRankingsEspecificos(1);
     const html = montarHtmlPagina({
       profundidade: 1,
       titulo,
@@ -6108,16 +6332,27 @@ export function gerarSeoEstatico({
       destaquesTitulo: "Top cidades por frota",
       destaques,
       breadcrumb: [breadcrumbInicio(), { nome: "Rankings", url: canonical }],
-      secaoExtra: {
-        titulo: "Top estados e páginas estáticas",
-        links: [
-          ...linksEst.slice(0, TOP_DESTAQUES),
-          ...linksCid.slice(0, TOP_DESTAQUES),
-        ],
-      },
+      secoesExtra: [
+        {
+          titulo: "Rankings específicos",
+          links: linksRankingsEsp,
+        },
+        {
+          titulo: "Top estados e páginas estáticas",
+          links: [
+            ...linksEst.slice(0, TOP_DESTAQUES),
+            ...linksCid.slice(0, TOP_DESTAQUES),
+          ],
+        },
+      ],
       links: [
         { href: "../brasil/", rotulo: "Brasil" },
+        { href: "../#/ranking/municipios", rotulo: "Ranking de municípios" },
         { href: "../#/ranking/estados", rotulo: "Ranking de estados (painel)" },
+        {
+          href: "../#/ranking?tipo=marcas",
+          rotulo: "Ranking de marcas (painel)",
+        },
         { href: "../exclusivos/carros/", rotulo: "Carros exclusivos" },
         { href: "../exclusivos/motos/", rotulo: "Motos exclusivas" },
         { href: "../comparar/", rotulo: "Comparar frotas" },
@@ -6130,6 +6365,514 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(join(dirDist, "rankings/index.html"), html);
     pushUrl(canonical, "0.85");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-mais-carros/ ———
+  {
+    const lista = rankingCidadesAutos
+      .map((c) => {
+        const slug = slugPorCodigo.get(c.codigo);
+        if (!slug) return null;
+        return { ...c, slug };
+      })
+      .filter(Boolean);
+    const lider = lista[0];
+    const h1 = "Cidades com mais carros no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios por automóveis registrados em ${competenciaRotulo} (SENATRAN).`;
+    const descricao = lider
+      ? `Cidades com mais carros no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.automoveis)} automóveis.`
+      : `Cidades com mais carros no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-mais-carros/`;
+    const titulo =
+      "Cidades com mais carros no Brasil — SENATRAN | Quantos Carros";
+    const destaques = lista.map((c) => ({
+      rotulo: `${c.nome} (${c.uf})`,
+      total: c.automoveis,
+      href: `../../cidade/${c.slug}/`,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual cidade tem mais carros no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.automoveis)} automóveis registrados.`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta: "O ranking usa a frota total ou só automóveis?",
+        resposta:
+          "Esta página ordena municípios pela coluna AUTOMOVEL da SENATRAN — automóveis de passeio, não a frota total.",
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo de municípios?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios` com os mesmos dados oficiais.",
+      },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.automoveis ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../../#/ranking/municipios",
+      destaquesTitulo: "Top municípios por automóveis",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Cidades com mais carros", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: [
+            { href: "../", rotulo: "Hub de rankings" },
+            ...linksRankingsEspecificos(2).filter(
+              (l) => !l.href.includes("cidades-mais-carros"),
+            ),
+            { href: "../../brasil/", rotulo: "Brasil" },
+          ],
+        },
+      ],
+      links: [
+        { href: "../", rotulo: "Rankings" },
+        { href: "../../brasil/", rotulo: "Brasil" },
+        { href: "../../#/ranking/municipios", rotulo: "Painel de municípios" },
+        { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+      ],
+      faq,
+      datasetNome: `Cidades com mais carros no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-mais-carros/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/carros-por-habitante/ ———
+  {
+    const lista = rankingCidadesPorHab
+      .map((c) => {
+        const slug = slugPorCodigo.get(c.codigo);
+        if (!slug) return null;
+        const taxaFmt = formatarPorMil(c.taxa);
+        if (taxaFmt == null) return null;
+        return { ...c, slug, taxaFmt };
+      })
+      .filter(Boolean);
+    const lider = lista[0];
+    const h1 = "Cidades com mais carros por habitante no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios por automóveis por 1.000 habitantes (SENATRAN + população IBGE, ${competenciaRotulo}; mínimo de ${formatarNumero(POP_MINIMA_RANKING_POR_MIL)} habitantes).`;
+    const descricao = lider
+      ? `Cidades com mais carros por habitante no Brasil (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${lider.taxaFmt} automóveis por 1.000 habitantes.`
+      : `Cidades com mais carros por habitante no Brasil (${competenciaRotulo}, SENATRAN + IBGE).`;
+    const canonical = `${URL_BASE}/rankings/carros-por-habitante/`;
+    const titulo =
+      "Cidades com mais carros por habitante no Brasil — SENATRAN | Quantos Carros";
+    const destaques = lista.map((c) => ({
+      rotulo: `${c.nome} (${c.uf})`,
+      total: Math.round(c.taxa),
+      quantidade: c.taxaFmt,
+      href: `../../cidade/${c.slug}/`,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual cidade tem mais carros por habitante no Brasil?",
+        resposta: lider
+          ? `Com dados SENATRAN e população IBGE (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem ${lider.taxaFmt} automóveis por 1.000 habitantes.`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta: "Por que há um mínimo de habitantes?",
+        resposta: `Para reduzir distorções de municípios muito pequenos, só entram cidades com pelo menos ${formatarNumero(POP_MINIMA_RANKING_POR_MIL)} habitantes (IBGE).`,
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios` com os mesmos indicadores.",
+      },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider ? Math.round(lider.taxa) : 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../../#/ranking/municipios",
+      destaquesTitulo: "Top municípios por automóveis / 1.000 hab.",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Carros por habitante", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: [
+            { href: "../", rotulo: "Hub de rankings" },
+            ...linksRankingsEspecificos(2).filter(
+              (l) => !l.href.includes("carros-por-habitante"),
+            ),
+            { href: "../../brasil/", rotulo: "Brasil" },
+          ],
+        },
+      ],
+      links: [
+        { href: "../", rotulo: "Rankings" },
+        { href: "../../brasil/", rotulo: "Brasil" },
+        { href: "../../#/ranking/municipios", rotulo: "Painel de municípios" },
+        { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+      ],
+      faq,
+      datasetNome: `Carros por habitante no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/carros-por-habitante/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/estados-mais-carros/ ———
+  {
+    const lista = rankingEstadosAutos;
+    const lider = lista[0];
+    const h1 = "Estados com mais carros no Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados por automóveis em ${competenciaRotulo} (SENATRAN).`;
+    const descricao = lider
+      ? `Estados com mais carros no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.automoveis)} automóveis.`
+      : `Estados com mais carros no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-mais-carros/`;
+    const titulo =
+      "Estados com mais carros no Brasil — SENATRAN | Quantos Carros";
+    const destaques = lista.map((e) => ({
+      rotulo: `${e.nome} (${e.uf})`,
+      total: e.automoveis,
+      href: `../../estado/${e.uf.toLowerCase()}/`,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual estado tem mais carros no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.automoveis)} automóveis registrados.`
+          : "Consulte o ranking de estados do Quantos Carros.",
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação por automóveis SENATRAN.",
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo de estados?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados`.",
+      },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.automoveis ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../../#/ranking/estados",
+      destaquesTitulo: "Estados por automóveis",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Estados com mais carros", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: [
+            { href: "../", rotulo: "Hub de rankings" },
+            ...linksRankingsEspecificos(2).filter(
+              (l) => !l.href.includes("estados-mais-carros"),
+            ),
+            { href: "../../brasil/", rotulo: "Brasil" },
+          ],
+        },
+      ],
+      links: [
+        { href: "../", rotulo: "Rankings" },
+        { href: "../../brasil/", rotulo: "Brasil" },
+        { href: "../../#/ranking/estados", rotulo: "Painel de estados" },
+        { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+      ],
+      faq,
+      datasetNome: `Estados com mais carros no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-mais-carros/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-mais-motos/ ———
+  {
+    const lista = rankingCidadesMotos
+      .map((c) => {
+        const slug = slugPorCodigo.get(c.codigo);
+        if (!slug) return null;
+        return { ...c, slug };
+      })
+      .filter(Boolean);
+    const lider = lista[0];
+    const h1 = "Cidades com mais motos no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios por motocicletas registradas em ${competenciaRotulo} (SENATRAN).`;
+    const descricao = lider
+      ? `Cidades com mais motos no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.motocicletas)} motocicletas.`
+      : `Cidades com mais motos no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-mais-motos/`;
+    const titulo =
+      "Cidades com mais motos no Brasil — SENATRAN | Quantos Carros";
+    const destaques = lista.map((c) => ({
+      rotulo: `${c.nome} (${c.uf})`,
+      total: c.motocicletas,
+      href: `../../cidade/${c.slug}/`,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual cidade tem mais motos no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.motocicletas)} motocicletas registradas.`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta: "Motos exclusivas entram nesta lista?",
+        resposta:
+          "Esta página ranqueia a frota total de motocicletas. Carros exclusivos e Motos exclusivas ficam em seções e hubs separados.",
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios`.",
+      },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.motocicletas ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../../#/ranking/municipios",
+      destaquesTitulo: "Top municípios por motocicletas",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Cidades com mais motos", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: [
+            { href: "../", rotulo: "Hub de rankings" },
+            ...linksRankingsEspecificos(2).filter(
+              (l) => !l.href.includes("cidades-mais-motos"),
+            ),
+            { href: "../../brasil/", rotulo: "Brasil" },
+            { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+            { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          ],
+        },
+      ],
+      links: [
+        { href: "../", rotulo: "Rankings" },
+        { href: "../../brasil/", rotulo: "Brasil" },
+        { href: "../../#/ranking/municipios", rotulo: "Painel de municípios" },
+        { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      ],
+      faq,
+      datasetNome: `Cidades com mais motos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-mais-motos/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/marcas-mais-registradas/ ———
+  {
+    const lista = rankingMarcas;
+    const lider = lista[0];
+    const carrosExcRank = exclusivosCarrosMarcas.filter((m) =>
+      lista.some((x) => x.slug === m.slug),
+    );
+    const motosExcRank = exclusivosMotosMarcas.filter((m) =>
+      lista.some((x) => x.slug === m.slug),
+    );
+    const h1 = "Marcas de veículos com mais registros no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} marcas por frota registrada em ${competenciaRotulo} (SENATRAN), sem entradas genéricas do RENAVAM.`;
+    const descricao = lider
+      ? `Marcas de veículos com mais registros no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} lidera com ${formatarNumero(lider.total)} unidades.`
+      : `Marcas de veículos com mais registros no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/marcas-mais-registradas/`;
+    const titulo =
+      "Marcas de veículos com mais registros no Brasil — SENATRAN | Quantos Carros";
+    const destaques = lista.map((m) => ({
+      rotulo: m.nome,
+      total: m.total,
+      href: `../../marca/${m.slug}/`,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual marca tem mais veículos registrados no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} lidera com ${formatarNumero(lider.total)} veículos registrados.`
+          : "Consulte o ranking de marcas do Quantos Carros.",
+      },
+      {
+        pergunta: "Carros exclusivos e motos exclusivas aparecem juntos?",
+        resposta:
+          "Não. Quando há referência a exclusivos, Carros exclusivos e Motos exclusivas ficam em seções distintas — nunca misturados.",
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo de marcas?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para `#/ranking?tipo=marcas`.",
+      },
+    ];
+    const secoesExtra = [
+      {
+        titulo: "Outros rankings",
+        links: [
+          { href: "../", rotulo: "Hub de rankings" },
+          ...linksRankingsEspecificos(2).filter(
+            (l) => !l.href.includes("marcas-mais-registradas"),
+          ),
+          { href: "../../brasil/", rotulo: "Brasil" },
+          { href: "../../marcas/", rotulo: "Diretório de marcas" },
+        ],
+      },
+    ];
+    if (carrosExcRank.length) {
+      secoesExtra.push({
+        titulo: "Carros exclusivos",
+        destaques: carrosExcRank.map((m) => ({
+          rotulo: m.nome,
+          total: m.total,
+          href: `../../marca/${m.slug}/`,
+        })),
+      });
+      secoesExtra.push({
+        titulo: "Páginas de carros exclusivos",
+        links: [
+          {
+            href: "../../exclusivos/carros/",
+            rotulo: "Hub de carros exclusivos",
+          },
+          ...carrosExcRank.map((m) => ({
+            href: `../../marca/${m.slug}/`,
+            rotulo: `${m.nome} (${formatarNumero(m.total)})`,
+          })),
+        ],
+      });
+    }
+    if (motosExcRank.length) {
+      secoesExtra.push({
+        titulo: "Motos exclusivas",
+        destaques: motosExcRank.map((m) => ({
+          rotulo: m.nome,
+          total: m.total,
+          href: `../../marca/${m.slug}/`,
+        })),
+      });
+      secoesExtra.push({
+        titulo: "Páginas de motos exclusivas",
+        links: [
+          {
+            href: "../../exclusivos/motos/",
+            rotulo: "Hub de motos exclusivas",
+          },
+          ...motosExcRank.map((m) => ({
+            href: `../../marca/${m.slug}/`,
+            rotulo: `${m.nome} (${formatarNumero(m.total)})`,
+          })),
+        ],
+      });
+    }
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../../#/ranking?tipo=marcas",
+      destaquesTitulo: "Top marcas por registros",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Marcas mais registradas", url: canonical },
+      ],
+      secoesExtra,
+      links: [
+        { href: "../", rotulo: "Rankings" },
+        { href: "../../brasil/", rotulo: "Brasil" },
+        { href: "../../#/ranking?tipo=marcas", rotulo: "Painel de marcas" },
+        { href: "../../marcas/", rotulo: "Diretório de marcas" },
+        { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+      ],
+      faq,
+      datasetNome: `Marcas com mais registros no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/marcas-mais-registradas/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
   }
 
   // ——— Comparar (exemplos reais) ———
@@ -6680,7 +7423,7 @@ export function gerarSeoEstatico({
     exclusivosMotosCid: nExclusivosMotosCid,
     exclusivosCarrosRegiao: nExclusivosCarrosRegiao,
     exclusivosMotosRegiao: nExclusivosMotosRegiao,
-    rankings: 1,
+    rankings: nRankings,
     comparar: 1,
     hubMarcas: 1,
     hubModelos: 1,
