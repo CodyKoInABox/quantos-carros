@@ -11,13 +11,16 @@ import {
   detectarExclusivosBusca,
   exclusivosComRecorteLocalBusca,
   hashExclusivosDaBusca,
+  hashPesquisaMarcaLocalDaBusca,
   itemExclusivosDaBusca,
+  itemMarcaLocalDaBusca,
   limparConsultaBusca,
   limitarPorTipo,
   moverAtivo,
   normalizar,
   normalizarConsultaBusca,
   PAISES_EXCLUSIVOS,
+  singularizarTokenMarcaBusca,
 } from "./busca";
 import { CATALOGO_EXCLUSIVOS, slugPaisOrigem } from "./exclusivos";
 import {
@@ -674,5 +677,129 @@ describe("perguntas naturais — exclusivos na busca da Home", () => {
     expect(
       buscar(tudo, "carros exclusivos no rio grande do sul")[0]?.hash,
     ).not.toContain("regiao=sul");
+  });
+});
+
+describe("perguntas naturais — marca + local na busca da Home", () => {
+  const exclusivos = criarIndiceExclusivos();
+  const lugares = criarIndiceLugares({
+    SP: "São Paulo",
+    PR: "Paraná",
+    SC: "Santa Catarina",
+    RS: "Rio Grande do Sul",
+    RJ: "Rio de Janeiro",
+  });
+  const veiculos = criarIndiceVeiculos({
+    marcas: [
+      {
+        id: 0,
+        nome: "Ferrari",
+        slug: "ferrari",
+        grupo: "veiculo",
+        total: 200,
+        arquivo: -1,
+      },
+      {
+        id: 1,
+        nome: "Porsche",
+        slug: "porsche",
+        grupo: "veiculo",
+        total: 300,
+        arquivo: -1,
+      },
+    ],
+    modelos: [],
+  });
+  const tudo = [...indice, ...lugares, ...exclusivos, ...veiculos];
+
+  it("singularizarTokenMarcaBusca cobre plurais comuns", () => {
+    expect(singularizarTokenMarcaBusca("ferraris")).toBe("ferrari");
+    expect(singularizarTokenMarcaBusca("porsches")).toBe("porsche");
+    expect(singularizarTokenMarcaBusca("bmws")).toBe("bmw");
+    expect(singularizarTokenMarcaBusca("ferrari")).toBe("ferrari");
+  });
+
+  it.each([
+    [
+      "quantas ferraris em sao paulo",
+      "#/pesquisa?local=uf%3Asp&marca=ferrari&q=quantas%20ferraris%20em%20sao%20paulo",
+    ],
+    [
+      "quantos porsches em curitiba",
+      "#/pesquisa?local=municipio%3A4106902&marca=porsche&q=quantos%20porsches%20em%20curitiba",
+    ],
+    [
+      "ferrari em sp",
+      "#/pesquisa?local=uf%3Asp&marca=ferrari&q=ferrari%20em%20sp",
+    ],
+    [
+      "porsche no sul",
+      "#/pesquisa?local=regiao%3Asul&marca=porsche&q=porsche%20no%20sul",
+    ],
+  ])("1º resultado composto: “%s”", (q, href) => {
+    const r = buscar(tudo, q);
+    expect(r[0]?.tipo).toBe("pesquisa");
+    expect(r[0]?.hash).toBe(href);
+    expect(r[0]?.nome.toLowerCase()).toMatch(/ferrari|porsche/);
+    expect(r[0]?.detalhe).toMatch(/pesquisa/i);
+  });
+
+  it("rótulos claros: Ferrari em São Paulo / Porsche em Curitiba", () => {
+    const sp = itemMarcaLocalDaBusca("quantas ferraris em sao paulo", tudo);
+    expect(sp).toMatchObject({
+      tipo: "pesquisa",
+      nome: expect.stringMatching(/ferrari em/i),
+    });
+    expect(sp?.nome).toMatch(/SP|São Paulo/i);
+
+    const cwb = itemMarcaLocalDaBusca("quantos porsches em curitiba", tudo);
+    expect(cwb?.nome).toMatch(/porsche em curitiba/i);
+    expect(cwb?.hash).toContain("municipio%3A4106902");
+  });
+
+  it("ferrari sozinha → #/marca/ferrari em 1º (sem composto)", () => {
+    expect(itemMarcaLocalDaBusca("ferrari", tudo)).toBeNull();
+    expect(buscar(tudo, "ferrari")[0]).toMatchObject({
+      tipo: "marca",
+      hash: "#/marca/ferrari",
+    });
+  });
+
+  it("carros exclusivos em curitiba continua exclusivos em 1º", () => {
+    expect(buscar(tudo, "carros exclusivos em curitiba")[0]).toMatchObject({
+      tipo: "exclusivos",
+      hash: "#/exclusivos?cidade=4106902",
+    });
+    expect(
+      itemMarcaLocalDaBusca("carros exclusivos em curitiba", tudo),
+    ).toBeNull();
+  });
+
+  it("cidade / UF simples não viram pesquisa composta", () => {
+    expect(itemMarcaLocalDaBusca("sao paulo", tudo)).toBeNull();
+    expect(itemMarcaLocalDaBusca("sp", tudo)).toBeNull();
+    expect(itemMarcaLocalDaBusca("curitiba", tudo)).toBeNull();
+    expect(buscar(tudo, "sao paulo")[0]?.tipo).not.toBe("pesquisa");
+    expect(buscar(tudo, "sp")[0]).toMatchObject({
+      tipo: "estado",
+      hash: "#/estado/SP",
+    });
+  });
+
+  it("hashPesquisaMarcaLocalDaBusca alinha marca + local", () => {
+    expect(
+      hashPesquisaMarcaLocalDaBusca(
+        "ferrari",
+        { tipo: "uf", valor: "sp", rotulo: "SP" },
+        "ferrari em sp",
+      ),
+    ).toBe("#/pesquisa?local=uf%3Asp&marca=ferrari&q=ferrari%20em%20sp");
+    expect(
+      hashPesquisaMarcaLocalDaBusca("porsche", {
+        tipo: "municipio",
+        valor: "4106902",
+        rotulo: "Curitiba (PR)",
+      }),
+    ).toBe("#/pesquisa?local=municipio%3A4106902&marca=porsche");
   });
 });

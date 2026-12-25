@@ -642,6 +642,36 @@ function temFiltroDimensao(f: FiltrosParser): boolean {
   );
 }
 
+/**
+ * Marca/modelo + cidade/UF/região (não Brasil) — atalho composto
+ * `#/pesquisa?marca=…&local=…` deve ir ao topo (Enter abre a pesquisa).
+ */
+export function filtrosSaoMarcaComLocalidade(f: FiltrosParser): boolean {
+  return !!(f.marca || f.modelo) && !!f.local && f.local.tipo !== "brasil";
+}
+
+/**
+ * Só marca, sem local nem outras dimensões — página `#/marca/…` no topo
+ * (não engolir com “Pesquisar: ferrari”).
+ */
+export function filtrosSaoSoMarca(f: FiltrosParser): boolean {
+  return (
+    !!f.marca &&
+    !f.modelo &&
+    !f.local &&
+    !f.tipo &&
+    !f.cor &&
+    !f.combustivel &&
+    !f.potencia &&
+    !f.especie &&
+    !f.eixos &&
+    !f.restricao &&
+    f.anoFab === undefined &&
+    f.anoMod === undefined &&
+    !f.exclusivos
+  );
+}
+
 function rotuloPotencia(slug: string): string {
   const mapa: Record<string, string> = {
     "acima-500": "Acima de 500 cv",
@@ -1164,10 +1194,15 @@ export function buscarGlobal(
 
   const out: ItemBuscaGlobal[] = [];
   const prioritarios = itensPrioritariosDaIntencao(intencao, ctx, q);
+  const catalogo =
+    ctx.catalogo ?? catalogoParaBuscaGlobal(ctx.municipios, ctx.ufs);
+  const filtros = parsearBuscaRapida(q, catalogo);
   const consultaPronta = consultaProntaDeTexto(q, ctx);
   // Perguntas naturais (“quantos carros em X”) geram tipo=automóvel no parser;
   // a intenção (lugar/marca/página) deve aparecer antes da consulta pronta.
   // Consultas com dimensão real (“vermelha Curitiba”) mantêm a consulta no topo.
+  // Exceção: marca/modelo + cidade/UF/região → “Pesquisar: …” em 1º (Enter).
+  // Marca sozinha (“ferrari”) → `#/marca/ferrari` em 1º, não a consulta.
   const paginaEstrutural = intencao.paginasPrioritarias.some(
     (h) =>
       h === "#/comparar" ||
@@ -1175,7 +1210,15 @@ export function buscarGlobal(
       h === HASH_EXCLUSIVOS ||
       h.startsWith(HASH_EXCLUSIVOS + "?"),
   );
-  if (prioritarios.length && (intencao.perguntaNatural || paginaEstrutural)) {
+  const marcaComLocal = filtrosSaoMarcaComLocalidade(filtros);
+  const soMarca = filtrosSaoSoMarca(filtros);
+  if (consultaPronta && marcaComLocal) {
+    out.push(consultaPronta);
+    out.push(...prioritarios);
+  } else if (
+    prioritarios.length &&
+    (intencao.perguntaNatural || paginaEstrutural || soMarca)
+  ) {
     out.push(...prioritarios);
     if (consultaPronta) out.push(consultaPronta);
   } else {
