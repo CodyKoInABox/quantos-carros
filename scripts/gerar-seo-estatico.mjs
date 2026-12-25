@@ -24,6 +24,8 @@
  *   /estado/<uf>/cores/  (27 UFs; c_cor / dim/uf + dim/nacional.ufs)
  *   /estado/<uf>/ano-fabricacao/  (27 UFs; f_ano_fab_mod / dim/uf + dim/nacional.ufs)
  *   /estado/<uf>/tipos-de-veiculos/  (27 UFs; frota por município e tipo + meta.json)
+ *   /estado/<uf>/historico/  (27 UFs; série TOTAL em historico/nacional.json —
+ *     mesma agregação da SPA; arquivos historico/uf/<UF>.json têm deltas municipais)
  *   /estado/<uf>/marcas/  (27 UFs; ranking de marcas via mm/uf + indice.json)
  *   /estado/<uf>/modelos/  (27 UFs; ranking de modelos via mm/uf + indice.json)
  *   /regiao/<slug>/marcas/  (5 regiões; agregação mm/uf das UFs da região)
@@ -4888,7 +4890,7 @@ export function gerarSeoEstatico({
           rotulo: "Frota por tipo de veículo",
         },
         {
-          href: `../../#/estado/${uf}/historico`,
+          href: "historico/",
           rotulo: "Evolução histórica da frota",
         },
         {
@@ -5416,6 +5418,160 @@ export function gerarSeoEstatico({
     );
     pushUrl(canonical, "0.75");
     nEstadoTipos += 1;
+  }
+
+  // ——— Estados × histórico (27 UFs; series.<UF>.TOTAL em historico/nacional.json;
+  //     historico/uf/<UF>.json existe com deltas municipais — mesma agregação) ———
+  let nEstadoHistorico = 0;
+  {
+    const mesesHist = Array.isArray(historicoNacional?.meses)
+      ? historicoNacional.meses
+      : [];
+    const dirHistoricoUf = join(dirDados, "historico/uf");
+    for (const agg of porUf.values()) {
+      const uf = agg.uf.toLowerCase();
+      const nome = agg.nome;
+      const ufUpper = agg.uf;
+      const arqUfPath = join(dirHistoricoUf, `${ufUpper}.json`);
+      if (!existsSync(arqUfPath)) {
+        throw new Error(
+          `Série histórica da UF ausente (deltas municipais): ${arqUfPath}`,
+        );
+      }
+      const serieUf = historicoNacional?.series?.[ufUpper]?.TOTAL;
+      if (!Array.isArray(serieUf) || serieUf.length === 0) {
+        throw new Error(
+          `historico/nacional.json sem series.${ufUpper}.TOTAL (série oficial SENATRAN)`,
+        );
+      }
+      if (mesesHist.length !== serieUf.length) {
+        throw new Error(
+          `historico/nacional.json: meses (${mesesHist.length}) ≠ ${ufUpper}.TOTAL (${serieUf.length})`,
+        );
+      }
+      const marcos = marcosHistorico(mesesHist, serieUf);
+      if (marcos.length < 2) {
+        throw new Error(
+          `historico/nacional.json sem marcos anuais suficientes para /estado/${uf}/historico/`,
+        );
+      }
+      const primeiro = marcos[0];
+      const ultimo = marcos[marcos.length - 1];
+      const varSerie = variacaoHistorico(primeiro.total, ultimo.total);
+      if (!varSerie) {
+        throw new Error(
+          `Não foi possível calcular a variação real da série ${ufUpper}.TOTAL`,
+        );
+      }
+      const totalIniFmt = formatarNumero(primeiro.total);
+      const totalFimFmt = formatarNumero(ultimo.total);
+      const varAbsFmt = formatarNumero(Math.abs(varSerie.absoluta));
+      const varPctFmt = formatarParticipacao(Math.abs(varSerie.percentual));
+      const verbo =
+        varSerie.absoluta > 0
+          ? "cresceu"
+          : varSerie.absoluta < 0
+            ? "diminuiu"
+            : "permaneceu estável em";
+      const trechoVar =
+        varSerie.absoluta === 0
+          ? `${verbo} ${totalFimFmt}`
+          : `${verbo} ${varAbsFmt} veículos (${varSerie.absoluta > 0 ? "+" : "−"}${varPctFmt}%)`;
+      const locativo = locativoEstado(nome, ufUpper);
+      const h1 = `Evolução da frota de veículos ${locativo}`;
+      const lead = `Histórico oficial da frota ${locativo} (${ufUpper}) de ${primeiro.rotulo} a ${ultimo.rotulo}, segundo a série histórica mensal do SENATRAN. De ${totalIniFmt} a ${totalFimFmt} veículos — a frota ${trechoVar}.`;
+      const descricao = `Histórico de carros ${locativo}: evolução da frota de ${totalIniFmt} (${primeiro.rotulo}) a ${totalFimFmt} (${ultimo.rotulo}). Crescimento da frota de veículos ${locativo} de ${varPctFmt}% com dados oficiais SENATRAN — sem interpolar meses.`;
+      const canonical = `${URL_BASE}/estado/${uf}/historico/`;
+      const titulo = `${h1} — SENATRAN | ${NOME_SITE}`;
+      const faq = [
+        {
+          pergunta: `Como evoluiu a frota de veículos ${locativo}?`,
+          resposta: `Segundo a série oficial SENATRAN, a frota ${locativo} (${ufUpper}) passou de ${totalIniFmt} veículos em ${primeiro.rotulo} para ${totalFimFmt} em ${ultimo.rotulo} (soma dos municípios da UF na série histórica mensal).`,
+        },
+        {
+          pergunta: `Qual o crescimento da frota ${locativo} no período?`,
+          resposta: `No intervalo coberto pela série (${primeiro.rotulo} a ${ultimo.rotulo}), a frota ${locativo} ${trechoVar}. Os totais são os valores publicados em cada recorte — sem inventar meses intermediários.`,
+        },
+        {
+          pergunta: `De onde vêm esses números do histórico ${locativo}?`,
+          resposta: `Dos dados abertos mensais do SENATRAN. Cada marco é um mês realmente disponível na série da UF; veículos sem município informado ficam de fora desses totais.`,
+        },
+      ];
+      const html = montarHtmlPagina({
+        profundidade: 3,
+        titulo,
+        descricao,
+        canonical,
+        h1,
+        lead,
+        total: ultimo.total,
+        kpiLider: {
+          rotulo: `Frota no início da série (${primeiro.rotulo})`,
+          total: primeiro.total,
+        },
+        competenciaRotulo: ultimo.rotulo,
+        fonteNome,
+        fonteUrl,
+        ctaHref: `../../../#/estado/${uf}/historico`,
+        destaquesTitulo: "Evolução anual da frota (marcos oficiais SENATRAN)",
+        destaques: marcos.map((m) => ({
+          rotulo: m.rotulo,
+          total: m.total,
+        })),
+        breadcrumb: [
+          breadcrumbInicio(),
+          { nome: "Brasil", url: `${URL_BASE}/brasil/` },
+          { nome, url: `${URL_BASE}/estado/${uf}/` },
+          { nome: "Histórico", url: canonical },
+        ],
+        secoesExtra: [
+          {
+            titulo: "Comparar com o Brasil e o estado",
+            links: [
+              {
+                href: "../../../brasil/historico/",
+                rotulo: "Evolução da frota no Brasil",
+              },
+              { href: "../", rotulo: `Frota de ${nome}` },
+              { href: "../../../brasil/", rotulo: "Frota nacional" },
+            ],
+          },
+          {
+            titulo: "Evolução no mapa interativo",
+            links: [
+              {
+                href: `../../../#/estado/${uf}/historico`,
+                rotulo: "Ver evolução interativa",
+              },
+              {
+                href: "../../../#/brasil/historico",
+                rotulo: "Histórico nacional interativo",
+              },
+            ],
+          },
+        ],
+        links: [
+          { href: "../", rotulo: nome },
+          {
+            href: "../../../brasil/historico/",
+            rotulo: "Histórico no Brasil",
+          },
+          { href: "../../../brasil/", rotulo: "Brasil" },
+          {
+            href: `../../../#/estado/${uf}/historico`,
+            rotulo: "Ver evolução interativa",
+          },
+          { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
+        ],
+        faq,
+        datasetNome: `Evolução da frota de veículos em ${nome} (${primeiro.mes} a ${ultimo.mes})`,
+        datasetDescricao: descricao,
+        temporalCoverage: `${primeiro.mes}/${ultimo.mes}`,
+      });
+      escreverArquivo(join(dirDist, `estado/${uf}/historico/index.html`), html);
+      pushUrl(canonical, "0.75");
+      nEstadoHistorico += 1;
+    }
   }
 
   // ——— Regiões ———
@@ -11096,6 +11252,7 @@ export function gerarSeoEstatico({
     estadoCores: nEstadoCores,
     estadoAnoFabricacao: nEstadoAnoFabricacao,
     estadoTipos: nEstadoTipos,
+    estadoHistorico: nEstadoHistorico,
     estadoMarcas: nEstadoMarcas,
     estadoModelos: nEstadoModelos,
     regioes: nRegioes,
@@ -11139,7 +11296,7 @@ function main() {
   const stats = gerarSeoEstatico();
   const ms = Date.now() - inicio;
   console.log(
-    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoAnoFabricacao=${stats.estadoAnoFabricacao} estadoTipos=${stats.estadoTipos} estadoMarcas=${stats.estadoMarcas} estadoModelos=${stats.estadoModelos} regioes=${stats.regioes} regiaoMarcas=${stats.regiaoMarcas} regiaoModelos=${stats.regiaoModelos} regiaoCombustivel=${stats.regiaoCombustivel} regiaoCores=${stats.regiaoCores} regiaoAnoFabricacao=${stats.regiaoAnoFabricacao} regiaoTipos=${stats.regiaoTipos} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
+    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoAnoFabricacao=${stats.estadoAnoFabricacao} estadoTipos=${stats.estadoTipos} estadoHistorico=${stats.estadoHistorico} estadoMarcas=${stats.estadoMarcas} estadoModelos=${stats.estadoModelos} regioes=${stats.regioes} regiaoMarcas=${stats.regiaoMarcas} regiaoModelos=${stats.regiaoModelos} regiaoCombustivel=${stats.regiaoCombustivel} regiaoCores=${stats.regiaoCores} regiaoAnoFabricacao=${stats.regiaoAnoFabricacao} regiaoTipos=${stats.regiaoTipos} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
   );
 }
 
