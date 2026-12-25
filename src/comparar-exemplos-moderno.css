@@ -2,7 +2,8 @@
  * Estados vazios / atalhos rápidos de `#/comparar` e Duelo.
  * Importado por `comparar-exemplos-moderno.ts` — não editar style.css.
  * Tokens do design-system (--cor-*, --raio-md, --ds-card-*).
- * Coluna da página: max 64rem; chips leves e escaneáveis, sem amontoar.
+ * Coluna da página: max 64rem; chips leves e escaneáveis por intenção,
+ * sem amontoar; container centralizado e confortável no desktop.
  */
 
 .cmp-ex-moderno {
@@ -16,8 +17,8 @@
   );
   display: grid;
   gap: 0.85rem;
-  margin: 1.05rem 0 0;
-  max-width: 100%;
+  margin: 1.05rem auto 0;
+  max-width: min(100%, 40rem);
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -26,7 +27,7 @@
 
 .cmp-ex-moderno-intro {
   margin: 0;
-  max-width: 42rem;
+  max-width: 36rem;
   font-size: 0.94rem;
   line-height: 1.45;
   color: var(--cor-texto-suave);
@@ -107,8 +108,9 @@
   text-decoration: none;
 }
 
-/* Separação visual leve entre grupos carros / motos */
-.cmp-ex-moderno-faixa[data-grupo="motos"] {
+/* Separação visual leve entre grupos carros / motos (marcas ou duelos) */
+.cmp-ex-moderno-faixa[data-grupo="motos"],
+.cmp-ex-moderno-faixa[data-intencao="marcas-motos"] {
   margin-top: 0.35rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--cmp-ex-borda);
@@ -166,6 +168,31 @@
   margin-top: 0.5rem;
 }
 
+/* Bloco progressivo: estados / regiões / marcas */
+.cmp-ex-moderno-outras > summary {
+  font-size: 0.88rem;
+}
+
+.cmp-ex-moderno-outras-corpo {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cmp-ex-moderno-outras-corpo .cmp-ex-moderno-faixa[data-intencao="estados"] {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.cmp-ex-moderno-outras-corpo
+  .cmp-ex-moderno-faixa[data-intencao="marcas-motos"] {
+  margin-top: 0.25rem;
+  padding-top: 0.65rem;
+}
+
 :root[data-tema="escuro"] .cmp-ex-moderno {
   --cmp-ex-borda: color-mix(
     in oklab,
@@ -196,7 +223,8 @@
   );
 }
 
-:root[data-tema="escuro"] .cmp-ex-moderno-faixa[data-grupo="motos"] {
+:root[data-tema="escuro"] .cmp-ex-moderno-faixa[data-grupo="motos"],
+:root[data-tema="escuro"] .cmp-ex-moderno-faixa[data-intencao="marcas-motos"] {
   border-top-color: var(--cmp-ex-borda);
 }
 
@@ -208,11 +236,12 @@
   }
 }
 
-/* Desktop amplo (≈1440px): mais ar e chips confortáveis */
+/* Desktop amplo (≈1440px / 64rem): mais ar e chips confortáveis */
 @media (min-width: 64rem) {
   .cmp-ex-moderno {
     gap: 1rem;
     margin-top: 1.2rem;
+    max-width: min(100%, 42rem);
   }
 
   .cmp-ex-moderno-intro {
@@ -234,9 +263,14 @@
     font-size: 0.92rem;
   }
 
-  .cmp-ex-moderno-faixa[data-grupo="motos"] {
+  .cmp-ex-moderno-faixa[data-grupo="motos"],
+  .cmp-ex-moderno-faixa[data-intencao="marcas-motos"] {
     margin-top: 0.45rem;
     padding-top: 0.9rem;
+  }
+
+  .cmp-ex-moderno-outras-corpo {
+    gap: 0.9rem;
   }
 }
 
@@ -264,9 +298,14 @@
     max-width: 100%;
   }
 
-  .cmp-ex-moderno-faixa[data-grupo="motos"] {
+  .cmp-ex-moderno-faixa[data-grupo="motos"],
+  .cmp-ex-moderno-faixa[data-intencao="marcas-motos"] {
     margin-top: 0.2rem;
     padding-top: 0.55rem;
+  }
+
+  .cmp-ex-moderno-outras-corpo {
+    gap: 0.55rem;
   }
 }
 
@@ -283,7 +322,9 @@
   .cmp-ex-moderno,
   .cmp-ex-moderno-mais,
   .cmp-ex-moderno-faixa,
-  .cmp-ex-moderno-chip {
+  .cmp-ex-moderno-chip,
+  .cmp-ex-moderno-outras,
+  .cmp-ex-moderno-outras-corpo {
     display: none !important;
   }
 }
