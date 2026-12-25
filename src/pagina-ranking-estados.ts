@@ -32,6 +32,7 @@ import {
   abasRanking,
   htmlBarraRanking,
   htmlMaisAcoesRanking,
+  htmlOrientacaoRankingTerritorio,
   htmlPainelFiltrosRanking,
   htmlTopoRanking,
   ligarMaisAcoesNaPagina,
@@ -689,10 +690,12 @@ export async function renderizarRankingEstados(
   // Carregamento inicial / troca de filtro: preenche o campo a partir de ?q=.
   consultaLocal = e.q;
   const chromeSkeleton =
+    htmlOrientacaoRankingTerritorio("estados") +
     htmlTopoRanking({
       titulo: "Ranking de estados",
       maisAcoesHtml: maisAcoesEstados(),
-    }) + abasRanking("estados", null);
+    }) +
+    abasRanking("estados", null);
   const mesmaAba = container.dataset.reAba === "1";
   const focoId = mesmaAba
     ? ((document.activeElement as HTMLElement | null)?.id ?? "")
@@ -842,6 +845,7 @@ export async function renderizarRankingEstados(
       }
     };
     container.innerHTML =
+      htmlOrientacaoRankingTerritorio("estados") +
       htmlTopoRanking({
         titulo: "Ranking de estados – " + esc(lugar),
         subtitulo: esc(info.rotulo) + " · " + rotuloOrdemAtiva(e, tipos),
@@ -941,10 +945,12 @@ export async function renderizarRankingEstados(
         () => void renderizarRankingEstados(container, dados, estadoLido),
         {
           prefixoHtml:
+            htmlOrientacaoRankingTerritorio("estados") +
             htmlTopoRanking({
               titulo: "Ranking de estados",
               maisAcoesHtml: "",
-            }) + abasRanking("estados", null),
+            }) +
+            abasRanking("estados", null),
         },
       );
   }

@@ -32,6 +32,12 @@ describe("CSS dedicado de #/ranking (moderno)", () => {
     expect(css).toContain(".rm-abas-bloco");
     expect(css).toContain(".rm-abas-orientacao");
     expect(css).toContain(".rm-abas-atalhos");
+    expect(css).toContain(".rm-orientacao");
+    expect(css).toContain(".rm-breadcrumb");
+    expect(css).toContain(".rm-descoberta-nav");
+    expect(css).toContain(".rm-descoberta-atalho");
+    expect(css).toContain("max-width: min(64rem, 100%)");
+    expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("aba-ranking.aba-ativa::after");
     expect(css).toContain("var(--cor-acento)");
     expect(css).toContain("var(--cor-sobre-acento");
@@ -43,6 +49,12 @@ describe("CSS dedicado de #/ranking (moderno)", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media (forced-colors: active)");
     expect(css).toContain("@media print");
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.rm-descoberta-nav[\s\S]*?display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.rm-abas-atalhos[\s\S]*?display:\s*none\s*!important/,
+    );
   });
 
   it("unifica KPIs e remove fileira/bullets/ações duplicadas", () => {

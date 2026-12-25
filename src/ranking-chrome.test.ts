@@ -4,20 +4,33 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
   abasRanking,
+  atalhosDescobertaRankingTerritorio,
+  ARIA_BREADCRUMB_RANKING,
+  ARIA_DESCOBERTA_RANKING,
   hashAbaRankingMM,
+  HASH_INICIO_RANKING,
+  HASH_RANKING_COMPARAR,
+  HASH_RANKING_ESTADOS,
   HASH_RANKING_EXCLUSIVOS_CARROS,
   HASH_RANKING_EXCLUSIVOS_MOTOS,
+  HASH_RANKING_HUB,
+  HASH_RANKING_MUNICIPIOS,
   htmlAtalhosDescobertaRanking,
   htmlBarraRanking,
+  htmlBreadcrumbRankingTerritorio,
+  htmlDescobertaRankingTerritorio,
   htmlMaisAcoesRanking,
+  htmlOrientacaoRankingTerritorio,
   htmlPainelFiltrosRanking,
   htmlTopoRanking,
   htmlVoltarRanking,
   ID_RM_ABAS_ATALHOS,
   ID_RM_ABAS_ORIENTACAO,
+  ID_RM_DESCOBERTA,
   ligarMaisAcoesRanking,
   textoOrientacaoRanking,
 } from "./ranking-chrome";
+import { HASH_PESQUISA } from "./rotas";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fonte = (arquivo: string) =>
@@ -298,6 +311,102 @@ describe("painel Filtros e Mais ações", () => {
   });
 });
 
+describe("orientação territorial (breadcrumb + descoberta)", () => {
+  it("breadcrumb Início › Rankings › Estados / Municípios com a11y", () => {
+    expect(ARIA_BREADCRUMB_RANKING).toBe("Você está em");
+    const estados = htmlBreadcrumbRankingTerritorio("estados");
+    expect(estados).toContain(`aria-label="${ARIA_BREADCRUMB_RANKING}"`);
+    expect(estados).toContain("data-rm-breadcrumb");
+    expect(estados).toContain(`href="${HASH_INICIO_RANKING}"`);
+    expect(estados).toContain(">Início</a>");
+    expect(estados).toContain(`href="${HASH_RANKING_HUB}"`);
+    expect(estados).toContain(">Rankings</a>");
+    expect(estados).toContain(`href="${HASH_RANKING_ESTADOS}"`);
+    expect(estados).toContain(">Estados</a>");
+    expect(estados).toContain('aria-current="page"');
+    expect(estados).toMatch(
+      /href="#\/ranking\/estados"[^>]*aria-current="page"|aria-current="page"[^>]*href="#\/ranking\/estados"/,
+    );
+    // Só a folha atual leva aria-current.
+    expect(estados.match(/aria-current="page"/g)?.length).toBe(1);
+
+    const mun = htmlBreadcrumbRankingTerritorio("municipios");
+    expect(mun).toContain(`href="${HASH_RANKING_MUNICIPIOS}"`);
+    expect(mun).toContain(">Municípios</a>");
+    expect(mun).toContain('aria-current="page"');
+    expect(mun).not.toContain(">Estados</a>");
+    expect(mun.match(/aria-current="page"/g)?.length).toBe(1);
+  });
+
+  it("descoberta separa Carros exclusivos × Motos exclusivas (+ hub, Comparar, Pesquisar)", () => {
+    expect(HASH_RANKING_HUB).toBe("#/ranking");
+    expect(HASH_RANKING_COMPARAR).toBe("#/comparar");
+    expect(HASH_RANKING_EXCLUSIVOS_CARROS).toBe("#/exclusivos");
+    expect(HASH_RANKING_EXCLUSIVOS_MOTOS).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
+    expect(HASH_RANKING_EXCLUSIVOS_MOTOS).not.toBe(
+      HASH_RANKING_EXCLUSIVOS_CARROS,
+    );
+
+    const itens = atalhosDescobertaRankingTerritorio();
+    expect(itens.map((a) => a.rotulo)).toEqual([
+      "Rankings",
+      "Carros exclusivos",
+      "Motos exclusivas",
+      "Comparar",
+      "Pesquisar",
+    ]);
+    expect(itens.map((a) => a.href)).toEqual([
+      HASH_RANKING_HUB,
+      HASH_RANKING_EXCLUSIVOS_CARROS,
+      HASH_RANKING_EXCLUSIVOS_MOTOS,
+      HASH_RANKING_COMPARAR,
+      HASH_PESQUISA,
+    ]);
+
+    const html = htmlDescobertaRankingTerritorio();
+    expect(html).toContain(`id="${ID_RM_DESCOBERTA}"`);
+    expect(html).toContain(`aria-label="${ARIA_DESCOBERTA_RANKING}"`);
+    expect(html).toContain("rm-descoberta-nav");
+    expect(html).toContain("Explorar");
+    expect(html).toContain(`href="${HASH_RANKING_HUB}"`);
+    expect(html).toContain(">Rankings</a>");
+    expect(html).toContain(`href="${HASH_RANKING_EXCLUSIVOS_CARROS}"`);
+    expect(html).toContain(">Carros exclusivos</a>");
+    expect(html).toContain(`href="${HASH_RANKING_EXCLUSIVOS_MOTOS}"`);
+    expect(html).toContain(">Motos exclusivas</a>");
+    expect(html).toContain(`href="${HASH_RANKING_COMPARAR}"`);
+    expect(html).toContain(">Comparar</a>");
+    expect(html).toContain(`href="${HASH_PESQUISA}"`);
+    expect(html).toContain(">Pesquisar</a>");
+    // Carros e motos nunca compartilham o mesmo href.
+    const iCarros = html.indexOf(`href="${HASH_RANKING_EXCLUSIVOS_CARROS}"`);
+    const iMotos = html.indexOf(`href="${HASH_RANKING_EXCLUSIVOS_MOTOS}"`);
+    expect(iCarros).toBeGreaterThanOrEqual(0);
+    expect(iMotos).toBeGreaterThan(iCarros);
+    // Só links — sem popover/Filtros.
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain("rm-filtros");
+    expect(html).not.toMatch(/\bopen\b/);
+  });
+
+  it("orientação junta breadcrumb + descoberta sem abrir Filtros", () => {
+    for (const folha of ["estados", "municipios"] as const) {
+      const html = htmlOrientacaoRankingTerritorio(folha);
+      expect(html).toContain("rm-orientacao");
+      expect(html).toContain(htmlBreadcrumbRankingTerritorio(folha));
+      expect(html).toContain(htmlDescobertaRankingTerritorio());
+      expect(html.indexOf("data-rm-breadcrumb")).toBeLessThan(
+        html.indexOf(ID_RM_DESCOBERTA),
+      );
+      expect(html).not.toContain("<details");
+      expect(html).not.toContain("rm-filtros");
+      expect(html).not.toMatch(/\bopen\b/);
+    }
+  });
+});
+
 describe("páginas de ranking usam o chrome", () => {
   it("municípios, estados e MM importam ranking-chrome", () => {
     expect(fonte("pagina-ranking-municipios.ts")).toContain("ranking-chrome");
@@ -310,5 +419,19 @@ describe("páginas de ranking usam o chrome", () => {
     expect(fonte("style.css")).toContain(".rm-barra");
     expect(fonte("style.css")).toContain(".rm-mais-acoes");
     expect(fonte("style.css")).toContain(".rm-filtros");
+  });
+
+  it("estados e municípios renderizam orientação no topo", () => {
+    const est = fonte("pagina-ranking-estados.ts");
+    const mun = fonte("pagina-ranking-municipios.ts");
+    expect(est).toContain("htmlOrientacaoRankingTerritorio");
+    expect(est).toContain('htmlOrientacaoRankingTerritorio("estados")');
+    expect(mun).toContain("htmlOrientacaoRankingTerritorio");
+    expect(mun).toContain('htmlOrientacaoRankingTerritorio("municipios")');
+    // Não toca módulos paralelos fora de escopo.
+    expect(est).not.toContain("gerar-seo-estatico");
+    expect(mun).not.toContain("gerar-seo-estatico");
+    expect(est).not.toContain("pagina-mm");
+    expect(mun).not.toContain("marca-navegacao");
   });
 });

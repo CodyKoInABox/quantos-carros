@@ -51,6 +51,7 @@ import {
   abasRanking,
   htmlBarraRanking,
   htmlMaisAcoesRanking,
+  htmlOrientacaoRankingTerritorio,
   htmlPainelFiltrosRanking,
   htmlTopoRanking,
   ligarMaisAcoesNaPagina,
@@ -881,10 +882,12 @@ export async function renderizarRankingMunicipios(
   // Carregamento inicial / troca de filtro: preenche o campo a partir de ?q=.
   consultaLocal = e.q;
   const chromeSkeleton =
+    htmlOrientacaoRankingTerritorio("municipios") +
     htmlTopoRanking({
       titulo: "Ranking de municípios",
       maisAcoesHtml: maisAcoesMunicipios(),
-    }) + abasRanking("municipios", e.uf);
+    }) +
+    abasRanking("municipios", e.uf);
   const chave = hashRankingMunicipios(e);
   // Troca só de filtro dentro da aba: mantém a rolagem e o foco no controle alterado.
   const mesmaAba = container.dataset.rmAba === "1";
@@ -1081,6 +1084,7 @@ export async function renderizarRankingMunicipios(
       desenharTabela();
     };
     container.innerHTML =
+      htmlOrientacaoRankingTerritorio("municipios") +
       htmlTopoRanking({
         titulo: "Ranking de municípios – " + esc(lugar),
         subtitulo: esc(info.rotulo) + " · " + rotuloDirecaoOrdem(ordemAtiva),
@@ -1210,10 +1214,12 @@ export async function renderizarRankingMunicipios(
         () => void renderizarRankingMunicipios(container, dados, estadoLido),
         {
           prefixoHtml:
+            htmlOrientacaoRankingTerritorio("municipios") +
             htmlTopoRanking({
               titulo: "Ranking de municípios",
               maisAcoesHtml: "",
-            }) + abasRanking("municipios", e.uf),
+            }) +
+            abasRanking("municipios", e.uf),
         },
       );
   }
