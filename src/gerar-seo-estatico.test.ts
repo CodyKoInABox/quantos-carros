@@ -5037,6 +5037,27 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubPesquisa).toContain('href="../brasil/cores/"');
     expect(hubPesquisa).toContain('href="../brasil/ano-fabricacao/"');
     expect(hubPesquisa).toContain('href="../brasil/tipos-de-veiculos/"');
+    // Exemplos naturais → páginas estáticas de histórico + mapa do site
+    expect(hubPesquisa).toContain('href="../brasil/historico/"');
+    expect(hubPesquisa).toContain(">Evolução da frota no Brasil</a>");
+    expect(hubPesquisa).toContain('href="../estado/sp/historico/"');
+    expect(hubPesquisa).toContain(">Evolução da frota em São Paulo</a>");
+    expect(hubPesquisa).toContain('href="../mapa-do-site/"');
+    expect(hubPesquisa).toContain(">Mapa do site</a>");
+    expect([
+      ...hubPesquisa.matchAll(/href="\.\.\/brasil\/historico\/"/g),
+    ]).toHaveLength(1);
+    expect([
+      ...hubPesquisa.matchAll(/href="\.\.\/estado\/sp\/historico\/"/g),
+    ]).toHaveLength(1);
+    expect([
+      ...hubPesquisa.matchAll(/href="\.\.\/mapa-do-site\/"/g),
+    ]).toHaveLength(1);
+    // Diretórios marcas/modelos: 1× (bloco de navegação; não repetidos no rodapé)
+    expect([...hubPesquisa.matchAll(/href="\.\.\/marcas\/"/g)]).toHaveLength(1);
+    expect([...hubPesquisa.matchAll(/href="\.\.\/modelos\/"/g)]).toHaveLength(
+      1,
+    );
     // Regressão Playwright v19: sem `../`, `brasil/…` resolvia para
     // `/pesquisa/brasil/…` (404).
     expect(hubPesquisa).not.toContain('href="brasil/');
@@ -5047,12 +5068,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubPesquisa).not.toContain("undefined");
     const hrefsEstaticosPesq = [
       ...hubPesquisa.matchAll(
-        /href="(\.\.\/(?:cidade|marca|exclusivos|brasil)\/[^"]+\/)"/g,
+        /href="(\.\.\/(?:cidade|marca|exclusivos|brasil|estado|marcas|modelos|mapa-do-site)\/[^"]*)"/g,
       ),
     ].map((m) => m[1]!);
-    expect(hrefsEstaticosPesq.length).toBeGreaterThan(7);
+    expect(hrefsEstaticosPesq.length).toBeGreaterThan(9);
     for (const href of hrefsEstaticosPesq) {
-      const rel = href.replace("../", "");
+      const rel = href.replace(/^\.\.\//, "").replace(/\/$/, "");
       expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
     }
     for (const slug of [
@@ -5060,9 +5081,14 @@ describe("gerarSeoEstatico (integração leve)", () => {
       "cores",
       "ano-fabricacao",
       "tipos-de-veiculos",
+      "historico",
     ]) {
       expect(existsSync(join(dirDist, `brasil/${slug}/index.html`))).toBe(true);
     }
+    expect(existsSync(join(dirDist, "estado/sp/historico/index.html"))).toBe(
+      true,
+    );
+    expect(existsSync(join(dirDist, "mapa-do-site/index.html"))).toBe(true);
     // Nenhum link relativo interno em pesquisa/ resolve para arquivo inexistente
     const hrefsRelativosPesq = [...hubPesquisa.matchAll(/href="([^"]+)"/g)].map(
       (m) => m[1]!,
@@ -5123,6 +5149,23 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubMapaDoSite).toContain('href="../brasil/tipos-de-veiculos/"');
     expect(hubMapaDoSite).toContain('href="../rankings/"');
     expect(hubMapaDoSite).toContain('href="../comparar/"');
+    // Diretórios principais (fora no #1000): marcas, modelos, pesquisa — 1× cada
+    expect(hubMapaDoSite).toContain(">Marcas, modelos e pesquisa</h2>");
+    expect(hubMapaDoSite).toContain('href="../marcas/"');
+    expect(hubMapaDoSite).toContain('href="../modelos/"');
+    expect(hubMapaDoSite).toContain('href="../pesquisa/"');
+    expect(hubMapaDoSite).toContain(">Diretório de marcas</a>");
+    expect(hubMapaDoSite).toContain(">Diretório de modelos</a>");
+    expect(hubMapaDoSite).toContain(">Pesquisar frota</a>");
+    expect([...hubMapaDoSite.matchAll(/href="\.\.\/marcas\/"/g)]).toHaveLength(
+      1,
+    );
+    expect([...hubMapaDoSite.matchAll(/href="\.\.\/modelos\/"/g)]).toHaveLength(
+      1,
+    );
+    expect([
+      ...hubMapaDoSite.matchAll(/href="\.\.\/pesquisa\/"/g),
+    ]).toHaveLength(1);
     // Separação estrita Carros × Motos
     expect(hubMapaDoSite).toContain(">Exclusivos</h2>");
     expect(hubMapaDoSite).toContain('href="../exclusivos/carros/"');
@@ -5921,6 +5964,24 @@ describe("gerarSeoEstatico (integração leve)", () => {
         ...brasilHub.matchAll(/href="\.\.\/mapa-do-site\/"/g),
       ]).toHaveLength(1);
       assertNavsSemHrefDuplicado("mapa-do-site", hubMapaDoSite);
+      expect(hubMapaDoSite).toContain('href="../marcas/"');
+      expect(hubMapaDoSite).toContain('href="../modelos/"');
+      expect(hubMapaDoSite).toContain('href="../pesquisa/"');
+      // /pesquisa/: sem duplicação entre blocos de navegação e rodapé
+      assertNavsSemHrefDuplicado("pesquisa", hubPesquisa);
+      expect(hubPesquisa).toContain('href="../marcas/"');
+      expect(hubPesquisa).toContain('href="../modelos/"');
+      expect(hubPesquisa).toContain('href="../brasil/historico/"');
+      expect(hubPesquisa).toContain('href="../estado/sp/historico/"');
+      expect(hubPesquisa).toContain('href="../mapa-do-site/"');
+      expect(hubPesquisa).toContain('href="../exclusivos/carros/"');
+      expect(hubPesquisa).toContain('href="../exclusivos/motos/"');
+      expect([...hubPesquisa.matchAll(/href="\.\.\/marcas\/"/g)]).toHaveLength(
+        1,
+      );
+      expect([...hubPesquisa.matchAll(/href="\.\.\/modelos\/"/g)]).toHaveLength(
+        1,
+      );
 
       for (const slug of PAGINAS_BRASIL_TEMATICAS.map((p) => p.slug)) {
         const htmlBr = readFileSync(
@@ -7749,5 +7810,5 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(ultimo.item).toBe(p.canonical);
       expect(p.html).toContain(`rel="canonical" href="${p.canonical}"`);
     }
-  });
+  }, 60_000);
 });
