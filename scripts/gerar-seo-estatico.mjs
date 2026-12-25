@@ -15,6 +15,7 @@
  *   /exclusivos/carros/  /exclusivos/motos/  /rankings/  /comparar/
  *   /rankings/cidades-mais-carros/  /rankings/carros-por-habitante/
  *   /rankings/estados-mais-carros/  /rankings/cidades-mais-motos/
+ *   /rankings/estados-mais-motos/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
@@ -962,6 +963,35 @@ export function topEstadosPorAutomoveis(porUf, iAutomovel = -1) {
 }
 
 /**
+ * Estados ordenados por motocicletas (`agg.vetor[iMotocicleta]` ou
+ * `agg.motocicletas`). Sem teto — os 27 estados + DF com coluna MOTOCICLETA.
+ */
+export function topEstadosPorMotocicletas(porUf, iMotocicleta = -1) {
+  const lista = [];
+  for (const agg of porUf.values()) {
+    const motos =
+      iMotocicleta >= 0 && Array.isArray(agg.vetor)
+        ? Number(agg.vetor[iMotocicleta]) || 0
+        : Number(agg.motocicletas) || 0;
+    if (motos <= 0) continue;
+    lista.push({
+      uf: agg.uf,
+      nome: agg.nome,
+      motocicletas: motos,
+      total: Number(agg.total) || 0,
+      populacao: Number(agg.populacao) || 0,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.motocicletas - a.motocicletas ||
+      a.uf.localeCompare(b.uf) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  return lista;
+}
+
+/**
  * Top N marcas por registros, sem entradas `"Sem modelo informado"`.
  */
 export function topMarcasPorRegistros(
@@ -997,6 +1027,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}cidades-mais-motos/`,
       rotulo: "Cidades com mais motos",
+    },
+    {
+      href: `${prefix}estados-mais-motos/`,
+      rotulo: "Estados com mais motos",
     },
     {
       href: `${prefix}marcas-mais-registradas/`,
@@ -3794,6 +3828,7 @@ export function gerarSeoEstatico({
   const rankingCidadesPorHab =
     topMunicipiosPorAutomoveisPorHabitante(municipiosFrota);
   const rankingEstadosAutos = topEstadosPorAutomoveis(porUf, iAutomovel);
+  const rankingEstadosMotos = topEstadosPorMotocicletas(porUf, iMotocicleta);
   const codigosRankingCidades = [
     ...new Set(
       [
@@ -11067,6 +11102,120 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/estados-mais-motos/ ———
+  {
+    const lista = rankingEstadosMotos;
+    const lider = lista[0];
+    const totalMotosNacional = lista.reduce(
+      (s, e) => s + (Number(e.motocicletas) || 0),
+      0,
+    );
+    const h1 = "Estados com mais motos no Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados por motocicletas em ${competenciaRotulo} (SENATRAN).`;
+    const descricao = lider
+      ? `Estados com mais motos no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.motocicletas)} motocicletas.`
+      : `Estados com mais motos no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-mais-motos/`;
+    const titulo =
+      "Estados com mais motos no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e) => {
+      const motos = Number(e.motocicletas) || 0;
+      const pct =
+        totalMotosNacional > 0 ? (motos / totalMotosNacional) * 100 : 0;
+      return {
+        rotulo: `${e.nome} (${e.uf})`,
+        total: motos,
+        quantidade: `${formatarNumero(motos)} (${formatarParticipacao(pct)}%)`,
+        href: `../../estado/${e.uf.toLowerCase()}/`,
+      };
+    });
+    const faq = [
+      {
+        pergunta: "Qual estado tem mais motos no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.motocicletas)} motocicletas registradas${
+              totalMotosNacional > 0
+                ? ` — ${formatarParticipacao((lider.motocicletas / totalMotosNacional) * 100)}% do total nacional de motocicletas`
+                : ""
+            }.`
+          : "Consulte o ranking de estados do Quantos Carros.",
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação por motocicletas SENATRAN.",
+      },
+      {
+        pergunta: "Motos exclusivas entram nesta lista?",
+        resposta:
+          "Esta página ranqueia a frota total de motocicletas por UF. Carros exclusivos e Motos exclusivas ficam em seções e hubs separados.",
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo de estados por motos?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados?tipo=motocicleta`.",
+      },
+    ];
+    const linksOutrosRankEstadosMotos = [
+      { href: "../", rotulo: "Hub de rankings" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) => !l.href.includes("estados-mais-motos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.motocicletas ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../../#/ranking/estados?tipo=motocicleta",
+      destaquesTitulo: "Estados por motocicletas",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Estados com mais motos", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosMotos,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/estados?tipo=motocicleta",
+            rotulo: "Painel de estados (motos)",
+          },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        ],
+        linksOutrosRankEstadosMotos,
+      ),
+      faq,
+      datasetNome: `Estados com mais motos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-mais-motos/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/marcas-mais-registradas/ ———
   {
     const lista = rankingMarcas;
@@ -11985,6 +12134,10 @@ export function gerarSeoEstatico({
         rotulo: "Tipos de veículo",
       },
       { href: "../rankings/", rotulo: "Rankings de cidades e estados" },
+      {
+        href: "../rankings/estados-mais-motos/",
+        rotulo: "Estados com mais motos",
+      },
       {
         href: "../rankings/modelos-mais-registrados/",
         rotulo: "Modelos mais registrados",
