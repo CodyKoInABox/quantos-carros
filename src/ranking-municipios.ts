@@ -1179,7 +1179,7 @@ export function rotuloEscopo(
   return "Brasil";
 }
 
-/** Abas do ranking — reexport do chrome compartilhado (Estados | Municípios | Marcas | Modelos). */
+/** Abas do ranking — reexport do chrome compartilhado (Estados | Cidades | Marcas | Modelos). */
 export {
   abasRanking,
   type AbaRankingAtiva,

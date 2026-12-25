@@ -324,6 +324,56 @@ a.rm-acao-primaria.mun-acao-destaque:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* Atalhos discretos (exclusivos / regiões) — fora da barra e do Filtros. */
+.rm-abas-atalhos {
+  margin: 0;
+  max-width: 36rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--cor-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.rm-abas-atalhos-rotulo {
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+}
+
+.rm-abas-atalhos a,
+.rm-abas-atalhos a:link,
+.rm-abas-atalhos a:visited {
+  color: var(--cor-link, var(--cor-acento));
+  text-decoration: none;
+  text-underline-offset: 0.12em;
+}
+
+.rm-abas-atalhos a:hover,
+.rm-abas-atalhos a:focus-visible {
+  text-decoration: underline;
+  color: var(--cor-link-hover, var(--cor-acento));
+}
+
+.rm-abas-atalhos a:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+html[data-tema="escuro"] .rm-abas-atalhos,
+html[data-tema="escuro"] .rm-abas-atalhos-rotulo {
+  color: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #a3b1c2) 92%,
+    var(--cor-texto, #e6edf3)
+  );
+}
+
+html[data-tema="escuro"] .rm-abas-atalhos a,
+html[data-tema="escuro"] .rm-abas-atalhos a:link,
+html[data-tema="escuro"] .rm-abas-atalhos a:visited {
+  color: var(--cor-link, #6cb6ff);
+}
+
 .rmm > .rm-barra .abas-ranking-segmento .aba-ranking,
 .rm-barra.rmm-barra .abas-ranking-segmento .aba-ranking {
   position: relative;
@@ -578,7 +628,8 @@ html[data-tema="escuro"]
     font-size: 0.82rem;
   }
 
-  .rm-abas-orientacao {
+  .rm-abas-orientacao,
+  .rm-abas-atalhos {
     font-size: 0.8rem;
     max-width: 100%;
   }
@@ -661,8 +712,9 @@ html[data-tema="escuro"]
     font-size: 1.25rem;
   }
 
-  .rm-abas-orientacao {
-    font-size: 0.78rem;
+  .rm-abas-orientacao,
+  .rm-abas-atalhos {
+    font-size: 0.76rem;
   }
 }
 
@@ -724,6 +776,10 @@ html[data-tema="escuro"]
 
   .rm-abas-orientacao {
     color: #333;
+  }
+
+  .rm-abas-atalhos {
+    display: none !important;
   }
 
   .rmm > .rm-barra .abas-ranking-segmento .aba-ranking.aba-ativa,

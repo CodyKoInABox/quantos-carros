@@ -565,10 +565,10 @@ describe("abas consistentes", () => {
     expect(html).toContain("Modelos");
   });
 
-  it("ranking usa Estados | Municípios | Marcas | Modelos", () => {
+  it("ranking usa Estados | Cidades | Marcas | Modelos", () => {
     const html = abasRanking("marcas", null);
     expect(html).toContain(">Estados</a>");
-    expect(html).toContain(">Municípios</a>");
+    expect(html).toContain(">Cidades</a>");
     expect(html).toContain(">Marcas</a>");
     expect(html).toContain(">Modelos</a>");
     expect(html).not.toContain(">Resumo</a>");

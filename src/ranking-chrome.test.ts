@@ -5,11 +5,15 @@ import { describe, expect, it, vi } from "vitest";
 import {
   abasRanking,
   hashAbaRankingMM,
+  HASH_RANKING_EXCLUSIVOS_CARROS,
+  HASH_RANKING_EXCLUSIVOS_MOTOS,
+  htmlAtalhosDescobertaRanking,
   htmlBarraRanking,
   htmlMaisAcoesRanking,
   htmlPainelFiltrosRanking,
   htmlTopoRanking,
   htmlVoltarRanking,
+  ID_RM_ABAS_ATALHOS,
   ID_RM_ABAS_ORIENTACAO,
   ligarMaisAcoesRanking,
   textoOrientacaoRanking,
@@ -20,27 +24,29 @@ const fonte = (arquivo: string) =>
   readFileSync(join(raiz, "src", arquivo), "utf8");
 
 describe("abasRanking", () => {
-  it("ordena Estados | Municípios | Marcas | Modelos e marca a ativa", () => {
+  it("ordena Estados | Cidades | Marcas | Modelos e marca a ativa", () => {
     const html = abasRanking("municipios", null);
     expect(html).toContain('aria-label="Tipo de ranking"');
     expect(html).toContain("abas-ranking-segmento");
     expect(html).toContain("rm-abas-bloco");
     expect(html).toContain(">Estados</a>");
-    expect(html).toContain(">Municípios</a>");
+    expect(html).toContain(">Cidades</a>");
     expect(html).toContain(">Marcas</a>");
     expect(html).toContain(">Modelos</a>");
+    expect(html).not.toContain(">Municípios</a>");
     expect(html).not.toContain(">Resumo</a>");
     expect(html).toContain('href="#/ranking/municipios"');
     expect(html).toContain('aria-current="page"');
     expect(html).toContain("aba-ativa");
     expect(html).toContain('title="Veja as maiores cidades"');
-    expect(html).toContain('aria-describedby="' + ID_RM_ABAS_ORIENTACAO + '"');
+    expect(html).toContain('aria-describedby="' + ID_RM_ABAS_ORIENTACAO);
+    expect(html).toContain(ID_RM_ABAS_ATALHOS);
     const iEst = html.indexOf(">Estados</a>");
-    const iMun = html.indexOf(">Municípios</a>");
+    const iCid = html.indexOf(">Cidades</a>");
     const iMar = html.indexOf(">Marcas</a>");
     const iMod = html.indexOf(">Modelos</a>");
-    expect(iEst).toBeLessThan(iMun);
-    expect(iMun).toBeLessThan(iMar);
+    expect(iEst).toBeLessThan(iCid);
+    expect(iCid).toBeLessThan(iMar);
     expect(iMar).toBeLessThan(iMod);
   });
 
@@ -56,13 +62,16 @@ describe("abasRanking", () => {
     expect(resumo).not.toContain("aba-ativa");
   });
 
-  it("orientação é direta e ajuda a escolher a aba certa", () => {
-    expect(textoOrientacaoRanking("resumo")).toMatch(/maiores cidades/i);
-    expect(textoOrientacaoRanking("resumo")).toMatch(/estados/i);
-    expect(textoOrientacaoRanking("resumo")).toMatch(/marcas/i);
-    expect(textoOrientacaoRanking("resumo")).toMatch(/modelos/i);
+  it("orientação nomeia o contexto ativo e como alternar", () => {
+    expect(textoOrientacaoRanking("resumo")).toMatch(/Cidades/i);
+    expect(textoOrientacaoRanking("resumo")).toMatch(/Estados/i);
+    expect(textoOrientacaoRanking("resumo")).toMatch(/Marcas/i);
+    expect(textoOrientacaoRanking("resumo")).toMatch(/Modelos/i);
+    expect(textoOrientacaoRanking("resumo")).toMatch(/Regiões|exclusivos/i);
     expect(textoOrientacaoRanking("municipios")).toMatch(/Cidades/i);
+    expect(textoOrientacaoRanking("municipios")).toMatch(/Troque de aba/i);
     expect(textoOrientacaoRanking("estados")).toMatch(/Estados/i);
+    expect(textoOrientacaoRanking("estados")).toMatch(/Troque de aba/i);
     expect(textoOrientacaoRanking("marcas")).toMatch(/Marcas/i);
     expect(textoOrientacaoRanking("modelos")).toMatch(/Modelos/i);
     for (const aba of [
@@ -77,6 +86,75 @@ describe("abasRanking", () => {
       expect(abasRanking(aba, null)).toContain(t);
       expect(abasRanking(aba, null)).toContain('id="' + ID_RM_ABAS_ORIENTACAO);
     }
+  });
+
+  it("atalhos separam Carros exclusivos e Motos exclusivas (+ Regiões)", () => {
+    expect(HASH_RANKING_EXCLUSIVOS_CARROS).toBe("#/exclusivos");
+    expect(HASH_RANKING_EXCLUSIVOS_MOTOS).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
+    expect(HASH_RANKING_EXCLUSIVOS_MOTOS).not.toBe(
+      HASH_RANKING_EXCLUSIVOS_CARROS,
+    );
+
+    const atalhos = htmlAtalhosDescobertaRanking();
+    expect(atalhos).toContain('id="' + ID_RM_ABAS_ATALHOS + '"');
+    expect(atalhos).toContain('href="#/exclusivos"');
+    expect(atalhos).toContain(">Carros exclusivos</a>");
+    expect(atalhos).toContain('href="#/exclusivos?cat=motos-exclusivas"');
+    expect(atalhos).toContain(">Motos exclusivas</a>");
+    expect(atalhos).toContain('href="#/brasil"');
+    expect(atalhos).toContain(">Regiões</a>");
+    // Carros e motos nunca compartilham o mesmo href.
+    const iCarros = atalhos.indexOf('href="#/exclusivos"');
+    const iMotos = atalhos.indexOf('href="#/exclusivos?cat=motos-exclusivas"');
+    expect(iCarros).toBeGreaterThanOrEqual(0);
+    expect(iMotos).toBeGreaterThan(iCarros);
+
+    for (const aba of [
+      "resumo",
+      "municipios",
+      "estados",
+      "marcas",
+      "modelos",
+    ] as const) {
+      const html = abasRanking(aba, null);
+      expect(html).toContain(atalhos);
+      expect(html).toContain(">Carros exclusivos</a>");
+      expect(html).toContain(">Motos exclusivas</a>");
+      expect(html).toContain(">Regiões</a>");
+    }
+  });
+
+  it("abas e atalhos nunca abrem nem embutem o popover Filtros", () => {
+    for (const aba of [
+      "resumo",
+      "municipios",
+      "estados",
+      "marcas",
+      "modelos",
+    ] as const) {
+      const html = abasRanking(aba, null);
+      expect(html).not.toContain("rm-filtros");
+      expect(html).not.toContain("rm-filtros-botao");
+      expect(html).not.toContain("<details");
+      expect(html).not.toMatch(/\bopen\b/);
+    }
+    // Composição típica: chips/atalhos ao lado de Filtros com aberto:false.
+    const barra = htmlBarraRanking({
+      abasHtml: abasRanking("marcas", null),
+      buscaHtml: '<input id="rmm-q" />',
+      filtrosHtml: htmlPainelFiltrosRanking({
+        ativos: 1,
+        corpo: "<label>Exclusivas</label>",
+        aberto: false,
+        idSufixo: "mm",
+      }),
+    });
+    expect(barra).toContain(">Carros exclusivos</a>");
+    expect(barra).toContain(">Motos exclusivas</a>");
+    expect(barra).toContain("rm-filtros-badge");
+    expect(barra).not.toMatch(/<details class="rm-filtros[^"]*" open\b/);
   });
 });
 
@@ -131,6 +209,7 @@ describe("painel Filtros e Mais ações", () => {
     expect(barra).toContain("rmm-barra");
     expect(barra).toContain("rm-barra-direita");
     expect(barra).toContain('id="re-busca"');
+    expect(barra).toContain("rm-abas-atalhos");
 
     // stub mínimo de location para linkMapa (sem jsdom).
     const g = globalThis as {

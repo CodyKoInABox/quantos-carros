@@ -14,6 +14,7 @@ import {
   ESTADO_PADRAO,
   hashRankingMunicipios,
 } from "./ranking-municipios-estado";
+import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
 
 /** Classe do chrome com polimento tipográfico / divulgação progressiva. */
 export const CLASSE_CHROME_RANKING_MODERNO = "rm-chrome rmm-chrome";
@@ -23,6 +24,15 @@ export const CLASSE_BARRA_RANKING_MODERNO = "rm-barra rmm-barra";
 
 /** Id estável do texto de orientação sob as abas. */
 export const ID_RM_ABAS_ORIENTACAO = "rm-abas-orientacao";
+
+/** Id estável da linha de atalhos (exclusivos / regiões). */
+export const ID_RM_ABAS_ATALHOS = "rm-abas-atalhos";
+
+/** Catálogo de carros exclusivos (sem misturar motos). */
+export const HASH_RANKING_EXCLUSIVOS_CARROS = HASH_EXCLUSIVOS;
+
+/** Catálogo de motos exclusivas (estritamente separado dos carros). */
+export const HASH_RANKING_EXCLUSIVOS_MOTOS = `${HASH_EXCLUSIVOS}?cat=motos-exclusivas`;
 
 /** Aba ativa do seletor principal (ou `resumo` = visão geral MM). */
 export type AbaRankingAtiva =
@@ -45,23 +55,42 @@ const DICA_ABA_RANKING: Record<Exclude<AbaRankingAtiva, "resumo">, string> = {
 };
 
 /**
- * Orientação sob as abas: em ~2s fica claro o que a página mostra e
- * para onde ir (cidades, estados, marcas ou modelos). Sem jargão.
+ * Orientação sob as abas: em ~2s fica claro o que a página mostra
+ * (Cidades, Estados, Marcas ou Modelos) e como alternar. Sem jargão.
+ * Regiões entram como filtro em Cidades/Estados (não como aba).
  */
 export function textoOrientacaoRanking(ativa: AbaRankingAtiva): string {
   switch (ativa) {
     case "municipios":
-      return "Cidades com mais veículos. Outras abas: estados, marcas ou modelos.";
+      return "Agora: Cidades com mais veículos. Troque de aba para Estados, Marcas ou Modelos.";
     case "estados":
-      return "Estados com mais veículos. Outras abas: cidades, marcas ou modelos.";
+      return "Agora: Estados com mais veículos. Troque de aba para Cidades, Marcas ou Modelos.";
     case "marcas":
-      return "Marcas mais comuns na frota. Outras abas: modelos, cidades ou estados.";
+      return "Agora: Marcas mais comuns na frota. Troque de aba para Modelos, Cidades ou Estados.";
     case "modelos":
-      return "Modelos mais presentes na frota. Outras abas: marcas, cidades ou estados.";
+      return "Agora: Modelos mais presentes na frota. Troque de aba para Marcas, Cidades ou Estados.";
     case "resumo":
     default:
-      return "Escolha uma aba: maiores cidades, estados, marcas ou modelos.";
+      return "Escolha uma aba: Cidades, Estados, Marcas ou Modelos. Regiões e exclusivos: atalhos abaixo.";
   }
+}
+
+/**
+ * Linha discreta sob a orientação: catálogo de exclusivos (carros ≠ motos)
+ * e atalho para Regiões em `#/brasil`. Fora da barra e do painel Filtros —
+ * clicar aqui nunca abre o popover (são só links).
+ */
+export function htmlAtalhosDescobertaRanking(): string {
+  return (
+    `<p class="rm-abas-atalhos" id="${ID_RM_ABAS_ATALHOS}">` +
+    `<span class="rm-abas-atalhos-rotulo">Também:</span> ` +
+    `<a href="${esc(HASH_RANKING_EXCLUSIVOS_CARROS)}">Carros exclusivos</a>` +
+    ` <span class="rm-chrome-sep" aria-hidden="true">·</span> ` +
+    `<a href="${esc(HASH_RANKING_EXCLUSIVOS_MOTOS)}">Motos exclusivas</a>` +
+    ` <span class="rm-chrome-sep" aria-hidden="true">·</span> ` +
+    `<a href="${esc(HASH_BRASIL)}">Regiões</a>` +
+    `</p>`
+  );
 }
 
 /** Hash canônico de Marcas / Modelos (sem puxar `ranking-mm`). */
@@ -74,9 +103,10 @@ export function hashAbaRankingMM(
 }
 
 /**
- * Seletor segmentado: Estados | Municípios | Marcas | Modelos.
+ * Seletor segmentado: Estados | Cidades | Marcas | Modelos.
  * Em `resumo` (visão geral `#/ranking`), nenhuma aba fica `aria-current`.
- * Inclui texto de orientação e indicador visual na aba ativa.
+ * Inclui orientação, atalhos discretos (exclusivos / regiões) e indicador
+ * visual na aba ativa. Não renderiza nem abre o painel Filtros.
  */
 export function abasRanking(ativa: AbaRankingAtiva, uf: string | null): string {
   const aba = (
@@ -110,19 +140,21 @@ export function abasRanking(ativa: AbaRankingAtiva, uf: string | null): string {
   return (
     '<div class="rm-abas-bloco">' +
     '<nav class="abas-ranking abas-ranking-segmento" aria-label="Tipo de ranking"' +
-    ` aria-describedby="${ID_RM_ABAS_ORIENTACAO}">` +
+    ` aria-describedby="${ID_RM_ABAS_ORIENTACAO} ${ID_RM_ABAS_ATALHOS}">` +
     aba("estados", "#/ranking/estados", "Estados") +
     aba(
       "municipios",
       hashRankingMunicipios({ ...ESTADO_PADRAO, uf }),
-      "Municípios",
+      "Cidades",
     ) +
     aba("marcas", hashAbaRankingMM("marcas", uf), "Marcas") +
     aba("modelos", hashAbaRankingMM("modelos", uf), "Modelos") +
     "</nav>" +
     `<p class="rm-abas-orientacao" id="${ID_RM_ABAS_ORIENTACAO}">` +
     esc(orientacao) +
-    "</p></div>"
+    "</p>" +
+    htmlAtalhosDescobertaRanking() +
+    "</div>"
   );
 }
 

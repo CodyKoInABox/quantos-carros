@@ -516,7 +516,7 @@ describe("abas do ranking", () => {
     expect(html).toContain('href="#/ranking/estados"');
     expect(html).toContain("Estados");
     expect(html).toContain('aria-current="page"');
-    expect(html).toContain("Municípios");
+    expect(html).toContain("Cidades");
     expect(html).toContain("Marcas");
     expect(html).toContain("Modelos");
     expect(html).not.toContain("Resumo");
