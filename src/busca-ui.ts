@@ -10,6 +10,7 @@ import {
   HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
   HASH_BRASIL_COMBUSTIVEL_INTENCAO,
   HASH_BRASIL_CORES_INTENCAO,
+  HASH_BRASIL_HISTORICO_INTENCAO,
   HASH_BRASIL_TIPOS_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_INTENCAO,
@@ -387,6 +388,11 @@ const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
     tipo: "brasil",
     nome: "Tipos de veículos no Brasil",
     detalhe: "automóveis, caminhões, ônibus…",
+  },
+  [HASH_BRASIL_HISTORICO_INTENCAO]: {
+    tipo: "brasil",
+    nome: "Histórico no Brasil",
+    detalhe: "evolução da frota nacional",
   },
   [HASH_RANKING_INTENCAO]: {
     tipo: "ranking",

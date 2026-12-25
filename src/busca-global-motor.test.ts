@@ -1266,7 +1266,7 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     );
   });
 
-  it("dimensões temáticas nacionais (combustível / cores / ano / tipos)", () => {
+  it("dimensões temáticas nacionais (combustível / cores / ano / tipos / histórico)", () => {
     expect(buscarGlobal("carros eletricos no brasil", ctxNl)[0]?.href).toBe(
       "#/brasil/combustivel",
     );
@@ -1296,6 +1296,24 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     );
     expect(buscarGlobal("quantos caminhoes no brasil", ctxNl)[0]?.href).toBe(
       "#/brasil/tipos-de-veiculos",
+    );
+    expect(buscarGlobal("evolucao da frota no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/historico",
+    );
+    expect(
+      buscarGlobal("evolucao da frota no brasil", ctxNl)[0]?.titulo,
+    ).toMatch(/histórico/i);
+    expect(buscarGlobal("historico de carros no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/historico",
+    );
+    expect(
+      buscarGlobal("crescimento da frota brasileira", ctxNl)[0]?.href,
+    ).toBe("#/brasil/historico");
+    expect(buscarGlobal("evolucao de veiculos no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/historico",
+    );
+    expect(buscarGlobal("historico da frota brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/historico",
     );
     // Recorte específico + cidade → pesquisa no topo + sub-rota municipal.
     const brancosCwb = buscarGlobal("carros brancos em curitiba", ctxNl);
@@ -1470,6 +1488,16 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(eletricosBr.every((i) => i.categoria !== "municipio")).toBe(true);
     expect(
       eletricosBr.every(
+        (i) => !/aspasia|boa-esperanca|corumba|curitibanos/i.test(i.href),
+      ),
+    ).toBe(true);
+
+    const historicoBr = buscarGlobal("evolucao da frota no brasil", ctxNl);
+    expect(historicoBr[0]?.href).toBe("#/brasil/historico");
+    expect(historicoBr.every((i) => i.categoria !== "municipio")).toBe(true);
+    expect(historicoBr.every((i) => i.categoria !== "marca")).toBe(true);
+    expect(
+      historicoBr.every(
         (i) => !/aspasia|boa-esperanca|corumba|curitibanos/i.test(i.href),
       ),
     ).toBe(true);
