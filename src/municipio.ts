@@ -65,8 +65,10 @@ import {
   secaoEvolucaoPlaceholder,
 } from "./municipio-historico";
 import {
+  desativarEstadoScrollSubrotaTema,
   ENTRADA_TEMA_SCROLL_INSTANTANEO,
   focarSecaoAposRolagemTema,
+  prepararScrollSubrotaTema,
 } from "./foco-secao-tema";
 import { hashComparar } from "./comparar";
 import { hashExclusivosCidade } from "./exclusivos";
@@ -744,10 +746,15 @@ export function rolarParaTemaMunicipioSeHouver(
   hash: string,
 ): void {
   const tema = temaRotaMunicipio(hash);
-  if (!tema) return;
+  if (!tema) {
+    desativarEstadoScrollSubrotaTema();
+    return;
+  }
   const secaoId = idSecaoTemaMunicipio(tema);
   const tentar = () => {
     if (!container.isConnected) return;
+    // Layout real dos blocos com content-visibility:auto antes do scroll.
+    prepararScrollSubrotaTema();
     if (
       rolarParaSecaoMunicipio(
         container,

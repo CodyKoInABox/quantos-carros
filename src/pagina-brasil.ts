@@ -50,8 +50,10 @@ import {
   rolarParaSecaoTerritorio,
 } from "./territorio-ux";
 import {
+  desativarEstadoScrollSubrotaTema,
   ENTRADA_TEMA_SCROLL_INSTANTANEO,
   focarSecaoAposRolagemTema,
+  prepararScrollSubrotaTema,
 } from "./foco-secao-tema";
 import {
   calcularKpisCatBrasil,
@@ -2010,10 +2012,15 @@ function rolarParaTemaBrasilSeHouver(
   hash: string,
 ): void {
   const tema = temaRotaBrasil(hash);
-  if (!tema) return;
+  if (!tema) {
+    desativarEstadoScrollSubrotaTema();
+    return;
+  }
   const secaoId = idSecaoTemaBrasil(tema);
   const tentar = () => {
     if (idRender !== renderAtual || !container.isConnected) return;
+    // Layout real dos blocos com content-visibility:auto antes do scroll.
+    prepararScrollSubrotaTema();
     if (
       rolarParaSecaoTerritorio(
         container,

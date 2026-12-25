@@ -4,10 +4,13 @@
  *
  * A abertura programática usa posicionamento imediato (`behavior: "auto"`):
  * com `smooth`, blocos assíncronos acima da âncora ainda crescem a página
- * e interrompem a animação longe do alvo. Depois do scroll, move o
- * teclado/leitor de tela para o título da seção sem deslocar de novo
- * (`preventScroll`) e sem roubar foco de campos editáveis ou do modal
- * de busca Ctrl+K.
+ * e interrompem a animação longe do alvo. Antes do scroll, força layout
+ * real nos blocos com `content-visibility: auto` (via
+ * `data-subrota-tema-scroll`) — senão o navegador usa
+ * `contain-intrinsic-size` e o alvo “salta” para fora da tela quando as
+ * seções acima expandem. Depois do scroll, move o teclado/leitor de
+ * tela para o título da seção sem deslocar de novo (`preventScroll`) e
+ * sem roubar foco de campos editáveis ou do modal de busca Ctrl+K.
  */
 
 /**
@@ -18,11 +21,113 @@
 export const ENTRADA_TEMA_SCROLL_INSTANTANEO = true;
 
 /**
+ * Atributo em `document.documentElement` enquanto a sub-rota temática
+ * está ativa: o CSS em `foco-acessivel-moderno.css` força
+ * `content-visibility: visible` nos blocos acima do alvo.
+ */
+export const ATTR_SUBROTA_TEMA_SCROLL = "data-subrota-tema-scroll";
+
+/** Raiz mínima para ligar/desligar o estado de layout completo. */
+export type RaizScrollSubrotaTema = {
+  setAttribute(nome: string, valor: string): void;
+  removeAttribute(nome: string): void;
+  hasAttribute?(nome: string): boolean;
+};
+
+/** Documento mínimo para forçar reflow antes do `scrollIntoView`. */
+export type DocRecalculoLayoutTema = {
+  body?: { offsetHeight: number } | null;
+  documentElement?: { offsetHeight: number } | null;
+};
+
+/**
  * Opções de `scrollIntoView` para abertura / reposição de sub-rota
  * temática: sempre instantâneo, topo da seção no início da viewport.
  */
 export function opcoesScrollEntradaTema(): ScrollIntoViewOptions {
   return { behavior: "auto", block: "start" };
+}
+
+/**
+ * Liga o estado CSS que desativa `content-visibility: auto` nos blocos
+ * da página — necessário antes de medir/rolar a seção temática.
+ */
+export function ativarEstadoScrollSubrotaTema(
+  raiz: RaizScrollSubrotaTema | null | undefined = typeof document !==
+  "undefined"
+    ? document.documentElement
+    : null,
+): void {
+  if (!raiz || typeof raiz.setAttribute !== "function") return;
+  try {
+    raiz.setAttribute(ATTR_SUBROTA_TEMA_SCROLL, "1");
+  } catch {
+    /* jsdom / documento parcial */
+  }
+}
+
+/**
+ * Remove o estado de layout completo (voltar a `content-visibility: auto`
+ * nas páginas sem sub-rota temática).
+ */
+export function desativarEstadoScrollSubrotaTema(
+  raiz: RaizScrollSubrotaTema | null | undefined = typeof document !==
+  "undefined"
+    ? document.documentElement
+    : null,
+): void {
+  if (!raiz || typeof raiz.removeAttribute !== "function") return;
+  try {
+    raiz.removeAttribute(ATTR_SUBROTA_TEMA_SCROLL);
+  } catch {
+    /* jsdom / documento parcial */
+  }
+}
+
+/**
+ * Força o navegador a recalcular layout (altura real dos blocos) após
+ * ligar `data-subrota-tema-scroll`, antes de `scrollIntoView`.
+ */
+export function forcarRecalculoLayoutTema(
+  doc: DocRecalculoLayoutTema | null | undefined = typeof document !==
+  "undefined"
+    ? document
+    : null,
+): void {
+  if (!doc) return;
+  try {
+    void (doc.body?.offsetHeight ?? doc.documentElement?.offsetHeight);
+  } catch {
+    /* ambiente sem layout */
+  }
+}
+
+/**
+ * Prepara o auto-scroll de sub-rota temática: liga o atributo no `<html>`
+ * e força o reflow. Chamar imediatamente antes de `scrollIntoView` /
+ * `rolarParaSecao*`. Mantém o atributo enquanto a sub-rota estiver ativa
+ * (limpar com `desativarEstadoScrollSubrotaTema` ao sair).
+ */
+export function prepararScrollSubrotaTema(
+  opcoes: {
+    raiz?: RaizScrollSubrotaTema | null;
+    doc?: DocRecalculoLayoutTema | null;
+  } = {},
+): void {
+  const raiz =
+    opcoes.raiz !== undefined
+      ? opcoes.raiz
+      : typeof document !== "undefined"
+        ? document.documentElement
+        : null;
+  const doc =
+    opcoes.doc !== undefined
+      ? opcoes.doc
+      : typeof document !== "undefined"
+        ? document
+        : null;
+  ativarEstadoScrollSubrotaTema(raiz);
+  forcarRecalculoLayoutTema(doc);
 }
 
 /** Elemento com foco que pode ser um campo de digitação/seleção. */

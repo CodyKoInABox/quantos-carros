@@ -117,6 +117,18 @@ describe("anéis :focus-visible consistentes", () => {
   it("tabindex=-1 com foco programático não mostra outline no mouse", () => {
     expect(css).toContain('[tabindex="-1"]:focus:not(:focus-visible)');
   });
+
+  it("sub-rota temática força content-visibility: visible no scroll", () => {
+    expect(css).toContain("[data-subrota-tema-scroll]");
+    expect(css).toMatch(
+      /\[data-subrota-tema-scroll\][\s\S]*?content-visibility:\s*visible\s*!important/,
+    );
+    expect(css).toContain("[data-subrota-tema-scroll] .secao");
+    expect(css).toContain("[data-subrota-tema-scroll] .esqueleto");
+    expect(css).toMatch(
+      /\[data-subrota-tema-scroll\]\s*\.lug-todos-municipios\s*\.lug-tabela-municipios\s*tbody\s*tr/,
+    );
+  });
 });
 
 describe("constraints de viewport, motion e impressão", () => {

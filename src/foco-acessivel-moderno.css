@@ -249,6 +249,25 @@ html[data-tema="escuro"]
 }
 
 /*
+ * Sub-rota temática (`#/.../cores|historico|…`): layout real antes do
+ * auto-scroll. Blocos com `content-visibility: auto` usam
+ * `contain-intrinsic-size` até entrarem na viewport — se `scrollIntoView`
+ * rodar com alturas estimadas, as seções acima expandem depois e empurram
+ * o alvo para fora da tela. O helper em `foco-secao-tema.ts` liga
+ * `data-subrota-tema-scroll` no `<html>` e força reflow antes de rolar.
+ * Não remove as regras originais de `content-visibility: auto`.
+ */
+[data-subrota-tema-scroll] .secao,
+[data-subrota-tema-scroll] .esqueleto,
+[data-subrota-tema-scroll]
+  .lug-todos-municipios
+  .lug-tabela-municipios
+  tbody
+  tr {
+  content-visibility: visible !important;
+}
+
+/*
  * Foco programático em landmarks / seções com tabindex=-1:
  * sem anel residual no mouse; teclado mantém :focus-visible.
  */
