@@ -66,6 +66,10 @@ const municipios = {
   "4202008": { nome: "Balneário Camboriú", uf: "SC", populacao: 150_000 },
   "2611606": { nome: "Recife", uf: "PE", populacao: 1_500_000 },
   "5208707": { nome: "Goiânia", uf: "GO", populacao: 1_400_000 },
+  "3548500": { nome: "Santos", uf: "SP", populacao: 430_000 },
+  "3543402": { nome: "Ribeirão Preto", uf: "SP", populacao: 700_000 },
+  "4209102": { nome: "Joinville", uf: "SC", populacao: 590_000 },
+  "2202709": { nome: "Campinas", uf: "PI", populacao: 5_000 },
   // Substring curta (“sp” / prefixo “curitiba”) — ruído se o fuzzy temático vazar.
   "3503950": { nome: "Aspásia", uf: "SP", populacao: 2_000 },
   "3107109": { nome: "Boa Esperança", uf: "MG", populacao: 40_000 },
@@ -83,6 +87,7 @@ const ufs = {
   MG: "Minas Gerais",
   RS: "Rio Grande do Sul",
   PB: "Paraíba",
+  PI: "Piauí",
   PE: "Pernambuco",
   GO: "Goiás",
   DF: "Distrito Federal",
@@ -1374,6 +1379,33 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("gol x palio", ctxNl)[0]?.href).toBe(
       "#/comparar/modelos?itens=volkswagen/gol,fiat/palio",
     );
+    expect(buscarGlobal("comparar campinas e curitiba", ctxNl)[0]?.href).toBe(
+      "#/comparar?cidades=3509502,4106902",
+    );
+    expect(
+      buscarGlobal("comparar campinas e curitiba", ctxNl)[0]?.titulo,
+    ).toMatch(/Comparar Campinas e Curitiba/i);
+    expect(buscarGlobal("curitiba vs porto alegre", ctxNl)[0]?.href).toBe(
+      "#/comparar?cidades=4106902,4314902",
+    );
+    expect(buscarGlobal("santos x ribeirao preto", ctxNl)[0]?.href).toBe(
+      "#/comparar?cidades=3548500,3543402",
+    );
+    expect(buscarGlobal("belo horizonte contra salvador", ctxNl)[0]?.href).toBe(
+      "#/comparar?cidades=3106200,2927408",
+    );
+    expect(
+      buscarGlobal("comparar florianopolis e joinville", ctxNl)[0]?.href,
+    ).toBe("#/comparar?cidades=4205407,4209102");
+    expect(buscarGlobal("sao paulo x curitiba", ctxNl)[0]?.href).toBe(
+      "#/comparar?cidades=3550308,4106902",
+    );
+    expect(buscarGlobal("sao paulo x rio de janeiro", ctxNl)[0]?.href).toBe(
+      "#/comparar/estados?itens=SP,RJ",
+    );
+    expect(buscarGlobal("campinas sp x curitiba pr", ctxNl)[0]?.href).toBe(
+      "#/comparar?cidades=3509502,4106902",
+    );
     expect(buscarGlobal("comparar cidades", ctxNl)[0]?.href).toBe("#/comparar");
     expect(buscarGlobal("ranking de cidades", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios",
@@ -1404,7 +1436,7 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     ).toBe("#/ranking/estados?indicador=automoveis-por-mil");
   });
 
-  it("comparar estados/regiões/marcas/modelos suprime ruído fuzzy dos pares", () => {
+  it("comparar estados/regiões/cidades/marcas/modelos suprime ruído fuzzy dos pares", () => {
     const spRj = buscarGlobal("comparar sp e rj", ctxNl);
     expect(spRj[0]?.href).toBe("#/comparar/estados?itens=SP,RJ");
     expect(spRj.every((i) => i.categoria === "pagina")).toBe(true);
@@ -1413,6 +1445,15 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     const regioes = buscarGlobal("norte vs nordeste", ctxNl);
     expect(regioes[0]?.href).toBe("#/comparar/regioes?itens=norte,nordeste");
     expect(regioes.every((i) => i.categoria === "pagina")).toBe(true);
+
+    const cidades = buscarGlobal("comparar campinas e curitiba", ctxNl);
+    expect(cidades[0]?.href).toBe("#/comparar?cidades=3509502,4106902");
+    expect(cidades.every((i) => i.categoria === "pagina")).toBe(true);
+    expect(
+      cidades.some(
+        (i) => i.href.includes("3509502") && !i.href.includes("cidades="),
+      ),
+    ).toBe(false);
 
     const marcas = buscarGlobal("comparar ferrari e porsche", ctxNl);
     expect(marcas[0]?.href).toBe("#/comparar/marcas?itens=ferrari,porsche");

@@ -505,10 +505,29 @@ export function sugestoesFrotaRankingHome(
       out.push({ ...rotuloFixo, href });
       continue;
     }
-    // Comparar estados/regiões/marcas/modelos com `?itens=` (rótulo dinâmico).
+    // Comparar com pares (`?itens=` / `?cidades=`) — rótulo dinâmico.
     if (ehHrefCompararIntencao(href) && href.includes("?")) {
       const base = href.split("?")[0] ?? href;
-      const itens = new URLSearchParams(href.split("?")[1] ?? "").get("itens");
+      const params = new URLSearchParams(href.split("?")[1] ?? "");
+      if (base === HASH_COMPARAR_INTENCAO && params.has("cidades")) {
+        const lista = (params.get("cidades") ?? "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const rotulos = lista.map((cod) => municipios[cod]?.nome ?? cod);
+        vistos.add(href);
+        out.push({
+          tipo: "ranking",
+          nome:
+            rotulos.length >= 2
+              ? `Comparar ${rotulos.join(" e ")}`
+              : "Comparar",
+          detalhe: "cidades lado a lado",
+          href,
+        });
+        continue;
+      }
+      const itens = params.get("itens");
       const lista = (itens ?? "")
         .split(",")
         .map((s) => s.trim())
