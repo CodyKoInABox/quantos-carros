@@ -4198,7 +4198,7 @@ export function gerarSeoEstatico({
         {
           pergunta: "De onde vêm esses números?",
           resposta:
-            "Da dimensão de combustível dos dados abertos SENATRAN processados em dim/nacional.json (categorias oficiais de dim/meta.json).",
+            "Da dimensão de combustível dos dados abertos do SENATRAN (categorias oficiais da base).",
         },
       ];
       const html = montarHtmlPagina({
@@ -4259,7 +4259,7 @@ export function gerarSeoEstatico({
           { href: "../", rotulo: "Brasil" },
           {
             href: "../../#/brasil/combustivel",
-            rotulo: "Painel #/brasil/combustivel",
+            rotulo: "Abrir painel interativo",
           },
           { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
           ...REGIOES.map((r) => ({
@@ -4305,7 +4305,7 @@ export function gerarSeoEstatico({
         {
           pergunta: "De onde vêm esses números?",
           resposta:
-            "Da dimensão de cor dos dados abertos SENATRAN em dim/nacional.json (categorias oficiais de dim/meta.json).",
+            "Da dimensão de cor dos dados abertos do SENATRAN (categorias oficiais da base).",
         },
       ];
       const html = montarHtmlPagina({
@@ -4364,7 +4364,7 @@ export function gerarSeoEstatico({
         ],
         links: [
           { href: "../", rotulo: "Brasil" },
-          { href: "../../#/brasil/cores", rotulo: "Painel #/brasil/cores" },
+          { href: "../../#/brasil/cores", rotulo: "Abrir painel interativo" },
           { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
           ...REGIOES.map((r) => ({
             href: `../../regiao/${r.slug}/cores/`,
@@ -4418,7 +4418,7 @@ export function gerarSeoEstatico({
         {
           pergunta: "De onde vêm esses números?",
           resposta:
-            "Da dimensão ano_fabricacao em dim/nacional.json (codificação sequencial oficial de dim/meta.json) — sem cruzar outras planilhas.",
+            "Da dimensão de ano de fabricação dos dados abertos do SENATRAN (codificação sequencial oficial) — sem cruzar outras planilhas.",
         },
       ];
       const html = montarHtmlPagina({
@@ -4482,7 +4482,7 @@ export function gerarSeoEstatico({
           { href: "../", rotulo: "Brasil" },
           {
             href: "../../#/brasil/ano-fabricacao",
-            rotulo: "Painel #/brasil/ano-fabricacao",
+            rotulo: "Abrir painel interativo",
           },
           { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
           ...REGIOES.map((r) => ({
@@ -4511,7 +4511,7 @@ export function gerarSeoEstatico({
       const qCam = itensTipos.find((t) => t.coluna === "CAMINHAO")?.total ?? 0;
       const h1 =
         "Frota do Brasil por tipo de veículo (automóveis, motos, caminhões e mais)";
-      const lead = `Composição oficial da frota nacional por tipo de veículo em ${competenciaRotulo}, segundo a SENATRAN (frota por município e tipo + rótulos de meta.json).`;
+      const lead = `Composição oficial da frota nacional por tipo de veículo em ${competenciaRotulo}, segundo a SENATRAN (frota por município e tipo, com rótulos oficiais).`;
       const descricao = lider
         ? `Frota do Brasil por tipo (${competenciaRotulo}, SENATRAN): ${lider.rotulo} lidera com ${formatarNumero(lider.total)}. Automóveis, motos, caminhões e demais tipos oficiais.`
         : `Frota do Brasil por tipo de veículo (${competenciaRotulo}, SENATRAN).`;
@@ -4527,12 +4527,12 @@ export function gerarSeoEstatico({
         {
           pergunta: "A página usa a frota total ou só automóveis?",
           resposta:
-            "Lista todos os tipos oficiais da SENATRAN com quantidade positiva (exceto a coluna TOTAL), com rótulos de meta.json.",
+            "Lista todos os tipos oficiais da SENATRAN com quantidade positiva (exceto a coluna TOTAL), com rótulos oficiais.",
         },
         {
           pergunta: "De onde vêm esses números?",
           resposta:
-            "Da agregação nacional da frota por município e tipo (SENATRAN) já presente em public/data/frota/, com rótulos em meta.json — sem inventar cruzamentos.",
+            "Da agregação nacional da frota por município e tipo nos dados abertos do SENATRAN, com rótulos oficiais — sem inventar cruzamentos.",
         },
       ];
       const html = montarHtmlPagina({
@@ -4593,7 +4593,7 @@ export function gerarSeoEstatico({
           { href: "../", rotulo: "Brasil" },
           {
             href: "../../#/brasil/tipos-de-veiculos",
-            rotulo: "Painel #/brasil/tipos-de-veiculos",
+            rotulo: "Abrir painel interativo",
           },
           { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
           ...REGIOES.map((r) => ({
@@ -4661,14 +4661,14 @@ export function gerarSeoEstatico({
           ? `${verbo} ${totalFimFmt}`
           : `${verbo} ${varAbsFmt} veículos (${varSerie.absoluta > 0 ? "+" : "−"}${varPctFmt}%)`;
       const h1 = "Evolução da frota de veículos no Brasil";
-      const lead = `Histórico oficial da frota brasileira de ${primeiro.rotulo} a ${ultimo.rotulo}, segundo a série SENATRAN em historico/nacional.json. De ${totalIniFmt} a ${totalFimFmt} veículos — a frota ${trechoVar}.`;
+      const lead = `Histórico oficial da frota brasileira de ${primeiro.rotulo} a ${ultimo.rotulo}, segundo a série histórica mensal do SENATRAN. De ${totalIniFmt} a ${totalFimFmt} veículos — a frota ${trechoVar}.`;
       const descricao = `Histórico de carros no Brasil: evolução da frota de ${totalIniFmt} (${primeiro.rotulo}) a ${totalFimFmt} (${ultimo.rotulo}). Crescimento da frota brasileira de ${varPctFmt}% com dados oficiais SENATRAN — sem interpolar meses.`;
       const canonical = `${URL_BASE}/brasil/historico/`;
       const titulo = `${h1} — SENATRAN | ${NOME_SITE}`;
       const faq = [
         {
           pergunta: "Como evoluiu a frota de veículos no Brasil?",
-          resposta: `Segundo a série oficial SENATRAN, a frota nacional passou de ${totalIniFmt} veículos em ${primeiro.rotulo} para ${totalFimFmt} em ${ultimo.rotulo} (soma dos municípios em historico/nacional.json).`,
+          resposta: `Segundo a série oficial SENATRAN, a frota nacional passou de ${totalIniFmt} veículos em ${primeiro.rotulo} para ${totalFimFmt} em ${ultimo.rotulo} (soma dos municípios na série histórica mensal).`,
         },
         {
           pergunta: "Qual o crescimento da frota brasileira no período?",
@@ -4677,7 +4677,7 @@ export function gerarSeoEstatico({
         {
           pergunta: "De onde vêm esses números do histórico?",
           resposta:
-            "Da série nacional em public/data/historico/nacional.json (recortes SENATRAN). Cada marco é um mês realmente disponível na série; veículos sem município informado ficam de fora desses totais.",
+            "Dos dados abertos mensais do SENATRAN. Cada marco é um mês realmente disponível na série; veículos sem município informado ficam de fora desses totais.",
         },
       ];
       const html = montarHtmlPagina({
@@ -4720,7 +4720,7 @@ export function gerarSeoEstatico({
             links: [
               {
                 href: "../../#/brasil/historico",
-                rotulo: "Painel #/brasil/historico",
+                rotulo: "Ver evolução interativa",
               },
               ...REGIOES.map((r) => ({
                 href: `../../#/regiao/${r.slug}/historico`,
@@ -4733,7 +4733,7 @@ export function gerarSeoEstatico({
           { href: "../", rotulo: "Brasil" },
           {
             href: "../../#/brasil/historico",
-            rotulo: "Painel #/brasil/historico",
+            rotulo: "Ver evolução interativa",
           },
           { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
           ...linksIrmaos("historico"),
@@ -4959,7 +4959,7 @@ export function gerarSeoEstatico({
         "hibrido-gas-natural-veicular",
       ]);
       const h1 = `Quantos carros elétricos, híbridos, flex e a gasolina existem em ${nome} (${agg.uf})`;
-      const lead = `Distribuição oficial da frota de ${nome} (${agg.uf}) por combustível em ${competenciaRotulo}, segundo dados abertos da SENATRAN (dimensão combustível / d_combustivel em dim/uf).`;
+      const lead = `Distribuição oficial da frota de ${nome} (${agg.uf}) por combustível em ${competenciaRotulo}, segundo dados abertos do SENATRAN.`;
       const descricao = lider
         ? `Frota por combustível em ${nome} (${agg.uf}, ${competenciaRotulo}, SENATRAN): ${lider.rotulo} lidera com ${formatarNumero(lider.total)}. Elétricos, híbridos, flex, gasolina e diesel com números oficiais.`
         : `Distribuição oficial da frota por combustível em ${nome} (${agg.uf}, ${competenciaRotulo}, SENATRAN).`;
@@ -5036,7 +5036,10 @@ export function gerarSeoEstatico({
             rotulo: "Combustível no Brasil",
           },
           { href: "../../../brasil/", rotulo: "Brasil" },
-          { href: `../../../#/estado/${uf}`, rotulo: `Painel #/estado/${uf}` },
+          {
+            href: `../../../#/estado/${uf}`,
+            rotulo: "Abrir painel interativo",
+          },
           { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
         ],
         faq,
@@ -5073,7 +5076,7 @@ export function gerarSeoEstatico({
       const totalCoresUf = itensCoresUf.reduce((s, c) => s + c.total, 0);
       const lider = itensCoresUf[0];
       const h1 = `Qual a cor de carro mais comum em ${nome} (${agg.uf})`;
-      const lead = `Distribuição oficial da frota de ${nome} (${agg.uf}) por cor em ${competenciaRotulo}, segundo dados abertos da SENATRAN (dimensão cor / c_cor em dim/uf).`;
+      const lead = `Distribuição oficial da frota de ${nome} (${agg.uf}) por cor em ${competenciaRotulo}, segundo dados abertos do SENATRAN.`;
       const descricao = lider
         ? `Cor de carro mais comum em ${nome} (${agg.uf}, ${competenciaRotulo}, SENATRAN): ${lider.rotulo} com ${formatarNumero(lider.total)} veículos (${formatarParticipacao(totalCoresUf > 0 ? (lider.total / totalCoresUf) * 100 : 0)}% da frota da UF por cor).`
         : `Distribuição oficial das cores da frota em ${nome} (${agg.uf}, ${competenciaRotulo}, SENATRAN).`;
@@ -5152,7 +5155,10 @@ export function gerarSeoEstatico({
             rotulo: "Cores no Brasil",
           },
           { href: "../../../brasil/", rotulo: "Brasil" },
-          { href: `../../../#/estado/${uf}`, rotulo: `Painel #/estado/${uf}` },
+          {
+            href: `../../../#/estado/${uf}`,
+            rotulo: "Abrir painel interativo",
+          },
           { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
         ],
         faq,
@@ -5191,7 +5197,7 @@ export function gerarSeoEstatico({
       const maisRecente = comAno[0];
       const semAno = itensAnosUf.find((a) => a.ano === 0);
       const h1 = `Qual a idade da frota de veículos em ${nome} (${agg.uf})`;
-      const lead = `Distribuição oficial da frota de ${nome} (${agg.uf}) por ano de fabricação em ${competenciaRotulo}, segundo dados abertos da SENATRAN (ano_fabricacao / f_ano_fab_mod em dim/uf).`;
+      const lead = `Distribuição oficial da frota de ${nome} (${agg.uf}) por ano de fabricação em ${competenciaRotulo}, segundo dados abertos do SENATRAN.`;
       const descricao = lider
         ? `Idade da frota em ${nome} (${agg.uf}) por ano de fabricação (${competenciaRotulo}, SENATRAN): o ano ${lider.rotulo} concentra ${formatarNumero(lider.total)} veículos (${formatarParticipacao(totalAnosUf > 0 ? (lider.total / totalAnosUf) * 100 : 0)}% da frota da UF).`
         : `Distribuição oficial por ano de fabricação em ${nome} (${agg.uf}, ${competenciaRotulo}, SENATRAN).`;
@@ -5273,7 +5279,10 @@ export function gerarSeoEstatico({
             rotulo: "Ano de fabricação no Brasil",
           },
           { href: "../../../brasil/", rotulo: "Brasil" },
-          { href: `../../../#/estado/${uf}`, rotulo: `Painel #/estado/${uf}` },
+          {
+            href: `../../../#/estado/${uf}`,
+            rotulo: "Abrir painel interativo",
+          },
           { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
         ],
         faq,
@@ -5317,7 +5326,7 @@ export function gerarSeoEstatico({
     const qCam = itensTiposUf.find((t) => t.coluna === "CAMINHAO")?.total ?? 0;
     const qOnibus = itensTiposUf.find((t) => t.coluna === "ONIBUS")?.total ?? 0;
     const h1 = `Quantos carros, motos e caminhões existem em ${nome} (${agg.uf})`;
-    const lead = `Composição oficial da frota de ${nome} (${agg.uf}) por tipo de veículo em ${competenciaRotulo}, segundo a SENATRAN (frota por município e tipo + rótulos de meta.json).`;
+    const lead = `Composição oficial da frota de ${nome} (${agg.uf}) por tipo de veículo em ${competenciaRotulo}, segundo a SENATRAN (frota por município e tipo, com rótulos oficiais).`;
     const descricao = lider
       ? `Frota de veículos de ${nome} (${agg.uf}) por tipo (${competenciaRotulo}, SENATRAN): ${lider.rotulo} lidera com ${formatarNumero(lider.total)}. Automóveis, motos, caminhões e demais tipos oficiais — números e % na frota da UF.`
       : `Frota de veículos de ${nome} (${agg.uf}) por tipo (${competenciaRotulo}, SENATRAN).`;
@@ -5336,7 +5345,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: `Como a frota por tipo de ${nome} se compara ao Brasil?`,
-        resposta: `Os números de ${nome} vêm da agregação da frota por município e tipo (SENATRAN + meta.json). Compare com a distribuição nacional em /brasil/tipos-de-veiculos/.`,
+        resposta: `Os números de ${nome} vêm da agregação da frota por município e tipo nos dados abertos do SENATRAN. Compare com a distribuição nacional em /brasil/tipos-de-veiculos/.`,
       },
     ];
     const destaques = itensTiposUf.map((t) => {
@@ -5393,7 +5402,7 @@ export function gerarSeoEstatico({
           rotulo: "Tipos de veículo no Brasil",
         },
         { href: "../../../brasil/", rotulo: "Brasil" },
-        { href: `../../../#/estado/${uf}`, rotulo: `Painel #/estado/${uf}` },
+        { href: `../../../#/estado/${uf}`, rotulo: "Abrir painel interativo" },
         { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
       ],
       faq,
@@ -6219,7 +6228,7 @@ export function gerarSeoEstatico({
       const listaPrincipal = populares.slice(0, TOP_RANKINGS_ESPECIFICOS);
       const lider = listaPrincipal[0] ?? populares[0] ?? aggMarcas.marcas[0];
       const h1 = `Marcas de carros e veículos mais registradas em ${nome} (${agg.uf})`;
-      const lead = `Ranking oficial das marcas com mais veículos registrados em ${nome} (${agg.uf}) em ${competenciaRotulo}, segundo a SENATRAN (marca/modelo RENAVAM em mm/uf). Carros exclusivos e motos exclusivas ficam em seções distintas.`;
+      const lead = `Ranking oficial das marcas com mais veículos registrados em ${nome} (${agg.uf}) em ${competenciaRotulo}, segundo a base oficial mensal do SENATRAN (marca/modelo RENAVAM). Carros exclusivos e motos exclusivas ficam em seções distintas.`;
       const descricao = lider
         ? `Marcas de carros e veículos mais registradas em ${nome} (${agg.uf}, ${competenciaRotulo}, SENATRAN): ${lider.nome} lidera com ${formatarNumero(lider.total)} unidades (${formatarParticipacao(totalMarcasUf > 0 ? (lider.total / totalMarcasUf) * 100 : 0)}% da frota da UF por marca).`
         : `Marcas de veículos mais registradas em ${nome} (${agg.uf}, ${competenciaRotulo}, SENATRAN).`;
@@ -6385,7 +6394,10 @@ export function gerarSeoEstatico({
             rotulo: "Motos exclusivas",
           },
           { href: "../../../brasil/", rotulo: "Brasil" },
-          { href: `../../../#/estado/${uf}`, rotulo: `Painel #/estado/${uf}` },
+          {
+            href: `../../../#/estado/${uf}`,
+            rotulo: "Abrir painel interativo",
+          },
           { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
         ],
         faq,
@@ -6446,7 +6458,7 @@ export function gerarSeoEstatico({
       const listaPrincipal = populares.slice(0, TOP_RANKINGS_ESPECIFICOS);
       const lider = listaPrincipal[0] ?? populares[0] ?? aggMarcas.marcas[0];
       const h1 = `Marcas de carros e veículos mais registradas no ${regiao.nome}`;
-      const lead = `Ranking oficial das marcas com mais veículos registrados na região ${regiao.nome} em ${competenciaRotulo}, segundo a SENATRAN (marca/modelo RENAVAM agregado por UF em mm/uf). Carros exclusivos e motos exclusivas ficam em seções distintas.`;
+      const lead = `Ranking oficial das marcas com mais veículos registrados na região ${regiao.nome} em ${competenciaRotulo}, segundo a base oficial mensal do SENATRAN (marca/modelo RENAVAM agregado por UF). Carros exclusivos e motos exclusivas ficam em seções distintas.`;
       const descricao = lider
         ? `Marcas de carros e veículos mais registradas no ${regiao.nome} (${competenciaRotulo}, SENATRAN): ${lider.nome} lidera com ${formatarNumero(lider.total)} unidades (${formatarParticipacao(totalMarcasReg > 0 ? (lider.total / totalMarcasReg) * 100 : 0)}% da frota da região por marca).`
         : `Marcas de veículos mais registradas no ${regiao.nome} (${competenciaRotulo}, SENATRAN).`;
@@ -6627,7 +6639,7 @@ export function gerarSeoEstatico({
           { href: "../../../brasil/", rotulo: "Brasil" },
           {
             href: `../../../#/regiao/${regiao.slug}`,
-            rotulo: `Painel #/regiao/${regiao.slug}`,
+            rotulo: "Explorar no mapa interativo",
           },
           { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
         ],
@@ -6675,7 +6687,7 @@ export function gerarSeoEstatico({
       const emEstado = locativoEstado(nome, agg.uf);
       const emUf = locativoUf(agg.uf);
       const h1 = `Modelos de carros e veículos mais registrados em ${nome} (${agg.uf})`;
-      const lead = `Ranking oficial dos modelos com mais veículos registrados ${emEstado} (${agg.uf}) em ${competenciaRotulo}, segundo a SENATRAN (marca/modelo RENAVAM em mm/uf). Entradas genéricas do RENAVAM ficam de fora.`;
+      const lead = `Ranking oficial dos modelos com mais veículos registrados ${emEstado} (${agg.uf}) em ${competenciaRotulo}, segundo a base oficial mensal do SENATRAN (marca/modelo RENAVAM). Entradas genéricas do RENAVAM ficam de fora.`;
       const descricao = lider
         ? `Carros e modelos mais comuns ${emEstado} (${agg.uf}, ${competenciaRotulo}, SENATRAN): ${lider.marcaNome} ${lider.nome} lidera com ${formatarNumero(lider.total)} unidades (${formatarParticipacao(totalModelosUf > 0 ? (lider.total / totalModelosUf) * 100 : 0)}% da frota da UF por modelo).`
         : `Modelos de veículos mais registrados ${emEstado} (${agg.uf}, ${competenciaRotulo}, SENATRAN).`;
@@ -6772,7 +6784,10 @@ export function gerarSeoEstatico({
             rotulo: "Motos exclusivas",
           },
           { href: "../../../brasil/", rotulo: "Brasil" },
-          { href: `../../../#/estado/${uf}`, rotulo: `Painel #/estado/${uf}` },
+          {
+            href: `../../../#/estado/${uf}`,
+            rotulo: "Abrir painel interativo",
+          },
           { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
         ],
         faq,
@@ -6829,7 +6844,7 @@ export function gerarSeoEstatico({
       );
       const lider = listaPrincipal[0] ?? aggModelos.modelos[0];
       const h1 = `Modelos de carros e veículos mais registrados no ${regiao.nome}`;
-      const lead = `Ranking oficial dos modelos com mais veículos registrados na região ${regiao.nome} em ${competenciaRotulo}, segundo a SENATRAN (marca/modelo RENAVAM agregado por UF em mm/uf). Entradas genéricas do RENAVAM ficam de fora.`;
+      const lead = `Ranking oficial dos modelos com mais veículos registrados na região ${regiao.nome} em ${competenciaRotulo}, segundo a base oficial mensal do SENATRAN (marca/modelo RENAVAM agregado por UF). Entradas genéricas do RENAVAM ficam de fora.`;
       const descricao = lider
         ? `Carros e modelos mais comuns no ${regiao.nome} (${competenciaRotulo}, SENATRAN): ${lider.marcaNome} ${lider.nome} lidera com ${formatarNumero(lider.total)} unidades (${formatarParticipacao(totalModelosReg > 0 ? (lider.total / totalModelosReg) * 100 : 0)}% da frota da região por modelo).`
         : `Modelos de veículos mais registrados no ${regiao.nome} (${competenciaRotulo}, SENATRAN).`;
@@ -6940,7 +6955,7 @@ export function gerarSeoEstatico({
           { href: "../../../brasil/", rotulo: "Brasil" },
           {
             href: `../../../#/regiao/${regiao.slug}`,
-            rotulo: `Painel #/regiao/${regiao.slug}`,
+            rotulo: "Explorar no mapa interativo",
           },
           { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
         ],
@@ -7024,7 +7039,7 @@ export function gerarSeoEstatico({
         "hibrido-gas-natural-veicular",
       ]);
       const h1 = `Quantos carros elétricos, híbridos, flex e a gasolina existem no ${regiao.nome}`;
-      const lead = `Distribuição oficial da frota da região ${regiao.nome} por combustível em ${competenciaRotulo}, segundo dados abertos da SENATRAN (dimensão combustível / d_combustivel agregada das UFs em dim/uf).`;
+      const lead = `Distribuição oficial da frota da região ${regiao.nome} por combustível em ${competenciaRotulo}, segundo dados abertos do SENATRAN.`;
       const descricao = lider
         ? `Frota por combustível no ${regiao.nome} (${competenciaRotulo}, SENATRAN): ${lider.rotulo} lidera com ${formatarNumero(lider.total)}. Elétricos, híbridos, flex, gasolina e diesel com números oficiais.`
         : `Distribuição oficial da frota por combustível no ${regiao.nome} (${competenciaRotulo}, SENATRAN).`;
@@ -7159,7 +7174,7 @@ export function gerarSeoEstatico({
           { href: "../../../brasil/", rotulo: "Brasil" },
           {
             href: `../../../#/regiao/${regiao.slug}`,
-            rotulo: `Painel #/regiao/${regiao.slug}`,
+            rotulo: "Explorar no mapa interativo",
           },
           { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
         ],
@@ -7226,7 +7241,7 @@ export function gerarSeoEstatico({
       const qPreta = qtdSlugDim(itensCores, "preta");
       const qPrata = qtdSlugDim(itensCores, "prata");
       const h1 = `Qual a cor de carro mais comum no ${regiao.nome}`;
-      const lead = `Distribuição oficial da frota da região ${regiao.nome} por cor em ${competenciaRotulo}, segundo dados abertos da SENATRAN (dimensão cor / c_cor agregada das UFs em dim/uf).`;
+      const lead = `Distribuição oficial da frota da região ${regiao.nome} por cor em ${competenciaRotulo}, segundo dados abertos do SENATRAN.`;
       const descricao = lider
         ? `Cor de carro mais comum no ${regiao.nome} (${competenciaRotulo}, SENATRAN): ${lider.rotulo} com ${formatarNumero(lider.total)} veículos (${formatarParticipacao(totalCoresReg > 0 ? (lider.total / totalCoresReg) * 100 : 0)}% da frota da região por cor).`
         : `Distribuição oficial das cores da frota no ${regiao.nome} (${competenciaRotulo}, SENATRAN).`;
@@ -7361,7 +7376,7 @@ export function gerarSeoEstatico({
           { href: "../../../brasil/", rotulo: "Brasil" },
           {
             href: `../../../#/regiao/${regiao.slug}`,
-            rotulo: `Painel #/regiao/${regiao.slug}`,
+            rotulo: "Explorar no mapa interativo",
           },
           { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
         ],
@@ -7439,7 +7454,7 @@ export function gerarSeoEstatico({
       const maisRecente = comAno[0];
       const semAno = itensAnosReg.find((a) => a.ano === 0);
       const h1 = `Qual a idade da frota de veículos no ${regiao.nome} (por ano de fabricação)`;
-      const lead = `Distribuição oficial da frota da região ${regiao.nome} por ano de fabricação em ${competenciaRotulo}, segundo dados abertos da SENATRAN (ano_fabricacao / f_ano_fab_mod agregada das UFs em dim/uf).`;
+      const lead = `Distribuição oficial da frota da região ${regiao.nome} por ano de fabricação em ${competenciaRotulo}, segundo dados abertos do SENATRAN.`;
       const descricao = lider
         ? `Idade da frota no ${regiao.nome} por ano de fabricação (${competenciaRotulo}, SENATRAN): o ano ${lider.rotulo} concentra ${formatarNumero(lider.total)} veículos (${formatarParticipacao(totalAnosReg > 0 ? (lider.total / totalAnosReg) * 100 : 0)}% da frota da região).`
         : `Distribuição oficial por ano de fabricação no ${regiao.nome} (${competenciaRotulo}, SENATRAN).`;
@@ -7576,7 +7591,7 @@ export function gerarSeoEstatico({
           { href: "../../../brasil/", rotulo: "Brasil" },
           {
             href: `../../../#/regiao/${regiao.slug}`,
-            rotulo: `Painel #/regiao/${regiao.slug}`,
+            rotulo: "Explorar no mapa interativo",
           },
           { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
         ],
@@ -7638,7 +7653,7 @@ export function gerarSeoEstatico({
     const qOnibus =
       itensTiposReg.find((t) => t.coluna === "ONIBUS")?.total ?? 0;
     const h1 = `Quantos carros, motos e caminhões existem no ${regiao.nome}`;
-    const lead = `Composição oficial da frota da região ${regiao.nome} por tipo de veículo em ${competenciaRotulo}, segundo a SENATRAN (frota por município e tipo agregada das UFs + rótulos de meta.json).`;
+    const lead = `Composição oficial da frota da região ${regiao.nome} por tipo de veículo em ${competenciaRotulo}, segundo a SENATRAN (frota por município e tipo agregada das UFs, com rótulos oficiais).`;
     const descricao = lider
       ? `Frota de veículos no ${regiao.nome} por tipo (${competenciaRotulo}, SENATRAN): ${lider.rotulo} lidera com ${formatarNumero(lider.total)}. Automóveis, motos, caminhões e demais tipos oficiais — números e % na frota da região.`
       : `Frota de veículos no ${regiao.nome} por tipo (${competenciaRotulo}, SENATRAN).`;
@@ -7763,7 +7778,7 @@ export function gerarSeoEstatico({
         { href: "../../../brasil/", rotulo: "Brasil" },
         {
           href: `../../../#/regiao/${regiao.slug}`,
-          rotulo: `Painel #/regiao/${regiao.slug}`,
+          rotulo: "Explorar no mapa interativo",
         },
         { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
       ],
