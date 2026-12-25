@@ -87,6 +87,29 @@ html[data-tema="escuro"] .est-exc {
   color: var(--eex-texto);
 }
 
+/* —— Contexto nacional (posição entre UFs) —— */
+
+.est-exc-contexto {
+  margin: 0 0 0.75rem;
+  padding: 0.1rem 0.25rem 0;
+  max-width: min(100%, 64rem);
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--eex-suave);
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.est-exc-ctx-rank {
+  color: inherit;
+  font-weight: 500;
+  white-space: normal;
+}
+
 /* —— Abas Carros | Motos —— */
 
 .est-exc-abas {
@@ -544,7 +567,8 @@ html[data-tema="escuro"] .est-exc {
   .est-exc-painel,
   .est-exc-painel-interno,
   .est-exc-filtro,
-  .est-exc-resultado {
+  .est-exc-resultado,
+  .est-exc-contexto {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
@@ -598,6 +622,10 @@ html[data-tema="escuro"] .est-exc {
   }
 
   .est-exc-acoes {
+    display: none !important;
+  }
+
+  .est-exc-contexto {
     display: none !important;
   }
 
