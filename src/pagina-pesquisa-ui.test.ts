@@ -111,9 +111,20 @@ describe("visual moderno de #/pesquisa", () => {
 
   it("placeholder da busca rápida cabe inteiro em 360px", () => {
     expect(src).toContain(
-      'placeholder="Ex.: elétricos Curitiba, vermelhos SP"',
+      'placeholder="Ex.: comparar sp e rj, ferrari vs porsche"',
     );
     expect(src).not.toContain("anos 90…");
+    expect(src).not.toContain("elétricos Curitiba, vermelhos SP");
+  });
+
+  it("prioriza intenções NL estruturais (comparar / ranking / evolução)", () => {
+    expect(src).toContain("hrefIntencaoEstruturalPesquisa");
+    expect(src).toContain("interpretarIntencaoBuscaGlobal");
+    expect(src).toContain("ehHrefCompararIntencao");
+    expect(src).toContain("ehHrefRankingIntencao");
+    expect(src).toContain("HASH_BRASIL_HISTORICO_INTENCAO");
+    expect(src).toContain("soConsultaNaturalPendente");
+    expect(src).toContain("criarIndiceVeiculos");
   });
 
   it("usa breadcrumb discreto Início › Pesquisar", () => {

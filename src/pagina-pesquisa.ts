@@ -5,7 +5,14 @@
 import "./pesquisa-chips.css";
 import "./pesquisa-moderna.css";
 import "./pesquisa-resultados-moderno.css";
-import { criarIndice, normalizar } from "./busca";
+import { criarIndice, criarIndiceVeiculos, normalizar } from "./busca";
+import {
+  HASH_BRASIL_HISTORICO_INTENCAO,
+  ehHrefCompararIntencao,
+  ehHrefRankingIntencao,
+  ehHrefRankingMmIntencao,
+  interpretarIntencaoBuscaGlobal,
+} from "./busca-global-intencao";
 import { criarBusca } from "./busca-ui";
 import { compartilharRota, podeCompartilharNativo } from "./compartilhar";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
@@ -72,6 +79,7 @@ import {
   rotuloConsultaPesquisa,
   rotuloLocalPesquisa,
   serializarAno,
+  soConsultaNaturalPendente,
   totaisUfCartogramaPesquisa,
   trocarLocaisPesquisa,
   type ComparativoPesquisa,
@@ -217,6 +225,43 @@ function catalogoComMunicipios(
     }
   }
   return { ...base, municipios, marcas, modelos };
+}
+
+/**
+ * Destino de intenções NL estruturais (comparar, ranking, evolução) quando
+ * a busca rápida as reconhece — evita que o parser local “roube” frases como
+ * `"ferrari vs porsche"` (só marca) ou `"comparar sp e rj"` (só UF).
+ * Não inclui páginas temáticas de combustível/cores (ficam no parser local).
+ */
+function hrefIntencaoEstruturalPesquisa(
+  texto: string,
+  dados: Dados,
+  indice: IndiceMM | null,
+): string | null {
+  const intencao = interpretarIntencaoBuscaGlobal(texto, {
+    ufs: dados.meta.ufs,
+    municipios: dados.municipios,
+    marcas: indice ? criarIndiceVeiculos(indice) : undefined,
+  });
+  for (const href of intencao.paginasPrioritarias) {
+    if (
+      ehHrefCompararIntencao(href) &&
+      (href.includes("itens=") || href.includes("cidades="))
+    ) {
+      return href;
+    }
+    if (ehHrefRankingIntencao(href) || ehHrefRankingMmIntencao(href)) {
+      return href;
+    }
+    const base = href.split("?")[0] ?? href;
+    if (
+      href === HASH_BRASIL_HISTORICO_INTENCAO ||
+      base.endsWith("/historico")
+    ) {
+      return href;
+    }
+  }
+  return null;
 }
 
 function ufParaLocal(local: LocalPesquisa, dados: Dados): string | null {
@@ -1604,6 +1649,18 @@ function ligarBuscaRapidaAutocomplete(
   const aplicarTexto = (texto: string) => {
     const t = texto.trim();
     if (!t) return;
+    // Comparar / ranking / evolução: mesma rota que Ctrl+K (antes do parser local).
+    const hrefEstrutural = hrefIntencaoEstruturalPesquisa(
+      t,
+      dados,
+      extras.indice,
+    );
+    if (hrefEstrutural) {
+      if (window.location.hash !== hrefEstrutural) {
+        window.location.hash = hrefEstrutural;
+      }
+      return;
+    }
     aplicarFiltrosOuExclusivos(parsearBuscaRapida(t, catDe()), t);
   };
 
@@ -1901,6 +1958,18 @@ export async function renderizarPesquisa(
   // Abertura direta `#/pesquisa?q=…` sem filtros estruturados: interpreta a
   // consulta natural (mesmo parser do submit) e navega uma vez — evita ficar
   // em "Escolha um filtro acima…" até Enter/Buscar, sem loop de hashchange.
+  // Intenções NL estruturais (comparar / ranking / evolução) têm prioridade.
+  if (soConsultaNaturalPendente(e)) {
+    const hrefEstrutural = hrefIntencaoEstruturalPesquisa(
+      e.q,
+      dados,
+      extras.indice,
+    );
+    if (hrefEstrutural && hrefEstrutural !== window.location.hash) {
+      window.location.hash = hrefEstrutural;
+      return;
+    }
+  }
   const destinoNatural = hashConsultaNaturalPendente(
     e,
     catalogoComMunicipios(dados, extras.indice),
@@ -2007,7 +2076,7 @@ export async function renderizarPesquisa(
     '<div class="pq-busca-rapida-wrap">' +
     '<label class="sr-only" for="pq-busca-rapida">Busca rápida</label>' +
     '<div class="pq-busca-rapida-campo">' +
-    '<input type="search" id="pq-busca-rapida" class="pq-busca-rapida" placeholder="Ex.: elétricos Curitiba, vermelhos SP" value="' +
+    '<input type="search" id="pq-busca-rapida" class="pq-busca-rapida" placeholder="Ex.: comparar sp e rj, ferrari vs porsche" value="' +
     esc(e.q) +
     '" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pq-busca-sugestoes" aria-haspopup="listbox">' +
     '<div id="pq-busca-sugestoes" class="pq-busca-sugestoes ac-lista" role="listbox" aria-label="Sugestões de busca" hidden></div>' +
