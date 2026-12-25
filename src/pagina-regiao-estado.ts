@@ -2365,9 +2365,9 @@ async function preencherMM(
         ? rankingExclusivosRegiao(indice, modelosLugar, porUf)
         : null;
     const secaoExclusivos = rankingExcEstado
-      ? htmlExclusivosEstado(rankingExcEstado, lugar.chave)
+      ? htmlExclusivosEstado(rankingExcEstado, lugar.chave, lugar.nome)
       : rankingExcRegiao
-        ? htmlExclusivosRegiao(rankingExcRegiao, lugar.chave)
+        ? htmlExclusivosRegiao(rankingExcRegiao, lugar.chave, lugar.nome)
         : "";
     el.innerHTML =
       `<section class="secao" data-lug-mm-secao><h2>Marcas e modelos</h2>` +

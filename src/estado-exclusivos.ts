@@ -197,6 +197,42 @@ export function hashExclusivosEstadoTipo(
   });
 }
 
+/**
+ * Rótulo pt-BR do atalho para o catálogo completo (aba ativa + estado).
+ * Com nome: `"Ver carros exclusivos de São Paulo no catálogo"`.
+ * Sem nome: `"Ver carros exclusivos no catálogo"` (mesmo para motos).
+ */
+export function rotuloAtalhoCatalogoExclusivosEstado(
+  tipo: TipoExclusivo,
+  nomeEstado = "",
+): string {
+  const nome = nomeEstado.trim();
+  if (tipo === "motos") {
+    return nome
+      ? `Ver motos exclusivas de ${nome} no catálogo`
+      : "Ver motos exclusivas no catálogo";
+  }
+  return nome
+    ? `Ver carros exclusivos de ${nome} no catálogo`
+    : "Ver carros exclusivos no catálogo";
+}
+
+/** HTML do atalho único para `#/exclusivos` (atualizado ao trocar abas). */
+export function htmlAtalhoCatalogoExclusivosEstado(
+  uf: string,
+  tipo: TipoExclusivo,
+  nomeEstado = "",
+): string {
+  const href = hashExclusivosEstadoTipo(uf, tipo);
+  const rotulo = rotuloAtalhoCatalogoExclusivosEstado(tipo, nomeEstado);
+  return (
+    `<p class="est-exc-acoes">` +
+    `<a class="est-exc-ver" data-est-exc-catalogo href="${esc(href)}">` +
+    `${esc(rotulo)}</a>` +
+    `</p>`
+  );
+}
+
 /** Âncora estável para a nav de seções do estado (`#exclusivos-estado`). */
 export const ID_EXCLUSIVOS_ESTADO = "exclusivos-estado";
 
@@ -372,11 +408,8 @@ export function htmlResultadoFiltroExclusivosEstado(
 function htmlPainel(
   tipo: TipoExclusivo,
   itens: readonly ItemExclusivoEstado[],
-  uf: string,
   opcoes: { idTab: string; idPainel: string; oculto: boolean; busca?: string },
 ): string {
-  const href = hashExclusivosEstadoTipo(uf, tipo);
-  const rotulo = ROTULO_GRUPO_EXCLUSIVOS[tipo];
   const hiddenAttr = opcoes.oculto ? ` hidden="until-found"` : "";
   const busca = opcoes.busca ?? "";
   const comFiltro = mostrarFiltroExclusivosEstado(itens.length);
@@ -388,9 +421,6 @@ function htmlPainel(
     `<div class="est-exc-resultado" data-est-exc-resultado="${esc(tipo)}">` +
     htmlResultadoFiltroExclusivosEstado(itens, busca, tipo) +
     `</div>` +
-    `<p class="est-exc-acoes">` +
-    `<a class="est-exc-ver" href="${esc(href)}">Ver ${esc(rotulo.toLowerCase())} →</a>` +
-    `</p>` +
     `</div>` +
     `</div>`
   );
@@ -400,10 +430,12 @@ function htmlPainel(
  * HTML do bloco. `""` quando o estado não tem exclusivos (ou só genéricos).
  * Com os dois tipos: abas Carros exclusivos (N) | Motos exclusivas (Y).
  * Com um só: rótulo claro, sem aba vazia.
+ * Atalho único para `#/exclusivos` (UF + aba ativa); atualiza ao trocar abas.
  */
 export function htmlExclusivosEstado(
   ranking: RankingExclusivosEstado,
   uf: string,
+  nomeEstado = "",
 ): string {
   const nCarros = ranking.carros.length;
   const nMotos = ranking.motos.length;
@@ -412,6 +444,9 @@ export function htmlExclusivosEstado(
   const idBase = "est-exc";
   const temAmbos = nCarros > 0 && nMotos > 0;
   const inicial: TipoExclusivo = nCarros > 0 ? "carros" : "motos";
+  const ufNorm = uf.trim().toUpperCase();
+  const nome = nomeEstado.trim();
+  const nomeAttr = nome ? ` data-est-exc-nome="${esc(nome)}"` : "";
 
   const abas = (() => {
     if (temAmbos) {
@@ -445,7 +480,7 @@ export function htmlExclusivosEstado(
   const paineis: string[] = [];
   if (nCarros > 0) {
     paineis.push(
-      htmlPainel("carros", ranking.carros, uf, {
+      htmlPainel("carros", ranking.carros, {
         idTab: `${idBase}-tab-carros`,
         idPainel: `${idBase}-painel-carros`,
         oculto: temAmbos && inicial !== "carros",
@@ -454,7 +489,7 @@ export function htmlExclusivosEstado(
   }
   if (nMotos > 0) {
     paineis.push(
-      htmlPainel("motos", ranking.motos, uf, {
+      htmlPainel("motos", ranking.motos, {
         idTab: `${idBase}-tab-motos`,
         idPainel: `${idBase}-painel-motos`,
         oculto: temAmbos && inicial !== "motos",
@@ -464,11 +499,13 @@ export function htmlExclusivosEstado(
 
   return (
     `<section class="secao est-exc mun-secao-alvo" id="${esc(ID_EXCLUSIVOS_ESTADO)}" ` +
-    `data-est-exc aria-labelledby="${idBase}-titulo">` +
+    `data-est-exc data-est-exc-uf="${esc(ufNorm)}"${nomeAttr} ` +
+    `aria-labelledby="${idBase}-titulo">` +
     `<h3 id="${idBase}-titulo">Exclusivos do estado</h3>` +
     `<p class="est-exc-criterio">${esc(CRITERIO_RANKING_EXCLUSIVOS_ESTADO)}</p>` +
     abas +
     `<div class="est-exc-paineis">${paineis.join("")}</div>` +
+    htmlAtalhoCatalogoExclusivosEstado(ufNorm, inicial, nome) +
     `</section>`
   );
 }
@@ -527,9 +564,29 @@ export function ligarFiltroExclusivosEstado(
 }
 
 /**
+ * Atualiza o atalho `#/exclusivos` (href + rótulo) para a aba ativa.
+ * Usa `data-est-exc-uf` / `data-est-exc-nome` da seção.
+ */
+export function atualizarAtalhoCatalogoExclusivosEstado(
+  secao: HTMLElement,
+  tipo: TipoExclusivo,
+): void {
+  const link = secao.querySelector<HTMLAnchorElement>(
+    "[data-est-exc-catalogo]",
+  );
+  if (!link) return;
+  const uf = (secao.dataset.estExcUf ?? "").trim();
+  if (!uf) return;
+  const nome = (secao.dataset.estExcNome ?? "").trim();
+  link.setAttribute("href", hashExclusivosEstadoTipo(uf, tipo));
+  link.textContent = rotuloAtalhoCatalogoExclusivosEstado(tipo, nome);
+}
+
+/**
  * Liga o alternador Carros exclusivos | Motos exclusivas
  * (seleção segue o foco / clique) e o filtro rápido por painel.
  * Abas: no-op se houver um só tipo. Filtro: só quando N > top.
+ * Ao trocar abas, o atalho do catálogo aponta para a categoria certa.
  */
 export function ligarExclusivosEstado(
   raiz: HTMLElement,
@@ -575,6 +632,7 @@ export function ligarExclusivosEstado(
       if (on) painel.removeAttribute("hidden");
       else painel.setAttribute("hidden", "until-found");
     }
+    atualizarAtalhoCatalogoExclusivosEstado(secao, tipo);
   };
 
   for (const aba of abas) {
@@ -613,9 +671,11 @@ export function secaoExclusivosEstado(
   indice: Pick<IndiceMM, "marcas" | "modelos">,
   modelosEstado: readonly { modelo: number; qtd: number }[],
   uf: string,
+  nomeEstado = "",
 ): string {
   return htmlExclusivosEstado(
     rankingExclusivosEstado(indice, modelosEstado),
     uf,
+    nomeEstado,
   );
 }
