@@ -61,6 +61,7 @@ import {
   htmlOrientacaoRegiao,
   ligarMaisAcoesLugar,
   ligarNavSecoesTerritorio,
+  rolarParaSecaoTerritorio,
 } from "./territorio-ux";
 import {
   htmlNavPillsRegiao,
@@ -270,6 +271,68 @@ import {
 } from "./regiao-aleatoria";
 
 let renderAtual = 0;
+
+/**
+ * Slugs temáticos de `#/estado/<uf>/<tema>` e `#/regiao/<slug>/<tema>`
+ * (espelham as páginas estáticas de SEO).
+ */
+export type TemaLugar =
+  | "combustivel"
+  | "cores"
+  | "ano-fabricacao"
+  | "tipos-de-veiculos"
+  | "marcas"
+  | "modelos";
+
+const TEMAS_LUGAR = [
+  "combustivel",
+  "cores",
+  "ano-fabricacao",
+  "tipos-de-veiculos",
+  "marcas",
+  "modelos",
+] as const satisfies readonly TemaLugar[];
+
+const TEMAS_LUGAR_SET: ReadonlySet<string> = new Set(TEMAS_LUGAR);
+
+const RE_TEMA_ESTADO =
+  /^#\/estado\/[a-z]{2}(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos))?\/?$/i;
+
+const RE_TEMA_REGIAO =
+  /^#\/regiao\/[a-z-]+(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos))?\/?$/i;
+
+/**
+ * Tema da sub-rota `#/estado/<uf>/<tema>` ou `#/regiao/<slug>/<tema>`, ou
+ * `null` sem tema (e fora dessas páginas). Case-insensitive; query é
+ * ignorada no caminho.
+ */
+export function temaRotaLugar(hash: string): TemaLugar | null {
+  const caminho = hash.split("?")[0] ?? hash;
+  const m = RE_TEMA_ESTADO.exec(caminho) ?? RE_TEMA_REGIAO.exec(caminho);
+  if (!m?.[1]) return null;
+  const slug = m[1].toLowerCase();
+  return TEMAS_LUGAR_SET.has(slug) ? (slug as TemaLugar) : null;
+}
+
+/**
+ * Id da seção na página de estado/região para o tema (alvo de
+ * `scrollIntoView`). Combustível e cores compartilham `#lug-cor-combustivel`;
+ * marcas e modelos compartilham o painel `#lug-marcas`.
+ */
+export function idSecaoTemaLugar(tema: TemaLugar): string {
+  switch (tema) {
+    case "combustivel":
+    case "cores":
+      return "lug-cor-combustivel";
+    case "ano-fabricacao":
+      return "lug-ano-potencia";
+    case "tipos-de-veiculos":
+      return "lug-tipos";
+    case "marcas":
+    case "modelos":
+      return "lug-marcas";
+  }
+}
 
 const umaCasa = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
@@ -3138,6 +3201,32 @@ function naoEncontrado(
   );
 }
 
+/**
+ * Rola até a seção de `#/estado/<uf>/<tema>` ou `#/regiao/<slug>/<tema>`
+ * depois do DOM local. O `main` remonta a página no `hashchange` de tema;
+ * interações internas (`?q=`, `?ord=`) usam `replaceState` e não re-rolam.
+ * Respeita `prefers-reduced-motion` via `rolarParaSecaoTerritorio`. Seguro
+ * em jsdom (sem `requestAnimationFrame` / `scrollIntoView`).
+ */
+function rolarParaTemaLugarSeHouver(
+  container: HTMLElement,
+  idRender: number,
+  hash: string,
+): void {
+  const tema = temaRotaLugar(hash);
+  if (!tema) return;
+  const secaoId = idSecaoTemaLugar(tema);
+  const tentar = () => {
+    if (idRender !== renderAtual || !container.isConnected) return;
+    rolarParaSecaoTerritorio(container, secaoId);
+  };
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(tentar);
+  } else {
+    tentar();
+  }
+}
+
 function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
   const id = ++renderAtual;
   const c: Contexto = {
@@ -3372,6 +3461,9 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
   void preencherHistorico(container, c, id, estado);
   void preencherMM(container, lugar, id, dados);
   void preencherPerfil(container, c, id);
+
+  // Ctrl+K / SEO estático: `#/estado|regiao/.../<tema>` cai na seção.
+  rolarParaTemaLugarSeHouver(container, id, window.location.hash);
 }
 
 export function renderizarEstado(

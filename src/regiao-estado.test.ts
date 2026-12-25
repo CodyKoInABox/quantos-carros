@@ -64,9 +64,11 @@ import {
 } from "./busca";
 import {
   idadeMediaAnos,
+  idSecaoTemaLugar,
   linhasMmLugar,
   secaoPerfil,
   somarLugaresMM,
+  temaRotaLugar,
   topsMmLugar,
 } from "./pagina-regiao-estado";
 import { decodificarDimensoes, linhasPerfilFrotaCsv } from "./dim";
@@ -1998,5 +2000,93 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
       "Eixos",
       "Restrições",
     ]);
+  });
+});
+
+describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
+  const TEMAS = [
+    "combustivel",
+    "cores",
+    "ano-fabricacao",
+    "tipos-de-veiculos",
+    "marcas",
+    "modelos",
+  ] as const;
+
+  it("mapeia os 6 slugs para o tema e a seção", () => {
+    expect(temaRotaLugar("#/estado/SP/combustivel")).toBe("combustivel");
+    expect(temaRotaLugar("#/estado/SP/cores")).toBe("cores");
+    expect(temaRotaLugar("#/estado/SP/ano-fabricacao")).toBe("ano-fabricacao");
+    expect(temaRotaLugar("#/estado/SP/tipos-de-veiculos")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(temaRotaLugar("#/estado/SP/marcas")).toBe("marcas");
+    expect(temaRotaLugar("#/estado/SP/modelos")).toBe("modelos");
+    expect(temaRotaLugar("#/regiao/sul/combustivel")).toBe("combustivel");
+    expect(temaRotaLugar("#/regiao/centro-oeste/cores")).toBe("cores");
+    expect(temaRotaLugar("#/regiao/nordeste/ano-fabricacao")).toBe(
+      "ano-fabricacao",
+    );
+    expect(temaRotaLugar("#/regiao/sudeste/tipos-de-veiculos")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(temaRotaLugar("#/regiao/norte/marcas")).toBe("marcas");
+    expect(temaRotaLugar("#/regiao/sul/modelos")).toBe("modelos");
+    expect(idSecaoTemaLugar("combustivel")).toBe("lug-cor-combustivel");
+    expect(idSecaoTemaLugar("cores")).toBe("lug-cor-combustivel");
+    expect(idSecaoTemaLugar("ano-fabricacao")).toBe("lug-ano-potencia");
+    expect(idSecaoTemaLugar("tipos-de-veiculos")).toBe("lug-tipos");
+    expect(idSecaoTemaLugar("marcas")).toBe("lug-marcas");
+    expect(idSecaoTemaLugar("modelos")).toBe("lug-marcas");
+  });
+
+  it("é case-insensitive e ignora barra final nos 6 slugs (estado e região)", () => {
+    for (const tema of TEMAS) {
+      expect(temaRotaLugar(`#/Estado/sp/${tema.toUpperCase()}/`)).toBe(tema);
+      expect(temaRotaLugar(`#/REGIAO/Sul/${tema.toUpperCase()}`)).toBe(tema);
+    }
+  });
+
+  it("preserva query params e devolve null sem tema", () => {
+    for (const tema of TEMAS) {
+      expect(temaRotaLugar(`#/estado/SP/${tema}?q=flex`)).toBe(tema);
+      expect(temaRotaLugar(`#/regiao/sul/${tema}?com_modelo=1&q=porto`)).toBe(
+        tema,
+      );
+    }
+    expect(temaRotaLugar("#/estado/SP")).toBeNull();
+    expect(temaRotaLugar("#/estado/SP/")).toBeNull();
+    expect(temaRotaLugar("#/estado/SP?q=campinas")).toBeNull();
+    expect(temaRotaLugar("#/regiao/sul")).toBeNull();
+    expect(temaRotaLugar("#/regiao/sul/")).toBeNull();
+    expect(temaRotaLugar("#/regiao/sul?q=porto")).toBeNull();
+    expect(temaRotaLugar("#/estado/SP/inexistente")).toBeNull();
+    expect(temaRotaLugar("#/regiao/sul/inexistente")).toBeNull();
+    expect(temaRotaLugar("#/brasil/combustivel")).toBeNull();
+    expect(temaRotaLugar("#/destaques")).toBeNull();
+  });
+
+  it("pagina-regiao-estado rola para a seção do tema após montar o DOM", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-regiao-estado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("temaRotaLugar");
+    expect(pagina).toContain("idSecaoTemaLugar");
+    expect(pagina).toContain("rolarParaTemaLugarSeHouver");
+    expect(pagina).toContain("rolarParaSecaoTerritorio(container, secaoId)");
+  });
+
+  it("lerRota aceita os 6 slugs em estado e região sem mudar a chave da página", () => {
+    for (const tema of TEMAS) {
+      expect(lerRota(`#/estado/SP/${tema}`)).toEqual({
+        pagina: "estado",
+        uf: "SP",
+      });
+      expect(lerRota(`#/regiao/sul/${tema}`)).toEqual({
+        pagina: "regiao",
+        slug: "sul",
+      });
+    }
   });
 });
