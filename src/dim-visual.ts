@@ -229,10 +229,32 @@ const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
 
-/** Formata percentual 0–100 no padrão das tabelas de perfil. */
-export function formatarPctIdade(pct: number | null): string {
+const pctDuasCasas = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Percentual de participação 0–100 em pt-BR.
+ * Frações positivas abaixo da casa decimal exibida viram "< 0,1%" / "< 0,01%"
+ * (evita "0,0%" / "0,00%" falso); zero real permanece "0,0%" / "0,00%";
+ * null → "–". O texto já inclui "%"; não concatenar outro.
+ */
+export function formatarPctParticipacao(
+  pct: number | null,
+  casas: 1 | 2 = 1,
+): string {
   if (pct === null) return "–";
-  return `${pctUmaCasa.format(pct)}%`;
+  if (pct === 0) return casas === 1 ? "0,0%" : "0,00%";
+  const limiar = casas === 1 ? 0.1 : 0.01;
+  if (pct > 0 && pct < limiar) return casas === 1 ? "< 0,1%" : "< 0,01%";
+  const fmt = casas === 1 ? pctUmaCasa : pctDuasCasas;
+  return `${fmt.format(pct)}%`;
+}
+
+/** Formata percentual 0–100 no padrão das tabelas de perfil (1 casa). */
+export function formatarPctIdade(pct: number | null): string {
+  return formatarPctParticipacao(pct, 1);
 }
 
 /** Pílulas/KPIs curtos acima das barras de ano. */
