@@ -24,7 +24,16 @@ import {
 } from "./dados-mm";
 import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado-base";
 import { pctDaFrota, porMilHabitantes, slugTipo } from "./selecao";
-import type { FaixaAnoParser, FiltrosParser } from "./pesquisa-parser";
+import type {
+  CatalogoParser,
+  FaixaAnoParser,
+  FiltrosParser,
+} from "./pesquisa-parser";
+import {
+  filtrosParserTemConteudo,
+  hrefExclusivosDoParser,
+  parsearBuscaRapida,
+} from "./pesquisa-parser";
 import { HASH_PESQUISA } from "./rotas";
 
 /** Ponte Pesquisa → Mapa (`#/`); reexportada para consumidores legados. */
@@ -336,6 +345,55 @@ export function hashPesquisa(e: EstadoPesquisa): string {
   if (q) p.set("q", q);
   const qs = p.toString().replace(/\+/g, "%20");
   return HASH_PESQUISA + (qs ? "?" + qs : "");
+}
+
+/**
+ * True quando o estado só carrega `?q=` (e opcionalmente `?com_modelo=1`),
+ * sem filtros estruturados explícitos na URL (`local`, `marca`, `modelo`…).
+ * Nessas aberturas diretas a UI deve interpretar `q` como no submit.
+ */
+export function soConsultaNaturalPendente(e: EstadoPesquisa): boolean {
+  if (!e.q.trim()) return false;
+  if (e.local.tipo !== "brasil") return false;
+  if (e.comparar) return false;
+  if (e.tipo || e.marca || e.modelo) return false;
+  if (
+    e.cor ||
+    e.combustivel ||
+    e.potencia ||
+    e.especie ||
+    e.eixos ||
+    e.restricao
+  )
+    return false;
+  if (e.anoFab !== null || e.anoMod !== null) return false;
+  return true;
+}
+
+/**
+ * Interpreta `e.q` com o parser de intenção natural (mesmo do formulário).
+ * Devolve o hash de destino (`#/pesquisa?…` ou `#/exclusivos?…`) ou `null`
+ * quando não há o que aplicar (q vazio, já há filtros estruturados, ou o
+ * parser não reconheceu nada útil). Preserva `com_modelo` e o texto em `q`.
+ */
+export function hashConsultaNaturalPendente(
+  e: EstadoPesquisa,
+  catalogo: CatalogoParser,
+  ctx: {
+    tipos: readonly { coluna: string; rotulo: string }[];
+    ufs: Record<string, string>;
+    municipios?: Municipios;
+  },
+): string | null {
+  if (!soConsultaNaturalPendente(e)) return null;
+  const q = e.q.trim().slice(0, MAX_BUSCA_PESQUISA);
+  const filtros = parsearBuscaRapida(q, catalogo);
+  const hrefExc = hrefExclusivosDoParser(filtros);
+  if (hrefExc) return hrefExc;
+  if (!filtrosParserTemConteudo(filtros)) return null;
+  const proximo = aplicarFiltrosParser(e, filtros, ctx);
+  proximo.q = q;
+  return hashPesquisa(proximo);
 }
 
 /** Aplica filtros do parser sobre o estado atual (só campos reconhecidos). */
