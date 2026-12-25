@@ -22,11 +22,14 @@ import {
   htmlNavSecoesMunicipio,
   htmlOrientacaoMunicipio,
   ID_MUN_DESCOBERTA,
+  idSecaoTemaMunicipio,
   opcoesScrollSecaoMunicipio,
   rolarParaSecaoMunicipio,
   SECOES_NAV_MUNICIPIO,
+  temaRotaMunicipio,
   tipoPredominanteMunicipio,
 } from "./municipio";
+import { lerRota } from "./rotas";
 import { hashExclusivosMunicipio } from "./municipio-exclusivos";
 import { CHAVE_MINHA_CIDADE } from "./minha-cidade";
 
@@ -483,6 +486,103 @@ describe("navegação rápida por seções", () => {
     expect(scrollIntoView).toHaveBeenCalledWith(
       opcoesScrollSecaoMunicipio(false),
     );
+  });
+});
+
+describe("temas de #/municipio/<cod>/<tema>", () => {
+  const TEMAS = [
+    "exclusivos",
+    "marcas",
+    "modelos",
+    "combustivel",
+    "cores",
+    "ano-fabricacao",
+    "tipos-de-veiculos",
+    "historico",
+  ] as const;
+
+  it("mapeia os 8 slugs para o tema e a seção", () => {
+    expect(temaRotaMunicipio("#/municipio/3550308/exclusivos")).toBe(
+      "exclusivos",
+    );
+    expect(temaRotaMunicipio("#/municipio/3550308/marcas")).toBe("marcas");
+    expect(temaRotaMunicipio("#/municipio/3550308/modelos")).toBe("modelos");
+    expect(temaRotaMunicipio("#/municipio/3550308/combustivel")).toBe(
+      "combustivel",
+    );
+    expect(temaRotaMunicipio("#/municipio/3550308/cores")).toBe("cores");
+    expect(temaRotaMunicipio("#/municipio/3550308/ano-fabricacao")).toBe(
+      "ano-fabricacao",
+    );
+    expect(temaRotaMunicipio("#/municipio/3550308/tipos-de-veiculos")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(temaRotaMunicipio("#/municipio/3550308/historico")).toBe(
+      "historico",
+    );
+    expect(idSecaoTemaMunicipio("exclusivos")).toBe("exclusivos-cidade");
+    expect(idSecaoTemaMunicipio("marcas")).toBe("mun-marcas");
+    expect(idSecaoTemaMunicipio("modelos")).toBe("mun-marcas");
+    expect(idSecaoTemaMunicipio("combustivel")).toBe("mun-cor-combustivel");
+    expect(idSecaoTemaMunicipio("cores")).toBe("mun-cor-combustivel");
+    expect(idSecaoTemaMunicipio("ano-fabricacao")).toBe("mun-ano-potencia");
+    expect(idSecaoTemaMunicipio("tipos-de-veiculos")).toBe("mun-tipos");
+    expect(idSecaoTemaMunicipio("historico")).toBe("mun-evolucao");
+  });
+
+  it("é case-insensitive e ignora barra final nos 8 slugs", () => {
+    for (const tema of TEMAS) {
+      expect(
+        temaRotaMunicipio(`#/Municipio/3550308/${tema.toUpperCase()}/`),
+      ).toBe(tema);
+      expect(
+        temaRotaMunicipio(
+          `#/municipio/3550308-sao-paulo/${tema.toUpperCase()}`,
+        ),
+      ).toBe(tema);
+    }
+  });
+
+  it("preserva query params e devolve null sem tema", () => {
+    for (const tema of TEMAS) {
+      expect(temaRotaMunicipio(`#/municipio/3550308/${tema}?q_marcas=vw`)).toBe(
+        tema,
+      );
+      expect(
+        temaRotaMunicipio(`#/municipio/3550308-sao-paulo/${tema}?com_modelo=1`),
+      ).toBe(tema);
+    }
+    expect(temaRotaMunicipio("#/municipio/3550308")).toBeNull();
+    expect(temaRotaMunicipio("#/municipio/3550308/")).toBeNull();
+    expect(temaRotaMunicipio("#/municipio/3550308-sao-paulo")).toBeNull();
+    expect(temaRotaMunicipio("#/municipio/3550308?q_marcas=vw")).toBeNull();
+    expect(temaRotaMunicipio("#/municipio/3550308/inexistente")).toBeNull();
+    expect(temaRotaMunicipio("#/brasil/combustivel")).toBeNull();
+    expect(temaRotaMunicipio("#/estado/SP/cores")).toBeNull();
+  });
+
+  it("municipio.ts rola para a seção do tema após montar o DOM", () => {
+    const pagina = readFileSync(
+      new URL("./municipio.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("temaRotaMunicipio");
+    expect(pagina).toContain("idSecaoTemaMunicipio");
+    expect(pagina).toContain("rolarParaTemaMunicipioSeHouver");
+    expect(pagina).toContain("rolarParaSecaoMunicipio(container, secaoId");
+  });
+
+  it("lerRota aceita os 8 slugs sem mudar a chave da página", () => {
+    for (const tema of TEMAS) {
+      expect(lerRota(`#/municipio/3550308/${tema}`)).toEqual({
+        pagina: "municipio",
+        codigo: "3550308",
+      });
+    }
+    expect(lerRota("#/municipio/3550308")).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
+    });
   });
 });
 

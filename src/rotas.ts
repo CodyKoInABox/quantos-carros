@@ -85,10 +85,14 @@ export function lerRota(
   if (aba === "cidades")
     return { pagina: "comparar", cidades: [], aba: "cidades", itens: [] };
   // Aceita query (`?q_marcas=`, `?q_modelos=`, `?ord_marcas=`, `?ord_modelos=`,
-  // `?com_modelo=1`); a lógica fica em municipio-mm.ts.
-  const m = /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/?$/.exec(
-    hash.split("?")[0]!,
-  );
+  // `?com_modelo=1`); a lógica fica em municipio-mm.ts. Slugs temáticos
+  // (`/exclusivos`, `/marcas`, `/modelos`, `/combustivel`, `/cores`,
+  // `/ano-fabricacao`, `/tipos-de-veiculos`, `/historico`) abrem a mesma
+  // página do município na SPA (scroll para a seção).
+  const m =
+    /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?(?:\/(exclusivos|marcas|modelos|combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico))?\/?$/i.exec(
+      hash.split("?")[0]!,
+    );
   if (m) return { pagina: "municipio", codigo: m[1]! };
   // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em mm-geo.ts /
   // pagina-mm.ts (lista completa de cidades).

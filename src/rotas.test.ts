@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  chavePaginaRota,
   hashMarca,
   hashModelo,
   hashMunicipio,
@@ -346,6 +347,34 @@ describe("rotas territoriais com ?q=", () => {
       uf: "SP",
     });
     expect(lerRota("#/estado/SP/inexistente")).toEqual({ pagina: "mapa" });
+  });
+
+  it("aceita páginas temáticas #/municipio/<cod>/<tema> (SEO ↔ SPA)", () => {
+    const hub = { pagina: "municipio" as const, codigo: "3550308" };
+    expect(lerRota("#/municipio/3550308")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308-sao-paulo")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308/exclusivos")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308/marcas")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308/modelos")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308/combustivel")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308/cores")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308/ano-fabricacao")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308/tipos-de-veiculos")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308/historico")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308-sao-paulo/combustivel")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308/cores?q_marcas=vw")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308/marcas?com_modelo=1")).toEqual(hub);
+    expect(lerRota("#/MUNICIPIO/3550308/CORES/")).toEqual(hub);
+    expect(lerRota("#/municipio/3550308/inexistente")).toEqual({
+      pagina: "mapa",
+    });
+    // Sem tema continua idêntico (chave da página inalterada).
+    expect(chavePaginaRota(lerRota("#/municipio/3550308/combustivel"))).toBe(
+      chavePaginaRota(lerRota("#/municipio/3550308")),
+    );
+    expect(chavePaginaRota(lerRota("#/municipio/3550308/historico"))).toBe(
+      "municipio/3550308",
+    );
   });
 
   it("aceita páginas temáticas #/regiao/<slug>/<tema> (SEO ↔ SPA)", () => {

@@ -5,6 +5,7 @@
  */
 
 import type { Rota } from "./rotas";
+import { slugNome } from "./rotas";
 import { NOME_SITE } from "./titulos";
 
 /** URL canônica (espelha `seo-meta` / `index.html`). */
@@ -134,6 +135,12 @@ export type ContextoSeoMetadados = {
   temaEstadoRegiao?: TemaEstadoRegiaoSeo;
   /** Nome de exibição do estado (opcional; senão usa o mapa IBGE da UF). */
   nomeEstado?: string;
+  /**
+   * Slug temático de `#/municipio/<cod>/<tema>`.
+   * Sem valor: ficha genérica do município. Sem página estática por tema —
+   * a canonical aponta para `/cidade/<slug>/`.
+   */
+  temaMunicipio?: TemaMunicipioSeo;
 };
 
 export type FrasesSeo = {
@@ -166,6 +173,12 @@ export type TemaBrasilSeo =
  * Inclui os 4 temas nacionais + `marcas` e `modelos`.
  */
 export type TemaEstadoRegiaoSeo = TemaBrasilSeo | "marcas" | "modelos";
+
+/**
+ * Slugs temáticos de `#/municipio/<cod>/<tema>` (8 seções da ficha municipal).
+ * Sem HTML estático por tema — canonical permanece `/cidade/<slug>/`.
+ */
+export type TemaMunicipioSeo = TemaEstadoRegiaoSeo | "exclusivos" | "historico";
 
 /** Ordem estável dos 4 temas nacionais (sitemap / testes). */
 export const TEMAS_BRASIL_SEO: readonly TemaBrasilSeo[] = [
@@ -515,6 +528,110 @@ export function urlCanonicoRegiaoTema(
   tema: TemaEstadoRegiaoSeo,
 ): string {
   return `${URL_SITE}regiao/${slug.trim().toLowerCase()}/${tema}/`;
+}
+
+/** Ordem estável dos 8 temas municipais (testes / cobertura). */
+export const TEMAS_MUNICIPIO_SEO: readonly TemaMunicipioSeo[] = [
+  "exclusivos",
+  "marcas",
+  "modelos",
+  "combustivel",
+  "cores",
+  "ano-fabricacao",
+  "tipos-de-veiculos",
+  "historico",
+] as const;
+
+const RE_TEMA_MUNICIPIO =
+  "exclusivos|marcas|modelos|combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico";
+
+/**
+ * Copy SEO dos temas municipais — sem inventar totais.
+ * `locativo` já vem com preposição (`em São Paulo (SP)`).
+ */
+function metaTemaMunicipio(
+  tema: TemaMunicipioSeo,
+  locativo: string,
+): { breadcrumb: string; titulos: string[]; descricao: string } {
+  switch (tema) {
+    case "combustivel":
+    case "cores":
+    case "ano-fabricacao":
+    case "tipos-de-veiculos":
+    case "marcas":
+    case "modelos":
+      return metaTemaEstadoRegiao(tema, locativo);
+    case "exclusivos":
+      return {
+        breadcrumb: "Exclusivos",
+        titulos: [`Carros exclusivos ${locativo}`, `Exclusivos ${locativo}`],
+        descricao:
+          `Carros e motos exclusivos ${locativo}: marcas e modelos raros com dados ` +
+          `oficiais da SENATRAN — sem inventar totais nem cruzar outras dimensões.`,
+      };
+    case "historico":
+      return {
+        breadcrumb: "Histórico",
+        titulos: [
+          `Evolução da frota ${locativo}`,
+          `Histórico da frota ${locativo}`,
+          `Histórico ${locativo}`,
+        ],
+        descricao:
+          `Evolução mensal da frota ${locativo}: histórico oficial SENATRAN por mês, ` +
+          `sem cruzar outras planilhas nem inventar totais.`,
+      };
+  }
+}
+
+/** Rótulo da migalha do tema municipal. */
+export function rotuloBreadcrumbMunicipioTema(tema: TemaMunicipioSeo): string {
+  return metaTemaMunicipio(tema, "no Brasil").breadcrumb;
+}
+
+/** Extrai o slug temático de `#/municipio/<cod>/<tema>` (ignora query; null se hub). */
+export function temaMunicipioDoHash(hash: string): TemaMunicipioSeo | null {
+  const path = (hash.split("?")[0] ?? "").trim();
+  const m = new RegExp(
+    `^#\\/municipio\\/\\d{7}(?:-[a-z0-9-]*)?\\/(${RE_TEMA_MUNICIPIO})\\/?$`,
+    "i",
+  ).exec(path);
+  if (!m) return null;
+  return m[1]!.toLowerCase() as TemaMunicipioSeo;
+}
+
+/** Hash canônico SPA: `#/municipio/<cod>` ou `#/municipio/<cod>/<tema>`. */
+export function hashMunicipioTema(
+  codigo: string,
+  tema?: TemaMunicipioSeo | null,
+): string {
+  const c = codigo.trim();
+  return tema ? `#/municipio/${c}/${tema}` : `#/municipio/${c}`;
+}
+
+/**
+ * URL canônica path da cidade (espelha `/cidade/<slug>/` estático).
+ * Temas municipais não têm página estática própria — reusam esta URL.
+ * Ex.: `https://…/quantos-carros/cidade/sao-paulo/`.
+ */
+export function urlCanonicoCidade(slug: string): string {
+  return `${URL_SITE}cidade/${slug.trim().toLowerCase()}/`;
+}
+
+/**
+ * Slug de cidade para canonical: `sao-paulo` ou, com UF, `bom-jesus-pb`
+ * quando o chamador pede desambiguação (`comUf`).
+ */
+export function slugCidadeSeo(
+  nome: string,
+  uf?: string,
+  comUf: boolean = false,
+): string {
+  const base = slugNome(nome);
+  if (!base) return "";
+  if (!comUf) return base;
+  const u = (uf ?? "").trim().toLowerCase();
+  return u ? `${base}-${u}` : base;
 }
 
 /** "fiat" → "Fiat"; "centro-oeste" → "Centro Oeste". */
@@ -1076,6 +1193,19 @@ export function frasesSeoPorRota(
     case "municipio": {
       const nome = ctx.nomeMunicipio?.trim();
       const uf = ctx.uf?.trim();
+      const tema = ctx.temaMunicipio;
+      if (tema && nome && uf) {
+        const locativo = `em ${nome} (${uf.toUpperCase()})`;
+        const m = metaTemaMunicipio(tema, locativo);
+        const slug = slugCidadeSeo(nome, uf);
+        return pack(
+          tituloDentroDoLimite(...m.titulos),
+          m.descricao,
+          hashMunicipioTema(rota.codigo, tema),
+          // Sem página estática por tema: canonical da cidade.
+          slug ? urlCanonicoCidade(slug) : undefined,
+        );
+      }
       if (nome && uf) {
         return pack(
           tituloMunicipioBusca(nome, uf, ctx.totalVeiculos),
