@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   classificarLocalIntencao,
+  codigoMunicipioDoLocalTematicoIntencao,
   detectarDimensaoBrasilIntencao,
   detectarPaginasIntencao,
   detectarSlugDimensaoIntencao,
+  detectarSlugDimensaoMunicipioIntencao,
+  ehHrefMunicipioTematicoIntencao,
   HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
   HASH_BRASIL_COMBUSTIVEL_INTENCAO,
   HASH_BRASIL_CORES_INTENCAO,
@@ -16,6 +19,7 @@ import {
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   hashTemaEstadoIntencao,
+  hashTemaMunicipioIntencao,
   hashTemaRegiaoIntencao,
   interpretarIntencaoBuscaGlobal,
   montarSubtituloExclusivos,
@@ -35,6 +39,11 @@ const ufs = {
   SC: "Santa Catarina",
   BA: "Bahia",
   RS: "Rio Grande do Sul",
+  CE: "Ceará",
+  PE: "Pernambuco",
+  GO: "Goiás",
+  PB: "Paraíba",
+  PI: "Piauí",
 };
 
 const municipios = {
@@ -44,12 +53,22 @@ const municipios = {
   "4205407": { nome: "Florianópolis", uf: "SC", populacao: 500_000 },
   "3509502": { nome: "Campinas", uf: "SP", populacao: 1_200_000 },
   "4202008": { nome: "Balneário Camboriú", uf: "SC", populacao: 150_000 },
+  "3106200": { nome: "Belo Horizonte", uf: "MG", populacao: 2_500_000 },
+  "4314902": { nome: "Porto Alegre", uf: "RS", populacao: 1_400_000 },
+  "2304400": { nome: "Fortaleza", uf: "CE", populacao: 2_400_000 },
+  "2611606": { nome: "Recife", uf: "PE", populacao: 1_500_000 },
+  "5208707": { nome: "Goiânia", uf: "GO", populacao: 1_400_000 },
+  // Homônimo menor — população resolve quando a UF é omitida.
+  "2504009": { nome: "Campina Grande", uf: "PB", populacao: 400_000 },
+  "2202709": { nome: "Campinas", uf: "PI", populacao: 5_000 },
 };
 
 const apelidos = {
   floripa: "florianopolis",
   cwb: "curitiba",
   sampa: "sao paulo",
+  bh: "belo horizonte",
+  poa: "porto alegre",
 };
 
 const ctx = { ufs, municipios, apelidos };
@@ -217,6 +236,43 @@ describe("ufDoLocalTematicoIntencao / slugRegiaoDoLocalTematicoIntencao", () => 
       "centro-oeste",
     );
     expect(slugRegiaoDoLocalTematicoIntencao("sul")).toBe("sul");
+  });
+});
+
+describe("codigoMunicipioDoLocalTematicoIntencao / detectarSlugDimensaoMunicipioIntencao", () => {
+  it("não rouba homônimos cidade+UF nem regiões", () => {
+    expect(codigoMunicipioDoLocalTematicoIntencao("sao paulo", ctx)).toBeNull();
+    expect(codigoMunicipioDoLocalTematicoIntencao("sp", ctx)).toBeNull();
+    expect(codigoMunicipioDoLocalTematicoIntencao("nordeste", ctx)).toBeNull();
+  });
+
+  it("resolve cidade única, apelido e desambiguação por UF/população", () => {
+    expect(codigoMunicipioDoLocalTematicoIntencao("curitiba", ctx)).toBe(
+      "4106902",
+    );
+    expect(codigoMunicipioDoLocalTematicoIntencao("cwb", ctx)).toBe("4106902");
+    expect(codigoMunicipioDoLocalTematicoIntencao("campinas sp", ctx)).toBe(
+      "3509502",
+    );
+    expect(codigoMunicipioDoLocalTematicoIntencao("campinas pi", ctx)).toBe(
+      "2202709",
+    );
+    // Sem UF → maior população (Campinas/SP).
+    expect(codigoMunicipioDoLocalTematicoIntencao("campinas", ctx)).toBe(
+      "3509502",
+    );
+  });
+
+  it("detecta histórico só no slug municipal", () => {
+    expect(
+      detectarSlugDimensaoMunicipioIntencao(["historico", "da", "frota"]),
+    ).toBe("historico");
+    expect(
+      detectarSlugDimensaoMunicipioIntencao(["evolucao", "da", "frota"]),
+    ).toBe("historico");
+    expect(detectarSlugDimensaoIntencao(["historico", "da", "frota"])).toBe(
+      null,
+    );
   });
 });
 
@@ -610,12 +666,15 @@ describe("interpretarIntencaoBuscaGlobal — dimensões temáticas nacionais", (
     expect(i.marcasCandidatas).not.toContain("caminhao");
   });
 
-  it("cor/combustível + cidade cede à pesquisa (sem página temática)", () => {
+  it("cor/combustível específico + cidade → sub-rota municipal (pesquisa no motor)", () => {
     const corCid = interpretarIntencaoBuscaGlobal(
       "carros brancos em curitiba",
       ctx,
     );
     expect(corCid.localCandidato).toBe("curitiba");
+    expect(corCid.paginasPrioritarias).toEqual([
+      hashTemaMunicipioIntencao("4106902", "cores"),
+    ]);
     expect(corCid.paginasPrioritarias).not.toContain(
       HASH_BRASIL_CORES_INTENCAO,
     );
@@ -707,6 +766,104 @@ describe("interpretarIntencaoBuscaGlobal — dimensões + estado/região", () =>
     expect(corolla.paginasPrioritarias).not.toContain(
       hashTemaEstadoIntencao("PR", "modelos"),
     );
+    expect(corolla.paginasPrioritarias).not.toContain(
+      hashTemaMunicipioIntencao("4106902", "modelos"),
+    );
+  });
+});
+
+describe("interpretarIntencaoBuscaGlobal — dimensões + município", () => {
+  it.each([
+    [
+      "marcas mais vendidas em curitiba",
+      hashTemaMunicipioIntencao("4106902", "marcas"),
+    ],
+    ["marcas em campinas", hashTemaMunicipioIntencao("3509502", "marcas")],
+    [
+      "modelos mais comuns em belo horizonte",
+      hashTemaMunicipioIntencao("3106200", "modelos"),
+    ],
+    [
+      "combustivel em porto alegre",
+      hashTemaMunicipioIntencao("4314902", "combustivel"),
+    ],
+    [
+      "carros eletricos em curitiba",
+      hashTemaMunicipioIntencao("4106902", "combustivel"),
+    ],
+    [
+      "cores de carros em recife",
+      hashTemaMunicipioIntencao("2611606", "cores"),
+    ],
+    [
+      "ano de fabricacao em fortaleza",
+      hashTemaMunicipioIntencao("2304400", "ano-fabricacao"),
+    ],
+    [
+      "idade da frota em florianopolis",
+      hashTemaMunicipioIntencao("4205407", "ano-fabricacao"),
+    ],
+    [
+      "tipos de veiculos em goiania",
+      hashTemaMunicipioIntencao("5208707", "tipos-de-veiculos"),
+    ],
+    [
+      "historico da frota em campinas",
+      hashTemaMunicipioIntencao("3509502", "historico"),
+    ],
+    [
+      "evolucao da frota em curitiba",
+      hashTemaMunicipioIntencao("4106902", "historico"),
+    ],
+  ])("“%s” → %s", (q, href) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([href]);
+    expect(i.paginasPrioritarias).not.toContain(HASH_BRASIL);
+    expect(i.grupoExclusivos).toBeNull();
+  });
+
+  it("desambigua homônimo por UF; sem UF usa população", () => {
+    const comUf = interpretarIntencaoBuscaGlobal(
+      "combustivel em campinas sp",
+      ctx,
+    );
+    expect(comUf.paginasPrioritarias).toEqual([
+      hashTemaMunicipioIntencao("3509502", "combustivel"),
+    ]);
+    const semUf = interpretarIntencaoBuscaGlobal(
+      "combustivel em campinas",
+      ctx,
+    );
+    expect(semUf.paginasPrioritarias).toEqual([
+      hashTemaMunicipioIntencao("3509502", "combustivel"),
+    ]);
+  });
+
+  it("homônimo cidade+UF continua no estado; exclusivos não viram /municipio/…/exclusivos", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal("combustivel em sao paulo", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaEstadoIntencao("SP", "combustivel")]);
+
+    const carros = interpretarIntencaoBuscaGlobal(
+      "carros exclusivos em sao paulo",
+      ctx,
+    );
+    expect(carros.paginasPrioritarias).toContain(HASH_EXCLUSIVOS);
+    expect(
+      carros.paginasPrioritarias.some(ehHrefMunicipioTematicoIntencao),
+    ).toBe(false);
+    expect(carros.grupoExclusivos).toBe("carros");
+
+    const motos = interpretarIntencaoBuscaGlobal(
+      "motos exclusivas em curitiba",
+      ctx,
+    );
+    expect(motos.paginasPrioritarias).toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
+    expect(motos.grupoExclusivos).toBe("motos");
+    expect(
+      motos.paginasPrioritarias.some(ehHrefMunicipioTematicoIntencao),
+    ).toBe(false);
   });
 });
 

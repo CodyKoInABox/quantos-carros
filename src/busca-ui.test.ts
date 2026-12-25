@@ -691,15 +691,30 @@ describe("botão Sortear duelo no painel de Favoritas", () => {
 });
 
 describe("intenções frota nacional / rankings na busca da Home", () => {
-  const indiceMun = criarIndice({
-    "3550308": { nome: "São Paulo", uf: "SP", populacao: 1 },
-    "4106902": { nome: "Curitiba", uf: "PR", populacao: 1 },
-  });
-  const lugares = criarIndiceLugares({
+  const municipiosHome = {
+    "3550308": { nome: "São Paulo", uf: "SP", populacao: 12_000_000 },
+    "4106902": { nome: "Curitiba", uf: "PR", populacao: 1_800_000 },
+    "3509502": { nome: "Campinas", uf: "SP", populacao: 1_200_000 },
+    "3106200": { nome: "Belo Horizonte", uf: "MG", populacao: 2_500_000 },
+    "4314902": { nome: "Porto Alegre", uf: "RS", populacao: 1_400_000 },
+    "2611606": { nome: "Recife", uf: "PE", populacao: 1_500_000 },
+    "2304400": { nome: "Fortaleza", uf: "CE", populacao: 2_400_000 },
+    "4205407": { nome: "Florianópolis", uf: "SC", populacao: 500_000 },
+    "5208707": { nome: "Goiânia", uf: "GO", populacao: 1_400_000 },
+  };
+  const ufsHome = {
     SP: "São Paulo",
     PR: "Paraná",
     MG: "Minas Gerais",
-  });
+    RS: "Rio Grande do Sul",
+    PE: "Pernambuco",
+    CE: "Ceará",
+    SC: "Santa Catarina",
+    GO: "Goiás",
+    RJ: "Rio de Janeiro",
+  };
+  const indiceMun = criarIndice(municipiosHome);
+  const lugares = criarIndiceLugares(ufsHome);
   const exclusivos = criarIndiceExclusivos();
   const veiculos = criarIndiceVeiculos({
     marcas: [
@@ -740,6 +755,7 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     ],
   });
   const indice = [...indiceMun, ...lugares, ...exclusivos, ...veiculos];
+  const ctxHome = { municipios: municipiosHome, ufs: ufsHome };
 
   it.each([
     ["quantos carros no brasil", HASH_BRASIL],
@@ -778,13 +794,26 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     ["marcas no nordeste", "#/regiao/nordeste/marcas"],
     ["modelos mais comuns em sp", "#/estado/SP/modelos"],
     ["modelos no sudeste", "#/regiao/sudeste/modelos"],
+    ["marcas mais vendidas em curitiba", "#/municipio/4106902/marcas"],
+    ["marcas em campinas", "#/municipio/3509502/marcas"],
+    ["modelos mais comuns em belo horizonte", "#/municipio/3106200/modelos"],
+    ["combustivel em porto alegre", "#/municipio/4314902/combustivel"],
+    ["carros eletricos em curitiba", "#/municipio/4106902/combustivel"],
+    ["cores de carros em recife", "#/municipio/2611606/cores"],
+    ["ano de fabricacao em fortaleza", "#/municipio/2304400/ano-fabricacao"],
+    ["idade da frota em florianopolis", "#/municipio/4205407/ano-fabricacao"],
+    ["tipos de veiculos em goiania", "#/municipio/5208707/tipos-de-veiculos"],
+    ["historico da frota em campinas", "#/municipio/3509502/historico"],
+    ["evolucao da frota em curitiba", "#/municipio/4106902/historico"],
   ])("sugestões: “%s” → %s", (q, href) => {
-    const sugs = sugestoesFrotaRankingHome(q);
+    const sugs = sugestoesFrotaRankingHome(q, ctxHome);
     expect(sugs.length).toBeGreaterThanOrEqual(1);
     expect(sugs[0]?.href).toBe(href);
     expect(sugs[0]?.nome.length).toBeGreaterThan(0);
     const { sugestoes } = resultadosBuscaHome(q, indice, {
       comFrotaRanking: true,
+      municipios: municipiosHome,
+      ufs: ufsHome,
     });
     expect(sugestoes[0]?.href).toBe(href);
   });
@@ -793,6 +822,7 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     expect(
       resultadosBuscaHome("cidades com mais carros", indice, {
         comFrotaRanking: false,
+        municipios: municipiosHome,
       }).sugestoes,
     ).toEqual([]);
     expect(sugestoesFrotaRankingHome("cidades com mais carros")[0]?.href).toBe(
@@ -803,6 +833,7 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
   it("não confunde ranking de frota com exclusivos; carros ≠ motos", () => {
     const ranking = resultadosBuscaHome("cidades com mais carros", indice, {
       comFrotaRanking: true,
+      municipios: municipiosHome,
     }).sugestoes;
     expect(ranking[0]?.href).toBe(HASH_RANKING_MUNICIPIOS_INTENCAO);
     expect(ranking.some((s) => s.href.startsWith(HASH_EXCLUSIVOS))).toBe(false);
@@ -810,15 +841,16 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     const carrosExc = resultadosBuscaHome(
       "carros exclusivos em curitiba",
       indice,
-      { comFrotaRanking: true },
+      { comFrotaRanking: true, municipios: municipiosHome },
     ).sugestoes;
     expect(carrosExc[0]?.href).toBe("#/exclusivos?cidade=4106902");
     expect(carrosExc[0]?.href).not.toContain("motos-exclusivas");
+    expect(carrosExc[0]?.href).not.toBe("#/municipio/4106902/exclusivos");
 
     const motosExc = resultadosBuscaHome(
       "motos exclusivas em curitiba",
       indice,
-      { comFrotaRanking: true },
+      { comFrotaRanking: true, municipios: municipiosHome },
     ).sugestoes;
     expect(motosExc[0]?.href).toBe(
       "#/exclusivos?cat=motos-exclusivas&cidade=4106902",
@@ -828,20 +860,27 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
 
   it("mantém cidade/UF/marca e exclui Sem modelo informado", () => {
     expect(
-      resultadosBuscaHome("curitiba", indice, { comFrotaRanking: true })
-        .sugestoes[0]?.href,
+      resultadosBuscaHome("curitiba", indice, {
+        comFrotaRanking: true,
+        municipios: municipiosHome,
+      }).sugestoes[0]?.href,
     ).toContain("curitiba");
     expect(
-      resultadosBuscaHome("parana", indice, { comFrotaRanking: true })
-        .sugestoes[0]?.tipo,
+      resultadosBuscaHome("parana", indice, {
+        comFrotaRanking: true,
+        municipios: municipiosHome,
+      }).sugestoes[0]?.tipo,
     ).toBe("estado");
     expect(
-      resultadosBuscaHome("ferrari", indice, { comFrotaRanking: true })
-        .sugestoes[0]?.href,
+      resultadosBuscaHome("ferrari", indice, {
+        comFrotaRanking: true,
+        municipios: municipiosHome,
+      }).sugestoes[0]?.href,
     ).toBe("#/marca/ferrari");
 
     const todas = resultadosBuscaHome("sem modelo", indice, {
       comFrotaRanking: true,
+      municipios: municipiosHome,
     }).sugestoes;
     for (const s of todas) {
       expect(s.nome.toLowerCase()).not.toContain("sem modelo informado");
@@ -849,7 +888,7 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     }
   });
 
-  it("criarBusca da Home liga comFrotaRanking via painelQuandoVazio", () => {
+  it("criarBusca da Home liga comFrotaRanking e municípios", () => {
     const modulo = readFileSync(
       new URL("./busca-ui.ts", import.meta.url),
       "utf8",
@@ -857,8 +896,10 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     expect(modulo).toContain("resultadosBuscaHome");
     expect(modulo).toContain("sugestoesFrotaRankingHome");
     expect(modulo).toContain("interpretarIntencaoBuscaGlobal");
+    expect(modulo).toContain("ehHrefMunicipioTematicoIntencao");
     expect(modulo).toMatch(
       /resultadosBuscaHome\([\s\S]*comFrotaRanking:\s*painelVazio/,
     );
+    expect(modulo).toMatch(/resultadosBuscaHome\([\s\S]*municipios(?:,|\s*\})/);
   });
 });

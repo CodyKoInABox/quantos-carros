@@ -1,6 +1,11 @@
 /** Campo de busca de cidades, marcas e modelos (combobox acessível, navegável pelo teclado). */
 
-import { buscar, limitarPorTipo, moverAtivo } from "./busca";
+import {
+  APELIDOS_CIDADE_BUSCA,
+  buscar,
+  limitarPorTipo,
+  moverAtivo,
+} from "./busca";
 import {
   HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
   HASH_BRASIL_COMBUSTIVEL_INTENCAO,
@@ -13,10 +18,11 @@ import {
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   ehHrefBrasilTematicoIntencao,
   ehHrefEstadoRegiaoTematicoIntencao,
+  ehHrefMunicipioTematicoIntencao,
   ehHrefRankingIntencao,
   interpretarIntencaoBuscaGlobal,
 } from "./busca-global-intencao";
-import { itemTemaEstadoRegiao } from "./busca-global-motor";
+import { itemTemaEstadoRegiao, itemTemaMunicipio } from "./busca-global-motor";
 import { hashComparar } from "./comparar";
 import { TEXTO_RESUMO_COPIADO, gerarResumoFavoritas } from "./copiar-resumo";
 import { TEXTO_FALHOU, copiarTexto, mostrarAviso } from "./copiar-link";
@@ -411,15 +417,22 @@ const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
 
 /**
  * Sugestões de frota nacional, rankings e dimensões temáticas (Brasil /
- * estado / região) para a barra da Home, reusando
+ * estado / região / município) para a barra da Home, reusando
  * `interpretarIntencaoBuscaGlobal` (mesmo destino que o Ctrl+K).
  * Exclusivos / marca+local / modelo ficam em `buscar()`.
+ * Municípios precisam de `ctx.municipios` (UFs caem no fallback IBGE).
  */
 export function sugestoesFrotaRankingHome(
   consulta: string,
+  ctx?: { municipios?: Municipios; ufs?: Readonly<Record<string, string>> },
 ): ItemSugestaoBusca[] {
-  // UFs via fallback IBGE em `interpretarIntencaoBuscaGlobal` (sem ctx).
-  const intencao = interpretarIntencaoBuscaGlobal(consulta);
+  const municipios = ctx?.municipios ?? {};
+  const ufs = ctx?.ufs ?? {};
+  const intencao = interpretarIntencaoBuscaGlobal(consulta, {
+    municipios,
+    ufs,
+    apelidos: APELIDOS_CIDADE_BUSCA,
+  });
   const out: ItemSugestaoBusca[] = [];
   const vistos = new Set<string>();
   for (const href of intencao.paginasPrioritarias) {
@@ -427,7 +440,8 @@ export function sugestoesFrotaRankingHome(
       href !== HASH_BRASIL &&
       !ehHrefRankingIntencao(href) &&
       !ehHrefBrasilTematicoIntencao(href) &&
-      !ehHrefEstadoRegiaoTematicoIntencao(href)
+      !ehHrefEstadoRegiaoTematicoIntencao(href) &&
+      !ehHrefMunicipioTematicoIntencao(href)
     ) {
       continue;
     }
@@ -438,14 +452,30 @@ export function sugestoesFrotaRankingHome(
       out.push({ ...rotuloFixo, href });
       continue;
     }
-    const tema = itemTemaEstadoRegiao(href, { municipios: {}, ufs: {} });
-    if (!tema) continue;
+    const ctxTema = { municipios, ufs };
+    const temaEst = itemTemaEstadoRegiao(href, ctxTema);
+    if (temaEst) {
+      vistos.add(href);
+      out.push({
+        tipo: href.startsWith("#/regiao/") ? "regiao" : "estado",
+        nome: temaEst.titulo,
+        detalhe: temaEst.detalhe,
+        href,
+      });
+      continue;
+    }
+    const temaMun = itemTemaMunicipio(href, ctxTema);
+    if (!temaMun) continue;
+    const codMatch = /^#\/municipio\/(\d{7})/i.exec(href);
+    const codigo = codMatch?.[1];
+    const mun = codigo ? municipios[codigo] : undefined;
     vistos.add(href);
     out.push({
-      tipo: href.startsWith("#/regiao/") ? "regiao" : "estado",
-      nome: tema.titulo,
-      detalhe: tema.detalhe,
+      tipo: "cidade",
+      nome: temaMun.titulo,
+      detalhe: temaMun.detalhe,
       href,
+      ...(codigo ? { codigo, uf: mun?.uf } : {}),
     });
   }
   return out;
@@ -462,6 +492,10 @@ export function resultadosBuscaHome(
   opcoes: {
     /** Liga sugestões de frota nacional / rankings (só a busca do topo). */
     comFrotaRanking?: boolean;
+    /** Municípios para intenções temáticas `#/municipio/<cod>/<tema>`. */
+    municipios?: Municipios;
+    /** Nomes de UF (opcional; senão fallback IBGE na intenção). */
+    ufs?: Readonly<Record<string, string>>;
     porTipo?: number;
     limite?: number;
   } = {},
@@ -472,7 +506,10 @@ export function resultadosBuscaHome(
   const porTipo = opcoes.porTipo ?? POR_TIPO;
   const limite = opcoes.limite ?? LIMITE;
   const prioridade = opcoes.comFrotaRanking
-    ? sugestoesFrotaRankingHome(consulta)
+    ? sugestoesFrotaRankingHome(consulta, {
+        municipios: opcoes.municipios,
+        ufs: opcoes.ufs,
+      })
     : [];
   const hrefPrioridade = new Set(prioridade.map((s) => s.href));
   const fuzzy = limitarPorTipo(
@@ -700,11 +737,16 @@ export function criarBusca(
       return;
     }
     modo = "busca";
-    // Frota nacional / rankings: mesma intenção do Ctrl+K (só na busca do topo).
+    // Frota nacional / rankings / temas territoriais: mesma intenção do Ctrl+K.
     const { sugestoes, itensBusca: paralelos } = resultadosBuscaHome(
       input.value,
       indice,
-      { comFrotaRanking: painelVazio, porTipo: POR_TIPO, limite: LIMITE },
+      {
+        comFrotaRanking: painelVazio,
+        municipios,
+        porTipo: POR_TIPO,
+        limite: LIMITE,
+      },
     );
     itensBusca = paralelos;
     pintarLista(sugestoes);
