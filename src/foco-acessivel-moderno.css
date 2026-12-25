@@ -256,7 +256,17 @@ html[data-tema="escuro"]
  * o alvo para fora da tela. O helper em `foco-secao-tema.ts` liga
  * `data-subrota-tema-scroll` no `<html>` e força reflow antes de rolar.
  * Não remove as regras originais de `content-visibility: auto`.
+ *
+ * Também cancela o `scroll-behavior: smooth` de `html` enquanto o
+ * atributo estiver ativo: `scrollIntoView({ behavior: "auto" })` herda
+ * esse smooth e anima o salto inicial (falhas intermitentes longe do
+ * alvo). Com `auto !important` o posicionamento fica imediato.
  */
+html[data-subrota-tema-scroll],
+[data-subrota-tema-scroll] {
+  scroll-behavior: auto !important;
+}
+
 [data-subrota-tema-scroll] .secao,
 [data-subrota-tema-scroll] .esqueleto,
 [data-subrota-tema-scroll]
