@@ -2205,9 +2205,34 @@ export function linksDiretoriosSeoTopoFunil(profundidade = 1) {
 }
 
 /**
- * Remove do rodapé hrefs já listados no bloco de "Outras distribuições"
- * (ou equivalente), no mesmo espírito do rodapé limpo de `/brasil/*`.
- * Mantém a ordem e os caminhos únicos do rodapé.
+ * Coleta hrefs de navegação (`secao.links`) em `secoesExtra`, na ordem.
+ * Ignora tabelas (`destaques` / `subsecoes`) — só blocos `nav.links`.
+ *
+ * @param {readonly {
+ *   titulo?: string,
+ *   links?: readonly { href?: string, rotulo?: string }[]|null,
+ *   destaques?: readonly unknown[]|null,
+ *   subsecoes?: readonly unknown[]|null,
+ * }[]|null|undefined} secoes
+ * @returns {{ href: string, rotulo: string }[]}
+ */
+export function linksDeSecoesExtra(secoes) {
+  /** @type {{ href: string, rotulo: string }[]} */
+  const out = [];
+  for (const s of secoes ?? []) {
+    for (const l of s?.links ?? []) {
+      const href = typeof l?.href === "string" ? l.href : "";
+      if (!href) continue;
+      out.push({ href, rotulo: String(l?.rotulo ?? "") });
+    }
+  }
+  return out;
+}
+
+/**
+ * Remove do rodapé hrefs já listados em blocos de navegação anteriores
+ * (`secoesExtra` / "Outras distribuições" / equivalentes).
+ * Mantém a ordem e um único caminho por href no rodapé.
  *
  * @param {readonly { href?: string, rotulo?: string }[]|null|undefined} linksRodape
  * @param {readonly { href?: string, rotulo?: string }[]|null|undefined} linksSecao
@@ -2224,6 +2249,7 @@ export function linksRodapeSemDuplicarSecao(linksRodape, linksSecao) {
   for (const l of linksRodape ?? []) {
     const href = typeof l?.href === "string" ? l.href : "";
     if (!href || vistos.has(href)) continue;
+    vistos.add(href);
     out.push({ href, rotulo: String(l?.rotulo ?? "") });
   }
   return out;
@@ -4162,6 +4188,49 @@ export function gerarSeoEstatico({
         rotulo: `${c.nome} (${c.uf})`,
       }));
 
+    const secoesExtraBrasil = [
+      {
+        titulo: "Regiões do Brasil",
+        links: REGIOES.map((r) => ({
+          href: `../regiao/${r.slug}/`,
+          rotulo: `Região ${r.nome}`,
+        })),
+      },
+      {
+        titulo: "Estados do Brasil",
+        links: linksEstados,
+      },
+      {
+        titulo: "Principais municípios",
+        links: linksCidades,
+      },
+      {
+        titulo: "Exclusivos, rankings e comparativos",
+        links: [
+          {
+            href: "../exclusivos/carros/",
+            rotulo: "Carros exclusivos no Brasil",
+          },
+          {
+            href: "../exclusivos/motos/",
+            rotulo: "Motos exclusivas no Brasil",
+          },
+          {
+            href: "../rankings/",
+            rotulo: "Rankings de cidades e estados",
+          },
+          { href: "../comparar/", rotulo: "Comparar frotas" },
+        ],
+      },
+      {
+        titulo: "Distribuição da frota nacional",
+        links: linksBrasilTematicos("hub"),
+      },
+      {
+        titulo: "Marcas, modelos e pesquisa",
+        links: linksDiretoriosSeoTopoFunil(1),
+      },
+    ];
     const html = montarHtmlPagina({
       profundidade: 1,
       titulo: `${h1} – ${NOME_SITE}`,
@@ -4177,62 +4246,23 @@ export function gerarSeoEstatico({
       destaquesTitulo: "Destaques da frota nacional",
       destaques,
       breadcrumb: [breadcrumbInicio(), { nome: "Brasil", url: canonical }],
-      secoesExtra: [
-        {
-          titulo: "Regiões do Brasil",
-          links: REGIOES.map((r) => ({
-            href: `../regiao/${r.slug}/`,
-            rotulo: `Região ${r.nome}`,
-          })),
-        },
-        {
-          titulo: "Estados do Brasil",
-          links: linksEstados,
-        },
-        {
-          titulo: "Principais municípios",
-          links: linksCidades,
-        },
-        {
-          titulo: "Exclusivos, rankings e comparativos",
-          links: [
-            {
-              href: "../exclusivos/carros/",
-              rotulo: "Carros exclusivos no Brasil",
-            },
-            {
-              href: "../exclusivos/motos/",
-              rotulo: "Motos exclusivas no Brasil",
-            },
-            {
-              href: "../rankings/",
-              rotulo: "Rankings de cidades e estados",
-            },
-            { href: "../comparar/", rotulo: "Comparar frotas" },
-          ],
-        },
-        {
-          titulo: "Distribuição da frota nacional",
-          links: linksBrasilTematicos("hub"),
-        },
-        {
-          titulo: "Marcas, modelos e pesquisa",
-          links: linksDiretoriosSeoTopoFunil(1),
-        },
-      ],
-      links: [
-        { href: "../#/pesquisa", rotulo: "Pesquisa avançada" },
-        { href: "../#/ranking/estados", rotulo: "Ranking de estados" },
-        { href: "../#/ranking", rotulo: "Marcas e modelos" },
-        { href: "../estado/sp/", rotulo: "São Paulo (estado)" },
-        ...linksBrasilTematicos("hub"),
-        {
-          href: "../#/brasil/historico",
-          rotulo: "Evolução histórica no mapa",
-        },
-        ...linksDiretoriosSeoTopoFunil(1),
-        ...linksPaginasSeoAltaIntencao(1),
-      ],
+      secoesExtra: secoesExtraBrasil,
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../#/pesquisa", rotulo: "Pesquisa avançada" },
+          { href: "../#/ranking/estados", rotulo: "Ranking de estados" },
+          { href: "../#/ranking", rotulo: "Marcas e modelos" },
+          { href: "../estado/sp/", rotulo: "São Paulo (estado)" },
+          ...linksBrasilTematicos("hub"),
+          {
+            href: "../#/brasil/historico",
+            rotulo: "Evolução histórica no mapa",
+          },
+          ...linksDiretoriosSeoTopoFunil(1),
+          ...linksPaginasSeoAltaIntencao(1),
+        ],
+        linksDeSecoesExtra(secoesExtraBrasil),
+      ),
       faq,
       datasetNome: `Frota de veículos no Brasil (${competenciaRotulo})`,
       datasetDescricao: descricao,
@@ -4313,6 +4343,34 @@ export function gerarSeoEstatico({
             "Da dimensão de combustível dos dados abertos do SENATRAN (categorias oficiais da base).",
         },
       ];
+      const secoesExtraCombustivel = [
+        {
+          titulo: "Outras distribuições nacionais",
+          links: [
+            { href: "../", rotulo: "Frota nacional" },
+            ...linksIrmaos("combustivel"),
+            { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ],
+        },
+        {
+          titulo: "Frota por combustível nas regiões",
+          links: REGIOES.map((r) => ({
+            href: `../../regiao/${r.slug}/combustivel/`,
+            rotulo: `Região ${r.nome}`,
+          })),
+        },
+        {
+          titulo: "Frota por combustível nos estados",
+          links: [...porUf.values()]
+            .sort(
+              (a, b) => b.total - a.total || a.uf.localeCompare(b.uf, "pt-BR"),
+            )
+            .map((e) => ({
+              href: `../../estado/${e.uf.toLowerCase()}/combustivel/`,
+              rotulo: `${e.nome} (${e.uf})`,
+            })),
+        },
+      ];
       const html = montarHtmlPagina({
         profundidade: 2,
         titulo,
@@ -4338,45 +4396,20 @@ export function gerarSeoEstatico({
           { nome: "Brasil", url: `${URL_BASE}/brasil/` },
           { nome: "Combustível", url: canonical },
         ],
-        secoesExtra: [
-          {
-            titulo: "Outras distribuições nacionais",
-            links: [
-              { href: "../", rotulo: "Frota nacional" },
-              ...linksIrmaos("combustivel"),
-              { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
-            ],
-          },
-          {
-            titulo: "Frota por combustível nas regiões",
-            links: REGIOES.map((r) => ({
+        secoesExtra: secoesExtraCombustivel,
+        links: linksRodapeSemDuplicarSecao(
+          [
+            {
+              href: "../../#/brasil/combustivel",
+              rotulo: "Abrir painel interativo",
+            },
+            ...REGIOES.map((r) => ({
               href: `../../regiao/${r.slug}/combustivel/`,
-              rotulo: `Região ${r.nome}`,
+              rotulo: `Combustível no ${r.nome}`,
             })),
-          },
-          {
-            titulo: "Frota por combustível nos estados",
-            links: [...porUf.values()]
-              .sort(
-                (a, b) =>
-                  b.total - a.total || a.uf.localeCompare(b.uf, "pt-BR"),
-              )
-              .map((e) => ({
-                href: `../../estado/${e.uf.toLowerCase()}/combustivel/`,
-                rotulo: `${e.nome} (${e.uf})`,
-              })),
-          },
-        ],
-        links: [
-          {
-            href: "../../#/brasil/combustivel",
-            rotulo: "Abrir painel interativo",
-          },
-          ...REGIOES.map((r) => ({
-            href: `../../regiao/${r.slug}/combustivel/`,
-            rotulo: `Combustível no ${r.nome}`,
-          })),
-        ],
+          ],
+          linksDeSecoesExtra(secoesExtraCombustivel),
+        ),
         faq,
         datasetNome: `Frota por combustível no Brasil (${competenciaRotulo})`,
         datasetDescricao: descricao,
@@ -4417,6 +4450,34 @@ export function gerarSeoEstatico({
             "Da dimensão de cor dos dados abertos do SENATRAN (categorias oficiais da base).",
         },
       ];
+      const secoesExtraCores = [
+        {
+          titulo: "Outras distribuições nacionais",
+          links: [
+            { href: "../", rotulo: "Frota nacional" },
+            ...linksIrmaos("cores"),
+            { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ],
+        },
+        {
+          titulo: "Frota por cor nas regiões",
+          links: REGIOES.map((r) => ({
+            href: `../../regiao/${r.slug}/cores/`,
+            rotulo: `Região ${r.nome}`,
+          })),
+        },
+        {
+          titulo: "Frota por cor nos estados",
+          links: [...porUf.values()]
+            .sort(
+              (a, b) => b.total - a.total || a.uf.localeCompare(b.uf, "pt-BR"),
+            )
+            .map((e) => ({
+              href: `../../estado/${e.uf.toLowerCase()}/cores/`,
+              rotulo: `${e.nome} (${e.uf})`,
+            })),
+        },
+      ];
       const html = montarHtmlPagina({
         profundidade: 2,
         titulo,
@@ -4442,42 +4503,17 @@ export function gerarSeoEstatico({
           { nome: "Brasil", url: `${URL_BASE}/brasil/` },
           { nome: "Cores", url: canonical },
         ],
-        secoesExtra: [
-          {
-            titulo: "Outras distribuições nacionais",
-            links: [
-              { href: "../", rotulo: "Frota nacional" },
-              ...linksIrmaos("cores"),
-              { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
-            ],
-          },
-          {
-            titulo: "Frota por cor nas regiões",
-            links: REGIOES.map((r) => ({
+        secoesExtra: secoesExtraCores,
+        links: linksRodapeSemDuplicarSecao(
+          [
+            { href: "../../#/brasil/cores", rotulo: "Abrir painel interativo" },
+            ...REGIOES.map((r) => ({
               href: `../../regiao/${r.slug}/cores/`,
-              rotulo: `Região ${r.nome}`,
+              rotulo: `Cores no ${r.nome}`,
             })),
-          },
-          {
-            titulo: "Frota por cor nos estados",
-            links: [...porUf.values()]
-              .sort(
-                (a, b) =>
-                  b.total - a.total || a.uf.localeCompare(b.uf, "pt-BR"),
-              )
-              .map((e) => ({
-                href: `../../estado/${e.uf.toLowerCase()}/cores/`,
-                rotulo: `${e.nome} (${e.uf})`,
-              })),
-          },
-        ],
-        links: [
-          { href: "../../#/brasil/cores", rotulo: "Abrir painel interativo" },
-          ...REGIOES.map((r) => ({
-            href: `../../regiao/${r.slug}/cores/`,
-            rotulo: `Cores no ${r.nome}`,
-          })),
-        ],
+          ],
+          linksDeSecoesExtra(secoesExtraCores),
+        ),
         faq,
         datasetNome: `Frota por cor no Brasil (${competenciaRotulo})`,
         datasetDescricao: descricao,
@@ -4527,6 +4563,34 @@ export function gerarSeoEstatico({
             "Da dimensão de ano de fabricação dos dados abertos do SENATRAN (codificação sequencial oficial) — sem cruzar outras planilhas.",
         },
       ];
+      const secoesExtraAnoFab = [
+        {
+          titulo: "Outras distribuições nacionais",
+          links: [
+            { href: "../", rotulo: "Frota nacional" },
+            ...linksIrmaos("ano-fabricacao"),
+            { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ],
+        },
+        {
+          titulo: "Frota por ano de fabricação nas regiões",
+          links: REGIOES.map((r) => ({
+            href: `../../regiao/${r.slug}/ano-fabricacao/`,
+            rotulo: `Região ${r.nome}`,
+          })),
+        },
+        {
+          titulo: "Frota por ano de fabricação nos estados",
+          links: [...porUf.values()]
+            .sort(
+              (a, b) => b.total - a.total || a.uf.localeCompare(b.uf, "pt-BR"),
+            )
+            .map((e) => ({
+              href: `../../estado/${e.uf.toLowerCase()}/ano-fabricacao/`,
+              rotulo: `${e.nome} (${e.uf})`,
+            })),
+        },
+      ];
       const html = montarHtmlPagina({
         profundidade: 2,
         titulo,
@@ -4555,45 +4619,20 @@ export function gerarSeoEstatico({
           { nome: "Brasil", url: `${URL_BASE}/brasil/` },
           { nome: "Ano de fabricação", url: canonical },
         ],
-        secoesExtra: [
-          {
-            titulo: "Outras distribuições nacionais",
-            links: [
-              { href: "../", rotulo: "Frota nacional" },
-              ...linksIrmaos("ano-fabricacao"),
-              { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
-            ],
-          },
-          {
-            titulo: "Frota por ano de fabricação nas regiões",
-            links: REGIOES.map((r) => ({
+        secoesExtra: secoesExtraAnoFab,
+        links: linksRodapeSemDuplicarSecao(
+          [
+            {
+              href: "../../#/brasil/ano-fabricacao",
+              rotulo: "Abrir painel interativo",
+            },
+            ...REGIOES.map((r) => ({
               href: `../../regiao/${r.slug}/ano-fabricacao/`,
-              rotulo: `Região ${r.nome}`,
+              rotulo: `Ano de fabricação no ${r.nome}`,
             })),
-          },
-          {
-            titulo: "Frota por ano de fabricação nos estados",
-            links: [...porUf.values()]
-              .sort(
-                (a, b) =>
-                  b.total - a.total || a.uf.localeCompare(b.uf, "pt-BR"),
-              )
-              .map((e) => ({
-                href: `../../estado/${e.uf.toLowerCase()}/ano-fabricacao/`,
-                rotulo: `${e.nome} (${e.uf})`,
-              })),
-          },
-        ],
-        links: [
-          {
-            href: "../../#/brasil/ano-fabricacao",
-            rotulo: "Abrir painel interativo",
-          },
-          ...REGIOES.map((r) => ({
-            href: `../../regiao/${r.slug}/ano-fabricacao/`,
-            rotulo: `Ano de fabricação no ${r.nome}`,
-          })),
-        ],
+          ],
+          linksDeSecoesExtra(secoesExtraAnoFab),
+        ),
         faq,
         datasetNome: `Frota por ano de fabricação no Brasil (${competenciaRotulo})`,
         datasetDescricao: descricao,
@@ -4638,6 +4677,34 @@ export function gerarSeoEstatico({
             "Da agregação nacional da frota por município e tipo nos dados abertos do SENATRAN, com rótulos oficiais — sem inventar cruzamentos.",
         },
       ];
+      const secoesExtraTipos = [
+        {
+          titulo: "Outras distribuições nacionais",
+          links: [
+            { href: "../", rotulo: "Frota nacional" },
+            ...linksIrmaos("tipos-de-veiculos"),
+            { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ],
+        },
+        {
+          titulo: "Frota por tipo de veículo nas regiões",
+          links: REGIOES.map((r) => ({
+            href: `../../regiao/${r.slug}/tipos-de-veiculos/`,
+            rotulo: `Região ${r.nome}`,
+          })),
+        },
+        {
+          titulo: "Frota por tipo de veículo nos estados",
+          links: [...porUf.values()]
+            .sort(
+              (a, b) => b.total - a.total || a.uf.localeCompare(b.uf, "pt-BR"),
+            )
+            .map((e) => ({
+              href: `../../estado/${e.uf.toLowerCase()}/tipos-de-veiculos/`,
+              rotulo: `${e.nome} (${e.uf})`,
+            })),
+        },
+      ];
       const html = montarHtmlPagina({
         profundidade: 2,
         titulo,
@@ -4663,45 +4730,20 @@ export function gerarSeoEstatico({
           { nome: "Brasil", url: `${URL_BASE}/brasil/` },
           { nome: "Tipos de veículo", url: canonical },
         ],
-        secoesExtra: [
-          {
-            titulo: "Outras distribuições nacionais",
-            links: [
-              { href: "../", rotulo: "Frota nacional" },
-              ...linksIrmaos("tipos-de-veiculos"),
-              { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
-            ],
-          },
-          {
-            titulo: "Frota por tipo de veículo nas regiões",
-            links: REGIOES.map((r) => ({
+        secoesExtra: secoesExtraTipos,
+        links: linksRodapeSemDuplicarSecao(
+          [
+            {
+              href: "../../#/brasil/tipos-de-veiculos",
+              rotulo: "Abrir painel interativo",
+            },
+            ...REGIOES.map((r) => ({
               href: `../../regiao/${r.slug}/tipos-de-veiculos/`,
-              rotulo: `Região ${r.nome}`,
+              rotulo: `Tipos de veículo no ${r.nome}`,
             })),
-          },
-          {
-            titulo: "Frota por tipo de veículo nos estados",
-            links: [...porUf.values()]
-              .sort(
-                (a, b) =>
-                  b.total - a.total || a.uf.localeCompare(b.uf, "pt-BR"),
-              )
-              .map((e) => ({
-                href: `../../estado/${e.uf.toLowerCase()}/tipos-de-veiculos/`,
-                rotulo: `${e.nome} (${e.uf})`,
-              })),
-          },
-        ],
-        links: [
-          {
-            href: "../../#/brasil/tipos-de-veiculos",
-            rotulo: "Abrir painel interativo",
-          },
-          ...REGIOES.map((r) => ({
-            href: `../../regiao/${r.slug}/tipos-de-veiculos/`,
-            rotulo: `Tipos de veículo no ${r.nome}`,
-          })),
-        ],
+          ],
+          linksDeSecoesExtra(secoesExtraTipos),
+        ),
         faq,
         datasetNome: `Frota por tipo de veículo no Brasil (${competenciaRotulo})`,
         datasetDescricao: descricao,
@@ -4780,6 +4822,32 @@ export function gerarSeoEstatico({
             "Dos dados abertos mensais do SENATRAN. Cada marco é um mês realmente disponível na série; veículos sem município informado ficam de fora desses totais.",
         },
       ];
+      const secoesExtraHistoricoBr = [
+        {
+          titulo: "Outras distribuições nacionais",
+          links: [
+            { href: "../", rotulo: "Frota nacional" },
+            ...linksIrmaos("historico"),
+            { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ],
+        },
+        {
+          titulo: "Histórico da frota nas regiões",
+          links: REGIOES.map((r) => ({
+            href: `../../regiao/${r.slug}/historico/`,
+            rotulo: `Histórico no ${r.nome}`,
+          })),
+        },
+        {
+          titulo: "Evolução no mapa interativo",
+          links: [
+            {
+              href: "../../#/brasil/historico",
+              rotulo: "Ver evolução interativa",
+            },
+          ],
+        },
+      ];
       const html = montarHtmlPagina({
         profundidade: 2,
         titulo,
@@ -4806,42 +4874,20 @@ export function gerarSeoEstatico({
           { nome: "Brasil", url: `${URL_BASE}/brasil/` },
           { nome: "Histórico", url: canonical },
         ],
-        secoesExtra: [
-          {
-            titulo: "Outras distribuições nacionais",
-            links: [
-              { href: "../", rotulo: "Frota nacional" },
-              ...linksIrmaos("historico"),
-              { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
-            ],
-          },
-          {
-            titulo: "Histórico da frota nas regiões",
-            links: REGIOES.map((r) => ({
+        secoesExtra: secoesExtraHistoricoBr,
+        links: linksRodapeSemDuplicarSecao(
+          [
+            {
+              href: "../../#/brasil/historico",
+              rotulo: "Ver evolução interativa",
+            },
+            ...REGIOES.map((r) => ({
               href: `../../regiao/${r.slug}/historico/`,
               rotulo: `Histórico no ${r.nome}`,
             })),
-          },
-          {
-            titulo: "Evolução no mapa interativo",
-            links: [
-              {
-                href: "../../#/brasil/historico",
-                rotulo: "Ver evolução interativa",
-              },
-            ],
-          },
-        ],
-        links: [
-          {
-            href: "../../#/brasil/historico",
-            rotulo: "Ver evolução interativa",
-          },
-          ...REGIOES.map((r) => ({
-            href: `../../regiao/${r.slug}/historico/`,
-            rotulo: `Histórico no ${r.nome}`,
-          })),
-        ],
+          ],
+          linksDeSecoesExtra(secoesExtraHistoricoBr),
+        ),
         faq,
         datasetNome: `Evolução da frota de veículos no Brasil (${primeiro.mes} a ${ultimo.mes})`,
         datasetDescricao: descricao,
@@ -5756,6 +5802,14 @@ export function gerarSeoEstatico({
               rotulo: "Evolução da frota no Brasil",
             },
             { href: "../../../brasil/", rotulo: "Frota nacional" },
+            {
+              href: `../../../#/estado/${uf}/historico`,
+              rotulo: "Ver evolução interativa",
+            },
+            {
+              href: "../../../#/brasil/historico",
+              rotulo: "Histórico nacional interativo",
+            },
           ],
         ),
         faq,
@@ -5874,6 +5928,57 @@ export function gerarSeoEstatico({
       .slice(0, TOP_DESTAQUES)
       .map(linkMarcaRegiao);
 
+    const secoesExtraRegiao = [
+      {
+        titulo: `Estados da região ${regiao.nome}`,
+        links: linksEstados,
+      },
+      ...(linksCidades.length
+        ? [
+            {
+              titulo: `Cidades com mais veículos no ${regiao.nome}`,
+              links: linksCidades,
+            },
+          ]
+        : []),
+      ...(linksMarcasReg.length
+        ? [
+            {
+              titulo: `Marcas em destaque no ${regiao.nome}`,
+              links: linksMarcasReg,
+            },
+          ]
+        : []),
+      ...(linksExcCarrosMr.length
+        ? [
+            {
+              titulo: `Carros exclusivos por marca no ${regiao.nome}`,
+              links: linksExcCarrosMr,
+            },
+          ]
+        : []),
+      ...(linksExcMotosMr.length
+        ? [
+            {
+              titulo: `Motos exclusivas por marca no ${regiao.nome}`,
+              links: linksExcMotosMr,
+            },
+          ]
+        : []),
+      {
+        titulo: `Veículos exclusivos no ${regiao.nome}`,
+        links: [
+          {
+            href: `../../exclusivos/carros/regiao/${regiao.slug}/`,
+            rotulo: `Carros exclusivos no ${regiao.nome}`,
+          },
+          {
+            href: `../../exclusivos/motos/regiao/${regiao.slug}/`,
+            rotulo: `Motos exclusivas no ${regiao.nome}`,
+          },
+        ],
+      },
+    ];
     const html = montarHtmlPagina({
       profundidade: 2,
       titulo: `${h1} — ${NOME_SITE}`,
@@ -5893,102 +5998,55 @@ export function gerarSeoEstatico({
         { nome: "Brasil", url: `${URL_BASE}/brasil/` },
         { nome: regiao.nome, url: canonical },
       ],
-      secoesExtra: [
-        {
-          titulo: `Estados da região ${regiao.nome}`,
-          links: linksEstados,
-        },
-        ...(linksCidades.length
-          ? [
-              {
-                titulo: `Cidades com mais veículos no ${regiao.nome}`,
-                links: linksCidades,
-              },
-            ]
-          : []),
-        ...(linksMarcasReg.length
-          ? [
-              {
-                titulo: `Marcas em destaque no ${regiao.nome}`,
-                links: linksMarcasReg,
-              },
-            ]
-          : []),
-        ...(linksExcCarrosMr.length
-          ? [
-              {
-                titulo: `Carros exclusivos por marca no ${regiao.nome}`,
-                links: linksExcCarrosMr,
-              },
-            ]
-          : []),
-        ...(linksExcMotosMr.length
-          ? [
-              {
-                titulo: `Motos exclusivas por marca no ${regiao.nome}`,
-                links: linksExcMotosMr,
-              },
-            ]
-          : []),
-        {
-          titulo: `Veículos exclusivos no ${regiao.nome}`,
-          links: [
-            {
-              href: `../../exclusivos/carros/regiao/${regiao.slug}/`,
-              rotulo: `Carros exclusivos no ${regiao.nome}`,
-            },
-            {
-              href: `../../exclusivos/motos/regiao/${regiao.slug}/`,
-              rotulo: `Motos exclusivas no ${regiao.nome}`,
-            },
-          ],
-        },
-      ],
-      links: [
-        { href: "../../brasil/", rotulo: "Brasil" },
-        {
-          href: "marcas/",
-          rotulo: "Marcas mais registradas",
-        },
-        {
-          href: "modelos/",
-          rotulo: "Modelos mais registrados",
-        },
-        {
-          href: "combustivel/",
-          rotulo: "Frota por combustível",
-        },
-        {
-          href: "cores/",
-          rotulo: "Frota por cor",
-        },
-        {
-          href: "ano-fabricacao/",
-          rotulo: "Frota por ano de fabricação",
-        },
-        {
-          href: "tipos-de-veiculos/",
-          rotulo: "Frota por tipo de veículo",
-        },
-        {
-          href: "historico/",
-          rotulo: "Evolução histórica da frota",
-        },
-        { href: "../../#/ranking/estados", rotulo: "Ranking de estados" },
-        {
-          href: `../../exclusivos/carros/regiao/${regiao.slug}/`,
-          rotulo: `Carros exclusivos no ${regiao.nome}`,
-        },
-        {
-          href: `../../exclusivos/motos/regiao/${regiao.slug}/`,
-          rotulo: `Motos exclusivas no ${regiao.nome}`,
-        },
-        ...REGIOES.filter((r) => r.slug !== regiao.slug).map((r) => ({
-          href: `../../regiao/${r.slug}/`,
-          rotulo: r.nome,
-        })),
-        ...linksPaginasSeoAltaIntencao(2),
-      ],
+      secoesExtra: secoesExtraRegiao,
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "marcas/",
+            rotulo: "Marcas mais registradas",
+          },
+          {
+            href: "modelos/",
+            rotulo: "Modelos mais registrados",
+          },
+          {
+            href: "combustivel/",
+            rotulo: "Frota por combustível",
+          },
+          {
+            href: "cores/",
+            rotulo: "Frota por cor",
+          },
+          {
+            href: "ano-fabricacao/",
+            rotulo: "Frota por ano de fabricação",
+          },
+          {
+            href: "tipos-de-veiculos/",
+            rotulo: "Frota por tipo de veículo",
+          },
+          {
+            href: "historico/",
+            rotulo: "Evolução histórica da frota",
+          },
+          { href: "../../#/ranking/estados", rotulo: "Ranking de estados" },
+          {
+            href: `../../exclusivos/carros/regiao/${regiao.slug}/`,
+            rotulo: `Carros exclusivos no ${regiao.nome}`,
+          },
+          {
+            href: `../../exclusivos/motos/regiao/${regiao.slug}/`,
+            rotulo: `Motos exclusivas no ${regiao.nome}`,
+          },
+          ...REGIOES.filter((r) => r.slug !== regiao.slug).map((r) => ({
+            href: `../../regiao/${r.slug}/`,
+            rotulo: r.nome,
+          })),
+          ...linksPaginasSeoAltaIntencao(2),
+        ],
+        linksDeSecoesExtra(secoesExtraRegiao),
+      ),
       faq,
       datasetNome: `Frota de veículos na região ${regiao.nome} (${competenciaRotulo})`,
       datasetDescricao: descricao,
@@ -6677,7 +6735,7 @@ export function gerarSeoEstatico({
           links: [
             {
               href: `../../../exclusivos/carros/${uf}/`,
-              rotulo: `Carros exclusivos em ${nome}`,
+              rotulo: "Carros exclusivos",
             },
             ...carrosExcUf.slice(0, TOP_DESTAQUES).flatMap((m) => {
               const href = hrefMarcaNoEstado(m.slug, uf, {
@@ -6707,7 +6765,7 @@ export function gerarSeoEstatico({
           links: [
             {
               href: `../../../exclusivos/motos/${uf}/`,
-              rotulo: `Motos exclusivas em ${nome}`,
+              rotulo: "Motos exclusivas",
             },
             ...motosExcUf.slice(0, TOP_DESTAQUES).flatMap((m) => {
               const href = hrefMarcaNoEstado(m.slug, uf, {
@@ -6778,7 +6836,7 @@ export function gerarSeoEstatico({
             },
             { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
           ],
-          linksOutrasDistEstadoMarcas,
+          linksDeSecoesExtra(secoesExtra),
         ),
         faq,
         datasetNome: `Marcas de veículos em ${nome} (${competenciaRotulo})`,
@@ -6924,7 +6982,7 @@ export function gerarSeoEstatico({
           links: [
             {
               href: `../../../exclusivos/carros/regiao/${regiao.slug}/`,
-              rotulo: `Carros exclusivos no ${regiao.nome}`,
+              rotulo: "Carros exclusivos",
             },
             ...carrosExcReg.slice(0, TOP_DESTAQUES).flatMap((m) => {
               const href = hrefMarcaNaRegiao(m.slug, regiao.slug, {
@@ -6954,7 +7012,7 @@ export function gerarSeoEstatico({
           links: [
             {
               href: `../../../exclusivos/motos/regiao/${regiao.slug}/`,
-              rotulo: `Motos exclusivas no ${regiao.nome}`,
+              rotulo: "Motos exclusivas",
             },
             ...motosExcReg.slice(0, TOP_DESTAQUES).flatMap((m) => {
               const href = hrefMarcaNaRegiao(m.slug, regiao.slug, {
@@ -7028,7 +7086,7 @@ export function gerarSeoEstatico({
             },
             { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
           ],
-          linksOutrasDistRegiaoMarcas,
+          linksDeSecoesExtra(secoesExtra),
         ),
         faq,
         datasetNome: `Marcas de veículos no ${regiao.nome} (${competenciaRotulo})`,
@@ -8317,6 +8375,14 @@ export function gerarSeoEstatico({
               rotulo: "Evolução da frota no Brasil",
             },
             { href: "../../../brasil/", rotulo: "Frota nacional" },
+            {
+              href: `../../../#/regiao/${regiao.slug}/historico`,
+              rotulo: "Ver evolução interativa",
+            },
+            {
+              href: "../../../#/brasil/historico",
+              rotulo: "Histórico nacional interativo",
+            },
           ],
         ),
         faq,
@@ -10615,6 +10681,13 @@ export function gerarSeoEstatico({
           "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios` com os mesmos dados oficiais.",
       },
     ];
+    const linksOutrosRankCidadesCarros = [
+      { href: "../", rotulo: "Hub de rankings" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) => !l.href.includes("cidades-mais-carros"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+    ];
     const html = montarHtmlPagina({
       profundidade: 2,
       titulo,
@@ -10637,22 +10710,22 @@ export function gerarSeoEstatico({
       secoesExtra: [
         {
           titulo: "Outros rankings",
-          links: [
-            { href: "../", rotulo: "Hub de rankings" },
-            ...linksRankingsEspecificos(2).filter(
-              (l) => !l.href.includes("cidades-mais-carros"),
-            ),
-            { href: "../../brasil/", rotulo: "Brasil" },
-          ],
+          links: linksOutrosRankCidadesCarros,
         },
       ],
-      links: [
-        { href: "../", rotulo: "Rankings" },
-        { href: "../../brasil/", rotulo: "Brasil" },
-        { href: "../../#/ranking/municipios", rotulo: "Painel de municípios" },
-        { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
-        { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
-      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios",
+            rotulo: "Painel de municípios",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesCarros,
+      ),
       faq,
       datasetNome: `Cidades com mais carros no Brasil (${competenciaRotulo})`,
       datasetDescricao: descricao,
@@ -10709,6 +10782,13 @@ export function gerarSeoEstatico({
           "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios` com os mesmos indicadores.",
       },
     ];
+    const linksOutrosRankPorHab = [
+      { href: "../", rotulo: "Hub de rankings" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) => !l.href.includes("carros-por-habitante"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+    ];
     const html = montarHtmlPagina({
       profundidade: 2,
       titulo,
@@ -10731,22 +10811,22 @@ export function gerarSeoEstatico({
       secoesExtra: [
         {
           titulo: "Outros rankings",
-          links: [
-            { href: "../", rotulo: "Hub de rankings" },
-            ...linksRankingsEspecificos(2).filter(
-              (l) => !l.href.includes("carros-por-habitante"),
-            ),
-            { href: "../../brasil/", rotulo: "Brasil" },
-          ],
+          links: linksOutrosRankPorHab,
         },
       ],
-      links: [
-        { href: "../", rotulo: "Rankings" },
-        { href: "../../brasil/", rotulo: "Brasil" },
-        { href: "../../#/ranking/municipios", rotulo: "Painel de municípios" },
-        { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
-        { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
-      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios",
+            rotulo: "Painel de municípios",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankPorHab,
+      ),
       faq,
       datasetNome: `Carros por habitante no Brasil (${competenciaRotulo})`,
       datasetDescricao: descricao,
@@ -10795,6 +10875,13 @@ export function gerarSeoEstatico({
           "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados`.",
       },
     ];
+    const linksOutrosRankEstados = [
+      { href: "../", rotulo: "Hub de rankings" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) => !l.href.includes("estados-mais-carros"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+    ];
     const html = montarHtmlPagina({
       profundidade: 2,
       titulo,
@@ -10817,22 +10904,19 @@ export function gerarSeoEstatico({
       secoesExtra: [
         {
           titulo: "Outros rankings",
-          links: [
-            { href: "../", rotulo: "Hub de rankings" },
-            ...linksRankingsEspecificos(2).filter(
-              (l) => !l.href.includes("estados-mais-carros"),
-            ),
-            { href: "../../brasil/", rotulo: "Brasil" },
-          ],
+          links: linksOutrosRankEstados,
         },
       ],
-      links: [
-        { href: "../", rotulo: "Rankings" },
-        { href: "../../brasil/", rotulo: "Brasil" },
-        { href: "../../#/ranking/estados", rotulo: "Painel de estados" },
-        { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
-        { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
-      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          { href: "../../#/ranking/estados", rotulo: "Painel de estados" },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstados,
+      ),
       faq,
       datasetNome: `Estados com mais carros no Brasil (${competenciaRotulo})`,
       datasetDescricao: descricao,
@@ -10887,6 +10971,15 @@ export function gerarSeoEstatico({
           "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios`.",
       },
     ];
+    const linksOutrosRankCidadesMotos = [
+      { href: "../", rotulo: "Hub de rankings" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) => !l.href.includes("cidades-mais-motos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+    ];
     const html = montarHtmlPagina({
       profundidade: 2,
       titulo,
@@ -10909,24 +11002,22 @@ export function gerarSeoEstatico({
       secoesExtra: [
         {
           titulo: "Outros rankings",
-          links: [
-            { href: "../", rotulo: "Hub de rankings" },
-            ...linksRankingsEspecificos(2).filter(
-              (l) => !l.href.includes("cidades-mais-motos"),
-            ),
-            { href: "../../brasil/", rotulo: "Brasil" },
-            { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
-            { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
-          ],
+          links: linksOutrosRankCidadesMotos,
         },
       ],
-      links: [
-        { href: "../", rotulo: "Rankings" },
-        { href: "../../brasil/", rotulo: "Brasil" },
-        { href: "../../#/ranking/municipios", rotulo: "Painel de municípios" },
-        { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
-        { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
-      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios",
+            rotulo: "Painel de municípios",
+          },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        ],
+        linksOutrosRankCidadesMotos,
+      ),
       faq,
       datasetNome: `Cidades com mais motos no Brasil (${competenciaRotulo})`,
       datasetDescricao: descricao,
@@ -11060,14 +11151,20 @@ export function gerarSeoEstatico({
         { nome: "Marcas mais registradas", url: canonical },
       ],
       secoesExtra,
-      links: [
-        { href: "../", rotulo: "Rankings" },
-        { href: "../../brasil/", rotulo: "Brasil" },
-        { href: "../../#/ranking?tipo=marcas", rotulo: "Painel de marcas" },
-        { href: "../../marcas/", rotulo: "Diretório de marcas" },
-        { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
-        { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
-      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking?tipo=marcas",
+            rotulo: "Painel de marcas",
+          },
+          { href: "../../marcas/", rotulo: "Diretório de marcas" },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksDeSecoesExtra(secoesExtra),
+      ),
       faq,
       datasetNome: `Marcas com mais registros no Brasil (${competenciaRotulo})`,
       datasetDescricao: descricao,
