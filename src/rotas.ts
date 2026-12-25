@@ -104,10 +104,11 @@ export function lerRota(
   if (mo) return { pagina: "modelo", marca: mo[1]!, modelo: mo[2]! };
   // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em municipios-estado.ts /
   // pagina-regiao-estado.ts. Slugs temáticos (`/combustivel`, `/cores`,
-  // `/ano-fabricacao`, `/tipos-de-veiculos`, `/marcas`, `/modelos`) espelham
-  // o SEO estático e abrem a mesma página do estado na SPA.
+  // `/ano-fabricacao`, `/tipos-de-veiculos`, `/marcas`, `/modelos`,
+  // `/exclusivos`, `/historico`) espelham o SEO e abrem a mesma página do
+  // estado na SPA (scroll para a seção).
   const es =
-    /^#\/estado\/([a-z]{2})(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos))?\/?$/i.exec(
+    /^#\/estado\/([a-z]{2})(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos|exclusivos|historico))?\/?$/i.exec(
       hash.split("?")[0]!,
     );
   if (es) return { pagina: "estado", uf: es[1]!.toUpperCase() };
@@ -138,10 +139,11 @@ export function lerRota(
   if (/^#\/sobre\/?$/i.test(hash)) return { pagina: "sobre" };
   // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em municipios-estado.ts /
   // pagina-regiao-estado.ts. Slugs temáticos (`/combustivel`, `/cores`,
-  // `/ano-fabricacao`, `/tipos-de-veiculos`, `/marcas`, `/modelos`) espelham
-  // o SEO estático e abrem a mesma página da região na SPA.
+  // `/ano-fabricacao`, `/tipos-de-veiculos`, `/marcas`, `/modelos`,
+  // `/exclusivos`, `/historico`) espelham o SEO e abrem a mesma página da
+  // região na SPA (scroll para a seção).
   const rg =
-    /^#\/regiao\/([a-z-]+)(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos))?\/?$/i.exec(
+    /^#\/regiao\/([a-z-]+)(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos|exclusivos|historico))?\/?$/i.exec(
       hash.split("?")[0]!,
     );
   if (rg) return { pagina: "regiao", slug: rg[1]!.toLowerCase() };
@@ -204,6 +206,8 @@ export function hashMunicipio(
 /**
  * Slugs temáticos de `#/estado/<uf>/<tema>` e `#/regiao/<slug>/<tema>`
  * (espelham as páginas estáticas de SEO e o scroll da SPA).
+ * Inclui os 6 temas com HTML estático + `exclusivos` e `historico`
+ * (seções da SPA; canonical aponta para URL real existente).
  */
 export type TemaEstadoRegiao =
   | "combustivel"
@@ -211,7 +215,9 @@ export type TemaEstadoRegiao =
   | "ano-fabricacao"
   | "tipos-de-veiculos"
   | "marcas"
-  | "modelos";
+  | "modelos"
+  | "exclusivos"
+  | "historico";
 
 /** Página do estado: "sp" vira "#/estado/SP"; com tema, "#/estado/SP/cores". */
 export function hashEstado(uf: string, tema?: TemaEstadoRegiao | null): string {

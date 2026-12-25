@@ -1035,46 +1035,69 @@ describe("seo-meta — metadados por rota", () => {
         | "ano-fabricacao"
         | "tipos-de-veiculos"
         | "marcas"
-        | "modelos";
+        | "modelos"
+        | "exclusivos"
+        | "historico";
       titulo: RegExp;
       descricao: RegExp;
       breadcrumb: string;
+      url: string;
     }[] = [
       {
         tema: "combustivel",
         titulo: /combustível.*em São Paulo/i,
         descricao: /elétricos|híbridos|flex|gasolina|diesel/i,
         breadcrumb: "Combustível",
+        url: "estado/sp/combustivel/",
       },
       {
         tema: "cores",
         titulo: /cor de carro mais comum em São Paulo/i,
         descricao: /cor/i,
         breadcrumb: "Cores",
+        url: "estado/sp/cores/",
       },
       {
         tema: "ano-fabricacao",
         titulo: /ano de fabricação|idade da frota/i,
         descricao: /ano_fabricacao|fabricação/i,
         breadcrumb: "Ano de fabricação",
+        url: "estado/sp/ano-fabricacao/",
       },
       {
         tema: "tipos-de-veiculos",
         titulo: /tipo de veículo.*em São Paulo/i,
         descricao: /automóveis|motos|caminhões/i,
         breadcrumb: "Tipos de veículo",
+        url: "estado/sp/tipos-de-veiculos/",
       },
       {
         tema: "marcas",
         titulo: /marcas mais registradas em São Paulo/i,
         descricao: /marcas|SENATRAN/i,
         breadcrumb: "Marcas",
+        url: "estado/sp/marcas/",
       },
       {
         tema: "modelos",
         titulo: /modelos mais registrados em São Paulo/i,
         descricao: /modelos|SENATRAN/i,
         breadcrumb: "Modelos",
+        url: "estado/sp/modelos/",
+      },
+      {
+        tema: "exclusivos",
+        titulo: /exclusivos.*em São Paulo/i,
+        descricao: /exclusivos|raros|SENATRAN/i,
+        breadcrumb: "Exclusivos",
+        url: "exclusivos/carros/sp/",
+      },
+      {
+        tema: "historico",
+        titulo: /evolução da frota|histórico/i,
+        descricao: /evolução|histórico|SENATRAN/i,
+        breadcrumb: "Histórico",
+        url: "estado/sp/",
       },
     ];
 
@@ -1092,7 +1115,7 @@ describe("seo-meta — metadados por rota", () => {
         LIMITE_DESC_MIN,
       );
       expect(meta.descricao.length, hash).toBeLessThanOrEqual(LIMITE_DESC_MAX);
-      expect(meta.url, hash).toBe(URL_CANONICA + `estado/sp/${c.tema}/`);
+      expect(meta.url, hash).toBe(URL_CANONICA + c.url);
       expect(metaSeoValida(meta), hash).toBe(true);
       expect(meta.titulo + meta.descricao, hash).not.toMatch(
         /\d{1,3}(?:\.\d{3})+/,
@@ -1109,7 +1132,7 @@ describe("seo-meta — metadados por rota", () => {
       expect(bc?.[0]?.url).toBe(URL_CANONICA + "#/");
       expect(bc?.[1]?.url).toBe(URL_CANONICA + "#/brasil");
       expect(bc?.[2]?.url).toBe(URL_CANONICA + "#/estado/SP");
-      expect(bc?.[3]?.url).toBe(URL_CANONICA + `estado/sp/${c.tema}/`);
+      expect(bc?.[3]?.url).toBe(URL_CANONICA + c.url);
 
       titulos.add(meta.titulo);
       descricoes.add(meta.descricao);
@@ -1140,46 +1163,69 @@ describe("seo-meta — metadados por rota", () => {
         | "ano-fabricacao"
         | "tipos-de-veiculos"
         | "marcas"
-        | "modelos";
+        | "modelos"
+        | "exclusivos"
+        | "historico";
       titulo: RegExp;
       descricao: RegExp;
       breadcrumb: string;
+      url: string;
     }[] = [
       {
         tema: "combustivel",
         titulo: /combustível.*no Sudeste/i,
         descricao: /elétricos|híbridos|flex|gasolina|diesel/i,
         breadcrumb: "Combustível",
+        url: "regiao/sudeste/combustivel/",
       },
       {
         tema: "cores",
         titulo: /cor de carro mais comum no Sudeste/i,
         descricao: /cor/i,
         breadcrumb: "Cores",
+        url: "regiao/sudeste/cores/",
       },
       {
         tema: "ano-fabricacao",
         titulo: /ano de fabricação|idade da frota/i,
         descricao: /ano_fabricacao|fabricação/i,
         breadcrumb: "Ano de fabricação",
+        url: "regiao/sudeste/ano-fabricacao/",
       },
       {
         tema: "tipos-de-veiculos",
         titulo: /tipo de veículo.*no Sudeste/i,
         descricao: /automóveis|motos|caminhões/i,
         breadcrumb: "Tipos de veículo",
+        url: "regiao/sudeste/tipos-de-veiculos/",
       },
       {
         tema: "marcas",
         titulo: /marcas mais registradas no Sudeste/i,
         descricao: /marcas|SENATRAN/i,
         breadcrumb: "Marcas",
+        url: "regiao/sudeste/marcas/",
       },
       {
         tema: "modelos",
         titulo: /modelos mais registrados no Sudeste/i,
         descricao: /modelos|SENATRAN/i,
         breadcrumb: "Modelos",
+        url: "regiao/sudeste/modelos/",
+      },
+      {
+        tema: "exclusivos",
+        titulo: /exclusivos.*no Sudeste/i,
+        descricao: /exclusivos|raros|SENATRAN/i,
+        breadcrumb: "Exclusivos",
+        url: "exclusivos/carros/regiao/sudeste/",
+      },
+      {
+        tema: "historico",
+        titulo: /evolução da frota|histórico/i,
+        descricao: /evolução|histórico|SENATRAN/i,
+        breadcrumb: "Histórico",
+        url: "regiao/sudeste/",
       },
     ];
 
@@ -1197,7 +1243,7 @@ describe("seo-meta — metadados por rota", () => {
         LIMITE_DESC_MIN,
       );
       expect(meta.descricao.length, hash).toBeLessThanOrEqual(LIMITE_DESC_MAX);
-      expect(meta.url, hash).toBe(URL_CANONICA + `regiao/sudeste/${c.tema}/`);
+      expect(meta.url, hash).toBe(URL_CANONICA + c.url);
       expect(metaSeoValida(meta), hash).toBe(true);
       expect(meta.titulo + meta.descricao, hash).not.toMatch(
         /\d{1,3}(?:\.\d{3})+/,
@@ -1214,7 +1260,7 @@ describe("seo-meta — metadados por rota", () => {
       expect(bc?.[0]?.url).toBe(URL_CANONICA + "#/");
       expect(bc?.[1]?.url).toBe(URL_CANONICA + "#/brasil");
       expect(bc?.[2]?.url).toBe(URL_CANONICA + "#/regiao/sudeste");
-      expect(bc?.[3]?.url).toBe(URL_CANONICA + `regiao/sudeste/${c.tema}/`);
+      expect(bc?.[3]?.url).toBe(URL_CANONICA + c.url);
 
       titulos.add(meta.titulo);
       descricoes.add(meta.descricao);

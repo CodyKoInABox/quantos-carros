@@ -67,12 +67,20 @@ describe("hashEstado / hashRegiao", () => {
     expect(hashEstado("sp", undefined)).toBe("#/estado/SP");
     expect(hashEstado("sp", "cores")).toBe("#/estado/SP/cores");
     expect(hashEstado("rj", "combustivel")).toBe("#/estado/RJ/combustivel");
+    expect(hashEstado("sp", "exclusivos")).toBe("#/estado/SP/exclusivos");
+    expect(hashEstado("ba", "historico")).toBe("#/estado/BA/historico");
 
     expect(hashRegiao("Sul")).toBe("#/regiao/sul");
     expect(hashRegiao("Sul", null)).toBe("#/regiao/sul");
     expect(hashRegiao("sudeste", "cores")).toBe("#/regiao/sudeste/cores");
     expect(hashRegiao("centro-oeste", "marcas")).toBe(
       "#/regiao/centro-oeste/marcas",
+    );
+    expect(hashRegiao("sudeste", "exclusivos")).toBe(
+      "#/regiao/sudeste/exclusivos",
+    );
+    expect(hashRegiao("nordeste", "historico")).toBe(
+      "#/regiao/nordeste/historico",
     );
   });
 
@@ -388,6 +396,14 @@ describe("rotas territoriais com ?q=", () => {
       pagina: "estado",
       uf: "BA",
     });
+    expect(lerRota("#/estado/SP/exclusivos")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/estado/RJ/historico")).toEqual({
+      pagina: "estado",
+      uf: "RJ",
+    });
     expect(lerRota("#/estado/SP/combustivel?q=flex")).toEqual({
       pagina: "estado",
       uf: "SP",
@@ -396,11 +412,23 @@ describe("rotas territoriais com ?q=", () => {
       pagina: "estado",
       uf: "SP",
     });
+    expect(lerRota("#/estado/SP/exclusivos?q=ferrari")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
     expect(lerRota("#/ESTADO/sp/CORES/")).toEqual({
       pagina: "estado",
       uf: "SP",
     });
+    expect(lerRota("#/ESTADO/sp/HISTORICO/")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
     expect(lerRota("#/estado/SP/inexistente")).toEqual({ pagina: "mapa" });
+    expect(chavePaginaRota(lerRota("#/estado/SP/exclusivos"))).toBe(
+      "estado/SP",
+    );
+    expect(chavePaginaRota(lerRota("#/estado/SP/historico"))).toBe("estado/SP");
   });
 
   it("aceita páginas temáticas #/municipio/<cod>/<tema> (SEO ↔ SPA)", () => {
@@ -456,6 +484,14 @@ describe("rotas territoriais com ?q=", () => {
       pagina: "regiao",
       slug: "sul",
     });
+    expect(lerRota("#/regiao/sudeste/exclusivos")).toEqual({
+      pagina: "regiao",
+      slug: "sudeste",
+    });
+    expect(lerRota("#/regiao/nordeste/historico")).toEqual({
+      pagina: "regiao",
+      slug: "nordeste",
+    });
     expect(lerRota("#/regiao/sul/combustivel?q=flex")).toEqual({
       pagina: "regiao",
       slug: "sul",
@@ -468,7 +504,14 @@ describe("rotas territoriais com ?q=", () => {
       pagina: "regiao",
       slug: "sul",
     });
+    expect(lerRota("#/REGIAO/Sudeste/EXCLUSIVOS/")).toEqual({
+      pagina: "regiao",
+      slug: "sudeste",
+    });
     expect(lerRota("#/regiao/sul/inexistente")).toEqual({ pagina: "mapa" });
+    expect(chavePaginaRota(lerRota("#/regiao/sudeste/historico"))).toBe(
+      "regiao/sudeste",
+    );
   });
 
   it("aceita ?q= em #/brasil, #/estado e #/regiao", () => {

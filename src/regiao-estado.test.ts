@@ -54,7 +54,7 @@ import type {
   ResumoEstado,
 } from "./regiao-estado";
 import { hashRankingEstados, lerEstadoRankingEstados } from "./ranking-estados";
-import { hashEstado, hashRegiao, lerRota } from "./rotas";
+import { chavePaginaRota, hashEstado, hashRegiao, lerRota } from "./rotas";
 import {
   buscar,
   criarIndice,
@@ -2024,9 +2024,11 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     "tipos-de-veiculos",
     "marcas",
     "modelos",
+    "exclusivos",
+    "historico",
   ] as const;
 
-  it("mapeia os 6 slugs para o tema e a seção", () => {
+  it("mapeia os 8 slugs para o tema e a seção", () => {
     expect(temaRotaLugar("#/estado/SP/combustivel")).toBe("combustivel");
     expect(temaRotaLugar("#/estado/SP/cores")).toBe("cores");
     expect(temaRotaLugar("#/estado/SP/ano-fabricacao")).toBe("ano-fabricacao");
@@ -2035,6 +2037,8 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     );
     expect(temaRotaLugar("#/estado/SP/marcas")).toBe("marcas");
     expect(temaRotaLugar("#/estado/SP/modelos")).toBe("modelos");
+    expect(temaRotaLugar("#/estado/SP/exclusivos")).toBe("exclusivos");
+    expect(temaRotaLugar("#/estado/SP/historico")).toBe("historico");
     expect(temaRotaLugar("#/regiao/sul/combustivel")).toBe("combustivel");
     expect(temaRotaLugar("#/regiao/centro-oeste/cores")).toBe("cores");
     expect(temaRotaLugar("#/regiao/nordeste/ano-fabricacao")).toBe(
@@ -2045,15 +2049,22 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     );
     expect(temaRotaLugar("#/regiao/norte/marcas")).toBe("marcas");
     expect(temaRotaLugar("#/regiao/sul/modelos")).toBe("modelos");
+    expect(temaRotaLugar("#/regiao/sudeste/exclusivos")).toBe("exclusivos");
+    expect(temaRotaLugar("#/regiao/nordeste/historico")).toBe("historico");
     expect(idSecaoTemaLugar("combustivel")).toBe("lug-cor-combustivel");
     expect(idSecaoTemaLugar("cores")).toBe("lug-cores");
     expect(idSecaoTemaLugar("ano-fabricacao")).toBe("lug-ano-potencia");
     expect(idSecaoTemaLugar("tipos-de-veiculos")).toBe("lug-tipos");
     expect(idSecaoTemaLugar("marcas")).toBe("lug-marcas");
     expect(idSecaoTemaLugar("modelos")).toBe("lug-marcas");
+    expect(idSecaoTemaLugar("exclusivos")).toBe("exclusivos-estado");
+    expect(idSecaoTemaLugar("exclusivos", "estado")).toBe("exclusivos-estado");
+    expect(idSecaoTemaLugar("exclusivos", "regiao")).toBe("exclusivos-regiao");
+    expect(idSecaoTemaLugar("historico")).toBe("lug-evolucao");
+    expect(idSecaoTemaLugar("historico", "regiao")).toBe("lug-evolucao");
   });
 
-  it("é case-insensitive e ignora barra final nos 6 slugs (estado e região)", () => {
+  it("é case-insensitive e ignora barra final nos 8 slugs (estado e região)", () => {
     for (const tema of TEMAS) {
       expect(temaRotaLugar(`#/Estado/sp/${tema.toUpperCase()}/`)).toBe(tema);
       expect(temaRotaLugar(`#/REGIAO/Sul/${tema.toUpperCase()}`)).toBe(tema);
@@ -2093,6 +2104,11 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     expect(pagina).toContain(
       'rolarParaSecaoTerritorio(container, "lug-cor-combustivel")',
     );
+    // Exclusivos/histórico: re-rola após preenchimento assíncrono.
+    expect(pagina).toContain('temaAtivoScroll === "exclusivos"');
+    expect(pagina).toContain('temaAtivoScroll === "historico"');
+    expect(pagina).toContain("ID_EXCLUSIVOS_ESTADO");
+    expect(pagina).toContain("ID_EXCLUSIVOS_REGIAO");
     // Orientação (breadcrumb) e pills recebem o tema ativo da sub-rota.
     expect(pagina).toContain(
       "const temaAtivo = temaRotaLugar(window.location.hash)",
@@ -2108,7 +2124,7 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     );
   });
 
-  it("lerRota aceita os 6 slugs em estado e região sem mudar a chave da página", () => {
+  it("lerRota aceita os 8 slugs em estado e região sem mudar a chave da página", () => {
     for (const tema of TEMAS) {
       expect(lerRota(`#/estado/SP/${tema}`)).toEqual({
         pagina: "estado",
@@ -2118,6 +2134,10 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
         pagina: "regiao",
         slug: "sul",
       });
+      expect(chavePaginaRota(lerRota(`#/estado/SP/${tema}`))).toBe("estado/SP");
+      expect(chavePaginaRota(lerRota(`#/regiao/sul/${tema}`))).toBe(
+        "regiao/sul",
+      );
     }
   });
 });

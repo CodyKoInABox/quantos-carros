@@ -1167,7 +1167,7 @@ function hashEfetivoSeo(extras?: Pick<ExtrasSeoRota, "hash">): string {
   return "";
 }
 
-/** Aceita só os 6 slugs temáticos de estado/região. */
+/** Aceita só os 8 slugs temáticos de estado/região. */
 function temaEstadoRegiaoValido(
   v: string | undefined,
 ): TemaEstadoRegiaoSeo | null {
@@ -1177,7 +1177,9 @@ function temaEstadoRegiaoValido(
     v === "ano-fabricacao" ||
     v === "tipos-de-veiculos" ||
     v === "marcas" ||
-    v === "modelos"
+    v === "modelos" ||
+    v === "exclusivos" ||
+    v === "historico"
   ) {
     return v;
   }
