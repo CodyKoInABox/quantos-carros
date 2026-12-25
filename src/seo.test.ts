@@ -887,34 +887,52 @@ describe("seo-meta — metadados por rota", () => {
     ]);
 
     const casos: {
-      tema: "combustivel" | "cores" | "ano-fabricacao" | "tipos-de-veiculos";
+      tema:
+        | "combustivel"
+        | "cores"
+        | "ano-fabricacao"
+        | "tipos-de-veiculos"
+        | "historico";
       titulo: RegExp;
       descricao: RegExp;
       breadcrumb: string;
+      url: string;
     }[] = [
       {
         tema: "combustivel",
         titulo: /combustível/i,
         descricao: /elétricos|híbridos|flex|gasolina|diesel/i,
         breadcrumb: "Combustível",
+        url: "brasil/combustivel/",
       },
       {
         tema: "cores",
         titulo: /cor de carro mais comum/i,
         descricao: /cor/i,
         breadcrumb: "Cores",
+        url: "brasil/cores/",
       },
       {
         tema: "ano-fabricacao",
         titulo: /ano de fabricação/i,
         descricao: /ano_fabricacao|fabricação/i,
         breadcrumb: "Ano de fabricação",
+        url: "brasil/ano-fabricacao/",
       },
       {
         tema: "tipos-de-veiculos",
         titulo: /tipo de veículo/i,
         descricao: /automóveis|motos|caminhões/i,
         breadcrumb: "Tipos de veículo",
+        url: "brasil/tipos-de-veiculos/",
+      },
+      {
+        tema: "historico",
+        titulo: /evolução da frota|histórico/i,
+        descricao: /histórico de carros|evolução|SENATRAN/i,
+        breadcrumb: "Histórico",
+        // Sem HTML estático do tema — canonical no hub `/brasil/`.
+        url: "brasil/",
       },
     ];
 
@@ -930,7 +948,7 @@ describe("seo-meta — metadados por rota", () => {
         LIMITE_DESC_MIN,
       );
       expect(meta.descricao.length, hash).toBeLessThanOrEqual(LIMITE_DESC_MAX);
-      expect(meta.url, hash).toBe(URL_CANONICA + `brasil/${c.tema}/`);
+      expect(meta.url, hash).toBe(URL_CANONICA + c.url);
       expect(metaSeoValida(meta), hash).toBe(true);
       // Sem inventar totais numéricos na copy dinâmica.
       expect(meta.titulo + meta.descricao, hash).not.toMatch(
@@ -947,7 +965,7 @@ describe("seo-meta — metadados por rota", () => {
       ).toEqual(["Início", "Brasil", c.breadcrumb]);
       expect(bc?.[0]?.url).toBe(URL_CANONICA + "#/");
       expect(bc?.[1]?.url).toBe(URL_CANONICA + "#/brasil");
-      expect(bc?.[2]?.url).toBe(URL_CANONICA + `brasil/${c.tema}/`);
+      expect(bc?.[2]?.url).toBe(URL_CANONICA + c.url);
 
       titulos.add(meta.titulo);
       descricoes.add(meta.descricao);

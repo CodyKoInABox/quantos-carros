@@ -161,20 +161,25 @@ export type FrasesSeo = {
 };
 
 /**
- * Slugs temáticos de `#/brasil/<tema>` ↔ `/brasil/<tema>/` (SEO estático).
- * Espelha `PAGINAS_BRASIL_TEMATICAS` em `scripts/gerar-seo-estatico.mjs`.
+ * Slugs temáticos de `#/brasil/<tema>`.
+ * Os 4 primeiros espelham `/brasil/<tema>/` (SEO estático /
+ * `PAGINAS_BRASIL_TEMATICAS`); `historico` é só SPA (canonical → `/brasil/`).
  */
 export type TemaBrasilSeo =
-  "combustivel" | "cores" | "ano-fabricacao" | "tipos-de-veiculos";
+  | "combustivel"
+  | "cores"
+  | "ano-fabricacao"
+  | "tipos-de-veiculos"
+  | "historico";
 
 /**
  * Slugs temáticos de estado/região ↔ paths estáticos
  * `/estado/<uf>/<tema>/` e `/regiao/<slug>/<tema>/`.
- * Inclui os 4 temas nacionais + `marcas` e `modelos` (HTML estático) e
+ * Inclui os temas nacionais + `marcas` e `modelos` (HTML estático) e
  * `exclusivos` / `historico` (SPA; canonical aponta para URL real).
  */
 export type TemaEstadoRegiaoSeo =
-  TemaBrasilSeo | "marcas" | "modelos" | "exclusivos" | "historico";
+  TemaBrasilSeo | "marcas" | "modelos" | "exclusivos";
 
 /**
  * Slugs temáticos de `#/municipio/<cod>/<tema>` (8 seções da ficha municipal).
@@ -182,12 +187,13 @@ export type TemaEstadoRegiaoSeo =
  */
 export type TemaMunicipioSeo = TemaEstadoRegiaoSeo;
 
-/** Ordem estável dos 4 temas nacionais (sitemap / testes). */
+/** Ordem estável dos 5 temas nacionais (sitemap / testes). */
 export const TEMAS_BRASIL_SEO: readonly TemaBrasilSeo[] = [
   "combustivel",
   "cores",
   "ano-fabricacao",
   "tipos-de-veiculos",
+  "historico",
 ] as const;
 
 /**
@@ -222,6 +228,12 @@ const META_TEMA_BRASIL: Record<
     descricao:
       "Frota do Brasil por tipo de veículo: automóveis, motos, caminhões e demais tipos oficiais SENATRAN — composição nacional sem cruzamentos inventados.",
   },
+  historico: {
+    breadcrumb: "Histórico",
+    titulo: "Evolução da frota de veículos no Brasil",
+    descricao:
+      "Histórico de carros no Brasil: evolução mensal da frota com dados oficiais SENATRAN por mês, sem cruzar outras planilhas nem inventar totais.",
+  },
 };
 
 /** Rótulo da migalha do tema (`Combustível`, `Cores`, …). */
@@ -233,7 +245,7 @@ export function rotuloBreadcrumbBrasilTema(tema: TemaBrasilSeo): string {
 export function temaBrasilDoHash(hash: string): TemaBrasilSeo | null {
   const path = (hash.split("?")[0] ?? "").trim();
   const m =
-    /^#\/brasil\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos)\/?$/i.exec(
+    /^#\/brasil\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico)\/?$/i.exec(
       path,
     );
   if (!m) return null;
@@ -248,8 +260,10 @@ export function hashBrasilTema(tema?: TemaBrasilSeo | null): string {
 /**
  * URL canônica path do tema (espelha o HTML estático em `/brasil/<tema>/`).
  * Ex.: `https://…/quantos-carros/brasil/combustivel/`.
+ * `historico` → hub `/brasil/` (sem HTML estático do tema).
  */
 export function urlCanonicoBrasilTema(tema: TemaBrasilSeo): string {
+  if (tema === "historico") return `${URL_SITE}brasil/`;
   return `${URL_SITE}brasil/${tema}/`;
 }
 

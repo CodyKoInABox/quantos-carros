@@ -1167,6 +1167,20 @@ function hashEfetivoSeo(extras?: Pick<ExtrasSeoRota, "hash">): string {
   return "";
 }
 
+/** Aceita só os 5 slugs temáticos de `#/brasil/<tema>`. */
+function temaBrasilValido(v: string | undefined): TemaBrasilSeo | null {
+  if (
+    v === "combustivel" ||
+    v === "cores" ||
+    v === "ano-fabricacao" ||
+    v === "tipos-de-veiculos" ||
+    v === "historico"
+  ) {
+    return v;
+  }
+  return null;
+}
+
 /** Aceita só os 8 slugs temáticos de estado/região. */
 function temaEstadoRegiaoValido(
   v: string | undefined,
@@ -1218,13 +1232,9 @@ export function contextoSeoDeExtras(
   if (grupo !== undefined) ctx.grupoExclusivo = grupo;
 
   if (rota.pagina === "brasil") {
-    if (
-      extras?.temaBrasil === "combustivel" ||
-      extras?.temaBrasil === "cores" ||
-      extras?.temaBrasil === "ano-fabricacao" ||
-      extras?.temaBrasil === "tipos-de-veiculos"
-    ) {
-      ctx.temaBrasil = extras.temaBrasil;
+    const temaExtra = temaBrasilValido(extras?.temaBrasil);
+    if (temaExtra) {
+      ctx.temaBrasil = temaExtra;
     } else {
       const tema = temaBrasilDoHash(hashEfetivoSeo(extras));
       if (tema) ctx.temaBrasil = tema;

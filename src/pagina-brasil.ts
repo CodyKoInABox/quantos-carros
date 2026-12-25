@@ -2307,10 +2307,22 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   });
 
   redesenharEstados(container, dados, estado);
-  void preencherHistorico(container, dados, id, estado);
+  const hashAtual = window.location.hash;
+  const temaAtivoScroll = temaRotaBrasil(hashAtual);
+  const hist = preencherHistorico(container, dados, id, estado);
   void preencherMM(container, id);
   void preencherPerfil(container, dados, id, estado);
 
   // Ctrl+K / busca da Home: `#/brasil/<tema>` cai na seção correspondente.
-  rolarParaTemaBrasilSeHouver(container, id, window.location.hash);
+  // Histórico pode re-rolar após a série assíncrona (mesmo padrão de
+  // estado/região).
+  rolarParaTemaBrasilSeHouver(container, id, hashAtual);
+  if (temaAtivoScroll === "historico") {
+    void hist.then(() => {
+      if (id !== renderAtual || !container.isConnected) return;
+      rolarParaTemaBrasilSeHouver(container, id, window.location.hash);
+    });
+  } else {
+    void hist;
+  }
 }

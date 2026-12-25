@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lerRota } from "./rotas";
 import {
   DESCRICAO_HOME_BUSCA,
+  TEMAS_BRASIL_SEO,
   TEMAS_ESTADO_REGIAO_SEO,
   TITULO_HOME_BUSCA,
   descricaoExclusivosBusca,
@@ -20,9 +21,11 @@ import {
   lugarExclusivosSeo,
   nomeModeloSeoSeguro,
   pluralMarcaSeo,
+  rotuloBreadcrumbBrasilTema,
   rotuloBreadcrumbEstadoRegiaoTema,
   rotuloSlugSeo,
   sanitizarConsultaPesquisaSeo,
+  temaBrasilDoHash,
   temaEstadoDoHash,
   temaRegiaoDoHash,
   tituloExclusivosBusca,
@@ -30,6 +33,7 @@ import {
   tituloModeloBusca,
   tituloMunicipioBusca,
   tituloPesquisaBusca,
+  urlCanonicoBrasilTema,
   urlCanonicoEstadoTema,
   urlCanonicoRegiaoTema,
   type ContextoSeoMetadados,
@@ -549,6 +553,48 @@ describe("seo-metadados — Sem modelo informado", () => {
     expect(f.descricao).not.toMatch(/Sem modelo informado/i);
     expect(f.ogTitle).not.toMatch(/Sem modelo informado/i);
     expect(f.ogDescription).not.toMatch(/Sem modelo informado/i);
+  });
+});
+
+describe("seo-metadados — tema Brasil histórico", () => {
+  it("TEMAS_BRASIL_SEO inclui histórico", () => {
+    expect(TEMAS_BRASIL_SEO).toEqual([
+      "combustivel",
+      "cores",
+      "ano-fabricacao",
+      "tipos-de-veiculos",
+      "historico",
+    ]);
+    expect(rotuloBreadcrumbBrasilTema("historico")).toBe("Histórico");
+  });
+
+  it("temaBrasilDoHash aceita histórico", () => {
+    expect(temaBrasilDoHash("#/brasil/historico")).toBe("historico");
+    expect(temaBrasilDoHash("#/BRASIL/HISTORICO/")).toBe("historico");
+    expect(temaBrasilDoHash("#/brasil/historico?q=frota")).toBe("historico");
+    expect(temaBrasilDoHash("#/brasil")).toBeNull();
+    expect(temaBrasilDoHash("#/brasil/cores")).toBe("cores");
+  });
+
+  it("canonical de histórico aponta para o hub /brasil/", () => {
+    expect(urlCanonicoBrasilTema("historico")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/brasil/",
+    );
+    expect(urlCanonicoBrasilTema("cores")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/brasil/cores/",
+    );
+  });
+
+  it("frasesSeoPorRota cobre evolução/histórico da frota no Brasil", () => {
+    const hist = frasesSeoPorRota(lerRota("#/brasil"), {
+      temaBrasil: "historico",
+    });
+    expect(hist.titulo).toMatch(/evolução da frota de veículos no Brasil/i);
+    expect(hist.descricao).toMatch(/histórico de carros no Brasil/i);
+    expect(hist.descricao).toMatch(/SENATRAN/i);
+    expect(hist.titulo + hist.descricao).not.toMatch(/\d{1,3}(?:\.\d{3})+/);
+    expect(hist.url).toMatch(/\/brasil\/$/);
+    expect(hist.hash).toBe("#/brasil/historico");
   });
 });
 
