@@ -12,8 +12,13 @@
   --pq-sombra: 0 0.35rem 1rem
     color-mix(in srgb, var(--cor-texto, #1f2328) 8%, transparent);
   --pq-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  /* Coluna central (alinha à `.pagina` de 64rem) com respiro lateral. */
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
-  max-width: 100%;
+  max-width: min(64rem, 100%);
+  margin-inline: auto;
+  padding-inline: clamp(0.35rem, 1.5vw, 0.75rem);
   overflow-x: clip;
   overflow-wrap: anywhere;
 }
@@ -59,6 +64,7 @@
 .pq-moderna .pq-breadcrumb-sep {
   color: var(--cor-apagado, #8b949e);
   user-select: none;
+  font-weight: 400;
 }
 
 .pq-moderna .pq-breadcrumb-atual {
@@ -418,7 +424,10 @@
 /* Tema escuro */
 :root[data-tema="escuro"] .pq-moderna .pq-busca-rapida-wrap,
 :root[data-tema="escuro"] .pq-moderna .pq-exemplos,
-:root[data-tema="escuro"] .pq-moderna .pq-mais-filtros {
+:root[data-tema="escuro"] .pq-moderna .pq-mais-filtros,
+html[data-tema="escuro"] .pq-moderna .pq-busca-rapida-wrap,
+html[data-tema="escuro"] .pq-moderna .pq-exemplos,
+html[data-tema="escuro"] .pq-moderna .pq-mais-filtros {
   background: color-mix(
     in srgb,
     var(--cor-superficie, #1e293b) 88%,
@@ -428,12 +437,16 @@
 
 :root[data-tema="escuro"] .pq-moderna .pq-busca-rapida,
 :root[data-tema="escuro"] .pq-moderna .pq-essencial select,
-:root[data-tema="escuro"] .pq-moderna .pq-exemplo-chip {
+:root[data-tema="escuro"] .pq-moderna .pq-exemplo-chip,
+html[data-tema="escuro"] .pq-moderna .pq-busca-rapida,
+html[data-tema="escuro"] .pq-moderna .pq-essencial select,
+html[data-tema="escuro"] .pq-moderna .pq-exemplo-chip {
   background: var(--cor-superficie-2, #334155);
   color: var(--cor-texto, #e6edf3);
 }
 
-:root[data-tema="escuro"] .pq-moderna .pq-breadcrumb-link:hover {
+:root[data-tema="escuro"] .pq-moderna .pq-breadcrumb-link:hover,
+html[data-tema="escuro"] .pq-moderna .pq-breadcrumb-link:hover {
   color: var(--cor-texto, #e6edf3);
   background: color-mix(
     in srgb,
@@ -442,7 +455,8 @@
   );
 }
 
-:root[data-tema="escuro"] .pq-moderna .pq-exemplo-chip:hover {
+:root[data-tema="escuro"] .pq-moderna .pq-exemplo-chip:hover,
+html[data-tema="escuro"] .pq-moderna .pq-exemplo-chip:hover {
   background: color-mix(
     in srgb,
     var(--cor-acento, #2563eb) 14%,
@@ -477,6 +491,20 @@
   .pq-moderna .pq-exemplo-chip,
   .pq-moderna .pq-atalhos .pq-exemplo-chip {
     flex: 1 1 100%;
+  }
+}
+
+/* Mobile estreito (~360px): sem overflow horizontal */
+@media (max-width: 360px) {
+  .pq-moderna {
+    padding-inline: 0;
+    max-width: 100%;
+  }
+
+  .pq-moderna .pq-breadcrumb,
+  .pq-moderna .pq-exemplos-chips,
+  .pq-moderna .pq-exemplo-chip {
+    max-width: 100%;
   }
 }
 

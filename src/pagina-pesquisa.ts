@@ -1984,12 +1984,12 @@ export async function renderizarPesquisa(
 
   container.innerHTML =
     '<div class="pq-moderna">' +
-    '<nav class="pq-voltar pq-breadcrumb" aria-label="Navegação">' +
+    '<nav class="pq-voltar pq-breadcrumb" aria-label="Você está em">' +
     '<a class="pq-breadcrumb-link" href="' +
     esc(linkMapa()) +
-    '" data-voltar>Mapa</a>' +
-    '<span class="pq-breadcrumb-sep" aria-hidden="true">/</span>' +
-    '<span class="pq-breadcrumb-atual" aria-current="page">Pesquisa</span>' +
+    '" data-voltar>Início</a>' +
+    '<span class="pq-breadcrumb-sep" aria-hidden="true">›</span>' +
+    '<span class="pq-breadcrumb-atual" aria-current="page">Pesquisar</span>' +
     '<span class="pq-breadcrumb-meta sub-data">Dados de ' +
     esc(formatarMes(dados.frota.mes)) +
     "</span></nav>" +

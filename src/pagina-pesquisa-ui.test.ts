@@ -114,24 +114,36 @@ describe("visual moderno de #/pesquisa", () => {
     expect(src).not.toContain("anos 90…");
   });
 
-  it("usa breadcrumb discreto no lugar do link cru de voltar", () => {
+  it("usa breadcrumb discreto Início › Pesquisar", () => {
     expect(src).toContain("pq-breadcrumb");
     expect(src).toContain("pq-breadcrumb-link");
     expect(src).toContain("linkMapa()");
-    expect(src).toContain('aria-current="page">Pesquisa');
+    expect(src).toContain('aria-label="Você está em"');
+    expect(src).toContain(">Início</a>");
+    expect(src).toContain('aria-hidden="true">›</span>');
+    expect(src).toContain('aria-current="page">Pesquisar');
+    expect(src).not.toContain(">Mapa</a>");
+    expect(src).not.toContain('aria-hidden="true">/</span>');
   });
 
-  it("pesquisa-moderna.css cobre busca, filtros, wrap e print/motion", () => {
+  it("pesquisa-moderna.css cobre coluna 64rem, busca, filtros, wrap e print/motion", () => {
     expect(modernaCss).toContain(".pq-moderna");
+    expect(modernaCss).toContain("max-width: min(64rem, 100%)");
     expect(modernaCss).toContain(".pq-buscar-btn");
     expect(modernaCss).toContain(".pq-essenciais");
     expect(modernaCss).toContain(".pq-exemplos-chips");
+    expect(modernaCss).toContain(".pq-breadcrumb");
     expect(modernaCss).toMatch(/flex-wrap:\s*wrap/);
     expect(modernaCss).toContain("prefers-reduced-motion");
     expect(modernaCss).toMatch(
       /@media print[\s\S]*\.pq-exemplos[\s\S]*display:\s*none\s*!important/,
     );
+    expect(modernaCss).toMatch(
+      /@media print[\s\S]*\.pq-voltar[\s\S]*display:\s*none\s*!important/,
+    );
     expect(modernaCss).toContain('data-tema="escuro"');
+    expect(modernaCss).toContain('html[data-tema="escuro"]');
+    expect(modernaCss).toContain("@media (max-width: 360px)");
   });
 });
 
