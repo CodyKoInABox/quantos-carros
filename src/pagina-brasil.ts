@@ -19,6 +19,7 @@ import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
 import {
   HASH_DESTAQUES,
+  HASH_EXCLUSIVOS,
   HASH_PESQUISA,
   hashEstado,
   hashMarca,
@@ -40,7 +41,7 @@ import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
-import { ordenarTipos } from "./selecao";
+import { ordenarTipos, type Tipo } from "./selecao";
 import { linkMapa } from "./link-mapa";
 import {
   hashPesquisaBrasil,
@@ -49,6 +50,7 @@ import {
 } from "./territorio-ux";
 import {
   calcularKpisCatBrasil,
+  htmlBreadcrumbBrasil,
   htmlComCatTiposMais,
   htmlKpisCatBrasil,
   htmlSecaoDistribuicaoUfBrasil,
@@ -234,15 +236,93 @@ function linkRegiao(slug: string, nome: string): string {
 
 // ---------- hero / visão geral ----------
 
-/** Atalhos claros do panorama nacional (pesquisa, ranking, comparar). */
-export function htmlAtalhosPanoramaBrasil(): string {
+/** Home / mapa do Brasil. */
+export const HASH_MAPA_BRASIL = "#/";
+
+/** Rankings (visão geral). */
+export const HASH_RANKING_BRASIL = "#/ranking";
+
+/** Catálogo de carros exclusivos (sem misturar motos). */
+export const HASH_BRASIL_EXCLUSIVOS_CARROS = HASH_EXCLUSIVOS;
+
+/** Catálogo de motos exclusivas (estritamente separado dos carros). */
+export const HASH_BRASIL_EXCLUSIVOS_MOTOS = `${HASH_EXCLUSIVOS}?cat=motos-exclusivas`;
+
+/** Id estável da faixa de descoberta no topo de `#/brasil`. */
+export const ID_BR_DESCOBERTA = "br-descoberta";
+
+/** `aria-label` da faixa de caminhos de descoberta. */
+export const ARIA_DESCOBERTA_BRASIL = "Explorar a partir do panorama nacional";
+
+/** Item da faixa de descoberta. */
+export interface AtalhoDescobertaBrasil {
+  href: string;
+  rotulo: string;
+}
+
+/**
+ * Caminhos principais a partir de `#/brasil` (Mapa, Rankings, exclusivos
+ * carros ≠ motos, Comparar, Pesquisar). Ordem fixa e escaneável.
+ */
+export function atalhosDescobertaBrasil(): readonly AtalhoDescobertaBrasil[] {
+  return [
+    { href: HASH_MAPA_BRASIL, rotulo: "Mapa do Brasil" },
+    { href: HASH_RANKING_BRASIL, rotulo: "Rankings" },
+    { href: HASH_BRASIL_EXCLUSIVOS_CARROS, rotulo: "Carros exclusivos" },
+    { href: HASH_BRASIL_EXCLUSIVOS_MOTOS, rotulo: "Motos exclusivas" },
+    { href: hashComparar([]), rotulo: "Comparar" },
+    { href: HASH_PESQUISA, rotulo: "Pesquisar" },
+  ];
+}
+
+/**
+ * Faixa enxuta de descoberta no topo: links claros, divulgação progressiva
+ * (sem empilhar blocos). Carros exclusivos e Motos exclusivas separados.
+ */
+export function htmlDescobertaBrasil(): string {
+  const itens = atalhosDescobertaBrasil();
+  const links = itens
+    .map((a, i) => {
+      const link =
+        `<a class="br-descoberta-link" href="${esc(a.href)}">` +
+        `${esc(a.rotulo)}</a>`;
+      if (i >= itens.length - 1) return link;
+      return (
+        link + ` <span class="br-descoberta-sep" aria-hidden="true">·</span> `
+      );
+    })
+    .join("");
   return (
-    `<nav class="br-atalhos" aria-label="Atalhos do panorama nacional">` +
-    `<a class="mun-acao mun-acao-destaque" href="${HASH_PESQUISA}">Pesquisar no Brasil</a>` +
-    `<a class="mun-acao" href="#/ranking/estados">Ranking de estados</a>` +
-    `<a class="mun-acao" href="${esc(hashComparar([]))}">Comparar regiões</a>` +
+    `<nav class="br-descoberta" id="${ID_BR_DESCOBERTA}" ` +
+    `aria-label="${ARIA_DESCOBERTA_BRASIL}">` +
+    `<span class="br-descoberta-rotulo">Explorar</span>` +
+    `<span class="br-descoberta-links">${links}</span>` +
     `</nav>`
   );
+}
+
+/**
+ * Orientação do topo: breadcrumb (Início › Brasil [› Categoria]) +
+ * faixa de descoberta. Um bloco só — sem painéis pesados.
+ */
+export function htmlOrientacaoBrasil(
+  colunaCat: string,
+  tipos: readonly Tipo[],
+): string {
+  return (
+    `<div class="br-orientacao">` +
+    htmlBreadcrumbBrasil(colunaCat, tipos) +
+    htmlDescobertaBrasil() +
+    `</div>`
+  );
+}
+
+/**
+ * Atalhos do panorama nacional (alias da faixa de descoberta).
+ * Mantido para compatibilidade com testes / imports existentes.
+ */
+export function htmlAtalhosPanoramaBrasil(): string {
+  return htmlDescobertaBrasil();
 }
 
 /** Id estável do popover "Mais ações" em `#/brasil`. */
@@ -455,6 +535,7 @@ function secaoHeroBrasil(
   const tipos = ordenarTipos(dados.meta.tipos);
   const kpis = calcularKpisCatBrasil(dados, colunaCat, tipos);
   return (
+    htmlOrientacaoBrasil(colunaCat, tipos) +
     `<header class="municipio-cabecalho mun-hero br-hero">` +
     `<div class="mun-hero-topo br-hero-topo">` +
     `<div class="mun-hero-identidade br-hero-identidade">` +
