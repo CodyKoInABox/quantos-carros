@@ -87,6 +87,29 @@ html[data-tema="escuro"] .reg-exc {
   color: var(--rex-texto);
 }
 
+/* —— Contexto nacional (posição entre as 5 regiões) —— */
+
+.reg-exc-contexto {
+  margin: 0 0 0.75rem;
+  padding: 0.1rem 0.25rem 0;
+  max-width: min(100%, 64rem);
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--rex-suave);
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.reg-exc-ctx-rank {
+  color: inherit;
+  font-weight: 500;
+  white-space: normal;
+}
+
 /* —— Abas Carros | Motos —— */
 
 .reg-exc-abas {
@@ -544,7 +567,8 @@ html[data-tema="escuro"] .reg-exc {
   .reg-exc-painel,
   .reg-exc-painel-interno,
   .reg-exc-filtro,
-  .reg-exc-resultado {
+  .reg-exc-resultado,
+  .reg-exc-contexto {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
@@ -598,6 +622,10 @@ html[data-tema="escuro"] .reg-exc {
   }
 
   .reg-exc-acoes {
+    display: none !important;
+  }
+
+  .reg-exc-contexto {
     display: none !important;
   }
 

@@ -9,13 +9,18 @@ import {
   ROTULO_NAV_EXCLUSIVOS_REGIAO,
   TOP_EXCLUSIVOS_REGIAO,
   abrirBlocoPaiExclusivosRegiao,
+  agregarRegioesRankingExclusivos,
+  aplicarPosicoesRankingExclusivosRegiao,
   atualizarAtalhoCatalogoExclusivosRegiao,
+  atualizarContextoNacionalExclusivosRegiao,
+  calcularPosicaoRankingExclusivosRegiao,
   comPosicaoExclusivosRegiao,
   compararExclusivosRegiao,
   filtrarExclusivosRegiao,
   hashExclusivosRegiaoTipo,
   htmlAtalhoCatalogoExclusivosRegiao,
   htmlCampoFiltroExclusivosRegiao,
+  htmlContextoNacionalExclusivosRegiao,
   htmlExclusivosRegiao,
   htmlResultadoFiltroExclusivosRegiao,
   htmlVazioFiltroExclusivosRegiao,
@@ -25,6 +30,8 @@ import {
   rankingExclusivosRegiao,
   rotuloAtalhoCatalogoExclusivosRegiao,
   secaoExclusivosRegiao,
+  somarUnidadesExclusivosRegiao,
+  textoPosicaoRankingExclusivosRegiao,
   type ItemExclusivoRegiao,
 } from "./regiao-exclusivos";
 
@@ -859,6 +866,219 @@ describe("atalho Exclusivos na nav / bloco recolhido (região)", () => {
   });
 });
 
+describe("posição no ranking nacional das 5 regiões (carros ≠ motos)", () => {
+  const rankingCarros = [
+    { slug: "sudeste", unidades: 500, modelos: 40 }, // 1ª
+    { slug: "sul", unidades: 200, modelos: 20 }, // 2ª
+    { slug: "nordeste", unidades: 100, modelos: 15 }, // 3ª
+    { slug: "centro-oeste", unidades: 100, modelos: 10 }, // 3ª (empate)
+    { slug: "norte", unidades: 10, modelos: 2 }, // 5ª
+  ];
+  const rankingMotos = [
+    { slug: "sudeste", unidades: 80, modelos: 8 }, // 1ª
+    { slug: "sul", unidades: 40, modelos: 5 }, // 2ª
+    { slug: "nordeste", unidades: 10, modelos: 2 }, // 3ª
+  ];
+
+  it("agregarRegioesRankingExclusivos: soma UFs nas 5 regiões e ordena", () => {
+    const entradas = [
+      { uf: "SP", unidades: 300, modelos: 20 }, // sudeste
+      { uf: "rj", unidades: 200, modelos: 20 }, // sudeste
+      { uf: "PR", unidades: 200, modelos: 20 }, // sul
+      { uf: "BA", unidades: 0, modelos: 1 }, // ignorado
+      { uf: "", unidades: 50, modelos: 1 }, // ignorado
+      { uf: "XX", unidades: 50, modelos: 1 }, // UF inválida
+    ];
+    expect(agregarRegioesRankingExclusivos(entradas)).toEqual([
+      { slug: "sudeste", unidades: 500, modelos: 40 },
+      { slug: "sul", unidades: 200, modelos: 20 },
+    ]);
+  });
+
+  it("calcula posição entre as 5 regiões; carros e motos nunca se misturam", () => {
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingCarros, "sudeste", 500),
+    ).toBe(1);
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingCarros, "norte", 10),
+    ).toBe(5);
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingMotos, "sudeste", 80),
+    ).toBe(1);
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingMotos, "nordeste", 10),
+    ).toBe(3);
+    // Mesma região, abas distintas → posições distintas.
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingCarros, "sul", 200),
+    ).toBe(2);
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingMotos, "sul", 40),
+    ).toBe(2);
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingMotos, "nordeste", 10),
+    ).toBe(3);
+  });
+
+  it("empate de unidades: mesma posição (ranking de competição)", () => {
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingCarros, "nordeste", 100),
+    ).toBe(3);
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(
+        rankingCarros,
+        "centro-oeste",
+        100,
+      ),
+    ).toBe(3);
+    // Norte: quatro regiões com mais unidades → 5ª (não 4ª).
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingCarros, "norte", 10),
+    ).toBe(5);
+  });
+
+  it("0 exclusivos ou slug fora do ranking: null (sem inventar)", () => {
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingCarros, "sudeste", 0),
+    ).toBeNull();
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(
+        rankingCarros,
+        "sudeste",
+        Number.NaN,
+      ),
+    ).toBeNull();
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingCarros, "amazonia", 12),
+    ).toBeNull();
+    // Motos: norte existe em carros, mas não no ranking de motos.
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingMotos, "norte", 10),
+    ).toBeNull();
+    expect(
+      calcularPosicaoRankingExclusivosRegiao(rankingCarros, "", 100),
+    ).toBeNull();
+  });
+
+  it("texto pt-BR: carros ≠ motos (ordinal feminino)", () => {
+    expect(textoPosicaoRankingExclusivosRegiao(1, "carros")).toBe(
+      "1ª região do Brasil em carros exclusivos",
+    );
+    expect(textoPosicaoRankingExclusivosRegiao(2, "motos")).toBe(
+      "2ª região do Brasil em motos exclusivas",
+    );
+    expect(textoPosicaoRankingExclusivosRegiao(null, "carros")).toBe("");
+    expect(textoPosicaoRankingExclusivosRegiao(0, "motos")).toBe("");
+    expect(textoPosicaoRankingExclusivosRegiao(Number.NaN, "carros")).toBe("");
+  });
+
+  it("HTML do contexto inclui ranking da aba certa sem misturar", () => {
+    const htmlCarros = htmlContextoNacionalExclusivosRegiao("carros", 1);
+    expect(htmlCarros).toContain("data-reg-exc-contexto");
+    expect(htmlCarros).toContain("data-reg-exc-rank");
+    expect(htmlCarros).toContain("1ª região do Brasil em carros exclusivos");
+    expect(htmlCarros).not.toContain("motos");
+
+    const htmlMotos = htmlContextoNacionalExclusivosRegiao("motos", 2);
+    expect(htmlMotos).toContain("2ª região do Brasil em motos exclusivas");
+    expect(htmlMotos).not.toContain("carros");
+
+    expect(htmlContextoNacionalExclusivosRegiao("carros", null)).toBe("");
+  });
+
+  it("htmlExclusivosRegiao grava data-attrs de posição por aba", () => {
+    const ranking = {
+      carros: [
+        item({
+          marcaNome: "Bugatti",
+          modeloNome: "Chiron",
+          qtdRegiao: 10,
+          totalBrasil: 1,
+          tipo: "carros",
+        }),
+      ],
+      motos: [
+        item({
+          marcaNome: "Ducati",
+          modeloNome: "Monster",
+          qtdRegiao: 5,
+          totalBrasil: 2,
+          tipo: "motos",
+          categoria: "motos-exclusivas",
+          rotuloCategoria: "Motos exclusivas",
+        }),
+      ],
+    };
+    const html = htmlExclusivosRegiao(ranking, "sudeste", "Sudeste", {
+      posicoesRanking: { carros: 1, motos: 2 },
+    });
+    expect(html).toContain('data-reg-exc-pos-carros="1"');
+    expect(html).toContain('data-reg-exc-pos-motos="2"');
+    // Aba inicial = carros: ranking de carros na linha.
+    expect(html).toContain("1ª região do Brasil em carros exclusivos");
+    expect(html).toContain("data-reg-exc-rank");
+    expect(html).not.toContain("motos exclusivas");
+    expect(somarUnidadesExclusivosRegiao(ranking.carros)).toBe(10);
+    expect(somarUnidadesExclusivosRegiao(ranking.motos)).toBe(5);
+  });
+
+  it("aplicarPosicoesRankingExclusivosRegiao atualiza contexto da aba", () => {
+    let contextoHtml = "";
+    const contextoEl = {
+      get outerHTML() {
+        return contextoHtml;
+      },
+      set outerHTML(v: string) {
+        contextoHtml = v;
+      },
+      remove() {
+        contextoHtml = "";
+      },
+    };
+    const dataset: Record<string, string> = {};
+    const secao = {
+      dataset,
+      querySelector(sel: string) {
+        if (sel === "[data-reg-exc-contexto]")
+          return contextoHtml ? contextoEl : null;
+        if (sel === ".reg-exc-aba-ativa[data-reg-exc-aba]")
+          return { dataset: { regExcAba: "carros" } };
+        if (sel === ".reg-exc-paineis") {
+          return {
+            insertAdjacentHTML(_pos: string, html: string) {
+              contextoHtml = html;
+            },
+          };
+        }
+        if (sel === ".reg-exc-abas" || sel === ".reg-exc-unico") return null;
+        if (sel === "[data-reg-exc-painel]") return null;
+        return null;
+      },
+    };
+    const raiz = {
+      querySelector(sel: string) {
+        return sel === "[data-reg-exc]" ? secao : null;
+      },
+    };
+
+    aplicarPosicoesRankingExclusivosRegiao(raiz as unknown as HTMLElement, {
+      carros: 1,
+      motos: 2,
+    });
+    expect(dataset.regExcPosCarros).toBe("1");
+    expect(dataset.regExcPosMotos).toBe("2");
+    expect(contextoHtml).toContain("1ª região do Brasil em carros exclusivos");
+    expect(contextoHtml).not.toContain("motos");
+
+    atualizarContextoNacionalExclusivosRegiao(
+      secao as unknown as HTMLElement,
+      "motos",
+    );
+    expect(contextoHtml).toContain("2ª região do Brasil em motos exclusivas");
+    expect(contextoHtml).not.toContain("carros");
+  });
+});
+
 describe("CSS dedicado regiao-exclusivos", () => {
   it("módulo importa CSS próprio e não edita style.css", () => {
     const ts = ler("regiao-exclusivos.ts");
@@ -898,11 +1118,32 @@ describe("CSS dedicado regiao-exclusivos", () => {
     );
   });
 
+  it("CSS do contexto nacional: limpo, 64rem, escuro, print e 360px", () => {
+    const css = ler("regiao-exclusivos.css");
+    expect(css).toContain(".reg-exc-contexto");
+    expect(css).toContain(".reg-exc-ctx-rank");
+    expect(css).toMatch(
+      /\.reg-exc-contexto\s*\{[^}]*max-width:\s*min\(100%,\s*64rem\)/s,
+    );
+    expect(css).toMatch(/\.reg-exc-contexto\s*\{[^}]*text-align:\s*center/s);
+    expect(css).toMatch(
+      /@media print[\s\S]*\.reg-exc-contexto\s*\{\s*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*\.reg-exc-contexto/,
+    );
+  });
+
   it("integração mínima em pagina-regiao-estado (#/regiao)", () => {
     const pag = ler("pagina-regiao-estado.ts");
     expect(pag).toContain("htmlExclusivosRegiao");
     expect(pag).toContain("rankingExclusivosRegiao");
     expect(pag).toContain("ligarExclusivosRegiao");
+    expect(pag).toContain("somarUnidadesExclusivosRegiao");
+    expect(pag).toContain("aplicarPosicoesRankingExclusivosRegiao");
+    expect(pag).toContain("calcularPosicaoRankingExclusivosRegiao");
+    expect(pag).toContain("agregarRegioesRankingExclusivos");
+    expect(pag).toContain("rankingCidadesExclusivos");
     expect(pag).toContain('from "./regiao-exclusivos"');
     expect(pag).toContain(
       "htmlExclusivosRegiao(rankingExcRegiao, lugar.chave, lugar.nome)",
