@@ -212,14 +212,16 @@ export function temaRotaMunicipio(hash: string): TemaMunicipio | null {
 
 /**
  * Id da seção na página do município para o tema (alvo de `scrollIntoView`).
- * Combustível e cores → `#mun-cor-combustivel`; marcas e modelos →
+ * Combustível → início de `#mun-cor-combustivel`; cores → sub-bloco
+ * `#mun-cores` (fallback para a seção pai no scroll); marcas e modelos →
  * `#mun-marcas`; exclusivos → `#exclusivos-cidade`; histórico → `#mun-evolucao`.
  */
 export function idSecaoTemaMunicipio(tema: TemaMunicipio): string {
   switch (tema) {
     case "combustivel":
-    case "cores":
       return "mun-cor-combustivel";
+    case "cores":
+      return "mun-cores";
     case "ano-fabricacao":
       return "mun-ano-potencia";
     case "tipos-de-veiculos":
@@ -696,7 +698,11 @@ export function rolarParaTemaMunicipioSeHouver(
     } catch {
       /* ambiente sem matchMedia (jsdom / Node) */
     }
-    rolarParaSecaoMunicipio(container, secaoId, reduzir);
+    if (rolarParaSecaoMunicipio(container, secaoId, reduzir)) return;
+    // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
+    if (tema === "cores") {
+      rolarParaSecaoMunicipio(container, "mun-cor-combustivel", reduzir);
+    }
   };
   if (typeof requestAnimationFrame === "function") {
     requestAnimationFrame(tentar);

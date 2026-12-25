@@ -594,7 +594,7 @@ describe("temas de #/brasil/<tema>", () => {
       "tipos-de-veiculos",
     );
     expect(idSecaoTemaBrasil("combustivel")).toBe("br-cor-combustivel");
-    expect(idSecaoTemaBrasil("cores")).toBe("br-cor-combustivel");
+    expect(idSecaoTemaBrasil("cores")).toBe("br-cores");
     expect(idSecaoTemaBrasil("ano-fabricacao")).toBe("br-ano-potencia");
     expect(idSecaoTemaBrasil("tipos-de-veiculos")).toBe("br-tipos");
   });
@@ -647,6 +647,11 @@ describe("temas de #/brasil/<tema>", () => {
     expect(pagina).toContain("idSecaoTemaBrasil");
     expect(pagina).toContain("rolarParaTemaBrasilSeHouver");
     expect(pagina).toContain("rolarParaSecaoTerritorio(container, secaoId)");
+    // /cores → #br-cores; fallback para a seção pai se o sub-bloco ainda não existir.
+    expect(pagina).toContain('id: "br-cores"');
+    expect(pagina).toContain(
+      'rolarParaSecaoTerritorio(container, "br-cor-combustivel")',
+    );
   });
 });
 

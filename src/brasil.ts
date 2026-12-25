@@ -74,13 +74,15 @@ export function temaRotaBrasil(hash: string): TemaBrasil | null {
 
 /**
  * Id da seção em `#/brasil` para o tema (alvo de `scrollIntoView`).
- * Combustível e cores compartilham `#br-cor-combustivel`.
+ * Combustível → início de `#br-cor-combustivel` (bloco de combustível primeiro);
+ * cores → sub-bloco `#br-cores` (com fallback para a seção pai no scroll).
  */
 export function idSecaoTemaBrasil(tema: TemaBrasil): string {
   switch (tema) {
     case "combustivel":
-    case "cores":
       return "br-cor-combustivel";
+    case "cores":
+      return "br-cores";
     case "ano-fabricacao":
       return "br-ano-potencia";
     case "tipos-de-veiculos":

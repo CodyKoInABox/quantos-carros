@@ -524,7 +524,7 @@ describe("temas de #/municipio/<cod>/<tema>", () => {
     expect(idSecaoTemaMunicipio("marcas")).toBe("mun-marcas");
     expect(idSecaoTemaMunicipio("modelos")).toBe("mun-marcas");
     expect(idSecaoTemaMunicipio("combustivel")).toBe("mun-cor-combustivel");
-    expect(idSecaoTemaMunicipio("cores")).toBe("mun-cor-combustivel");
+    expect(idSecaoTemaMunicipio("cores")).toBe("mun-cores");
     expect(idSecaoTemaMunicipio("ano-fabricacao")).toBe("mun-ano-potencia");
     expect(idSecaoTemaMunicipio("tipos-de-veiculos")).toBe("mun-tipos");
     expect(idSecaoTemaMunicipio("historico")).toBe("mun-evolucao");
@@ -566,10 +566,19 @@ describe("temas de #/municipio/<cod>/<tema>", () => {
       new URL("./municipio.ts", import.meta.url),
       "utf8",
     );
+    const dim = readFileSync(
+      new URL("./municipio-dim.ts", import.meta.url),
+      "utf8",
+    );
     expect(pagina).toContain("temaRotaMunicipio");
     expect(pagina).toContain("idSecaoTemaMunicipio");
     expect(pagina).toContain("rolarParaTemaMunicipioSeHouver");
     expect(pagina).toContain("rolarParaSecaoMunicipio(container, secaoId");
+    // /cores → #mun-cores; fallback para a seção pai se o sub-bloco ainda não existir.
+    expect(dim).toContain('id="mun-cores"');
+    expect(pagina).toContain(
+      'rolarParaSecaoMunicipio(container, "mun-cor-combustivel"',
+    );
   });
 
   it("lerRota aceita os 8 slugs sem mudar a chave da página", () => {

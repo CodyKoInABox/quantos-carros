@@ -316,14 +316,16 @@ export function temaRotaLugar(hash: string): TemaLugar | null {
 
 /**
  * Id da seção na página de estado/região para o tema (alvo de
- * `scrollIntoView`). Combustível e cores compartilham `#lug-cor-combustivel`;
+ * `scrollIntoView`). Combustível → início de `#lug-cor-combustivel`;
+ * cores → sub-bloco `#lug-cores` (fallback para a seção pai no scroll);
  * marcas e modelos compartilham o painel `#lug-marcas`.
  */
 export function idSecaoTemaLugar(tema: TemaLugar): string {
   switch (tema) {
     case "combustivel":
-    case "cores":
       return "lug-cor-combustivel";
+    case "cores":
+      return "lug-cores";
     case "ano-fabricacao":
       return "lug-ano-potencia";
     case "tipos-de-veiculos":
@@ -2719,7 +2721,13 @@ function tabelaPerfil(
   linhas: LinhaPerfilLugar[],
   lugar: Lugar,
   nota = "",
-  op: { cores?: boolean; dim?: DimPesquisa; progressiva?: boolean } = {},
+  op: {
+    cores?: boolean;
+    dim?: DimPesquisa;
+    progressiva?: boolean;
+    /** Âncora do sub-bloco (ex.: `#lug-cores` para a sub-rota `/cores`). */
+    id?: string;
+  } = {},
 ): string {
   const max = Math.max(0, ...linhas.flatMap((l) => [l.pct ?? 0, l.pctBr ?? 0]));
   const local = localPesquisaLugar(lugar);
@@ -2770,8 +2778,11 @@ function tabelaPerfil(
     op.progressiva === false
       ? { visiveis: linhas, resto: [] as LinhaPerfilLugar[] }
       : partirDimVisivel(linhas);
+  const idAttr = op.id
+    ? ` id="${esc(op.id)}" class="subsecao mun-secao-alvo"`
+    : ` class="subsecao"`;
   return (
-    `<div class="subsecao"><h4>${esc(titulo)}</h4>` +
+    `<div${idAttr}><h4>${esc(titulo)}</h4>` +
     htmlComDimMais(
       montar(visiveis, true),
       resto.length > 0 ? montar(resto, false) : null,
@@ -2938,7 +2949,11 @@ export function secaoPerfil(
     `<div id="lug-cor-combustivel" class="mun-secao-alvo"><section class="secao"><div class="mm-subcabecalho"><h2>Cor e combustível</h2>${csv}</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Combustível", linhasComb, lugar) +
-    tabelaPerfil("Cor", cores, lugar, "", { cores: true, dim: "cor" }) +
+    tabelaPerfil("Cor", cores, lugar, "", {
+      cores: true,
+      dim: "cor",
+      id: "lug-cores",
+    }) +
     `</div></section></div>` +
     `<div id="lug-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>` +
     `<div class="pagina-colunas">` +
@@ -3218,7 +3233,11 @@ function rolarParaTemaLugarSeHouver(
   const secaoId = idSecaoTemaLugar(tema);
   const tentar = () => {
     if (idRender !== renderAtual || !container.isConnected) return;
-    rolarParaSecaoTerritorio(container, secaoId);
+    if (rolarParaSecaoTerritorio(container, secaoId)) return;
+    // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
+    if (tema === "cores") {
+      rolarParaSecaoTerritorio(container, "lug-cor-combustivel");
+    }
   };
   if (typeof requestAnimationFrame === "function") {
     requestAnimationFrame(tentar);
