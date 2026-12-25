@@ -111,13 +111,31 @@ export function formatarPorMil(valor: number | null | undefined): string {
 }
 
 /**
- * Percentual sem sinal, uma casa fixa (ex.: 12,3% · 0,0%).
+ * Percentual de participação 0–100 em pt-BR (1 ou 2 casas).
+ * Frações positivas abaixo da casa decimal exibida viram "< 0,1%" / "< 0,01%"
+ * (evita "0,0%" / "0,00%" falso); zero real permanece "0,0%" / "0,00%";
+ * nulos/não finitos → "–". O texto já inclui "%"; não concatenar outro.
+ * Não use para variações com sinal — veja `formatarVariacaoPct`.
+ */
+export function formatarPct(
+  valor: number | null | undefined,
+  casas: 1 | 2 = 1,
+): string {
+  const n = numeroFinito(valor);
+  if (n === null) return FORMAT_VAZIO;
+  if (n === 0) return casas === 1 ? "0,0%" : "0,00%";
+  const limiar = casas === 1 ? 0.1 : 0.01;
+  if (n > 0 && n < limiar) return casas === 1 ? "< 0,1%" : "< 0,01%";
+  const fmt = casas === 1 ? decimal1Fixo : decimal2;
+  return `${fmt.format(n)}%`;
+}
+
+/**
+ * Percentual sem sinal, uma casa fixa (ex.: 12,3% · 0,0% · "< 0,1%").
  * Valores nulos/não finitos → "–".
  */
 export function formatarPercentual(valor: number | null | undefined): string {
-  const n = numeroFinito(valor);
-  if (n === null) return FORMAT_VAZIO;
-  return `${decimal1Fixo.format(n)}%`;
+  return formatarPct(valor, 1);
 }
 
 /**

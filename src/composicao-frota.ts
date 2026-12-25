@@ -1,7 +1,7 @@
 /** Barra empilhada compacta da composição da frota por grupos de tipos. */
 
 import "./composicao-parecidas-moderno.css";
-import { formatarInteiro } from "./format";
+import { formatarInteiro, formatarPercentual } from "./format";
 import { esc } from "./html";
 
 /** Chaves exatas das colunas em `frota.json` / `meta.tipos` (exceto TOTAL). */
@@ -101,11 +101,6 @@ export interface FatiaComposicao {
   percentual: number;
 }
 
-const pct1 = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
 function somaColunas(
   valores: Readonly<Record<string, number>>,
   colunas: readonly string[],
@@ -184,12 +179,8 @@ export function tipoDominanteFrota(
   return melhor.rotulo;
 }
 
-function formatarPct(p: number): string {
-  return `${pct1.format(p)}%`;
-}
-
 function rotuloTooltip(f: FatiaComposicao): string {
-  return `${f.rotulo}: ${formatarInteiro(f.quantidade)} (${formatarPct(f.percentual)})`;
+  return `${f.rotulo}: ${formatarInteiro(f.quantidade)} (${formatarPercentual(f.percentual)})`;
 }
 
 /** Item de legenda (rótulo + % + quantidade). */
@@ -198,7 +189,7 @@ function htmlItemLegenda(f: FatiaComposicao): string {
     `<li class="composicao-item">` +
     `<span class="composicao-ponto composicao-ponto--${f.id}" aria-hidden="true"></span>` +
     `<span class="composicao-rotulo">${esc(f.rotulo)}</span>` +
-    `<span class="composicao-pct">${esc(formatarPct(f.percentual))}</span>` +
+    `<span class="composicao-pct">${esc(formatarPercentual(f.percentual))}</span>` +
     `<span class="composicao-qtd">${esc(formatarInteiro(f.quantidade))}</span>` +
     `</li>`
   );
@@ -259,7 +250,7 @@ export function renderizarComposicaoFrota(
   if (!visiveis.length) return "";
 
   const aria = `Composição da frota: ${visiveis
-    .map((f) => `${f.rotulo} ${formatarPct(f.percentual)}`)
+    .map((f) => `${f.rotulo} ${formatarPercentual(f.percentual)}`)
     .join("; ")}`;
 
   const segmentos = visiveis
@@ -310,7 +301,7 @@ function ariaComposicao(
   visiveis: readonly FatiaComposicao[],
 ): string {
   return `${prefixo}: ${visiveis
-    .map((f) => `${f.rotulo} ${formatarPct(f.percentual)}`)
+    .map((f) => `${f.rotulo} ${formatarPercentual(f.percentual)}`)
     .join("; ")}`;
 }
 
