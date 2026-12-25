@@ -68,6 +68,34 @@ describe("comparar-navegacao (isolamento)", () => {
     expect(css).toContain('content: "›" / ""');
     expect(css).toContain('aria-current="page"');
   });
+
+  it("mobile ≤540px usa grid 2×2 sem cortar rótulos das 4 abas", () => {
+    expect(css).toContain("@media (max-width: 540px)");
+    const bloco540 = css.slice(css.indexOf("@media (max-width: 540px)"));
+    const fim540 = bloco540.search(/\n@media /);
+    const mobile = fim540 === -1 ? bloco540 : bloco540.slice(0, fim540);
+
+    expect(mobile).toMatch(/\.cmp-navegacao-modos\s*\{[\s\S]*?display:\s*grid/);
+    expect(mobile).toMatch(
+      /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-navegacao-modo(?:,|\s|:visited)[\s\S]*?white-space:\s*normal/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-navegacao-modo(?:,|\s|:visited)[\s\S]*?overflow:\s*visible/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-navegacao-modo(?:,|\s|:visited)[\s\S]*?text-overflow:\s*unset/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-navegacao-modo(?:,|\s|:visited)[\s\S]*?min-height:\s*44px/,
+    );
+    // Desktop permanece faixa horizontal; o grid só sobrescreve no breakpoint.
+    expect(css).toMatch(
+      /\.cmp-navegacao-modos\s*\{[\s\S]*?display:\s*flex[\s\S]*?flex-wrap:\s*nowrap/,
+    );
+  });
 });
 
 describe("modosComparar / modoCompararDeAba", () => {
