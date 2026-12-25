@@ -7,7 +7,7 @@
 import { normalizar } from "./busca";
 import { REGIOES } from "./regiao-estado-base";
 import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
-import { nomeUfSeo } from "./seo-metadados";
+import { hashMunicipioTema, nomeUfSeo } from "./seo-metadados";
 
 export const HASH_COMPARAR_INTENCAO = "#/comparar";
 export const HASH_RANKING_INTENCAO = "#/ranking";
@@ -52,8 +52,18 @@ export type SlugTemaIntencao =
   | "marcas"
   | "modelos";
 
+/**
+ * Slugs temáticos municipais (PR #958). Exclusivos ficam em `#/exclusivos?…`
+ * (precedência); `historico` só existe em município.
+ */
+export type SlugTemaMunicipioIntencao = SlugTemaIntencao | "historico";
+
 const RE_TEMA_TERRITORIO =
   "combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos";
+
+/** Temas SPA `#/municipio/<cod>/<tema>` (inclui exclusivos/histórico). */
+const RE_TEMA_MUNICIPIO =
+  "exclusivos|marcas|modelos|combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico";
 
 const TEMAS_BRASIL: ReadonlySet<SlugTemaIntencao> = new Set([
   "combustivel",
@@ -91,11 +101,20 @@ export function ehHrefEstadoRegiaoTematicoIntencao(href: string): boolean {
   ).test(href);
 }
 
-/** True se o href é página temática (Brasil, estado ou região). */
+/** True se o href é `#/municipio/<cod>/<tema>` (com ou sem slug no código). */
+export function ehHrefMunicipioTematicoIntencao(href: string): boolean {
+  return new RegExp(
+    `^#\\/municipio\\/\\d{7}(?:-[a-z0-9-]*)?\\/(${RE_TEMA_MUNICIPIO})$`,
+    "i",
+  ).test(href);
+}
+
+/** True se o href é página temática (Brasil, estado, região ou município). */
 export function ehHrefTematicoIntencao(href: string): boolean {
   return (
     ehHrefBrasilTematicoIntencao(href) ||
-    ehHrefEstadoRegiaoTematicoIntencao(href)
+    ehHrefEstadoRegiaoTematicoIntencao(href) ||
+    ehHrefMunicipioTematicoIntencao(href)
   );
 }
 
@@ -113,6 +132,14 @@ export function hashTemaRegiaoIntencao(
   tema: SlugTemaIntencao,
 ): string {
   return `#/regiao/${slug.toLowerCase()}/${tema}`;
+}
+
+/** Hash `#/municipio/<cod>/<tema>` (canônico, sem slug no código). */
+export function hashTemaMunicipioIntencao(
+  codigo: string,
+  tema: SlugTemaMunicipioIntencao,
+): string {
+  return hashMunicipioTema(codigo, tema);
 }
 
 /** Recorte de exclusivos detectado na consulta (carros e motos são estritos). */
@@ -321,6 +348,11 @@ const TOKEN_PAGINA = new Set([
   "marcas",
   "modelo",
   "modelos",
+  // Histórico / evolução da frota (só município — não vira marca).
+  "historico",
+  "historicos",
+  "evolucao",
+  "evolucoes",
 ]);
 
 /** Visão geral da dimensão combustível (página temática). */
@@ -397,11 +429,19 @@ const TOKEN_TIPO_ESPECIFICO = new Set([
   "motonetas",
 ]);
 
-/** Visão geral de marcas (página temática de UF/região). */
+/** Visão geral de marcas (página temática de UF/região/município). */
 const TOKEN_DIM_MARCA = new Set(["marca", "marcas"]);
 
-/** Visão geral de modelos (página temática de UF/região). */
+/** Visão geral de modelos (página temática de UF/região/município). */
 const TOKEN_DIM_MODELO = new Set(["modelo", "modelos"]);
+
+/** Histórico / evolução da frota (só `#/municipio/<cod>/historico`). */
+const TOKEN_DIM_HISTORICO = new Set([
+  "historico",
+  "historicos",
+  "evolucao",
+  "evolucoes",
+]);
 
 /** Enchimento geográfico (“na região sul”) — não vira marca. */
 const RUIDO_GEO = new Set([
@@ -733,6 +773,20 @@ export function detectarSlugDimensaoIntencao(
 }
 
 /**
+ * Slug temático municipal: mesmos 6 de UF/região + `historico`.
+ * Exclusivos ficam fora (precedência de `#/exclusivos?…`).
+ */
+export function detectarSlugDimensaoMunicipioIntencao(
+  tokens: readonly string[],
+): SlugTemaMunicipioIntencao | null {
+  const base = detectarSlugDimensaoIntencao(tokens);
+  if (base) return base;
+  const set = new Set(tokens);
+  if ([...TOKEN_DIM_HISTORICO].some((t) => set.has(t))) return "historico";
+  return null;
+}
+
+/**
  * Dimensão temática nacional a partir dos tokens.
  * Só os 4 temas com página `#/brasil/<slug>` (sem marcas/modelos).
  * Não compete com exclusivos/rankings (chamador decide).
@@ -775,6 +829,37 @@ export function slugRegiaoDoLocalTematicoIntencao(
     if (normalizar(r.nome) === n || normalizar(r.slug) === n) return r.slug;
   }
   return null;
+}
+
+/**
+ * Código IBGE do município para página temática.
+ * Não rouba homônimos cidade+UF (“são paulo” → estado) nem regiões.
+ * Com UF no local (“campinas sp”) casa exato; sem UF, maior população.
+ */
+export function codigoMunicipioDoLocalTematicoIntencao(
+  local: string | null,
+  ctx?: ContextoIntencaoBuscaGlobal,
+): string | null {
+  if (!local || !ctx?.municipios) return null;
+  if (ufDoLocalTematicoIntencao(local, ctx)) return null;
+  if (slugRegiaoDoLocalTematicoIntencao(local)) return null;
+
+  const n = normalizar(local);
+  if (!n) return null;
+  const viaApelido = ctx.apelidos?.[n];
+  const busca = viaApelido ? normalizar(viaApelido) : n;
+  if (!busca) return null;
+
+  const entries = Object.entries(ctx.municipios);
+  for (const [cod, m] of entries) {
+    if (normalizar(`${m.nome} ${m.uf}`) === busca) return cod;
+  }
+
+  const porNome = entries.filter(([, m]) => normalizar(m.nome) === busca);
+  if (!porNome.length) return null;
+  if (porNome.length === 1) return porNome[0]![0];
+  porNome.sort((a, b) => (b[1].populacao ?? 0) - (a[1].populacao ?? 0));
+  return porNome[0]![0];
 }
 
 /**
@@ -946,15 +1031,20 @@ export function interpretarIntencaoBuscaGlobal(
     }
   }
 
-  // Dimensão + estado/região → `#/estado/<UF>/<tema>` ou `#/regiao/<slug>/<tema>`.
+  // Dimensão + estado/região/município → sub-rota temática.
   // Homônimos cidade+UF (“são paulo”) preferem o estado na página temática.
-  // Valor específico + UF/região: mantém a sub-rota (pesquisa avançada no topo
-  // fica a cargo do motor, como no PR #949).
-  // Valor específico + só município: remove temática nacional (só `#/pesquisa`).
-  // Exclusivos / ranking / comparar têm precedência — não reescreve.
+  // Valor específico + local: mantém a sub-rota (pesquisa avançada no topo
+  // fica a cargo do motor, como nos PRs #949 / #957).
+  // Exclusivos / ranking / comparar têm precedência — não reescreve
+  // (exclusivos ficam em `#/exclusivos?…`, não em `#/municipio/…/exclusivos`).
   const slugTema = detectarSlugDimensaoIntencao(tokens);
+  const slugTemaMun = detectarSlugDimensaoMunicipioIntencao(tokens);
   const ufTematico = ufDoLocalTematicoIntencao(localCandidato, ctx);
   const regiaoTematica = slugRegiaoDoLocalTematicoIntencao(localCandidato);
+  const codigoMunTematico = codigoMunicipioDoLocalTematicoIntencao(
+    localCandidato,
+    ctx,
+  );
   const temConcorrenteEstrutural =
     temPaginaExclusivos ||
     paginasPrioritarias.includes(HASH_COMPARAR_INTENCAO) ||
@@ -975,12 +1065,16 @@ export function interpretarIntencaoBuscaGlobal(
     removerBrasilTematico();
     const href = hashTemaRegiaoIntencao(regiaoTematica, slugTema);
     if (!paginasPrioritarias.includes(href)) paginasPrioritarias.push(href);
+  } else if (!temConcorrenteEstrutural && slugTemaMun && codigoMunTematico) {
+    removerBrasilTematico();
+    const href = hashTemaMunicipioIntencao(codigoMunTematico, slugTemaMun);
+    if (!paginasPrioritarias.includes(href)) paginasPrioritarias.push(href);
   } else if (
     !temConcorrenteEstrutural &&
     localCandidato &&
     paginasPrioritarias.some(ehHrefBrasilTematicoIntencao)
   ) {
-    // Cidade (ou local sem UF/região) + dimensão: sem sub-rota municipal.
+    // Local sem UF/região/município resolvido: tira temática nacional.
     removerBrasilTematico();
   }
 

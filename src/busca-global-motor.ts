@@ -15,6 +15,7 @@ import {
 } from "./busca";
 import {
   ehHrefEstadoRegiaoTematicoIntencao,
+  ehHrefMunicipioTematicoIntencao,
   ehHrefRankingIntencao,
   ehHrefTematicoIntencao,
   HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
@@ -26,6 +27,7 @@ import {
   interpretarIntencaoBuscaGlobal,
   type IntencaoBuscaGlobal,
   type SlugTemaIntencao,
+  type SlugTemaMunicipioIntencao,
 } from "./busca-global-intencao";
 import type { Municipios } from "./dados";
 import { listarFavoritos, type Favorito } from "./favoritos";
@@ -793,10 +795,24 @@ const ROTULO_TEMA_TERRITORIO: Readonly<
   modelos: { titulo: "Modelos", detalhe: "modelos mais registrados" },
 };
 
+const ROTULO_TEMA_MUNICIPIO: Readonly<
+  Record<
+    SlugTemaMunicipioIntencao | "exclusivos",
+    { titulo: string; detalhe: string }
+  >
+> = {
+  ...ROTULO_TEMA_TERRITORIO,
+  historico: { titulo: "Histórico", detalhe: "evolução da frota" },
+  // SPA tem a sub-rota; a busca prioriza `#/exclusivos?…`.
+  exclusivos: { titulo: "Exclusivos", detalhe: "carros e motos raros" },
+};
+
 const RE_TEMA_ESTADO =
   /^#\/estado\/([a-z]{2})\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos)$/i;
 const RE_TEMA_REGIAO =
   /^#\/regiao\/([a-z-]+)\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos)$/i;
+const RE_TEMA_MUNICIPIO =
+  /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/(exclusivos|marcas|modelos|combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico)$/i;
 
 /**
  * Item de página temática `#/estado/<UF>/<tema>` ou `#/regiao/<slug>/<tema>`
@@ -841,6 +857,33 @@ export function itemTemaEstadoRegiao(
     };
   }
   return null;
+}
+
+/**
+ * Item de página temática `#/municipio/<cod>/<tema>` (`em Curitiba`).
+ * Exclusivos no path existem na SPA, mas a busca prioriza `#/exclusivos?…`.
+ */
+export function itemTemaMunicipio(
+  href: string,
+  ctx: ContextoBuscaGlobal,
+): ItemBuscaGlobal | null {
+  if (!ehHrefMunicipioTematicoIntencao(href)) return null;
+  const m = RE_TEMA_MUNICIPIO.exec(href);
+  if (!m) return null;
+  const codigo = m[1]!;
+  const tema = m[2]!.toLowerCase() as SlugTemaMunicipioIntencao | "exclusivos";
+  const rotulo = ROTULO_TEMA_MUNICIPIO[tema];
+  if (!rotulo) return null;
+  const mun = ctx.municipios[codigo];
+  const nome = mun?.nome || codigo;
+  const uf = mun?.uf;
+  return {
+    id: "pagina:" + href,
+    categoria: "pagina",
+    titulo: `${rotulo.titulo} em ${nome}`,
+    detalhe: uf ? `${rotulo.detalhe} · ${uf}` : rotulo.detalhe,
+    href,
+  };
 }
 
 /**
@@ -1301,6 +1344,11 @@ export function itensPrioritariosDaIntencao(
     const temaTerritorio = itemTemaEstadoRegiao(href, ctx);
     if (temaTerritorio) {
       add(temaTerritorio);
+      return;
+    }
+    const temaMun = itemTemaMunicipio(href, ctx);
+    if (temaMun) {
+      add(temaMun);
       return;
     }
     // Rankings com query real (`?indicador=`, `?tipo=`): usa o título da base.

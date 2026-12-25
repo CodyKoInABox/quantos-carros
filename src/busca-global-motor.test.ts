@@ -64,6 +64,8 @@ const municipios = {
   "5300108": { nome: "Brasília", uf: "DF", populacao: 3_000_000 },
   "3500001": { nome: "Paulo Afonso", uf: "BA", populacao: 100_000 },
   "4202008": { nome: "Balneário Camboriú", uf: "SC", populacao: 150_000 },
+  "2611606": { nome: "Recife", uf: "PE", populacao: 1_500_000 },
+  "5208707": { nome: "Goiânia", uf: "GO", populacao: 1_400_000 },
 };
 
 const ufs = {
@@ -76,6 +78,7 @@ const ufs = {
   MG: "Minas Gerais",
   RS: "Rio Grande do Sul",
   PB: "Paraíba",
+  PE: "Pernambuco",
   GO: "Goiás",
   DF: "Distrito Federal",
   MT: "Mato Grosso",
@@ -1280,10 +1283,12 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("quantos caminhoes no brasil", ctxNl)[0]?.href).toBe(
       "#/brasil/tipos-de-veiculos",
     );
-    // Recorte específico + cidade → pesquisa avançada no topo.
-    expect(
-      buscarGlobal("carros brancos em curitiba", ctxNl)[0]?.categoria,
-    ).toBe("consulta");
+    // Recorte específico + cidade → pesquisa no topo + sub-rota municipal.
+    const brancosCwb = buscarGlobal("carros brancos em curitiba", ctxNl);
+    expect(brancosCwb[0]?.categoria).toBe("consulta");
+    expect(brancosCwb.some((i) => i.href === "#/municipio/4106902/cores")).toBe(
+      true,
+    );
     // Recorte específico + UF → pesquisa no topo + sub-rota temática.
     const eleSp = buscarGlobal("eletricos em sp", ctxNl);
     expect(eleSp[0]?.categoria).toBe("consulta");
@@ -1338,6 +1343,67 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     );
     expect(buscarGlobal("combustivel no parana", ctxNl)[0]?.titulo).toMatch(
       /no paran/i,
+    );
+  });
+
+  it("dimensões temáticas por município", () => {
+    expect(buscarGlobal("combustivel em porto alegre", ctxNl)[0]?.href).toBe(
+      "#/municipio/4314902/combustivel",
+    );
+    expect(
+      buscarGlobal("combustivel em porto alegre", ctxNl)[0]?.titulo,
+    ).toMatch(/combustível em porto alegre/i);
+    expect(buscarGlobal("marcas em campinas", ctxNl)[0]?.href).toBe(
+      "#/municipio/3509502/marcas",
+    );
+    expect(
+      buscarGlobal("modelos mais comuns em belo horizonte", ctxNl)[0]?.href,
+    ).toBe("#/municipio/3106200/modelos");
+    expect(buscarGlobal("cores de carros em recife", ctxNl)[0]?.href).toBe(
+      "#/municipio/2611606/cores",
+    );
+    expect(buscarGlobal("ano de fabricacao em fortaleza", ctxNl)[0]?.href).toBe(
+      "#/municipio/2304400/ano-fabricacao",
+    );
+    expect(
+      buscarGlobal("idade da frota em florianopolis", ctxNl)[0]?.href,
+    ).toBe("#/municipio/4205407/ano-fabricacao");
+    expect(buscarGlobal("tipos de veiculos em goiania", ctxNl)[0]?.href).toBe(
+      "#/municipio/5208707/tipos-de-veiculos",
+    );
+    expect(buscarGlobal("historico da frota em campinas", ctxNl)[0]?.href).toBe(
+      "#/municipio/3509502/historico",
+    );
+    expect(buscarGlobal("evolucao da frota em curitiba", ctxNl)[0]?.href).toBe(
+      "#/municipio/4106902/historico",
+    );
+    // Valor específico + cidade: pesquisa no topo + tema municipal.
+    const eleCwb = buscarGlobal("carros eletricos em curitiba", ctxNl);
+    expect(eleCwb[0]?.categoria).toBe("consulta");
+    expect(
+      eleCwb.some((i) => i.href === "#/municipio/4106902/combustivel"),
+    ).toBe(true);
+    // Homônimo cidade+UF continua no estado.
+    expect(
+      buscarGlobal("combustivel em sao paulo", ctxNl).some(
+        (i) => i.href === "#/estado/SP/combustivel",
+      ),
+    ).toBe(true);
+    // Precedência: marca/modelo + cidade e exclusivos intactos.
+    expect(buscarGlobal("ferrari em sao paulo", ctxNl)[0]?.categoria).toBe(
+      "consulta",
+    );
+    expect(buscarGlobal("corolla em curitiba", ctxNl)[0]?.categoria).toBe(
+      "consulta",
+    );
+    expect(buscarGlobal("carros exclusivos em curitiba", ctxNl)[0]?.href).toBe(
+      "#/exclusivos?cidade=4106902",
+    );
+    expect(buscarGlobal("motos exclusivas em curitiba", ctxNl)[0]?.href).toBe(
+      "#/exclusivos?cat=motos-exclusivas&cidade=4106902",
+    );
+    expect(buscarGlobal("quantos carros em curitiba", ctxNl)[0]?.titulo).toBe(
+      "Curitiba",
     );
   });
 
