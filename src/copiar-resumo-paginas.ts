@@ -6,12 +6,12 @@
 
 import "./acoes-dados-moderno.css";
 import { SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
-
-const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPercentual,
+  formatarPorMil,
+} from "./format";
 
 /** Atribuição curta para colar em WhatsApp/X. */
 export const TEXTO_FONTE_RESUMO = "Fonte: SENATRAN/IBGE — Quantos Carros";
@@ -389,7 +389,7 @@ export function resumoTextoComparacaoFrota(
   for (const item of d.itens) {
     const partes: string[] = [`${formatarInteiro(item.total)} veículos`];
     if (item.pctFrota != null)
-      partes.push(`${pctUmaCasa.format(item.pctFrota)}% da frota`);
+      partes.push(`${formatarPercentual(item.pctFrota)} da frota`);
     if (item.estadoLider) partes.push(`estado líder: ${item.estadoLider}`);
     linhas.push(`${item.nome}: ${partes.join(" · ")}`);
   }

@@ -38,6 +38,32 @@ describe("composicao-mapa-compact", () => {
     expect(viaMunicipioHtml({ AUTOMOVEL: 100 }, 100)).toBe(html);
   });
 
+  it("participação positiva < 0,1% vira < 0,1% (valores normais ok)", () => {
+    const html = renderizarComposicaoMapaCompacta(
+      { AUTOMOVEL: 999_960, MOTOCICLETA: 40 },
+      1_000_000,
+    );
+    expect(html).toContain("&lt; 0,1%");
+    expect(html).toContain("Automóveis");
+    expect(html).toContain("Motos");
+    // 999960/1000000 = 99,996% → 100,0% com 1 casa
+    expect(html).toContain("100,0%");
+    expect(html).not.toMatch(/>0,0%</);
+    expect(html).not.toContain("%%");
+
+    const soAutos = renderizarComposicaoMapaCompacta({ AUTOMOVEL: 100 }, 100);
+    expect(soAutos).toContain("100,0%");
+    expect(soAutos).not.toContain("&lt; 0,1%");
+
+    const normal = renderizarComposicaoMapaCompacta(
+      { AUTOMOVEL: 600, MOTOCICLETA: 250, CAMINHAO: 150 },
+      1000,
+    );
+    expect(normal).toContain("60,0%");
+    expect(normal).toContain("25,0%");
+    expect(normal).toContain("15,0%");
+  });
+
   it("importa o CSS moderno isolado", () => {
     const fonte = readFileSync(
       new URL("./composicao-mapa-compact.ts", import.meta.url),

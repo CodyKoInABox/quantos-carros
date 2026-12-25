@@ -417,6 +417,48 @@ describe("montarDadosCartaoDestaques", () => {
     expect(cartao.blocos[1]!.valor).toContain("/ 1.000 hab.");
   });
 
+  it("participação positiva < 0,1% vira < 0,1%; crescimento com sinal intacto", () => {
+    const cartao = montarDadosCartaoDestaques(
+      "T",
+      "S",
+      baseDestaques({
+        motosPct: [re("2304400", "Fortaleza", "CE", 0.04)],
+        eletricos: [re("3550308", "São Paulo", "SP", 0)],
+        crescimento: [re("5218805", "Rio Verde", "GO", 0.04)],
+      }),
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+    );
+    expect(cartao.blocos[2]!.rotulo).toBe("Maior % de motocicletas");
+    expect(cartao.blocos[2]!.valor).toBe("< 0,1%");
+    expect(cartao.blocos[2]!.valor).not.toContain("%%");
+    expect(cartao.blocos[3]!.rotulo).toBe("Maior crescimento (2013→2026)");
+    // Variação com sinal: sem piso "< 0,1%" (0,04 arredonda para 0,0%).
+    expect(cartao.blocos[3]!.valor).toBe("0,0%");
+    expect(cartao.blocos[3]!.valor).not.toContain("< 0,1%");
+
+    const zero = montarDadosCartaoDestaques(
+      "T",
+      "S",
+      baseDestaques({
+        motosPct: [re("2304400", "Fortaleza", "CE", 0)],
+      }),
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+    );
+    expect(zero.blocos[2]!.valor).toBe("0,0%");
+    expect(zero.blocos[2]!.valor).not.toContain("< 0,1%");
+
+    const normal = montarDadosCartaoDestaques(
+      "T",
+      "S",
+      baseDestaques(),
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+    );
+    expect(normal.blocos[2]!.valor).toBe("48,2%");
+  });
+
   it("cai em Mais motos / 1.000 hab. ou Menor frota sem motosPct", () => {
     const comMotosMil = montarDadosCartaoDestaques(
       "T",

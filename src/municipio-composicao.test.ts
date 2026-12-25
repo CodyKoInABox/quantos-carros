@@ -127,6 +127,24 @@ describe("fraseResumoComposicaoMunicipio", () => {
     );
   });
 
+  it("participação positiva < 0,1% vira < 0,1% (valores normais ok)", () => {
+    const valores = { AUTOMOVEL: 999_960, MOTOCICLETA: 40 };
+    const fatias = calcularComposicaoMunicipio(valores, 1_000_000);
+    const html = renderizarComposicaoMunicipio(valores, 1_000_000, "3550308");
+    expect(html).toContain("&lt; 0,1%");
+    expect(html).not.toMatch(/>0,0%</);
+    expect(html).not.toContain("%%");
+    expect(fraseResumoComposicaoMunicipio(fatias)).toContain("< 0,1%");
+
+    const htmlNormal = renderizarComposicaoMunicipio(
+      { AUTOMOVEL: 100 },
+      100,
+      "3550308",
+    );
+    expect(htmlNormal).toContain("100,0%");
+    expect(htmlNormal).not.toContain("&lt; 0,1%");
+  });
+
   it("usa motocicletas como dominante quando a frota é de motos", () => {
     const fatias = calcularComposicaoMunicipio(
       { MOTOCICLETA: 600, AUTOMOVEL: 250, CAMINHONETE: 150 },

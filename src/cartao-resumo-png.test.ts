@@ -150,6 +150,16 @@ describe("montagem de KPIs / dados", () => {
     });
   });
 
+  it("crescimento minúsculo positivo mantém sinal (sem piso < 0,1%)", () => {
+    const kpi = formatarKpiCrescimento({
+      percentual: 0.04,
+      anoDe: 2013,
+      anoPara: 2026,
+    });
+    expect(kpi.valor).toBe("+0,0%");
+    expect(kpi.valor).not.toContain("< 0,1%");
+  });
+
   it("cai no destaque de composição sem crescimento", () => {
     const kpi = formatarKpiCrescimento({
       percentual: -3.5,
@@ -230,6 +240,40 @@ describe("segmentos da composição", () => {
     );
     expect(soAutos).toHaveLength(1);
     expect(soAutos[0]!.cor).toBe("#56b4e9");
+  });
+
+  it("participação positiva < 0,1% vira < 0,1% (zero omitido; normais ok)", () => {
+    const segs = segmentosComposicaoCartao(
+      calcularComposicaoFrota(
+        { AUTOMOVEL: 999_960, MOTOCICLETA: 40 },
+        1_000_000,
+      ),
+      "claro",
+    );
+    const motos = segs.find((s) => s.id === "motos")!;
+    expect(motos.texto).toBe("Motos < 0,1%");
+    expect(motos.texto).not.toContain("%%");
+    expect(segs.find((s) => s.id === "automoveis")!.texto).toBe(
+      "Automóveis 100,0%",
+    );
+
+    const soAutos = segmentosComposicaoCartao(
+      calcularComposicaoFrota({ AUTOMOVEL: 100 }, 100),
+      "claro",
+    );
+    expect(soAutos).toHaveLength(1);
+    expect(soAutos[0]!.texto).toBe("Automóveis 100,0%");
+    expect(soAutos[0]!.texto).not.toContain("< 0,1%");
+
+    const destaque = kpiDestaqueComposicao(
+      calcularComposicaoFrota(
+        { AUTOMOVEL: 999_960, MOTOCICLETA: 40 },
+        1_000_000,
+      ),
+      null,
+      null,
+    );
+    expect(destaque.valor).toBe("100,0% da frota");
   });
 });
 

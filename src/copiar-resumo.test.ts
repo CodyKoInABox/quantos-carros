@@ -877,6 +877,38 @@ describe("resumoTextoComparacaoFrota", () => {
     );
     expect(texto).not.toContain("Sem modelo informado");
   });
+
+  it("participação positiva < 0,1% vira < 0,1%; zero real permanece 0,0%", () => {
+    const texto = resumoTextoComparacaoFrota({
+      escopo: "marcas",
+      mes: "2026-10",
+      itens: [
+        {
+          nome: "Rara",
+          total: 42,
+          pctFrota: 0.04,
+          estadoLider: "SP",
+        },
+        {
+          nome: "Zero",
+          total: 0,
+          pctFrota: 0,
+          estadoLider: null,
+        },
+        {
+          nome: "Fiat",
+          total: 9_000_000,
+          pctFrota: 7.5,
+          estadoLider: "SP",
+        },
+      ],
+      url: "https://exemplo.test/#/comparar/marcas?itens=rara,zero,fiat",
+    });
+    expect(texto).toContain("Rara: 42 veículos · < 0,1% da frota");
+    expect(texto).toContain("Zero: 0 veículos · 0,0% da frota");
+    expect(texto).toContain("Fiat: 9.000.000 veículos · 7,5% da frota");
+    expect(texto).not.toContain("%%");
+  });
 });
 
 describe("resumoTextoRanking", () => {

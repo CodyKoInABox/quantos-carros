@@ -15,7 +15,7 @@ import {
   type IdGrupoComposicao,
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
-import { formatarInteiro } from "./format";
+import { formatarInteiro, formatarPercentual } from "./format";
 import { esc } from "./html";
 import {
   ESTADO_PESQUISA_PADRAO,
@@ -93,15 +93,6 @@ const ROTULO_FRASE: Readonly<
   outros: { primeiro: "Outros veículos", segundo: "outros veículos" },
 };
 
-const pct1 = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
-function formatarPct(p: number): string {
-  return `${pct1.format(p)}%`;
-}
-
 /**
  * Agrupa a frota do município nas 5 faixas. Com `total <= 0`, devolve `[]`.
  * A soma das quantidades fecha exatamente em `total`.
@@ -149,13 +140,13 @@ export function fraseResumoComposicao(
 
   const top = visiveis[0]!;
   const rotuloTop = ROTULO_FRASE[top.id].primeiro;
-  const pctTop = formatarPct(top.percentual);
+  const pctTop = formatarPercentual(top.percentual);
   let frase = `${rotuloTop} respondem por ${pctTop} da frota ${rotuloFrotaFrase(escopo)}`;
 
   const segundo = visiveis[1];
   if (segundo) {
     const rotulo2 = ROTULO_FRASE[segundo.id].segundo;
-    frase += `, seguidos por ${rotulo2} (${formatarPct(segundo.percentual)})`;
+    frase += `, seguidos por ${rotulo2} (${formatarPercentual(segundo.percentual)})`;
   }
 
   return frase + ".";
@@ -182,12 +173,12 @@ export function hashPesquisaGrupoMunicipio(
 }
 
 function rotuloTooltip(f: FatiaComposicao): string {
-  return `${f.rotulo}: ${formatarInteiro(f.quantidade)} (${formatarPct(f.percentual)})`;
+  return `${f.rotulo}: ${formatarInteiro(f.quantidade)} (${formatarPercentual(f.percentual)})`;
 }
 
 function ariaBarra(visiveis: readonly FatiaComposicao[]): string {
   return `Composição da frota: ${visiveis
-    .map((f) => `${f.rotulo} ${formatarPct(f.percentual)}`)
+    .map((f) => `${f.rotulo} ${formatarPercentual(f.percentual)}`)
     .join("; ")}`;
 }
 
@@ -219,7 +210,7 @@ function htmlItemLegenda(
     `<span class="composicao-ponto composicao-ponto--${f.id}" aria-hidden="true"></span>` +
     `<span class="composicao-rotulo">${esc(f.rotulo)}</span>` +
     `<span class="composicao-qtd">${esc(formatarInteiro(f.quantidade))}</span>` +
-    `<span class="composicao-pct">${esc(formatarPct(f.percentual))}</span>` +
+    `<span class="composicao-pct">${esc(formatarPercentual(f.percentual))}</span>` +
     `</a></li>`
   );
 }

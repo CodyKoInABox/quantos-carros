@@ -26,7 +26,12 @@ import {
   SITE,
   type TemaExportacao,
 } from "./exportar-mapa-png";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPercentual,
+  formatarPorMil,
+} from "./format";
 import {
   arredondarRetangulo,
   desenharCabecalhoCartao,
@@ -201,14 +206,13 @@ export function segmentosComposicaoCartao(
     .filter((f) => f.quantidade > 0)
     .map((f) => {
       const rotulo = ROTULOS_CURTOS_COMPOSICAO[f.id] ?? f.rotulo;
-      const pct = pct1.format(f.percentual);
       return {
         id: f.id,
         rotulo,
         percentual: f.percentual,
         quantidade: f.quantidade,
         cor: cores[f.id],
-        texto: `${rotulo} ${pct}%`,
+        texto: `${rotulo} ${formatarPercentual(f.percentual)}`,
         largura: 0,
       };
     });
@@ -245,7 +249,7 @@ export function kpiDestaqueComposicao(
   ) {
     return {
       rotulo: "Motos",
-      valor: `${pct1.format(moto.percentual)}% da frota`,
+      valor: `${formatarPercentual(moto.percentual)} da frota`,
       detalhe:
         motosPorMil !== null
           ? `${formatarPorMil(motosPorMil)} / 1.000`
@@ -255,7 +259,7 @@ export function kpiDestaqueComposicao(
   if (auto && auto.quantidade > 0) {
     return {
       rotulo: "Automóveis",
-      valor: `${pct1.format(auto.percentual)}% da frota`,
+      valor: `${formatarPercentual(auto.percentual)} da frota`,
       detalhe:
         autosPorMil !== null
           ? `${formatarPorMil(autosPorMil)} / 1.000`
