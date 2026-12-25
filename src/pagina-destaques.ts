@@ -44,6 +44,7 @@ import {
 import {
   htmlBarraDescobertaDestaques,
   htmlBotoesSorteioSecundarioDestaques,
+  htmlOrientacaoDestaques,
   listarModelosExclusivosParaSorteio,
   sortearCidadeDestaques,
   sortearExclusivoDestaques,
@@ -219,15 +220,9 @@ const pctVar = new Intl.NumberFormat("pt-BR", {
   signDisplay: "exceptZero",
 });
 
+/** Topo: Início › Destaques + atalhos de descoberta (carros ≠ motos). */
 function navegacao(): string {
-  return (
-    `<nav class="lug-migalhas" aria-label="Você está em">` +
-    `<a href="${esc(linkMapa())}" data-voltar>Mapa</a>` +
-    `<span aria-hidden="true"> › </span>` +
-    `<a href="${HASH_BRASIL}">Brasil</a>` +
-    `<span aria-hidden="true"> › </span>` +
-    `<span aria-current="page">Destaques</span></nav>`
-  );
+  return htmlOrientacaoDestaques();
 }
 
 function fmtValor(
