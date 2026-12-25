@@ -110,6 +110,13 @@ html[data-tema="escuro"] .mun-exc {
   border-radius: 2px;
 }
 
+/* Posição no ranking (Brasil · UF) — pílula discreta na mesma linha. */
+.mun-exc-ctx-rank {
+  color: inherit;
+  font-weight: 500;
+  white-space: normal;
+}
+
 .mun-exc-ctx-estado:hover {
   text-decoration: underline;
   text-underline-offset: 0.12em;
