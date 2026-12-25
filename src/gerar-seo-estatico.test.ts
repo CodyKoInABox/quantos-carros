@@ -125,6 +125,7 @@ import {
   selecionarCidades,
   selecionarMarcas,
   topEstadosPorAutomoveis,
+  topEstadosPorMotocicletas,
   topMarcasPorRegistros,
   topMunicipiosPorAutomoveis,
   topMunicipiosPorAutomoveisPorHabitante,
@@ -1530,6 +1531,45 @@ describe("rankings específicos (helpers)", () => {
     expect(top[0]!.automoveis).toBe(100);
   });
 
+  it("topEstadosPorMotocicletas ordena pelas motos do vetor", () => {
+    const porUf = new Map([
+      [
+        "SP",
+        {
+          uf: "SP",
+          nome: "São Paulo",
+          vetor: [0, 50, 200],
+          total: 300,
+          populacao: 1,
+        },
+      ],
+      [
+        "MG",
+        {
+          uf: "MG",
+          nome: "Minas Gerais",
+          vetor: [0, 40, 250],
+          total: 400,
+          populacao: 1,
+        },
+      ],
+      [
+        "RJ",
+        {
+          uf: "RJ",
+          nome: "Rio de Janeiro",
+          vetor: [0, 30, 0],
+          total: 100,
+          populacao: 1,
+        },
+      ],
+    ]);
+    const top = topEstadosPorMotocicletas(porUf, 2);
+    expect(top.map((e) => e.uf)).toEqual(["MG", "SP"]);
+    expect(top[0]!.motocicletas).toBe(250);
+    expect(top).toHaveLength(2);
+  });
+
   it("topMarcasPorRegistros exclui Sem modelo informado", () => {
     const indiceMarcas = {
       nome: ["Honda", NOME_SEM_MODELO_INFORMADO, "Fiat"],
@@ -1865,12 +1905,13 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(6);
+    expect(hub).toHaveLength(7);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "carros-por-habitante/",
       "estados-mais-carros/",
       "cidades-mais-motos/",
+      "estados-mais-motos/",
       "marcas-mais-registradas/",
       "modelos-mais-registrados/",
     ]);
@@ -4005,6 +4046,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/rankings/carros-por-habitante/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-mais-carros/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-motos/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/estados-mais-motos/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/marcas-mais-registradas/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/modelos-mais-registrados/`);
     expect(sitemap).toContain(`${URL_BASE}/comparar/`);
@@ -4119,7 +4161,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(7);
+    expect(stats.rankings).toBe(8);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -4743,6 +4785,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("carros-por-habitante/");
     expect(rankings).toContain("estados-mais-carros/");
     expect(rankings).toContain("cidades-mais-motos/");
+    expect(rankings).toContain("estados-mais-motos/");
     expect(rankings).toContain("marcas-mais-registradas/");
     expect(rankings).toContain("modelos-mais-registrados/");
     expect(rankings).toContain("../#/ranking/municipios");
@@ -4858,6 +4901,44 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankMotos).toContain("../../cidade/sao-paulo/");
     expect(rankMotos).toContain("../../exclusivos/motos/");
     expect(rankMotos).toContain("../../exclusivos/carros/");
+
+    const rankEstadosMotos = assertPaginaRankingEspecifico(
+      "rankings/estados-mais-motos",
+      "Estados com mais motos no Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/estados?tipo=motocicleta",
+    );
+    expect(rankEstadosMotos).toContain("../../estado/sp/");
+    expect(rankEstadosMotos).toContain("../../estado/mg/");
+    expect(rankEstadosMotos).toContain("../../estado/ba/");
+    expect(rankEstadosMotos).toContain("../../exclusivos/motos/");
+    expect(rankEstadosMotos).toContain("../../exclusivos/carros/");
+    expect(rankEstadosMotos).toContain("../cidades-mais-motos/");
+    expect(rankEstadosMotos).toContain("../estados-mais-carros/");
+    expect(rankEstadosMotos).not.toContain("public/data/");
+    expect(rankEstadosMotos).not.toContain(".json");
+    expect(rankEstadosMotos).toMatch(/\(\d[\d.,]*%\)/);
+    expect(rankEstadosMotos).toContain(
+      'class="cta" href="../../#/ranking/estados?tipo=motocicleta"',
+    );
+    const mLdEstadosMotos = rankEstadosMotos.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdEstadosMotos).not.toBeNull();
+    const ldEstadosMotos = JSON.parse(mLdEstadosMotos![1]!);
+    expect(
+      ldEstadosMotos["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosMotos["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    // 27 UFs (26 estados + DF) na tabela
+    expect([
+      ...rankEstadosMotos.matchAll(/href="\.\.\/\.\.\/estado\/[a-z]{2}\//g),
+    ]).toHaveLength(27);
 
     const rankMarcas = assertPaginaRankingEspecifico(
       "rankings/marcas-mais-registradas",
@@ -5204,6 +5285,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubMapaDoSite).toContain('href="../brasil/ano-fabricacao/"');
     expect(hubMapaDoSite).toContain('href="../brasil/tipos-de-veiculos/"');
     expect(hubMapaDoSite).toContain('href="../rankings/"');
+    expect(hubMapaDoSite).toContain('href="../rankings/estados-mais-motos/"');
     expect(hubMapaDoSite).toContain(
       'href="../rankings/modelos-mais-registrados/"',
     );
@@ -6107,6 +6189,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "carros-por-habitante",
         "estados-mais-carros",
         "cidades-mais-motos",
+        "estados-mais-motos",
         "marcas-mais-registradas",
         "modelos-mais-registrados",
       ] as const) {
@@ -7854,6 +7937,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankMotos,
         canonical: `${URL_BASE}/rankings/cidades-mais-motos/`,
+      },
+      {
+        html: rankEstadosMotos,
+        canonical: `${URL_BASE}/rankings/estados-mais-motos/`,
       },
       {
         html: rankMarcas,
