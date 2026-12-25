@@ -73,9 +73,16 @@ import {
   linksMarcaCidadeDeExclusivos,
   linksMarcaCidadeDeExclusivosNoMunicipio,
   linksMarcaEstadoDeExclusivos,
+  linksBrasilTematicos,
   linksDiretoriosSeoTopoFunil,
   linksPaginasSeoAltaIntencao,
   linksRankingsEspecificos,
+  itensAnoFabricacao,
+  itensDimDensa,
+  lerSequenciasAnos,
+  PAGINAS_BRASIL_TEMATICAS,
+  qtdSlugDim,
+  somaSlugsDim,
   listarExclusivosNaCidade,
   listarExclusivosNaRegiao,
   listarExclusivosNoEstado,
@@ -1495,6 +1502,53 @@ describe("rankings específicos (helpers)", () => {
     const sub = linksRankingsEspecificos(2);
     expect(sub.every((l) => l.href.startsWith("../"))).toBe(true);
   });
+
+  it("linksBrasilTematicos cobre as 4 URLs por modo relativo", () => {
+    expect(PAGINAS_BRASIL_TEMATICAS).toHaveLength(4);
+    expect(linksBrasilTematicos("hub").map((l) => l.href)).toEqual([
+      "combustivel/",
+      "cores/",
+      "ano-fabricacao/",
+      "tipos-de-veiculos/",
+    ]);
+    expect(linksBrasilTematicos("irmao").map((l) => l.href)).toEqual([
+      "../combustivel/",
+      "../cores/",
+      "../ano-fabricacao/",
+      "../tipos-de-veiculos/",
+    ]);
+    expect(linksBrasilTematicos("raiz").map((l) => l.href)).toEqual([
+      "brasil/combustivel/",
+      "brasil/cores/",
+      "brasil/ano-fabricacao/",
+      "brasil/tipos-de-veiculos/",
+    ]);
+  });
+
+  it("lerSequenciasAnos / itensAnoFabricacao / itensDimDensa usam só dados oficiais", () => {
+    const mapa = lerSequenciasAnos([0, 1, 10, 2024, 2, 100, 50]);
+    expect(mapa.get(0)).toBe(10);
+    expect(mapa.get(2024)).toBe(100);
+    expect(mapa.get(2025)).toBe(50);
+    const anos = itensAnoFabricacao([0, 1, 10, 2024, 2, 100, 50]);
+    expect(anos.map((a) => a.rotulo)).toEqual([
+      "2025",
+      "2024",
+      "Sem ano informado",
+    ]);
+    expect(anos[0]!.total).toBe(50);
+    const densos = itensDimDensa(
+      [5, 0, 20],
+      [
+        { slug: "a", rotulo: "A" },
+        { slug: "b", rotulo: "B" },
+        { slug: "c", rotulo: "C" },
+      ],
+    );
+    expect(densos.map((d) => d.slug)).toEqual(["c", "a"]);
+    expect(qtdSlugDim(densos, "c")).toBe(20);
+    expect(somaSlugsDim(densos, ["a", "c", "x"])).toBe(25);
+  });
 });
 
 describe("montarBreadcrumbList / exclusivos na cidade", () => {
@@ -2211,6 +2265,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     });
 
     expect(stats.brasil).toBe(1);
+    expect(stats.brasilTematicas).toBe(4);
     expect(stats.estados).toBe(27);
     expect(stats.regioes).toBe(5);
     expect(stats.cidades).toBeGreaterThanOrEqual(27);
@@ -2294,6 +2349,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(brasil).toContain("../marcas/");
     expect(brasil).toContain("../modelos/");
     expect(brasil).toContain("../pesquisa/");
+    expect(brasil).toContain("Distribuição da frota nacional");
+    expect(brasil).toContain("combustivel/");
+    expect(brasil).toContain("cores/");
+    expect(brasil).toContain("ano-fabricacao/");
+    expect(brasil).toContain("tipos-de-veiculos/");
     expect(brasil).not.toMatch(/http-equiv=["']refresh/i);
     expect(brasil).not.toMatch(/\bNaN\b/);
     expect(brasil).not.toContain("undefined");
@@ -3153,6 +3213,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
 
     const sitemap = readFileSync(join(dirDist, "sitemap.xml"), "utf8");
     expect(sitemap).toContain(`${URL_BASE}/brasil/`);
+    expect(sitemap).toContain(`${URL_BASE}/brasil/combustivel/`);
+    expect(sitemap).toContain(`${URL_BASE}/brasil/cores/`);
+    expect(sitemap).toContain(`${URL_BASE}/brasil/ano-fabricacao/`);
+    expect(sitemap).toContain(`${URL_BASE}/brasil/tipos-de-veiculos/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/sp/`);
     expect(sitemap).toContain(`${URL_BASE}/cidade/sao-paulo/`);
     expect(sitemap).toContain(`${URL_BASE}/marca/ferrari/`);
@@ -4122,6 +4186,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubPesquisa).toContain("../exclusivos/motos/");
     expect(hubPesquisa).toContain("../marcas/");
     expect(hubPesquisa).toContain("../modelos/");
+    expect(hubPesquisa).toContain("Distribuição da frota nacional");
+    expect(hubPesquisa).toContain("brasil/combustivel/");
+    expect(hubPesquisa).toContain("brasil/cores/");
+    expect(hubPesquisa).toContain("brasil/ano-fabricacao/");
+    expect(hubPesquisa).toContain("brasil/tipos-de-veiculos/");
     expect(hubPesquisa).toContain("<th>Quantidade</th>");
     expect(hubPesquisa).toContain(".destaques th:last-child{text-align:right}");
     expect(hubPesquisa).not.toContain(NOME_SEM_MODELO_INFORMADO);
@@ -4136,6 +4205,14 @@ describe("gerarSeoEstatico (integração leve)", () => {
     for (const href of hrefsEstaticosPesq) {
       const rel = href.replace("../", "");
       expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
+    for (const slug of [
+      "combustivel",
+      "cores",
+      "ano-fabricacao",
+      "tipos-de-veiculos",
+    ]) {
+      expect(existsSync(join(dirDist, `brasil/${slug}/index.html`))).toBe(true);
     }
     const mHubPesq = hubPesquisa.match(
       /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
@@ -4153,9 +4230,110 @@ describe("gerarSeoEstatico (integração leve)", () => {
       ),
     ).toBe(true);
 
+    // ——— Páginas temáticas /brasil/{combustivel|cores|ano-fabricacao|tipos-de-veiculos}/ ———
+    const assertPaginaBrasilTematica = (
+      slug: string,
+      tituloParcial: string,
+    ) => {
+      const relDir = `brasil/${slug}`;
+      const html = readFileSync(join(dirDist, `${relDir}/index.html`), "utf8");
+      expect(html).toContain(tituloParcial);
+      expect(html).toContain(
+        `rel="canonical" href="https://codykoinabox.github.io/quantos-carros/${relDir}/"`,
+      );
+      expect(html).toContain('rel="icon" type="image/svg+xml"');
+      expect(html).toContain('property="og:title"');
+      expect(html).toContain('name="description"');
+      expect(html).toContain("<th>Quantidade</th>");
+      expect(html).toContain(".destaques th:last-child{text-align:right}");
+      expect(html).toContain("../../#/brasil");
+      expect(html).toContain("../"); // volta para /brasil/
+      expect(html).toContain('href="../"');
+      expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
+      expect(html).not.toMatch(/\bNaN\b/);
+      expect(html).not.toContain("undefined");
+      expect(html).toMatch(/\d{1,3}(\.\d{3})+/);
+      const mLd = html.match(
+        /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+      );
+      expect(mLd).not.toBeNull();
+      const ld = JSON.parse(mLd![1]!);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "Dataset"),
+      ).toBe(true);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "FAQPage"),
+      ).toBe(true);
+      const { ultimo } = lerBreadcrumbList(html);
+      expect(ultimo.item).toBe(`${URL_BASE}/${relDir}/`);
+      // Links cruzados para as outras 3 temáticas
+      for (const outro of PAGINAS_BRASIL_TEMATICAS) {
+        if (outro.slug === slug) continue;
+        expect(html).toContain(`../${outro.slug}/`);
+      }
+      // Links internos estáticos (exceto hash SPA) devem existir
+      const hrefs = [...html.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g)].map(
+        (m) => m[1]!,
+      );
+      for (const href of hrefs) {
+        if (href.includes("/#/")) continue;
+        let rel = href;
+        if (rel.startsWith("../../")) rel = rel.slice(6);
+        else if (rel.startsWith("../")) {
+          rel = rel === "../" ? "brasil" : `brasil/${rel.slice(3)}`;
+        }
+        rel = rel.replace(/\/$/, "");
+        if (!rel) continue;
+        expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
+      return html;
+    };
+
+    const htmlCombustivel = assertPaginaBrasilTematica(
+      "combustivel",
+      "Quantos carros elétricos, híbridos, flex e a gasolina existem no Brasil",
+    );
+    expect(htmlCombustivel).toMatch(
+      /Álcool \/ Gasolina \(flex\)|Gasolina|Diesel|Elétrico/i,
+    );
+    expect(htmlCombustivel).toContain("flex");
+
+    const htmlCores = assertPaginaBrasilTematica(
+      "cores",
+      "Qual a cor de carro mais comum no Brasil",
+    );
+    expect(htmlCores).toContain("Branca");
+
+    const htmlAnos = assertPaginaBrasilTematica(
+      "ano-fabricacao",
+      "Qual a idade da frota de veículos no Brasil (por ano de fabricação)",
+    );
+    expect(htmlAnos).toMatch(/20\d{2}/);
+
+    const htmlTipos = assertPaginaBrasilTematica(
+      "tipos-de-veiculos",
+      "Frota do Brasil por tipo de veículo (automóveis, motos, caminhões e mais)",
+    );
+    expect(htmlTipos).toContain("Automóvel");
+    expect(htmlTipos).toContain("Motocicleta");
+    expect(htmlTipos).toContain("Caminhão");
+
     // BreadcrumbList JSON-LD em cada categoria de página estática
     const paginasBreadcrumb: { html: string; canonical: string }[] = [
       { html: brasil, canonical: `${URL_BASE}/brasil/` },
+      {
+        html: htmlCombustivel,
+        canonical: `${URL_BASE}/brasil/combustivel/`,
+      },
+      { html: htmlCores, canonical: `${URL_BASE}/brasil/cores/` },
+      {
+        html: htmlAnos,
+        canonical: `${URL_BASE}/brasil/ano-fabricacao/`,
+      },
+      {
+        html: htmlTipos,
+        canonical: `${URL_BASE}/brasil/tipos-de-veiculos/`,
+      },
       { html: nordeste, canonical: `${URL_BASE}/regiao/nordeste/` },
       { html: sp, canonical: `${URL_BASE}/estado/sp/` },
       { html: cidade, canonical: `${URL_BASE}/cidade/sao-paulo/` },
