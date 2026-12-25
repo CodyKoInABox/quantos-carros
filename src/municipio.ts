@@ -93,6 +93,10 @@ import {
   hashRegiao,
   slugNome,
 } from "./rotas";
+import {
+  hashMunicipioTema,
+  rotuloBreadcrumbMunicipioTema,
+} from "./seo-metadados";
 import type { Dados, MunicipioFeature, Municipios } from "./dados";
 import type { Tipo } from "./selecao";
 
@@ -151,6 +155,8 @@ interface Contexto {
   codigo: string;
   geo: MunicipioFeature;
   tipos: Tipo[];
+  /** Tema de `#/municipio/:cod/<tema>`, ou `null` no hub da cidade. */
+  tema: TemaMunicipio | null;
 }
 
 /** Âncoras da navegação rápida (ids estáveis; rolagem via botão, sem alterar o hash SPA). */
@@ -410,15 +416,21 @@ function itemBreadcrumbMunicipio(
 }
 
 /**
- * Breadcrumb Início › Brasil › Região › Estado › Cidade (página atual).
- * Links reais: `#/`, `#/brasil`, `#/regiao/<regiao>`, `#/estado/<uf>`.
+ * Breadcrumb Início › Brasil › Região › Estado › Cidade [› Tema].
+ * Links reais: `#/`, `#/brasil`, `#/regiao/<regiao>`, `#/estado/<uf>`,
+ * `#/municipio/:cod`. Com tema, a cidade volta ao hub e a folha é o tema.
  */
-export function htmlBreadcrumbMunicipio(dados: Dados, codigo: string): string {
+export function htmlBreadcrumbMunicipio(
+  dados: Dados,
+  codigo: string,
+  tema: TemaMunicipio | null = null,
+): string {
   const m = dados.municipios[codigo];
   if (!m) return "";
   const regiao = regiaoDoCodigo(codigo);
   const slugRegiao = slugNome(regiao);
   const nomeEstado = nomeUf(dados, codigo);
+  const temTema = !!tema;
   return (
     `<nav class="${CLASSE_BREADCRUMB_MUNICIPIO}" data-mun-breadcrumb ` +
     `aria-label="${ARIA_BREADCRUMB_MUNICIPIO}">` +
@@ -427,7 +439,14 @@ export function htmlBreadcrumbMunicipio(dados: Dados, codigo: string): string {
     itemBreadcrumbMunicipio(HASH_BRASIL, "Brasil") +
     (regiao ? itemBreadcrumbMunicipio(hashRegiao(slugRegiao), regiao) : "") +
     itemBreadcrumbMunicipio(hashEstado(m.uf), `${nomeEstado} (${m.uf})`) +
-    itemBreadcrumbMunicipio(hashMunicipio(codigo, m.nome), m.nome, true) +
+    itemBreadcrumbMunicipio(hashMunicipio(codigo, m.nome), m.nome, !temTema) +
+    (temTema && tema
+      ? itemBreadcrumbMunicipio(
+          hashMunicipioTema(codigo, tema),
+          rotuloBreadcrumbMunicipioTema(tema),
+          true,
+        )
+      : "") +
     `</ol></nav>`
   );
 }
@@ -489,9 +508,14 @@ export function htmlDescobertaMunicipio(codigo: string): string {
 /**
  * Orientação do topo em município: breadcrumb + Explorar.
  * Um bloco só — divulgação progressiva, coluna central de 64rem.
+ * Com `#/municipio/:cod/<tema>`, a migalha termina no rótulo do tema.
  */
-export function htmlOrientacaoMunicipio(dados: Dados, codigo: string): string {
-  const breadcrumb = htmlBreadcrumbMunicipio(dados, codigo);
+export function htmlOrientacaoMunicipio(
+  dados: Dados,
+  codigo: string,
+  tema: TemaMunicipio | null = null,
+): string {
+  const breadcrumb = htmlBreadcrumbMunicipio(dados, codigo, tema);
   if (!breadcrumb) return "";
   return (
     `<div class="${CLASSE_ORIENTACAO_MUNICIPIO}">` +
@@ -846,7 +870,7 @@ export function ligarImpressaoBlocosMunicipio(container: HTMLElement): void {
   window.addEventListener("afterprint", restaurar);
 }
 
-function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
+function secaoCabecalho({ dados, codigo, tipos, tema }: Contexto): string {
   const m = dados.municipios[codigo]!;
   const anoPop = dados.meta.populacao.ano;
   const regiao = regiaoDoCodigo(codigo);
@@ -854,7 +878,7 @@ function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
   const ehMinhaCidade = lerMinhaCidadeSalva() === codigo;
   return (
     `<header class="municipio-cabecalho mun-hero mun-hero-kpis-moderno">` +
-    htmlOrientacaoMunicipio(dados, codigo) +
+    htmlOrientacaoMunicipio(dados, codigo, tema) +
     `<div class="mun-hero-topo">` +
     `<div class="mun-hero-identidade">` +
     `<h2 class="municipio-titulo">${esc(m.nome)} <span class="mun-hero-uf">${esc(m.uf)}</span>` +
@@ -1454,19 +1478,20 @@ export function renderizarMunicipio(
     document.title = tituloPagina("Município não encontrado");
     return;
   }
+  const hashAtual = window.location.hash;
+  const temaMun = temaRotaMunicipio(hashAtual);
   const ctx: Contexto = {
     dados,
     codigo,
     geo,
     tipos: ordenarTipos(dados.meta.tipos),
+    tema: temaMun,
   };
   container.innerHTML = comCabecalhoImpressao(
     SECOES.map((s) => s(ctx)).join(""),
     mesRef,
   );
   const rotuloMun = `${m.nome} (${m.uf})`;
-  const hashAtual = window.location.hash;
-  const temaMun = temaRotaMunicipio(hashAtual);
   const totalFrota = valoresPorCodigo(dados.frota, "TOTAL").get(codigo);
   const metaMun = metaPorRota(
     { pagina: "municipio", codigo },

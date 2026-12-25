@@ -108,6 +108,7 @@ describe("breadcrumb Início › Brasil › Categoria", () => {
     expect(html).toContain('aria-current="page"');
     expect(html.match(/aria-current="page"/g)?.length).toBe(1);
     expect(html).not.toContain("Automóvel");
+    expect(html).not.toContain("Combustível");
     expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Brasil"));
   });
 
@@ -129,6 +130,50 @@ describe("breadcrumb Início › Brasil › Categoria", () => {
     );
     expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Brasil"));
     expect(html.indexOf("Brasil")).toBeLessThan(html.indexOf("Automóvel"));
+  });
+
+  it("tema: Início › Brasil › tema com aria-current no tema", () => {
+    const html = htmlBreadcrumbBrasil("TOTAL", tipos, "combustivel");
+    expect(html).toContain(`href="${HASH_BRASIL}"`);
+    expect(html).toContain(">Brasil</a>");
+    expect(html).toContain('href="#/brasil/combustivel"');
+    expect(html).toContain(">Combustível</a>");
+    expect(html).toContain('aria-current="page"');
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html).toMatch(
+      new RegExp(`href="${HASH_BRASIL}"(?![^>]*aria-current)`),
+    );
+    expect(html).toMatch(
+      /href="#\/brasil\/combustivel"[^>]*aria-current="page"/,
+    );
+    expect(html.indexOf("Brasil")).toBeLessThan(html.indexOf("Combustível"));
+    expect(html).not.toContain("Automóvel");
+  });
+
+  it("tema tem prioridade sobre ?cat= na migalha", () => {
+    const html = htmlBreadcrumbBrasil("AUTOMOVEL", tipos, "cores");
+    expect(html).toContain(">Cores</a>");
+    expect(html).toContain('href="#/brasil/cores"');
+    expect(html).not.toContain("Automóvel");
+    expect(html).not.toContain("?cat=");
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+  });
+
+  it("todos os temas nacionais têm rótulo e aria-current", () => {
+    const casos = [
+      ["combustivel", "Combustível"],
+      ["cores", "Cores"],
+      ["ano-fabricacao", "Ano de fabricação"],
+      ["tipos-de-veiculos", "Tipos de veículo"],
+    ] as const;
+    for (const [tema, rotulo] of casos) {
+      const html = htmlBreadcrumbBrasil("TOTAL", tipos, tema);
+      expect(html).toContain(`href="#/brasil/${tema}"`);
+      expect(html).toContain(`>${rotulo}</a>`);
+      expect(html).toMatch(
+        new RegExp(`href="#/brasil/${tema}"[^>]*aria-current="page"`),
+      );
+    }
   });
 
   it("escapa HTML perigoso no rótulo da categoria", () => {

@@ -121,6 +121,7 @@ import {
   sortearEstadoBrasil,
   sortearRegiaoBrasil,
   temaRotaBrasil,
+  type TemaBrasil,
   temEstadosParaAleatoriaBrasil,
   temEstadosParaDueloBrasil,
   temRegioesParaAleatoriaBrasil,
@@ -304,16 +305,18 @@ export function htmlDescobertaBrasil(): string {
 }
 
 /**
- * Orientação do topo: breadcrumb (Início › Brasil [› Categoria]) +
+ * Orientação do topo: breadcrumb (Início › Brasil [› Categoria|Tema]) +
  * faixa de descoberta. Um bloco só — sem painéis pesados.
+ * Com `#/brasil/<tema>`, a migalha termina no rótulo do tema.
  */
 export function htmlOrientacaoBrasil(
   colunaCat: string,
   tipos: readonly Tipo[],
+  tema: TemaBrasil | null = null,
 ): string {
   return (
     `<div class="br-orientacao">` +
-    htmlBreadcrumbBrasil(colunaCat, tipos) +
+    htmlBreadcrumbBrasil(colunaCat, tipos, tema) +
     htmlDescobertaBrasil() +
     `</div>`
   );
@@ -532,12 +535,13 @@ function secaoHeroBrasil(
   dados: Dados,
   extrasAcoes: readonly string[],
   colunaCat: string,
+  tema: TemaBrasil | null = null,
 ): string {
   const br = agregarLugar(dados, null);
   const tipos = ordenarTipos(dados.meta.tipos);
   const kpis = calcularKpisCatBrasil(dados, colunaCat, tipos);
   return (
-    htmlOrientacaoBrasil(colunaCat, tipos) +
+    htmlOrientacaoBrasil(colunaCat, tipos, tema) +
     `<header class="municipio-cabecalho mun-hero br-hero">` +
     `<div class="mun-hero-topo br-hero-topo">` +
     `<div class="mun-hero-identidade br-hero-identidade">` +
@@ -2035,6 +2039,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   const hashInicial = window.location.hash;
   const tiposCat = ordenarTipos(dados.meta.tipos);
   const colunaCat = lerCatBrasil(hashInicial, tiposCat);
+  const temaBr = temaRotaBrasil(hashInicial);
   const estado: EstadoPagina = {
     // Carregamento inicial: ordenação da tabela de estados a partir de ?ord=.
     ordem: lerOrdBrasil(hashInicial),
@@ -2063,7 +2068,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   ].filter((s) => !!s && s.trim());
   container.classList.add("br-moderno");
   container.innerHTML = comCabecalhoImpressao(
-    secaoHeroBrasil(dados, extrasAcoes, colunaCat) +
+    secaoHeroBrasil(dados, extrasAcoes, colunaCat, temaBr) +
       htmlSecaoDistribuicaoUfBrasil(dados, colunaCat, tiposCat) +
       secaoRetratoBrasil(dados) +
       secaoCardsRegioesBrasil(dados) +
