@@ -499,10 +499,17 @@ export function formatarNumero(n) {
   return Math.trunc(v).toLocaleString("pt-BR");
 }
 
-/** Percentual em pt-BR (ex.: 27.61 → "27,61"). */
+/**
+ * Percentual em pt-BR sem o sufixo "%" (callers acrescentam `%`).
+ * Ex.: 27.61 → "27,61"; 0 → "0,0".
+ * Frações positivas menores que 0,01 viram "< 0,01" (evita "0,00%" falso nas páginas SEO).
+ */
 export function formatarParticipacao(pct) {
   const v = Number(pct);
   if (!Number.isFinite(v) || v < 0) return "0";
+  if (v === 0) return "0,0";
+  // Callers fazem `${formatarParticipacao(pct)}%` — não incluir "%" aqui.
+  if (v > 0 && v < 0.01) return "< 0,01";
   const digitos = v > 0 && v < 10 ? 2 : 1;
   return v.toLocaleString("pt-BR", {
     minimumFractionDigits: digitos,

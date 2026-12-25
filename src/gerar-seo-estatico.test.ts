@@ -225,6 +225,26 @@ describe("formatarNumero / rotuloMes / lastmod / participação", () => {
     expect(formatarParticipacao(0)).toBe("0,0");
   });
 
+  it("frações positivas < 0,01% viram < 0,01 (sem % no helper)", () => {
+    // Contagem > 0 com participação minúscula (ex.: Ferrari em SP na auditoria v19)
+    expect(formatarParticipacao(0.0001)).toBe("< 0,01");
+    expect(formatarParticipacao(0.004)).toBe("< 0,01");
+    expect(formatarParticipacao(0.008)).toBe("< 0,01");
+    expect(formatarParticipacao(0.00999)).toBe("< 0,01");
+    // Helper não inclui "%" — callers fazem `${formatarParticipacao(pct)}%`
+    expect(formatarParticipacao(0.004)).not.toContain("%");
+    expect(`${formatarParticipacao(0.004)}%`).toBe("< 0,01%");
+    expect(`${formatarParticipacao(0.004)}%`).not.toBe("< 0,01%%");
+    expect(`(${formatarParticipacao(0.004)}%)`).not.toBe("(0,00%)");
+  });
+
+  it("zero real e limiar 0,01% mantêm formatação numérica", () => {
+    expect(formatarParticipacao(0)).toBe("0,0");
+    expect(`${formatarParticipacao(0)}%`).toBe("0,0%");
+    expect(formatarParticipacao(0.01)).toBe("0,01");
+    expect(`${formatarParticipacao(0.01)}%`).toBe("0,01%");
+  });
+
   it("converte competência YYYY-MM", () => {
     expect(rotuloMes("2026-10")).toBe("outubro de 2026");
     expect(rotuloMes("2024-01")).toBe("janeiro de 2024");
