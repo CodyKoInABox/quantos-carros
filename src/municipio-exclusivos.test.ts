@@ -9,8 +9,10 @@ import {
   ROTULO_NAV_EXCLUSIVOS_MUNICIPIO,
   TOP_EXCLUSIVOS_MUNICIPIO,
   abrirBlocoPaiExclusivosMunicipio,
+  aplicarPosicoesRankingExclusivosMunicipio,
   atualizarAtalhoCatalogoExclusivosMunicipio,
   atualizarContextoEstadualExclusivosMunicipio,
+  calcularPosicaoRankingExclusivosMunicipio,
   comPosicaoExclusivosMunicipio,
   compararExclusivosMunicipio,
   filtrarExclusivosMunicipio,
@@ -26,12 +28,14 @@ import {
   mostrarFiltroExclusivosMunicipio,
   ordenarExclusivosMunicipio,
   participacaoExclusivosNoEstado,
+  posicaoCidadeEmRankingExclusivos,
   preposicaoUfExclusivosMunicipio,
   rankingExclusivosMunicipio,
   rotuloAtalhoCatalogoExclusivosMunicipio,
   secaoExclusivosMunicipio,
   somarUnidadesExclusivosMunicipio,
   textoContextoEstadualExclusivosMunicipio,
+  textoPosicaoRankingExclusivosMunicipio,
   type ItemExclusivoMunicipio,
 } from "./municipio-exclusivos";
 import { formatarPercentual } from "./format";
@@ -831,6 +835,256 @@ describe("contexto estadual — participação carros ≠ motos", () => {
   });
 });
 
+describe("posição no ranking de municípios (carros ≠ motos)", () => {
+  const rankingCarros = [
+    { codigo: "3550308", uf: "SP", unidades: 100 }, // 1º BR · 1º SP
+    { codigo: "3304557", uf: "RJ", unidades: 80 }, // 2º BR · 1º RJ
+    { codigo: "4106902", uf: "PR", unidades: 50 }, // 3º BR · 1º PR
+    { codigo: "3518800", uf: "SP", unidades: 40 }, // 4º BR · 2º SP
+    { codigo: "2927408", uf: "BA", unidades: 10 }, // 5º BR · 1º BA
+  ];
+  const rankingMotos = [
+    { codigo: "3304557", uf: "RJ", unidades: 60 }, // 1º BR · 1º RJ
+    { codigo: "3550308", uf: "SP", unidades: 30 }, // 2º BR · 1º SP
+    { codigo: "3518800", uf: "SP", unidades: 5 }, // 3º BR · 2º SP
+  ];
+
+  it("posicaoCidadeEmRankingExclusivos: 1-based ou null fora da lista", () => {
+    expect(posicaoCidadeEmRankingExclusivos(rankingCarros, "3550308")).toBe(1);
+    expect(posicaoCidadeEmRankingExclusivos(rankingCarros, "3518800")).toBe(4);
+    expect(
+      posicaoCidadeEmRankingExclusivos(rankingCarros, "9999999"),
+    ).toBeNull();
+    expect(posicaoCidadeEmRankingExclusivos(rankingCarros, "")).toBeNull();
+    expect(posicaoCidadeEmRankingExclusivos(rankingCarros, "  ")).toBeNull();
+  });
+
+  it("calcula Brasil + UF; carros e motos nunca se misturam", () => {
+    const spCarros = calcularPosicaoRankingExclusivosMunicipio(
+      rankingCarros,
+      "3550308",
+      "SP",
+      100,
+    );
+    expect(spCarros).toEqual({ brasil: 1, uf: 1 });
+
+    const spMotos = calcularPosicaoRankingExclusivosMunicipio(
+      rankingMotos,
+      "3550308",
+      "SP",
+      30,
+    );
+    expect(spMotos).toEqual({ brasil: 2, uf: 1 });
+    // Mesma cidade, abas distintas → posições distintas.
+    expect(spCarros).not.toEqual(spMotos);
+
+    const guaruCarros = calcularPosicaoRankingExclusivosMunicipio(
+      rankingCarros,
+      "3518800",
+      "SP",
+      40,
+    );
+    expect(guaruCarros).toEqual({ brasil: 4, uf: 2 });
+
+    const guaruMotos = calcularPosicaoRankingExclusivosMunicipio(
+      rankingMotos,
+      "3518800",
+      "SP",
+      5,
+    );
+    expect(guaruMotos).toEqual({ brasil: 3, uf: 2 });
+  });
+
+  it("0 exclusivos ou cidade fora do ranking: null (sem inventar)", () => {
+    expect(
+      calcularPosicaoRankingExclusivosMunicipio(
+        rankingCarros,
+        "3550308",
+        "SP",
+        0,
+      ),
+    ).toBeNull();
+    expect(
+      calcularPosicaoRankingExclusivosMunicipio(
+        rankingCarros,
+        "3550308",
+        "SP",
+        Number.NaN,
+      ),
+    ).toBeNull();
+    expect(
+      calcularPosicaoRankingExclusivosMunicipio(
+        rankingCarros,
+        "9999999",
+        "SP",
+        12,
+      ),
+    ).toBeNull();
+    // Motos: SP existe em carros, mas aqui o ranking é só motos — cidade
+    // ausente no ranking de motos não herda posição de carros.
+    expect(
+      calcularPosicaoRankingExclusivosMunicipio(
+        rankingMotos,
+        "4106902",
+        "PR",
+        50,
+      ),
+    ).toBeNull();
+  });
+
+  it("texto: preposição pt-BR correta (de SP / do RJ / da BA)", () => {
+    expect(
+      textoPosicaoRankingExclusivosMunicipio({ brasil: 1, uf: 1 }, "SP"),
+    ).toBe("1º no Brasil · 1º de SP");
+    expect(
+      textoPosicaoRankingExclusivosMunicipio({ brasil: 2, uf: 1 }, "RJ"),
+    ).toBe("2º no Brasil · 1º do RJ");
+    expect(
+      textoPosicaoRankingExclusivosMunicipio({ brasil: 5, uf: 1 }, "BA"),
+    ).toBe("5º no Brasil · 1º da BA");
+    expect(
+      textoPosicaoRankingExclusivosMunicipio({ brasil: null, uf: 3 }, "SP"),
+    ).toBe("3º de SP");
+    expect(
+      textoPosicaoRankingExclusivosMunicipio({ brasil: 2, uf: null }, "PR"),
+    ).toBe("2º no Brasil");
+    expect(
+      textoPosicaoRankingExclusivosMunicipio({ brasil: null, uf: null }, "SP"),
+    ).toBe("");
+    expect(textoPosicaoRankingExclusivosMunicipio(null, "SP")).toBe("");
+  });
+
+  it("HTML do contexto inclui ranking na aba certa sem misturar", () => {
+    const pct = participacaoExclusivosNoEstado(100, 200)!;
+    const htmlCarros = htmlContextoEstadualExclusivosMunicipio(
+      "carros",
+      "SP",
+      pct,
+      { brasil: 1, uf: 1 },
+    );
+    expect(htmlCarros).toContain("data-mun-exc-contexto");
+    expect(htmlCarros).toContain("data-mun-exc-rank");
+    expect(htmlCarros).toContain("carros exclusivos de SP");
+    expect(htmlCarros).toContain("1º no Brasil · 1º de SP");
+    expect(htmlCarros).not.toContain("motos");
+
+    const htmlMotos = htmlContextoEstadualExclusivosMunicipio(
+      "motos",
+      "RJ",
+      pct,
+      { brasil: 1, uf: 1 },
+    );
+    expect(htmlMotos).toContain("motos exclusivas do RJ");
+    expect(htmlMotos).toContain("1º no Brasil · 1º do RJ");
+    expect(htmlMotos).not.toContain("carros");
+
+    // Só posição (sem %): ainda exibe a pílula.
+    const soRank = htmlContextoEstadualExclusivosMunicipio(
+      "carros",
+      "BA",
+      null,
+      { brasil: 5, uf: 1 },
+    );
+    expect(soRank).toContain("5º no Brasil · 1º da BA");
+    expect(soRank).not.toContain("Representa");
+    expect(soRank).toContain("data-mun-exc-rank");
+  });
+
+  it("htmlExclusivosMunicipio grava data-attrs de posição por aba", () => {
+    const ranking = {
+      carros: [
+        item({
+          marcaNome: "Bugatti",
+          modeloNome: "Chiron",
+          qtdCidade: 10,
+          totalBrasil: 1,
+          tipo: "carros",
+        }),
+      ],
+      motos: [
+        item({
+          marcaNome: "Ducati",
+          modeloNome: "Monster",
+          qtdCidade: 5,
+          totalBrasil: 2,
+          tipo: "motos",
+          categoria: "motos-exclusivas",
+          rotuloCategoria: "Motos exclusivas",
+        }),
+      ],
+    };
+    const html = htmlExclusivosMunicipio(ranking, "3550308", "São Paulo", {
+      uf: "SP",
+      unidadesEstado: { carros: 100, motos: 50 },
+      posicoesRanking: {
+        carros: { brasil: 1, uf: 1 },
+        motos: { brasil: 2, uf: 1 },
+      },
+    });
+    expect(html).toContain('data-mun-exc-pos-br-carros="1"');
+    expect(html).toContain('data-mun-exc-pos-uf-carros="1"');
+    expect(html).toContain('data-mun-exc-pos-br-motos="2"');
+    expect(html).toContain('data-mun-exc-pos-uf-motos="1"');
+    // Aba inicial = carros: ranking de carros na linha.
+    expect(html).toContain("1º no Brasil · 1º de SP");
+    expect(html).toContain("data-mun-exc-rank");
+  });
+
+  it("aplicarPosicoesRankingExclusivosMunicipio atualiza contexto da aba", () => {
+    let contextoHtml = htmlContextoEstadualExclusivosMunicipio(
+      "carros",
+      "SP",
+      10,
+    );
+    const contextoEl = {
+      get outerHTML() {
+        return contextoHtml;
+      },
+      set outerHTML(v: string) {
+        contextoHtml = v;
+      },
+      remove() {
+        contextoHtml = "";
+      },
+    };
+    const dataset: Record<string, string> = {
+      munExcUf: "SP",
+      munExcPctCarros: "10",
+      munExcPctMotos: "20",
+    };
+    const secao = {
+      dataset,
+      querySelector(sel: string) {
+        if (sel === "[data-mun-exc-contexto]")
+          return contextoHtml ? contextoEl : null;
+        if (sel === ".mun-exc-aba-ativa[data-mun-exc-aba]")
+          return { dataset: { munExcAba: "carros" } };
+        if (sel === ".mun-exc-paineis") return null;
+        if (sel === ".mun-exc-abas" || sel === ".mun-exc-unico") return null;
+        if (sel === "[data-mun-exc-painel]") return null;
+        return null;
+      },
+    };
+    const raiz = {
+      querySelector(sel: string) {
+        return sel === "[data-mun-exc]" ? secao : null;
+      },
+    };
+
+    aplicarPosicoesRankingExclusivosMunicipio(raiz as unknown as HTMLElement, {
+      carros: { brasil: 1, uf: 1 },
+      motos: { brasil: 3, uf: 2 },
+    });
+    expect(dataset.munExcPosBrCarros).toBe("1");
+    expect(dataset.munExcPosUfCarros).toBe("1");
+    expect(dataset.munExcPosBrMotos).toBe("3");
+    expect(dataset.munExcPosUfMotos).toBe("2");
+    expect(contextoHtml).toContain("1º no Brasil · 1º de SP");
+    expect(contextoHtml).toContain("carros exclusivos de SP");
+    expect(contextoHtml).not.toContain("motos");
+  });
+});
+
 describe("hashExclusivosMunicipio / atalho catálogo", () => {
   it("mantém carros e motos em hashes separados", () => {
     const carros = hashExclusivosMunicipio("3550308", "carros");
@@ -1242,6 +1496,7 @@ describe("CSS dedicado municipio-exclusivos", () => {
     const css = ler("municipio-exclusivos.css");
     expect(css).toContain(".mun-exc-contexto");
     expect(css).toContain(".mun-exc-ctx-estado");
+    expect(css).toContain(".mun-exc-ctx-rank");
     expect(css).toMatch(
       /\.mun-exc-contexto\s*\{[^}]*max-width:\s*min\(100%,\s*64rem\)/s,
     );
@@ -1261,6 +1516,9 @@ describe("CSS dedicado municipio-exclusivos", () => {
     expect(mm).toContain("rankingExclusivosMunicipio");
     expect(mm).toContain("ligarExclusivosMunicipio");
     expect(mm).toContain("somarUnidadesExclusivosMunicipio");
+    expect(mm).toContain("aplicarPosicoesRankingExclusivosMunicipio");
+    expect(mm).toContain("calcularPosicaoRankingExclusivosMunicipio");
+    expect(mm).toContain("rankingCidadesExclusivos");
     expect(mm).toContain('from "./municipio-exclusivos"');
     expect(mm).toContain("unidadesEstado");
     expect(mm).toContain("uf: m.uf");

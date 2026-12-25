@@ -6,14 +6,19 @@ import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import type { Dados } from "./dados";
 import {
   buscarCatalogoExclusivo,
+  montarExclusivos,
   ROTULO_GRUPO_EXCLUSIVOS,
   tipoExclusivoDaCategoria,
 } from "./exclusivos";
+import { rankingCidadesExclusivos } from "./exclusivos-cidades-ranking";
 import {
+  aplicarPosicoesRankingExclusivosMunicipio,
+  calcularPosicaoRankingExclusivosMunicipio,
   htmlExclusivosMunicipio,
   ligarExclusivosMunicipio,
   rankingExclusivosMunicipio,
   somarUnidadesExclusivosMunicipio,
+  type PosicoesRankingExclusivosMunicipio,
 } from "./municipio-exclusivos";
 import {
   formatarData,
@@ -36,6 +41,7 @@ import type { LinhaLista } from "./lista";
 import {
   agruparAnos,
   carregarIndice,
+  carregarMarca,
   carregarMunicipioMM,
   carregarUfMM,
   destaquesLocais,
@@ -44,7 +50,7 @@ import {
   somarPorMarca,
   textoRazao,
 } from "./mm";
-import type { FrotaLugarMM, IndiceMM, ResumoAnos } from "./mm";
+import type { ArquivoMarca, FrotaLugarMM, IndiceMM, ResumoAnos } from "./mm";
 import { linkCompararTopMM } from "./ranking-mm";
 import { renderizarSkeletonLista } from "./skeleton";
 import "./municipio-mm-moderno.css";
@@ -1561,6 +1567,73 @@ function ligarOrdenacaoMm(
   });
 }
 
+/**
+ * Carrega arquivos MM das marcas do catálogo de exclusivos (carros OU motos).
+ * Reusa o cache LRU de `carregarJsonMm` — sem inventar totais.
+ */
+async function carregarArquivosMarcasExclusivas(
+  indice: IndiceMM,
+  categoria: "todas" | "motos-exclusivas",
+): Promise<ArquivoMarca[]> {
+  const montado = montarExclusivos(indice, categoria);
+  const porSlug = new Map(indice.marcas.map((marca) => [marca.slug, marca]));
+  const carregados = await Promise.all(
+    montado.marcas.map(async (m) => {
+      const meta = porSlug.get(m.slug);
+      if (!meta) return null;
+      try {
+        return await carregarMarca(indice, meta.id);
+      } catch (erro) {
+        console.error(erro);
+        return null;
+      }
+    }),
+  );
+  return carregados.filter((a): a is ArquivoMarca => a !== null);
+}
+
+/**
+ * Posições reais da cidade no ranking de municípios com exclusivos
+ * (Brasil + UF), carros e motos estritamente separados. Usa a mesma
+ * agregação de `#/exclusivos` (`rankingCidadesExclusivos`).
+ */
+async function carregarPosicoesRankingExclusivosMunicipio(
+  dados: Dados,
+  indice: IndiceMM,
+  codigoIbge: string,
+  uf: string,
+  unidadesCidade: { carros: number; motos: number },
+): Promise<PosicoesRankingExclusivosMunicipio> {
+  const precisaCarros = unidadesCidade.carros > 0;
+  const precisaMotos = unidadesCidade.motos > 0;
+  const [arqCarros, arqMotos] = await Promise.all([
+    precisaCarros
+      ? carregarArquivosMarcasExclusivas(indice, "todas")
+      : Promise.resolve([] as ArquivoMarca[]),
+    precisaMotos
+      ? carregarArquivosMarcasExclusivas(indice, "motos-exclusivas")
+      : Promise.resolve([] as ArquivoMarca[]),
+  ]);
+
+  const carros = precisaCarros
+    ? calcularPosicaoRankingExclusivosMunicipio(
+        rankingCidadesExclusivos(dados, indice, arqCarros),
+        codigoIbge,
+        uf,
+        unidadesCidade.carros,
+      )
+    : null;
+  const motos = precisaMotos
+    ? calcularPosicaoRankingExclusivosMunicipio(
+        rankingCidadesExclusivos(dados, indice, arqMotos),
+        codigoIbge,
+        uf,
+        unidadesCidade.motos,
+      )
+    : null;
+  return { carros, motos };
+}
+
 /** Carrega os arquivos e preenche o placeholder, se ele ainda estiver na página. */
 export async function preencherMarcasModelos(
   raiz: HTMLElement,
@@ -1617,6 +1690,10 @@ export async function preencherMarcasModelos(
       carros: somarUnidadesExclusivosMunicipio(rankingExcUf.carros),
       motos: somarUnidadesExclusivosMunicipio(rankingExcUf.motos),
     };
+    const unidadesCidadeExc = {
+      carros: somarUnidadesExclusivosMunicipio(rankingExc.carros),
+      motos: somarUnidadesExclusivosMunicipio(rankingExc.motos),
+    };
     el.innerHTML =
       secaoResumo(c, tops.totalMarcas, tops.mapaPorMarca, resumo, resumoBr) +
       secaoMarcas(
@@ -1652,6 +1729,21 @@ export async function preencherMarcasModelos(
       cidadeModelosLista,
     );
     ligarExclusivosMunicipio(el, rankingExc);
+    // Posições Brasil/UF: agregação real via arquivos das marcas exclusivas
+    // (cache MM). Não bloqueia a pintura inicial; omite se não calculável.
+    if (unidadesCidadeExc.carros > 0 || unidadesCidadeExc.motos > 0) {
+      void carregarPosicoesRankingExclusivosMunicipio(
+        dados,
+        indice,
+        codigo,
+        m.uf,
+        unidadesCidadeExc,
+      ).then((posicoes) => {
+        if (!el.isConnected) return;
+        if (!el.querySelector("[data-mun-exc]")) return;
+        aplicarPosicoesRankingExclusivosMunicipio(el, posicoes);
+      });
+    }
     ligarOrdenacaoMm(
       el,
       c,

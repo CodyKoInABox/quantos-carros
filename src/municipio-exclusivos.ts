@@ -277,6 +277,95 @@ export function preposicaoUfExclusivosMunicipio(
 }
 
 /**
+ * Posição 1-based da cidade no ranking de municípios com exclusivos
+ * (carros OU motos — nunca misturados). `null` = não calculável.
+ */
+export interface PosicaoRankingExclusivosMunicipio {
+  /** Posição no Brasil entre cidades com > 0 exclusivos da categoria. */
+  brasil: number | null;
+  /** Posição na UF entre cidades com > 0 exclusivos da categoria. */
+  uf: number | null;
+}
+
+/** Posições por aba (carros ≠ motos). */
+export interface PosicoesRankingExclusivosMunicipio {
+  carros: PosicaoRankingExclusivosMunicipio | null;
+  motos: PosicaoRankingExclusivosMunicipio | null;
+}
+
+/**
+ * Posição 1-based de `codigoIbge` numa lista já ordenada (ranking oficial).
+ * `null` se o código estiver vazio ou a cidade não estiver na lista.
+ */
+export function posicaoCidadeEmRankingExclusivos(
+  cidadesOrdenadas: readonly { codigo: string }[],
+  codigoIbge: string,
+): number | null {
+  const cod = codigoIbge.trim();
+  if (!cod) return null;
+  const idx = cidadesOrdenadas.findIndex((c) => c.codigo === cod);
+  return idx < 0 ? null : idx + 1;
+}
+
+/**
+ * Calcula posições Brasil + UF a partir do ranking nacional já ordenado
+ * (mesma ordem de `rankingCidadesExclusivos` / `compararCidadesRankingExclusivos`).
+ *
+ * Só devolve posições quando `unidadesCidade > 0` e a cidade aparece no
+ * ranking real — nunca estima. Carros e motos devem ser calculados em
+ * chamadas separadas (listas distintas).
+ */
+export function calcularPosicaoRankingExclusivosMunicipio(
+  rankingBrasil: readonly {
+    codigo: string;
+    uf: string;
+    unidades: number;
+  }[],
+  codigoIbge: string,
+  uf: string,
+  unidadesCidade: number,
+): PosicaoRankingExclusivosMunicipio | null {
+  const unidades = numeroFinito(unidadesCidade);
+  if (unidades === null || !(unidades > 0)) return null;
+  const cod = codigoIbge.trim();
+  const u = uf.trim().toUpperCase();
+  if (!cod) return null;
+
+  const brasil = posicaoCidadeEmRankingExclusivos(rankingBrasil, cod);
+  const naUf = u
+    ? rankingBrasil.filter((c) => c.uf.trim().toUpperCase() === u)
+    : [];
+  const posUf = u ? posicaoCidadeEmRankingExclusivos(naUf, cod) : null;
+
+  if (brasil === null && posUf === null) return null;
+  return { brasil, uf: posUf };
+}
+
+/**
+ * Texto enxuto pt-BR da posição no ranking (aba ativa).
+ * Ex.: `"1º no Brasil · 1º de SP"`, `"3º do RJ"`, `"2º no Brasil"`.
+ * Preposição da UF: de/do/da. String vazia se nada for calculável.
+ */
+export function textoPosicaoRankingExclusivosMunicipio(
+  posicao: PosicaoRankingExclusivosMunicipio | null | undefined,
+  uf: string,
+): string {
+  if (!posicao) return "";
+  const u = uf.trim().toUpperCase();
+  const partes: string[] = [];
+  const br = numeroFinito(posicao.brasil);
+  if (br !== null && br >= 1) {
+    partes.push(`${formatarInteiro(br)}º no Brasil`);
+  }
+  const posUf = numeroFinito(posicao.uf);
+  if (posUf !== null && posUf >= 1 && u) {
+    const prep = preposicaoUfExclusivosMunicipio(u);
+    partes.push(`${formatarInteiro(posUf)}º ${prep} ${u}`);
+  }
+  return partes.join(" · ");
+}
+
+/**
  * Texto compacto pt-BR da participação estadual (aba ativa).
  * Ex.: `"Representa 12,3% dos carros exclusivos de SP"`.
  * String vazia se UF/pct inválidos (sem NaN/undefined no texto).
@@ -298,19 +387,35 @@ export function textoContextoEstadualExclusivosMunicipio(
 }
 
 /**
- * HTML da linha de contexto estadual (participação + link discreto à UF).
- * `""` sem dados reais válidos. Carros e motos nunca se misturam no href.
+ * HTML da linha de contexto estadual (participação + posição no ranking +
+ * link discreto à UF). `""` sem dados reais válidos.
+ * Carros e motos nunca se misturam no href nem na posição.
  */
 export function htmlContextoEstadualExclusivosMunicipio(
   tipo: TipoExclusivo,
   uf: string,
   pct: number | null,
+  posicao: PosicaoRankingExclusivosMunicipio | null = null,
 ): string {
   const u = uf.trim().toUpperCase();
   const p = numeroFinito(pct);
-  if (!u || p === null) return "";
-  const pctTxt = formatarPercentual(p);
-  if (!pctTxt || pctTxt === "–") return "";
+  const pctTxt = u && p !== null ? formatarPercentual(p) : "";
+  const temPct = !!pctTxt && pctTxt !== "–";
+  const rankTxt = u ? textoPosicaoRankingExclusivosMunicipio(posicao, u) : "";
+  if (!temPct && !rankTxt) return "";
+
+  const rankHtml = rankTxt
+    ? `<span class="mun-exc-ctx-rank" data-mun-exc-rank>` +
+      `${temPct ? " · " : ""}${esc(rankTxt)}` +
+      `</span>`
+    : "";
+
+  if (!temPct) {
+    return (
+      `<p class="mun-exc-contexto" data-mun-exc-contexto>` + rankHtml + `</p>`
+    );
+  }
+
   const href = hashExclusivosUfMunicipio(u, tipo);
   const prepUf = preposicaoUfExclusivosMunicipio(u);
   const rotuloLink =
@@ -323,6 +428,7 @@ export function htmlContextoEstadualExclusivosMunicipio(
     `Representa ${esc(pctTxt)} ${preposicao} ` +
     `<a class="mun-exc-ctx-estado" data-mun-exc-estado href="${esc(href)}">` +
     `${esc(rotuloLink)}</a>` +
+    rankHtml +
     `</p>`
   );
 }
@@ -571,6 +677,57 @@ export interface OpcoesHtmlExclusivosMunicipio {
    * sem misturar carros/motos). Usado na linha de participação.
    */
   unidadesEstado?: UnidadesEstadoExclusivosMunicipio;
+  /**
+   * Posições reais no ranking de municípios (carros ≠ motos), quando já
+   * calculadas a partir de `rankingCidadesExclusivos`. Opcionais — a linha
+   * de contexto também pode ser enriquecida depois via
+   * {@link aplicarPosicoesRankingExclusivosMunicipio}.
+   */
+  posicoesRanking?: PosicoesRankingExclusivosMunicipio;
+}
+
+/** Serializa posição opcional em `data-*` (omite se null/ausente). */
+function attrPosicaoRanking(
+  chave: "br-carros" | "uf-carros" | "br-motos" | "uf-motos",
+  valor: number | null | undefined,
+): string {
+  const n = numeroFinito(valor);
+  if (n === null || !(n >= 1)) return "";
+  return ` data-mun-exc-pos-${chave}="${esc(String(n))}"`;
+}
+
+/** Lê posição 1-based de `data-mun-exc-pos-*` (null se ausente/inválida). */
+function lerPosicaoDataAttr(
+  secao: HTMLElement,
+  chave: "brCarros" | "ufCarros" | "brMotos" | "ufMotos",
+): number | null {
+  const mapa: Record<typeof chave, string | undefined> = {
+    brCarros: secao.dataset.munExcPosBrCarros,
+    ufCarros: secao.dataset.munExcPosUfCarros,
+    brMotos: secao.dataset.munExcPosBrMotos,
+    ufMotos: secao.dataset.munExcPosUfMotos,
+  };
+  const bruto = mapa[chave];
+  if (bruto === undefined || bruto === "") return null;
+  const n = numeroFinito(Number(bruto));
+  return n !== null && n >= 1 ? n : null;
+}
+
+/** Monta o objeto de posição da aba a partir dos `data-*` da seção. */
+function posicaoDeDataAttrs(
+  secao: HTMLElement,
+  tipo: TipoExclusivo,
+): PosicaoRankingExclusivosMunicipio | null {
+  const brasil =
+    tipo === "motos"
+      ? lerPosicaoDataAttr(secao, "brMotos")
+      : lerPosicaoDataAttr(secao, "brCarros");
+  const uf =
+    tipo === "motos"
+      ? lerPosicaoDataAttr(secao, "ufMotos")
+      : lerPosicaoDataAttr(secao, "ufCarros");
+  if (brasil === null && uf === null) return null;
+  return { brasil, uf };
 }
 
 /**
@@ -578,7 +735,8 @@ export interface OpcoesHtmlExclusivosMunicipio {
  * Com os dois tipos: abas Carros exclusivos (N) | Motos exclusivas (Y).
  * Com um só: rótulo claro, sem aba vazia.
  * Atalho único para `#/exclusivos` (cidade + aba ativa); atualiza ao trocar abas.
- * Linha de contexto estadual (participação) quando UF + totais reais existem.
+ * Linha de contexto estadual (participação + posição no ranking) quando há
+ * dados reais.
  */
 export function htmlExclusivosMunicipio(
   ranking: RankingExclusivosMunicipio,
@@ -617,9 +775,24 @@ export function htmlExclusivosMunicipio(
     pctMotos !== null
       ? ` data-mun-exc-pct-motos="${esc(String(pctMotos))}"`
       : "";
+
+  const posCarros = opcoes.posicoesRanking?.carros ?? null;
+  const posMotos = opcoes.posicoesRanking?.motos ?? null;
+  const posAttrs =
+    attrPosicaoRanking("br-carros", posCarros?.brasil) +
+    attrPosicaoRanking("uf-carros", posCarros?.uf) +
+    attrPosicaoRanking("br-motos", posMotos?.brasil) +
+    attrPosicaoRanking("uf-motos", posMotos?.uf);
+
   const pctInicial = inicial === "motos" ? pctMotos : pctCarros;
+  const posInicial = inicial === "motos" ? posMotos : posCarros;
   const contextoHtml = uf
-    ? htmlContextoEstadualExclusivosMunicipio(inicial, uf, pctInicial)
+    ? htmlContextoEstadualExclusivosMunicipio(
+        inicial,
+        uf,
+        pctInicial,
+        posInicial,
+      )
     : "";
 
   const abas = (() => {
@@ -674,7 +847,7 @@ export function htmlExclusivosMunicipio(
   return (
     `<section class="secao mun-exc mun-secao-alvo" id="${esc(ID_EXCLUSIVOS_CIDADE)}" ` +
     `data-mun-exc data-mun-exc-ibge="${esc(ibge)}"${nomeAttr}${ufAttr}` +
-    `${pctAttrCarros}${pctAttrMotos} ` +
+    `${pctAttrCarros}${pctAttrMotos}${posAttrs} ` +
     `aria-labelledby="${idBase}-titulo">` +
     `<h3 id="${idBase}-titulo">Exclusivos da cidade</h3>` +
     `<p class="mun-exc-criterio">${esc(CRITERIO_RANKING_EXCLUSIVOS_MUNICIPIO)}</p>` +
@@ -759,9 +932,9 @@ export function atualizarAtalhoCatalogoExclusivosMunicipio(
 }
 
 /**
- * Atualiza a linha de contexto estadual (participação + link UF) para a aba.
- * Lê `data-mun-exc-uf` / `data-mun-exc-pct-carros|motos`. Remove o nó se o
- * percentual da aba ativa for inválido.
+ * Atualiza a linha de contexto estadual (participação + posição + link UF)
+ * para a aba. Lê `data-mun-exc-uf` / `data-mun-exc-pct-*` /
+ * `data-mun-exc-pos-*`. Remove o nó se não houver nada calculável.
  */
 export function atualizarContextoEstadualExclusivosMunicipio(
   secao: HTMLElement,
@@ -774,7 +947,10 @@ export function atualizarContextoEstadualExclusivosMunicipio(
       : secao.dataset.munExcPctCarros;
   const pct =
     bruto !== undefined && bruto !== "" ? numeroFinito(Number(bruto)) : null;
-  const html = uf ? htmlContextoEstadualExclusivosMunicipio(tipo, uf, pct) : "";
+  const posicao = posicaoDeDataAttrs(secao, tipo);
+  const html = uf
+    ? htmlContextoEstadualExclusivosMunicipio(tipo, uf, pct, posicao)
+    : "";
   const atual = secao.querySelector<HTMLElement>("[data-mun-exc-contexto]");
   if (!html) {
     atual?.remove();
@@ -793,6 +969,47 @@ export function atualizarContextoEstadualExclusivosMunicipio(
     secao.querySelector(".mun-exc-abas") ??
     secao.querySelector(".mun-exc-unico");
   abas?.insertAdjacentHTML("afterend", html);
+}
+
+/**
+ * Grava posições reais no ranking (data-attrs) e redesenha o contexto da
+ * aba ativa. No-op se a seção não existir. Carros e motos nunca se misturam.
+ */
+export function aplicarPosicoesRankingExclusivosMunicipio(
+  raiz: HTMLElement,
+  posicoes: PosicoesRankingExclusivosMunicipio,
+): void {
+  const secao = raiz.querySelector<HTMLElement>("[data-mun-exc]");
+  if (!secao) return;
+
+  const gravar = (
+    chaveBr: "munExcPosBrCarros" | "munExcPosBrMotos",
+    chaveUf: "munExcPosUfCarros" | "munExcPosUfMotos",
+    pos: PosicaoRankingExclusivosMunicipio | null,
+  ) => {
+    const br = numeroFinito(pos?.brasil);
+    if (br !== null && br >= 1) secao.dataset[chaveBr] = String(br);
+    else delete secao.dataset[chaveBr];
+    const u = numeroFinito(pos?.uf);
+    if (u !== null && u >= 1) secao.dataset[chaveUf] = String(u);
+    else delete secao.dataset[chaveUf];
+  };
+
+  gravar("munExcPosBrCarros", "munExcPosUfCarros", posicoes.carros);
+  gravar("munExcPosBrMotos", "munExcPosUfMotos", posicoes.motos);
+
+  const abaAtiva = secao.querySelector<HTMLElement>(
+    ".mun-exc-aba-ativa[data-mun-exc-aba]",
+  );
+  const tipoAba = abaAtiva?.dataset.munExcAba;
+  let tipo: TipoExclusivo =
+    tipoAba === "motos" || tipoAba === "carros" ? tipoAba : "carros";
+  if (!abaAtiva) {
+    const unico = secao.querySelector<HTMLElement>("[data-mun-exc-painel]");
+    const t = unico?.dataset.munExcPainel;
+    if (t === "motos" || t === "carros") tipo = t;
+  }
+  atualizarContextoEstadualExclusivosMunicipio(secao, tipo);
 }
 
 /**
