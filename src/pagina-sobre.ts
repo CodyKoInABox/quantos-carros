@@ -510,10 +510,15 @@ export function htmlSobre(
     HASH_EXCLUSIVOS +
     '">Exclusivos</a> mostram o total oficial de cada critério lado a lado, sem inventar a interseção entre dimensões.</p>';
 
+  const seoEstatico =
+    "<p>No build do site, <code>scripts/gerar-seo-estatico.mjs</code> gera HTML indexável e um <code>sitemap.xml</code> a partir de <code>meta.json</code>, <code>dim/meta.json</code> e <code>mm/indice.json</code> (competência " +
+    esc(mes(meta.mes_referencia) || meta.mes_referencia) +
+    "). As famílias principais são <code>/brasil/*</code>, <code>/regiao/*</code>, <code>/estado/&lt;uf&gt;/*</code>, <code>/cidade/*</code>, <code>/marca/*</code>, <code>/modelo/*</code>, <code>/exclusivos/{carros,motos}/*</code> (sempre separados), <code>/rankings/*</code>, <code>/marcas/</code>, <code>/modelos/</code>, <code>/pesquisa/</code> e <code>/comparar/</code>. Cada URL estática aponta para a rota hash da SPA correspondente.</p>";
+
   const fontes =
     '<section id="sobre-fontes" class="secao sobre-secao sobre-ui-secao sobre-leitura-secao">' +
     "<h3>De onde vêm os números</h3>" +
-    '<p class="sobre-lead sobre-ui-secao-lead">Datas e arquivos vêm dos metadados oficiais embutidos no site (<code>meta.json</code> e <code>dim/meta.json</code>), não de textos fixos.</p>' +
+    '<p class="sobre-lead sobre-ui-secao-lead">Datas e arquivos vêm dos metadados oficiais embutidos no site (<code>meta.json</code>, <code>dim/meta.json</code> e <code>mm/indice.json</code>), não de textos fixos.</p>' +
     htmlResumoRapidoLeitura(dados, metas) +
     htmlCartoesFontesPrincipais(dados, metas) +
     '<p class="sobre-leitura-dica">Detalhes técnicos longos ficam recolhidos — abra só o que precisar.</p>' +
@@ -526,6 +531,11 @@ export function htmlSobre(
       "Planilhas separadas (sem cruzamento individual)",
       "Por que a pesquisa não inventa interseções",
       planilhasSeparadas,
+    ) +
+    htmlDetalheSobre(
+      "Páginas estáticas de SEO",
+      "HTML indexável e famílias de URL no build",
+      seoEstatico,
     ) +
     "</section>";
 
@@ -572,36 +582,36 @@ export function htmlSobre(
     htmlDetalheSobre(
       "Detalhes das funcionalidades",
       "Mapa, pesquisa, rankings, exclusivos e atalhos",
-      "<p>Além do " +
+      "<p>Rotas principais: " +
         '<a href="' +
         esc(linkMapa()) +
-        '" data-voltar>mapa</a>, da ' +
-        '<a href="' +
-        HASH_PESQUISA +
-        '">Pesquisa avançada</a> e desta página, dá para ver a ' +
+        '" data-voltar>Mapa</a> (<code>#/</code>), ' +
         '<a href="' +
         HASH_BRASIL +
-        '">visão do Brasil</a>, os ' +
-        '<a href="' +
-        HASH_DESTAQUES +
-        '">destaques e recordes</a>, os ' +
+        '">Brasil</a>, regiões (<code>#/regiao/&lt;slug&gt;</code>), estados (<code>#/estado/&lt;UF&gt;</code>), municípios (<code>#/municipio/&lt;codigo&gt;</code>), ' +
         '<a href="' +
         hashRanking(null) +
-        '">rankings</a> (marcas e modelos, ' +
-        '<a href="#/ranking/municipios">municípios</a> e ' +
-        '<a href="#/ranking/estados">estados</a>), o ' +
-        '<a href="#/comparar">comparador</a> (cidades, ' +
+        '">rankings</a> (<code>#/ranking*</code>: marcas/modelos, ' +
+        '<a href="#/ranking/municipios">municípios</a>, ' +
+        '<a href="#/ranking/estados">estados</a>), ' +
+        '<a href="#/comparar">comparativos</a> (<code>#/comparar*</code>: cidades, ' +
         '<a href="#/comparar/estados">estados</a>, ' +
-        '<a href="#/comparar/regioes">regiões</a>, marcas e modelos) e o ' +
+        '<a href="#/comparar/regioes">regiões</a>, marcas e ' +
         '<a href="' +
         HASH_DUELO_SOBRE +
-        '">Duelo de Modelos</a>, as ' +
+        '">Duelo de Modelos</a>), ' +
         '<a href="' +
+        HASH_PESQUISA +
+        '">Pesquisa</a> (<code>#/pesquisa</code> + busca global <kbd>Ctrl</kbd>+<kbd>K</kbd>), marcas (<code>#/marca/&lt;slug&gt;</code>), modelos (<code>#/modelo/&lt;marca&gt;/&lt;modelo&gt;</code>), ' +
+        'as <a href="' +
         HASH_EXCLUSIVOS +
-        '">marcas exclusivas e superesportivos</a> (carros e motos em abas separadas, filtros sincronizados na URL, cartograma de 27 UFs e perfil local SENATRAN) e a página ' +
+        '">marcas exclusivas e superesportivos</a> (<strong>Carros exclusivos</strong> e <strong>Motos exclusivas</strong> sempre separados; carros e motos em abas separadas, filtros sincronizados na URL, cartograma de 27 UFs e perfil local SENATRAN), ' +
+        '<a href="' +
+        HASH_DESTAQUES +
+        '">Destaques</a>, ' +
         '<a href="' +
         HASH_FAVORITOS +
-        '">Favoritos</a> (#/favoritos) para gerenciar os itens salvos no navegador. ' +
+        '">Favoritos</a> e esta página. ' +
         "A Pesquisa avançada (#/pesquisa) aceita linguagem natural em PT-BR com autocomplete e chips removíveis, compara 2 locais, mostra cartograma das 27 UFs e o atalho Ver no mapa — sempre com totais oficiais por planilha, sem cruzamentos inventados. " +
         'No mapa, presets rápidos (Frota total, Carros / 1.000 hab., Motos (% da frota), Caminhonetes (% da frota), Caminhões (% da frota), Ônibus (% da frota), Crescimento 2013→2026, Elétricos e híbridos, Diesel (% da frota), Alta potência (200+ cv), > 500 cv (%), 301–500 cv (%), 151–200 cv (%), 126–150 cv (%), 101–125 cv (%), 76–100 cv (%), 51–75 cv (%), 21–50 cv (%), Até 20 cv (%), Flex (%), Gasolina (%), Etanol (%), GNV (%), Financiados (%), Coleção (%), Roubo/furto (%), Sem restrição (%), Judicial (%), Benefício tributário (%), Leasing (%), Administrativa (%), Reserva de domínio (%), Penhor (%), Baixa alienação judicial (%), Brancos (%), Pretos (%), Prata (%), Vermelhos (%), Cinza (%), Azuis (%), Verdes (%), Amarelos (%), Marrons (%), Laranjas (%), Beges (%), Dourados (%), Roxos (%), Rosas (%), Grená (%), Fantasia (%), Carga (%), Mistos (%), Tração (%), Especiais (%), Corrida (%), Passageiros (%), 5+ eixos (%), 4 eixos (%), 3 eixos (%), 2 eixos (%), 1 eixo (%), Híbrido gasolina/elétrico (%), Híbrido flex (%), Híbrido plug-in (%), Flex + GNV (%), Gasolina + GNV (%), Híbrido (%), Híbrido diesel/elétrico (%), Álcool + GNV (%), Elétrico fonte externa (%), Elétrico fonte interna (%), Gasolina / gás natural (%), Gás metano (%), Álcool / gás natural (%), Diesel + GNV (%), Gasogênio (%), GNL (%), Diesel / gás natural (%), Célula de combustível (%), Etanol / elétrico (%), Híbrido + GNV (%) — 81 no total, validados contra dim/meta.json; pílulas de grupo com contagem — Todos (81), Geral (7), Combustível (26), Cor (16), Espécie (7), Restrição (10), Potência (10) e Eixos (5) —, busca em tempo real sem diferenciar acentos nem maiúsculas (atalho <kbd>f</kbd> no mapa; <kbd>Esc</kbd> limpa ou tira o foco), contador "N de 81" e estado vazio com Limpar filtro, e botão Aleatório, que sorteia entre os presets visíveis sem repetir o atual (também pelo atalho <kbd>s</kbd>) e a métrica % da frota por tipo; ao focar um lugar, o banner mostra um resumo da frota; o atalho Ver ranking abre o Ranking de municípios preservando tipo, métrica, crescimento/elétricos e foco geográfico; o botão Cidade aleatória sorteia um município (atalho <kbd>a</kbd>); no cartão do município selecionado há também Copiar resumo. ' +
         "Rankings de municípios e estados têm presets rápidos (Maior frota, Carros / 1.000 hab., Motos (% da frota), Caminhões (% da frota), Crescimento 2013–2026, Elétricos e híbridos), preservando região/UF/porte nos municípios e a região nos estados, além de % de motocicletas na frota e filtro por Tipo de veículo (SENATRAN: total, por 1.000 hab. ou % da frota), com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas; ?ord= na URL, preservando ?q=), busca que preserva a posição oficial no ranking, mini-barras proporcionais ao líder, Comparar top 2/3 (acompanhando filtro e ordenação aria-sort), Cidade aleatória e Sortear duelo no ranking de municípios, Copiar resumo, Ver no mapa e uma faixa de resumo agregado do recorte (população, frota, taxa por 1.000 hab. e % da frota do Brasil); no ranking de estados, Estado aleatório (respeitando o filtro ativo), Sortear duelo e filtro instantâneo por estado/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; slug da busca no arquivo; botão desabilitado com 0 linhas; preserva a posição real no ranking); o ranking explorável de marcas e modelos também tem presets (Marcas mais comuns, Modelos mais comuns, mais novos, mais antigos, mais importados e mais espalhados; em UF só os 2 por quantidade), ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas; ?ord= na URL, preservando ?q= e ?com_modelo=1), Comparar top 2/3 (acompanhando filtro e ordenação; em modelos nunca inclui &quot;Sem modelo informado&quot;), Copiar resumo, filtro Só carros exclusivos / Só motos exclusivas (?exclusivas=1 para carros, legado; ?exclusivas=motos; refletido em resumo, CSV, cartão PNG e Comparar top 2/3, sem misturar os dois), na aba Modelos Ignorar &quot;Sem modelo informado&quot; (?com_modelo=1, desligado por padrão; refletido em lista, resumo, CSV, cartão PNG e Comparar top 2/3), filtro instantâneo por nome (type=&quot;search&quot;, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; slug da busca no arquivo; botão desabilitado com 0 linhas; posição mantida no ranking completo), Marca aleatória (aba marcas) / Modelo aleatório (aba modelos; sempre exclui &quot;Sem modelo informado&quot;), Sortear duelo (2 itens distintos do recorte; em modelos nunca inclui &quot;Sem modelo informado&quot;) e resumo agregado (itens, veículos, % da frota e, no Brasil com detalhes, idade média e % de importados); em municípios dá para filtrar por região, porte, filtro instantâneo por município/UF (?q= via replaceState; preserva a posição real) e Só favoritas, com estrela compacta (soIcone) ao lado de cada cidade. " +

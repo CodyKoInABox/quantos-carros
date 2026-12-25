@@ -109,6 +109,7 @@ describe("HTML moderno de #/sobre", () => {
     expect(html).toContain('class="sobre-ui-detalhe"');
     expect(html).toContain("Dicionário de fontes oficiais");
     expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
+    expect(html).toContain("Páginas estáticas de SEO");
     expect(html).toContain("Detalhes das funcionalidades");
     expect(html).not.toMatch(/<details class="sobre-ui-detalhe" open/);
   });

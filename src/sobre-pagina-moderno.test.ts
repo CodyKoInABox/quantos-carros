@@ -121,6 +121,8 @@ describe("HTML moderno e acessível de #/sobre", () => {
     expect(html).toContain('class="sobre-ui-detalhe"');
     expect(html).toContain("Dicionário de fontes oficiais");
     expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
+    expect(html).toContain("Páginas estáticas de SEO");
+    expect(html).toContain("scripts/gerar-seo-estatico.mjs");
     expect(html).toContain("Detalhes das funcionalidades");
     expect(html).toContain("Limitações e particularidades");
     expect(html).toContain("O que fica só no seu aparelho");

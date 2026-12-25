@@ -7,15 +7,18 @@ Mapa interativo e explorador da frota registrada nos **5.570 municípios** do Br
 ## Principais recursos e rotas
 
 - **Mapa** (`#/`): coroplético dos 5.570 municípios, hover otimizado (`feature-state`, sem `setFilter` no indicador), zoom por região/UF/município (`?regiao=`, `?uf=`, `?municipio=`), bottom sheet / cartão rápido no mobile, **mini composição** da frota e favoritar no painel da cidade
-- **Pesquisa** (`#/pesquisa`): busca em linguagem natural (PT-BR), filtros, exemplos clicáveis, histórico local (`qc-pesquisa-recentes`), cartograma das 27 UFs e totais oficiais por planilha (sem cruzamentos inventados)
-- **Exclusivos** (`#/exclusivos`): carros e motos em abas separadas, com cor, ano, localização, cartograma de UFs e ficha detalhada (`?detalhe=`)
 - **Brasil** (`#/brasil`): retrato dinâmico (“Retrato em números”), tabelas das 27 UFs e das 5 regiões, composição e perfil SENATRAN
-- **Rankings**: `#/ranking` (marcas e modelos; também `#/ranking/<uf>`), `#/ranking/estados`, `#/ranking/municipios` (chips de Grande Região + busca sem acento, posição oficial `#N`)
-- **Marcas e modelos**: `#/marca/<slug>` e `#/modelo/<marca>/<modelo>` (não há rotas `#/marcas` / `#/modelos`)
-- **Duelo de Modelos**: `#/comparar/modelos` (nome de produto “Duelo”; não existe `#/duelo` no roteador) — também **Sortear duelo** nas páginas de ranking, exclusivos e comparador
-- **Comparar** (`#/comparar`, `/estados`, `/regioes`, `/marcas`, `/modelos`): lado a lado com **resumo automático** (“Em resumo”) e **Exportar CSV** nas abas geográficas
-- **Favoritos** (`#/favoritos`): gerencia até 20 favoritos tipados no `localStorage` (municípios, estados, regiões, marcas, modelos e pesquisas)
-- **Destaques** (`#/destaques`) e **Sobre** (`#/sobre`): recordes e metodologia / privacidade
+- **Regiões** (`#/regiao/<slug>`): Norte, Nordeste, Sudeste, Sul e Centro-Oeste — composição, municípios, marcas/modelos e exclusivos
+- **Estados** (`#/estado/<UF>`): as 27 UFs com municípios, perfil SENATRAN e atalhos para ranking / mapa / comparar
+- **Municípios** (`#/municipio/<codigo>-<slug>`): ficha da cidade (tipos, marcas/modelos, dimensões, evolução 2013–2026)
+- **Rankings** (`#/ranking*`): `#/ranking` (marcas e modelos; também `#/ranking/<uf>`), `#/ranking/estados`, `#/ranking/municipios` (chips de Grande Região + busca sem acento, posição oficial `#N`)
+- **Comparativos** (`#/comparar*`): `#/comparar`, `/estados`, `/regioes`, `/marcas`, `/modelos` — lado a lado com **resumo automático** (“Em resumo”) e **Exportar CSV** nas abas geográficas; **Duelo de Modelos** é `#/comparar/modelos` (não existe `#/duelo`)
+- **Pesquisa** (`#/pesquisa`) e busca global (`Ctrl+K` / `⌘K`): linguagem natural (PT-BR), filtros, exemplos clicáveis, histórico local (`qc-pesquisa-recentes`), cartograma das 27 UFs e totais oficiais por planilha (sem cruzamentos inventados)
+- **Marcas** (`#/marca/<slug>`) e **Modelos** (`#/modelo/<marca>/<modelo>`): páginas sob demanda (não há rotas hash `#/marcas` / `#/modelos`)
+- **Exclusivos** (`#/exclusivos`): **Carros exclusivos** e **Motos exclusivas** sempre separados (abas, totais, CSV, cartão PNG e duelos nunca misturam os dois), com cor, ano, localização, cartograma de UFs e ficha detalhada (`?detalhe=`)
+- **Destaques** (`#/destaques`): recordes e cartões temáticos (região/UF, tema, busca)
+- **Favoritos** (`#/favoritos`): até 20 favoritos tipados no `localStorage` (municípios, estados, regiões, marcas, modelos e pesquisas)
+- **Sobre** (`#/sobre`): fontes SENATRAN + IBGE, metodologia, cuidados de leitura e privacidade
 
 ## Experiência, performance, acessibilidade e SEO
 
@@ -23,7 +26,8 @@ Mapa interativo e explorador da frota registrada nos **5.570 municípios** do Br
 - Busca global `Ctrl+K` / `⌘K`; atalhos `?` (ajuda), `+` / `-` / `0` (zoom do mapa), além de `/`, `f`, `Esc`, `a`, `t`, `l`, `r`, `c`, `p`, `i`, `s`, `m`, `v` e `g` + tecla
 - Temas claro/escuro com contraste **WCAG AA**; **skip-link** “Ir para o conteúdo principal” (`#conteudo-principal`); anúncio `aria-live` ao trocar de rota
 - PWA instalável (`public/manifest.webmanifest`); cartões PNG 1200×630 compartilháveis; exportação CSV; impressão/PDF limpa (`@media print`)
-- SEO com JSON-LD (`WebSite`/`SearchAction`, `Dataset`, `FAQPage` em `#/sobre`, `BreadcrumbList`) e `sitemap.xml`
+- SEO na SPA: JSON-LD (`WebSite`/`SearchAction`, `Dataset`, `FAQPage` em `#/sobre`, `BreadcrumbList`) e metadados por rota hash (`seo-meta.ts`)
+- SEO estático no build: `scripts/gerar-seo-estatico.mjs` gera HTML indexável + `sitemap.xml` em `dist/` (ver seção abaixo)
 
 ## Fontes de dados e transparência
 
@@ -84,6 +88,25 @@ Mapa interativo e explorador da frota registrada nos **5.570 municípios** do Br
 | `#/exclusivos`              | Marcas exclusivas e superesportivos                   |
 | `#/favoritos`               | Favoritos tipados (localStorage)                      |
 | `#/sobre`                   | Sobre os dados e metodologia                          |
+
+## Páginas estáticas de SEO
+
+No `npm run build`, depois do Vite, o script [`scripts/gerar-seo-estatico.mjs`](scripts/gerar-seo-estatico.mjs) gera HTML indexável e um `sitemap.xml` em `dist/` (base GitHub Pages: `https://codykoinabox.github.io/quantos-carros/`). Os números e o `lastmod` saem de `public/data/meta.json`, `dim/meta.json` e `mm/indice.json` — competência atual **outubro de 2026** (SENATRAN frota/dimensões + RENAVAM marca/modelo; IBGE malha e população 2026).
+
+Principais famílias de URLs (caminhos reais, sem hash):
+
+| Família        | Exemplos                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Brasil         | `/brasil/`, `/brasil/combustivel/`, `/brasil/cores/`, `/brasil/ano-fabricacao/`, `/brasil/tipos-de-veiculos/`                                                 |
+| Região         | `/regiao/<slug>/` (5 macrorregiões IBGE)                                                                                                                      |
+| Estado         | `/estado/<uf>/`, `/estado/<uf>/combustivel/`, `/cores/`, `/ano-fabricacao/`, `/tipos-de-veiculos/`                                                            |
+| Cidade         | `/cidade/<slug>/`                                                                                                                                             |
+| Marca / modelo | `/marca/<slug>/`, `/marca/<slug>/<uf>/`, `/marca/<slug>/<cidade>/`, `/marca/<slug>/regiao/<regiao>/`, `/modelo/<marca>/<modelo>/` (e variantes por UF/cidade) |
+| Exclusivos     | `/exclusivos/carros/`, `/exclusivos/motos/` (sempre separados), com `/regiao/`, `/<uf>/` e `/<cidade>/`                                                       |
+| Rankings       | `/rankings/`, `/rankings/cidades-mais-carros/`, `/carros-por-habitante/`, `/estados-mais-carros/`, `/cidades-mais-motos/`, `/marcas-mais-registradas/`        |
+| Hubs           | `/marcas/`, `/modelos/`, `/pesquisa/`, `/comparar/`                                                                                                           |
+
+Cada página estática aponta para a rota hash correspondente da SPA (ex.: `/cidade/sao-paulo/` → `#/municipio/3550308-sao-paulo`). Carros e motos exclusivos nunca compartilham a mesma URL de família.
 
 ## Como usar o mapa
 
@@ -751,16 +774,22 @@ interseções). A busca global (`Ctrl+K` / `⌘K`) também oferece consultas pro
 ## Sobre os dados e metodologia
 
 A página **Sobre os dados e metodologia** (`#/sobre`), com link no topo e no rodapé, traz atalhos
-escaneáveis para explorar o site (mapa, busca global, `#/pesquisa`, Brasil, rankings, exclusivos,
-comparadores, destaques, Duelo de Modelos e `#/favoritos`), explica de onde vêm os números
-(SENATRAN, RENAVAM, IBGE, Wikidata/Wikimedia Commons) com as datas lidas de `meta.json` e
-`dim/meta.json`, a transparência das planilhas por dimensão (sem cruzamento individual por
-veículo), os cuidados na leitura (locadoras e frotistas, Boa Esperança do Norte (MT), o distrito
-de Ibitiúva (SP), veículos sem município informado e a normalização de marcas e modelos) e a
-seção de privacidade: **Minha cidade** e o fallback de fotos ficam no cliente; Recentes
+escaneáveis para explorar o site (mapa `#/`, Brasil, regiões, estados, municípios, rankings
+`#/ranking*`, comparativos `#/comparar*`, pesquisa `#/pesquisa` + `Ctrl+K`, marcas, modelos,
+exclusivos com **Carros exclusivos** e **Motos exclusivas** separados, destaques, favoritos e o
+Duelo de Modelos), explica de onde vêm os números (SENATRAN, RENAVAM, IBGE, Wikidata/Wikimedia
+Commons) com as datas lidas de `meta.json`, `dim/meta.json` e `mm/indice.json` (competência
+**outubro de 2026**), a transparência das planilhas por dimensão (sem cruzamento individual por
+veículo), o gerador de páginas estáticas de SEO (`scripts/gerar-seo-estatico.mjs` e as famílias
+`/brasil/*`, `/regiao/*`, `/estado/<uf>/*`, `/cidade/*`, `/marca/*`, `/modelo/*`,
+`/exclusivos/{carros,motos}/*`, `/rankings/*`, `/marcas/`, `/modelos/`, `/pesquisa/`, `/comparar/`),
+os cuidados na leitura (locadoras e frotistas, Boa Esperança do Norte (MT), o distrito de Ibitiúva
+(SP), veículos sem município informado e a normalização de marcas e modelos) e a seção de
+privacidade: **Minha cidade** e o fallback de fotos ficam no cliente; Recentes
 (`qc-busca-recentes`), histórico da Pesquisa (`qc-pesquisa-recentes`), Favoritos tipados
 (`qc-favoritos`, até 20, gerenciáveis em `#/favoritos`) e o tema (`qc-tema`) ficam 100% no
-`localStorage`. Ela é carregada só quando aberta (com **Compartilhar** / **Copiar link** e
+`localStorage`. Layout centralizado (`64rem`), temas claro/escuro, mobile `360px` sem overflow e
+`@media print` limpo. Ela é carregada só quando aberta (com **Compartilhar** / **Copiar link** e
 **Imprimir / PDF**).
 
 As páginas de cidade, estado, região, Brasil, marca, modelo, rankings, comparador, destaques,
@@ -795,18 +824,18 @@ Depois abra o endereço mostrado no terminal (o site fica em `/quantos-carros/`)
 
 ## Scripts
 
-| Comando                | O que faz                                        |
-| ---------------------- | ------------------------------------------------ |
-| `npm run dev`          | Servidor de desenvolvimento                      |
-| `npm run build`        | Checa os tipos e gera o site em `dist/`          |
-| `npm run preview`      | Serve o `dist/` gerado                           |
-| `npm run lint`         | Roda o ESLint                                    |
-| `npm run format`       | Formata os arquivos com o Prettier               |
-| `npm run format:check` | Confere a formatação sem alterar arquivos        |
-| `npm run typecheck`    | Checa os tipos com o TypeScript                  |
-| `npm test`             | Roda os testes com o Vitest                      |
-| `npm run test:watch`   | Vitest em modo watch                             |
-| `npm run check:data`   | Confere limites e consistência de `public/data/` |
+| Comando                | O que faz                                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm run dev`          | Servidor de desenvolvimento                                                                     |
+| `npm run build`        | Typecheck + Vite + `scripts/gerar-seo-estatico.mjs` (HTML indexável e `sitemap.xml` em `dist/`) |
+| `npm run preview`      | Serve o `dist/` gerado                                                                          |
+| `npm run lint`         | Roda o ESLint                                                                                   |
+| `npm run format`       | Formata os arquivos com o Prettier                                                              |
+| `npm run format:check` | Confere a formatação sem alterar arquivos                                                       |
+| `npm run typecheck`    | Checa os tipos com o TypeScript                                                                 |
+| `npm test`             | Roda os testes com o Vitest                                                                     |
+| `npm run test:watch`   | Vitest em modo watch                                                                            |
+| `npm run check:data`   | Confere limites e consistência de `public/data/`                                                |
 
 ## Publicação
 
