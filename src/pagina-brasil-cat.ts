@@ -21,7 +21,7 @@ import {
 } from "./mapa-uf-cartograma";
 import { pct } from "./municipio-mm";
 import { agregarLugar, coluna, porMil } from "./regiao-estado";
-import { hashEstado } from "./rotas";
+import { HASH_BRASIL, hashEstado } from "./rotas";
 import { prefereMovimentoReduzido } from "./movimento";
 import { ordenarTipos, slugTipo } from "./selecao";
 import type { Tipo } from "./selecao";
@@ -29,6 +29,15 @@ import { tipoPredominanteLugar } from "./territorio-ux";
 
 /** Query param canônico (`#/brasil?cat=automovel`). */
 export const PARAM_CAT_BRASIL = "cat";
+
+/** Home / mapa (`#/`). */
+export const HASH_INICIO_BRASIL = "#/";
+
+/** Classe do breadcrumb nacional (reusa tipografia `.mun-breadcrumb`). */
+export const CLASSE_BREADCRUMB_BRASIL = "mun-breadcrumb br-breadcrumb";
+
+/** `aria-label` da trilha Início › Brasil › Categoria. */
+export const ARIA_BREADCRUMB_BRASIL = "Você está em";
 
 /** Quantidade padrão do ranking “Top UFs”. */
 export const TOP_UFS_BRASIL = 5;
@@ -205,6 +214,52 @@ export function topUfsPorCategoria(
 function rotuloTipo(colunaNome: string, tipos: readonly Tipo[]): string {
   if (colunaNome === "TOTAL") return "Frota total";
   return tipos.find((t) => t.coluna === colunaNome)?.rotulo ?? colunaNome;
+}
+
+/** Rótulo curto da categoria para breadcrumb (TOTAL → ausente). */
+export function rotuloBreadcrumbCatBrasil(
+  colunaNome: string,
+  tipos: readonly Tipo[],
+): string | null {
+  if (colunaNome === "TOTAL") return null;
+  const hit = tipos.find((t) => t.coluna === colunaNome);
+  return hit?.rotulo ?? null;
+}
+
+function itemBreadcrumbBrasil(
+  href: string,
+  rotulo: string,
+  atual = false,
+): string {
+  const aria = atual ? ' aria-current="page"' : "";
+  return `<li><a href="${esc(href)}"${aria}>${esc(rotulo)}</a></li>`;
+}
+
+/**
+ * Trilha clara: Início › Brasil (TOTAL) ou Início › Brasil › &lt;Categoria&gt;.
+ * Em `#/brasil?cat=…` o usuário volta a Brasil / mapa com 1 clique.
+ */
+export function htmlBreadcrumbBrasil(
+  colunaNome: string,
+  tipos: readonly Tipo[],
+): string {
+  const rotuloCat = rotuloBreadcrumbCatBrasil(colunaNome, tipos);
+  const naCategoria = !!rotuloCat;
+  let itens =
+    itemBreadcrumbBrasil(HASH_INICIO_BRASIL, "Início") +
+    itemBreadcrumbBrasil(HASH_BRASIL, "Brasil", !naCategoria);
+  if (naCategoria && rotuloCat) {
+    itens += itemBreadcrumbBrasil(
+      hashBrasilComCat(colunaNome, "", tipos),
+      rotuloCat,
+      true,
+    );
+  }
+  return (
+    `<nav class="${CLASSE_BREADCRUMB_BRASIL}" data-br-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_BRASIL}">` +
+    `<ol>${itens}</ol></nav>`
+  );
 }
 
 /** KPIs nacionais reativos à categoria. */
@@ -564,6 +619,9 @@ export function ligarSeletorCatBrasil(
       // Substitui o <dl> inteiro para manter data-br-kpis.
       kpisHost.outerHTML = html;
     }
+
+    const bcHost = raiz.querySelector<HTMLElement>("[data-br-breadcrumb]");
+    if (bcHost) bcHost.outerHTML = htmlBreadcrumbBrasil(atual, tipos);
 
     const rotulo =
       atual === "TOTAL"

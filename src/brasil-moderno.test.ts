@@ -72,6 +72,10 @@ describe("CSS dedicado de #/brasil (moderno)", () => {
     expect(css).toContain(".br-hero-topo");
     expect(css).toContain(".br-cat-mais-select");
     expect(css).toContain(".mun-nav-pill");
+    expect(css).toContain(".br-orientacao");
+    expect(css).toContain(".br-descoberta");
+    expect(css).toContain(".br-breadcrumb");
+    expect(css).toContain("64rem");
     expect(css).toContain("tabular-nums");
     expect(css).toContain('font-feature-settings: "tnum" 1');
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
@@ -96,6 +100,9 @@ describe("CSS dedicado de #/brasil (moderno)", () => {
     expect(css).toMatch(/@media \(max-width: 360px\)[\s\S]*overflow-x:\s*clip/);
     expect(css).toMatch(
       /@media print[\s\S]*\.br-estados-controles[\s\S]*display:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.br-descoberta[\s\S]*?display:\s*none\s*!important/,
     );
   });
 
@@ -130,7 +137,8 @@ describe("CSS dedicado de #/brasil (moderno)", () => {
   it("hero usa mun-hero-topo (título + ações na mesma linha)", () => {
     const fn = pagina.indexOf("function secaoHeroBrasil(");
     expect(fn).toBeGreaterThan(-1);
-    const bloco = pagina.slice(fn, fn + 1200);
+    const bloco = pagina.slice(fn, fn + 1600);
+    expect(bloco).toContain("htmlOrientacaoBrasil");
     expect(bloco).toContain("br-hero-topo");
     expect(bloco).toContain("br-hero-identidade");
     expect(bloco).toContain("htmlSubtituloBrasil");
@@ -138,10 +146,13 @@ describe("CSS dedicado de #/brasil (moderno)", () => {
     expect(bloco).toContain("htmlKpisCatBrasil");
     expect(bloco).toContain("htmlSeletorCatBrasil");
     expect(bloco).toContain('htmlNavSecoesTerritorio("brasil")');
-    // Ações imediatamente após a identidade — não depois do seletor/nav.
+    // Orientação no topo; ações após a identidade — não depois do seletor/nav.
+    const orientIdx = bloco.indexOf("htmlOrientacaoBrasil");
     const idIdx = bloco.indexOf("br-hero-identidade");
     const acoesIdx = bloco.indexOf("htmlAcoesHeroBrasil");
     const catIdx = bloco.indexOf("htmlSeletorCatBrasil");
+    expect(orientIdx).toBeGreaterThan(-1);
+    expect(orientIdx).toBeLessThan(idIdx);
     expect(acoesIdx).toBeGreaterThan(idIdx);
     expect(catIdx).toBeGreaterThan(acoesIdx);
   });
@@ -149,7 +160,7 @@ describe("CSS dedicado de #/brasil (moderno)", () => {
   it("mun-nav-secoes fica fora de municipio-cabecalho (sticky no .pagina)", () => {
     const fn = pagina.indexOf("function secaoHeroBrasil(");
     expect(fn).toBeGreaterThan(-1);
-    const bloco = pagina.slice(fn, fn + 1400);
+    const bloco = pagina.slice(fn, fn + 1600);
     const fechaHeader = bloco.indexOf("`</header>`");
     const navSecoes = bloco.indexOf('htmlNavSecoesTerritorio("brasil")');
     expect(fechaHeader).toBeGreaterThan(-1);

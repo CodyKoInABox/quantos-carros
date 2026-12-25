@@ -67,10 +67,19 @@ import { BOM_UTF8 } from "./csv";
 import { hashEstado, hashRegiao, lerRota } from "./rotas";
 import { buscar, criarIndice, criarIndiceLugares } from "./busca";
 import {
+  ARIA_DESCOBERTA_BRASIL,
+  HASH_BRASIL_EXCLUSIVOS_CARROS,
+  HASH_BRASIL_EXCLUSIVOS_MOTOS,
+  HASH_MAPA_BRASIL,
+  HASH_RANKING_BRASIL,
+  ID_BR_DESCOBERTA,
+  atalhosDescobertaBrasil,
   frasesBrasil,
   htmlAcoesHeroBrasil,
   htmlAtalhosPanoramaBrasil,
+  htmlDescobertaBrasil,
   htmlMaisAcoesBrasil,
+  htmlOrientacaoBrasil,
   htmlSubtituloBrasil,
   linhasMmBrasil,
   painelBrasil,
@@ -78,6 +87,10 @@ import {
   tabelaEstadosBrasil,
   topsNacionais,
 } from "./pagina-brasil";
+import {
+  ARIA_BREADCRUMB_BRASIL,
+  htmlBreadcrumbBrasil,
+} from "./pagina-brasil-cat";
 import { decodificarDimensoes, linhasPerfilFrotaCsv } from "./dim";
 import type { MetaDim, NacionalDim } from "./dim";
 import { formatarInteiro } from "./format";
@@ -292,14 +305,79 @@ describe("cards das 5 Grandes Regiões (#/brasil)", () => {
     expect(css).toContain("@media print");
   });
 
-  it("atalhos do panorama: pesquisa, ranking de estados e comparar", () => {
-    const html = htmlAtalhosPanoramaBrasil();
-    expect(html).toContain("Pesquisar no Brasil");
-    expect(html).toContain('href="#/pesquisa"');
-    expect(html).toContain("Ranking de estados");
-    expect(html).toContain('href="#/ranking/estados"');
-    expect(html).toContain("Comparar regiões");
+  it("faixa de descoberta: Mapa, Rankings, exclusivos separados, Comparar, Pesquisar", () => {
+    expect(HASH_MAPA_BRASIL).toBe("#/");
+    expect(HASH_RANKING_BRASIL).toBe("#/ranking");
+    expect(HASH_BRASIL_EXCLUSIVOS_CARROS).toBe("#/exclusivos");
+    expect(HASH_BRASIL_EXCLUSIVOS_MOTOS).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
+    expect(HASH_BRASIL_EXCLUSIVOS_MOTOS).not.toBe(
+      HASH_BRASIL_EXCLUSIVOS_CARROS,
+    );
+
+    const atalhos = atalhosDescobertaBrasil();
+    expect(atalhos.map((a) => a.rotulo)).toEqual([
+      "Mapa do Brasil",
+      "Rankings",
+      "Carros exclusivos",
+      "Motos exclusivas",
+      "Comparar",
+      "Pesquisar",
+    ]);
+    expect(atalhos.map((a) => a.href)).toEqual([
+      "#/",
+      "#/ranking",
+      "#/exclusivos",
+      "#/exclusivos?cat=motos-exclusivas",
+      "#/comparar",
+      "#/pesquisa",
+    ]);
+
+    const html = htmlDescobertaBrasil();
+    expect(html).toContain(`id="${ID_BR_DESCOBERTA}"`);
+    expect(html).toContain(`aria-label="${ARIA_DESCOBERTA_BRASIL}"`);
+    expect(html).toContain('href="#/"');
+    expect(html).toContain(">Mapa do Brasil</a>");
+    expect(html).toContain('href="#/ranking"');
+    expect(html).toContain(">Rankings</a>");
+    expect(html).toContain('href="#/exclusivos"');
+    expect(html).toContain(">Carros exclusivos</a>");
+    expect(html).toContain('href="#/exclusivos?cat=motos-exclusivas"');
+    expect(html).toContain(">Motos exclusivas</a>");
     expect(html).toContain('href="#/comparar"');
+    expect(html).toContain(">Comparar</a>");
+    expect(html).toContain('href="#/pesquisa"');
+    expect(html).toContain(">Pesquisar</a>");
+    // Carros e motos nunca compartilham o mesmo href.
+    const iCarros = html.indexOf('href="#/exclusivos"');
+    const iMotos = html.indexOf('href="#/exclusivos?cat=motos-exclusivas"');
+    expect(iCarros).toBeGreaterThanOrEqual(0);
+    expect(iMotos).toBeGreaterThan(iCarros);
+    // Alias legado aponta para a mesma faixa.
+    expect(htmlAtalhosPanoramaBrasil()).toBe(html);
+  });
+
+  it("orientação junta breadcrumb + descoberta com aria-label", () => {
+    const tiposLocais = ordenarTipos([
+      { coluna: "TOTAL", rotulo: "Total" },
+      { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+    ]);
+    const total = htmlOrientacaoBrasil("TOTAL", tiposLocais);
+    expect(total).toContain('class="br-orientacao"');
+    expect(total).toContain(htmlBreadcrumbBrasil("TOTAL", tiposLocais));
+    expect(total).toContain(htmlDescobertaBrasil());
+    expect(total).toContain(`aria-label="${ARIA_BREADCRUMB_BRASIL}"`);
+    expect(total).toContain(`aria-label="${ARIA_DESCOBERTA_BRASIL}"`);
+    expect(total).toContain('aria-current="page"');
+    expect(total).toContain(">Brasil</a>");
+
+    const cat = htmlOrientacaoBrasil("AUTOMOVEL", tiposLocais);
+    expect(cat).toContain(">Início</a>");
+    expect(cat).toContain('href="#/brasil"');
+    expect(cat).toContain(">Automóvel</a>");
+    expect(cat).toContain('href="#/brasil?cat=automovel"');
+    expect(cat.match(/aria-current="page"/g)?.length).toBe(1);
   });
 
   it("hero: Ver no mapa + Rankings + menu Mais ações", () => {
@@ -320,7 +398,7 @@ describe("cards das 5 Grandes Regiões (#/brasil)", () => {
     expect(html).toContain("data-copiar-resumo");
     expect(html).toContain("data-cartao-imagem");
     expect(html).toContain("Copiar link");
-    expect(html).not.toContain("br-atalhos");
+    expect(html).not.toContain("br-descoberta");
     vi.unstubAllGlobals();
   });
 
