@@ -98,6 +98,7 @@ import {
   ehOrdemEstados,
   filtrarEstadosBrasil,
   htmlCardsRegioesBrasil,
+  idSecaoTemaBrasil,
   lerBuscaBrasil,
   lerOrdBrasil,
   linkCompararTopRegioesBrasil,
@@ -119,6 +120,7 @@ import {
   sortearDueloRegioesBrasil,
   sortearEstadoBrasil,
   sortearRegiaoBrasil,
+  temaRotaBrasil,
   temEstadosParaAleatoriaBrasil,
   temEstadosParaDueloBrasil,
   temRegioesParaAleatoriaBrasil,
@@ -1973,6 +1975,31 @@ async function preencherPerfil(
 
 // ---------- página ----------
 
+/**
+ * Rola até a seção de `#/brasil/<tema>` (Ctrl+K / busca da Home) depois do
+ * DOM local. O `main` remonta a página no `hashchange` de tema; interações
+ * internas (`?q=`, `?ord=`, `?cat=`) usam `replaceState` e não re-rolam.
+ * Respeita `prefers-reduced-motion` via `rolarParaSecaoTerritorio`.
+ */
+function rolarParaTemaBrasilSeHouver(
+  container: HTMLElement,
+  idRender: number,
+  hash: string,
+): void {
+  const tema = temaRotaBrasil(hash);
+  if (!tema) return;
+  const secaoId = idSecaoTemaBrasil(tema);
+  const tentar = () => {
+    if (idRender !== renderAtual || !container.isConnected) return;
+    rolarParaSecaoTerritorio(container, secaoId);
+  };
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(tentar);
+  } else {
+    tentar();
+  }
+}
+
 function fontes(dados: Dados): string {
   const { meta } = dados;
   const publicado = meta.senatran.modificado_em
@@ -2261,4 +2288,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   void preencherHistorico(container, dados, id, estado);
   void preencherMM(container, id);
   void preencherPerfil(container, dados, id, estado);
+
+  // Ctrl+K / busca da Home: `#/brasil/<tema>` cai na seção correspondente.
+  rolarParaTemaBrasilSeHouver(container, id, window.location.hash);
 }

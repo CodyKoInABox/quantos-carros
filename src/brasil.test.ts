@@ -29,6 +29,7 @@ import {
   filtrarEstadosBrasil,
   hashBrasil,
   htmlCardsRegioesBrasil,
+  idSecaoTemaBrasil,
   lerBuscaBrasil,
   lerOrdBrasil,
   linkCompararTopEstadosBrasil,
@@ -48,6 +49,7 @@ import {
   proximaOrdemTiposBr,
   rotuloCompararTopEstadosBrasil,
   sincronizarUrlBrasil,
+  temaRotaBrasil,
   slugBuscaBrasil,
   slugsDistintosRegioesBrasil,
   sortearDueloEstadosBrasil,
@@ -580,6 +582,71 @@ describe("filtrarEstadosBrasil / textoContagemEstadosBrasil", () => {
     expect(pagina).not.toContain(
       "csv.hidden = filtrando && filtradas.length === 0",
     );
+  });
+});
+
+describe("temas de #/brasil/<tema>", () => {
+  it("mapeia os 4 slugs para o tema e a seção", () => {
+    expect(temaRotaBrasil("#/brasil/combustivel")).toBe("combustivel");
+    expect(temaRotaBrasil("#/brasil/cores")).toBe("cores");
+    expect(temaRotaBrasil("#/brasil/ano-fabricacao")).toBe("ano-fabricacao");
+    expect(temaRotaBrasil("#/brasil/tipos-de-veiculos")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(idSecaoTemaBrasil("combustivel")).toBe("br-cor-combustivel");
+    expect(idSecaoTemaBrasil("cores")).toBe("br-cor-combustivel");
+    expect(idSecaoTemaBrasil("ano-fabricacao")).toBe("br-ano-potencia");
+    expect(idSecaoTemaBrasil("tipos-de-veiculos")).toBe("br-tipos");
+  });
+
+  it("é case-insensitive e ignora barra final", () => {
+    expect(temaRotaBrasil("#/Brasil/Combustivel")).toBe("combustivel");
+    expect(temaRotaBrasil("#/BRASIL/CORES/")).toBe("cores");
+    expect(temaRotaBrasil("#/brasil/Ano-Fabricacao/")).toBe("ano-fabricacao");
+    expect(temaRotaBrasil("#/brasil/TIPOS-DE-VEICULOS")).toBe(
+      "tipos-de-veiculos",
+    );
+  });
+
+  it("preserva query params e devolve null sem tema", () => {
+    expect(temaRotaBrasil("#/brasil/combustivel?q=flex")).toBe("combustivel");
+    expect(temaRotaBrasil("#/brasil/cores?com_modelo=1&ord=porMil")).toBe(
+      "cores",
+    );
+    expect(temaRotaBrasil("#/brasil/ano-fabricacao?q=2010")).toBe(
+      "ano-fabricacao",
+    );
+    expect(temaRotaBrasil("#/brasil/tipos-de-veiculos?q=moto")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(temaRotaBrasil("#/brasil")).toBeNull();
+    expect(temaRotaBrasil("#/brasil/")).toBeNull();
+    expect(temaRotaBrasil("#/brasil?q=sul")).toBeNull();
+    expect(temaRotaBrasil("#/brasil/inexistente")).toBeNull();
+    expect(temaRotaBrasil("#/estado/SP")).toBeNull();
+    expect(temaRotaBrasil("#/destaques")).toBeNull();
+  });
+
+  it("hashBrasil preserva o tema ao sincronizar ?q=", () => {
+    expect(hashBrasil("flex", "#/brasil/combustivel")).toBe(
+      "#/brasil/combustivel?q=flex",
+    );
+    expect(hashBrasil("", "#/brasil/cores?q=branco")).toBe("#/brasil/cores");
+    expect(hashBrasil("sul", "#/brasil/tipos-de-veiculos?com_modelo=1")).toBe(
+      "#/brasil/tipos-de-veiculos?com_modelo=1&q=sul",
+    );
+    expect(ehRotaBrasil("#/brasil/combustivel?q=flex")).toBe(true);
+  });
+
+  it("pagina-brasil rola para a seção do tema após montar o DOM", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-brasil.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("temaRotaBrasil");
+    expect(pagina).toContain("idSecaoTemaBrasil");
+    expect(pagina).toContain("rolarParaTemaBrasilSeHouver");
+    expect(pagina).toContain("rolarParaSecaoTerritorio(container, secaoId)");
   });
 });
 

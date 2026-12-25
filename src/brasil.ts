@@ -37,11 +37,55 @@ function partesHash(hash: string): [string, string] {
   return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
 }
 
+/**
+ * Slugs temáticos de `#/brasil/<tema>` (espelham `/brasil/<slug>/` do SEO
+ * estático e as intenções do Ctrl+K / busca da Home).
+ */
+export type TemaBrasil =
+  "combustivel" | "cores" | "ano-fabricacao" | "tipos-de-veiculos";
+
+const TEMAS_BRASIL = [
+  "combustivel",
+  "cores",
+  "ano-fabricacao",
+  "tipos-de-veiculos",
+] as const satisfies readonly TemaBrasil[];
+
+const TEMAS_BRASIL_SET: ReadonlySet<string> = new Set(TEMAS_BRASIL);
+
+const RE_ROTA_BRASIL =
+  /^#\/brasil(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos))?\/?$/i;
+
 /** O hash é a página `#/brasil`? Ignora query (`?q=`, `?com_modelo=1`, …). */
 export function ehRotaBrasil(hash: string): boolean {
-  return /^#\/brasil(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos))?\/?$/i.test(
-    partesHash(hash)[0],
-  );
+  return RE_ROTA_BRASIL.test(partesHash(hash)[0]);
+}
+
+/**
+ * Tema da sub-rota `#/brasil/<tema>`, ou `null` em `#/brasil` (e fora dela).
+ * Case-insensitive; query (`?q=`, …) é ignorada no caminho.
+ */
+export function temaRotaBrasil(hash: string): TemaBrasil | null {
+  const m = RE_ROTA_BRASIL.exec(partesHash(hash)[0]);
+  if (!m?.[1]) return null;
+  const slug = m[1].toLowerCase();
+  return TEMAS_BRASIL_SET.has(slug) ? (slug as TemaBrasil) : null;
+}
+
+/**
+ * Id da seção em `#/brasil` para o tema (alvo de `scrollIntoView`).
+ * Combustível e cores compartilham `#br-cor-combustivel`.
+ */
+export function idSecaoTemaBrasil(tema: TemaBrasil): string {
+  switch (tema) {
+    case "combustivel":
+    case "cores":
+      return "br-cor-combustivel";
+    case "ano-fabricacao":
+      return "br-ano-potencia";
+    case "tipos-de-veiculos":
+      return "br-tipos";
+  }
 }
 
 /**
@@ -80,11 +124,11 @@ export function lerOrdBrasil(hash: string): OrdemEstados {
 }
 
 /**
- * Hash canônico de `#/brasil` com busca textual opcional (`?q=` omitido
- * quando vazio após trim) e ordenação opcional (`?ord=` omitido no padrão).
- * Preserva os demais query params de `hashAtual` quando ele também for
- * `#/brasil` (ex.: `?com_modelo=1`). Com `ord` indefinido, mantém `?ord=`
- * já presente em `hashAtual`.
+ * Hash canônico de `#/brasil` (ou `#/brasil/<tema>`) com busca textual
+ * opcional (`?q=` omitido quando vazio após trim) e ordenação opcional
+ * (`?ord=` omitido no padrão). Preserva o tema e os demais query params de
+ * `hashAtual` quando ele também for `#/brasil` (ex.: `?com_modelo=1`). Com
+ * `ord` indefinido, mantém `?ord=` já presente em `hashAtual`.
  */
 export function hashBrasil(
   q: string = "",
@@ -105,7 +149,9 @@ export function hashBrasil(
     );
   }
   const qs = p.toString().replace(/\+/g, "%20");
-  return HASH_BRASIL + (qs ? "?" + qs : "");
+  const tema = ehRotaBrasil(hashAtual) ? temaRotaBrasil(hashAtual) : null;
+  const caminho = tema ? `${HASH_BRASIL}/${tema}` : HASH_BRASIL;
+  return caminho + (qs ? "?" + qs : "");
 }
 
 /**
