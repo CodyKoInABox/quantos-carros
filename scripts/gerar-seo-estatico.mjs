@@ -16,6 +16,7 @@
  *   /rankings/cidades-mais-carros/  /rankings/carros-por-habitante/
  *   /rankings/estados-mais-carros/  /rankings/cidades-mais-motos/
  *   /rankings/marcas-mais-registradas/
+ *   /rankings/modelos-mais-registrados/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
  *   /mapa-do-site/  (índice enxuto das páginas SEO estáticas)
  *   /brasil/combustivel/  /brasil/cores/  /brasil/ano-fabricacao/
@@ -973,7 +974,7 @@ export function topMarcasPorRegistros(
 }
 
 /**
- * Links das 5 páginas de rankings específicos de alta busca.
+ * Links das páginas de rankings específicos de alta busca.
  * `profundidade`: níveis de `../` até a raiz (1 = hub `/rankings/`).
  * Em profundidade 1, os hrefs ficam relativos ao hub (`cidades-mais-carros/`).
  */
@@ -1000,6 +1001,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}marcas-mais-registradas/`,
       rotulo: "Marcas mais registradas",
+    },
+    {
+      href: `${prefix}modelos-mais-registrados/`,
+      rotulo: "Modelos mais registrados",
     },
   ];
 }
@@ -3383,7 +3388,8 @@ footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);color:v
 }
 
 function jsonLdScript(id, dados) {
-  return `<script type="application/ld+json" id="${escapeHtml(id)}">${JSON.stringify(dados)}</script>`;
+  // `\u003c` evita que `<` em strings do JSON quebre o HTML / XSS no <script>.
+  return `<script type="application/ld+json" id="${escapeHtml(id)}">${JSON.stringify(dados).replace(/</g, "\\u003c")}</script>`;
 }
 
 function metaTags({ titulo, descricao, canonical }) {
@@ -3520,9 +3526,37 @@ export function montarHtmlPagina(pagina) {
     })),
   };
 
+  /** @type {object[]} */
+  const graphNodes = [dataset, faqLd];
+  const listaDestaques = Array.isArray(destaques) ? destaques : [];
+  if (listaDestaques.length > 0) {
+    graphNodes.push({
+      "@type": "ItemList",
+      name: String(destaquesTitulo || h1 || "").trim() || "Ranking",
+      numberOfItems: listaDestaques.length,
+      itemListElement: listaDestaques.map((d, i) => {
+        /** @type {{ "@type": string, position: number, name: string, url?: string }} */
+        const item = {
+          "@type": "ListItem",
+          position: i + 1,
+          name: String(d?.rotulo ?? ""),
+        };
+        const href = typeof d?.href === "string" ? d.href.trim() : "";
+        if (href && canonical) {
+          try {
+            item.url = new URL(href, canonical).href;
+          } catch {
+            /* href relativo inválido — omitir url */
+          }
+        }
+        return item;
+      }),
+    });
+  }
+
   const graph = {
     "@context": "https://schema.org",
-    "@graph": [dataset, faqLd],
+    "@graph": graphNodes,
   };
 
   const profundidade = pagina.profundidade ?? 2;
@@ -11180,6 +11214,182 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/modelos-mais-registrados/ ———
+  {
+    const lista = topModelosNacionais(indice, TOP_RANKINGS_ESPECIFICOS);
+    const chavesModeloNacional = new Set(
+      modelosSel.map((m) => `${m.marcaSlug}/${m.slug}`),
+    );
+    const lider = lista[0];
+    const carrosExcRank = lista.filter((m) =>
+      ehMarcaCarroExclusivo(m.marcaSlug),
+    );
+    const motosExcRank = lista.filter((m) => ehMarcaMotoExclusiva(m.marcaSlug));
+    const h1 = "Modelos de veículos mais registrados no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} modelos por frota registrada em ${competenciaRotulo} (SENATRAN), sem entradas genéricas do RENAVAM.`;
+    const descricao = lider
+      ? `Modelos de veículos mais registrados no Brasil (${competenciaRotulo}, SENATRAN): ${lider.marcaNome} ${lider.nome} lidera com ${formatarNumero(lider.total)} unidades.`
+      : `Modelos de veículos mais registrados no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/modelos-mais-registrados/`;
+    const titulo =
+      "Modelos de veículos mais registrados no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((m) => {
+      const href = hrefModelo(m.marcaSlug, m.slug, {
+        chavesModeloNacional,
+        profundidade: 2,
+      });
+      return {
+        rotulo: `${m.marcaNome} ${m.nome}`,
+        total: m.total,
+        ...(href ? { href } : {}),
+      };
+    });
+    const faq = [
+      {
+        pergunta: "Qual modelo de veículo tem mais registros no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.marcaNome} ${lider.nome} lidera com ${formatarNumero(lider.total)} veículos registrados.`
+          : "Consulte o ranking de modelos do Quantos Carros.",
+      },
+      {
+        pergunta: "O ranking inclui entradas genéricas do RENAVAM?",
+        resposta:
+          "Não. Entradas genéricas do RENAVAM sem nome útil de modelo ficam de fora deste ranking.",
+      },
+      {
+        pergunta: "Carros exclusivos e motos exclusivas aparecem juntos?",
+        resposta:
+          "Não. Quando há referência a exclusivos, Carros exclusivos e Motos exclusivas ficam em seções distintas — nunca misturados.",
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo de modelos?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para `#/ranking?tipo=modelos&com_modelo=1`.",
+      },
+    ];
+    const secoesExtra = [
+      {
+        titulo: "Outros rankings",
+        links: [
+          { href: "../", rotulo: "Hub de rankings" },
+          ...linksRankingsEspecificos(2).filter(
+            (l) => !l.href.includes("modelos-mais-registrados"),
+          ),
+          { href: "../../brasil/", rotulo: "Brasil" },
+          { href: "../../modelos/", rotulo: "Diretório de modelos" },
+        ],
+      },
+    ];
+    if (carrosExcRank.length) {
+      secoesExtra.push({
+        titulo: "Carros exclusivos neste ranking",
+        destaques: carrosExcRank.map((m) => {
+          const href = hrefModelo(m.marcaSlug, m.slug, {
+            chavesModeloNacional,
+            profundidade: 2,
+          });
+          return {
+            rotulo: `${m.marcaNome} ${m.nome}`,
+            total: m.total,
+            ...(href ? { href } : {}),
+          };
+        }),
+      });
+      secoesExtra.push({
+        titulo: "Páginas de carros exclusivos",
+        links: [
+          {
+            href: "../../exclusivos/carros/",
+            rotulo: "Hub de carros exclusivos",
+          },
+          ...[
+            ...new Map(carrosExcRank.map((m) => [m.marcaSlug, m])).values(),
+          ].map((m) => ({
+            href: `../../marca/${m.marcaSlug}/`,
+            rotulo: m.marcaNome,
+          })),
+        ],
+      });
+    }
+    if (motosExcRank.length) {
+      secoesExtra.push({
+        titulo: "Motos exclusivas neste ranking",
+        destaques: motosExcRank.map((m) => {
+          const href = hrefModelo(m.marcaSlug, m.slug, {
+            chavesModeloNacional,
+            profundidade: 2,
+          });
+          return {
+            rotulo: `${m.marcaNome} ${m.nome}`,
+            total: m.total,
+            ...(href ? { href } : {}),
+          };
+        }),
+      });
+      secoesExtra.push({
+        titulo: "Páginas de motos exclusivas",
+        links: [
+          {
+            href: "../../exclusivos/motos/",
+            rotulo: "Hub de motos exclusivas",
+          },
+          ...[
+            ...new Map(motosExcRank.map((m) => [m.marcaSlug, m])).values(),
+          ].map((m) => ({
+            href: `../../marca/${m.marcaSlug}/`,
+            rotulo: m.marcaNome,
+          })),
+        ],
+      });
+    }
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../../#/ranking?tipo=modelos&com_modelo=1",
+      destaquesTitulo: "Top modelos por registros",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Modelos mais registrados", url: canonical },
+      ],
+      secoesExtra,
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking?tipo=modelos&com_modelo=1",
+            rotulo: "Painel de modelos",
+          },
+          { href: "../../modelos/", rotulo: "Diretório de modelos" },
+          { href: "../../marcas/", rotulo: "Diretório de marcas" },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksDeSecoesExtra(secoesExtra),
+      ),
+      faq,
+      datasetNome: `Modelos com mais registros no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/modelos-mais-registrados/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— Comparar (exemplos reais) ———
   {
     const topCidCmp = [...cidadesSel]
@@ -11775,6 +11985,10 @@ export function gerarSeoEstatico({
         rotulo: "Tipos de veículo",
       },
       { href: "../rankings/", rotulo: "Rankings de cidades e estados" },
+      {
+        href: "../rankings/modelos-mais-registrados/",
+        rotulo: "Modelos mais registrados",
+      },
       { href: "../comparar/", rotulo: "Comparar frotas" },
     ];
     const linksExclusivos = [
