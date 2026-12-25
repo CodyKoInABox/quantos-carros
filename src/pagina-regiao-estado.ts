@@ -210,9 +210,14 @@ import {
   type PosicoesRankingExclusivosEstado,
 } from "./estado-exclusivos";
 import {
+  agregarRegioesRankingExclusivos,
+  aplicarPosicoesRankingExclusivosRegiao,
+  calcularPosicaoRankingExclusivosRegiao,
   htmlExclusivosRegiao,
   ligarExclusivosRegiao,
   rankingExclusivosRegiao,
+  somarUnidadesExclusivosRegiao,
+  type PosicoesRankingExclusivosRegiao,
 } from "./regiao-exclusivos";
 import {
   carregarIndice,
@@ -2383,6 +2388,53 @@ async function carregarPosicoesRankingExclusivosEstado(
   return { carros, motos };
 }
 
+/**
+ * Posições reais da região no ranking nacional das 5 regiões com
+ * exclusivos (carros ≠ motos). Mesma fonte de `#/exclusivos`
+ * (`rankingCidadesExclusivos` → UF → região via `regiaoDaUf`).
+ */
+async function carregarPosicoesRankingExclusivosRegiao(
+  dados: Dados,
+  indice: IndiceMM,
+  slugRegiao: string,
+  unidadesRegiao: { carros: number; motos: number },
+): Promise<PosicoesRankingExclusivosRegiao> {
+  const precisaCarros = unidadesRegiao.carros > 0;
+  const precisaMotos = unidadesRegiao.motos > 0;
+  const [arqCarros, arqMotos] = await Promise.all([
+    precisaCarros
+      ? carregarArquivosMarcasExclusivasEstado(indice, "todas")
+      : Promise.resolve([] as ArquivoMarca[]),
+    precisaMotos
+      ? carregarArquivosMarcasExclusivasEstado(indice, "motos-exclusivas")
+      : Promise.resolve([] as ArquivoMarca[]),
+  ]);
+
+  const carros = precisaCarros
+    ? calcularPosicaoRankingExclusivosRegiao(
+        agregarRegioesRankingExclusivos(
+          agregarEstadosRankingExclusivos(
+            rankingCidadesExclusivos(dados, indice, arqCarros),
+          ),
+        ),
+        slugRegiao,
+        unidadesRegiao.carros,
+      )
+    : null;
+  const motos = precisaMotos
+    ? calcularPosicaoRankingExclusivosRegiao(
+        agregarRegioesRankingExclusivos(
+          agregarEstadosRankingExclusivos(
+            rankingCidadesExclusivos(dados, indice, arqMotos),
+          ),
+        ),
+        slugRegiao,
+        unidadesRegiao.motos,
+      )
+    : null;
+  return { carros, motos };
+}
+
 async function preencherMM(
   raiz: HTMLElement,
   lugar: Lugar,
@@ -2447,6 +2499,12 @@ async function preencherMM(
           motos: somarUnidadesExclusivosEstado(rankingExcEstado.motos),
         }
       : null;
+    const unidadesRegiaoExc = rankingExcRegiao
+      ? {
+          carros: somarUnidadesExclusivosRegiao(rankingExcRegiao.carros),
+          motos: somarUnidadesExclusivosRegiao(rankingExcRegiao.motos),
+        }
+      : null;
     const secaoExclusivos = rankingExcEstado
       ? htmlExclusivosEstado(rankingExcEstado, lugar.chave, lugar.nome)
       : rankingExcRegiao
@@ -2464,9 +2522,9 @@ async function preencherMM(
     el.removeAttribute("aria-busy");
     if (rankingExcEstado) ligarExclusivosEstado(el, rankingExcEstado);
     else if (rankingExcRegiao) ligarExclusivosRegiao(el, rankingExcRegiao);
-    // Posição nacional entre UFs: agregação real via arquivos das marcas
-    // exclusivas (cache MM). Não bloqueia a pintura inicial; omite se não
-    // calculável. Carros ≠ motos; ignora "Sem modelo informado".
+    // Posição nacional entre UFs / 5 regiões: agregação real via arquivos
+    // das marcas exclusivas (cache MM). Não bloqueia a pintura inicial;
+    // omite se não calculável. Carros ≠ motos; ignora "Sem modelo informado".
     if (
       rankingExcEstado &&
       unidadesEstadoExc &&
@@ -2481,6 +2539,22 @@ async function preencherMM(
         if (id !== renderAtual || !el.isConnected) return;
         if (!el.querySelector("[data-est-exc]")) return;
         aplicarPosicoesRankingExclusivosEstado(el, posicoes);
+      });
+    }
+    if (
+      rankingExcRegiao &&
+      unidadesRegiaoExc &&
+      (unidadesRegiaoExc.carros > 0 || unidadesRegiaoExc.motos > 0)
+    ) {
+      void carregarPosicoesRankingExclusivosRegiao(
+        dados,
+        indice,
+        lugar.chave,
+        unidadesRegiaoExc,
+      ).then((posicoes) => {
+        if (id !== renderAtual || !el.isConnected) return;
+        if (!el.querySelector("[data-reg-exc]")) return;
+        aplicarPosicoesRankingExclusivosRegiao(el, posicoes);
       });
     }
 

@@ -26,9 +26,10 @@ import {
   nivelRaridadeExclusivos,
   type NivelRaridadeExclusivos,
 } from "./exclusivos-raridade";
-import { formatarInteiro } from "./format";
+import { formatarInteiro, numeroFinito } from "./format";
 import { esc } from "./html";
 import type { IndiceMM } from "./mm";
+import { regiaoDaUf } from "./regiao-estado-base";
 import { hashMarca, hashModelo } from "./rotas";
 import "./regiao-exclusivos.css";
 
@@ -213,6 +214,159 @@ export function rankingExclusivosRegiao(
     carros: ordenarExclusivosRegiao(carros),
     motos: ordenarExclusivosRegiao(motos),
   };
+}
+
+/**
+ * Soma unidades exclusivas (qtd na região) sem misturar tipos.
+ * Ignora valores ≤ 0 / não finitos — nunca devolve NaN.
+ */
+export function somarUnidadesExclusivosRegiao(
+  itens: readonly Pick<ItemExclusivoRegiao, "qtdRegiao">[],
+): number {
+  let soma = 0;
+  for (const it of itens) {
+    const q = numeroFinito(it.qtdRegiao);
+    if (q !== null && q > 0) soma += q;
+  }
+  return soma;
+}
+
+/** Região no ranking nacional de exclusivos (carros OU motos). */
+export interface RegiaoRankingExclusivos {
+  slug: string;
+  /** Soma de unidades exclusivas (só modelos nomeados). */
+  unidades: number;
+  /** Quantidade de modelos exclusivos distintos com ≥ 1 unidade. */
+  modelos: number;
+}
+
+/** Posições por aba (carros ≠ motos). `null` = não calculável. */
+export interface PosicoesRankingExclusivosRegiao {
+  carros: number | null;
+  motos: number | null;
+}
+
+/**
+ * Compara duas regiões: unidades desc, modelos desc, slug A–Z.
+ * Empates de unidades ficam adjacentes (desempate estável por modelos/slug).
+ */
+export function compararRegioesRankingExclusivos(
+  a: RegiaoRankingExclusivos,
+  b: RegiaoRankingExclusivos,
+): number {
+  return (
+    b.unidades - a.unidades ||
+    b.modelos - a.modelos ||
+    a.slug.localeCompare(b.slug, "pt-BR")
+  );
+}
+
+/** Ordena sem mutar a entrada. */
+export function ordenarRegioesRankingExclusivos(
+  regioes: readonly RegiaoRankingExclusivos[],
+): RegiaoRankingExclusivos[] {
+  return [...regioes].sort(compararRegioesRankingExclusivos);
+}
+
+/**
+ * Agrega o ranking de cidades/UFs (mesma fonte de `#/exclusivos`) nas
+ * 5 regiões IBGE via `regiaoDaUf`. Só inclui regiões com `unidades > 0`.
+ * Nunca mistura carros com motos — a lista de entrada já deve ser de
+ * uma só categoria.
+ */
+export function agregarRegioesRankingExclusivos(
+  entradas: readonly {
+    uf: string;
+    unidades: number;
+    modelos: number;
+  }[],
+): RegiaoRankingExclusivos[] {
+  const porSlug = new Map<string, { unidades: number; modelos: number }>();
+  for (const e of entradas) {
+    const uf = e.uf.trim().toUpperCase();
+    if (!uf) continue;
+    const reg = regiaoDaUf(uf);
+    if (!reg) continue;
+    const un = numeroFinito(e.unidades);
+    const mod = numeroFinito(e.modelos);
+    if (un === null || !(un > 0)) continue;
+    const atual = porSlug.get(reg.slug) ?? { unidades: 0, modelos: 0 };
+    atual.unidades += un;
+    if (mod !== null && mod > 0) atual.modelos += mod;
+    porSlug.set(reg.slug, atual);
+  }
+  const out: RegiaoRankingExclusivos[] = [];
+  for (const [slug, v] of porSlug) {
+    if (!(v.unidades > 0)) continue;
+    out.push({ slug, unidades: v.unidades, modelos: v.modelos });
+  }
+  return ordenarRegioesRankingExclusivos(out);
+}
+
+/**
+ * Posição 1-based de `slug` no ranking nacional das 5 regiões com
+ * exclusivos (carros OU motos — nunca misturados). Empates de unidades
+ * recebem a mesma posição (ranking de competição: 1 + nº de regiões com
+ * mais unidades). `null` se `unidadesRegiao ≤ 0` ou o slug não estiver
+ * no ranking real — nunca estima.
+ */
+export function calcularPosicaoRankingExclusivosRegiao(
+  rankingRegioes: readonly Pick<RegiaoRankingExclusivos, "slug" | "unidades">[],
+  slugRegiao: string,
+  unidadesRegiao: number,
+): number | null {
+  const unidades = numeroFinito(unidadesRegiao);
+  if (unidades === null || !(unidades > 0)) return null;
+  const s = slugRegiao.trim().toLowerCase();
+  if (!s) return null;
+
+  const encontrado = rankingRegioes.find(
+    (r) => r.slug.trim().toLowerCase() === s,
+  );
+  const unEnc = numeroFinito(encontrado?.unidades);
+  if (!encontrado || unEnc === null || !(unEnc > 0)) return null;
+
+  let maiores = 0;
+  for (const r of rankingRegioes) {
+    const un = numeroFinito(r.unidades);
+    if (un !== null && un > unEnc) maiores++;
+  }
+  return maiores + 1;
+}
+
+/**
+ * Texto enxuto pt-BR da posição nacional (aba ativa).
+ * Ex.: `"1ª região do Brasil em carros exclusivos"`,
+ * `"2ª região do Brasil em motos exclusivas"`.
+ * String vazia se a posição não for calculável.
+ */
+export function textoPosicaoRankingExclusivosRegiao(
+  posicao: number | null | undefined,
+  tipo: TipoExclusivo,
+): string {
+  const n = numeroFinito(posicao);
+  if (n === null || !(n >= 1)) return "";
+  const ordinal = `${formatarInteiro(n)}ª`;
+  return tipo === "motos"
+    ? `${ordinal} região do Brasil em motos exclusivas`
+    : `${ordinal} região do Brasil em carros exclusivos`;
+}
+
+/**
+ * HTML da linha de contexto nacional (posição no ranking da aba ativa).
+ * `""` sem posição real. Carros e motos nunca se misturam no texto.
+ */
+export function htmlContextoNacionalExclusivosRegiao(
+  tipo: TipoExclusivo,
+  posicao: number | null,
+): string {
+  const txt = textoPosicaoRankingExclusivosRegiao(posicao, tipo);
+  if (!txt) return "";
+  return (
+    `<p class="reg-exc-contexto" data-reg-exc-contexto>` +
+    `<span class="reg-exc-ctx-rank" data-reg-exc-rank>${esc(txt)}</span>` +
+    `</p>`
+  );
 }
 
 /** Deep-link `#/exclusivos` filtrado pela região e pelo grupo (carros ≠ motos). */
@@ -469,16 +623,53 @@ function htmlPainel(
   );
 }
 
+/** Opções extras do bloco (posições nacionais já calculadas). */
+export interface OpcoesHtmlExclusivosRegiao {
+  /**
+   * Posições reais no ranking nacional das 5 regiões (carros ≠ motos),
+   * quando já calculadas a partir de `rankingCidadesExclusivos` agregado
+   * por região. Opcionais — a linha de contexto também pode ser
+   * enriquecida depois via {@link aplicarPosicoesRankingExclusivosRegiao}.
+   */
+  posicoesRanking?: PosicoesRankingExclusivosRegiao;
+}
+
+/** Serializa posição opcional em `data-*` (omite se null/ausente). */
+function attrPosicaoRankingRegiao(
+  chave: "carros" | "motos",
+  valor: number | null | undefined,
+): string {
+  const n = numeroFinito(valor);
+  if (n === null || !(n >= 1)) return "";
+  return ` data-reg-exc-pos-${chave}="${esc(String(n))}"`;
+}
+
+/** Lê posição 1-based de `data-reg-exc-pos-*` (null se ausente/inválida). */
+function lerPosicaoDataAttrRegiao(
+  secao: HTMLElement,
+  tipo: TipoExclusivo,
+): number | null {
+  const bruto =
+    tipo === "motos"
+      ? secao.dataset.regExcPosMotos
+      : secao.dataset.regExcPosCarros;
+  if (bruto === undefined || bruto === "") return null;
+  const n = numeroFinito(Number(bruto));
+  return n !== null && n >= 1 ? n : null;
+}
+
 /**
  * HTML do bloco. `""` quando a região não tem exclusivos (ou só genéricos).
  * Com os dois tipos: abas Carros exclusivos (N) | Motos exclusivas (Y).
  * Com um só: rótulo claro, sem aba vazia.
  * Atalho único para `#/exclusivos` (região + aba ativa); atualiza ao trocar abas.
+ * Linha de contexto nacional (posição entre as 5 regiões) quando há dados reais.
  */
 export function htmlExclusivosRegiao(
   ranking: RankingExclusivosRegiao,
   slugRegiao: string,
   nomeRegiao = "",
+  opcoes: OpcoesHtmlExclusivosRegiao = {},
 ): string {
   const nCarros = ranking.carros.length;
   const nMotos = ranking.motos.length;
@@ -490,6 +681,17 @@ export function htmlExclusivosRegiao(
   const slug = slugRegiao.trim().toLowerCase();
   const nome = nomeRegiao.trim();
   const nomeAttr = nome ? ` data-reg-exc-nome="${esc(nome)}"` : "";
+
+  const posCarros = opcoes.posicoesRanking?.carros ?? null;
+  const posMotos = opcoes.posicoesRanking?.motos ?? null;
+  const posAttrs =
+    attrPosicaoRankingRegiao("carros", posCarros) +
+    attrPosicaoRankingRegiao("motos", posMotos);
+  const posInicial = inicial === "motos" ? posMotos : posCarros;
+  const contextoHtml = htmlContextoNacionalExclusivosRegiao(
+    inicial,
+    posInicial,
+  );
 
   const abas = (() => {
     if (temAmbos) {
@@ -542,11 +744,12 @@ export function htmlExclusivosRegiao(
 
   return (
     `<section class="secao reg-exc mun-secao-alvo" id="${esc(ID_EXCLUSIVOS_REGIAO)}" ` +
-    `data-reg-exc data-reg-exc-slug="${esc(slug)}"${nomeAttr} ` +
+    `data-reg-exc data-reg-exc-slug="${esc(slug)}"${nomeAttr}${posAttrs} ` +
     `aria-labelledby="${idBase}-titulo">` +
     `<h3 id="${idBase}-titulo">Exclusivos da região</h3>` +
     `<p class="reg-exc-criterio">${esc(CRITERIO_RANKING_EXCLUSIVOS_REGIAO)}</p>` +
     abas +
+    contextoHtml +
     `<div class="reg-exc-paineis">${paineis.join("")}</div>` +
     htmlAtalhoCatalogoExclusivosRegiao(slug, inicial, nome) +
     `</section>`
@@ -626,10 +829,78 @@ export function atualizarAtalhoCatalogoExclusivosRegiao(
 }
 
 /**
+ * Atualiza a linha de contexto nacional (posição no ranking) para a aba.
+ * Lê `data-reg-exc-pos-carros|motos`. Remove o nó se nada for calculável.
+ */
+export function atualizarContextoNacionalExclusivosRegiao(
+  secao: HTMLElement,
+  tipo: TipoExclusivo,
+): void {
+  const posicao = lerPosicaoDataAttrRegiao(secao, tipo);
+  const html = htmlContextoNacionalExclusivosRegiao(tipo, posicao);
+  const atual = secao.querySelector<HTMLElement>("[data-reg-exc-contexto]");
+  if (!html) {
+    atual?.remove();
+    return;
+  }
+  if (atual) {
+    atual.outerHTML = html;
+    return;
+  }
+  const paineis = secao.querySelector(".reg-exc-paineis");
+  if (paineis) {
+    paineis.insertAdjacentHTML("beforebegin", html);
+    return;
+  }
+  const abas =
+    secao.querySelector(".reg-exc-abas") ??
+    secao.querySelector(".reg-exc-unico");
+  abas?.insertAdjacentHTML("afterend", html);
+}
+
+/**
+ * Grava posições reais no ranking nacional (data-attrs) e redesenha o
+ * contexto da aba ativa. No-op se a seção não existir. Carros ≠ motos.
+ */
+export function aplicarPosicoesRankingExclusivosRegiao(
+  raiz: HTMLElement,
+  posicoes: PosicoesRankingExclusivosRegiao,
+): void {
+  const secao = raiz.querySelector<HTMLElement>("[data-reg-exc]");
+  if (!secao) return;
+
+  const gravar = (
+    chave: "regExcPosCarros" | "regExcPosMotos",
+    pos: number | null,
+  ) => {
+    const n = numeroFinito(pos);
+    if (n !== null && n >= 1) secao.dataset[chave] = String(n);
+    else delete secao.dataset[chave];
+  };
+
+  gravar("regExcPosCarros", posicoes.carros);
+  gravar("regExcPosMotos", posicoes.motos);
+
+  const abaAtiva = secao.querySelector<HTMLElement>(
+    ".reg-exc-aba-ativa[data-reg-exc-aba]",
+  );
+  const tipoAba = abaAtiva?.dataset.regExcAba;
+  let tipo: TipoExclusivo =
+    tipoAba === "motos" || tipoAba === "carros" ? tipoAba : "carros";
+  if (!abaAtiva) {
+    const unico = secao.querySelector<HTMLElement>("[data-reg-exc-painel]");
+    const t = unico?.dataset.regExcPainel;
+    if (t === "motos" || t === "carros") tipo = t;
+  }
+  atualizarContextoNacionalExclusivosRegiao(secao, tipo);
+}
+
+/**
  * Liga o alternador Carros exclusivos | Motos exclusivas
  * (seleção segue o foco / clique) e o filtro rápido por painel.
  * Abas: no-op se houver um só tipo. Filtro: só quando N > top.
- * Ao trocar abas, o atalho do catálogo aponta para a categoria certa.
+ * Ao trocar abas, o atalho do catálogo e o contexto nacional apontam
+ * para a categoria certa (nunca misturam carros com motos).
  */
 export function ligarExclusivosRegiao(
   raiz: HTMLElement,
@@ -676,6 +947,7 @@ export function ligarExclusivosRegiao(
       else painel.setAttribute("hidden", "until-found");
     }
     atualizarAtalhoCatalogoExclusivosRegiao(secao, tipo);
+    atualizarContextoNacionalExclusivosRegiao(secao, tipo);
   };
 
   for (const aba of abas) {
@@ -716,10 +988,12 @@ export function secaoExclusivosRegiao(
   slugRegiao: string,
   porUf?: readonly FrotaUfExclusivosRegiao[],
   nomeRegiao = "",
+  opcoes: OpcoesHtmlExclusivosRegiao = {},
 ): string {
   return htmlExclusivosRegiao(
     rankingExclusivosRegiao(indice, modelosRegiao, porUf),
     slugRegiao,
     nomeRegiao,
+    opcoes,
   );
 }
