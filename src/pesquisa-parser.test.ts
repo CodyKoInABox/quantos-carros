@@ -545,3 +545,139 @@ describe("perguntas naturais — veículos exclusivos (carros ≠ motos)", () =>
     expect(hrefExclusivosDoParser(brasil)).toBeNull();
   });
 });
+
+describe("perguntas naturais — marca/modelo + tipo + localidade", () => {
+  const cat = catalogoComCidades();
+
+  it.each([
+    [
+      "quantas ferraris tem em sp?",
+      "ferrari",
+      undefined,
+      undefined,
+      "uf",
+      "SP",
+    ],
+    [
+      "quantos porsches existem no rio de janeiro?",
+      "porsche",
+      undefined,
+      undefined,
+      "uf",
+      "RJ",
+    ],
+    [
+      "quantas motos honda em minas gerais",
+      "honda",
+      undefined,
+      "MOTOCICLETA",
+      "uf",
+      "MG",
+    ],
+    [
+      "quantos carros fiat no parana",
+      "fiat",
+      undefined,
+      "AUTOMOVEL",
+      "uf",
+      "PR",
+    ],
+    [
+      "quantas bmw em curitiba",
+      "bmw",
+      undefined,
+      undefined,
+      "municipio",
+      "4106902",
+    ],
+    [
+      "quantos fuscas em são paulo",
+      "volkswagen",
+      "fusca",
+      undefined,
+      "uf",
+      "SP",
+    ],
+    ["quantos fuscas tem em sp?", "volkswagen", "fusca", undefined, "uf", "SP"],
+    [
+      "quantos golfs em curitiba",
+      "volkswagen",
+      "golf",
+      undefined,
+      "municipio",
+      "4106902",
+    ],
+    [
+      "quantos carros da fiat no parana",
+      "fiat",
+      undefined,
+      "AUTOMOVEL",
+      "uf",
+      "PR",
+    ],
+    [
+      "quantas motos da honda em minas",
+      "honda",
+      undefined,
+      "MOTOCICLETA",
+      "uf",
+      "MG",
+    ],
+    [
+      "quantos carros toyota no sul",
+      "toyota",
+      undefined,
+      "AUTOMOVEL",
+      "regiao",
+      "sul",
+    ],
+  ] as const)(
+    "resolve “%s” → marca/modelo/tipo/local",
+    (q, marca, modelo, tipo, localTipo, localValor) => {
+      const r = parsearBuscaRapida(q, cat);
+      expect(r.marca).toBe(marca);
+      expect(r.modelo).toBe(modelo);
+      expect(r.tipo).toBe(tipo);
+      expect(r.local).toEqual({ tipo: localTipo, valor: localValor });
+      expect(r.exclusivos).toBeUndefined();
+      expect(r.resto).toEqual([]);
+      expect(filtrosParserTemConteudo(r)).toBe(true);
+    },
+  );
+
+  it("nunca fabrica nem aceita Sem modelo informado", () => {
+    for (const q of [
+      "Sem modelo informado",
+      "sem modelo informado em sp",
+      "quantos sem modelo informado",
+    ]) {
+      const r = parsearBuscaRapida(q, cat);
+      expect(r.marca).toBeUndefined();
+      expect(r.modelo).toBeUndefined();
+      expect(r.resto.join(" ")).not.toMatch(/sem modelo informado/i);
+    }
+  });
+
+  it("mantém carros exclusivos ≠ motos exclusivas em frases naturais", () => {
+    const carros = parsearBuscaRapida(
+      "quantos carros exclusivos tem em curitiba?",
+      cat,
+    );
+    expect(carros.exclusivos).toBe("carros");
+    expect(carros.tipo).toBeUndefined();
+    expect(hrefExclusivosDoParser(carros)).toBe("#/exclusivos?cidade=4106902");
+
+    const motos = parsearBuscaRapida(
+      "quantas motos exclusivas existem no brasil?",
+      cat,
+    );
+    expect(motos.exclusivos).toBe("motos");
+    expect(motos.tipo).toBeUndefined();
+    expect(hrefExclusivosDoParser(motos)).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
+    expect(hrefExclusivosDoParser(carros)).not.toBe(
+      hrefExclusivosDoParser(motos),
+    );
+  });
+});
