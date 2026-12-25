@@ -21,6 +21,7 @@ import {
   HASH_EXCLUSIVOS,
   HASH_FAVORITOS,
   HASH_PESQUISA,
+  HASH_SOBRE,
   hashRanking,
 } from "./rotas";
 
@@ -28,6 +29,36 @@ export const REPO = "https://github.com/CodyKoInABox/quantos-carros";
 
 /** Hash canônico do Duelo de Modelos (não existe `#/duelo` no roteador). */
 export const HASH_DUELO_SOBRE = "#/comparar/modelos";
+
+/** Home do site (mapa). */
+export const HASH_INICIO_SOBRE = "#/";
+
+/** Classe do breadcrumb (reusa tipografia `.mun-breadcrumb`). */
+export const CLASSE_BREADCRUMB_SOBRE = "mun-breadcrumb sobre-breadcrumb";
+
+/** `aria-label` do breadcrumb de `#/sobre`. */
+export const ARIA_BREADCRUMB_SOBRE = "Você está em";
+
+function itemBreadcrumbSobre(
+  href: string,
+  rotulo: string,
+  atual = false,
+): string {
+  const aria = atual ? ' aria-current="page"' : "";
+  return `<li><a href="${esc(href)}"${aria}>${esc(rotulo)}</a></li>`;
+}
+
+/** Trilha clara: Início › Sobre. */
+export function htmlBreadcrumbSobre(): string {
+  return (
+    `<nav class="${CLASSE_BREADCRUMB_SOBRE}" data-sobre-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_SOBRE}">` +
+    `<ol>` +
+    itemBreadcrumbSobre(HASH_INICIO_SOBRE, "Início") +
+    itemBreadcrumbSobre(HASH_SOBRE, "Sobre", true) +
+    `</ol></nav>`
+  );
+}
 
 /** Seções da navegação rápida (rolagem sem alterar o hash SPA). */
 const SECOES_SOBRE: readonly { id: string; rotulo: string }[] = [
@@ -618,6 +649,7 @@ export function htmlSobre(
 
   return (
     '<div class="sobre-ui sobre-moderno sobre-pagina sobre-a11y-ux sobre-leitura">' +
+    htmlBreadcrumbSobre() +
     '<p class="sobre-topo sobre-ui-topo"><a href="' +
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +

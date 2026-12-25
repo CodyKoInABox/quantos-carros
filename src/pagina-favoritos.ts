@@ -41,7 +41,12 @@ import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { linkMapa } from "./link-mapa";
 import { CAPITAIS } from "./regiao-estado-base";
-import { HASH_DESTAQUES, HASH_FAVORITOS } from "./rotas";
+import {
+  HASH_EXCLUSIVOS,
+  HASH_FAVORITOS,
+  HASH_PESQUISA,
+  hashRanking,
+} from "./rotas";
 import { mostrarToast } from "./toast";
 import { tituloPagina } from "./titulos";
 
@@ -51,6 +56,72 @@ const PREFIXO_UF: Readonly<Record<string, string>> = Object.fromEntries(
 );
 
 export { HASH_FAVORITOS };
+
+/** Home do site (mapa interativo). */
+export const HASH_INICIO_FAVORITOS = "#/";
+
+/** Rankings (visão geral). */
+export const HASH_RANKING_FAVORITOS = hashRanking(null);
+
+/** Catálogo de carros exclusivos (sem misturar motos). */
+export const HASH_FAV_EXCLUSIVOS_CARROS = HASH_EXCLUSIVOS;
+
+/** Catálogo de motos exclusivas (estritamente separado dos carros). */
+export const HASH_FAV_EXCLUSIVOS_MOTOS = `${HASH_EXCLUSIVOS}?cat=motos-exclusivas`;
+
+/** Classe do breadcrumb (reusa tipografia `.mun-breadcrumb`). */
+export const CLASSE_BREADCRUMB_FAVORITOS = "mun-breadcrumb fav-breadcrumb";
+
+/** `aria-label` do breadcrumb de `#/favoritos`. */
+export const ARIA_BREADCRUMB_FAVORITOS = "Você está em";
+
+/** Item do estado vazio (descoberta enxuta). */
+export interface AtalhoVazioFavoritos {
+  href: string;
+  rotulo: string;
+  primaria?: boolean;
+  attrs?: string;
+}
+
+/**
+ * Atalhos do estado vazio: mapa, pesquisa, rankings e exclusivos
+ * (carros ≠ motos). Ordem fixa e escaneável — sem beco sem saída.
+ */
+export function atalhosEstadoVazioFavoritos(): readonly AtalhoVazioFavoritos[] {
+  return [
+    {
+      href: HASH_INICIO_FAVORITOS,
+      rotulo: "Mapa interativo",
+      primaria: true,
+      attrs: " data-voltar",
+    },
+    { href: HASH_PESQUISA, rotulo: "Pesquisar cidade ou marca" },
+    { href: HASH_RANKING_FAVORITOS, rotulo: "Rankings" },
+    { href: HASH_FAV_EXCLUSIVOS_CARROS, rotulo: "Carros exclusivos" },
+    { href: HASH_FAV_EXCLUSIVOS_MOTOS, rotulo: "Motos exclusivas" },
+  ];
+}
+
+function itemBreadcrumbFavoritos(
+  href: string,
+  rotulo: string,
+  atual = false,
+): string {
+  const aria = atual ? ' aria-current="page"' : "";
+  return `<li><a href="${esc(href)}"${aria}>${esc(rotulo)}</a></li>`;
+}
+
+/** Trilha clara: Início › Favoritos. */
+export function htmlBreadcrumbFavoritos(): string {
+  return (
+    `<nav class="${CLASSE_BREADCRUMB_FAVORITOS}" data-fav-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_FAVORITOS}">` +
+    `<ol>` +
+    itemBreadcrumbFavoritos(HASH_INICIO_FAVORITOS, "Início") +
+    itemBreadcrumbFavoritos(HASH_FAVORITOS, "Favoritos", true) +
+    `</ol></nav>`
+  );
+}
 
 /** Timeout para cancelar o estado "Confirmar?" do Limpar todos. */
 export const MS_CONFIRMAR_LIMPAR_FAVORITOS = 4000;
@@ -347,16 +418,25 @@ export function partesTituloFavorito(titulo: string): {
   return { nome: nome || t, uf: m[2]! };
 }
 
-/** Estado vazio limpo com atalhos diretos para o mapa e os destaques. */
+/** Estado vazio limpo com atalhos enxutos para começar a explorar. */
 export function htmlEstadoVazioFavoritos(): string {
+  const links = atalhosEstadoVazioFavoritos()
+    .map((a, i) => {
+      const cls =
+        "fav-vazio-acao" + (a.primaria ? " fav-vazio-acao--primaria" : "");
+      const link =
+        `<a class="${cls}" href="${esc(a.href)}"${a.attrs ?? ""}>` +
+        `${esc(a.rotulo)}</a>`;
+      if (i === 0) return link;
+      return `<span class="fav-vazio-sep" aria-hidden="true"> · </span>` + link;
+    })
+    .join("");
   return (
     `<div class="fav-vazio fav-vazio--cards" role="status">` +
     `<p class="fav-vazio-titulo">Nenhum favorito ainda</p>` +
     `<p class="fav-vazio-texto">Toque na estrela ★ em qualquer ficha para salvar. Tudo fica só neste navegador.</p>` +
-    `<p class="fav-vazio-atalhos">` +
-    `<a class="fav-vazio-acao fav-vazio-acao--primaria" href="${esc(linkMapa())}" data-voltar>Abrir o mapa</a>` +
-    `<span class="fav-vazio-sep" aria-hidden="true"> · </span>` +
-    `<a class="fav-vazio-acao" href="${esc(HASH_DESTAQUES)}">Explorar destaques</a>` +
+    `<p class="fav-vazio-atalhos" aria-label="Começar a explorar">` +
+    links +
     `</p></div>`
   );
 }
@@ -741,7 +821,8 @@ export function htmlPaginaFavoritos(
   const filtroTipo = normalizarFiltroFavoritos(lista, filtro);
   const filtroUf = normalizarFiltroUfFavoritos(lista, opcoes.filtroUf);
   const topo =
-    `<p class="sobre-topo"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>` +
+    htmlBreadcrumbFavoritos() +
+    `<p class="sobre-topo fav-topo"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>` +
     `<header class="municipio-cabecalho mun-hero df-cabecalho">` +
     `<h2 class="municipio-titulo">Favoritos</h2>` +
     `<p class="municipio-sub mun-hero-meta">Salvos neste navegador. Nada sai do aparelho.</p>` +

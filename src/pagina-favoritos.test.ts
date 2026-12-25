@@ -13,7 +13,13 @@ import {
 } from "./favoritos";
 import { MAX_CIDADES } from "./comparar";
 import {
+  ARIA_BREADCRUMB_FAVORITOS,
+  HASH_FAV_EXCLUSIVOS_CARROS,
+  HASH_FAV_EXCLUSIVOS_MOTOS,
   HASH_FAVORITOS,
+  HASH_INICIO_FAVORITOS,
+  HASH_RANKING_FAVORITOS,
+  atalhosEstadoVazioFavoritos,
   botaoLimparTodosConfirmando,
   botaoLimparTodosFavoritos,
   categoriasComFavoritos,
@@ -27,6 +33,7 @@ import {
   hrefCompararEstadosFavoritos,
   hrefCompararMunicipiosFavoritos,
   hrefDueloModelosFavoritos,
+  htmlBreadcrumbFavoritos,
   htmlCompararRapidoFavoritos,
   htmlEstadoVazioFavoritos,
   htmlPaginaFavoritos,
@@ -37,7 +44,7 @@ import {
   ufsEstadosFavoritos,
   ufsMunicipiosFavoritos,
 } from "./pagina-favoritos";
-import { HASH_DESTAQUES, lerRota } from "./rotas";
+import { HASH_EXCLUSIVOS, HASH_PESQUISA, lerRota } from "./rotas";
 import { metaPorRota, breadcrumbPorRota, URL_CANONICA } from "./seo-meta";
 import * as toast from "./toast";
 
@@ -386,24 +393,87 @@ describe("remoção individual", () => {
   });
 });
 
+describe("breadcrumb Início › Favoritos", () => {
+  it("emite Início › Favoritos com aria-label e aria-current", () => {
+    const html = htmlBreadcrumbFavoritos();
+    expect(html).toContain('aria-label="' + ARIA_BREADCRUMB_FAVORITOS + '"');
+    expect(html).toContain('aria-label="Você está em"');
+    expect(html).toContain("data-fav-breadcrumb");
+    expect(html).toContain(`href="${HASH_INICIO_FAVORITOS}"`);
+    expect(html).toContain(">Início</a>");
+    expect(html).toContain(`href="${HASH_FAVORITOS}"`);
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain(">Favoritos</a>");
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html).toMatch(
+      new RegExp(`href="${HASH_INICIO_FAVORITOS}"(?![^>]*aria-current)`),
+    );
+  });
+
+  it("htmlPaginaFavoritos inclui o breadcrumb no topo", () => {
+    const html = htmlPaginaFavoritos([]);
+    expect(html).toContain(htmlBreadcrumbFavoritos());
+    expect(html.indexOf("data-fav-breadcrumb")).toBeLessThan(
+      html.indexOf("municipio-titulo"),
+    );
+  });
+});
+
 describe("estado vazio", () => {
-  it("explica como salvar e liga mapa e destaques", () => {
+  it("explica como salvar e oferece atalhos de descoberta (carros ≠ motos)", () => {
     const html = htmlEstadoVazioFavoritos();
     expect(html).toContain("Nenhum favorito ainda");
     expect(html).toMatch(/estrela|★/);
-    expect(html).toContain(HASH_DESTAQUES);
+    expect(html).toContain('aria-label="Começar a explorar"');
     expect(html).toContain("data-voltar");
-    expect(html).toContain("Abrir o mapa");
-    expect(html).toContain("Explorar destaques");
+    expect(html).toContain("Mapa interativo");
+    expect(html).toContain(`href="${HASH_INICIO_FAVORITOS}"`);
+    expect(html).toContain("Pesquisar cidade ou marca");
+    expect(html).toContain(`href="${HASH_PESQUISA}"`);
+    expect(html).toContain("Rankings");
+    expect(html).toContain(`href="${HASH_RANKING_FAVORITOS}"`);
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain(`href="${HASH_FAV_EXCLUSIVOS_CARROS}"`);
+    expect(html).toContain("Motos exclusivas");
+    expect(html).toContain(`href="${HASH_FAV_EXCLUSIVOS_MOTOS}"`);
     expect(html).toContain("fav-vazio-acao--primaria");
-    expect(html).not.toContain("Ver rankings");
-    expect(html.length).toBeLessThan(520);
+    expect(html).not.toContain("Explorar destaques");
+    expect(html).not.toContain("Carros e motos");
+    // Carros e motos estritamente separados (hrefs distintos).
+    expect(HASH_FAV_EXCLUSIVOS_CARROS).toBe(HASH_EXCLUSIVOS);
+    expect(HASH_FAV_EXCLUSIVOS_MOTOS).toBe(
+      `${HASH_EXCLUSIVOS}?cat=motos-exclusivas`,
+    );
+    expect(html.indexOf("Carros exclusivos")).toBeLessThan(
+      html.indexOf("Motos exclusivas"),
+    );
+    expect(html.length).toBeLessThan(1200);
+  });
+
+  it("atalhosEstadoVazioFavoritos cobre as 5 rotas pedidas", () => {
+    const atalhos = atalhosEstadoVazioFavoritos();
+    expect(atalhos.map((a) => a.rotulo)).toEqual([
+      "Mapa interativo",
+      "Pesquisar cidade ou marca",
+      "Rankings",
+      "Carros exclusivos",
+      "Motos exclusivas",
+    ]);
+    expect(atalhos.map((a) => a.href)).toEqual([
+      "#/",
+      "#/pesquisa",
+      "#/ranking",
+      "#/exclusivos",
+      "#/exclusivos?cat=motos-exclusivas",
+    ]);
   });
 
   it("htmlPaginaFavoritos usa o estado vazio sem filtros nem Limpar", () => {
     const html = htmlPaginaFavoritos([]);
     expect(html).toContain("Nenhum favorito ainda");
-    expect(html).toContain("Explorar destaques");
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    expect(html).toContain('aria-label="Você está em"');
     expect(html).not.toContain("data-fav-filtro");
     expect(html).not.toContain("data-fav-filtro-uf");
     expect(html).not.toContain("data-fav-limpar");

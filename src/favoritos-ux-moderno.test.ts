@@ -143,6 +143,11 @@ describe("renderização, estado vazio e acessibilidade", () => {
     const html = htmlPaginaFavoritos([]);
     expect(html).toContain("Nenhum favorito ainda");
     expect(html).toContain('role="status"');
+    expect(html).toContain('aria-label="Você está em"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    expect(html).toContain('href="#/exclusivos?cat=motos-exclusivas"');
     expect(html).not.toContain("data-fav-filtro");
     expect(html).not.toContain("data-fav-limpar-filtros");
     expect(html).not.toContain("data-fav-controles");

@@ -12,12 +12,15 @@ import {
   removerFavorito,
 } from "./favoritos";
 import {
+  HASH_FAV_EXCLUSIVOS_CARROS,
+  HASH_FAV_EXCLUSIVOS_MOTOS,
   botaoLimparTodosFavoritos,
+  htmlBreadcrumbFavoritos,
   htmlEstadoVazioFavoritos,
   htmlPaginaFavoritos,
   renderizarFavoritos,
 } from "./pagina-favoritos";
-import { HASH_DESTAQUES } from "./rotas";
+import { HASH_EXCLUSIVOS, HASH_PESQUISA } from "./rotas";
 import * as toast from "./toast";
 
 (globalThis as { window?: unknown }).window ??= {
@@ -73,6 +76,7 @@ describe("favoritos-moderno.css", () => {
     const texto = css();
     expect(texto).toContain(".fav-moderno");
     expect(texto).toMatch(/64rem/);
+    expect(texto).toContain(".fav-breadcrumb");
     expect(texto).toContain(".fav-vazio");
     expect(texto).toContain(".fav-vazio-acao--primaria");
     expect(texto).toContain(".fav-remover");
@@ -91,6 +95,8 @@ describe("favoritos-moderno.css", () => {
     expect(texto).toContain("#57606a");
     expect(texto).toContain("#1f2328");
     expect(texto).toMatch(/@media print[\s\S]*\.fav-remover/);
+    expect(texto).toMatch(/@media print[\s\S]*\.fav-vazio-atalhos/);
+    expect(texto).toMatch(/@media print[\s\S]*\.fav-topo/);
     expect(texto).toMatch(
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition:\s*none/,
     );
@@ -98,27 +104,35 @@ describe("favoritos-moderno.css", () => {
 });
 
 describe("estado vazio moderno", () => {
-  it("renderiza mensagem curta e CTAs para mapa e destaques", () => {
+  it("renderiza mensagem curta e atalhos (mapa, pesquisa, rankings, exclusivos)", () => {
     const html = htmlEstadoVazioFavoritos();
     expect(html).toContain('role="status"');
     expect(html).toContain("Nenhum favorito ainda");
-    expect(html).toContain("Abrir o mapa");
-    expect(html).toContain("Explorar destaques");
-    expect(html).toContain(HASH_DESTAQUES);
+    expect(html).toContain("Mapa interativo");
+    expect(html).toContain(`href="${HASH_PESQUISA}"`);
+    expect(html).toContain("Pesquisar cidade ou marca");
+    expect(html).toContain("Rankings");
+    expect(html).toContain(`href="${HASH_FAV_EXCLUSIVOS_CARROS}"`);
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain(`href="${HASH_FAV_EXCLUSIVOS_MOTOS}"`);
+    expect(html).toContain("Motos exclusivas");
     expect(html).toContain("fav-vazio-acao--primaria");
     expect(html).toMatch(/estrela|★/);
-    expect(html).not.toContain("Ver rankings");
+    expect(HASH_FAV_EXCLUSIVOS_CARROS).toBe(HASH_EXCLUSIVOS);
+    expect(HASH_FAV_EXCLUSIVOS_MOTOS).toContain("motos-exclusivas");
     // Sem bloco carregado: sem filtros, busca ou limpar.
     expect(html).not.toContain("data-fav-filtro");
     expect(html).not.toContain("data-fav-busca");
     expect(html).not.toContain("data-fav-limpar");
   });
 
-  it("página vazia só mostra topo + estado vazio", () => {
+  it("página vazia mostra breadcrumb + estado vazio (sem controles)", () => {
     const html = htmlPaginaFavoritos([]);
     expect(html).toContain("Favoritos");
+    expect(html).toContain(htmlBreadcrumbFavoritos());
     expect(html).toContain("Nenhum favorito ainda");
-    expect(html).toContain("Explorar destaques");
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
     expect(html).not.toContain("data-fav-controles");
     expect(html).not.toContain("Mais ações");
   });

@@ -28,6 +28,15 @@
   box-sizing: border-box;
 }
 
+/* —— Breadcrumb: Início › Sobre —— */
+
+.sobre-pagina .sobre-breadcrumb {
+  margin: 0 0 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
 /* —— Cabeçalho conciso —— */
 
 .sobre-pagina .sobre-ui-topo {
@@ -522,6 +531,12 @@
     overflow-x: clip;
   }
 
+  .sobre-pagina .sobre-breadcrumb {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
   .sobre-pagina .sobre-ui-metricas {
     grid-template-columns: 1fr;
   }
@@ -627,8 +642,26 @@ html[data-tema="escuro"] .sobre-pagina .sobre-ui-secao,
   .sobre-pagina .btn-imprimir,
   .sobre-pagina [data-copiar-link],
   .sobre-pagina [data-imprimir],
-  .sobre-pagina .sobre-ui-detalhe-hint {
+  .sobre-pagina .sobre-ui-detalhe-hint,
+  .sobre-pagina .sobre-ui-topo {
     display: none !important;
+  }
+
+  .sobre-pagina .sobre-breadcrumb {
+    margin: 0 0 0.4rem;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .sobre-pagina .sobre-breadcrumb a,
+  .sobre-pagina .sobre-breadcrumb a:visited {
+    min-height: 0;
+    color: #000;
+    text-decoration: none;
+  }
+
+  .sobre-pagina .sobre-breadcrumb li + li::before {
+    color: #666;
   }
 
   .sobre-pagina .sobre-ui-secao {

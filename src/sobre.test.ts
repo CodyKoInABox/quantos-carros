@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { lerRota, HASH_SOBRE } from "./rotas";
 import {
+  ARIA_BREADCRUMB_SOBRE,
   GUIA_POR_ONDE_COMECAR,
   HASH_DUELO_SOBRE,
+  HASH_INICIO_SOBRE,
+  htmlBreadcrumbSobre,
   htmlSobre,
   rotulosEletricos,
 } from "./pagina-sobre";
@@ -40,6 +43,29 @@ describe("rota #/sobre", () => {
   it("não confunde com outras rotas", () => {
     expect(lerRota("#/sobre/x")).toEqual({ pagina: "mapa" });
     expect(lerRota("#/brasil")).toEqual({ pagina: "brasil" });
+  });
+});
+
+describe("breadcrumb Início › Sobre", () => {
+  it("emite Início › Sobre com aria-label e aria-current", () => {
+    const bc = htmlBreadcrumbSobre();
+    expect(bc).toContain('aria-label="' + ARIA_BREADCRUMB_SOBRE + '"');
+    expect(bc).toContain('aria-label="Você está em"');
+    expect(bc).toContain("data-sobre-breadcrumb");
+    expect(bc).toContain(`href="${HASH_INICIO_SOBRE}"`);
+    expect(bc).toContain(">Início</a>");
+    expect(bc).toContain(`href="${HASH_SOBRE}"`);
+    expect(bc).toContain('aria-current="page"');
+    expect(bc).toContain(">Sobre</a>");
+    expect(bc.match(/aria-current="page"/g)?.length).toBe(1);
+  });
+
+  it("htmlSobre inclui o breadcrumb no topo", () => {
+    const html = htmlSobre(dados, metas, Object.keys(municipios).length);
+    expect(html).toContain(htmlBreadcrumbSobre());
+    expect(html.indexOf("data-sobre-breadcrumb")).toBeLessThan(
+      html.indexOf("sobre-ui-titulo"),
+    );
   });
 });
 

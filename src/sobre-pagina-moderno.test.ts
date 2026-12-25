@@ -64,6 +64,7 @@ describe("sobre-pagina-moderno.css", () => {
 
   it("cobre hierarquia, focus-visible, escuro, 360px, motion e print", () => {
     expect(css).toContain(".sobre-ui.sobre-pagina");
+    expect(css).toContain(".sobre-breadcrumb");
     expect(css).toContain(".sobre-fontes-grade");
     expect(css).toContain(".sobre-fonte-card");
     expect(css).toContain(".sobre-ui-detalhe");
@@ -85,6 +86,7 @@ describe("sobre-pagina-moderno.css", () => {
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toMatch(/data-tema="escuro"/);
     expect(css).toMatch(/@media print[\s\S]*?\.mun-nav-secoes/);
+    expect(css).toMatch(/@media print[\s\S]*?\.sobre-ui-topo/);
     expect(css).toMatch(
       /@media print[\s\S]*?\[data-copiar-link\][\s\S]*?display:\s*none/,
     );
@@ -101,6 +103,10 @@ describe("HTML moderno e acessível de #/sobre", () => {
     expect(html).toContain(
       'class="sobre-ui sobre-moderno sobre-pagina sobre-a11y-ux sobre-leitura"',
     );
+    expect(html).toContain("data-sobre-breadcrumb");
+    expect(html).toContain('aria-label="Você está em"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain(">Sobre</a>");
     expect(html).toContain("sobre-fontes-grade");
     expect(html).toContain("sobre-fonte-card");
     expect(html).toContain('aria-label="Fontes principais"');
