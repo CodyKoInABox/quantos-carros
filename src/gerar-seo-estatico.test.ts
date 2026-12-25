@@ -137,6 +137,21 @@ import {
   topModelosNacionais,
 } from "../scripts/gerar-seo-estatico.mjs";
 
+/** Número do KPI rotulado "Total de veículos" (nunca o 1º colocado). */
+function numeroTotalVeiculos(html: string): string {
+  const m = html.match(
+    /<p class="numero" aria-label="Total de veículos">([^<]+)<\/p>/,
+  );
+  expect(m).not.toBeNull();
+  return m![1]!.trim();
+}
+
+/** Valor do KPI de líder (rótulo explícito, distinto de "Total de veículos"). */
+function numeroKpiLider(html: string): string | null {
+  const m = html.match(/class="kpi-lider-valor"[^>]*>([^<]+)</);
+  return m ? m[1]!.trim() : null;
+}
+
 /** Extrai e valida o bloco BreadcrumbList JSON-LD de uma página estática. */
 function lerBreadcrumbList(html: string) {
   const re = new RegExp(
@@ -2039,10 +2054,56 @@ describe("cssPagina", () => {
     expect(css).toContain(
       ".destaques td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}",
     );
+    expect(css).toContain(".kpi-lider{");
+    expect(css).toContain(".kpi-lider-rotulo{");
+    expect(css).toContain(".kpi-lider-valor{");
   });
 });
 
 describe("montarHtmlPagina", () => {
+  it("KPI Total de veículos usa o total do recorte; líder tem rótulo próprio", () => {
+    const html = montarHtmlPagina({
+      profundidade: 3,
+      titulo: "Marcas em SP — Quantos Carros",
+      descricao: "Ranking de marcas em SP.",
+      canonical: `${URL_BASE}/estado/sp/marcas/`,
+      h1: "Marcas mais registradas em São Paulo (SP)",
+      lead: "Frota oficial.",
+      total: 36_271_895,
+      kpiLider: {
+        rotulo: "Volkswagen — líder no estado",
+        total: 7_032_236,
+      },
+      competenciaRotulo: "outubro de 2026",
+      fonteNome: "SENATRAN",
+      fonteUrl: "https://www.gov.br/example",
+      ctaHref: "../../../#/ranking/sp?tipo=marcas",
+      destaquesTitulo: "Principais marcas em São Paulo",
+      destaques: [
+        { rotulo: "Volkswagen", total: 7_032_236 },
+        { rotulo: "Fiat", total: 5_000_000 },
+      ],
+      links: [{ href: "../", rotulo: "São Paulo" }],
+      faq: [
+        {
+          pergunta: "Quais marcas têm mais carros em SP?",
+          resposta: "Volkswagen lidera.",
+        },
+      ],
+      datasetNome: "Marcas em SP",
+      datasetDescricao: "Dados SENATRAN",
+      temporalCoverage: "2026-10",
+    });
+
+    expect(numeroTotalVeiculos(html)).toBe(formatarNumero(36_271_895));
+    expect(numeroTotalVeiculos(html)).not.toBe(formatarNumero(7_032_236));
+    expect(html).toContain('aria-label="Total de veículos"');
+    expect(html).toContain("Volkswagen — líder no estado");
+    expect(numeroKpiLider(html)).toBe(formatarNumero(7_032_236));
+    expect(html).toContain('class="kpi-lider-valor"');
+    expect(html).not.toMatch(/aria-label="Total de veículos">7\.032\.236</);
+  });
+
   it("inclui canonical, JSON-LD Dataset+FAQ+BreadcrumbList e CTA sem redirect", () => {
     const canonical = `${URL_BASE}/marca/ferrari/`;
     const html = montarHtmlPagina({
@@ -4508,6 +4569,57 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(htmlCombustivel).toContain("Frota por combustível nos estados");
     for (const uf of ufsBrasil) {
       expect(htmlCombustivel).toContain(`../../estado/${uf}/combustivel/`);
+    }
+
+    // ——— Regressão v19: "Total de veículos" = frota real do recorte (≠ 1º colocado) ———
+    const totalBrasilFmt = numeroTotalVeiculos(brasil);
+    const totalSpFmt = numeroTotalVeiculos(sp);
+    expect(totalBrasilFmt).toMatch(/^\d{1,3}(\.\d{3})+$/);
+    expect(totalSpFmt).toMatch(/^\d{1,3}(\.\d{3})+$/);
+    expect(totalSpFmt).not.toBe(totalBrasilFmt);
+
+    const assertTotalFrotaNaoEhLider = (
+      relDir: string,
+      totalEsperado: string,
+    ) => {
+      const html = readFileSync(join(dirDist, `${relDir}/index.html`), "utf8");
+      const total = numeroTotalVeiculos(html);
+      expect(total).toBe(totalEsperado);
+      const lider = numeroKpiLider(html);
+      expect(lider).not.toBeNull();
+      expect(lider).not.toBe(total);
+      expect(html).toMatch(/líder no (Brasil|estado)/);
+      expect(html).not.toMatch(
+        new RegExp(
+          `aria-label="Total de veículos">${lider!.replace(/\./g, "\\.")}<`,
+        ),
+      );
+      return html;
+    };
+
+    assertTotalFrotaNaoEhLider("brasil/combustivel", totalBrasilFmt);
+    assertTotalFrotaNaoEhLider("estado/sp/marcas", totalSpFmt);
+    assertTotalFrotaNaoEhLider("estado/sp/modelos", totalSpFmt);
+    assertTotalFrotaNaoEhLider("estado/sp/combustivel", totalSpFmt);
+
+    const familiasEstadoTematicas = [
+      "marcas",
+      "modelos",
+      "combustivel",
+      "cores",
+      "ano-fabricacao",
+      "tipos-de-veiculos",
+    ] as const;
+    for (const slug of PAGINAS_BRASIL_TEMATICAS.map((p) => p.slug)) {
+      assertTotalFrotaNaoEhLider(`brasil/${slug}`, totalBrasilFmt);
+    }
+    for (const uf of ufsBrasil) {
+      const totalUfFmt = numeroTotalVeiculos(
+        readFileSync(join(dirDist, `estado/${uf}/index.html`), "utf8"),
+      );
+      for (const fam of familiasEstadoTematicas) {
+        assertTotalFrotaNaoEhLider(`estado/${uf}/${fam}`, totalUfFmt);
+      }
     }
 
     // ——— Páginas /estado/<uf>/combustivel/ (27 UFs; d_combustivel) ———

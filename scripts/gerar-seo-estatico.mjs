@@ -2917,6 +2917,9 @@ main{max-width:52rem;margin:0 auto;padding:1.5rem 1.25rem 3rem}
 h1{font-size:clamp(1.45rem,3.2vw,2rem);line-height:1.2;margin:0 0 .75rem}
 .lead{color:var(--muted);margin:0 0 1rem}
 .numero{font-size:clamp(2rem,6vw,3rem);font-weight:800;color:var(--num);margin:0 0 .35rem;letter-spacing:-.02em}
+.kpi-lider{margin:0 0 1rem;color:var(--muted);font-size:1rem}
+.kpi-lider-rotulo{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;font-weight:600;margin:0 0 .15rem}
+.kpi-lider-valor{font-size:clamp(1.15rem,2.8vw,1.45rem);font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums}
 .fonte{color:var(--muted);font-size:.92rem;margin:0 0 1.5rem}
 .destaques{width:100%;border-collapse:collapse;margin:0 0 1.5rem;background:var(--card);border:1px solid var(--line);border-radius:.75rem;overflow:hidden}
 .destaques th,.destaques td{padding:.65rem .85rem;text-align:left;border-bottom:1px solid var(--line)}
@@ -3008,6 +3011,10 @@ function linksNav(itens) {
 /**
  * Monta HTML estático completo (sem redirect).
  * `profundidade`: níveis de `../` até a raiz do site (1 = brasil, 4 = exclusivos/…/regiao/…).
+ *
+ * `total` alimenta o KPI com `aria-label="Total de veículos"` — deve ser sempre o
+ * total real da frota do recorte (Brasil/UF/…), nunca a contagem do 1º colocado.
+ * Para destacar o líder, use `kpiLider: { rotulo, total }` (rótulo explícito).
  */
 export function montarHtmlPagina(pagina) {
   const {
@@ -3017,6 +3024,7 @@ export function montarHtmlPagina(pagina) {
     h1,
     lead,
     total,
+    kpiLider,
     competenciaRotulo,
     fonteNome,
     fonteUrl,
@@ -3096,6 +3104,17 @@ export function montarHtmlPagina(pagina) {
       ? jsonLdScript(ID_JSONLD_BREADCRUMB, montarBreadcrumbList(breadcrumb))
       : "";
 
+  const rotuloLider =
+    kpiLider && typeof kpiLider === "object"
+      ? String(kpiLider.rotulo ?? "").trim()
+      : "";
+  const totalLider =
+    kpiLider && typeof kpiLider === "object" ? Number(kpiLider.total) : NaN;
+  const kpiLiderHtml =
+    rotuloLider && Number.isFinite(totalLider) && totalLider > 0
+      ? `<p class="kpi-lider"><span class="kpi-lider-rotulo">${escapeHtml(rotuloLider)}</span><span class="kpi-lider-valor" aria-label="${escapeHtml(rotuloLider)}">${escapeHtml(formatarNumero(totalLider))}</span></p>`
+      : "";
+
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -3115,7 +3134,7 @@ ${breadcrumbHtml}
 <h1>${escapeHtml(h1)}</h1>
 <p class="lead">${escapeHtml(lead)}</p>
 <p class="numero" aria-label="Total de veículos">${escapeHtml(formatarNumero(total))}</p>
-<p class="fonte">Referência: ${escapeHtml(competenciaRotulo)} · Fonte: <a href="${escapeHtml(fonteUrl)}">${escapeHtml(fonteNome)}</a></p>
+${kpiLiderHtml}<p class="fonte">Referência: ${escapeHtml(competenciaRotulo)} · Fonte: <a href="${escapeHtml(fonteUrl)}">${escapeHtml(fonteNome)}</a></p>
 ${tabelaDestaques(destaquesTitulo, destaques)}
 ${ctasHtml}
 ${secaoExtraHtml}
@@ -3870,7 +3889,10 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        total: lider?.total ?? totalNacional,
+        total: totalNacional,
+        kpiLider: lider
+          ? { rotulo: `${lider.rotulo} — líder no Brasil`, total: lider.total }
+          : undefined,
         competenciaRotulo,
         fonteNome,
         fonteUrl,
@@ -3960,7 +3982,10 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        total: lider?.total ?? totalNacional,
+        total: totalNacional,
+        kpiLider: lider
+          ? { rotulo: `${lider.rotulo} — líder no Brasil`, total: lider.total }
+          : undefined,
         competenciaRotulo,
         fonteNome,
         fonteUrl,
@@ -4059,7 +4084,13 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        total: lider?.total ?? totalNacional,
+        total: totalNacional,
+        kpiLider: lider
+          ? {
+              rotulo: `Ano ${lider.rotulo} — líder no Brasil`,
+              total: lider.total,
+            }
+          : undefined,
         competenciaRotulo,
         fonteNome,
         fonteUrl,
@@ -4153,7 +4184,10 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        total: lider?.total ?? totalNacional,
+        total: totalNacional,
+        kpiLider: lider
+          ? { rotulo: `${lider.rotulo} — líder no Brasil`, total: lider.total }
+          : undefined,
         competenciaRotulo,
         fonteNome,
         fonteUrl,
@@ -4454,7 +4488,13 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        total: lider?.total ?? totalCombustivelUf,
+        total: agg.total,
+        kpiLider: lider
+          ? {
+              rotulo: `${lider.rotulo} — líder no estado`,
+              total: lider.total,
+            }
+          : undefined,
         competenciaRotulo,
         fonteNome,
         fonteUrl,
@@ -4564,7 +4604,13 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        total: lider?.total ?? totalCoresUf,
+        total: agg.total,
+        kpiLider: lider
+          ? {
+              rotulo: `${lider.rotulo} — líder no estado`,
+              total: lider.total,
+            }
+          : undefined,
         competenciaRotulo,
         fonteNome,
         fonteUrl,
@@ -4679,7 +4725,13 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        total: lider?.total ?? totalAnosUf,
+        total: agg.total,
+        kpiLider: lider
+          ? {
+              rotulo: `Ano ${lider.rotulo} — líder no estado`,
+              total: lider.total,
+            }
+          : undefined,
         competenciaRotulo,
         fonteNome,
         fonteUrl,
@@ -4793,7 +4845,13 @@ export function gerarSeoEstatico({
       canonical,
       h1,
       lead,
-      total: lider?.total ?? totalFrotaUf,
+      total: totalFrotaUf,
+      kpiLider: lider
+        ? {
+            rotulo: `${lider.rotulo} — líder no estado`,
+            total: lider.total,
+          }
+        : undefined,
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -5753,7 +5811,13 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        total: lider?.total ?? totalMarcasUf,
+        total: agg.total,
+        kpiLider: lider
+          ? {
+              rotulo: `${lider.nome} — líder no estado`,
+              total: lider.total,
+            }
+          : undefined,
         competenciaRotulo,
         fonteNome,
         fonteUrl,
@@ -5892,7 +5956,13 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        total: lider?.total ?? totalModelosUf,
+        total: agg.total,
+        kpiLider: lider
+          ? {
+              rotulo: `${lider.marcaNome} ${lider.nome} — líder no estado`,
+              total: lider.total,
+            }
+          : undefined,
         competenciaRotulo,
         fonteNome,
         fonteUrl,
