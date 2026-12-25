@@ -239,8 +239,9 @@ describe("rodada 8: CSS crítico da Home e prefetch ocioso", () => {
     expect(indexCss.length).toBeGreaterThanOrEqual(1);
     for (const nome of indexCss) {
       // Após a rodada 8: CSS crítico sem dialog Ctrl+K / ajuda / PWA flutuante.
-      // Teto atualizado com design-system.css (tokens + selects + links).
-      expect(statSync(join(assets, nome)).size, nome).toBeLessThan(290_000);
+      // Com codeSplitting do MapLibre, o CSS da lib (~71 KiB) sai do grafo do
+      // mapa; o index fica ~480 KiB (tokens + home). Margem para regressões.
+      expect(statSync(join(assets, nome)).size, nome).toBeLessThan(520_000);
       const fonte = readFileSync(join(assets, nome), "utf8");
       // Regras de layout do banner vivem em pwa-ui.css (chunk dinâmico).
       expect(fonte).not.toContain(".qc-offline-banner-fechar");
@@ -484,19 +485,28 @@ describe("rodada 4: presets, filtros mobile, onboarding e topojson fora do index
     if (!existsSync(assets)) return; // sem build local: invariante coberta no job de build
     const nomes = readdirSync(assets);
     const indexJs = nomes.filter((n) => /^index-.*\.js$/.test(n));
-    // Só o chunk do MapLibre (`mapa-<hash>.js`), não `mapa-uf-cartograma-*.js`.
+    // App do mapa (`mapa-<hash>.js`), sem `mapa-uf-cartograma-*.js`.
     // O hash do Vite pode incluir hífen (ex.: `mapa-CYD-4j9X.js`).
     const mapaJs = nomes.filter((n) =>
       /^mapa-(?!uf-)[A-Za-z0-9_-]+\.js$/.test(n),
     );
+    // Vendor MapLibre (`maplibre-gl-<hash>.js`), sem o worker.
+    const maplibreJs = nomes.filter((n) =>
+      /^maplibre-gl-(?!worker-)[A-Za-z0-9_-]+\.js$/.test(n),
+    );
     expect(indexJs.length).toBeGreaterThanOrEqual(1);
     expect(mapaJs.length).toBeGreaterThanOrEqual(1);
+    expect(maplibreJs.length).toBeGreaterThanOrEqual(1);
     for (const nome of indexJs) {
       // Após a rodada 4 o index costuma ficar ~120–140 KiB; margem para regressões leves.
       expect(statSync(join(assets, nome)).size, nome).toBeLessThan(170_000);
     }
     for (const nome of mapaJs) {
-      // MapLibre isolado: chunk grande, mas não no index.
+      // Só o código da aplicação do mapa — MapLibre vive no vendor.
+      expect(statSync(join(assets, nome)).size, nome).toBeLessThan(50_000);
+    }
+    for (const nome of maplibreJs) {
+      // MapLibre isolado e cacheável: chunk grande, mas não no index nem no mapa-*.
       expect(statSync(join(assets, nome)).size, nome).toBeGreaterThan(500_000);
     }
   });
