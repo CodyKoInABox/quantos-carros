@@ -8,6 +8,7 @@ import {
   criarIndice,
   criarIndiceLugares,
   limitarPorTipo,
+  marcaOuModeloValidoParaBusca,
   moverAtivo,
   normalizar,
   type ItemBusca,
@@ -981,22 +982,10 @@ export function ehCorrespondenciaInstantaneaLugar(
 /**
  * Marca/modelo exibível: nunca "Sem modelo informado" / "Sem informação"
  * (nem por nome nem por slug/hash), para não dominar resultados reais.
+ * Delega ao helper compartilhado da Home (`marcaOuModeloValidoParaBusca`).
  */
 export function marcaOuModeloValidoParaBuscaGlobal(item: ItemBusca): boolean {
-  if (item.tipo !== "marca" && item.tipo !== "modelo") return false;
-  const n = normalizar(item.nome);
-  if (n === "sem modelo informado" || n === "sem informacao") return false;
-  if (n.startsWith("sem modelo") || n.startsWith("sem informacao"))
-    return false;
-  const slug = (item.hash ?? "").toLowerCase();
-  if (
-    slug.includes("sem-modelo-informado") ||
-    slug.includes("/sem-informacao") ||
-    slug.endsWith("sem-informacao")
-  ) {
-    return false;
-  }
-  return true;
+  return marcaOuModeloValidoParaBusca(item);
 }
 
 function buscarPaginas(

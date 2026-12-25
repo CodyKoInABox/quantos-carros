@@ -320,6 +320,58 @@ describe("marcas (sem Sem modelo informado)", () => {
     expect(r.every((i) => !i.titulo.includes("Sem informação"))).toBe(true);
   });
 
+  it('criarIndiceVeiculos omite "Sem modelo informado" mesmo com grupo veiculo', () => {
+    const comPlaceholder = {
+      marcas: [
+        ...mm.marcas,
+        {
+          id: 3,
+          nome: "Ferrari",
+          slug: "ferrari",
+          grupo: "veiculo" as const,
+          total: 200,
+          arquivo: -1,
+        },
+      ],
+      modelos: [
+        ...mm.modelos,
+        {
+          id: 2,
+          nome: "Sem modelo informado",
+          slug: "sem-modelo-informado",
+          marca: 3,
+          grupo: "veiculo" as const,
+          total: 999_999,
+        },
+        {
+          id: 3,
+          nome: "488 GTB",
+          slug: "488-gtb",
+          marca: 3,
+          grupo: "veiculo" as const,
+          total: 40,
+        },
+      ],
+    };
+    const itens = criarIndiceVeiculos(comPlaceholder);
+    expect(
+      itens.every(
+        (i) =>
+          !/sem modelo informado/i.test(i.nome) &&
+          !i.hash.includes("sem-modelo-informado"),
+      ),
+    ).toBe(true);
+    const r = buscarGlobal("ferrari", { ...ctxBase, marcas: itens });
+    expect(
+      r.every(
+        (i) =>
+          !/sem modelo informado/i.test(i.titulo) &&
+          !i.href.includes("sem-modelo-informado"),
+      ),
+    ).toBe(true);
+    expect(r.some((i) => i.href === "#/marca/ferrari")).toBe(true);
+  });
+
   it('nunca sugere "Sem modelo informado" mesmo se vier no contexto', () => {
     const contaminado = [
       ...criarIndiceVeiculos(mm),
@@ -329,6 +381,7 @@ describe("marcas (sem Sem modelo informado)", () => {
         detalhe: "modelo · Volkswagen",
         hash: "#/modelo/volkswagen/sem-modelo-informado",
         chave: "sem modelo informado",
+        chave2: "volkswagen sem modelo informado",
         peso: 999,
       },
     ];
@@ -337,14 +390,18 @@ describe("marcas (sem Sem modelo informado)", () => {
         contaminado.find((m) => m.nome === "Sem modelo informado")!,
       ),
     ).toBe(false);
-    const r = buscarGlobal("sem", { ...ctxBase, marcas: contaminado });
-    expect(
-      r.every(
-        (i) =>
-          !/sem modelo informado/i.test(i.titulo) &&
-          !/sem informação/i.test(i.titulo),
-      ),
-    ).toBe(true);
+    for (const q of ["sem", "volkswagen", "gol"]) {
+      const r = buscarGlobal(q, { ...ctxBase, marcas: contaminado });
+      expect(
+        r.every(
+          (i) =>
+            !/sem modelo informado/i.test(i.titulo) &&
+            !/sem informação/i.test(i.titulo) &&
+            !i.href.includes("sem-modelo-informado"),
+        ),
+        q,
+      ).toBe(true);
+    }
   });
 
   it('não deixa "Sem modelo informado" dominar quando há modelos reais', () => {
