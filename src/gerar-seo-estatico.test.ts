@@ -1677,10 +1677,10 @@ describe("rankings específicos (helpers)", () => {
       "../tipos-de-veiculos/",
     ]);
     expect(linksBrasilTematicos("raiz").map((l) => l.href)).toEqual([
-      "brasil/combustivel/",
-      "brasil/cores/",
-      "brasil/ano-fabricacao/",
-      "brasil/tipos-de-veiculos/",
+      "../brasil/combustivel/",
+      "../brasil/cores/",
+      "../brasil/ano-fabricacao/",
+      "../brasil/tipos-de-veiculos/",
     ]);
   });
 
@@ -4456,10 +4456,13 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubPesquisa).toContain("../marcas/");
     expect(hubPesquisa).toContain("../modelos/");
     expect(hubPesquisa).toContain("Distribuição da frota nacional");
-    expect(hubPesquisa).toContain("brasil/combustivel/");
-    expect(hubPesquisa).toContain("brasil/cores/");
-    expect(hubPesquisa).toContain("brasil/ano-fabricacao/");
-    expect(hubPesquisa).toContain("brasil/tipos-de-veiculos/");
+    expect(hubPesquisa).toContain('href="../brasil/combustivel/"');
+    expect(hubPesquisa).toContain('href="../brasil/cores/"');
+    expect(hubPesquisa).toContain('href="../brasil/ano-fabricacao/"');
+    expect(hubPesquisa).toContain('href="../brasil/tipos-de-veiculos/"');
+    // Regressão Playwright v19: sem `../`, `brasil/…` resolvia para
+    // `/pesquisa/brasil/…` (404).
+    expect(hubPesquisa).not.toContain('href="brasil/');
     expect(hubPesquisa).toContain("<th>Quantidade</th>");
     expect(hubPesquisa).toContain(".destaques th:last-child{text-align:right}");
     expect(hubPesquisa).not.toContain(NOME_SEM_MODELO_INFORMADO);
@@ -4467,10 +4470,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubPesquisa).not.toContain("undefined");
     const hrefsEstaticosPesq = [
       ...hubPesquisa.matchAll(
-        /href="(\.\.\/(?:cidade|marca|exclusivos)\/[^"]+\/)"/g,
+        /href="(\.\.\/(?:cidade|marca|exclusivos|brasil)\/[^"]+\/)"/g,
       ),
     ].map((m) => m[1]!);
-    expect(hrefsEstaticosPesq.length).toBeGreaterThan(3);
+    expect(hrefsEstaticosPesq.length).toBeGreaterThan(7);
     for (const href of hrefsEstaticosPesq) {
       const rel = href.replace("../", "");
       expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
@@ -4482,6 +4485,29 @@ describe("gerarSeoEstatico (integração leve)", () => {
       "tipos-de-veiculos",
     ]) {
       expect(existsSync(join(dirDist, `brasil/${slug}/index.html`))).toBe(true);
+    }
+    // Nenhum link relativo interno em pesquisa/ resolve para arquivo inexistente
+    const hrefsRelativosPesq = [...hubPesquisa.matchAll(/href="([^"]+)"/g)].map(
+      (m) => m[1]!,
+    );
+    expect(hrefsRelativosPesq.length).toBeGreaterThan(10);
+    for (const href of hrefsRelativosPesq) {
+      if (
+        href.startsWith("http://") ||
+        href.startsWith("https://") ||
+        href.startsWith("/") ||
+        href.startsWith("#") ||
+        href.includes("/#/")
+      ) {
+        continue;
+      }
+      const resolved = new URL(href, "https://example.test/pesquisa/").pathname;
+      const rel = resolved.replace(/^\//, "").replace(/\/$/, "");
+      if (!rel) continue;
+      expect(
+        existsSync(join(dirDist, rel, "index.html")) ||
+          existsSync(join(dirDist, rel)),
+      ).toBe(true);
     }
     const mHubPesq = hubPesquisa.match(
       /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,

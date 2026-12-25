@@ -1019,10 +1019,12 @@ export const PAGINAS_BRASIL_TEMATICAS = Object.freeze([
  * `modo`:
  *   - `"hub"` — relativo a `/brasil/` (`combustivel/`)
  *   - `"irmao"` — relativo a `/brasil/<slug>/` (`../combustivel/`)
- *   - `"raiz"` — relativo à raiz do site (`brasil/combustivel/`)
+ *   - `"raiz"` — relativo a páginas irmãs da raiz (`/pesquisa/`, …)
+ *     (`../brasil/combustivel/`) — nunca `brasil/…` sem `../`, que quebraria
+ *     sob `/pesquisa/` resolvendo para `/pesquisa/brasil/…`.
  */
 export function linksBrasilTematicos(modo = "hub") {
-  const prefix = modo === "irmao" ? "../" : modo === "raiz" ? "brasil/" : "";
+  const prefix = modo === "irmao" ? "../" : modo === "raiz" ? "../brasil/" : "";
   return PAGINAS_BRASIL_TEMATICAS.map((p) => ({
     href: `${prefix}${p.slug}/`,
     rotulo: p.rotulo,
