@@ -14,8 +14,10 @@ import {
   hashPesquisaMarcaLocalDaBusca,
   itemExclusivosDaBusca,
   itemMarcaLocalDaBusca,
+  itemModeloSoDaBusca,
   limparConsultaBusca,
   limitarPorTipo,
+  marcaOuModeloValidoParaBusca,
   moverAtivo,
   normalizar,
   normalizarConsultaBusca,
@@ -193,6 +195,14 @@ describe("marcas e modelos", () => {
         total: 5,
         arquivo: -1,
       },
+      {
+        id: 3,
+        nome: "Ferrari",
+        slug: "ferrari",
+        grupo: "veiculo",
+        total: 200,
+        arquivo: -1,
+      },
     ],
     modelos: [
       {
@@ -219,18 +229,79 @@ describe("marcas e modelos", () => {
         grupo: "veiculo",
         total: 10,
       },
+      // Placeholder RENAVAM com grupo veiculo (como nos dados reais).
+      {
+        id: 3,
+        marca: 3,
+        nome: "Sem modelo informado",
+        slug: "sem-modelo-informado",
+        grupo: "veiculo",
+        total: 999_999,
+      },
+      {
+        id: 4,
+        marca: 1,
+        nome: "Sem modelo informado",
+        slug: "sem-modelo-informado",
+        grupo: "veiculo",
+        total: 80_000,
+      },
     ],
   });
   const tudo = [...indice, ...veiculos];
 
-  it("cria links e ignora sem informação", () => {
+  it("cria links e ignora sem informação / Sem modelo informado", () => {
     expect(veiculos.map((v) => v.hash)).toEqual([
       "#/marca/chevrolet",
       "#/marca/volkswagen",
+      "#/marca/ferrari",
       "#/modelo/volkswagen/gol",
       "#/modelo/chevrolet/onix",
       "#/modelo/chevrolet/onix-plus",
     ]);
+    expect(
+      veiculos.every(
+        (v) =>
+          !/sem modelo informado/i.test(v.nome) &&
+          !v.hash.includes("sem-modelo-informado"),
+      ),
+    ).toBe(true);
+  });
+
+  it('nunca sugere "Sem modelo informado" na Home (mesmo contaminado)', () => {
+    const contaminado = [
+      ...tudo,
+      {
+        tipo: "modelo" as const,
+        nome: "Sem modelo informado",
+        detalhe: "modelo · Ferrari",
+        hash: "#/modelo/ferrari/sem-modelo-informado",
+        chave: "sem modelo informado",
+        chave2: "ferrari sem modelo informado",
+        peso: 9_999_999,
+      },
+    ];
+    expect(
+      marcaOuModeloValidoParaBusca(
+        contaminado.find((m) => m.nome === "Sem modelo informado")!,
+      ),
+    ).toBe(false);
+    for (const q of [
+      "sem",
+      "ferrari",
+      "quantas ferraris em sao paulo",
+      "gol",
+    ]) {
+      const r = buscar(contaminado, q);
+      expect(
+        r.every(
+          (i) =>
+            !/sem modelo informado/i.test(i.nome) &&
+            !i.hash.includes("sem-modelo-informado"),
+        ),
+        q,
+      ).toBe(true);
+    }
   });
 
   it("acha modelo pelo nome ou por marca + nome, mais comum primeiro", () => {
@@ -707,8 +778,65 @@ describe("perguntas naturais — marca + local na busca da Home", () => {
         total: 300,
         arquivo: -1,
       },
+      {
+        id: 2,
+        nome: "Honda",
+        slug: "honda",
+        grupo: "veiculo",
+        total: 400,
+        arquivo: -1,
+      },
+      {
+        id: 3,
+        nome: "Fiat",
+        slug: "fiat",
+        grupo: "veiculo",
+        total: 500,
+        arquivo: -1,
+      },
     ],
-    modelos: [],
+    modelos: [
+      {
+        id: 0,
+        marca: 1,
+        nome: "911",
+        slug: "911",
+        grupo: "veiculo",
+        total: 120,
+      },
+      {
+        id: 1,
+        marca: 0,
+        nome: "488 GTB",
+        slug: "488-gtb",
+        grupo: "veiculo",
+        total: 40,
+      },
+      {
+        id: 2,
+        marca: 2,
+        nome: "Civic",
+        slug: "civic",
+        grupo: "veiculo",
+        total: 800,
+      },
+      {
+        id: 3,
+        marca: 3,
+        nome: "Strada",
+        slug: "strada",
+        grupo: "veiculo",
+        total: 900,
+      },
+      {
+        id: 4,
+        marca: 0,
+        nome: "Sem modelo informado",
+        slug: "sem-modelo-informado",
+        grupo: "veiculo",
+        total: 999_999,
+      },
+    ],
   });
   const tudo = [...indice, ...lugares, ...exclusivos, ...veiculos];
 
@@ -742,6 +870,11 @@ describe("perguntas naturais — marca + local na busca da Home", () => {
     expect(r[0]?.hash).toBe(href);
     expect(r[0]?.nome.toLowerCase()).toMatch(/ferrari|porsche/);
     expect(r[0]?.detalhe).toMatch(/pesquisa/i);
+    expect(r[0]?.hash).not.toContain("modelo=");
+    expect(
+      r.every((i) => !/sem modelo informado/i.test(i.nome)),
+      q,
+    ).toBe(true);
   });
 
   it("rótulos claros: Ferrari em São Paulo / Porsche em Curitiba", () => {
@@ -759,6 +892,7 @@ describe("perguntas naturais — marca + local na busca da Home", () => {
 
   it("ferrari sozinha → #/marca/ferrari em 1º (sem composto)", () => {
     expect(itemMarcaLocalDaBusca("ferrari", tudo)).toBeNull();
+    expect(itemModeloSoDaBusca("ferrari", tudo)).toBeNull();
     expect(buscar(tudo, "ferrari")[0]).toMatchObject({
       tipo: "marca",
       hash: "#/marca/ferrari",
@@ -786,7 +920,7 @@ describe("perguntas naturais — marca + local na busca da Home", () => {
     });
   });
 
-  it("hashPesquisaMarcaLocalDaBusca alinha marca + local", () => {
+  it("hashPesquisaMarcaLocalDaBusca alinha marca + local (+ modelo)", () => {
     expect(
       hashPesquisaMarcaLocalDaBusca(
         "ferrari",
@@ -801,5 +935,175 @@ describe("perguntas naturais — marca + local na busca da Home", () => {
         rotulo: "Curitiba (PR)",
       }),
     ).toBe("#/pesquisa?local=municipio%3A4106902&marca=porsche");
+    expect(
+      hashPesquisaMarcaLocalDaBusca(
+        "porsche",
+        { tipo: "uf", valor: "sp", rotulo: "SP" },
+        "porsche 911 em sp",
+        "911",
+      ),
+    ).toBe(
+      "#/pesquisa?local=uf%3Asp&marca=porsche&modelo=911&q=porsche%20911%20em%20sp",
+    );
+  });
+});
+
+describe("perguntas naturais — modelo + local na busca da Home", () => {
+  const exclusivos = criarIndiceExclusivos();
+  const lugares = criarIndiceLugares({
+    SP: "São Paulo",
+    PR: "Paraná",
+    SC: "Santa Catarina",
+    RS: "Rio Grande do Sul",
+    RJ: "Rio de Janeiro",
+  });
+  const veiculos = criarIndiceVeiculos({
+    marcas: [
+      {
+        id: 0,
+        nome: "Ferrari",
+        slug: "ferrari",
+        grupo: "veiculo",
+        total: 200,
+        arquivo: -1,
+      },
+      {
+        id: 1,
+        nome: "Porsche",
+        slug: "porsche",
+        grupo: "veiculo",
+        total: 300,
+        arquivo: -1,
+      },
+      {
+        id: 2,
+        nome: "Honda",
+        slug: "honda",
+        grupo: "veiculo",
+        total: 400,
+        arquivo: -1,
+      },
+      {
+        id: 3,
+        nome: "Fiat",
+        slug: "fiat",
+        grupo: "veiculo",
+        total: 500,
+        arquivo: -1,
+      },
+    ],
+    modelos: [
+      {
+        id: 0,
+        marca: 1,
+        nome: "911",
+        slug: "911",
+        grupo: "veiculo",
+        total: 120,
+      },
+      {
+        id: 1,
+        marca: 0,
+        nome: "488 GTB",
+        slug: "488-gtb",
+        grupo: "veiculo",
+        total: 40,
+      },
+      {
+        id: 2,
+        marca: 2,
+        nome: "Civic",
+        slug: "civic",
+        grupo: "veiculo",
+        total: 800,
+      },
+      {
+        id: 3,
+        marca: 3,
+        nome: "Strada",
+        slug: "strada",
+        grupo: "veiculo",
+        total: 900,
+      },
+      {
+        id: 4,
+        marca: 0,
+        nome: "Sem modelo informado",
+        slug: "sem-modelo-informado",
+        grupo: "veiculo",
+        total: 999_999,
+      },
+    ],
+  });
+  const tudo = [...indice, ...lugares, ...exclusivos, ...veiculos];
+
+  it.each([
+    [
+      "quantos porsche 911 em sp",
+      "marca=porsche",
+      "modelo=911",
+      /local=uf%3Asp/,
+    ],
+    [
+      "quantos porsche 911 em sao paulo",
+      "marca=porsche",
+      "modelo=911",
+      /local=uf%3Asp/,
+    ],
+    [
+      "quantos civic em curitiba",
+      "marca=honda",
+      "modelo=civic",
+      /local=municipio%3A4106902/,
+    ],
+    ["honda civic no parana", "marca=honda", "modelo=civic", /local=uf%3Apr/],
+    [
+      "quantos fiat strada no sul",
+      "marca=fiat",
+      "modelo=strada",
+      /local=regiao%3Asul/,
+    ],
+  ])("1º modelo+local: “%s”", (q, marca, modelo, local) => {
+    const r = buscar(tudo, q);
+    expect(r[0]?.tipo, q).toBe("pesquisa");
+    expect(r[0]?.hash, q).toContain("#/pesquisa?");
+    expect(r[0]?.hash, q).toContain(marca);
+    expect(r[0]?.hash, q).toContain(modelo);
+    expect(r[0]?.hash, q).toMatch(local);
+    expect(
+      r.every((i) => !/sem modelo informado/i.test(i.nome)),
+      q,
+    ).toBe(true);
+  });
+
+  it("modelo + Brasil / só modelo → #/modelo/<marca>/<modelo> em 1º", () => {
+    const brasil = buscar(tudo, "quantas ferrari 488 no brasil");
+    expect(brasil[0]?.hash).toBe("#/modelo/ferrari/488-gtb");
+    expect(brasil[0]?.tipo).toBe("modelo");
+    expect(brasil.every((i) => !/sem modelo informado/i.test(i.nome))).toBe(
+      true,
+    );
+
+    const soModelo = buscar(tudo, "porsche 911");
+    expect(soModelo[0]?.hash).toBe("#/modelo/porsche/911");
+
+    const civic = buscar(tudo, "civic");
+    expect(civic[0]?.hash).toBe("#/modelo/honda/civic");
+  });
+
+  it("marca + local sem modelo não inventa modelo=", () => {
+    const r = buscar(tudo, "quantas ferraris em sao paulo");
+    expect(r[0]?.hash).toContain("marca=ferrari");
+    expect(r[0]?.hash).not.toContain("modelo=");
+    expect(r.every((i) => !/sem modelo informado/i.test(i.nome))).toBe(true);
+  });
+
+  it("motos exclusivas ≠ carros exclusivos", () => {
+    expect(buscar(tudo, "motos exclusivas em sp")[0]?.hash).toContain(
+      "cat=motos-exclusivas",
+    );
+    expect(buscar(tudo, "carros exclusivos em sp")[0]?.hash).not.toContain(
+      "motos",
+    );
   });
 });

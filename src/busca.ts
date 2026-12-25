@@ -1,6 +1,7 @@
 /** Busca de municípios, marcas e modelos por nome, sem diferenciar acentos nem maiúsculas. */
 
 import type { Municipios } from "./dados";
+import { eModeloSemInformacao } from "./dados-mm";
 import type { IndiceMM } from "./mm";
 import {
   hashEstado,
@@ -523,13 +524,37 @@ function formasTokenMarcaBusca(token: string): string[] {
 }
 
 /**
- * Hash `#/pesquisa?marca=…&local=…` alinhado a `hashPesquisaDeFiltros`
+ * Marca/modelo exibível na busca da Home (e reutilizado no Ctrl+K):
+ * nunca `"Sem modelo informado"` / `"Sem informação"` (nome ou slug/hash).
+ */
+export function marcaOuModeloValidoParaBusca(item: ItemBusca): boolean {
+  if (item.tipo !== "marca" && item.tipo !== "modelo") return false;
+  const slugHash = (item.hash ?? "").toLowerCase();
+  const slug = slugHash.includes("/")
+    ? (slugHash.split("/").pop() ?? "")
+    : slugHash;
+  if (eModeloSemInformacao({ nome: item.nome, slug })) return false;
+  const n = normalizar(item.nome);
+  if (n === "sem informacao" || n.startsWith("sem informacao")) return false;
+  if (
+    slugHash.includes("sem-modelo-informado") ||
+    slugHash.includes("/sem-informacao") ||
+    slugHash.endsWith("sem-informacao")
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Hash `#/pesquisa?marca=…&modelo=…&local=…` alinhado a `hashPesquisaDeFiltros`
  * (sem importar o motor global — bundle inicial).
  */
 export function hashPesquisaMarcaLocalDaBusca(
   marcaSlug: string,
   local: LocalExclusivosBusca,
   consulta = "",
+  modeloSlug?: string,
 ): string {
   const p = new URLSearchParams();
   if (local.tipo === "municipio") p.set("local", "municipio:" + local.valor);
@@ -537,10 +562,29 @@ export function hashPesquisaMarcaLocalDaBusca(
     p.set("local", "uf:" + local.valor.toLowerCase());
   else if (local.tipo === "regiao") p.set("local", "regiao:" + local.valor);
   p.set("marca", marcaSlug);
+  if (modeloSlug) p.set("modelo", modeloSlug);
   const qq = consulta.trim().slice(0, 120);
   if (qq) p.set("q", qq);
   const qs = p.toString().replace(/\+/g, "%20");
   return HASH_PESQUISA + (qs ? "?" + qs : "");
+}
+
+/** Extrai slugs de `#/modelo/<marca>/<modelo>`. */
+export function slugsModeloDaBusca(
+  item: ItemBusca,
+): { marca: string; modelo: string } | null {
+  if (item.tipo !== "modelo") return null;
+  const m = item.hash.match(/^#\/modelo\/([^/?#]+)\/([^/?#]+)/);
+  if (!m?.[1] || !m[2]) return null;
+  if (
+    m[1].includes("sem-modelo") ||
+    m[1] === "sem-informacao" ||
+    m[2].includes("sem-modelo") ||
+    m[2] === "sem-informacao"
+  ) {
+    return null;
+  }
+  return { marca: m[1], modelo: m[2] };
 }
 
 /**
@@ -551,7 +595,10 @@ export function resolverMarcaDaBusca(
   tokens: readonly string[],
   indice: readonly ItemBusca[],
 ): ItemBusca | null {
-  const marcas = indice.filter((i) => i.tipo === "marca" && !i.secundario);
+  const marcas = indice.filter(
+    (i) =>
+      i.tipo === "marca" && !i.secundario && marcaOuModeloValidoParaBusca(i),
+  );
   if (!marcas.length) return null;
   let melhor: { item: ItemBusca; nota: number } | null = null;
   for (const tok of tokens) {
@@ -578,9 +625,133 @@ export function resolverMarcaDaBusca(
 }
 
 /**
- * Sugestão composta marca + local → `#/pesquisa?…` na busca da Home.
- * Só quando a consulta cita as duas intenções (cidade, UF ou região).
- * Brasil sozinho não gera composto (fica `#/marca/…` / frota nacional).
+ * Resolve modelo no índice da Home (nome ou “marca modelo”).
+ * Nunca devolve `"Sem modelo informado"`. Com `marcaHint`, prefere a marca.
+ * Não trata o nome da marca sozinho como modelo (evita “ferraris em SP”
+ * virar pesquisa com um modelo qualquer da Ferrari).
+ */
+export function resolverModeloDaBusca(
+  tokens: readonly string[],
+  indice: readonly ItemBusca[],
+  marcaHint?: ItemBusca | null,
+): ItemBusca | null {
+  const modelos = indice.filter(
+    (i) =>
+      i.tipo === "modelo" && !i.secundario && marcaOuModeloValidoParaBusca(i),
+  );
+  if (!modelos.length) return null;
+
+  const marcaSlugHint = marcaHint?.hash.startsWith("#/marca/")
+    ? marcaHint.hash.slice("#/marca/".length)
+    : null;
+  const chavesMarca = new Set<string>();
+  if (marcaHint) {
+    for (const f of formasTokenMarcaBusca(marcaHint.chave)) chavesMarca.add(f);
+  }
+  for (const i of indice) {
+    if (i.tipo !== "marca" || i.secundario) continue;
+    if (!marcaOuModeloValidoParaBusca(i)) continue;
+    for (const f of formasTokenMarcaBusca(i.chave)) chavesMarca.add(f);
+  }
+
+  // Caixa mutável: evita narrowing `never` do `let` atualizado em closure.
+  const melhor: {
+    atual: { item: ItemBusca; nota: number; len: number } | null;
+  } = { atual: null };
+  const considerar = (item: ItemBusca, nota: number, len: number): void => {
+    if (nota > 1) return;
+    let n = nota;
+    if (marcaSlugHint) {
+      const slugs = slugsModeloDaBusca(item);
+      if (slugs && slugs.marca !== marcaSlugHint) {
+        // Ainda aceita, mas perde para match da marca citada.
+        n += 0.25;
+      }
+    }
+    const cur = melhor.atual;
+    if (
+      !cur ||
+      n < cur.nota ||
+      (n === cur.nota && len > cur.len) ||
+      (n === cur.nota && len === cur.len && item.peso > cur.item.peso)
+    ) {
+      melhor.atual = { item, nota: n, len };
+    }
+  };
+
+  for (let nTok = Math.min(3, tokens.length); nTok >= 1; nTok--) {
+    for (let i = 0; i <= tokens.length - nTok; i++) {
+      const fatia = tokens.slice(i, i + nTok);
+      if (fatia.some((t) => ehRuidoTokenExclusivosBusca(t))) continue;
+      if (fatia.some((t) => TOKEN_BRASIL_BUSCA.has(t))) continue;
+      // Frase crua + singular do 1º token (ferraris 488 → ferrari 488).
+      const formasFrase = new Set<string>();
+      formasFrase.add(fatia.join(" "));
+      if (nTok === 1) {
+        for (const f of formasTokenMarcaBusca(fatia[0]!)) formasFrase.add(f);
+      } else {
+        const prim = singularizarTokenMarcaBusca(fatia[0]!);
+        if (prim && prim !== fatia[0]) {
+          formasFrase.add([prim, ...fatia.slice(1)].join(" "));
+        }
+      }
+      for (const frase of formasFrase) {
+        if (!frase) continue;
+        const soMarca = !frase.includes(" ") && chavesMarca.has(frase);
+        for (const m of modelos) {
+          if (m.chave === frase) {
+            // Nome do modelo igual ao da marca é raro; ignora se for só a marca.
+            if (soMarca) continue;
+            considerar(m, 0, frase.length);
+          } else if (m.chave2 === frase) considerar(m, 0, frase.length);
+          else if (frase.length >= 2 && m.chave.startsWith(frase + " "))
+            considerar(m, 1, frase.length);
+          else if (
+            !soMarca &&
+            frase.length >= 3 &&
+            m.chave.startsWith(frase) &&
+            m.chave !== frase
+          )
+            considerar(m, 1, frase.length);
+          else if (
+            // “porsche 911 …” — exige marca+modelo na frase (espaço).
+            frase.includes(" ") &&
+            m.chave2 &&
+            frase.length >= 3 &&
+            m.chave2.startsWith(frase)
+          )
+            considerar(m, 1, frase.length);
+        }
+      }
+    }
+  }
+  const achado = melhor.atual;
+  return achado && achado.nota <= 1 ? achado.item : null;
+}
+
+/** True se a consulta tem preposição geográfica ou tokens além da marca/modelo. */
+function temIntencaoGeoOuExtraBusca(
+  tokens: readonly string[],
+  chavesVeiculo: ReadonlySet<string>,
+): boolean {
+  const temPrepGeo = tokens.some((t) =>
+    ["em", "no", "na", "nos", "nas", "do", "da", "dos", "das"].includes(t),
+  );
+  if (temPrepGeo) return true;
+  if (tokens.length < 2) return false;
+  const outros = tokens.filter((t) => {
+    for (const f of formasTokenMarcaBusca(t)) {
+      if (chavesVeiculo.has(f)) return false;
+    }
+    return !ehRuidoTokenExclusivosBusca(t);
+  });
+  return outros.length > 0;
+}
+
+/**
+ * Sugestão composta marca/modelo + local → `#/pesquisa?…` na busca da Home.
+ * Com modelo + cidade/UF/região, inclui `modelo=` (paridade Ctrl+K / #910).
+ * Brasil sozinho não gera composto (fica `#/marca/…` ou `#/modelo/…`).
  */
 export function itemMarcaLocalDaBusca(
   consulta: string,
@@ -596,35 +767,59 @@ export function itemMarcaLocalDaBusca(
   if (!local || local.tipo === "brasil") return null;
 
   const marca = resolverMarcaDaBusca(tokens, indice);
-  if (!marca) return null;
+  const modelo = resolverModeloDaBusca(tokens, indice, marca);
+  if (!marca && !modelo) return null;
 
-  // Exige intenção geográfica explícita (em/no/na… ou consulta com 2+ tokens
-  // além da marca) — “ferrari” sozinha não vira pesquisa composta.
-  const temPrepGeo = tokens.some((t) =>
-    ["em", "no", "na", "nos", "nas", "do", "da", "dos", "das"].includes(t),
-  );
-  if (!temPrepGeo && tokens.length < 2) return null;
-  // Sem preposição: só se sobrar token de local além da marca
-  // (“ferrari sp”, “porsche sul”).
-  if (!temPrepGeo) {
-    const formasMarca = new Set(formasTokenMarcaBusca(marca.chave));
-    const outros = tokens.filter((t) => {
-      for (const f of formasTokenMarcaBusca(t)) {
-        if (formasMarca.has(f) || marca.chave === f) return false;
-      }
-      return !ehRuidoTokenExclusivosBusca(t);
-    });
-    if (!outros.length) return null;
+  const slugsMod = modelo ? slugsModeloDaBusca(modelo) : null;
+  const marcaSlug = slugsMod
+    ? slugsMod.marca
+    : marca?.hash.startsWith("#/marca/")
+      ? marca.hash.slice("#/marca/".length)
+      : marca?.chave;
+  if (!marcaSlug) return null;
+
+  const chavesVeiculo = new Set<string>();
+  if (marca) {
+    for (const f of formasTokenMarcaBusca(marca.chave)) chavesVeiculo.add(f);
   }
+  if (modelo) {
+    for (const f of formasTokenMarcaBusca(modelo.chave)) chavesVeiculo.add(f);
+    if (modelo.chave2) {
+      for (const part of modelo.chave2.split(" ")) {
+        for (const f of formasTokenMarcaBusca(part)) chavesVeiculo.add(f);
+      }
+    }
+    if (slugsMod) {
+      chavesVeiculo.add(slugsMod.marca);
+      chavesVeiculo.add(slugsMod.modelo.replace(/-/g, " "));
+      for (const p of slugsMod.modelo.split("-")) chavesVeiculo.add(p);
+    }
+  }
+  if (!temIntencaoGeoOuExtraBusca(tokens, chavesVeiculo)) return null;
 
-  const slug = marca.hash.startsWith("#/marca/")
-    ? marca.hash.slice("#/marca/".length)
-    : marca.chave;
-  const hash = hashPesquisaMarcaLocalDaBusca(slug, local, consulta.trim());
+  const modeloSlug = slugsMod?.modelo;
+  // Preferir “Porsche 911” / “Civic” legíveis.
+  const nomeVeiculo = (() => {
+    if (modelo && marca) {
+      const jaTemMarca = normalizar(modelo.nome).includes(
+        normalizar(marca.nome),
+      );
+      return jaTemMarca ? modelo.nome : `${marca.nome} ${modelo.nome}`;
+    }
+    if (modelo) return modelo.nome;
+    return marca?.nome ?? marcaSlug;
+  })();
+
+  const hash = hashPesquisaMarcaLocalDaBusca(
+    marcaSlug,
+    local,
+    consulta.trim(),
+    modeloSlug,
+  );
   const nome =
     local.tipo === "regiao"
-      ? `${marca.nome} no ${local.rotulo}`
-      : `${marca.nome} em ${local.rotulo}`;
+      ? `${nomeVeiculo} no ${local.rotulo}`
+      : `${nomeVeiculo} em ${local.rotulo}`;
 
   return {
     tipo: "pesquisa",
@@ -632,8 +827,87 @@ export function itemMarcaLocalDaBusca(
     detalhe: "pesquisa avançada",
     hash,
     chave: normalizar(nome),
-    peso: 6,
+    peso: modelo ? 7 : 6,
   };
+}
+
+/** Residual da consulta casa com o modelo (evita “let onix” → Onix). */
+function residualCasaModeloBusca(
+  residual: string,
+  modelo: ItemBusca,
+  marca: ItemBusca | null,
+): boolean {
+  if (!residual) return false;
+  if (modelo.chave === residual || modelo.chave2 === residual) return true;
+  if (residual.length >= 2 && modelo.chave.startsWith(residual + " "))
+    return true;
+  if (residual.length >= 3 && modelo.chave.startsWith(residual)) return true;
+  if (modelo.chave2 && modelo.chave2.startsWith(residual)) return true;
+  if (marca) {
+    const composto = normalizar(`${marca.nome} ${modelo.nome}`);
+    if (composto === residual || composto.startsWith(residual + " "))
+      return true;
+    if (composto.startsWith(residual) && residual.includes(" ")) return true;
+  }
+  // “ferrari 488” com chave “488 gtb” — a cabeça precisa ser a marca.
+  const partes = residual.split(" ");
+  if (partes.length >= 2 && marca) {
+    const cauda = partes.slice(1).join(" ");
+    if (
+      modelo.chave === cauda ||
+      modelo.chave.startsWith(cauda + " ") ||
+      (cauda.length >= 3 && modelo.chave.startsWith(cauda))
+    ) {
+      const cabeca = partes[0]!;
+      return formasTokenMarcaBusca(cabeca).some((f) => f === marca.chave);
+    }
+  }
+  return false;
+}
+
+/**
+ * Modelo sozinho ou no Brasil → `#/modelo/<marca>/<modelo>` no topo da Home
+ * (paridade Ctrl+K / #910). Não engole marca sozinha (“ferrari”).
+ */
+export function itemModeloSoDaBusca(
+  consulta: string,
+  indice: readonly ItemBusca[],
+): ItemBusca | null {
+  const n = normalizarConsultaBusca(consulta);
+  if (!n) return null;
+  const tokens = n.split(" ").filter(Boolean);
+  if (detectarExclusivosBusca(tokens)) return null;
+
+  const local = resolverLocalExclusivosBusca(tokens, indice);
+  if (local && local.tipo !== "brasil") return null;
+
+  const marca = resolverMarcaDaBusca(tokens, indice);
+  const modelo = resolverModeloDaBusca(tokens, indice, marca);
+  if (!modelo) return null;
+  const slugs = slugsModeloDaBusca(modelo);
+  if (!slugs) return null;
+
+  // Exige evidência de modelo além da marca: token de modelo, ou chave2
+  // cobrindo a consulta limpa (ex.: “porsche 911”, “civic”, “ferrari 488”).
+  const tokensUteis = tokens.filter(
+    (t) =>
+      !ehRuidoTokenExclusivosBusca(t) &&
+      !TOKEN_BRASIL_BUSCA.has(t) &&
+      !["em", "no", "na", "nos", "nas", "do", "da", "dos", "das"].includes(t),
+  );
+  if (!tokensUteis.length) return null;
+  if (marca && tokensUteis.length === 1) {
+    // Só a marca (“ferrari”) — não promover página de modelo.
+    const soMarca = formasTokenMarcaBusca(tokensUteis[0]!).some(
+      (f) => f === marca.chave,
+    );
+    if (soMarca) return null;
+  }
+
+  const residual = tokensUteis.join(" ");
+  if (!residualCasaModeloBusca(residual, modelo, marca)) return null;
+
+  return modelo;
 }
 
 /**
@@ -845,14 +1119,19 @@ export function criarIndiceExclusivos(): ItemBusca[] {
   return [secao, ...cats, ...paises];
 }
 
-/** Itens de marca e modelo a partir do índice de marca/modelo (sem "sem informação"). */
+/**
+ * Itens de marca e modelo a partir do índice MM.
+ * Nunca inclui grupo `sem_informacao` nem `"Sem modelo informado"`
+ * (slug/nome — no SENATRAN o placeholder costuma vir com grupo `veiculo`).
+ */
 export function criarIndiceVeiculos(
   mm: Pick<IndiceMM, "marcas" | "modelos">,
 ): ItemBusca[] {
   const out: ItemBusca[] = [];
   for (const m of mm.marcas) {
     if (m.grupo === "sem_informacao") continue;
-    out.push({
+    if (eModeloSemInformacao(m)) continue;
+    const item: ItemBusca = {
       tipo: "marca",
       nome: m.nome,
       detalhe: m.grupo === "reboque" ? "marca de reboques" : "marca",
@@ -860,12 +1139,15 @@ export function criarIndiceVeiculos(
       chave: normalizar(m.nome),
       peso: m.total,
       secundario: m.grupo !== "veiculo",
-    });
+    };
+    if (!marcaOuModeloValidoParaBusca(item)) continue;
+    out.push(item);
   }
   for (const m of mm.modelos) {
     if (m.grupo === "sem_informacao") continue;
+    if (eModeloSemInformacao(m)) continue;
     const marca = mm.marcas[m.marca]!;
-    out.push({
+    const item: ItemBusca = {
       tipo: "modelo",
       nome: m.nome,
       detalhe: `modelo · ${marca.nome}`,
@@ -874,7 +1156,9 @@ export function criarIndiceVeiculos(
       chave2: normalizar(`${marca.nome} ${m.nome}`),
       peso: m.total,
       secundario: m.grupo !== "veiculo",
-    });
+    };
+    if (!marcaOuModeloValidoParaBusca(item)) continue;
+    out.push(item);
   }
   return out;
 }
@@ -892,8 +1176,10 @@ function notaChave(chave: string, q: string): number {
  * Aceita perguntas naturais em pt-BR (“quantos carros em…”, “frota de…”).
  * Com exclusivos (“carros exclusivos em curitiba”), o 1º resultado é o
  * atalho `#/exclusivos?…` (alinhado a Ctrl+K / `#/pesquisa`).
- * Com marca + local (“quantas ferraris em são paulo”), o 1º é o atalho
- * `#/pesquisa?marca=…&local=…`.
+ * Com marca/modelo + local (“quantas ferraris em são paulo”,
+ * “porsche 911 em sp”), o 1º é `#/pesquisa?marca=…&modelo=…&local=…`.
+ * Modelo sozinho / no Brasil → `#/modelo/…` em 1º.
+ * Nunca sugere `"Sem modelo informado"`.
  */
 export function buscar(
   indice: ItemBusca[],
@@ -904,17 +1190,31 @@ export function buscar(
   const sugestaoMarcaLocal = sugestaoExc
     ? null
     : itemMarcaLocalDaBusca(consulta, indice);
+  const sugestaoModelo =
+    sugestaoExc || sugestaoMarcaLocal
+      ? null
+      : itemModeloSoDaBusca(consulta, indice);
   let q = limparConsultaBusca(consulta);
-  // Composto marca+local: residual fuzzy = marca singular (ex.: “ferrari”),
-  // para `#/marca/ferrari` aparecer como 2º sem perder o atalho composto.
+  // Composto marca/modelo+local: residual fuzzy = marca (ou modelo),
+  // para `#/marca/…` / `#/modelo/…` aparecerem como 2º sem perder o atalho.
   if (sugestaoMarcaLocal) {
-    const slug = sugestaoMarcaLocal.hash.match(/[?&]marca=([^&]+)/)?.[1];
-    if (slug) q = decodeURIComponent(slug);
+    const modeloQ = sugestaoMarcaLocal.hash.match(/[?&]modelo=([^&]+)/)?.[1];
+    const marcaQ = sugestaoMarcaLocal.hash.match(/[?&]marca=([^&]+)/)?.[1];
+    if (modeloQ) q = decodeURIComponent(modeloQ).replace(/-/g, " ");
+    else if (marcaQ) q = decodeURIComponent(marcaQ);
+  } else if (sugestaoModelo) {
+    q = sugestaoModelo.chave;
   }
-  if (!q && !sugestaoExc && !sugestaoMarcaLocal) return [];
+  if (!q && !sugestaoExc && !sugestaoMarcaLocal && !sugestaoModelo) return [];
   const achados: { item: ItemBusca; nota: number }[] = [];
   if (q) {
     for (const item of indice) {
+      if (
+        (item.tipo === "marca" || item.tipo === "modelo") &&
+        !marcaOuModeloValidoParaBusca(item)
+      ) {
+        continue;
+      }
       let nota = notaChave(item.chave, q);
       // Código IBGE digitado por inteiro (7 dígitos).
       if (item.codigo && item.codigo === q) nota = 0;
@@ -969,6 +1269,9 @@ export function buscar(
   } else if (sugestaoMarcaLocal) {
     itens = itens.filter((it) => it.hash !== sugestaoMarcaLocal.hash);
     itens = [sugestaoMarcaLocal, ...itens];
+  } else if (sugestaoModelo) {
+    itens = itens.filter((it) => it.hash !== sugestaoModelo.hash);
+    itens = [sugestaoModelo, ...itens];
   }
   return itens.slice(0, limite);
 }
