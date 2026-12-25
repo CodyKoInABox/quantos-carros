@@ -793,24 +793,20 @@ const ROTULO_TEMA_TERRITORIO: Readonly<
   },
   marcas: { titulo: "Marcas", detalhe: "marcas mais registradas" },
   modelos: { titulo: "Modelos", detalhe: "modelos mais registrados" },
-};
-
-const ROTULO_TEMA_MUNICIPIO: Readonly<
-  Record<
-    SlugTemaMunicipioIntencao | "exclusivos",
-    { titulo: string; detalhe: string }
-  >
-> = {
-  ...ROTULO_TEMA_TERRITORIO,
   historico: { titulo: "Histórico", detalhe: "evolução da frota" },
-  // SPA tem a sub-rota; a busca prioriza `#/exclusivos?…`.
   exclusivos: { titulo: "Exclusivos", detalhe: "carros e motos raros" },
 };
 
+const ROTULO_TEMA_MUNICIPIO: Readonly<
+  Record<SlugTemaMunicipioIntencao, { titulo: string; detalhe: string }>
+> = {
+  ...ROTULO_TEMA_TERRITORIO,
+};
+
 const RE_TEMA_ESTADO =
-  /^#\/estado\/([a-z]{2})\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos)$/i;
+  /^#\/estado\/([a-z]{2})\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos|exclusivos|historico)$/i;
 const RE_TEMA_REGIAO =
-  /^#\/regiao\/([a-z-]+)\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos)$/i;
+  /^#\/regiao\/([a-z-]+)\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos|exclusivos|historico)$/i;
 const RE_TEMA_MUNICIPIO =
   /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/(exclusivos|marcas|modelos|combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico)$/i;
 
@@ -861,7 +857,7 @@ export function itemTemaEstadoRegiao(
 
 /**
  * Item de página temática `#/municipio/<cod>/<tema>` (`em Curitiba`).
- * Exclusivos no path existem na SPA, mas a busca prioriza `#/exclusivos?…`.
+ * Exclusivos de município na busca NL priorizam `#/exclusivos?cidade=…`.
  */
 export function itemTemaMunicipio(
   href: string,
@@ -871,7 +867,7 @@ export function itemTemaMunicipio(
   const m = RE_TEMA_MUNICIPIO.exec(href);
   if (!m) return null;
   const codigo = m[1]!;
-  const tema = m[2]!.toLowerCase() as SlugTemaMunicipioIntencao | "exclusivos";
+  const tema = m[2]!.toLowerCase() as SlugTemaMunicipioIntencao;
   const rotulo = ROTULO_TEMA_MUNICIPIO[tema];
   if (!rotulo) return null;
   const mun = ctx.municipios[codigo];

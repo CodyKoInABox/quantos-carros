@@ -794,6 +794,14 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     ["marcas no nordeste", "#/regiao/nordeste/marcas"],
     ["modelos mais comuns em sp", "#/estado/SP/modelos"],
     ["modelos no sudeste", "#/regiao/sudeste/modelos"],
+    ["evolucao da frota em sp", "#/estado/SP/historico"],
+    ["historico de carros em minas gerais", "#/estado/MG/historico"],
+    ["evolucao da frota no sudeste", "#/regiao/sudeste/historico"],
+    ["historico de veiculos no sul", "#/regiao/sul/historico"],
+    ["crescimento da frota no nordeste", "#/regiao/nordeste/historico"],
+    ["exclusivos em sp", "#/estado/SP/exclusivos"],
+    ["carros exclusivos em santa catarina", "#/estado/SC/exclusivos"],
+    ["exclusivos no sul", "#/regiao/sul/exclusivos"],
     ["marcas mais vendidas em curitiba", "#/municipio/4106902/marcas"],
     ["marcas em campinas", "#/municipio/3509502/marcas"],
     ["modelos mais comuns em belo horizonte", "#/municipio/3106200/modelos"],
@@ -856,6 +864,24 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
       "#/exclusivos?cat=motos-exclusivas&cidade=4106902",
     );
     expect(motosExc[0]?.href).not.toBe("#/exclusivos?cidade=4106902");
+
+    const carrosUf = resultadosBuscaHome("exclusivos em sp", indice, {
+      comFrotaRanking: true,
+      municipios: municipiosHome,
+      ufs: ufsHome,
+    }).sugestoes;
+    expect(carrosUf[0]?.href).toBe("#/estado/SP/exclusivos");
+    expect(carrosUf[0]?.href).not.toContain("motos-exclusivas");
+
+    const motosReg = resultadosBuscaHome("motos raras no sudeste", indice, {
+      comFrotaRanking: true,
+      municipios: municipiosHome,
+      ufs: ufsHome,
+    }).sugestoes;
+    expect(motosReg[0]?.href).toBe(
+      "#/exclusivos?cat=motos-exclusivas&regiao=sudeste",
+    );
+    expect(motosReg[0]?.href).not.toBe("#/regiao/sudeste/exclusivos");
   });
 
   it("mantém cidade/UF/marca e exclui Sem modelo informado", () => {

@@ -41,8 +41,8 @@ export const HASH_BRASIL_ANO_FABRICACAO_INTENCAO =
 export const HASH_BRASIL_TIPOS_INTENCAO = HASH_BRASIL + "/tipos-de-veiculos";
 
 /**
- * Slugs temáticos de estado/região (espelham SEO estático).
- * Brasil só tem os 4 primeiros; marcas/modelos existem em UF/região.
+ * Slugs temáticos de estado/região (espelham SEO estático + SPA #972).
+ * Brasil só tem os 4 primeiros; marcas/modelos/histórico/exclusivos em UF/região.
  */
 export type SlugTemaIntencao =
   | "combustivel"
@@ -50,16 +50,18 @@ export type SlugTemaIntencao =
   | "ano-fabricacao"
   | "tipos-de-veiculos"
   | "marcas"
-  | "modelos";
+  | "modelos"
+  | "historico"
+  | "exclusivos";
 
 /**
- * Slugs temáticos municipais (PR #958). Exclusivos ficam em `#/exclusivos?…`
- * (precedência); `historico` só existe em município.
+ * Slugs temáticos municipais (PR #958). Exclusivos de município na busca NL
+ * continuam em `#/exclusivos?cidade=…` (não em `/municipio/…/exclusivos`).
  */
-export type SlugTemaMunicipioIntencao = SlugTemaIntencao | "historico";
+export type SlugTemaMunicipioIntencao = SlugTemaIntencao;
 
 const RE_TEMA_TERRITORIO =
-  "combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos";
+  "combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos|exclusivos|historico";
 
 /** Temas SPA `#/municipio/<cod>/<tema>` (inclui exclusivos/histórico). */
 const RE_TEMA_MUNICIPIO =
@@ -348,11 +350,13 @@ const TOKEN_PAGINA = new Set([
   "marcas",
   "modelo",
   "modelos",
-  // Histórico / evolução da frota (só município — não vira marca).
+  // Histórico / evolução / crescimento da frota (não vira marca).
   "historico",
   "historicos",
   "evolucao",
   "evolucoes",
+  "crescimento",
+  "crescimentos",
 ]);
 
 /** Visão geral da dimensão combustível (página temática). */
@@ -435,12 +439,14 @@ const TOKEN_DIM_MARCA = new Set(["marca", "marcas"]);
 /** Visão geral de modelos (página temática de UF/região/município). */
 const TOKEN_DIM_MODELO = new Set(["modelo", "modelos"]);
 
-/** Histórico / evolução da frota (só `#/municipio/<cod>/historico`). */
+/** Histórico / evolução / crescimento da frota (UF, região ou município). */
 const TOKEN_DIM_HISTORICO = new Set([
   "historico",
   "historicos",
   "evolucao",
   "evolucoes",
+  "crescimento",
+  "crescimentos",
 ]);
 
 /** Enchimento geográfico (“na região sul”) — não vira marca. */
@@ -725,8 +731,9 @@ export function temValorEspecificoDimensaoIntencao(
 
 /**
  * Slug da dimensão temática a partir dos tokens.
- * Precedência: combustível → cores → ano → tipos → marcas → modelos.
+ * Precedência: combustível → cores → ano → tipos → marcas → modelos → histórico.
  * Null sem intenção clara. Não compete com exclusivos/rankings (chamador).
+ * `exclusivos` não sai daqui — usa `detectarPaginasIntencao` + rewrite UF/região.
  */
 export function detectarSlugDimensaoIntencao(
   tokens: readonly string[],
@@ -769,21 +776,20 @@ export function detectarSlugDimensaoIntencao(
   if ([...TOKEN_DIM_MARCA].some((t) => set.has(t))) return "marcas";
   if ([...TOKEN_DIM_MODELO].some((t) => set.has(t))) return "modelos";
 
+  // Histórico / evolução / crescimento — UF, região ou município.
+  if ([...TOKEN_DIM_HISTORICO].some((t) => set.has(t))) return "historico";
+
   return null;
 }
 
 /**
- * Slug temático municipal: mesmos 6 de UF/região + `historico`.
- * Exclusivos ficam fora (precedência de `#/exclusivos?…`).
+ * Slug temático municipal: mesmos temas de UF/região (inclui `historico`).
+ * Exclusivos de município ficam em `#/exclusivos?cidade=…`.
  */
 export function detectarSlugDimensaoMunicipioIntencao(
   tokens: readonly string[],
 ): SlugTemaMunicipioIntencao | null {
-  const base = detectarSlugDimensaoIntencao(tokens);
-  if (base) return base;
-  const set = new Set(tokens);
-  if ([...TOKEN_DIM_HISTORICO].some((t) => set.has(t))) return "historico";
-  return null;
+  return detectarSlugDimensaoIntencao(tokens);
 }
 
 /**
@@ -1035,8 +1041,9 @@ export function interpretarIntencaoBuscaGlobal(
   // Homônimos cidade+UF (“são paulo”) preferem o estado na página temática.
   // Valor específico + local: mantém a sub-rota (pesquisa avançada no topo
   // fica a cargo do motor, como nos PRs #949 / #957).
-  // Exclusivos / ranking / comparar têm precedência — não reescreve
-  // (exclusivos ficam em `#/exclusivos?…`, não em `#/municipio/…/exclusivos`).
+  // Exclusivos / ranking / comparar têm precedência nas dimensões de frota;
+  // exclusivos de UF/região (carros) viram `#/estado|regiao/…/exclusivos` abaixo.
+  // Município + exclusivos e motos ficam em `#/exclusivos?…`.
   const slugTema = detectarSlugDimensaoIntencao(tokens);
   const slugTemaMun = detectarSlugDimensaoMunicipioIntencao(tokens);
   const ufTematico = ufDoLocalTematicoIntencao(localCandidato, ctx);
@@ -1056,18 +1063,28 @@ export function interpretarIntencaoBuscaGlobal(
       }
     }
   };
+  const removerHref = (href: string) => {
+    for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
+      if (paginasPrioritarias[i] === href) paginasPrioritarias.splice(i, 1);
+    }
+  };
 
-  if (!temConcorrenteEstrutural && slugTema && ufTematico) {
+  // Dimensões de frota (inclui histórico) — exclusivos tratados à parte.
+  const slugFrota = slugTema && slugTema !== "exclusivos" ? slugTema : null;
+  const slugFrotaMun =
+    slugTemaMun && slugTemaMun !== "exclusivos" ? slugTemaMun : null;
+
+  if (!temConcorrenteEstrutural && slugFrota && ufTematico) {
     removerBrasilTematico();
-    const href = hashTemaEstadoIntencao(ufTematico, slugTema);
+    const href = hashTemaEstadoIntencao(ufTematico, slugFrota);
     if (!paginasPrioritarias.includes(href)) paginasPrioritarias.push(href);
-  } else if (!temConcorrenteEstrutural && slugTema && regiaoTematica) {
+  } else if (!temConcorrenteEstrutural && slugFrota && regiaoTematica) {
     removerBrasilTematico();
-    const href = hashTemaRegiaoIntencao(regiaoTematica, slugTema);
+    const href = hashTemaRegiaoIntencao(regiaoTematica, slugFrota);
     if (!paginasPrioritarias.includes(href)) paginasPrioritarias.push(href);
-  } else if (!temConcorrenteEstrutural && slugTemaMun && codigoMunTematico) {
+  } else if (!temConcorrenteEstrutural && slugFrotaMun && codigoMunTematico) {
     removerBrasilTematico();
-    const href = hashTemaMunicipioIntencao(codigoMunTematico, slugTemaMun);
+    const href = hashTemaMunicipioIntencao(codigoMunTematico, slugFrotaMun);
     if (!paginasPrioritarias.includes(href)) paginasPrioritarias.push(href);
   } else if (
     !temConcorrenteEstrutural &&
@@ -1076,6 +1093,27 @@ export function interpretarIntencaoBuscaGlobal(
   ) {
     // Local sem UF/região/município resolvido: tira temática nacional.
     removerBrasilTematico();
+  }
+
+  // Exclusivos + UF/região (só carros / bare): sub-rota temática #972.
+  // Motos → `#/exclusivos?cat=motos-exclusivas&…` (motor). Cidade → `?cidade=`.
+  // Nunca mistura carros e motos no mesmo href.
+  if (temPaginaExclusivos) {
+    const temMotosExc = paginasPrioritarias.includes(
+      HASH_MOTOS_EXCLUSIVAS_INTENCAO,
+    );
+    const temCarrosExc = paginasPrioritarias.includes(HASH_EXCLUSIVOS);
+    if (temCarrosExc && !temMotosExc) {
+      if (ufTematico) {
+        removerHref(HASH_EXCLUSIVOS);
+        const href = hashTemaEstadoIntencao(ufTematico, "exclusivos");
+        if (!paginasPrioritarias.includes(href)) paginasPrioritarias.push(href);
+      } else if (regiaoTematica) {
+        removerHref(HASH_EXCLUSIVOS);
+        const href = hashTemaRegiaoIntencao(regiaoTematica, "exclusivos");
+        if (!paginasPrioritarias.includes(href)) paginasPrioritarias.push(href);
+      }
+    }
   }
 
   const temPaginaTematica = paginasPrioritarias.some(ehHrefTematicoIntencao);
@@ -1146,16 +1184,36 @@ export function interpretarIntencaoBuscaGlobal(
 
   // Grupo de exclusivos: motos só com token de moto; senão carros (padrão).
   // Ambos → null (páginas carros + motos já estão em paginasPrioritarias).
+  // Subtítulo: se a página prioritária é `#/estado|regiao/…/exclusivos`,
+  // o tipo local segue a sub-rota (homônimo cidade+UF → estado).
   let grupoExclusivos: GrupoExclusivosIntencao | null = null;
   let subtituloExclusivos: string | null = null;
+  const tipoLocalParaExclusivos = (): TipoLocalExclusivosIntencao | null => {
+    if (
+      paginasPrioritarias.some((h) =>
+        /^#\/estado\/[a-z]{2}\/exclusivos$/i.test(h),
+      )
+    ) {
+      return "estado";
+    }
+    if (
+      paginasPrioritarias.some((h) =>
+        /^#\/regiao\/[a-z-]+\/exclusivos$/i.test(h),
+      )
+    ) {
+      return "regiao";
+    }
+    return (
+      classificarLocalIntencao(localCandidato, ctx) ??
+      (mencionouBrasil ? "brasil" : null)
+    );
+  };
   if (temPaginaExclusivos || temTokenExclusivo(tokenSet)) {
     const moto = temTokenMoto(tokenSet);
     const carro = temTokenCarro(tokenSet);
     if (moto && carro) {
       grupoExclusivos = null;
-      const tipoLocal =
-        classificarLocalIntencao(localCandidato, ctx) ??
-        (mencionouBrasil ? "brasil" : null);
+      const tipoLocal = tipoLocalParaExclusivos();
       const localTxt =
         tipoLocal === "cidade"
           ? "da cidade"
@@ -1171,16 +1229,16 @@ export function interpretarIntencaoBuscaGlobal(
         : "páginas de carros e motos exclusivos";
     } else if (moto) {
       grupoExclusivos = "motos";
-      const tipoLocal =
-        classificarLocalIntencao(localCandidato, ctx) ??
-        (mencionouBrasil ? "brasil" : null);
-      subtituloExclusivos = montarSubtituloExclusivos("motos", tipoLocal);
+      subtituloExclusivos = montarSubtituloExclusivos(
+        "motos",
+        tipoLocalParaExclusivos(),
+      );
     } else {
       grupoExclusivos = "carros";
-      const tipoLocal =
-        classificarLocalIntencao(localCandidato, ctx) ??
-        (mencionouBrasil ? "brasil" : null);
-      subtituloExclusivos = montarSubtituloExclusivos("carros", tipoLocal);
+      subtituloExclusivos = montarSubtituloExclusivos(
+        "carros",
+        tipoLocalParaExclusivos(),
+      );
     }
   }
 

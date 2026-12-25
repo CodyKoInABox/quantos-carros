@@ -1194,7 +1194,7 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     ).toBe(true);
   });
 
-  it("1º resultado Ctrl+K preserva exclusivos + cidade/UF/região", () => {
+  it("1º resultado Ctrl+K: cidade ?cidade=; UF/região → sub-rota; motos ?cat=", () => {
     const curitiba = buscarGlobal("carros exclusivos em curitiba", ctxNl);
     expect(curitiba[0]?.href).toBe("#/exclusivos?cidade=4106902");
     expect(curitiba[0]?.titulo).toMatch(/curitiba/i);
@@ -1209,15 +1209,23 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(motosSp[0]?.titulo).toMatch(/motos exclusivas/i);
     expect(motosSp[0]?.detalhe).toMatch(/estado/);
     expect(motosSp.some((i) => i.href === "#/exclusivos")).toBe(false);
+    expect(motosSp.some((i) => i.href === "#/estado/SP/exclusivos")).toBe(
+      false,
+    );
     expect(
       motosSp.some((i) => i.href === "#/exclusivos?cat=motos-exclusivas"),
     ).toBe(false);
 
     const sul = buscarGlobal("carros exclusivos no sul", ctxNl);
-    expect(sul[0]?.href).toBe("#/exclusivos?regiao=sul");
-    expect(sul[0]?.titulo).toMatch(/sul/i);
+    expect(sul[0]?.href).toBe("#/regiao/sul/exclusivos");
+    expect(sul[0]?.titulo).toMatch(/exclusivos no sul/i);
     expect(sul.some((i) => i.href === "#/exclusivos")).toBe(false);
     expect(sul.some((i) => i.href.includes("motos"))).toBe(false);
+
+    const sc = buscarGlobal("carros exclusivos em santa catarina", ctxNl);
+    expect(sc[0]?.href).toBe("#/estado/SC/exclusivos");
+    expect(sc[0]?.titulo).toMatch(/exclusivos/i);
+    expect(sc.some((i) => i.href.includes("cat=motos-exclusivas"))).toBe(false);
   });
 
   it("exclusivos no brasil: ranking nacional separado carros ≠ motos", () => {
@@ -1322,6 +1330,24 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("idade da frota no sul", ctxNl)[0]?.href).toBe(
       "#/regiao/sul/ano-fabricacao",
     );
+    expect(buscarGlobal("evolucao da frota em sp", ctxNl)[0]?.href).toBe(
+      "#/estado/SP/historico",
+    );
+    expect(buscarGlobal("evolucao da frota em sp", ctxNl)[0]?.titulo).toMatch(
+      /histórico/i,
+    );
+    expect(
+      buscarGlobal("historico de carros em minas gerais", ctxNl)[0]?.href,
+    ).toBe("#/estado/MG/historico");
+    expect(buscarGlobal("evolucao da frota no sudeste", ctxNl)[0]?.href).toBe(
+      "#/regiao/sudeste/historico",
+    );
+    expect(buscarGlobal("historico de veiculos no sul", ctxNl)[0]?.href).toBe(
+      "#/regiao/sul/historico",
+    );
+    expect(
+      buscarGlobal("crescimento da frota no nordeste", ctxNl)[0]?.href,
+    ).toBe("#/regiao/nordeste/historico");
     expect(buscarGlobal("ano de fabricacao em sc", ctxNl)[0]?.href).toBe(
       "#/estado/SC/ano-fabricacao",
     );
@@ -1468,7 +1494,24 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       "#/marca/volkswagen",
     );
     expect(buscarGlobal("exclusivos em sao paulo", ctxNl)[0]?.href).toBe(
-      "#/exclusivos?uf=sp",
+      "#/estado/SP/exclusivos",
     );
+    expect(
+      buscarGlobal("exclusivos em sao paulo", ctxNl).every(
+        (i) =>
+          i.categoria !== "municipio" || normalizar(i.titulo) === "sao paulo",
+      ),
+    ).toBe(true);
+    expect(buscarGlobal("evolucao da frota em sp", ctxNl)[0]?.href).toBe(
+      "#/estado/SP/historico",
+    );
+    expect(
+      buscarGlobal("evolucao da frota em sp", ctxNl).every(
+        (i) =>
+          i.categoria !== "municipio" &&
+          i.href !== "#/estado/ES" &&
+          !/aspasia|boa-esperanca|corumba|curitibanos/i.test(i.href),
+      ),
+    ).toBe(true);
   });
 });
