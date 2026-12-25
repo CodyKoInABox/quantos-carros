@@ -66,6 +66,11 @@ const municipios = {
   "4202008": { nome: "Balneário Camboriú", uf: "SC", populacao: 150_000 },
   "2611606": { nome: "Recife", uf: "PE", populacao: 1_500_000 },
   "5208707": { nome: "Goiânia", uf: "GO", populacao: 1_400_000 },
+  // Substring curta (“sp” / prefixo “curitiba”) — ruído se o fuzzy temático vazar.
+  "3503950": { nome: "Aspásia", uf: "SP", populacao: 2_000 },
+  "3107109": { nome: "Boa Esperança", uf: "MG", populacao: 40_000 },
+  "4204806": { nome: "Curitibanos", uf: "SC", populacao: 40_000 },
+  "5003207": { nome: "Corumbá", uf: "MS", populacao: 100_000 },
 };
 
 const ufs = {
@@ -83,6 +88,7 @@ const ufs = {
   DF: "Distrito Federal",
   MT: "Mato Grosso",
   MS: "Mato Grosso do Sul",
+  ES: "Espírito Santo",
 };
 
 const ctxBase: ContextoBuscaGlobal = {
@@ -1417,6 +1423,52 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     ).toBe(true);
     expect(buscarGlobal("vermelha Curitiba", ctxNl)[0]?.categoria).toBe(
       "consulta",
+    );
+  });
+
+  it("tema de frota: sem municípios/lugares de ruído por substring genérica", () => {
+    const coresSp = buscarGlobal("cores de carros em sp", ctxNl);
+    expect(coresSp[0]?.href).toBe("#/estado/SP/cores");
+    expect(coresSp.some((i) => i.href === "#/estado/SP")).toBe(true);
+    expect(
+      coresSp.every(
+        (i) =>
+          i.categoria !== "municipio" &&
+          i.href !== "#/estado/ES" &&
+          !/aspasia|boa-esperanca|corumba|curitibanos/i.test(i.href),
+      ),
+    ).toBe(true);
+
+    const eletricosBr = buscarGlobal("carros eletricos no brasil", ctxNl);
+    expect(eletricosBr[0]?.href).toBe("#/brasil/combustivel");
+    expect(eletricosBr.every((i) => i.categoria !== "municipio")).toBe(true);
+    expect(
+      eletricosBr.every(
+        (i) => !/aspasia|boa-esperanca|corumba|curitibanos/i.test(i.href),
+      ),
+    ).toBe(true);
+
+    const combustivelCwb = buscarGlobal("combustivel em curitiba", ctxNl);
+
+    expect(combustivelCwb[0]?.href).toBe("#/municipio/4106902/combustivel");
+    expect(
+      combustivelCwb.some(
+        (i) => i.href.includes("4106902") && !i.href.includes("/combustivel"),
+      ),
+    ).toBe(true);
+    expect(combustivelCwb.every((i) => !i.href.includes("4204806"))).toBe(true);
+    expect(combustivelCwb.every((i) => i.categoria !== "marca")).toBe(true);
+
+    // Buscas normais continuam com fuzzy (prefixo / substring).
+    const soCuritiba = buscarGlobal("curitiba", ctxNl);
+    expect(soCuritiba[0]?.titulo).toBe("Curitiba");
+    expect(soCuritiba.some((i) => i.href.includes("4204806"))).toBe(true);
+    expect(buscarGlobal("SP", ctxNl)[0]?.href).toBe("#/estado/SP");
+    expect(buscarGlobal("volkswagen", ctxNl)[0]?.href).toBe(
+      "#/marca/volkswagen",
+    );
+    expect(buscarGlobal("exclusivos em sao paulo", ctxNl)[0]?.href).toBe(
+      "#/exclusivos?uf=sp",
     );
   });
 });

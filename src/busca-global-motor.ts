@@ -1296,6 +1296,24 @@ export function itemExclusivosDaConsulta(
 }
 
 /**
+ * True se o item de lugar (estado/região/Brasil) corresponde ao local da
+ * intenção de forma exata (sigla, slug ou nome) — não por substring.
+ */
+function lugarCasaLocalIntencao(
+  it: ItemBuscaGlobal,
+  localNorm: string,
+): boolean {
+  if (!localNorm || it.categoria !== "lugar") return false;
+  if (normalizar(it.titulo) === localNorm) return true;
+  const mEst = /^#\/estado\/([a-z]{2})$/i.exec(it.href);
+  if (mEst && mEst[1]!.toLowerCase() === localNorm) return true;
+  const mReg = /^#\/regiao\/([a-z-]+)$/i.exec(it.href);
+  if (mReg && normalizar(mReg[1]!) === localNorm) return true;
+  if (it.href === HASH_BRASIL && localNorm === "brasil") return true;
+  return false;
+}
+
+/**
  * Resolve intenção NL → itens reais (páginas, municípios, UFs, marcas).
  * Só usa rotas que existem no app / índices do contexto.
  * Com exclusivos + local, o 1º item preserva cidade/UF/região na URL real.
@@ -1537,6 +1555,38 @@ export function buscarGlobal(
   } else {
     if (consultaPronta) out.push(consultaPronta);
     out.push(...prioritarios);
+  }
+
+  // Tema de frota já resolvido (Brasil / estado-região / município): não
+  // complementar com fuzzy textual da frase residual (“sp”, “cores”…).
+  // Isso evita municípios irrelevantes (Aspásia, Boa Esperança…) e mantém
+  // o atalho temático + lugar principal + pesquisa avançada quando couber.
+  const temaFrotaResolvido =
+    prioritarios.length > 0 &&
+    intencao.paginasPrioritarias.some(ehHrefTematicoIntencao);
+  if (temaFrotaResolvido) {
+    const localNorm = intencao.localCandidato
+      ? normalizar(intencao.localCandidato)
+      : "";
+    const vistosTema = new Set<string>();
+    const dedupTema: ItemBuscaGlobal[] = [];
+    for (const it of out) {
+      if (vistosTema.has(it.href)) continue;
+      // Lugar: só o principal da intenção (exato). Prefixo tipo Curitibanos
+      // / substring tipo Aspásia ficam de fora.
+      if (it.categoria === "municipio") {
+        if (!localNorm || normalizar(it.titulo) !== localNorm) continue;
+      } else if (it.categoria === "lugar") {
+        if (!localNorm) continue;
+        if (!lugarCasaLocalIntencao(it, localNorm)) continue;
+      } else if (it.categoria === "marca") {
+        // Tema de frota não pede marca/modelo soltos no residual.
+        continue;
+      }
+      vistosTema.add(it.href);
+      dedupTema.push(it);
+    }
+    return dedupTema;
   }
 
   if (!qBusca) {
