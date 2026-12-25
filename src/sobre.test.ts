@@ -123,6 +123,8 @@ describe("página sobre", () => {
     expect(html).toContain("Pesquisa avançada");
     expect(html).toContain("Busca global");
     expect(html).toContain("<kbd>Ctrl</kbd>+<kbd>K</kbd>");
+    expect(html).toContain("perguntas em português");
+    expect(html).toContain("evolução histórica");
     expect(html).toContain("sobre-atalhos");
     expect(html).toContain('data-sobre-secao="sobre-explorar"');
     expect(html).toContain("Favoritas");
@@ -218,6 +220,11 @@ describe("página sobre", () => {
     expect(html).toContain("#/brasil/&lt;tema&gt;");
     expect(html).toContain("#/regiao/&lt;slug&gt;/&lt;tema&gt;");
     expect(html).toContain("#/estado/&lt;UF&gt;/&lt;tema&gt;");
+    expect(html).toContain("#/municipio/&lt;codigo&gt;/&lt;tema&gt;");
+    expect(html).toContain("historico");
+    expect(html).toContain("evolução histórica");
+    expect(html).toContain("Ctrl+K e Home");
+    expect(html).toContain("páginas SEO estáticas");
     expect(html).toContain("Páginas estáticas de SEO");
     expect(html).toContain("scripts/gerar-seo-estatico.mjs");
     expect(html).toContain("/brasil/*");
@@ -258,6 +265,11 @@ describe("página sobre", () => {
     expect(readme).toContain("#/brasil/<tema>");
     expect(readme).toContain("#/regiao/<slug>/<tema>");
     expect(readme).toContain("#/estado/<UF>/<tema>");
+    expect(readme).toContain("#/municipio/<code>-<slug>/<tema>");
+    expect(readme).toContain("`historico`");
+    expect(readme).toContain("`exclusivos`");
+    expect(readme).toContain("Ctrl+K` / `⌘K` e Home");
+    expect(readme).toContain("evolução histórica");
     expect(readme).toContain("chunk separado");
     expect(readme).toContain("/cidade/<slug>/");
     expect(readme).toContain("/exclusivos/carros/");
@@ -273,7 +285,7 @@ describe("página sobre", () => {
     );
     expect(readme).toContain("**Regiões** (`#/regiao/<slug>`");
     expect(readme).toContain("**Estados** (`#/estado/<UF>`");
-    expect(readme).toContain("**Municípios** (`#/municipio/<codigo>-<slug>`)");
+    expect(readme).toContain("**Municípios** (`#/municipio/<codigo>-<slug>`");
     expect(readme).toContain("**Rankings** (`#/ranking*`)");
     expect(readme).toContain("**Comparativos** (`#/comparar*`)");
   });
