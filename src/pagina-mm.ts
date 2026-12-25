@@ -2628,6 +2628,8 @@ function voltar(veiculo?: {
     );
   }
   // Breadcrumb Início › Marcas › … + atalhos enxutos (coluna 64rem).
+  // Marcas do catálogo de exclusivos ganham atalho contextual filtrado
+  // (carros ≠ motos); marcas comuns ficam sem atalho falso de exclusivos.
   if (veiculo.modelo) {
     return htmlNavegacaoModelo({
       marcaSlug: veiculo.marca,

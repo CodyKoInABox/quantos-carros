@@ -7,6 +7,11 @@
 
 import "./marca-navegacao.css";
 
+import {
+  CATALOGO_EXCLUSIVOS,
+  tipoExclusivoDaCategoria,
+  type TipoExclusivo,
+} from "./exclusivos";
 import { esc } from "./html";
 import { HASH_EXCLUSIVOS, HASH_PESQUISA, hashMarca, hashModelo } from "./rotas";
 
@@ -18,6 +23,10 @@ export const CLASSE_MARCA_BC = "mun-breadcrumb marca-navegacao-bc";
 
 /** Classe da barra de atalhos. */
 export const CLASSE_MARCA_ATALHOS = "marca-navegacao-atalhos";
+
+/** Classe do atalho contextual para o catálogo de exclusivos. */
+export const CLASSE_MARCA_ATALHO_EXCLUSIVOS =
+  "marca-navegacao-atalho marca-navegacao-atalho-exclusivos";
 
 /** `aria-label` do breadcrumb. */
 export const ARIA_BREADCRUMB_MARCA = "Você está em";
@@ -40,10 +49,18 @@ export const HASH_CATALOGO_MARCAS = "#/ranking?tipo=marcas";
 /** Entrada do comparador de modelos. */
 export const HASH_COMPARAR_MODELOS = "#/comparar/modelos";
 
+/** Rótulo do atalho para Carros exclusivos filtrados pela marca. */
+export const ROTULO_ATALHO_CARROS_EXCLUSIVOS = "Ver nos Carros exclusivos";
+
+/** Rótulo do atalho para Motos exclusivas filtradas pela marca. */
+export const ROTULO_ATALHO_MOTOS_EXCLUSIVAS = "Ver nas Motos exclusivas";
+
 /** Item de atalho da barra contextual. */
 export interface AtalhoMarcaNav {
   href: string;
   rotulo: string;
+  /** Classe CSS do link (padrão: `marca-navegacao-atalho`). */
+  classe?: string;
 }
 
 /** Dados mínimos para montar a orientação da ficha de marca. */
@@ -65,12 +82,75 @@ export function hashCatalogoMarcas(): string {
   return HASH_CATALOGO_MARCAS;
 }
 
-/** Atalhos padrão no contexto de uma marca (ou modelo da marca). */
-export function atalhosContextoMarca(): readonly AtalhoMarcaNav[] {
+/**
+ * Grupos do catálogo oficial de exclusivos em que `slug` aparece.
+ * Carros e motos nunca se misturam; ordem estável: carros → motos.
+ * Marcas comuns (Fiat, Volkswagen…) devolvem `[]`.
+ */
+export function gruposExclusivosDaMarca(slug: string): TipoExclusivo[] {
+  const s = slug.trim().toLowerCase();
+  if (!s) return [];
+  let carros = false;
+  let motos = false;
+  for (const cat of CATALOGO_EXCLUSIVOS) {
+    if (!cat.marcas.some((m) => m.slug === s)) continue;
+    if (tipoExclusivoDaCategoria(cat.id) === "motos") motos = true;
+    else carros = true;
+  }
+  const out: TipoExclusivo[] = [];
+  if (carros) out.push("carros");
+  if (motos) out.push("motos");
+  return out;
+}
+
+/**
+ * Deep-link `#/exclusivos` filtrado pela marca (`?marca=<slug>`).
+ * Motos: `#/exclusivos?cat=motos-exclusivas&marca=<slug>`.
+ * Carros: `#/exclusivos?marca=<slug>` (aba padrão, sem misturar motos).
+ */
+export function hashExclusivosMarca(
+  slug: string,
+  tipo: TipoExclusivo = "carros",
+): string {
+  const s = slug.trim().toLowerCase();
+  if (!s) {
+    return tipo === "motos"
+      ? `${HASH_EXCLUSIVOS}?cat=motos-exclusivas`
+      : HASH_EXCLUSIVOS;
+  }
+  const p = new URLSearchParams();
+  if (tipo === "motos") p.set("cat", "motos-exclusivas");
+  p.set("marca", s);
+  return `${HASH_EXCLUSIVOS}?${p.toString()}`;
+}
+
+/**
+ * Atalhos contextuais para o catálogo de exclusivos da marca.
+ * Só aparece quando a marca está no catálogo oficial; carros ≠ motos.
+ */
+export function atalhosExclusivosDaMarca(
+  slug: string,
+): readonly AtalhoMarcaNav[] {
+  return gruposExclusivosDaMarca(slug).map((tipo) => ({
+    href: hashExclusivosMarca(slug, tipo),
+    rotulo:
+      tipo === "motos"
+        ? ROTULO_ATALHO_MOTOS_EXCLUSIVAS
+        : ROTULO_ATALHO_CARROS_EXCLUSIVOS,
+    classe: CLASSE_MARCA_ATALHO_EXCLUSIVOS,
+  }));
+}
+
+/**
+ * Atalhos padrão no contexto de uma marca (ou modelo da marca).
+ * Com `slug`, inclui atalho(s) de exclusivos só se a marca for do catálogo.
+ * Marcas comuns ficam sem o atalho genérico “Ver exclusivos”.
+ */
+export function atalhosContextoMarca(slug = ""): readonly AtalhoMarcaNav[] {
   return [
     { href: HASH_CATALOGO_MARCAS, rotulo: "Todas as marcas" },
     { href: HASH_COMPARAR_MODELOS, rotulo: "Comparar modelos" },
-    { href: HASH_EXCLUSIVOS, rotulo: "Ver exclusivos" },
+    ...atalhosExclusivosDaMarca(slug),
     { href: HASH_PESQUISA, rotulo: "Pesquisar outra marca" },
   ];
 }
@@ -117,12 +197,13 @@ export function htmlBreadcrumbModelo(dados: DadosNavegacaoModelo): string {
 /** Barra enxuta de atalhos (links claros, sem poluir o hero). */
 export function htmlAtalhosMarcaNav(
   ariaLabel: string = ARIA_ATALHOS_MARCA,
+  slug = "",
 ): string {
-  const itens = atalhosContextoMarca()
-    .map(
-      (a) =>
-        `<a class="marca-navegacao-atalho" href="${esc(a.href)}">${esc(a.rotulo)}</a>`,
-    )
+  const itens = atalhosContextoMarca(slug)
+    .map((a) => {
+      const classe = a.classe ?? "marca-navegacao-atalho";
+      return `<a class="${esc(classe)}" href="${esc(a.href)}">${esc(a.rotulo)}</a>`;
+    })
     .join("");
   return (
     `<nav class="${CLASSE_MARCA_ATALHOS}" aria-label="${esc(ariaLabel)}">` +
@@ -136,7 +217,7 @@ export function htmlNavegacaoMarca(dados: DadosNavegacaoMarca): string {
   return (
     `<div class="${CLASSE_MARCA_NAV}">` +
     htmlBreadcrumbMarca(dados) +
-    htmlAtalhosMarcaNav(ARIA_ATALHOS_MARCA) +
+    htmlAtalhosMarcaNav(ARIA_ATALHOS_MARCA, dados.slug) +
     `</div>`
   );
 }
@@ -146,7 +227,7 @@ export function htmlNavegacaoModelo(dados: DadosNavegacaoModelo): string {
   return (
     `<div class="${CLASSE_MARCA_NAV}">` +
     htmlBreadcrumbModelo(dados) +
-    htmlAtalhosMarcaNav(ARIA_ATALHOS_MODELO) +
+    htmlAtalhosMarcaNav(ARIA_ATALHOS_MODELO, dados.marcaSlug) +
     `</div>`
   );
 }

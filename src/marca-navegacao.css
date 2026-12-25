@@ -156,6 +156,16 @@
   transition: var(--mn-transicao);
 }
 
+/* Atalho contextual de exclusivos: mesma tipografia, borda um pouco mais marcada. */
+.marca-navegacao .marca-navegacao-atalho-exclusivos,
+.marca-navegacao .marca-navegacao-atalho-exclusivos:visited {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 22%,
+    var(--mn-borda)
+  );
+}
+
 .marca-navegacao .marca-navegacao-atalho:hover {
   color: var(--cor-link, #0969da);
   border-color: color-mix(
@@ -249,7 +259,9 @@ html[data-tema="escuro"] .marca-navegacao .marca-navegacao-atalho:focus-visible,
   }
 
   .marca-navegacao .marca-navegacao-atalho,
-  .marca-navegacao .marca-navegacao-atalho:visited {
+  .marca-navegacao .marca-navegacao-atalho:visited,
+  .marca-navegacao .marca-navegacao-atalho-exclusivos,
+  .marca-navegacao .marca-navegacao-atalho-exclusivos:visited {
     flex: 1 1 calc(50% - 0.45rem);
     justify-content: center;
     white-space: normal;
