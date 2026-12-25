@@ -27,6 +27,7 @@
  *   /estado/<uf>/modelos/  (27 UFs; ranking de modelos via mm/uf + indice.json)
  *   /regiao/<slug>/marcas/  (5 regiões; agregação mm/uf das UFs da região)
  *   /regiao/<slug>/modelos/  (5 regiões; agregação mm/uf das UFs da região)
+ *   /regiao/<slug>/combustivel/  (5 regiões; d_combustivel / dim/uf + dim/meta)
  *   /exclusivos/carros/regiao/<regiao>/  /exclusivos/motos/regiao/<regiao>/  (5 cada)
  *   /exclusivos/carros/<uf>/  /exclusivos/motos/<uf>/  (27 UFs cada)
  *   /exclusivos/carros/<slug-cidade>/  /exclusivos/motos/<slug-cidade>/
@@ -4155,6 +4156,13 @@ export function gerarSeoEstatico({
             ],
           },
           {
+            titulo: "Frota por combustível nas regiões",
+            links: REGIOES.map((r) => ({
+              href: `../../regiao/${r.slug}/combustivel/`,
+              rotulo: `Região ${r.nome}`,
+            })),
+          },
+          {
             titulo: "Frota por combustível nos estados",
             links: [...porUf.values()]
               .sort(
@@ -4171,6 +4179,10 @@ export function gerarSeoEstatico({
           { href: "../", rotulo: "Brasil" },
           { href: "../../#/brasil", rotulo: "Painel #/brasil" },
           { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ...REGIOES.map((r) => ({
+            href: `../../regiao/${r.slug}/combustivel/`,
+            rotulo: `Combustível no ${r.nome}`,
+          })),
           ...linksIrmaos("combustivel"),
         ],
         faq,
@@ -5322,6 +5334,10 @@ export function gerarSeoEstatico({
         {
           href: "modelos/",
           rotulo: "Modelos mais registrados",
+        },
+        {
+          href: "combustivel/",
+          rotulo: "Frota por combustível",
         },
         { href: "../../#/ranking/estados", rotulo: "Ranking de estados" },
         {
@@ -6664,6 +6680,199 @@ export function gerarSeoEstatico({
       );
       pushUrl(canonical, "0.8");
       nRegiaoModelos += 1;
+    }
+  }
+
+  // ——— Regiões × combustível (5; d_combustivel / dim/nacional.ufs ≡ dim/uf) ———
+  let nRegiaoCombustivel = 0;
+  {
+    const dimsMeta = dimMeta?.dimensoes ?? {};
+    const catsCombustivel = dimsMeta.combustivel?.categorias ?? [];
+    const ufsDim = dimNacional?.ufs ?? {};
+    for (const regiao of REGIOES) {
+      const estadosReg = [];
+      const valores = new Array(catsCombustivel.length).fill(0);
+      for (const ufUpper of regiao.ufs) {
+        const agg = porUf.get(ufUpper);
+        if (!agg) continue;
+        estadosReg.push(agg);
+        const dimUf = ufsDim[ufUpper];
+        if (!dimUf?.combustivel) {
+          throw new Error(
+            `dim/nacional.json sem combustível (d_combustivel) para UF ${ufUpper} (região ${regiao.slug})`,
+          );
+        }
+        if (dimUf.combustivel.length !== catsCombustivel.length) {
+          throw new Error(
+            `combustível de ${ufUpper}: ${dimUf.combustivel.length} valores para ${catsCombustivel.length} categorias`,
+          );
+        }
+        for (let i = 0; i < catsCombustivel.length; i++) {
+          valores[i] += Number(dimUf.combustivel[i]) || 0;
+        }
+      }
+      estadosReg.sort(
+        (a, b) =>
+          b.total - a.total ||
+          a.uf.localeCompare(b.uf) ||
+          a.nome.localeCompare(b.nome, "pt-BR"),
+      );
+      const itensCombustivel = itensDimDensa(valores, catsCombustivel);
+      if (!itensCombustivel.length) {
+        throw new Error(`combustível vazio na região ${regiao.slug}`);
+      }
+      const totalCombustivelReg = itensCombustivel.reduce(
+        (s, c) => s + c.total,
+        0,
+      );
+      const lider = itensCombustivel[0];
+      const qFlex = qtdSlugDim(itensCombustivel, "alcool-gasolina");
+      const qGasolina = qtdSlugDim(itensCombustivel, "gasolina");
+      const qDiesel = qtdSlugDim(itensCombustivel, "diesel");
+      const qEletricos = somaSlugsDim(itensCombustivel, [
+        "eletrico",
+        "eletrico-fonte-externa",
+        "eletrico-fonte-interna",
+      ]);
+      const qHibridos = somaSlugsDim(itensCombustivel, [
+        "gasolina-eletrico",
+        "gasolina-alcool-eletrico",
+        "hibrido",
+        "hibrido-plug-in",
+        "diesel-eletrico",
+        "etanol-eletrico",
+        "hibrido-gas-natural-veicular",
+      ]);
+      const h1 = `Quantos carros elétricos, híbridos, flex e a gasolina existem no ${regiao.nome}`;
+      const lead = `Distribuição oficial da frota da região ${regiao.nome} por combustível em ${competenciaRotulo}, segundo dados abertos da SENATRAN (dimensão combustível / d_combustivel agregada das UFs em dim/uf).`;
+      const descricao = lider
+        ? `Frota por combustível no ${regiao.nome} (${competenciaRotulo}, SENATRAN): ${lider.rotulo} lidera com ${formatarNumero(lider.total)}. Elétricos, híbridos, flex, gasolina e diesel com números oficiais.`
+        : `Distribuição oficial da frota por combustível no ${regiao.nome} (${competenciaRotulo}, SENATRAN).`;
+      const canonical = `${URL_BASE}/regiao/${regiao.slug}/combustivel/`;
+      const titulo = `${h1} — SENATRAN | ${NOME_SITE}`;
+      const faq = [
+        {
+          pergunta: `Qual o combustível mais comum nos veículos do ${regiao.nome}?`,
+          resposta: lider
+            ? `${lider.rotulo} lidera com ${formatarNumero(lider.total)} veículos registrados no ${regiao.nome} — ${formatarParticipacao(totalCombustivelReg > 0 ? (lider.total / totalCombustivelReg) * 100 : 0)}% da frota da região por combustível (${competenciaRotulo}, SENATRAN).`
+            : `Consulte a tabela oficial de combustível do ${regiao.nome} no Quantos Carros.`,
+        },
+        ...(qEletricos > 0 || qHibridos > 0
+          ? [
+              {
+                pergunta: `Quantos carros elétricos há no ${regiao.nome}?`,
+                resposta: `Segundo a SENATRAN (${competenciaRotulo}), no ${regiao.nome} há ${formatarNumero(qEletricos)} veículos em categorias elétricas oficiais e ${formatarNumero(qHibridos)} em categorias híbridas oficiais (mesma planilha de combustível / d_combustivel — sem cruzar outras dimensões).`,
+              },
+            ]
+          : []),
+        {
+          pergunta: `Quantos carros elétricos, híbridos, flex e a gasolina existem no ${regiao.nome}?`,
+          resposta: `Segundo a SENATRAN (${competenciaRotulo}): flex (álcool/gasolina) ${formatarNumero(qFlex)}; gasolina ${formatarNumero(qGasolina)}; diesel ${formatarNumero(qDiesel)}; elétricos (categorias elétricas oficiais) ${formatarNumero(qEletricos)}; híbridos (categorias híbridas oficiais) ${formatarNumero(qHibridos)}. Totais da mesma planilha de combustível das UFs da região — sem cruzar outras dimensões.`,
+        },
+        {
+          pergunta: `Quais estados formam a região ${regiao.nome}?`,
+          resposta: `A região ${regiao.nome} reúne ${estadosReg
+            .map((e) => `${e.nome} (${e.uf})`)
+            .join(
+              ", ",
+            )}. Cada estado tem a própria página de frota por combustível.`,
+        },
+      ];
+      const destaques = itensCombustivel.map((c) => {
+        const pct =
+          totalCombustivelReg > 0 ? (c.total / totalCombustivelReg) * 100 : 0;
+        return {
+          rotulo: c.rotulo,
+          total: c.total,
+          quantidade: `${formatarNumero(c.total)} (${formatarParticipacao(pct)}%)`,
+        };
+      });
+      const secoesExtra = [
+        {
+          titulo: "Explorar frota da região",
+          links: [
+            { href: "../", rotulo: `Frota do ${regiao.nome}` },
+            {
+              href: "../marcas/",
+              rotulo: `Marcas mais registradas no ${regiao.nome}`,
+            },
+            {
+              href: "../modelos/",
+              rotulo: `Modelos mais registrados no ${regiao.nome}`,
+            },
+            {
+              href: "../../../brasil/combustivel/",
+              rotulo: "Frota por combustível no Brasil",
+            },
+            { href: "../../../brasil/", rotulo: "Frota nacional" },
+          ],
+        },
+        {
+          titulo: `Combustível por estado no ${regiao.nome}`,
+          links: estadosReg.map((e) => ({
+            href: `../../../estado/${e.uf.toLowerCase()}/combustivel/`,
+            rotulo: `${e.nome} (${e.uf})`,
+          })),
+        },
+      ];
+      const html = montarHtmlPagina({
+        profundidade: 3,
+        titulo,
+        descricao,
+        canonical,
+        h1,
+        lead,
+        // KPI "Total de veículos" = soma real de d_combustivel na região
+        // (nunca a contagem do 1º colocado; líder vai em kpiLider).
+        total: totalCombustivelReg,
+        kpiLider: lider
+          ? {
+              rotulo: `${lider.rotulo} — líder na região`,
+              total: lider.total,
+            }
+          : undefined,
+        competenciaRotulo,
+        fonteNome,
+        fonteUrl,
+        ctaHref: `../../../#/regiao/${regiao.slug}`,
+        destaquesTitulo: `Frota por combustível no ${regiao.nome}`,
+        destaques,
+        breadcrumb: [
+          breadcrumbInicio(),
+          { nome: "Brasil", url: `${URL_BASE}/brasil/` },
+          {
+            nome: regiao.nome,
+            url: `${URL_BASE}/regiao/${regiao.slug}/`,
+          },
+          { nome: "Combustível", url: canonical },
+        ],
+        secoesExtra,
+        links: [
+          { href: "../", rotulo: regiao.nome },
+          { href: "../marcas/", rotulo: "Marcas mais registradas" },
+          { href: "../modelos/", rotulo: "Modelos mais registrados" },
+          {
+            href: "../../../brasil/combustivel/",
+            rotulo: "Combustível no Brasil",
+          },
+          { href: "../../../brasil/", rotulo: "Brasil" },
+          {
+            href: `../../../#/regiao/${regiao.slug}`,
+            rotulo: `Painel #/regiao/${regiao.slug}`,
+          },
+          { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
+        ],
+        faq,
+        datasetNome: `Frota por combustível no ${regiao.nome} (${competenciaRotulo})`,
+        datasetDescricao: descricao,
+        temporalCoverage: mes,
+      });
+      escreverArquivo(
+        join(dirDist, `regiao/${regiao.slug}/combustivel/index.html`),
+        html,
+      );
+      pushUrl(canonical, "0.8");
+      nRegiaoCombustivel += 1;
     }
   }
 
@@ -9915,6 +10124,7 @@ export function gerarSeoEstatico({
     regioes: nRegioes,
     regiaoMarcas: nRegiaoMarcas,
     regiaoModelos: nRegiaoModelos,
+    regiaoCombustivel: nRegiaoCombustivel,
     cidades: nCidades,
     marcas: nMarcas,
     modelos: nModelos,
@@ -9949,7 +10159,7 @@ function main() {
   const stats = gerarSeoEstatico();
   const ms = Date.now() - inicio;
   console.log(
-    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoAnoFabricacao=${stats.estadoAnoFabricacao} estadoTipos=${stats.estadoTipos} estadoMarcas=${stats.estadoMarcas} estadoModelos=${stats.estadoModelos} regioes=${stats.regioes} regiaoMarcas=${stats.regiaoMarcas} regiaoModelos=${stats.regiaoModelos} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
+    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoAnoFabricacao=${stats.estadoAnoFabricacao} estadoTipos=${stats.estadoTipos} estadoMarcas=${stats.estadoMarcas} estadoModelos=${stats.estadoModelos} regioes=${stats.regioes} regiaoMarcas=${stats.regiaoMarcas} regiaoModelos=${stats.regiaoModelos} regiaoCombustivel=${stats.regiaoCombustivel} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
   );
 }
 
