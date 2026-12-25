@@ -144,10 +144,15 @@ import {
 /** Número do KPI rotulado "Total de veículos" (nunca o 1º colocado). */
 function numeroTotalVeiculos(html: string): string {
   const m = html.match(
-    /<p class="numero" aria-label="Total de veículos">([^<]+)<\/p>/,
+    /<p class="numero" aria-label="Total de veículos">[\s\S]*?<span class="numero-valor">([^<]+)<\/span>/,
   );
   expect(m).not.toBeNull();
   return m![1]!.trim();
+}
+
+/** Confirma legenda visível do KPI principal (não só aria-label). */
+function temLegendaTotalVeiculos(html: string): boolean {
+  return html.includes('<span class="numero-rotulo">Total de veículos</span>');
 }
 
 /** Valor do KPI de líder (rótulo explícito, distinto de "Total de veículos"). */
@@ -2260,6 +2265,8 @@ describe("cssPagina", () => {
     expect(css).toContain(
       ".destaques td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}",
     );
+    expect(css).toContain(".numero-rotulo{");
+    expect(css).toContain(".numero-valor{");
     expect(css).toContain(".kpi-lider{");
     expect(css).toContain(".kpi-lider-rotulo{");
     expect(css).toContain(".kpi-lider-valor{");
@@ -2304,10 +2311,11 @@ describe("montarHtmlPagina", () => {
     expect(numeroTotalVeiculos(html)).toBe(formatarNumero(36_271_895));
     expect(numeroTotalVeiculos(html)).not.toBe(formatarNumero(7_032_236));
     expect(html).toContain('aria-label="Total de veículos"');
+    expect(temLegendaTotalVeiculos(html)).toBe(true);
     expect(html).toContain("Volkswagen — líder no estado");
     expect(numeroKpiLider(html)).toBe(formatarNumero(7_032_236));
     expect(html).toContain('class="kpi-lider-valor"');
-    expect(html).not.toMatch(/aria-label="Total de veículos">7\.032\.236</);
+    expect(html).not.toMatch(/class="numero-valor">7\.032\.236</);
   });
 
   it("inclui canonical, JSON-LD Dataset+FAQ+BreadcrumbList e CTA sem redirect", () => {
@@ -4878,14 +4886,13 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const html = readFileSync(join(dirDist, `${relDir}/index.html`), "utf8");
       const total = numeroTotalVeiculos(html);
       expect(total).toBe(totalEsperado);
+      expect(temLegendaTotalVeiculos(html)).toBe(true);
       const lider = numeroKpiLider(html);
       expect(lider).not.toBeNull();
       expect(lider).not.toBe(total);
       expect(html).toMatch(/líder n[ao] (Brasil|estado|região)/);
       expect(html).not.toMatch(
-        new RegExp(
-          `aria-label="Total de veículos">${lider!.replace(/\./g, "\\.")}<`,
-        ),
+        new RegExp(`class="numero-valor">${lider!.replace(/\./g, "\\.")}<`),
       );
       return html;
     };
@@ -4914,12 +4921,21 @@ describe("gerarSeoEstatico (integração leve)", () => {
         assertTotalFrotaNaoEhLider(`estado/${uf}/${fam}`, totalUfFmt);
       }
     }
+    const familiasRegiaoTematicas = [
+      "marcas",
+      "modelos",
+      "combustivel",
+      "cores",
+      "ano-fabricacao",
+      "tipos-de-veiculos",
+    ] as const;
     for (const r of REGIOES) {
       const totalRegFmt = numeroTotalVeiculos(
         readFileSync(join(dirDist, `regiao/${r.slug}/index.html`), "utf8"),
       );
-      assertTotalFrotaNaoEhLider(`regiao/${r.slug}/marcas`, totalRegFmt);
-      assertTotalFrotaNaoEhLider(`regiao/${r.slug}/modelos`, totalRegFmt);
+      for (const fam of familiasRegiaoTematicas) {
+        assertTotalFrotaNaoEhLider(`regiao/${r.slug}/${fam}`, totalRegFmt);
+      }
     }
 
     // ——— Páginas /estado/<uf>/combustivel/ (27 UFs; d_combustivel) ———
@@ -5798,17 +5814,19 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(hubRegiao).toContain('href="ano-fabricacao/"');
       expect(hubRegiao).toContain('href="tipos-de-veiculos/"');
 
-      // KPI "Total de veículos" = soma d_combustivel (≠ 1º colocado)
+      // KPI "Total de veículos" = frota oficial do hub da região (≠ soma d_combustivel;
+      // ≠ 1º colocado). Percentuais da tabela seguem a soma da dimensão.
       const totalKpi = numeroTotalVeiculos(html);
       const lider = numeroKpiLider(html);
+      expect(temLegendaTotalVeiculos(html)).toBe(true);
       expect(totalKpi).toMatch(/^\d{1,3}(\.\d{3})+$/);
       expect(lider).not.toBeNull();
       expect(lider).not.toBe(totalKpi);
       expect(html).not.toMatch(
-        new RegExp(
-          `aria-label="Total de veículos">${lider!.replace(/\./g, "\\.")}<`,
-        ),
+        new RegExp(`class="numero-valor">${lider!.replace(/\./g, "\\.")}<`),
       );
+      const totalHub = numeroTotalVeiculos(hubRegiao);
+      expect(totalKpi).toBe(totalHub);
 
       const hrefs = [...html.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g)].map(
         (m) => m[1]!,
@@ -5915,17 +5933,19 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(hubRegiao).toContain('href="ano-fabricacao/"');
       expect(hubRegiao).toContain('href="tipos-de-veiculos/"');
 
-      // KPI "Total de veículos" = soma c_cor (≠ 1º colocado)
+      // KPI "Total de veículos" = frota oficial do hub da região (≠ soma c_cor;
+      // ≠ 1º colocado). Percentuais da tabela seguem a soma da dimensão.
       const totalKpi = numeroTotalVeiculos(html);
       const lider = numeroKpiLider(html);
+      expect(temLegendaTotalVeiculos(html)).toBe(true);
       expect(totalKpi).toMatch(/^\d{1,3}(\.\d{3})+$/);
       expect(lider).not.toBeNull();
       expect(lider).not.toBe(totalKpi);
       expect(html).not.toMatch(
-        new RegExp(
-          `aria-label="Total de veículos">${lider!.replace(/\./g, "\\.")}<`,
-        ),
+        new RegExp(`class="numero-valor">${lider!.replace(/\./g, "\\.")}<`),
       );
+      const totalHub = numeroTotalVeiculos(hubRegiao);
+      expect(totalKpi).toBe(totalHub);
 
       const hrefs = [...html.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g)].map(
         (m) => m[1]!,
@@ -6037,17 +6057,19 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(hubRegiao).toContain('href="ano-fabricacao/"');
       expect(hubRegiao).toContain('href="tipos-de-veiculos/"');
 
-      // KPI "Total de veículos" = soma das faixas/anos (≠ 1º colocado)
+      // KPI "Total de veículos" = frota oficial do hub da região (≠ soma dos anos;
+      // ≠ 1º colocado). Percentuais da tabela seguem a soma da dimensão.
       const totalKpi = numeroTotalVeiculos(html);
       const lider = numeroKpiLider(html);
+      expect(temLegendaTotalVeiculos(html)).toBe(true);
       expect(totalKpi).toMatch(/^\d{1,3}(\.\d{3})+$/);
       expect(lider).not.toBeNull();
       expect(lider).not.toBe(totalKpi);
       expect(html).not.toMatch(
-        new RegExp(
-          `aria-label="Total de veículos">${lider!.replace(/\./g, "\\.")}<`,
-        ),
+        new RegExp(`class="numero-valor">${lider!.replace(/\./g, "\\.")}<`),
       );
+      const totalHub = numeroTotalVeiculos(hubRegiao);
+      expect(totalKpi).toBe(totalHub);
 
       const hrefs = [...html.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g)].map(
         (m) => m[1]!,
@@ -6160,16 +6182,15 @@ describe("gerarSeoEstatico (integração leve)", () => {
       );
       expect(hubRegiao).toContain('href="tipos-de-veiculos/"');
 
-      // KPI "Total de veículos" = soma das categorias de tipo (≠ 1º colocado)
+      // KPI "Total de veículos" = frota oficial do hub da região (≠ 1º colocado)
       const totalKpi = numeroTotalVeiculos(html);
       const lider = numeroKpiLider(html);
+      expect(temLegendaTotalVeiculos(html)).toBe(true);
       expect(totalKpi).toMatch(/^\d{1,3}(\.\d{3})+$/);
       expect(lider).not.toBeNull();
       expect(lider).not.toBe(totalKpi);
       expect(html).not.toMatch(
-        new RegExp(
-          `aria-label="Total de veículos">${lider!.replace(/\./g, "\\.")}<`,
-        ),
+        new RegExp(`class="numero-valor">${lider!.replace(/\./g, "\\.")}<`),
       );
       // Total da página de tipos = total do hub da região (mesma frota SENATRAN)
       const totalHub = numeroTotalVeiculos(hubRegiao);
