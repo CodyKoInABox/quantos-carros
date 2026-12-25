@@ -176,7 +176,7 @@ describe("abasRanking", () => {
 });
 
 describe("painel Filtros e Mais ações", () => {
-  it("mostra badge quando há filtros ativos e abre o painel", () => {
+  it("mostra badge quando há filtros ativos e respeita aberto:true", () => {
     const html = htmlPainelFiltrosRanking({
       ativos: 2,
       corpo: "<label>Tipo</label>",
@@ -191,19 +191,31 @@ describe("painel Filtros e Mais ações", () => {
     );
   });
 
-  it("respeita aberto:false mesmo com badge de filtros ativos", () => {
+  it("inicia fechado por padrão mesmo com badge de filtros ativos", () => {
     const html = htmlPainelFiltrosRanking({
       ativos: 1,
       corpo: "<label>Exclusivas</label>",
-      aberto: false,
     });
     expect(html).toContain("rm-filtros-badge");
+    expect(html).toContain(">1</span>");
+    expect(html).toContain('aria-label="1 filtro ativo"');
     expect(html).toContain("rm-filtros-ativos");
     expect(html).not.toMatch(/<details class="rm-filtros[^"]*" open\b/);
-    // Sem `aberto`, mantém o padrão: abre quando há ativos.
-    expect(htmlPainelFiltrosRanking({ ativos: 1, corpo: "f" })).toMatch(
-      /<details class="rm-filtros[^"]*" open\b/,
-    );
+    // Aberto só com parâmetro explícito; aberto:false e omitido equivalem.
+    expect(
+      htmlPainelFiltrosRanking({
+        ativos: 3,
+        corpo: "<label>Indicador</label>",
+        aberto: false,
+      }),
+    ).not.toMatch(/<details class="rm-filtros[^"]*" open\b/);
+    expect(
+      htmlPainelFiltrosRanking({
+        ativos: 1,
+        corpo: "f",
+        aberto: true,
+      }),
+    ).toMatch(/<details class="rm-filtros[^"]*" open\b/);
   });
 
   it("monta menu Mais ações com trigger acessível", () => {
@@ -451,6 +463,21 @@ describe("páginas de ranking usam o chrome", () => {
     expect(fonte("style.css")).toContain(".rm-barra");
     expect(fonte("style.css")).toContain(".rm-mais-acoes");
     expect(fonte("style.css")).toContain(".rm-filtros");
+  });
+
+  it("municípios, estados e MM pedem painel Filtros fechado (aberto:false)", () => {
+    const mun = fonte("pagina-ranking-municipios.ts");
+    const est = fonte("pagina-ranking-estados.ts");
+    const mm = fonte("ranking-mm-vista.ts");
+    expect(mun).toContain("htmlPainelFiltrosRanking");
+    expect(est).toContain("htmlPainelFiltrosRanking");
+    expect(mm).toContain("htmlPainelFiltrosRanking");
+    expect(mun).toContain("aberto: false");
+    expect(est).toContain("aberto: false");
+    expect(mm).toContain("aberto: false");
+    expect(mun).not.toContain("aberto: ativos > 0");
+    expect(est).not.toContain("aberto: ativos > 0");
+    expect(mm).not.toContain("ativos > 0");
   });
 
   it("hub, estados e municípios renderizam orientação no topo", () => {

@@ -394,11 +394,11 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
       filtrosHtml: htmlPainelFiltrosRanking({
         ativos,
         corpo: corpoFiltros,
-        // Aba marcas: chips rápidos (Todas / Mais emplacadas / exclusivas)
-        // nunca abrem o popover — só o clique explícito em "Filtros".
+        // Popover fechado por padrão (marcas e modelos): chips rápidos e
+        // filtros na URL nunca abrem sozinhos — só o clique em "Filtros".
         // `aberto: false` também fecha o painel se já estiver aberto ao
         // navegar por um chip (remount sem atributo open).
-        aberto: tipo === "marcas" ? false : ativos > 0,
+        aberto: false,
         idSufixo: "mm",
       }),
     }) +
