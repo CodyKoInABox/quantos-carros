@@ -12,15 +12,21 @@ import {
   HASH_BRASIL_CORES_INTENCAO,
   HASH_BRASIL_HISTORICO_INTENCAO,
   HASH_BRASIL_TIPOS_INTENCAO,
+  HASH_COMPARAR_ESTADOS_INTENCAO,
+  HASH_COMPARAR_INTENCAO,
+  HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   ehHrefBrasilTematicoIntencao,
+  ehHrefCompararIntencao,
   ehHrefEstadoRegiaoTematicoIntencao,
   ehHrefMunicipioTematicoIntencao,
   ehHrefRankingIntencao,
+  ehHrefTematicoIntencao,
   interpretarIntencaoBuscaGlobal,
 } from "./busca-global-intencao";
 import { itemTemaEstadoRegiao, itemTemaMunicipio } from "./busca-global-motor";
@@ -414,10 +420,30 @@ const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
     nome: "Carros por habitante",
     detalhe: "ranking · municípios",
   },
+  [HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Estados por habitante",
+    detalhe: "ranking · estados",
+  },
   [HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO]: {
     tipo: "ranking",
     nome: "Cidades com mais motos",
     detalhe: "ranking · municípios",
+  },
+  [HASH_COMPARAR_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Comparar",
+    detalhe: "cidades lado a lado",
+  },
+  [HASH_COMPARAR_ESTADOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Comparar estados",
+    detalhe: "estados lado a lado",
+  },
+  [HASH_COMPARAR_REGIOES_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Comparar regiões",
+    detalhe: "regiões lado a lado",
   },
 };
 
@@ -446,6 +472,7 @@ export function sugestoesFrotaRankingHome(
     if (
       href !== HASH_BRASIL &&
       !ehHrefRankingIntencao(href) &&
+      !ehHrefCompararIntencao(href) &&
       !ehHrefBrasilTematicoIntencao(href) &&
       !ehHrefEstadoRegiaoTematicoIntencao(href) &&
       !ehHrefMunicipioTematicoIntencao(href)
@@ -457,6 +484,29 @@ export function sugestoesFrotaRankingHome(
     if (rotuloFixo) {
       vistos.add(href);
       out.push({ ...rotuloFixo, href });
+      continue;
+    }
+    // Comparar estados/regiões com `?itens=` (rótulo dinâmico).
+    if (ehHrefCompararIntencao(href) && href.includes("?")) {
+      const base = href.split("?")[0] ?? href;
+      const itens = new URLSearchParams(href.split("?")[1] ?? "").get("itens");
+      const lista = (itens ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const ehEstados = base === HASH_COMPARAR_ESTADOS_INTENCAO;
+      vistos.add(href);
+      out.push({
+        tipo: "ranking",
+        nome:
+          lista.length >= 2
+            ? `Comparar ${lista.join(" e ")}`
+            : ehEstados
+              ? "Comparar estados"
+              : "Comparar regiões",
+        detalhe: ehEstados ? "estados lado a lado" : "regiões lado a lado",
+        href,
+      });
       continue;
     }
     const ctxTema = { municipios, ufs };
@@ -512,18 +562,34 @@ export function resultadosBuscaHome(
 } {
   const porTipo = opcoes.porTipo ?? POR_TIPO;
   const limite = opcoes.limite ?? LIMITE;
-  const prioridade = opcoes.comFrotaRanking
-    ? sugestoesFrotaRankingHome(consulta, {
-        municipios: opcoes.municipios,
-        ufs: opcoes.ufs,
+  const municipios = opcoes.municipios ?? {};
+  const ufs = opcoes.ufs ?? {};
+  const intencaoHome = opcoes.comFrotaRanking
+    ? interpretarIntencaoBuscaGlobal(consulta, {
+        municipios,
+        ufs,
+        apelidos: APELIDOS_CIDADE_BUSCA,
       })
+    : null;
+  const prioridade = opcoes.comFrotaRanking
+    ? sugestoesFrotaRankingHome(consulta, { municipios, ufs })
     : [];
   const hrefPrioridade = new Set(prioridade.map((s) => s.href));
-  const fuzzy = limitarPorTipo(
-    buscar(indice, consulta, 200),
-    porTipo,
-    limite,
-  ).filter((it) => !hrefPrioridade.has(it.hash));
+  // Intenção estrutural limpa (comparar/ranking/tema): não mistura fuzzy.
+  const suprimirFuzzy =
+    !!intencaoHome &&
+    !intencaoHome.consultaBusca.trim() &&
+    intencaoHome.paginasPrioritarias.some(
+      (h) =>
+        ehHrefCompararIntencao(h) ||
+        ehHrefRankingIntencao(h) ||
+        ehHrefTematicoIntencao(h),
+    );
+  const fuzzy = suprimirFuzzy
+    ? []
+    : limitarPorTipo(buscar(indice, consulta, 200), porTipo, limite).filter(
+        (it) => !hrefPrioridade.has(it.hash),
+      );
 
   const sugestoes: ItemSugestaoBusca[] = [];
   const itens: Array<ItemBusca | undefined> = [];

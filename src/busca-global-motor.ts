@@ -14,6 +14,7 @@ import {
   type ItemBusca,
 } from "./busca";
 import {
+  ehHrefCompararIntencao,
   ehHrefEstadoRegiaoTematicoIntencao,
   ehHrefMunicipioTematicoIntencao,
   ehHrefRankingIntencao,
@@ -23,8 +24,14 @@ import {
   HASH_BRASIL_CORES_INTENCAO,
   HASH_BRASIL_HISTORICO_INTENCAO,
   HASH_BRASIL_TIPOS_INTENCAO,
+  HASH_COMPARAR_ESTADOS_INTENCAO,
+  HASH_COMPARAR_INTENCAO,
+  HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   interpretarIntencaoBuscaGlobal,
   type IntencaoBuscaGlobal,
   type SlugTemaIntencao,
@@ -417,6 +424,36 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Carros por habitante",
+    detalhe: "ranking · municípios",
+    href: HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+    aliases: [
+      "carros por habitante",
+      "mais carros por habitante",
+      "cidades com mais carros por habitante",
+    ],
+  },
+  {
+    titulo: "Estados por habitante",
+    detalhe: "ranking · estados",
+    href: HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
+    aliases: [
+      "ranking de estados por habitante",
+      "estados por habitante",
+      "estados com mais carros por habitante",
+    ],
+  },
+  {
+    titulo: "Cidades com mais motos",
+    detalhe: "ranking · municípios",
+    href: HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+    aliases: [
+      "cidades com mais motos",
+      "municipios com mais motos",
+      "ranking de motos",
+    ],
+  },
+  {
     titulo: "Carros exclusivos",
     detalhe: "página",
     href: HASH_EXCLUSIVOS,
@@ -437,8 +474,20 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
   {
     titulo: "Comparar",
     detalhe: "página",
-    href: "#/comparar",
+    href: HASH_COMPARAR_INTENCAO,
     aliases: ["comparar", "comparador", "comparar cidades"],
+  },
+  {
+    titulo: "Comparar estados",
+    detalhe: "página",
+    href: HASH_COMPARAR_ESTADOS_INTENCAO,
+    aliases: ["comparar estados", "comparar estado", "duelo de estados"],
+  },
+  {
+    titulo: "Comparar regiões",
+    detalhe: "página",
+    href: HASH_COMPARAR_REGIOES_INTENCAO,
+    aliases: ["comparar regioes", "comparar regiao", "duelo de regioes"],
   },
   {
     titulo: "Duelo de modelos",
@@ -470,6 +519,24 @@ const HASH_RANKING = "#/ranking";
 const HASH_DUELO_MODELOS = "#/comparar/modelos";
 /** Âncora sentinela: a UI trata `acao` e não navega. */
 export const HREF_ACAO_ALTERNAR_TEMA = "#/acao/alternar-tema";
+
+/** Rótulos curtos para hrefs de intenção com query (rankings). */
+const ROTULO_HREF_INTENCAO_QUERY: Readonly<
+  Record<string, { titulo: string; detalhe: string }>
+> = {
+  [HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO]: {
+    titulo: "Carros por habitante",
+    detalhe: "ranking · municípios",
+  },
+  [HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO]: {
+    titulo: "Estados por habitante",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO]: {
+    titulo: "Cidades com mais motos",
+    detalhe: "ranking · municípios",
+  },
+};
 
 type AcaoRapida = ItemBuscaGlobal & { aliases: readonly string[] };
 
@@ -1380,8 +1447,19 @@ export function itensPrioritariosDaIntencao(
       add(temaMun);
       return;
     }
-    // Rankings com query real (`?indicador=`, `?tipo=`): usa o título da base.
+    // Rankings / comparar com query real (`?indicador=`, `?tipo=`, `?itens=`).
     const base = href.split("?")[0] ?? href;
+    const rotuloQuery = ROTULO_HREF_INTENCAO_QUERY[href];
+    if (rotuloQuery) {
+      add({
+        id: "pagina:" + href,
+        categoria: "pagina",
+        titulo: rotuloQuery.titulo,
+        detalhe: rotuloQuery.detalhe,
+        href,
+      });
+      return;
+    }
     if (
       base === HASH_RANKING_MUNICIPIOS_INTENCAO ||
       base === HASH_RANKING_ESTADOS_INTENCAO
@@ -1396,6 +1474,32 @@ export function itensPrioritariosDaIntencao(
             ? "Ranking de estados"
             : "Ranking de municípios"),
         detalhe: basePage?.detalhe ?? "página",
+        href,
+      });
+      return;
+    }
+    if (
+      base === HASH_COMPARAR_ESTADOS_INTENCAO ||
+      base === HASH_COMPARAR_REGIOES_INTENCAO
+    ) {
+      const itens = new URLSearchParams(href.split("?")[1] ?? "").get("itens");
+      const lista = (itens ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const basePage = paginaPorHref.get(base);
+      const ehEstados = base === HASH_COMPARAR_ESTADOS_INTENCAO;
+      add({
+        id: "pagina:" + href,
+        categoria: "pagina",
+        titulo:
+          lista.length >= 2
+            ? `Comparar ${lista.join(" e ")}`
+            : (basePage?.titulo ??
+              (ehEstados ? "Comparar estados" : "Comparar regiões")),
+        detalhe:
+          basePage?.detalhe ??
+          (ehEstados ? "estados lado a lado" : "regiões lado a lado"),
         href,
       });
     }
@@ -1539,7 +1643,7 @@ export function buscarGlobal(
   // Marca sozinha (“ferrari”) → `#/marca/ferrari` em 1º, não a consulta.
   const paginaEstrutural = intencao.paginasPrioritarias.some(
     (h) =>
-      h === "#/comparar" ||
+      ehHrefCompararIntencao(h) ||
       ehHrefRankingIntencao(h) ||
       ehHrefTematicoIntencao(h) ||
       h === HASH_EXCLUSIVOS ||

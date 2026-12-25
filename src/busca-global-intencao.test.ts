@@ -13,13 +13,21 @@ import {
   HASH_BRASIL_CORES_INTENCAO,
   HASH_BRASIL_HISTORICO_INTENCAO,
   HASH_BRASIL_TIPOS_INTENCAO,
+  HASH_COMPARAR_ESTADOS_INTENCAO,
   HASH_COMPARAR_INTENCAO,
+  HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_MOTOS_EXCLUSIVAS_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+  ehHrefCompararIntencao,
+  extrairRegioesCompararIntencao,
+  extrairUfsCompararIntencao,
+  hashCompararEstadosIntencao,
+  hashCompararRegioesIntencao,
   hashTemaEstadoIntencao,
   hashTemaMunicipioIntencao,
   hashTemaRegiaoIntencao,
@@ -27,6 +35,7 @@ import {
   montarSubtituloExclusivos,
   normalizarConsultaNatural,
   PLURAIS_MARCA_PT,
+  resolverHrefCompararIntencao,
   singularizarTermoMarca,
   slugRegiaoDoLocalTematicoIntencao,
   ufDoLocalTematicoIntencao,
@@ -157,6 +166,29 @@ describe("detectarPaginasIntencao", () => {
     expect(detectarPaginasIntencao(["carros", "por", "habitante"])).toEqual([
       HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
     ]);
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "mais",
+        "carros",
+        "por",
+        "habitante",
+      ]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["ranking", "de", "estados", "por", "habitante"]),
+    ).toEqual([HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO]);
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "mais",
+        "carros",
+        "por",
+        "habitante",
+      ]),
+    ).toEqual([HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO]);
     expect(
       detectarPaginasIntencao(["cidades", "com", "mais", "motos"]),
     ).toEqual([HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO]);
@@ -661,16 +693,70 @@ describe("interpretarIntencaoBuscaGlobal — exclusivos nacionais / ranking", ()
   });
 });
 
+describe("comparar estados / regiões (hrefs reais)", () => {
+  it("monta ?itens= com UFs e regiões válidas", () => {
+    expect(hashCompararEstadosIntencao(["sp", "RJ", "sp"])).toBe(
+      "#/comparar/estados?itens=SP,RJ",
+    );
+    expect(hashCompararRegioesIntencao(["Sudeste", "sul", "xyz"])).toBe(
+      "#/comparar/regioes?itens=sudeste,sul",
+    );
+    expect(ehHrefCompararIntencao("#/comparar/estados?itens=SP,RJ")).toBe(true);
+    expect(ehHrefCompararIntencao("#/comparar/modelos")).toBe(false);
+  });
+
+  it("extrai UFs e regiões na ordem da consulta", () => {
+    expect(extrairUfsCompararIntencao(["sp", "e", "rj"], ctx)).toEqual([
+      "SP",
+      "RJ",
+    ]);
+    expect(
+      extrairUfsCompararIntencao(["sao", "paulo", "vs", "parana"], ctx),
+    ).toEqual(["SP", "PR"]);
+    expect(extrairRegioesCompararIntencao(["norte", "vs", "nordeste"])).toEqual(
+      ["norte", "nordeste"],
+    );
+    expect(
+      extrairRegioesCompararIntencao(["sudeste", "x", "centro", "oeste"]),
+    ).toEqual(["sudeste", "centro-oeste"]);
+  });
+
+  it.each([
+    ["comparar sp e rj", "#/comparar/estados?itens=SP,RJ"],
+    ["sp x mg", "#/comparar/estados?itens=SP,MG"],
+    ["sao paulo vs parana", "#/comparar/estados?itens=SP,PR"],
+    ["comparar bahia e ceara", "#/comparar/estados?itens=BA,CE"],
+    ["comparar sudeste e sul", "#/comparar/regioes?itens=sudeste,sul"],
+    ["norte vs nordeste", "#/comparar/regioes?itens=norte,nordeste"],
+    ["sudeste x centro-oeste", "#/comparar/regioes?itens=sudeste,centro-oeste"],
+    ["comparar estados", HASH_COMPARAR_ESTADOS_INTENCAO],
+    ["comparar regioes", HASH_COMPARAR_REGIOES_INTENCAO],
+    ["comparar cidades", HASH_COMPARAR_INTENCAO],
+  ])("resolver “%s” → %s", (q, href) => {
+    const tokens = normalizarConsultaNatural(q).split(" ").filter(Boolean);
+    expect(resolverHrefCompararIntencao(tokens, ctx)).toBe(href);
+  });
+});
+
 describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)", () => {
-  it("comparar sp e rj / comparar cidades", () => {
-    expect(
-      interpretarIntencaoBuscaGlobal("comparar sp e rj", ctx)
-        .paginasPrioritarias,
-    ).toContain(HASH_COMPARAR_INTENCAO);
-    expect(
-      interpretarIntencaoBuscaGlobal("comparar cidades", ctx)
-        .paginasPrioritarias,
-    ).toContain(HASH_COMPARAR_INTENCAO);
+  it.each([
+    ["comparar sp e rj", "#/comparar/estados?itens=SP,RJ"],
+    ["sp x mg", "#/comparar/estados?itens=SP,MG"],
+    ["sao paulo vs parana", "#/comparar/estados?itens=SP,PR"],
+    ["comparar bahia e ceara", "#/comparar/estados?itens=BA,CE"],
+    ["comparar sudeste e sul", "#/comparar/regioes?itens=sudeste,sul"],
+    ["norte vs nordeste", "#/comparar/regioes?itens=norte,nordeste"],
+    ["sudeste x centro-oeste", "#/comparar/regioes?itens=sudeste,centro-oeste"],
+    ["comparar cidades", HASH_COMPARAR_INTENCAO],
+  ])("comparar: “%s” → %s (sem ruído fuzzy)", (q, href) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([href]);
+    expect(i.grupoExclusivos).toBeNull();
+    if (href.includes("itens=")) {
+      expect(i.consultaBusca).toBe("");
+      expect(i.localCandidato).toBeNull();
+      expect(i.marcasCandidatas).toEqual([]);
+    }
   });
 
   it.each([
@@ -683,10 +769,22 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       "mais carros por habitante",
       HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
     ],
+    [
+      "cidades com mais carros por habitante",
+      HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+    ],
     ["cidades com mais motos", HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO],
     ["municipios com mais motos", HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO],
     ["estados com mais carros", HASH_RANKING_ESTADOS_INTENCAO],
     ["ranking de estados", HASH_RANKING_ESTADOS_INTENCAO],
+    [
+      "ranking de estados por habitante",
+      HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
+    ],
+    [
+      "estados com mais carros por habitante",
+      HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
+    ],
   ])("“%s” → %s", (q, href) => {
     const i = interpretarIntencaoBuscaGlobal(q, ctx);
     expect(i.paginasPrioritarias).toEqual([href]);
@@ -713,6 +811,21 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     expect(motosCid.paginasPrioritarias).not.toContain(
       HASH_MOTOS_EXCLUSIVAS_INTENCAO,
     );
+  });
+
+  it("não quebra intenções já existentes (marca, exclusivos, cores)", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal("ferrari em curitiba", ctx)
+        .paginasPrioritarias,
+    ).toEqual([]);
+    expect(
+      interpretarIntencaoBuscaGlobal("carros exclusivos em sp", ctx)
+        .paginasPrioritarias[0],
+    ).toBe("#/estado/SP/exclusivos");
+    expect(
+      interpretarIntencaoBuscaGlobal("cores de carros no brasil", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_BRASIL_CORES_INTENCAO]);
   });
 });
 
