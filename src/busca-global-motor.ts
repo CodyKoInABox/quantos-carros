@@ -14,6 +14,9 @@ import {
   type ItemBusca,
 } from "./busca";
 import {
+  ehHrefRankingIntencao,
+  HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_INTENCAO,
   interpretarIntencaoBuscaGlobal,
   type IntencaoBuscaGlobal,
 } from "./busca-global-intencao";
@@ -314,6 +317,27 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     detalhe: "página",
     href: "#/ranking",
     aliases: ["ranking", "rankings", "top", "maiores"],
+  },
+  {
+    titulo: "Ranking de municípios",
+    detalhe: "página",
+    href: HASH_RANKING_MUNICIPIOS_INTENCAO,
+    aliases: [
+      "ranking de municipios",
+      "ranking de cidades",
+      "cidades com mais carros",
+      "municipios com mais carros",
+    ],
+  },
+  {
+    titulo: "Ranking de estados",
+    detalhe: "página",
+    href: HASH_RANKING_ESTADOS_INTENCAO,
+    aliases: [
+      "ranking de estados",
+      "estados com mais carros",
+      "ranking estados",
+    ],
   },
   {
     titulo: "Carros exclusivos",
@@ -1122,6 +1146,26 @@ export function itensPrioritariosDaIntencao(
         detalhe: "página",
         href: HASH_BRASIL,
       });
+      return;
+    }
+    // Rankings com query real (`?indicador=`, `?tipo=`): usa o título da base.
+    const base = href.split("?")[0] ?? href;
+    if (
+      base === HASH_RANKING_MUNICIPIOS_INTENCAO ||
+      base === HASH_RANKING_ESTADOS_INTENCAO
+    ) {
+      const basePage = paginaPorHref.get(base);
+      add({
+        id: "pagina:" + href,
+        categoria: "pagina",
+        titulo:
+          basePage?.titulo ??
+          (base === HASH_RANKING_ESTADOS_INTENCAO
+            ? "Ranking de estados"
+            : "Ranking de municípios"),
+        detalhe: basePage?.detalhe ?? "página",
+        href,
+      });
     }
   };
 
@@ -1264,7 +1308,7 @@ export function buscarGlobal(
   const paginaEstrutural = intencao.paginasPrioritarias.some(
     (h) =>
       h === "#/comparar" ||
-      h === "#/ranking" ||
+      ehHrefRankingIntencao(h) ||
       h === HASH_EXCLUSIVOS ||
       h.startsWith(HASH_EXCLUSIVOS + "?"),
   );
