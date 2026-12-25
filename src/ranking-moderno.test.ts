@@ -31,6 +31,7 @@ describe("CSS dedicado de #/ranking (moderno)", () => {
     expect(css).toContain("width: max-content");
     expect(css).toContain(".rm-abas-bloco");
     expect(css).toContain(".rm-abas-orientacao");
+    expect(css).toContain(".rm-abas-atalhos");
     expect(css).toContain("aba-ranking.aba-ativa::after");
     expect(css).toContain("var(--cor-acento)");
     expect(css).toContain("var(--cor-sobre-acento");

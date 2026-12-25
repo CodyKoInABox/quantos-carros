@@ -134,7 +134,7 @@ describe("renderização e acessibilidade do chrome / célula", () => {
     expect(barra).toContain(`class="${CLASSE_BARRA_RANKING_MODERNO}"`);
     expect(barra).toContain("rm-filtros-badge");
     expect(barra).toContain('aria-current="page"');
-    expect(barra).toContain(">Municípios</a>");
+    expect(barra).toContain(">Cidades</a>");
   });
 
   it("célula do município separa posição e nome com tabular-nums / foco", () => {
