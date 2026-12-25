@@ -255,6 +255,9 @@ export const MARCAS_MOTOS_EXCLUSIVAS = Object.freeze([
   "triumph",
 ]);
 
+const SET_MARCAS_CARROS_EXCLUSIVOS = new Set(MARCAS_CARROS_EXCLUSIVOS);
+const SET_MARCAS_MOTOS_EXCLUSIVAS = new Set(MARCAS_MOTOS_EXCLUSIVAS);
+
 /** Entrada genérica RENAVAM — nunca listar em destaques de modelos. */
 export const NOME_SEM_MODELO_INFORMADO = "Sem modelo informado";
 export const SLUG_SEM_MODELO_INFORMADO = "sem-modelo-informado";
@@ -865,6 +868,16 @@ export function selecionarMarcasParaMarcaEstado(
 /** Luxo/exclusivo: gera página em todos os UFs com frota > 0. */
 export function incluirTodosEstadosDaMarca(slug) {
   return SET_MARCAS_LUXO_TODOS_ESTADOS.has(String(slug ?? ""));
+}
+
+/** Marca do catálogo de carros exclusivos (`/exclusivos/carros/`). */
+export function ehMarcaCarroExclusivo(slug) {
+  return SET_MARCAS_CARROS_EXCLUSIVOS.has(String(slug ?? ""));
+}
+
+/** Marca do catálogo de motos exclusivas (`/exclusivos/motos/`). */
+export function ehMarcaMotoExclusiva(slug) {
+  return SET_MARCAS_MOTOS_EXCLUSIVAS.has(String(slug ?? ""));
 }
 
 /**
@@ -2100,27 +2113,65 @@ export function gerarSeoEstatico({
     const lead = `Frota oficial da marca ${marca.nome} registrada no Brasil em ${competenciaRotulo}, segundo a SENATRAN (marca/modelo RENAVAM).`;
     const descricao = `Há ${totalFmt} veículos da marca ${marca.nome} no Brasil (${competenciaRotulo}, SENATRAN). Veja modelos e abra o painel interativo.`;
     const canonical = `${URL_BASE}/marca/${marca.slug}/`;
+
+    const topMc = topCidadesPorSlugMarca.get(marca.slug) ?? [];
+    const linksMc = topMc.flatMap((c) => {
+      const slugCid = slugPorCodigo.get(c.codigo);
+      if (!slugCid || !(Number(c.qtd) > 0)) return [];
+      return [{ href: `./${slugCid}/`, rotulo: `${c.nome} (${c.uf})` }];
+    });
+    const topMe = topEstadosPorSlugMarca.get(marca.slug) ?? [];
+    const linksMe = topMe
+      .filter((e) => e.uf && Number(e.qtd) > 0)
+      .map((e) => ({
+        href: `./${e.uf.toLowerCase()}/`,
+        rotulo: `${e.nome} (${e.uf})`,
+      }));
+    const modelosPagina = (modelosPorSlugMarca.get(marca.slug) ?? [])
+      .slice()
+      .sort((a, b) => b.total - a.total || a.slug.localeCompare(b.slug));
+    // Todas as páginas `/modelo/<marca>/<modelo>/` geradas neste build (zero truncamento)
+    const linksModelos = modelosPagina.map((m) => ({
+      href: `../../modelo/${m.marcaSlug}/${m.slug}/`,
+      rotulo: `${m.nome} (${formatarNumero(m.total)})`,
+    }));
+
+    const liderEstado = topMe.find((e) => e.uf && Number(e.qtd) > 0);
+    const liderCidade = topMc.find(
+      (c) => c.codigo && slugPorCodigo.get(c.codigo) && Number(c.qtd) > 0,
+    );
     const faq = [
       {
-        pergunta: `Quantas ${marca.nome} tem no Brasil?`,
+        pergunta: `Quantos veículos da ${marca.nome} existem no Brasil?`,
         resposta: `Segundo a SENATRAN (${competenciaRotulo}), há ${totalFmt} veículos da marca ${marca.nome} registrados no Brasil.`,
       },
       {
-        pergunta: `Quais são os modelos mais comuns de ${marca.nome}?`,
-        resposta:
-          modelos.length > 0
-            ? `Os modelos com maior frota incluem ${modelos
-                .slice(0, 3)
-                .map((m) => `${m.nome} (${formatarNumero(m.total)})`)
-                .join(", ")}.`
-            : `Consulte o painel interativo para a lista completa de modelos ${marca.nome}.`,
-      },
-      {
-        pergunta: "Os números misturam carros e outros tipos?",
-        resposta:
-          "Os totais de marca/modelo seguem a classificação RENAVAM/SENATRAN publicada nos dados abertos, sem cruzamentos artificiais entre dimensões.",
+        pergunta: `Quantas ${marca.nome} tem no Brasil?`,
+        resposta: `Há ${totalFmt} veículos ${marca.nome} no Brasil no mesmo período (SENATRAN, marca/modelo RENAVAM).`,
       },
     ];
+    if (liderEstado) {
+      faq.push({
+        pergunta: `Qual estado tem mais ${marca.nome}?`,
+        resposta: `${liderEstado.nome} (${liderEstado.uf}) lidera com ${formatarNumero(liderEstado.qtd)} veículos da marca ${marca.nome} (${competenciaRotulo}, SENATRAN).`,
+      });
+    }
+    if (liderCidade) {
+      faq.push({
+        pergunta: `Qual cidade tem mais ${marca.nome}?`,
+        resposta: `${liderCidade.nome} (${liderCidade.uf}) é a cidade com mais ${marca.nome}: ${formatarNumero(liderCidade.qtd)} veículos (${competenciaRotulo}, SENATRAN).`,
+      });
+    }
+    if (modelos.length > 0) {
+      faq.push({
+        pergunta: `Quais são os modelos mais comuns de ${marca.nome}?`,
+        resposta: `Os modelos com maior frota incluem ${modelos
+          .slice(0, 3)
+          .map((m) => `${m.nome} (${formatarNumero(m.total)})`)
+          .join(", ")}.`,
+      });
+    }
+
     const idxMarca = marcasSel.findIndex((m) => m.slug === marca.slug);
     const relacionados = [];
     for (
@@ -2136,24 +2187,6 @@ export function gerarSeoEstatico({
       });
     }
 
-    const topMc = topCidadesPorSlugMarca.get(marca.slug) ?? [];
-    const linksMc = topMc.flatMap((c) => {
-      const slugCid = slugPorCodigo.get(c.codigo);
-      if (!slugCid) return [];
-      return [{ href: `./${slugCid}/`, rotulo: `${c.nome} (${c.uf})` }];
-    });
-    const topMe = topEstadosPorSlugMarca.get(marca.slug) ?? [];
-    const linksMe = topMe.map((e) => ({
-      href: `./${e.uf.toLowerCase()}/`,
-      rotulo: `${e.nome} (${e.uf})`,
-    }));
-    const modelosPagina = (modelosPorSlugMarca.get(marca.slug) ?? [])
-      .slice()
-      .sort((a, b) => b.total - a.total || a.slug.localeCompare(b.slug));
-    const linksModelos = modelosPagina.slice(0, TOP_DESTAQUES).map((m) => ({
-      href: `../../modelo/${m.marcaSlug}/${m.slug}/`,
-      rotulo: `${m.nome} (${formatarNumero(m.total)})`,
-    }));
     const secoesExtra = [];
     if (linksModelos.length > 0) {
       secoesExtra.push({
@@ -2495,6 +2528,54 @@ export function gerarSeoEstatico({
       },
     ];
 
+    // Só UFs com página `/estado/<uf>/` gerada neste build
+    const linksEstadosModelo = estadosMod
+      .filter((e) => e.uf && porUf.has(e.uf) && Number(e.total) > 0)
+      .map((e) => ({
+        href: `../../../estado/${e.uf.toLowerCase()}/`,
+        rotulo: `${e.nome} (${e.uf}) — ${formatarNumero(e.total)}`,
+      }));
+
+    const secoesModelo = [
+      {
+        titulo: `Marca ${modelo.marcaNome}`,
+        links: [
+          {
+            href: `../../../marca/${modelo.marcaSlug}/`,
+            rotulo: `${modelo.marcaNome} no Brasil`,
+          },
+        ],
+      },
+    ];
+    if (linksEstadosModelo.length > 0) {
+      secoesModelo.push({
+        titulo: `Estados com ${modelo.marcaNome} ${modelo.nome}`,
+        links: linksEstadosModelo,
+      });
+    }
+    // Catálogo de exclusivos: carros e motos estritamente separados
+    if (ehMarcaCarroExclusivo(modelo.marcaSlug)) {
+      secoesModelo.push({
+        titulo: "Carros exclusivos",
+        links: [
+          {
+            href: "../../../exclusivos/carros/",
+            rotulo: "Carros exclusivos e raros no Brasil",
+          },
+        ],
+      });
+    } else if (ehMarcaMotoExclusiva(modelo.marcaSlug)) {
+      secoesModelo.push({
+        titulo: "Motos exclusivas",
+        links: [
+          {
+            href: "../../../exclusivos/motos/",
+            rotulo: "Motos exclusivas no Brasil",
+          },
+        ],
+      });
+    }
+
     const html = montarHtmlPagina({
       profundidade: 3,
       titulo: `${h1} — ${NOME_SITE}`,
@@ -2530,17 +2611,7 @@ export function gerarSeoEstatico({
         },
         { nome: modelo.nome, url: canonical },
       ],
-      secoesExtra: [
-        {
-          titulo: `Marca ${modelo.marcaNome}`,
-          links: [
-            {
-              href: `../../../marca/${modelo.marcaSlug}/`,
-              rotulo: `${modelo.marcaNome} no Brasil`,
-            },
-          ],
-        },
-      ],
+      secoesExtra: secoesModelo,
       links: [
         { href: "../../../brasil/", rotulo: "Brasil" },
         {

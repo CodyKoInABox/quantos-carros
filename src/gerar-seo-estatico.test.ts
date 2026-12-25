@@ -30,6 +30,8 @@ import {
   breadcrumbInicio,
   cssPagina,
   desfazerDelta,
+  ehMarcaCarroExclusivo,
+  ehMarcaMotoExclusiva,
   eModeloSemInformacao,
   escapeHtml,
   formatarNumero,
@@ -377,6 +379,12 @@ describe("eModeloSemInformacao / topModelos / exclusivos", () => {
     }
     expect(HASH_EXCLUSIVOS_CARROS).toBe("#/exclusivos");
     expect(HASH_EXCLUSIVOS_MOTOS).toBe("#/exclusivos?cat=motos-exclusivas");
+    expect(ehMarcaCarroExclusivo("ferrari")).toBe(true);
+    expect(ehMarcaCarroExclusivo("ducati")).toBe(false);
+    expect(ehMarcaMotoExclusiva("ducati")).toBe(true);
+    expect(ehMarcaMotoExclusiva("ferrari")).toBe(false);
+    expect(ehMarcaCarroExclusivo("")).toBe(false);
+    expect(ehMarcaMotoExclusiva(undefined)).toBe(false);
   });
 
   it("selecionarMarcasExclusivas só devolve slugs curados com total > 0", () => {
@@ -1140,6 +1148,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(ferrari).toContain("Ferrari");
     expect(ferrari).toContain("../../#/marca/ferrari");
+    expect(ferrari).not.toMatch(/\bNaN\b/);
+    expect(ferrari).not.toContain("undefined");
+    expect(ferrari).not.toContain(NOME_SEM_MODELO_INFORMADO);
     // total real do índice (não inventado)
     const indice = JSON.parse(
       readFileSync(join(process.cwd(), "public/data/mm/indice.json"), "utf8"),
@@ -1151,7 +1162,39 @@ describe("gerarSeoEstatico (integração leve)", () => {
     for (const m of modelos) {
       expect(ferrari).toContain(escapeHtml(m.nome));
     }
-    // Cross-links para páginas Marca × Cidade, Marca × Estado e Modelos
+    // FAQ naturais com números verdadeiros (buscas tipo "quantas ferraris no brasil")
+    const mFaqFerrari = ferrari.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mFaqFerrari).not.toBeNull();
+    const ldFerrari = JSON.parse(mFaqFerrari![1]!);
+    const faqFerrari = ldFerrari["@graph"].find(
+      (n: { "@type": string }) => n["@type"] === "FAQPage",
+    );
+    expect(faqFerrari).toBeTruthy();
+    type FaqQ = { name: string; acceptedAnswer: { text: string } };
+    const perguntasFerrari = (faqFerrari.mainEntity as FaqQ[]).map(
+      (q) => q.name,
+    );
+    const respostasFerrari = (faqFerrari.mainEntity as FaqQ[]).map(
+      (q) => q.acceptedAnswer.text,
+    );
+    expect(perguntasFerrari).toContain(
+      "Quantos veículos da Ferrari existem no Brasil?",
+    );
+    expect(perguntasFerrari).toContain("Qual estado tem mais Ferrari?");
+    expect(perguntasFerrari).toContain("Qual cidade tem mais Ferrari?");
+    for (const texto of [...perguntasFerrari, ...respostasFerrari]) {
+      expect(texto).not.toMatch(/\bNaN\b/);
+      expect(texto).not.toContain("undefined");
+      expect(texto).not.toContain(NOME_SEM_MODELO_INFORMADO);
+      expect(texto.length).toBeGreaterThan(0);
+    }
+    expect(
+      respostasFerrari.some((t) => t.includes(formatarNumero(totalFerrari))),
+    ).toBe(true);
+
+    // Cross-links para TODAS as páginas geradas: Marca × Cidade, Marca × Estado e Modelos
     expect(ferrari).toContain("Cidades com mais Ferrari");
     expect(ferrari).toContain("./sao-paulo/");
     expect(ferrari).toContain("São Paulo (SP)");
@@ -1159,6 +1202,27 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(ferrari).toContain("./sp/");
     expect(ferrari).toContain("Modelos Ferrari (páginas)");
     expect(ferrari).toContain("../../modelo/ferrari/");
+    const hrefsRelFerrari = [
+      ...ferrari.matchAll(/href="(\.\/[^"]+\/)"/g),
+      ...ferrari.matchAll(/href="(\.\.\/\.\.\/modelo\/ferrari\/[^"]+\/)"/g),
+    ].map((m) => m[1]!);
+    expect(hrefsRelFerrari.length).toBeGreaterThan(0);
+    for (const href of hrefsRelFerrari) {
+      const rel = href.startsWith("./")
+        ? join("marca/ferrari", href.slice(2))
+        : href.replace("../../", "");
+      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
+    // Todos os modelos Ferrari gerados neste build aparecem na página da marca
+    const modelosFerrariGerados = readdirSync(
+      join(dirDist, "modelo/ferrari"),
+    ).filter((d) =>
+      existsSync(join(dirDist, "modelo/ferrari", d, "index.html")),
+    );
+    expect(modelosFerrariGerados.length).toBeGreaterThan(0);
+    for (const slugMod of modelosFerrariGerados) {
+      expect(ferrari).toContain(`../../modelo/ferrari/${slugMod}/`);
+    }
 
     // ——— Modelos ———
     expect(existsSync(join(dirDist, "modelo/volkswagen/gol/index.html"))).toBe(
@@ -1177,6 +1241,19 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(gol).not.toMatch(/\bNaN\b/);
     expect(gol).not.toContain("undefined");
     expect(gol).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    // Links internos para estados com unidades do modelo (páginas geradas)
+    expect(gol).toContain("Estados com Volkswagen Gol");
+    const hrefsEstadoGol = [
+      ...gol.matchAll(/href="(\.\.\/\.\.\/\.\.\/estado\/[a-z]{2}\/)"/g),
+    ].map((m) => m[1]!);
+    expect(hrefsEstadoGol.length).toBeGreaterThan(0);
+    for (const href of hrefsEstadoGol) {
+      const rel = href.replace("../../../", "");
+      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
+    // VW não é catálogo de exclusivos → sem seção dedicada de exclusivos
+    expect(gol).not.toContain("<h2>Carros exclusivos</h2>");
+    expect(gol).not.toContain("<h2>Motos exclusivas</h2>");
     const iGol = indice.modelos.slug.findIndex(
       (s: string, idx: number) =>
         s === "gol" &&
@@ -1209,7 +1286,22 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(f488).toContain("Quantos Ferrari 488 existem no Brasil?");
     expect(f488).toContain("../../../#/modelo/ferrari/488");
+    expect(f488).toContain('href="../../../marca/ferrari/"');
+    // Catálogo de exclusivos: Ferrari → só carros (seção dedicada; nav geral pode ter ambos)
+    expect(f488).toContain("<h2>Carros exclusivos</h2>");
+    expect(f488).toContain('href="../../../exclusivos/carros/"');
+    expect(f488).not.toContain("<h2>Motos exclusivas</h2>");
     expect(f488).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(f488).not.toMatch(/\bNaN\b/);
+    expect(f488).not.toContain("undefined");
+    // Estados com unidades do 488 → só links de páginas geradas
+    const hrefsEstado488 = [
+      ...f488.matchAll(/href="(\.\.\/\.\.\/\.\.\/estado\/[a-z]{2}\/)"/g),
+    ].map((m) => m[1]!);
+    for (const href of hrefsEstado488) {
+      const rel = href.replace("../../../", "");
+      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
 
     const mcPath = join(dirDist, "marca/ferrari/sao-paulo/index.html");
     expect(existsSync(mcPath)).toBe(true);
