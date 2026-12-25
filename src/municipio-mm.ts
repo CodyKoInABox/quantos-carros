@@ -1620,7 +1620,7 @@ export async function preencherMarcasModelos(
         ordens.marcas,
         buscas.qMarcas,
       ) +
-      htmlExclusivosMunicipio(rankingExc, codigo) +
+      htmlExclusivosMunicipio(rankingExc, codigo, m.nome) +
       secaoModelos(
         c,
         tops.todosModelos,
