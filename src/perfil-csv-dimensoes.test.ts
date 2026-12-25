@@ -81,14 +81,18 @@ function conferirComTela(
   for (const linha of tela) {
     const achada = doCsv.find((l) => l[1] === linha[0]);
     expect(achada, dim + " / " + linha[0]).toBeDefined();
-    // A tela formata o % com pct (1 casa, 2 abaixo de 1%); o CSV usa 1 casa.
+    // A tela formata o % com pct (1 casa + piso `< 0,1%`); o CSV usa 1 casa.
     const pctCsv = Number((achada![3] ?? "").replace(",", "."));
-    const pctTela = Number(
-      (linha[1] ?? "").replace("%", "").replace("<", "").replace(",", "."),
-    );
-    expect(Math.abs(pctCsv - pctTela), dim + " / " + linha[0]).toBeLessThan(
-      0.06,
-    );
+    const txtTela = linha[1] ?? "";
+    if (txtTela.startsWith("<")) {
+      // CSV arredonda 1 casa; o real pode fechar em 0,1%.
+      expect(pctCsv, dim + " / " + linha[0]).toBeLessThanOrEqual(0.1);
+    } else {
+      const pctTela = Number(txtTela.replace("%", "").replace(",", "."));
+      expect(Math.abs(pctCsv - pctTela), dim + " / " + linha[0]).toBeLessThan(
+        0.06,
+      );
+    }
     expect(achada![2]).toBe((linha[colunaQtd] ?? "").replace(/\./g, ""));
   }
 }

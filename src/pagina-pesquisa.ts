@@ -18,7 +18,12 @@ import {
   type MetaDim,
 } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPct,
+  formatarPorMil,
+} from "./format";
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { eModeloSemInformacao } from "./dados-mm";
@@ -110,11 +115,6 @@ import { URL_CANONICA, aplicarMetaSeo } from "./seo-meta";
 import { renderizarSkeletonPagina } from "./skeleton";
 import { tituloPagina } from "./titulos";
 
-const pct2 = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
 const pctRel = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
@@ -125,14 +125,11 @@ let renderAtual = 0;
 
 /**
  * Percentual da frota local (escala 0–100) em pt-BR com 2 casas.
- * Frações positivas menores que 0,01% viram "< 0,01%" (evita "0,00%" falso);
- * zero real permanece "0,00%"; null → "–".
+ * Delega a `formatarPct` (piso `< 0,01%` para fatias positivas minúsculas).
+ * Não use para variações com sinal — veja `diffRelTxt` / `pctRel`.
  */
 export function formatarPctFrotaPesquisa(v: number | null): string {
-  if (v === null) return "–";
-  if (v === 0) return "0,00%";
-  if (v > 0 && v < 0.01) return "< 0,01%";
-  return pct2.format(v) + "%";
+  return formatarPct(v, 2);
 }
 
 function porMilTxt(v: number | null): string {

@@ -276,12 +276,6 @@ interface Ctx {
   anoRef: number;
 }
 
-const pctRegiao = new Intl.NumberFormat("pt-BR", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
 function montarCtx(dados: Dados, indice: IndiceMM, alvo: Alvo): Ctx {
   const geo = geografia(dados);
   const ufs = agrupar(geo, alvo.porPosicao, porUf(geo));
@@ -586,7 +580,7 @@ function linhasRegioesMM(
       return (
         `<tr><th scope="row"><a href="${esc(hashRegiao(r.slug))}">${esc(r.nome)}</a></th>` +
         `<td class="num">${formatarInteiro(r.total)}</td>` +
-        `<td class="num" data-rotulo="% do total">${esc(pctRegiao.format(r.pct))}</td>` +
+        `<td class="num" data-rotulo="% do total">${pct(r.pct, 1)}</td>` +
         `<td class="num" data-rotulo="Por 100 mil hab.">${esc(formatarDecimal(r.por100Mil))}</td>` +
         barra(v, max) +
         `</tr>`

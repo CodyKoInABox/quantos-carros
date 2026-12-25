@@ -83,6 +83,15 @@ describe("formatação pt-BR", () => {
     expect(nomeUfCartograma("rj")).toBe("Rio de Janeiro");
   });
 
+  it("participações minúsculas: zero real, < 0,1% e valores normais", () => {
+    expect(formatarPctUfCartograma(0, 100_000_000)).toBe("0,0%");
+    expect(formatarPctUfCartograma(1, 100_000_000)).toBe("< 0,1%");
+    expect(formatarPctUfCartograma(1, 100_000_000)).not.toBe("0,0%");
+    expect(formatarPctUfCartograma(99, 100_000_000)).toBe("< 0,1%");
+    expect(formatarPctUfCartograma(100_000, 100_000_000)).toBe("0,1%");
+    expect(formatarPctUfCartograma(25, 100)).toBe("25,0%");
+  });
+
   it("aria-label descreve quantidade, % e toggle", () => {
     const a = ariaLabelUfCartograma({
       uf: "PR",

@@ -22,6 +22,7 @@ import {
   linhasModelos,
   nomeArquivoCsvMmMun,
   ordenarMmMun,
+  pct,
   proximaOrdemMmMun,
   secaoMarcasModelosPlaceholder,
   sincronizarUrlMmMun,
@@ -1484,5 +1485,30 @@ describe("polimento visual / divulgação progressiva (municipio-mm-moderno)", (
     expect(
       readFileSync(new URL("./main.ts", import.meta.url), "utf8"),
     ).not.toContain("municipio-mm-moderno");
+  });
+});
+
+describe("pct (participação parte/total)", () => {
+  it("zero real permanece 0,0%", () => {
+    expect(pct(0, 100_000_000)).toBe("0,0%");
+    expect(pct(0, 1)).toBe("0,0%");
+  });
+
+  it("1 veículo em 100.000.000 vira < 0,1% (não 0,0%)", () => {
+    expect(pct(1, 100_000_000)).toBe("< 0,1%");
+    expect(pct(1, 100_000_000)).not.toBe("0,0%");
+    expect(pct(1, 100_000_000)).not.toBe("<0,01%");
+  });
+
+  it("limiar 0,1% e valores normais", () => {
+    expect(pct(99, 100_000_000)).toBe("< 0,1%");
+    expect(pct(100_000, 100_000_000)).toBe("0,1%");
+    expect(pct(25, 100)).toBe("25,0%");
+    expect(pct(1, 1)).toBe("100,0%");
+  });
+
+  it("total ≤ 0 → travessão", () => {
+    expect(pct(10, 0)).toBe("–");
+    expect(pct(10, -1)).toBe("–");
   });
 });
