@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { Dados } from "./dados";
 import {
   ATALHOS_DESTINO_PESQUISA,
   CTX_HREF_EXEMPLOS_PESQUISA,
@@ -12,19 +13,24 @@ import {
   ROTULOS_CATEGORIA_EXEMPLO,
   catalogoExemplosPesquisa,
   deveRecolherExemplosPorPadrao,
+  destinoDoExemplo,
   estadoDoExemplo,
   exemploPesquisaValido,
   filtrosDoExemplo,
+  hrefDoExemplo,
   htmlAtalhosDestinoPesquisa,
   htmlGaleriaExemplosPesquisa,
+  ligarGaleriaExemplosPesquisa,
 } from "./pesquisa-exemplos";
 import {
   ESTADO_PESQUISA_PADRAO,
   hashPesquisa,
   quantidadeCriterios,
+  type EstadoPesquisa,
 } from "./pesquisa";
 import {
   filtrosParserTemConteudo,
+  hrefExclusivosDoParser,
   parsearBuscaRapida,
 } from "./pesquisa-parser";
 
@@ -32,7 +38,7 @@ const ctx = CTX_HREF_EXEMPLOS_PESQUISA;
 const catalogo = catalogoExemplosPesquisa();
 
 describe("EXEMPLOS_PESQUISA (lista curada)", () => {
-  it("não está vazia e cobre intenções cidade / estado / marca-modelo", () => {
+  it("não está vazia e cobre intenções cidade / estado / marca-modelo / exclusivos", () => {
     expect(EXEMPLOS_PESQUISA.length).toBeGreaterThanOrEqual(8);
     const cats = new Set(EXEMPLOS_PESQUISA.map((e) => e.categoria));
     for (const cat of ORDEM_CATEGORIAS_EXEMPLO) {
@@ -42,6 +48,19 @@ describe("EXEMPLOS_PESQUISA (lista curada)", () => {
     expect(ROTULOS_CATEGORIA_EXEMPLO.cidade).toBe("Cidade");
     expect(ROTULOS_CATEGORIA_EXEMPLO.estado).toBe("Estado");
     expect(ROTULOS_CATEGORIA_EXEMPLO.marcaModelo).toBe("Marca e modelo");
+    expect(ROTULOS_CATEGORIA_EXEMPLO.exclusivos).toBe("Exclusivos");
+  });
+
+  it("inclui perguntas naturais de entrada (SP, Ferraris, Porsche 911, exclusivos)", () => {
+    const textos = EXEMPLOS_PESQUISA.map((e) => e.texto);
+    expect(textos).toContain("Quantos carros em São Paulo");
+    expect(textos).toContain("Quantas Ferraris em SP");
+    expect(textos).toContain("Porsche 911 em SP");
+    expect(textos).toContain("Carros exclusivos em Curitiba");
+    expect(textos).toContain("Motos exclusivas no PR");
+    for (const t of textos) {
+      expect(t.toLowerCase()).not.toContain("sem modelo informado");
+    }
   });
 
   it("não tem ids, textos ou rótulos vazios/duplicados", () => {
@@ -137,6 +156,20 @@ describe("exemplos × pesquisa-parser / estado", () => {
     },
   );
 
+  it("Quantos carros em São Paulo → AUTOMOVEL + UF SP", () => {
+    const ex = EXEMPLOS_PESQUISA.find((e) => e.id === "cidade-sp")!;
+    expect(ex.texto).toBe("Quantos carros em São Paulo");
+    const f = filtrosDoExemplo(ex, catalogo);
+    expect(f.tipo).toBe("AUTOMOVEL");
+    expect(f.local).toEqual({ tipo: "uf", valor: "SP" });
+    expect(f.resto).not.toContain("quantos");
+    const dest = destinoDoExemplo(ex, ctx, catalogo);
+    expect(dest.tipo).toBe("pesquisa");
+    if (dest.tipo === "pesquisa") {
+      expect(hashPesquisa(dest.estado).startsWith("#/pesquisa")).toBe(true);
+    }
+  });
+
   it("Curitiba (pergunta natural) → município IBGE", () => {
     const ex = EXEMPLOS_PESQUISA.find((e) => e.id === "cidade-curitiba")!;
     expect(ex.texto.toLowerCase()).toContain("quantos carros");
@@ -152,16 +185,11 @@ describe("exemplos × pesquisa-parser / estado", () => {
     expect(f.local).toEqual({ tipo: "municipio", valor: "2304400" });
   });
 
-  it("Minas Gerais / Ceará → UF", () => {
+  it("Minas Gerais → UF", () => {
     const mg = EXEMPLOS_PESQUISA.find((e) => e.id === "estado-mg")!;
-    const ce = EXEMPLOS_PESQUISA.find((e) => e.id === "estado-ce")!;
     expect(filtrosDoExemplo(mg, catalogo).local).toEqual({
       tipo: "uf",
       valor: "MG",
-    });
-    expect(filtrosDoExemplo(ce, catalogo).local).toEqual({
-      tipo: "uf",
-      valor: "CE",
     });
   });
 
@@ -180,20 +208,55 @@ describe("exemplos × pesquisa-parser / estado", () => {
     expect(f.local).toEqual({ tipo: "municipio", valor: "4106902" });
   });
 
-  it("Ferrari / Porsche / Yamaha → marca reconhecida (incl. plural)", () => {
-    const ferrari = EXEMPLOS_PESQUISA.find((e) => e.id === "mm-ferrari-br")!;
-    const porsche = EXEMPLOS_PESQUISA.find((e) => e.id === "mm-porsche-bc")!;
-    const yamaha = EXEMPLOS_PESQUISA.find((e) => e.id === "mm-yamaha-br")!;
+  it("Quantas Ferraris em SP → ferrari + UF SP", () => {
+    const ferrari = EXEMPLOS_PESQUISA.find((e) => e.id === "mm-ferrari-sp")!;
     expect(ferrari.texto.toLowerCase()).toContain("ferraris");
-    const fFerrari = filtrosDoExemplo(ferrari, catalogo);
-    expect(fFerrari.marca).toBe("ferrari");
-    expect(fFerrari.local).toEqual({ tipo: "brasil", valor: "brasil" });
-    expect(filtrosDoExemplo(porsche, catalogo).marca).toBe("porsche");
-    expect(filtrosDoExemplo(porsche, catalogo).local).toEqual({
-      tipo: "municipio",
-      valor: "4202008",
+    const f = filtrosDoExemplo(ferrari, catalogo);
+    expect(f.marca).toBe("ferrari");
+    expect(f.local).toEqual({ tipo: "uf", valor: "SP" });
+    expect(f.exclusivos).toBeUndefined();
+  });
+
+  it("Porsche 911 em SP → marca + modelo + UF", () => {
+    const porsche = EXEMPLOS_PESQUISA.find(
+      (e) => e.id === "mm-porsche-911-sp",
+    )!;
+    const f = filtrosDoExemplo(porsche, catalogo);
+    expect(f.marca).toBe("porsche");
+    expect(f.modelo).toBe("911");
+    expect(f.local).toEqual({ tipo: "uf", valor: "SP" });
+  });
+
+  it("separação estrita: Carros exclusivos ≠ Motos exclusivas", () => {
+    const carros = EXEMPLOS_PESQUISA.find(
+      (e) => e.id === "exc-carros-curitiba",
+    )!;
+    const motos = EXEMPLOS_PESQUISA.find((e) => e.id === "exc-motos-pr")!;
+    const fCarros = filtrosDoExemplo(carros, catalogo);
+    const fMotos = filtrosDoExemplo(motos, catalogo);
+    expect(fCarros.exclusivos).toBe("carros");
+    expect(fMotos.exclusivos).toBe("motos");
+    expect(fCarros.tipo).toBeUndefined();
+    expect(fMotos.tipo).toBeUndefined();
+
+    const hrefCarros = hrefExclusivosDoParser(fCarros)!;
+    const hrefMotos = hrefExclusivosDoParser(fMotos)!;
+    expect(hrefCarros).toBe("#/exclusivos?cidade=4106902");
+    expect(hrefMotos).toBe("#/exclusivos?cat=motos-exclusivas&uf=pr");
+    expect(hrefCarros).not.toBe(hrefMotos);
+    expect(hrefCarros).not.toContain("motos-exclusivas");
+    expect(hrefMotos).toContain("motos-exclusivas");
+
+    expect(destinoDoExemplo(carros, ctx, catalogo)).toEqual({
+      tipo: "exclusivos",
+      href: hrefCarros,
     });
-    expect(filtrosDoExemplo(yamaha, catalogo).marca).toBe("yamaha");
+    expect(destinoDoExemplo(motos, ctx, catalogo)).toEqual({
+      tipo: "exclusivos",
+      href: hrefMotos,
+    });
+    expect(hrefDoExemplo(carros, ctx, catalogo)).toBe(hrefCarros);
+    expect(hrefDoExemplo(motos, ctx, catalogo)).toBe(hrefMotos);
   });
 
   it("comparação Curitiba × São Paulo tem segundo município", () => {
@@ -217,6 +280,7 @@ describe("EXEMPLOS_GALERIA_PESQUISA", () => {
     expect(cats.has("cidade")).toBe(true);
     expect(cats.has("estado")).toBe(true);
     expect(cats.has("marcaModelo")).toBe(true);
+    expect(cats.has("exclusivos")).toBe(true);
   });
 });
 
@@ -229,7 +293,7 @@ describe("htmlGaleriaExemplosPesquisa", () => {
     });
     expect(html).toContain("data-pq-exemplos");
     expect(html).toContain("Por onde começar");
-    expect(html).toContain("Atalhos para páginas úteis");
+    expect(html).toContain("Perguntas naturais");
     expect(html).toContain("Ir direto para");
     expect(html).toContain("Brasil inteiro");
     expect(html).toContain("Rankings");
@@ -242,12 +306,23 @@ describe("htmlGaleriaExemplosPesquisa", () => {
     expect(html).toContain("Cidade");
     expect(html).toContain("Estado");
     expect(html).toContain("Marca e modelo");
+    expect(html).toContain("Exclusivos");
+    expect(html).toContain("Quantos carros em São Paulo");
+    expect(html).toContain("Quantas Ferraris em SP");
+    expect(html).toContain("Porsche 911 em SP");
+    expect(html).toContain("Carros exclusivos em Curitiba");
+    expect(html).toContain("Motos exclusivas no PR");
+    expect(html).toContain('href="#/exclusivos?cidade=4106902"');
+    expect(html).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;uf=pr"',
+    );
     for (const ex of EXEMPLOS_GALERIA_PESQUISA) {
       expect(html).toContain(`data-pq-exemplo="${ex.id}"`);
       expect(html).toContain(ex.rotulo);
     }
     expect(html).not.toContain('data-pq-exemplo="cmp-curitiba-sp"');
     expect(html).not.toContain("pq-exemplo-chip-cat");
+    expect(html).not.toContain("Sem modelo informado");
   });
 
   it("recolhe por padrão quando já há filtros e mostra toggle", () => {
@@ -304,12 +379,147 @@ describe("htmlGaleriaExemplosPesquisa", () => {
       catalogo,
     });
     expect(html).toContain('aria-label="Exemplos de busca"');
+    expect(html).toContain('aria-label="Exemplo: Quantos carros em São Paulo"');
     expect(html).toContain('aria-label="Exemplo: Curitiba"');
     expect(html).toContain('aria-label="Exemplo: Corolla em Curitiba"');
+    expect(html).toContain(
+      'aria-label="Exemplo: Carros exclusivos em Curitiba"',
+    );
+    expect(html).toContain('aria-label="Exemplo: Motos exclusivas no PR"');
     expect(html).toContain('id="pq-exemplos-titulo"');
     expect(html).toContain('id="pq-ex-cat-cidade"');
+    expect(html).toContain('id="pq-ex-cat-exclusivos"');
     expect(html).toContain('id="pq-ex-cat-destino"');
     expect(html).toContain("Brasil inteiro — panorama nacional");
+  });
+});
+
+/** DOM mínimo (sem jsdom) para exercitar clique nos chips de exemplo. */
+function montarDomGaleriaExemplos(ids: readonly string[]) {
+  const clickFns = new Set<EventListener>();
+  const chips = ids.map((id) => {
+    const attrs = new Map<string, string>([["data-pq-exemplo", id]]);
+    const chip = {
+      getAttribute(nome: string) {
+        return attrs.get(nome) ?? null;
+      },
+      closest(sel: string) {
+        return sel === "[data-pq-exemplo]" ? chip : null;
+      },
+    };
+    return chip;
+  });
+  const secao = {
+    querySelector(sel: string) {
+      if (sel === "[data-pq-exemplos-toggle]") return null;
+      if (sel === "#pq-exemplos-corpo") return null;
+      if (sel === "[data-pq-exemplos-status]") return null;
+      return null;
+    },
+    addEventListener(tipo: string, fn: EventListener) {
+      if (tipo === "click") clickFns.add(fn);
+    },
+    contains() {
+      return true;
+    },
+    classList: { add() {}, remove() {} },
+  };
+  const container = {
+    querySelector(sel: string) {
+      return sel === "[data-pq-exemplos]" ? secao : null;
+    },
+  };
+  return {
+    container: container as unknown as HTMLElement,
+    disparar(id: string) {
+      const chip = chips.find((c) => c.getAttribute("data-pq-exemplo") === id);
+      expect(chip).toBeTruthy();
+      const ev = {
+        target: chip,
+        preventDefault: vi.fn(),
+      } as unknown as Event;
+      for (const fn of [...clickFns]) fn(ev);
+      return ev as unknown as { preventDefault: ReturnType<typeof vi.fn> };
+    },
+  };
+}
+
+describe("ligarGaleriaExemplosPesquisa (clique executa pesquisa)", () => {
+  const dados = {
+    meta: {
+      tipos: CTX_HREF_EXEMPLOS_PESQUISA.tipos,
+      ufs: CTX_HREF_EXEMPLOS_PESQUISA.ufs,
+    },
+    municipios: CTX_HREF_EXEMPLOS_PESQUISA.municipios,
+  } as unknown as Dados;
+
+  it("clique em pergunta natural preenche e navega para #/pesquisa", () => {
+    const { container, disparar } = montarDomGaleriaExemplos([
+      "cidade-sp",
+      "mm-ferrari-sp",
+      "mm-porsche-911-sp",
+    ]);
+    const irPara = vi.fn<(e: EstadoPesquisa) => void>();
+    const navegar = vi.fn<(href: string) => void>();
+    ligarGaleriaExemplosPesquisa(
+      container,
+      dados,
+      ESTADO_PESQUISA_PADRAO,
+      irPara,
+      catalogo,
+      navegar,
+    );
+
+    disparar("cidade-sp");
+    expect(irPara).toHaveBeenCalledTimes(1);
+    expect(navegar).not.toHaveBeenCalled();
+    const estadoSp = irPara.mock.calls[0]![0]!;
+    expect(estadoSp.tipo).toBe("AUTOMOVEL");
+    expect(estadoSp.local).toEqual({ tipo: "uf", uf: "SP" });
+    expect(estadoSp.q).toBe("Quantos carros em São Paulo");
+    expect(hashPesquisa(estadoSp).startsWith("#/pesquisa")).toBe(true);
+
+    disparar("mm-ferrari-sp");
+    expect(irPara).toHaveBeenCalledTimes(2);
+    const estadoFerrari = irPara.mock.calls[1]![0]!;
+    expect(estadoFerrari.marca).toBe("ferrari");
+    expect(estadoFerrari.local).toEqual({ tipo: "uf", uf: "SP" });
+    expect(estadoFerrari.q).toBe("Quantas Ferraris em SP");
+
+    disparar("mm-porsche-911-sp");
+    expect(irPara).toHaveBeenCalledTimes(3);
+    const estadoPorsche = irPara.mock.calls[2]![0]!;
+    expect(estadoPorsche.marca).toBe("porsche");
+    expect(estadoPorsche.modelo).toBe("911");
+    expect(estadoPorsche.local).toEqual({ tipo: "uf", uf: "SP" });
+  });
+
+  it("clique em exclusivos navega separado (carros ≠ motos)", () => {
+    const { container, disparar } = montarDomGaleriaExemplos([
+      "exc-carros-curitiba",
+      "exc-motos-pr",
+    ]);
+    const irPara = vi.fn<(e: EstadoPesquisa) => void>();
+    const navegar = vi.fn<(href: string) => void>();
+    ligarGaleriaExemplosPesquisa(
+      container,
+      dados,
+      ESTADO_PESQUISA_PADRAO,
+      irPara,
+      catalogo,
+      navegar,
+    );
+
+    disparar("exc-carros-curitiba");
+    expect(irPara).not.toHaveBeenCalled();
+    expect(navegar).toHaveBeenCalledWith("#/exclusivos?cidade=4106902");
+
+    disparar("exc-motos-pr");
+    expect(irPara).not.toHaveBeenCalled();
+    expect(navegar).toHaveBeenCalledWith(
+      "#/exclusivos?cat=motos-exclusivas&uf=pr",
+    );
+    expect(navegar.mock.calls[0]![0]).not.toBe(navegar.mock.calls[1]![0]);
   });
 });
 
@@ -345,6 +555,13 @@ describe("CSS galeria exemplos (pesquisa-moderna + ux-moderno)", () => {
       /prefers-reduced-motion:\s*reduce[\s\S]*?\.pq-exemplo-chip/,
     );
     expect(css).toMatch(/@media print[\s\S]*\.pq-exemplos/);
+    expect(css).toMatch(/@media print[\s\S]*\.pq-voltar/);
+  });
+
+  it("coluna central 64rem + mobile 360px sem overflow", () => {
+    expect(css).toContain("max-width: min(64rem, 100%)");
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain('html[data-tema="escuro"]');
   });
 
   it("importa CSS UX/descoberta e hierarquiza exemplos sob histórico", () => {

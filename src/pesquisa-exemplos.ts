@@ -22,6 +22,7 @@ import {
 import {
   catalogoPadraoParser,
   filtrosParserTemConteudo,
+  hrefExclusivosDoParser,
   parsearBuscaRapida,
   type CatalogoParser,
   type FiltrosParser,
@@ -30,10 +31,11 @@ import { HASH_BRASIL, HASH_EXCLUSIVOS, hashRanking } from "./rotas";
 
 /**
  * Categoria didática por intenção de quem chega na Pesquisa
- * (cidade, estado, marca/modelo — comparação fica fora da galeria).
+ * (cidade, estado, marca/modelo, exclusivos — comparação fica fora da galeria).
+ * Carros exclusivos e motos exclusivas nunca se misturam.
  */
 export type CategoriaExemploPesquisa =
-  "cidade" | "estado" | "marcaModelo" | "comparacao";
+  "cidade" | "estado" | "marcaModelo" | "exclusivos" | "comparacao";
 
 export interface ExemploPesquisa {
   id: string;
@@ -58,6 +60,11 @@ export interface AtalhoDestinoPesquisa {
   detalhe: string;
 }
 
+/** Destino ao clicar num exemplo: frota em `#/pesquisa` ou página de exclusivos. */
+export type DestinoExemploPesquisa =
+  | { tipo: "pesquisa"; estado: EstadoPesquisa }
+  | { tipo: "exclusivos"; href: string };
+
 /** Rótulos de categoria na UI (títulos de seção). */
 export const ROTULOS_CATEGORIA_EXEMPLO: Record<
   CategoriaExemploPesquisa,
@@ -66,6 +73,7 @@ export const ROTULOS_CATEGORIA_EXEMPLO: Record<
   cidade: "Cidade",
   estado: "Estado",
   marcaModelo: "Marca e modelo",
+  exclusivos: "Exclusivos",
   comparacao: "Comparação",
 };
 
@@ -74,6 +82,7 @@ export const ORDEM_CATEGORIAS_EXEMPLO: readonly CategoriaExemploPesquisa[] = [
   "cidade",
   "estado",
   "marcaModelo",
+  "exclusivos",
   "comparacao",
 ];
 
@@ -143,11 +152,17 @@ export const MUNICIPIOS_EXEMPLOS_PESQUISA: ReadonlyMap<
 ]);
 
 /**
- * Lista curada por intenção: cidade, estado e marca/modelo (frases reais
- * que o parser resolve). Zero exemplos quebrados — cobertos pelos testes.
- * Comparação fica na lista completa, fora da galeria inicial.
+ * Lista curada enxuta: perguntas naturais reais que o parser resolve.
+ * Inclui os exemplos de entrada (São Paulo, Ferraris, Porsche 911,
+ * exclusivos carros ≠ motos). Comparação fica fora da galeria inicial.
  */
 export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
+  {
+    id: "cidade-sp",
+    categoria: "cidade",
+    rotulo: "Quantos carros em São Paulo",
+    texto: "Quantos carros em São Paulo",
+  },
   {
     id: "cidade-curitiba",
     categoria: "cidade",
@@ -161,22 +176,10 @@ export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
     texto: "Fortaleza",
   },
   {
-    id: "cidade-balneario",
-    categoria: "cidade",
-    rotulo: "Balneário Camboriú",
-    texto: "Balneário Camboriú",
-  },
-  {
     id: "estado-mg",
     categoria: "estado",
     rotulo: "Minas Gerais",
     texto: "Minas Gerais",
-  },
-  {
-    id: "estado-ce",
-    categoria: "estado",
-    rotulo: "Ceará",
-    texto: "Ceará",
   },
   {
     id: "estado-eletricos-sp",
@@ -185,28 +188,34 @@ export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
     texto: "Elétricos em São Paulo",
   },
   {
+    id: "mm-ferrari-sp",
+    categoria: "marcaModelo",
+    rotulo: "Quantas Ferraris em SP",
+    texto: "Quantas Ferraris em SP",
+  },
+  {
+    id: "mm-porsche-911-sp",
+    categoria: "marcaModelo",
+    rotulo: "Porsche 911 em SP",
+    texto: "Porsche 911 em SP",
+  },
+  {
     id: "mm-corolla-curitiba",
     categoria: "marcaModelo",
     rotulo: "Corolla em Curitiba",
     texto: "Corolla em Curitiba",
   },
   {
-    id: "mm-ferrari-br",
-    categoria: "marcaModelo",
-    rotulo: "Ferrari no Brasil",
-    texto: "Quantas Ferraris no Brasil",
+    id: "exc-carros-curitiba",
+    categoria: "exclusivos",
+    rotulo: "Carros exclusivos em Curitiba",
+    texto: "Carros exclusivos em Curitiba",
   },
   {
-    id: "mm-yamaha-br",
-    categoria: "marcaModelo",
-    rotulo: "Yamaha no Brasil",
-    texto: "Yamaha no Brasil",
-  },
-  {
-    id: "mm-porsche-bc",
-    categoria: "marcaModelo",
-    rotulo: "Porsche em Balneário Camboriú",
-    texto: "Porsche em Balneário Camboriú",
+    id: "exc-motos-pr",
+    categoria: "exclusivos",
+    rotulo: "Motos exclusivas no PR",
+    texto: "Motos exclusivas no PR",
   },
   {
     id: "cmp-curitiba-sp",
@@ -298,8 +307,33 @@ export function filtrosDoExemplo(
 }
 
 /**
- * True se o exemplo produz filtros reconhecidos e estado útil
- * (critério, local ≠ Brasil, ou comparação).
+ * Destino ao ativar o chip: `#/exclusivos?…` (carros ≠ motos) ou
+ * estado de `#/pesquisa` para o restante.
+ */
+export function destinoDoExemplo(
+  exemplo: ExemploPesquisa,
+  ctx: CtxEstadoExemplo,
+  catalogo: CatalogoParser = catalogoExemplosPesquisa(),
+): DestinoExemploPesquisa {
+  const filtros = filtrosDoExemplo(exemplo, catalogo);
+  const hrefExc = hrefExclusivosDoParser(filtros);
+  if (hrefExc) return { tipo: "exclusivos", href: hrefExc };
+  return { tipo: "pesquisa", estado: estadoDoExemplo(exemplo, ctx, catalogo) };
+}
+
+/** Href do chip (fallback acessível + navegação). */
+export function hrefDoExemplo(
+  exemplo: ExemploPesquisa,
+  ctx: CtxEstadoExemplo,
+  catalogo: CatalogoParser = catalogoExemplosPesquisa(),
+): string {
+  const dest = destinoDoExemplo(exemplo, ctx, catalogo);
+  return dest.tipo === "exclusivos" ? dest.href : hashPesquisa(dest.estado);
+}
+
+/**
+ * True se o exemplo produz filtros reconhecidos e estado/href útil
+ * (critério, local ≠ Brasil, exclusivos, ou comparação).
  */
 export function exemploPesquisaValido(
   exemplo: ExemploPesquisa,
@@ -310,6 +344,18 @@ export function exemploPesquisaValido(
     return false;
   const filtros = filtrosDoExemplo(exemplo, catalogo);
   if (!filtrosParserTemConteudo(filtros)) return false;
+  if (exemplo.categoria === "exclusivos") {
+    if (filtros.exclusivos !== "carros" && filtros.exclusivos !== "motos")
+      return false;
+    const href = hrefExclusivosDoParser(filtros);
+    if (!href || !href.startsWith("#/exclusivos")) return false;
+    // Carros nunca apontam para a aba de motos e vice-versa.
+    if (filtros.exclusivos === "carros" && href.includes("motos-exclusivas"))
+      return false;
+    if (filtros.exclusivos === "motos" && !href.includes("motos-exclusivas"))
+      return false;
+    return true;
+  }
   const estado = estadoDoExemplo(exemplo, ctx, catalogo);
   const temLocalUtil = estado.local.tipo !== "brasil";
   const temCriterio = quantidadeCriterios(estado) >= 1;
@@ -469,7 +515,7 @@ export function htmlGaleriaExemplosPesquisa(
     const catId = "pq-ex-cat-" + cat;
     const chips = itens
       .map((ex) => {
-        const href = hashPesquisa(estadoDoExemplo(ex, ctx, catalogo));
+        const href = hrefDoExemplo(ex, ctx, catalogo);
         // href é fallback acessível; o clique via JS aplica com catálogo completo.
         return (
           '<a class="pq-exemplo-chip" role="listitem" href="' +
@@ -532,7 +578,7 @@ export function htmlGaleriaExemplosPesquisa(
     '<div id="pq-exemplos-corpo" class="pq-exemplos-corpo"' +
     (aberto ? "" : " hidden") +
     ' aria-labelledby="pq-exemplos-titulo">' +
-    '<p class="pq-exemplos-dica">Atalhos para páginas úteis e exemplos reais de cidade, estado, marca ou modelo — toque para ver o total oficial.</p>' +
+    '<p class="pq-exemplos-dica">Perguntas naturais e atalhos — toque para preencher e executar a pesquisa (carros e motos exclusivos ficam separados).</p>' +
     '<div class="pq-exemplos-grupos">' +
     htmlAtalhosDestinoPesquisa() +
     grupos +
@@ -558,7 +604,9 @@ export function textoStatusExemplosPesquisa(
 /**
  * Liga clique nos chips e o toggle recolher/mostrar.
  * `irPara` atualiza `#/pesquisa?…` (mesmo fluxo dos demais controles).
- * Atalhos de destino (`data-pq-atalho-destino`) navegam pelo `href` nativo.
+ * Exemplos de exclusivos e atalhos (`data-pq-atalho-destino`) vão para
+ * `#/exclusivos` / páginas irmãs — carros ≠ motos.
+ * `navegar` (opcional) substitui `window.location.hash` nos testes.
  */
 export function ligarGaleriaExemplosPesquisa(
   container: HTMLElement,
@@ -566,9 +614,13 @@ export function ligarGaleriaExemplosPesquisa(
   _e: EstadoPesquisa,
   irPara: (proximo: EstadoPesquisa) => void,
   catalogo?: CatalogoParser,
+  navegar?: (href: string) => void,
 ): void {
   const secao = container.querySelector("[data-pq-exemplos]");
-  if (!(secao instanceof HTMLElement)) return;
+  // Sem jsdom nos testes: aceita stub com addEventListener.
+  if (!secao || typeof (secao as HTMLElement).addEventListener !== "function")
+    return;
+  const raiz = secao as HTMLElement;
 
   const ctx: CtxEstadoExemplo = {
     tipos: dados.meta.tipos,
@@ -576,30 +628,36 @@ export function ligarGaleriaExemplosPesquisa(
     municipios: dados.municipios,
   };
   const cat = catalogo ?? catalogoExemplosPesquisa();
+  const irParaHref =
+    navegar ??
+    ((href: string) => {
+      if (typeof window === "undefined") return;
+      if (window.location.hash !== href) window.location.hash = href;
+    });
 
-  secao
+  raiz
     .querySelector("[data-pq-exemplos-toggle]")
     ?.addEventListener("click", () => {
-      const corpo = secao.querySelector("#pq-exemplos-corpo");
-      const btn = secao.querySelector(
+      const corpo = raiz.querySelector("#pq-exemplos-corpo");
+      const btn = raiz.querySelector(
         "[data-pq-exemplos-toggle]",
       ) as HTMLButtonElement | null;
-      if (!(corpo instanceof HTMLElement) || !btn) return;
+      if (!corpo || !btn) return;
       const aberto = corpo.hasAttribute("hidden");
       if (aberto) {
         corpo.removeAttribute("hidden");
-        secao.classList.remove("pq-exemplos-recolhido");
+        raiz.classList.remove("pq-exemplos-recolhido");
         btn.setAttribute("aria-expanded", "true");
         btn.setAttribute("aria-label", "Ocultar exemplos de busca");
         btn.textContent = "Ocultar exemplos";
       } else {
         corpo.setAttribute("hidden", "");
-        secao.classList.add("pq-exemplos-recolhido");
+        raiz.classList.add("pq-exemplos-recolhido");
         btn.setAttribute("aria-expanded", "false");
         btn.setAttribute("aria-label", "Mostrar exemplos de busca");
         btn.textContent = "Mostrar exemplos";
       }
-      const status = secao.querySelector("[data-pq-exemplos-status]");
+      const status = raiz.querySelector("[data-pq-exemplos-status]");
       if (status) {
         status.textContent = textoStatusExemplosPesquisa(
           aberto,
@@ -609,20 +667,25 @@ export function ligarGaleriaExemplosPesquisa(
       gravarPreferenciaExemplosAberto(aberto);
     });
 
-  secao.addEventListener("click", (ev) => {
+  raiz.addEventListener("click", (ev) => {
     const alvo = (ev.target as Element | null)?.closest?.(
       "[data-pq-exemplo]",
     ) as HTMLElement | null;
-    if (!alvo || !secao.contains(alvo)) return;
+    if (!alvo || !raiz.contains(alvo)) return;
     const id = alvo.getAttribute("data-pq-exemplo") ?? "";
     const exemplo = exemploPorId(id);
     if (!exemplo) return;
     ev.preventDefault();
+    const dest = destinoDoExemplo(exemplo, ctx, cat);
+    if (dest.tipo === "exclusivos") {
+      irParaHref(dest.href);
+      return;
+    }
     marcarScrollAposExemplo();
     // Com filtros ativos, recolhe de novo após navegar (menos poluição).
-    if (deveRecolherExemplosPorPadrao(estadoDoExemplo(exemplo, ctx, cat))) {
+    if (deveRecolherExemplosPorPadrao(dest.estado)) {
       gravarPreferenciaExemplosAberto(false);
     }
-    irPara(estadoDoExemplo(exemplo, ctx, cat));
+    irPara(dest.estado);
   });
 }
