@@ -4,7 +4,11 @@ import {
   detectarPaginasIntencao,
   HASH_COMPARAR_INTENCAO,
   HASH_MOTOS_EXCLUSIVAS_INTENCAO,
+  HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   interpretarIntencaoBuscaGlobal,
   montarSubtituloExclusivos,
   normalizarConsultaNatural,
@@ -71,12 +75,12 @@ describe("detectarPaginasIntencao", () => {
     expect(detectarPaginasIntencao(["comparar", "sp", "e", "rj"])).toEqual([
       HASH_COMPARAR_INTENCAO,
     ]);
-    expect(detectarPaginasIntencao(["ranking", "de", "cidades"])).toContain(
-      HASH_RANKING_INTENCAO,
-    );
+    expect(detectarPaginasIntencao(["ranking", "de", "cidades"])).toEqual([
+      HASH_RANKING_MUNICIPIOS_INTENCAO,
+    ]);
     expect(
       detectarPaginasIntencao(["cidades", "com", "mais", "carros"]),
-    ).toContain(HASH_RANKING_INTENCAO);
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
     expect(detectarPaginasIntencao(["carros", "exclusivos"])).toEqual([
       HASH_EXCLUSIVOS,
     ]);
@@ -94,7 +98,7 @@ describe("detectarPaginasIntencao", () => {
     ).toEqual([HASH_EXCLUSIVOS, HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
   });
 
-  it("ranking de exclusivos prioriza #/exclusivos (não #/ranking)", () => {
+  it("ranking de exclusivos prioriza #/exclusivos (não ranking de frota)", () => {
     expect(
       detectarPaginasIntencao(["ranking", "de", "carros", "exclusivos"]),
     ).toEqual([HASH_EXCLUSIVOS]);
@@ -104,6 +108,30 @@ describe("detectarPaginasIntencao", () => {
     expect(
       detectarPaginasIntencao(["ranking", "de", "carros", "exclusivos"]),
     ).not.toContain(HASH_RANKING_INTENCAO);
+    expect(
+      detectarPaginasIntencao(["ranking", "de", "carros", "exclusivos"]),
+    ).not.toContain(HASH_RANKING_MUNICIPIOS_INTENCAO);
+  });
+
+  it("ranking de municípios / estados / habitante / motos (rotas reais)", () => {
+    expect(
+      detectarPaginasIntencao(["municipios", "com", "mais", "carros"]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(detectarPaginasIntencao(["ranking", "de", "estados"])).toEqual([
+      HASH_RANKING_ESTADOS_INTENCAO,
+    ]);
+    expect(
+      detectarPaginasIntencao(["estados", "com", "mais", "carros"]),
+    ).toEqual([HASH_RANKING_ESTADOS_INTENCAO]);
+    expect(detectarPaginasIntencao(["carros", "por", "habitante"])).toEqual([
+      HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+    ]);
+    expect(
+      detectarPaginasIntencao(["cidades", "com", "mais", "motos"]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO]);
+    expect(detectarPaginasIntencao(["ranking"])).toEqual([
+      HASH_RANKING_INTENCAO,
+    ]);
   });
 });
 
@@ -169,11 +197,16 @@ describe("interpretarIntencaoBuscaGlobal — Brasil", () => {
     "frota do brasil",
     "total de veiculos no brasil",
     "total de veículos no Brasil?",
+    "quantas motos no brasil",
   ])("marca página Brasil em “%s”", (q) => {
     const i = interpretarIntencaoBuscaGlobal(q, ctx);
     expect(i.querBrasil).toBe(true);
     expect(i.paginasPrioritarias).toContain(HASH_BRASIL);
     expect(i.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
+    expect(i.paginasPrioritarias).not.toContain(HASH_RANKING_INTENCAO);
+    expect(i.paginasPrioritarias).not.toContain(
+      HASH_RANKING_MUNICIPIOS_INTENCAO,
+    );
   });
 });
 
@@ -419,15 +452,46 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ).toContain(HASH_COMPARAR_INTENCAO);
   });
 
-  it("ranking de cidades / cidades com mais carros", () => {
-    expect(
-      interpretarIntencaoBuscaGlobal("ranking de cidades", ctx)
-        .paginasPrioritarias,
-    ).toContain(HASH_RANKING_INTENCAO);
-    expect(
-      interpretarIntencaoBuscaGlobal("cidades com mais carros", ctx)
-        .paginasPrioritarias,
-    ).toContain(HASH_RANKING_INTENCAO);
+  it.each([
+    ["ranking de cidades", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    ["cidades com mais carros", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    ["municipios com mais carros", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    ["ranking de municipios", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    ["carros por habitante", HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO],
+    [
+      "mais carros por habitante",
+      HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+    ],
+    ["cidades com mais motos", HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO],
+    ["municipios com mais motos", HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO],
+    ["estados com mais carros", HASH_RANKING_ESTADOS_INTENCAO],
+    ["ranking de estados", HASH_RANKING_ESTADOS_INTENCAO],
+  ])("“%s” → %s", (q, href) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([href]);
+    expect(i.grupoExclusivos).toBeNull();
+    expect(i.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
+    expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
+  });
+
+  it("não confunde ranking de frota com exclusivos ou Brasil", () => {
+    const ranking = interpretarIntencaoBuscaGlobal(
+      "cidades com mais carros",
+      ctx,
+    );
+    expect(ranking.querBrasil).toBe(false);
+    expect(ranking.paginasPrioritarias).not.toContain(HASH_BRASIL);
+
+    const motosCid = interpretarIntencaoBuscaGlobal(
+      "cidades com mais motos",
+      ctx,
+    );
+    expect(motosCid.paginasPrioritarias).toEqual([
+      HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+    ]);
+    expect(motosCid.paginasPrioritarias).not.toContain(
+      HASH_MOTOS_EXCLUSIVAS_INTENCAO,
+    );
   });
 });
 

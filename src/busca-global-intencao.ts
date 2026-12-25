@@ -10,8 +10,35 @@ import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
 
 export const HASH_COMPARAR_INTENCAO = "#/comparar";
 export const HASH_RANKING_INTENCAO = "#/ranking";
+/** Ranking de municípios (frota / cidades). Rota real em `rotas.ts`. */
+export const HASH_RANKING_MUNICIPIOS_INTENCAO = "#/ranking/municipios";
+/** Ranking de estados. Rota real em `rotas.ts`. */
+export const HASH_RANKING_ESTADOS_INTENCAO = "#/ranking/estados";
+/**
+ * Carros por habitante — `?indicador=automoveis-por-mil` é o parâmetro real
+ * de `#/ranking/municipios` (`ranking-municipios-estado.ts`).
+ */
+export const HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO =
+  HASH_RANKING_MUNICIPIOS_INTENCAO + "?indicador=automoveis-por-mil";
+/**
+ * Cidades com mais motos — `?tipo=motocicleta` é o filtro SENATRAN real
+ * (`slugTipo("MOTOCICLETA")` em `selecao.ts` / `hashRankingMunicipios`).
+ */
+export const HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO =
+  HASH_RANKING_MUNICIPIOS_INTENCAO + "?tipo=motocicleta";
 export const HASH_MOTOS_EXCLUSIVAS_INTENCAO =
   HASH_EXCLUSIVOS + "?cat=motos-exclusivas";
+
+/** True se o href é alguma página de ranking (com ou sem query). */
+export function ehHrefRankingIntencao(href: string): boolean {
+  return (
+    href === HASH_RANKING_INTENCAO ||
+    href === HASH_RANKING_MUNICIPIOS_INTENCAO ||
+    href === HASH_RANKING_ESTADOS_INTENCAO ||
+    href.startsWith(HASH_RANKING_MUNICIPIOS_INTENCAO + "?") ||
+    href.startsWith(HASH_RANKING_ESTADOS_INTENCAO + "?")
+  );
+}
 
 /** Recorte de exclusivos detectado na consulta (carros e motos são estritos). */
 export type GrupoExclusivosIntencao = "carros" | "motos";
@@ -145,6 +172,8 @@ const TOKEN_PAGINA = new Set([
   "mais",
   "maiores",
   "top",
+  "habitante",
+  "habitantes",
 ]);
 
 /** Enchimento geográfico (“na região sul”) — não vira marca. */
@@ -403,7 +432,9 @@ function ehPaginaExclusivos(href: string): boolean {
 
 /**
  * Detecta páginas a partir dos tokens (comparar, ranking, exclusivos/motos).
- * “ranking de carros/motos exclusivos” prioriza `#/exclusivos` (não `#/ranking`).
+ * “ranking de carros/motos exclusivos” prioriza `#/exclusivos` (não ranking).
+ * Rankings de frota apontam para rotas reais (`#/ranking/municipios|estados`)
+ * e query params já suportados (`indicador=`, `tipo=`).
  */
 export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const set = new Set(tokens);
@@ -416,16 +447,57 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temExclusivo = temTokenExclusivo(set);
   const temMoto = temTokenMoto(set);
   const temCarro = temTokenCarro(set);
-
-  const temRanking =
+  const temHabitante = set.has("habitante") || set.has("habitantes");
+  const temCidade =
+    set.has("cidades") ||
+    set.has("cidade") ||
+    set.has("municipios") ||
+    set.has("municipio");
+  const temEstadoTok = set.has("estados") || set.has("estado");
+  const temTokenRanking =
     set.has("ranking") ||
     set.has("rankings") ||
-    (set.has("cidades") && set.has("mais")) ||
-    (set.has("mais") && (set.has("carros") || set.has("veiculos"))) ||
-    (set.has("maiores") &&
-      (set.has("cidades") || set.has("frota") || set.has("frotas")));
+    set.has("top") ||
+    set.has("maiores");
+  const temMaisFrota =
+    set.has("mais") &&
+    (temCarro || temMoto || set.has("veiculos") || temCidade || temEstadoTok);
+  const temRanking =
+    temTokenRanking ||
+    temMaisFrota ||
+    (temHabitante && (temCarro || temMoto || set.has("veiculos")));
+
   // Ranking de exclusivos → página de exclusivos (não o ranking de frota).
-  if (temRanking && !temExclusivo) out.push(HASH_RANKING_INTENCAO);
+  if (temRanking && !temExclusivo) {
+    if (temHabitante && temCarro && !temMoto) {
+      // “carros por habitante” / “mais carros por habitante”.
+      out.push(HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO);
+    } else if (temCidade && temMoto && !temCarro) {
+      // “cidades/municípios com mais motos”.
+      out.push(HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO);
+    } else if (
+      temEstadoTok &&
+      (temTokenRanking || set.has("mais") || temCarro || temMoto)
+    ) {
+      // “estados com mais carros” / “ranking de estados”.
+      out.push(HASH_RANKING_ESTADOS_INTENCAO);
+    } else if (
+      temCidade &&
+      (temTokenRanking || set.has("mais") || temCarro || temMoto)
+    ) {
+      // “cidades com mais carros” / “ranking de cidades” / “municípios…”.
+      out.push(HASH_RANKING_MUNICIPIOS_INTENCAO);
+    } else if (
+      set.has("ranking") ||
+      set.has("rankings") ||
+      (set.has("mais") && (set.has("carros") || set.has("veiculos"))) ||
+      (set.has("maiores") &&
+        (set.has("cidades") || set.has("frota") || set.has("frotas")))
+    ) {
+      // Ranking genérico (MM) — sem recorte município/estado.
+      out.push(HASH_RANKING_INTENCAO);
+    }
+  }
 
   if (temExclusivo) {
     if (temMoto && temCarro) {
@@ -490,12 +562,13 @@ export function interpretarIntencaoBuscaGlobal(
   // “frota do brasil” / “quantos carros no brasil” → página nacional no topo.
   // Com exclusivos (“carros exclusivos no brasil”) a página é `#/exclusivos`.
   // Com marca (“ferraris no brasil”) o motor ainda sobe #/brasil via querBrasil.
+  // Ranking de municípios/estados absorve “brasil” (não compete com `#/brasil`).
   if (
     mencionouBrasil &&
     !temPaginaExclusivos &&
     !paginasPrioritarias.includes(HASH_BRASIL) &&
     !paginasPrioritarias.includes(HASH_COMPARAR_INTENCAO) &&
-    !paginasPrioritarias.includes(HASH_RANKING_INTENCAO)
+    !paginasPrioritarias.some(ehHrefRankingIntencao)
   ) {
     paginasPrioritarias.push(HASH_BRASIL);
   }

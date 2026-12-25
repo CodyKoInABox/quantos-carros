@@ -1230,10 +1230,22 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("comparar sp e rj", ctxNl)[0]?.href).toBe("#/comparar");
     expect(buscarGlobal("comparar cidades", ctxNl)[0]?.href).toBe("#/comparar");
     expect(buscarGlobal("ranking de cidades", ctxNl)[0]?.href).toBe(
-      "#/ranking",
+      "#/ranking/municipios",
     );
     expect(buscarGlobal("cidades com mais carros", ctxNl)[0]?.href).toBe(
-      "#/ranking",
+      "#/ranking/municipios",
+    );
+    expect(buscarGlobal("carros por habitante", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=automoveis-por-mil",
+    );
+    expect(buscarGlobal("cidades com mais motos", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?tipo=motocicleta",
+    );
+    expect(buscarGlobal("ranking de estados", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados",
+    );
+    expect(buscarGlobal("estados com mais carros", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados",
     );
   });
 
