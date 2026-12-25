@@ -243,6 +243,33 @@ export function idSecaoTemaMunicipio(tema: TemaMunicipio): string {
 }
 
 /**
+ * Temas cuja âncora só passa a existir após `preencherDimensoes`.
+ * Hoje só `cores` → `#mun-cores` (combustível / ano-potência já têm o
+ * `<details>` no HTML sincronizado; idade/potência/restrição não são temas
+ * de rota).
+ */
+export function temaMunicipioAguardaDimensoes(
+  tema: TemaMunicipio | null,
+): boolean {
+  return tema === "cores";
+}
+
+/**
+ * Reagenda o scroll do tema da URL atual quando um preenchimento assíncrono
+ * termina. No-op se o usuário já saiu da página (`!isConnected`) ou se o
+ * hash não tem mais tema (navegação).
+ */
+export function rolarTemaMunicipioAposPreenchimento(
+  preenchimento: Promise<unknown>,
+  container: HTMLElement,
+): Promise<void> {
+  return preenchimento.then(() => {
+    if (!container.isConnected) return;
+    rolarParaTemaMunicipioSeHouver(container, window.location.hash);
+  });
+}
+
+/**
  * Bloco recolhível (`<details>`) para análises secundárias.
  * Em impressão, o conteúdo é forçado a abrir (ver `ligarImpressaoBlocos`).
  */
@@ -1553,18 +1580,20 @@ export function renderizarMunicipio(
   ligarNavSecoes(container);
   ligarOrdenacaoTipos(container, dados, codigo, ctx.tipos);
   // Ctrl+K / SEO: `#/municipio/.../<tema>` cai na seção (sync no DOM local;
-  // exclusivos só existe após o preenchimento assíncrono de marcas/modelos).
+  // exclusivos só existe após marcas/modelos; #mun-cores após dimensões).
   rolarParaTemaMunicipioSeHouver(container, hashAtual);
   const mm = preencherMarcasModelos(container, dados, codigo);
   if (temaMun === "exclusivos") {
-    void mm.then(() => {
-      if (!container.isConnected) return;
-      rolarParaTemaMunicipioSeHouver(container, window.location.hash);
-    });
+    void rolarTemaMunicipioAposPreenchimento(mm, container);
   } else {
     void mm;
   }
-  void preencherDimensoes(container, dados, codigo);
+  const dim = preencherDimensoes(container, dados, codigo);
+  if (temaMunicipioAguardaDimensoes(temaMun)) {
+    void rolarTemaMunicipioAposPreenchimento(dim, container);
+  } else {
+    void dim;
+  }
   void preencherEvolucao(container, dados, codigo);
 }
 

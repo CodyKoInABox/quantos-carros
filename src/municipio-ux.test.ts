@@ -25,7 +25,10 @@ import {
   idSecaoTemaMunicipio,
   opcoesScrollSecaoMunicipio,
   rolarParaSecaoMunicipio,
+  rolarParaTemaMunicipioSeHouver,
+  rolarTemaMunicipioAposPreenchimento,
   SECOES_NAV_MUNICIPIO,
+  temaMunicipioAguardaDimensoes,
   temaRotaMunicipio,
   tipoPredominanteMunicipio,
 } from "./municipio";
@@ -634,6 +637,90 @@ describe("temas de #/municipio/<cod>/<tema>", () => {
     expect(pagina).toContain(
       'rolarParaSecaoMunicipio(container, "mun-cor-combustivel"',
     );
+    // Re-scroll após preencherDimensoes (mesmo padrão de /exclusivos).
+    expect(pagina).toContain("temaMunicipioAguardaDimensoes");
+    expect(pagina).toContain("rolarTemaMunicipioAposPreenchimento");
+    expect(pagina).toContain("preencherDimensoes(container, dados, codigo)");
+  });
+
+  it("só cores aguarda âncora criada por preencherDimensoes", () => {
+    expect(temaMunicipioAguardaDimensoes("cores")).toBe(true);
+    expect(temaMunicipioAguardaDimensoes("combustivel")).toBe(false);
+    expect(temaMunicipioAguardaDimensoes("ano-fabricacao")).toBe(false);
+    expect(temaMunicipioAguardaDimensoes("exclusivos")).toBe(false);
+    expect(temaMunicipioAguardaDimensoes("historico")).toBe(false);
+    expect(temaMunicipioAguardaDimensoes(null)).toBe(false);
+  });
+
+  it("re-rola para #mun-cores depois do carregamento assíncrono das dimensões", async () => {
+    const loc = {
+      pathname: "/",
+      search: "",
+      hash: "#/municipio/3550308/cores",
+    };
+    vi.stubGlobal("window", { location: loc });
+
+    const scrollFallback = vi.fn();
+    const scrollCores = vi.fn();
+    const pai = {
+      id: "mun-cor-combustivel",
+      scrollIntoView: scrollFallback,
+      closest: () => null,
+    } as unknown as HTMLElement;
+    const cores = {
+      id: "mun-cores",
+      scrollIntoView: scrollCores,
+      closest: () => null,
+    } as unknown as HTMLElement;
+    let temCores = false;
+    const container = {
+      get isConnected() {
+        return true;
+      },
+      querySelector: (sel: string) => {
+        if (sel === "#mun-cores") return temCores ? cores : null;
+        if (sel === "#mun-cor-combustivel") return pai;
+        return null;
+      },
+    } as unknown as HTMLElement;
+
+    // 1ª tentativa: #mun-cores ainda não existe → fallback na seção pai.
+    rolarParaTemaMunicipioSeHouver(container, loc.hash);
+    expect(scrollFallback).toHaveBeenCalled();
+    expect(scrollCores).not.toHaveBeenCalled();
+
+    // 2ª tentativa após preencherDimensoes popular o DOM.
+    temCores = true;
+    await rolarTemaMunicipioAposPreenchimento(Promise.resolve(), container);
+    expect(scrollCores).toHaveBeenCalled();
+
+    vi.unstubAllGlobals();
+  });
+
+  it("não re-rola se o container já saiu da rota (abort/navegação)", async () => {
+    vi.stubGlobal("window", {
+      location: {
+        pathname: "/",
+        search: "",
+        hash: "#/municipio/3550308/cores",
+      },
+    });
+    const scrollIntoView = vi.fn();
+    const cores = {
+      id: "mun-cores",
+      scrollIntoView,
+      closest: () => null,
+    } as unknown as HTMLElement;
+    const container = {
+      get isConnected() {
+        return false;
+      },
+      querySelector: (sel: string) => (sel === "#mun-cores" ? cores : null),
+    } as unknown as HTMLElement;
+
+    await rolarTemaMunicipioAposPreenchimento(Promise.resolve(), container);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("lerRota aceita os 8 slugs sem mudar a chave da página", () => {
