@@ -123,8 +123,16 @@ const pctRel = new Intl.NumberFormat("pt-BR", {
 
 let renderAtual = 0;
 
-function pctTxt(v: number | null): string {
-  return v === null ? "–" : pct2.format(v) + "%";
+/**
+ * Percentual da frota local (escala 0–100) em pt-BR com 2 casas.
+ * Frações positivas menores que 0,01% viram "< 0,01%" (evita "0,00%" falso);
+ * zero real permanece "0,00%"; null → "–".
+ */
+export function formatarPctFrotaPesquisa(v: number | null): string {
+  if (v === null) return "–";
+  if (v === 0) return "0,00%";
+  if (v > 0 && v < 0.01) return "< 0,01%";
+  return pct2.format(v) + "%";
 }
 
 function porMilTxt(v: number | null): string {
@@ -716,7 +724,7 @@ function htmlKpi(
     esc(formatarInteiro(total)) +
     "</dd></div>" +
     "<div><dt>% da frota local</dt><dd>" +
-    esc(pctTxt(pct)) +
+    esc(formatarPctFrotaPesquisa(pct)) +
     "</dd></div>" +
     "<div><dt>Por 1.000 hab.</dt><dd>" +
     esc(porMilTxt(porMil)) +
@@ -919,7 +927,7 @@ function htmlComparativo(cmp: ComparativoPesquisa, dados: Dados): string {
           '</span><span class="pq-placar-total">' +
           esc(formatarInteiro(l.totalA)) +
           '</span><span class="pq-placar-pct">% frota: ' +
-          esc(pctTxt(l.pctA)) +
+          esc(formatarPctFrotaPesquisa(l.pctA)) +
           "</span></div>" +
           '<div class="pq-placar-delta" aria-label="Diferença">' +
           '<span class="pq-placar-diff-abs">' +
@@ -934,7 +942,7 @@ function htmlComparativo(cmp: ComparativoPesquisa, dados: Dados): string {
           '</span><span class="pq-placar-total">' +
           esc(formatarInteiro(l.totalB)) +
           '</span><span class="pq-placar-pct">% frota: ' +
-          esc(pctTxt(l.pctB)) +
+          esc(formatarPctFrotaPesquisa(l.pctB)) +
           "</span></div></div></article>"
         );
       })
@@ -988,7 +996,7 @@ function htmlRanking(
           '<td class="num pq-rank-qtd" data-rotulo="Veículos">' +
           esc(formatarInteiro(l.qtd)) +
           '</td><td class="num pq-rank-pct" data-rotulo="% frota">' +
-          esc(pctTxt(l.pct)) +
+          esc(formatarPctFrotaPesquisa(l.pct)) +
           '</td><td class="num pq-rank-pormil" data-rotulo="/1.000">' +
           esc(porMilTxt(l.porMil)) +
           '</td><td class="barra-celula pq-rank-barra"><span class="barra" style="width:' +
@@ -1523,7 +1531,7 @@ function ligarControles(
               },
               {
                 rotulo: "% da frota local",
-                valor: pctTxt(resultado.kpi.pct),
+                valor: formatarPctFrotaPesquisa(resultado.kpi.pct),
               },
               {
                 rotulo: "Por 1.000 hab.",
@@ -1533,7 +1541,7 @@ function ligarControles(
           : resultado.kpis.slice(0, 4).map((k) => ({
               rotulo: k.criterio.rotulo,
               valor: formatarInteiro(k.total),
-              detalhe: pctTxt(k.pct),
+              detalhe: formatarPctFrotaPesquisa(k.pct),
             }));
       const payload = api.montarPayloadPesquisa({
         titulo: tituloConsulta || localTxt,

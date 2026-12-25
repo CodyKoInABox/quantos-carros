@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Municipios } from "./dados";
+import { formatarPctFrotaPesquisa } from "./pagina-pesquisa";
 import {
   ESTADO_PESQUISA_PADRAO,
   hashConsultaNaturalPendente,
@@ -9,6 +10,7 @@ import {
   type EstadoPesquisa,
 } from "./pesquisa";
 import { catalogoPadraoParser } from "./pesquisa-parser";
+import { pctDaFrota } from "./selecao";
 
 const src = readFileSync(
   new URL("./pagina-pesquisa.ts", import.meta.url),
@@ -304,5 +306,33 @@ describe("chips removíveis de filtros ativos em #/pesquisa", () => {
     expect(chipsCss).toMatch(
       /@media print[\s\S]*\.pq-chips-ativos[\s\S]*display:\s*none\s*!important/,
     );
+  });
+});
+
+describe("formatarPctFrotaPesquisa", () => {
+  it("mantém 0,00% só quando o percentual é zero", () => {
+    expect(formatarPctFrotaPesquisa(0)).toBe("0,00%");
+    expect(formatarPctFrotaPesquisa(-0)).toBe("0,00%");
+    expect(formatarPctFrotaPesquisa(pctDaFrota(0, 10_000_000))).toBe("0,00%");
+  });
+
+  it("frações positivas < 0,01% viram < 0,01% (ex.: Ferraris em SP)", () => {
+    const pct = pctDaFrota(838, 10_000_000);
+    expect(pct).toBeCloseTo(0.00838, 5);
+    expect(pct!).toBeLessThan(0.01);
+    expect(formatarPctFrotaPesquisa(pct)).toBe("< 0,01%");
+    expect(formatarPctFrotaPesquisa(0.008)).toBe("< 0,01%");
+    expect(formatarPctFrotaPesquisa(0.00999)).toBe("< 0,01%");
+  });
+
+  it("percentuais >= 0,01% usam vírgula pt-BR com 2 casas", () => {
+    expect(formatarPctFrotaPesquisa(0.01)).toBe("0,01%");
+    expect(formatarPctFrotaPesquisa(1.23)).toBe("1,23%");
+    expect(formatarPctFrotaPesquisa(12.345)).toBe("12,35%");
+    expect(formatarPctFrotaPesquisa(100)).toBe("100,00%");
+  });
+
+  it("null continua como travessão", () => {
+    expect(formatarPctFrotaPesquisa(null)).toBe("–");
   });
 });
