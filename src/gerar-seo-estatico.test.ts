@@ -88,12 +88,15 @@ import {
   linksDiretoriosSeoTopoFunil,
   linksPaginasSeoAltaIntencao,
   linksRankingsEspecificos,
+  indicesMarcosAnuaisHistorico,
   itensAnoFabricacao,
   itensDimDensa,
   lerSequenciasAnos,
+  marcosHistorico,
   PAGINAS_BRASIL_TEMATICAS,
   qtdSlugDim,
   somaSlugsDim,
+  variacaoHistorico,
   listarExclusivosNaCidade,
   listarExclusivosNaRegiao,
   listarExclusivosNoEstado,
@@ -1878,26 +1881,52 @@ describe("rankings específicos (helpers)", () => {
     expect(sub.every((l) => l.href.startsWith("../"))).toBe(true);
   });
 
-  it("linksBrasilTematicos cobre as 4 URLs por modo relativo", () => {
-    expect(PAGINAS_BRASIL_TEMATICAS).toHaveLength(4);
+  it("linksBrasilTematicos cobre as 5 URLs por modo relativo", () => {
+    expect(PAGINAS_BRASIL_TEMATICAS).toHaveLength(5);
     expect(linksBrasilTematicos("hub").map((l) => l.href)).toEqual([
       "combustivel/",
       "cores/",
       "ano-fabricacao/",
       "tipos-de-veiculos/",
+      "historico/",
     ]);
     expect(linksBrasilTematicos("irmao").map((l) => l.href)).toEqual([
       "../combustivel/",
       "../cores/",
       "../ano-fabricacao/",
       "../tipos-de-veiculos/",
+      "../historico/",
     ]);
     expect(linksBrasilTematicos("raiz").map((l) => l.href)).toEqual([
       "../brasil/combustivel/",
       "../brasil/cores/",
       "../brasil/ano-fabricacao/",
       "../brasil/tipos-de-veiculos/",
+      "../brasil/historico/",
     ]);
+  });
+
+  it("marcosHistorico / variacaoHistorico usam só recortes reais", () => {
+    const meses = ["2013-12", "2014-06", "2014-12", "2015-03"];
+    const serie = [100, 110, 120, 130];
+    expect(indicesMarcosAnuaisHistorico(meses)).toEqual([0, 2, 3]);
+    expect(marcosHistorico(meses, serie)).toEqual([
+      { mes: "2013-12", rotulo: "dezembro de 2013", total: 100 },
+      { mes: "2014-12", rotulo: "dezembro de 2014", total: 120 },
+      { mes: "2015-03", rotulo: "março de 2015", total: 130 },
+    ]);
+    // Não inventa mês ausente nem usa null
+    expect(marcosHistorico(meses, [100, null, 120, 130])).toEqual([
+      { mes: "2013-12", rotulo: "dezembro de 2013", total: 100 },
+      { mes: "2014-12", rotulo: "dezembro de 2014", total: 120 },
+      { mes: "2015-03", rotulo: "março de 2015", total: 130 },
+    ]);
+    expect(variacaoHistorico(100, 130)).toEqual({
+      absoluta: 30,
+      percentual: 30,
+    });
+    expect(variacaoHistorico(0, 10)).toBeNull();
+    expect(variacaoHistorico(null, 10)).toBeNull();
   });
 
   it("lerSequenciasAnos / itensAnoFabricacao / itensDimDensa usam só dados oficiais", () => {
@@ -2689,7 +2718,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     });
 
     expect(stats.brasil).toBe(1);
-    expect(stats.brasilTematicas).toBe(4);
+    expect(stats.brasilTematicas).toBe(5);
     expect(stats.estados).toBe(27);
     expect(stats.estadoCombustivel).toBe(27);
     expect(stats.estadoCores).toBe(27);
@@ -2789,6 +2818,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(brasil).toContain("cores/");
     expect(brasil).toContain("ano-fabricacao/");
     expect(brasil).toContain("tipos-de-veiculos/");
+    expect(brasil).toContain("historico/");
+    expect(brasil).toContain("../#/brasil/historico");
     expect(brasil).not.toMatch(/http-equiv=["']refresh/i);
     expect(brasil).not.toMatch(/\bNaN\b/);
     expect(brasil).not.toContain("undefined");
@@ -2811,6 +2842,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(htmlReg).toContain('href="cores/"');
       expect(htmlReg).toContain('href="ano-fabricacao/"');
       expect(htmlReg).toContain('href="tipos-de-veiculos/"');
+      expect(htmlReg).toContain(`href="../../#/regiao/${slug}/historico"`);
+      expect(htmlReg).toContain("Evolução histórica da frota");
       expect(htmlReg).toContain(
         `rel="canonical" href="https://codykoinabox.github.io/quantos-carros/regiao/${slug}/"`,
       );
@@ -3610,6 +3643,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sp).toContain(">Frota por ano de fabricação</a>");
     expect(sp).toContain('href="tipos-de-veiculos/"');
     expect(sp).toContain(">Frota por tipo de veículo</a>");
+    expect(sp).toContain('href="../../#/estado/sp/historico"');
+    expect(sp).toContain(">Evolução histórica da frota</a>");
     expect(sp).toContain("../../exclusivos/carros/sp/");
     expect(sp).toContain("../../exclusivos/motos/sp/");
     expect(sp).toContain(">Carros exclusivos</a>");
@@ -3684,6 +3719,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/brasil/cores/`);
     expect(sitemap).toContain(`${URL_BASE}/brasil/ano-fabricacao/`);
     expect(sitemap).toContain(`${URL_BASE}/brasil/tipos-de-veiculos/`);
+    expect(sitemap).toContain(`${URL_BASE}/brasil/historico/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/sp/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/sp/combustivel/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/rj/combustivel/`);
@@ -4824,7 +4860,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       ),
     ).toBe(true);
 
-    // ——— Páginas temáticas /brasil/{combustivel|cores|ano-fabricacao|tipos-de-veiculos}/ ———
+    // ——— Páginas temáticas /brasil/{combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico}/ ———
     const assertPaginaBrasilTematica = (
       slug: string,
       tituloParcial: string,
@@ -4865,7 +4901,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       ).toBe(true);
       const { ultimo } = lerBreadcrumbList(html);
       expect(ultimo.item).toBe(`${URL_BASE}/${relDir}/`);
-      // Links cruzados para as outras 3 temáticas
+      // Links cruzados para as outras temáticas nacionais
       for (const outro of PAGINAS_BRASIL_TEMATICAS) {
         if (outro.slug === slug) continue;
         expect(html).toContain(`../${outro.slug}/`);
@@ -4944,6 +4980,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
       "tipos-de-veiculos",
     ] as const;
     for (const slug of PAGINAS_BRASIL_TEMATICAS.map((p) => p.slug)) {
+      // Histórico usa a série temporal (KPI = último recorte; sem "líder").
+      if (slug === "historico") continue;
       assertTotalFrotaNaoEhLider(`brasil/${slug}`, totalBrasilFmt);
     }
     for (const uf of ufsBrasil) {
@@ -5366,6 +5404,50 @@ describe("gerarSeoEstatico (integração leve)", () => {
     for (const uf of ufsBrasil) {
       expect(htmlTipos).toContain(`../../estado/${uf}/tipos-de-veiculos/`);
     }
+
+    // ——— /brasil/historico/ (série oficial SENATRAN; CTA → #/brasil/historico) ———
+    const historicoNacional = JSON.parse(
+      readFileSync(
+        join(process.cwd(), "public/data/historico/nacional.json"),
+        "utf8",
+      ),
+    ) as { meses: string[]; series: { BR: { TOTAL: number[] } } };
+    const mesesHist = historicoNacional.meses;
+    const serieBr = historicoNacional.series.BR.TOTAL;
+    const marcosEsp = marcosHistorico(mesesHist, serieBr);
+    expect(marcosEsp.length).toBeGreaterThanOrEqual(2);
+    const varEsp = variacaoHistorico(
+      marcosEsp[0]!.total,
+      marcosEsp[marcosEsp.length - 1]!.total,
+    );
+    expect(varEsp).not.toBeNull();
+    const htmlHistorico = assertPaginaBrasilTematica(
+      "historico",
+      "Evolução da frota de veículos no Brasil",
+    );
+    expect(htmlHistorico).toMatch(/hist[oó]rico de carros no Brasil/i);
+    expect(htmlHistorico).toMatch(/crescimento da frota/i);
+    expect(htmlHistorico).toContain(
+      'class="cta" href="../../#/brasil/historico"',
+    );
+    expect(htmlHistorico).toContain("Painel #/brasil/historico");
+    expect(htmlHistorico).toContain(formatarNumero(marcosEsp[0]!.total));
+    expect(htmlHistorico).toContain(
+      formatarNumero(marcosEsp[marcosEsp.length - 1]!.total),
+    );
+    expect(htmlHistorico).toContain(formatarNumero(Math.abs(varEsp!.absoluta)));
+    expect(htmlHistorico).toContain(marcosEsp[0]!.rotulo);
+    expect(htmlHistorico).toContain(marcosEsp[marcosEsp.length - 1]!.rotulo);
+    expect(htmlHistorico).toContain(
+      "Evolução anual da frota (marcos oficiais SENATRAN)",
+    );
+    expect(htmlHistorico).not.toMatch(/\bNaN\b/);
+    expect(htmlHistorico).not.toContain("undefined");
+    // Hub /brasil/ e sitemap já cobertos acima; reforço local do path gerado
+    expect(existsSync(join(dirDist, "brasil/historico/index.html"))).toBe(true);
+    expect(readFileSync(join(dirDist, "sitemap.xml"), "utf8")).toContain(
+      `${URL_BASE}/brasil/historico/`,
+    );
 
     // ——— Páginas /estado/<uf>/tipos-de-veiculos/ (27 UFs; frota por tipo) ———
     const nomesUfTipos: Record<string, string> = {

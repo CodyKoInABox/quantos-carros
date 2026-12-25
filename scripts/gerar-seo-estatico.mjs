@@ -18,7 +18,8 @@
  *   /rankings/marcas-mais-registradas/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
  *   /brasil/combustivel/  /brasil/cores/  /brasil/ano-fabricacao/
- *   /brasil/tipos-de-veiculos/  (distribuições oficiais SENATRAN)
+ *   /brasil/tipos-de-veiculos/  /brasil/historico/
+ *     (distribuições oficiais SENATRAN + série histórica)
  *   /estado/<uf>/combustivel/  (27 UFs; d_combustivel / dim/uf + dim/nacional.ufs)
  *   /estado/<uf>/cores/  (27 UFs; c_cor / dim/uf + dim/nacional.ufs)
  *   /estado/<uf>/ano-fabricacao/  (27 UFs; f_ano_fab_mod / dim/uf + dim/nacional.ufs)
@@ -998,8 +999,9 @@ export function linksRankingsEspecificos(profundidade = 1) {
 }
 
 /**
- * Metadados das 4 páginas temáticas sob `/brasil/` (só dados oficiais
- * de `dim/nacional.json` + `dim/meta.json` / frota + `meta.json`).
+ * Metadados das páginas temáticas sob `/brasil/` (só dados oficiais
+ * de `dim/nacional.json` + `dim/meta.json` / frota + `meta.json`, e
+ * `historico/nacional.json` para a série temporal).
  * Chaves densas reais: `combustivel`, `cor`; anos: `ano_fabricacao`
  * (planilhas SENATRAN também referidas como d_combustivel / c_cor /
  * f_ano_fab_mod nos comentários do app).
@@ -1025,10 +1027,15 @@ export const PAGINAS_BRASIL_TEMATICAS = Object.freeze([
     rotulo: "Tipos de veículo",
     breadcrumb: "Tipos de veículo",
   },
+  {
+    slug: "historico",
+    rotulo: "Histórico / evolução da frota",
+    breadcrumb: "Histórico",
+  },
 ]);
 
 /**
- * Links das 4 páginas temáticas sob `/brasil/`.
+ * Links das páginas temáticas sob `/brasil/`.
  * `modo`:
  *   - `"hub"` — relativo a `/brasil/` (`combustivel/`)
  *   - `"irmao"` — relativo a `/brasil/<slug>/` (`../combustivel/`)
@@ -1042,6 +1049,62 @@ export function linksBrasilTematicos(modo = "hub") {
     href: `${prefix}${p.slug}/`,
     rotulo: p.rotulo,
   }));
+}
+
+/**
+ * Índices de marcos anuais da série histórica: dezembro de cada ano e o
+ * último recorte (se não for dezembro). Só índices reais de `meses` —
+ * nunca interpola meses inexistentes.
+ * @param {readonly string[]} meses
+ * @returns {number[]}
+ */
+export function indicesMarcosAnuaisHistorico(meses) {
+  if (!Array.isArray(meses) || meses.length === 0) return [];
+  const ultimo = meses.length - 1;
+  const out = [];
+  for (let i = 0; i < meses.length; i++) {
+    const m = String(meses[i] ?? "");
+    if (m.endsWith("-12") || i === ultimo) out.push(i);
+  }
+  return out;
+}
+
+/**
+ * Marcos anuais com totais reais da série (ignora null / não-finito).
+ * @param {readonly string[]} meses
+ * @param {readonly (number|null|undefined)[]} serie
+ * @returns {{ mes: string, rotulo: string, total: number }[]}
+ */
+export function marcosHistorico(meses, serie) {
+  const indices = indicesMarcosAnuaisHistorico(meses);
+  const out = [];
+  for (const i of indices) {
+    const mes = meses[i];
+    const bruto = serie?.[i];
+    if (typeof mes !== "string" || !/^\d{4}-\d{2}$/.test(mes)) continue;
+    if (bruto === null || bruto === undefined) continue;
+    const n = Number(bruto);
+    if (!Number.isFinite(n)) continue;
+    out.push({ mes, rotulo: rotuloMes(mes), total: Math.trunc(n) });
+  }
+  return out;
+}
+
+/**
+ * Variação absoluta e percentual entre dois totais reais da série.
+ * @returns {{ absoluta: number, percentual: number } | null}
+ */
+export function variacaoHistorico(de, para) {
+  if (de === null || de === undefined || para === null || para === undefined) {
+    return null;
+  }
+  const a = Number(de);
+  const b = Number(para);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a === 0) return null;
+  return {
+    absoluta: Math.trunc(b) - Math.trunc(a),
+    percentual: ((b - a) / a) * 100,
+  };
 }
 
 /**
@@ -3480,6 +3543,13 @@ export function gerarSeoEstatico({
   const indice = lerJson(join(dirDados, "mm/indice.json"));
   const dimNacional = lerJson(join(dirDados, "dim/nacional.json"));
   const dimMeta = lerJson(join(dirDados, "dim/meta.json"));
+  const historicoNacionalPath = join(dirDados, "historico/nacional.json");
+  if (!existsSync(historicoNacionalPath)) {
+    throw new Error(
+      `Série histórica nacional ausente: ${historicoNacionalPath}`,
+    );
+  }
+  const historicoNacional = lerJson(historicoNacionalPath);
   const mes = meta.mes_referencia || indice.mes;
   const frotaPath = join(dirDados, "frota", `${mes}.json`);
   if (!existsSync(frotaPath)) {
@@ -4044,6 +4114,10 @@ export function gerarSeoEstatico({
         { href: "../#/ranking", rotulo: "Marcas e modelos" },
         { href: "../estado/sp/", rotulo: "São Paulo (estado)" },
         ...linksBrasilTematicos("hub"),
+        {
+          href: "../#/brasil/historico",
+          rotulo: "Evolução histórica no mapa",
+        },
         ...linksDiretoriosSeoTopoFunil(1),
         ...linksPaginasSeoAltaIntencao(1),
       ],
@@ -4056,7 +4130,7 @@ export function gerarSeoEstatico({
     pushUrl(canonical, "0.9");
   }
 
-  // ——— Páginas temáticas /brasil/{combustivel|cores|ano-fabricacao|tipos-de-veiculos}/ ———
+  // ——— Páginas temáticas /brasil/{combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico}/ ———
   let nBrasilTematicas = 0;
   {
     const brasilDim = dimNacional?.brasil ?? {};
@@ -4540,6 +4614,139 @@ export function gerarSeoEstatico({
       pushUrl(canonical, "0.85");
       nBrasilTematicas += 1;
     }
+
+    // /brasil/historico/
+    {
+      const mesesHist = Array.isArray(historicoNacional?.meses)
+        ? historicoNacional.meses
+        : [];
+      const serieBr = historicoNacional?.series?.BR?.TOTAL;
+      if (!Array.isArray(serieBr) || serieBr.length === 0) {
+        throw new Error(
+          "historico/nacional.json sem series.BR.TOTAL (série oficial SENATRAN)",
+        );
+      }
+      if (mesesHist.length !== serieBr.length) {
+        throw new Error(
+          `historico/nacional.json: meses (${mesesHist.length}) ≠ BR.TOTAL (${serieBr.length})`,
+        );
+      }
+      const marcos = marcosHistorico(mesesHist, serieBr);
+      if (marcos.length < 2) {
+        throw new Error(
+          "historico/nacional.json sem marcos anuais suficientes para /brasil/historico/",
+        );
+      }
+      const primeiro = marcos[0];
+      const ultimo = marcos[marcos.length - 1];
+      // Variação só entre extremos reais da série (sem interpolar).
+      const varSerie = variacaoHistorico(primeiro.total, ultimo.total);
+      if (!varSerie) {
+        throw new Error(
+          "Não foi possível calcular a variação real da série BR.TOTAL",
+        );
+      }
+      const totalIniFmt = formatarNumero(primeiro.total);
+      const totalFimFmt = formatarNumero(ultimo.total);
+      const varAbsFmt = formatarNumero(Math.abs(varSerie.absoluta));
+      const varPctFmt = formatarParticipacao(Math.abs(varSerie.percentual));
+      const verbo =
+        varSerie.absoluta > 0
+          ? "cresceu"
+          : varSerie.absoluta < 0
+            ? "diminuiu"
+            : "permaneceu estável em";
+      const trechoVar =
+        varSerie.absoluta === 0
+          ? `${verbo} ${totalFimFmt}`
+          : `${verbo} ${varAbsFmt} veículos (${varSerie.absoluta > 0 ? "+" : "−"}${varPctFmt}%)`;
+      const h1 = "Evolução da frota de veículos no Brasil";
+      const lead = `Histórico oficial da frota brasileira de ${primeiro.rotulo} a ${ultimo.rotulo}, segundo a série SENATRAN em historico/nacional.json. De ${totalIniFmt} a ${totalFimFmt} veículos — a frota ${trechoVar}.`;
+      const descricao = `Histórico de carros no Brasil: evolução da frota de ${totalIniFmt} (${primeiro.rotulo}) a ${totalFimFmt} (${ultimo.rotulo}). Crescimento da frota brasileira de ${varPctFmt}% com dados oficiais SENATRAN — sem interpolar meses.`;
+      const canonical = `${URL_BASE}/brasil/historico/`;
+      const titulo = `${h1} — SENATRAN | ${NOME_SITE}`;
+      const faq = [
+        {
+          pergunta: "Como evoluiu a frota de veículos no Brasil?",
+          resposta: `Segundo a série oficial SENATRAN, a frota nacional passou de ${totalIniFmt} veículos em ${primeiro.rotulo} para ${totalFimFmt} em ${ultimo.rotulo} (soma dos municípios em historico/nacional.json).`,
+        },
+        {
+          pergunta: "Qual o crescimento da frota brasileira no período?",
+          resposta: `No intervalo coberto pela série (${primeiro.rotulo} a ${ultimo.rotulo}), a frota ${trechoVar}. Os totais são os valores publicados em cada recorte — sem inventar meses intermediários.`,
+        },
+        {
+          pergunta: "De onde vêm esses números do histórico?",
+          resposta:
+            "Da série nacional em public/data/historico/nacional.json (recortes SENATRAN). Cada marco é um mês realmente disponível na série; veículos sem município informado ficam de fora desses totais.",
+        },
+      ];
+      const html = montarHtmlPagina({
+        profundidade: 2,
+        titulo,
+        descricao,
+        canonical,
+        h1,
+        lead,
+        total: ultimo.total,
+        kpiLider: {
+          rotulo: `Frota no início da série (${primeiro.rotulo})`,
+          total: primeiro.total,
+        },
+        competenciaRotulo: ultimo.rotulo,
+        fonteNome,
+        fonteUrl,
+        ctaHref: "../../#/brasil/historico",
+        destaquesTitulo: "Evolução anual da frota (marcos oficiais SENATRAN)",
+        destaques: marcos.map((m) => ({
+          rotulo: m.rotulo,
+          total: m.total,
+        })),
+        breadcrumb: [
+          breadcrumbInicio(),
+          { nome: "Brasil", url: `${URL_BASE}/brasil/` },
+          { nome: "Histórico", url: canonical },
+        ],
+        secoesExtra: [
+          {
+            titulo: "Outras distribuições nacionais",
+            links: [
+              { href: "../", rotulo: "Frota nacional" },
+              ...linksIrmaos("historico"),
+              { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+            ],
+          },
+          {
+            titulo: "Evolução no mapa interativo",
+            links: [
+              {
+                href: "../../#/brasil/historico",
+                rotulo: "Painel #/brasil/historico",
+              },
+              ...REGIOES.map((r) => ({
+                href: `../../#/regiao/${r.slug}/historico`,
+                rotulo: `Histórico no ${r.nome}`,
+              })),
+            ],
+          },
+        ],
+        links: [
+          { href: "../", rotulo: "Brasil" },
+          {
+            href: "../../#/brasil/historico",
+            rotulo: "Painel #/brasil/historico",
+          },
+          { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ...linksIrmaos("historico"),
+        ],
+        faq,
+        datasetNome: `Evolução da frota de veículos no Brasil (${primeiro.mes} a ${ultimo.mes})`,
+        datasetDescricao: descricao,
+        temporalCoverage: `${primeiro.mes}/${ultimo.mes}`,
+      });
+      escreverArquivo(join(dirDist, "brasil/historico/index.html"), html);
+      pushUrl(canonical, "0.85");
+      nBrasilTematicas += 1;
+    }
   }
 
   // ——— Estados ———
@@ -4679,6 +4886,10 @@ export function gerarSeoEstatico({
         {
           href: "tipos-de-veiculos/",
           rotulo: "Frota por tipo de veículo",
+        },
+        {
+          href: `../../#/estado/${uf}/historico`,
+          rotulo: "Evolução histórica da frota",
         },
         {
           href: `../../exclusivos/carros/${uf}/`,
@@ -5398,6 +5609,10 @@ export function gerarSeoEstatico({
         {
           href: "tipos-de-veiculos/",
           rotulo: "Frota por tipo de veículo",
+        },
+        {
+          href: `../../#/regiao/${regiao.slug}/historico`,
+          rotulo: "Evolução histórica da frota",
         },
         { href: "../../#/ranking/estados", rotulo: "Ranking de estados" },
         {
