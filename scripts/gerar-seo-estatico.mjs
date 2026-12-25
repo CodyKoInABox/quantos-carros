@@ -7,6 +7,8 @@
  *   /regiao/<slug>/  (5 regiões IBGE)
  *   /modelo/<marca-slug>/<modelo-slug>/  (top modelos + icônicos)
  *   /modelo/<marca-slug>/<modelo-slug>/<uf>/  (curadoria Modelo × Estado)
+ *   /modelo/<marca-slug>/<modelo-slug>/<cidade-slug>/  (curadoria Modelo × Cidade;
+ *     slug ≠ uf de 2 letras — nunca colide com Modelo × Estado)
  *   /marca/<marca-slug>/<cidade-slug>/  (curadoria Marca × Cidade)
  *   /marca/<marca-slug>/<uf>/  (curadoria Marca × Estado; uf em minúsculas)
  *   /marca/<marca-slug>/regiao/<regiao>/  (curadoria Marca × Região IBGE)
@@ -136,6 +138,22 @@ export const TOP_ESTADOS_POR_MODELO_LUXO = 5;
  */
 export const TOP_ESTADOS_POR_MODELO_ICONICO = 4;
 /**
+ * Modelos de volume (não-luxo) elegíveis a `/modelo/<marca>/<modelo>/<cidade>/`
+ * (além dos {@link MODELOS_ICONICOS_CIDADE}).
+ */
+export const TOP_MODELOS_CIDADE_VOLUME = TOP_MODELOS_ESTADO_VOLUME;
+/** Modelos extras por marca de luxo nas páginas Modelo × Cidade. */
+export const TOP_MODELOS_CIDADE_POR_LUXO = TOP_MODELOS_ESTADO_POR_LUXO;
+/** Top cidades por modelo de volume nas páginas Modelo × Cidade. */
+export const TOP_CIDADES_POR_MODELO = 2;
+/** Top cidades por modelo de luxo/exclusivo nas páginas Modelo × Cidade. */
+export const TOP_CIDADES_POR_MODELO_LUXO = 5;
+/**
+ * Top cidades para modelos icônicos de volume
+ * (ex.: Porsche 911 → São Paulo / Rio / Curitiba / BH).
+ */
+export const TOP_CIDADES_POR_MODELO_ICONICO = 4;
+/**
  * Modelos de alta intenção SEO (`marca/modelo`) para Modelo × Estado.
  * Só entram se já existirem em {@link selecionarModelos} (sem genéricos).
  */
@@ -157,6 +175,13 @@ export const MODELOS_ICONICOS_ESTADO = Object.freeze([
   "yamaha/fazer",
   "ducati/monster",
 ]);
+/**
+ * Modelos de alta intenção SEO para Modelo × Cidade
+ * (`"quantos Porsche 911 em São Paulo"`, `"quantas Ferrari 488 em Curitiba"`, …).
+ * Espelho de {@link MODELOS_ICONICOS_ESTADO}; só entram se já existirem em
+ * {@link selecionarModelos} (sem genéricos).
+ */
+export const MODELOS_ICONICOS_CIDADE = MODELOS_ICONICOS_ESTADO;
 
 /**
  * As 5 regiões IBGE (espelho de `REGIOES` em `src/regiao-estado-base.ts`).
@@ -986,6 +1011,149 @@ export function topCidadesDoModeloNaUf(porPos, modeloId, uf, opts) {
 }
 
 /**
+ * Top cidades do Brasil com unidades do modelo (só dados reais de `mm/`).
+ * @param {Map<number, { qtd: number, modelos: Map<number, number> }> | undefined} porPos
+ * @param {number} modeloId
+ * @param {{
+ *   geoCodigos: string[],
+ *   municipios: Record<string, { nome?: string, uf?: string }>,
+ *   limite?: number,
+ * }} opts
+ * @returns {{ codigo: string, nome: string, uf: string, qtd: number }[]}
+ */
+export function topCidadesDoModelo(porPos, modeloId, opts) {
+  const { geoCodigos, municipios, limite = TOP_DESTAQUES } = opts;
+  if (!porPos?.size || !geoCodigos?.length) return [];
+  const mid = Number(modeloId);
+  if (!Number.isFinite(mid)) return [];
+  /** @type {{ codigo: string, nome: string, uf: string, qtd: number }[]} */
+  const cidades = [];
+  for (const [pos, entry] of porPos) {
+    const q = Number(entry?.modelos?.get(mid)) || 0;
+    if (q <= 0) continue;
+    const codigo = geoCodigos[pos];
+    if (!codigo) continue;
+    const info = municipios?.[codigo];
+    if (!info?.uf) continue;
+    cidades.push({
+      codigo,
+      nome: info.nome || String(codigo),
+      uf: String(info.uf).toUpperCase(),
+      qtd: q,
+    });
+  }
+  return cidades
+    .sort(
+      (a, b) =>
+        b.qtd - a.qtd || String(a.codigo).localeCompare(String(b.codigo)),
+    )
+    .slice(0, Math.max(0, limite));
+}
+
+/**
+ * Seleciona modelos (já em `modelosSel`) elegíveis a páginas Modelo × Cidade.
+ * Mesma curadoria de {@link selecionarModelosParaEstado} (icônicos + luxo + volume).
+ *
+ * @param {ReturnType<typeof selecionarModelos>} modelosSel
+ * @param {{
+ *   topVolume?: number,
+ *   topPorLuxo?: number,
+ *   luxo?: readonly string[],
+ *   iconicos?: readonly string[],
+ * }} [opcoes]
+ */
+export function selecionarModelosParaCidade(
+  modelosSel,
+  {
+    topVolume = TOP_MODELOS_CIDADE_VOLUME,
+    topPorLuxo = TOP_MODELOS_CIDADE_POR_LUXO,
+    luxo = MARCAS_LUXO_TODOS_ESTADOS,
+    iconicos = MODELOS_ICONICOS_CIDADE,
+  } = {},
+) {
+  return selecionarModelosParaEstado(modelosSel, {
+    topVolume,
+    topPorLuxo,
+    luxo,
+    iconicos,
+  });
+}
+
+/**
+ * Pares (modelo, cidade) com frota > 0 para `/modelo/<marca>/<modelo>/<cidade>/`.
+ * Orçamento típico ~150–220 URLs. Slug de cidade nunca é UF de 2 letras
+ * (evita colisão com Modelo × Estado).
+ *
+ * @param {ReturnType<typeof selecionarModelosParaCidade>} modelos
+ * @param {Map<string, Map<number, { qtd: number, modelos: Map<number, number> }>>} porPosPorSlug
+ * @param {{
+ *   geoCodigos: string[],
+ *   municipios: Record<string, { nome?: string, uf?: string }>,
+ *   slugPorCodigo: Map<string, string>,
+ *   topPorModelo?: number,
+ *   topPorLuxo?: number,
+ *   topPorIconico?: number,
+ *   luxo?: readonly string[],
+ *   iconicos?: readonly string[],
+ * }} opcoes
+ * @returns {{
+ *   modelo: (typeof modelos)[number],
+ *   codigo: string,
+ *   nome: string,
+ *   uf: string,
+ *   slug: string,
+ *   total: number,
+ * }[]}
+ */
+export function selecionarParesModeloCidade(modelos, porPosPorSlug, opcoes) {
+  const {
+    geoCodigos,
+    municipios,
+    slugPorCodigo,
+    topPorModelo = TOP_CIDADES_POR_MODELO,
+    topPorLuxo = TOP_CIDADES_POR_MODELO_LUXO,
+    topPorIconico = TOP_CIDADES_POR_MODELO_ICONICO,
+    luxo = MARCAS_LUXO_TODOS_ESTADOS,
+    iconicos = MODELOS_ICONICOS_CIDADE,
+  } = opcoes ?? {};
+  const setLuxo = new Set(luxo);
+  const setIcon = new Set(iconicos);
+  /** @type {{ modelo: (typeof modelos)[number], codigo: string, nome: string, uf: string, slug: string, total: number }[]} */
+  const pares = [];
+  for (const modelo of modelos ?? []) {
+    if (eModeloSemInformacao(modelo)) continue;
+    const chave = `${modelo.marcaSlug}/${modelo.slug}`;
+    let limite = topPorModelo;
+    if (setLuxo.has(modelo.marcaSlug)) limite = topPorLuxo;
+    else if (setIcon.has(chave)) limite = topPorIconico;
+    const porPos = porPosPorSlug?.get(modelo.marcaSlug);
+    // Pega folga extra para pular cidades sem slug canônico / com slug de UF
+    const candidatas = topCidadesDoModelo(porPos, modelo.id, {
+      geoCodigos,
+      municipios,
+      limite: Math.max(limite * 4, limite + 8),
+    });
+    let n = 0;
+    for (const cid of candidatas) {
+      if (n >= limite) break;
+      if (!cid.codigo || !(Number(cid.qtd) > 0)) continue;
+      const slug = slugPorCodigo?.get(cid.codigo);
+      if (!slug || ehSlugUf(slug)) continue;
+      pares.push({
+        modelo,
+        codigo: cid.codigo,
+        nome: cid.nome,
+        uf: cid.uf,
+        slug,
+        total: cid.qtd,
+      });
+      n += 1;
+    }
+  }
+  return pares;
+}
+
+/**
  * Links sutis para as páginas SEO de alta intenção.
  * `profundidade`: níveis de `../` até a raiz (1 = brasil, 4 = marca/…/regiao/…).
  */
@@ -1654,6 +1822,17 @@ export function hashPesquisaModeloEstado(marcaSlug, uf) {
 }
 
 /**
+ * Deep-link `#/pesquisa?local=municipio:<ibge>&marca=<marca>` (Modelo × Cidade).
+ */
+export function hashPesquisaModeloCidade(marcaSlug, codigoIbge) {
+  const marca = String(marcaSlug ?? "").trim();
+  const codigo = String(codigoIbge ?? "").trim();
+  if (!marca) return "#/pesquisa";
+  if (!codigo) return `#/marca/${marca}`;
+  return `#/pesquisa?local=municipio:${codigo}&marca=${marca}`;
+}
+
+/**
  * Título natural pt-BR para Modelo × Estado
  * (buscas tipo “quantos Porsche 911 em São Paulo”).
  */
@@ -1691,6 +1870,47 @@ export function montarH1ModeloEstado(
     return `Quantas ${marca} ${modelo} existem em ${estado} (${sigla})?`;
   }
   return `Quantos ${marca} ${modelo} tem em ${estado} (${sigla})?`;
+}
+
+/**
+ * Título natural pt-BR para Modelo × Cidade
+ * (buscas tipo “quantos Porsche 911 em São Paulo”, “quantas Ferrari 488 em Curitiba”).
+ */
+export function montarTituloModeloCidade(
+  marcaNome,
+  modeloNome,
+  marcaSlug,
+  nomeCidade,
+  uf,
+) {
+  return `${montarH1ModeloCidade(marcaNome, modeloNome, marcaSlug, nomeCidade, uf)} — ${NOME_SITE}`;
+}
+
+/** H1 correspondente ao {@link montarTituloModeloCidade}. */
+export function montarH1ModeloCidade(
+  marcaNome,
+  modeloNome,
+  marcaSlug,
+  nomeCidade,
+  uf,
+) {
+  const marca = String(marcaNome ?? "").trim() || String(marcaSlug ?? "");
+  const modelo = String(modeloNome ?? "").trim() || "modelo";
+  const cidade = String(nomeCidade ?? "").trim() || "município";
+  const sigla = String(uf ?? "")
+    .trim()
+    .toUpperCase();
+  const local = sigla ? `${cidade} (${sigla})` : cidade;
+  if (ehMarcaOrientadaMotos(marcaSlug)) {
+    return `Quantas ${marca} ${modelo} tem em ${local}?`;
+  }
+  if (
+    incluirTodosEstadosDaMarca(marcaSlug) ||
+    ehMarcaCarroExclusivo(marcaSlug)
+  ) {
+    return `Quantas ${marca} ${modelo} existem em ${local}?`;
+  }
+  return `Quantos ${marca} ${modelo} tem em ${local}?`;
 }
 
 /**
@@ -2303,6 +2523,11 @@ export function gerarSeoEstatico({
   topEstadosPorModelo = TOP_ESTADOS_POR_MODELO,
   topEstadosPorModeloLuxo = TOP_ESTADOS_POR_MODELO_LUXO,
   topEstadosPorModeloIconico = TOP_ESTADOS_POR_MODELO_ICONICO,
+  topModelosCidadeVolume = TOP_MODELOS_CIDADE_VOLUME,
+  topModelosCidadePorLuxo = TOP_MODELOS_CIDADE_POR_LUXO,
+  topCidadesPorModelo = TOP_CIDADES_POR_MODELO,
+  topCidadesPorModeloLuxo = TOP_CIDADES_POR_MODELO_LUXO,
+  topCidadesPorModeloIconico = TOP_CIDADES_POR_MODELO_ICONICO,
 } = {}) {
   const meta = lerJson(join(dirDados, "meta.json"));
   const municipios = lerJson(join(dirDados, "municipios.json"));
@@ -2415,6 +2640,10 @@ export function gerarSeoEstatico({
     topVolume: topModelosEstadoVolume,
     topPorLuxo: topModelosEstadoPorLuxo,
   });
+  const modelosParaCidade = selecionarModelosParaCidade(modelosSel, {
+    topVolume: topModelosCidadeVolume,
+    topPorLuxo: topModelosCidadePorLuxo,
+  });
   const paresModeloEstado = selecionarParesModeloEstado(
     modelosParaEstado,
     qtdModeloPorUf,
@@ -2511,7 +2740,7 @@ export function gerarSeoEstatico({
       arquivo: indice.marcas.arquivo[i],
     });
   }
-  for (const modelo of modelosParaEstado) {
+  for (const modelo of [...modelosParaEstado, ...modelosParaCidade]) {
     if (porPosPorSlugMarca.has(modelo.marcaSlug)) continue;
     const marca = marcasPorSlugIndice.get(modelo.marcaSlug);
     if (!marca) continue;
@@ -2608,6 +2837,75 @@ export function gerarSeoEstatico({
     }
   }
 
+  const paresModeloCidade = selecionarParesModeloCidade(
+    modelosParaCidade,
+    porPosPorSlugMarca,
+    {
+      geoCodigos,
+      municipios,
+      slugPorCodigo,
+      topPorModelo: topCidadesPorModelo,
+      topPorLuxo: topCidadesPorModeloLuxo,
+      topPorIconico: topCidadesPorModeloIconico,
+    },
+  );
+  /**
+   * Páginas `/modelo/<marca>/<modelo>/<cidade>/`
+   * (`marcaSlug/modeloSlug/cidadeSlug`) — nunca UF de 2 letras.
+   */
+  const paginasModeloCidade = new Set();
+  for (const par of paresModeloCidade) {
+    if (ehSlugUf(par.slug)) continue;
+    const chaveUf = `${par.modelo.marcaSlug}/${par.modelo.slug}/${par.slug}`;
+    if (paginasModeloEstado.has(chaveUf)) continue;
+    paginasModeloCidade.add(
+      `${par.modelo.marcaSlug}/${par.modelo.slug}/${par.slug}`,
+    );
+  }
+  /** Modelos com página Modelo × Cidade por marca+cidade (`marcaSlug/cidadeSlug`). */
+  /** @type {Map<string, { slug: string, nome: string, total: number }[]>} */
+  const modelosCidadePorMarcaCid = new Map();
+  for (const par of paresModeloCidade) {
+    const chavePag = `${par.modelo.marcaSlug}/${par.modelo.slug}/${par.slug}`;
+    if (!paginasModeloCidade.has(chavePag)) continue;
+    const chave = `${par.modelo.marcaSlug}/${par.slug}`;
+    const lista = modelosCidadePorMarcaCid.get(chave) ?? [];
+    lista.push({
+      slug: par.modelo.slug,
+      nome: par.modelo.nome,
+      total: par.total,
+    });
+    modelosCidadePorMarcaCid.set(chave, lista);
+  }
+  for (const lista of modelosCidadePorMarcaCid.values()) {
+    lista.sort((a, b) => b.total - a.total || a.slug.localeCompare(b.slug));
+  }
+  /** Cidades com página Modelo × Cidade por modelo (`marcaSlug/modeloSlug`). */
+  /** @type {Map<string, { slug: string, nome: string, uf: string, total: number, codigo: string }[]>} */
+  const cidadesPorModeloSlug = new Map();
+  for (const par of paresModeloCidade) {
+    const chavePag = `${par.modelo.marcaSlug}/${par.modelo.slug}/${par.slug}`;
+    if (!paginasModeloCidade.has(chavePag)) continue;
+    const chave = `${par.modelo.marcaSlug}/${par.modelo.slug}`;
+    const lista = cidadesPorModeloSlug.get(chave) ?? [];
+    lista.push({
+      slug: par.slug,
+      nome: par.nome,
+      uf: par.uf,
+      total: par.total,
+      codigo: par.codigo,
+    });
+    cidadesPorModeloSlug.set(chave, lista);
+  }
+  for (const lista of cidadesPorModeloSlug.values()) {
+    lista.sort(
+      (a, b) =>
+        b.total - a.total ||
+        a.slug.localeCompare(b.slug) ||
+        a.codigo.localeCompare(b.codigo),
+    );
+  }
+
   /** Códigos IBGE com página `/cidade/<slug>/` neste build. */
   const codigosComPaginaCidade = new Set(cidadesSel.map((c) => c.codigo));
   /** Top cidades com carros exclusivos (páginas `/exclusivos/carros/<slug>/`). */
@@ -2646,6 +2944,7 @@ export function gerarSeoEstatico({
   let nMarcas = 0;
   let nModelos = 0;
   let nModeloEstados = 0;
+  let nModeloCidades = 0;
   let nMarcaCidades = 0;
   let nMarcaEstados = 0;
   let nMarcaRegioes = 0;
@@ -3437,6 +3736,20 @@ export function gerarSeoEstatico({
       }
       links.push(...linksPaginasSeoAltaIntencao(3));
 
+      const modelosMcPagina =
+        modelosCidadePorMarcaCid.get(`${marca.slug}/${slugCid}`) ?? [];
+      const linksModelosCidade = modelosMcPagina.map((m) => ({
+        href: `../../../modelo/${marca.slug}/${m.slug}/${slugCid}/`,
+        rotulo: `${m.nome} (${formatarNumero(m.total)})`,
+      }));
+      const secoesMc = [];
+      if (linksModelosCidade.length > 0) {
+        secoesMc.push({
+          titulo: `Modelos ${marca.nome} em ${cid.nome} (páginas)`,
+          links: linksModelosCidade,
+        });
+      }
+
       const html = montarHtmlPagina({
         profundidade: 3,
         titulo: `${h1} – ${NOME_SITE}`,
@@ -3472,6 +3785,7 @@ export function gerarSeoEstatico({
           },
           { nome: cid.nome, url: canonical },
         ],
+        secoesExtra: secoesMc,
         links,
         faq,
         datasetNome: `Frota ${marca.nome} em ${cid.nome}/${cid.uf} (${competenciaRotulo})`,
@@ -3919,6 +4233,13 @@ export function gerarSeoEstatico({
       .filter((l) => l.uf)
       .sort((a, b) => b.q - a.q || a.uf.localeCompare(b.uf));
 
+    const linksModeloCidade = (
+      cidadesPorModeloSlug.get(`${modelo.marcaSlug}/${modelo.slug}`) ?? []
+    ).map((c) => ({
+      href: `./${c.slug}/`,
+      rotulo: `${c.nome} (${c.uf}) — ${formatarNumero(c.total)}`,
+    }));
+
     const secoesModelo = [
       {
         titulo: `Marca ${modelo.marcaNome}`,
@@ -3939,6 +4260,12 @@ export function gerarSeoEstatico({
       secoesModelo.push({
         titulo: `Estados com ${modelo.marcaNome} ${modelo.nome}`,
         links: linksEstadosModelo,
+      });
+    }
+    if (linksModeloCidade.length > 0) {
+      secoesModelo.push({
+        titulo: `Cidades com ${modelo.marcaNome} ${modelo.nome}`,
+        links: linksModeloCidade,
       });
     }
     // Catálogo de exclusivos: carros e motos estritamente separados
@@ -4085,9 +4412,20 @@ export function gerarSeoEstatico({
       },
     ];
 
+    const chaveModelo = `${modelo.marcaSlug}/${modelo.slug}`;
     const linksCidades = cidadesMod.flatMap((c) => {
       const slugCid = slugPorCodigo.get(c.codigo);
-      if (slugCid && cidadesSel.some((x) => x.codigo === c.codigo)) {
+      if (!slugCid) return [];
+      const chaveMc = `${chaveModelo}/${slugCid}`;
+      if (paginasModeloCidade.has(chaveMc) && !ehSlugUf(slugCid)) {
+        return [
+          {
+            href: `../${slugCid}/`,
+            rotulo: `${c.nome} — ${formatarNumero(c.qtd)}`,
+          },
+        ];
+      }
+      if (cidadesSel.some((x) => x.codigo === c.codigo)) {
         return [
           {
             href: `../../../../cidade/${slugCid}/`,
@@ -4097,6 +4435,23 @@ export function gerarSeoEstatico({
       }
       return [];
     });
+    // Cidades do UF com página Modelo × Cidade (pode ir além do destaque local)
+    const linksModeloCidadeUf = (
+      cidadesPorModeloSlug.get(chaveModelo) ?? []
+    ).flatMap((c) => {
+      if (c.uf !== uf) return [];
+      if (ehSlugUf(c.slug)) return [];
+      if (!paginasModeloCidade.has(`${chaveModelo}/${c.slug}`)) return [];
+      // Evita duplicar o que já entrou via linksCidades
+      if (linksCidades.some((l) => l.href === `../${c.slug}/`)) return [];
+      return [
+        {
+          href: `../${c.slug}/`,
+          rotulo: `${c.nome} — ${formatarNumero(c.total)}`,
+        },
+      ];
+    });
+    const linksCidadesFinais = [...linksCidades, ...linksModeloCidadeUf];
 
     const outrosEstados = [...paginasModeloEstado]
       .filter(
@@ -4118,10 +4473,10 @@ export function gerarSeoEstatico({
       .sort((a, b) => b.q - a.q || a.rotulo.localeCompare(b.rotulo, "pt-BR"));
 
     const secoesExtra = [];
-    if (linksCidades.length > 0) {
+    if (linksCidadesFinais.length > 0) {
       secoesExtra.push({
         titulo: `Cidades com ${modelo.marcaNome} ${modelo.nome} em ${nomeEstado}`,
-        links: linksCidades,
+        links: linksCidadesFinais,
       });
     }
     if (outrosEstados.length > 0) {
@@ -4242,6 +4597,295 @@ export function gerarSeoEstatico({
     );
     pushUrl(canonical, "0.65");
     nModeloEstados += 1;
+  }
+
+  // ——— Modelo × Cidade (curadoria; slug ≠ UF de 2 letras) ———
+  for (const par of paresModeloCidade) {
+    const { modelo, codigo, nome: nomeCidade, uf, slug: slugCid, total } = par;
+    if (eModeloSemInformacao(modelo)) continue;
+    if (!slugCid || ehSlugUf(slugCid)) continue;
+    const chave = `${modelo.marcaSlug}/${modelo.slug}/${slugCid}`;
+    if (!paginasModeloCidade.has(chave)) continue;
+    if (paginasModeloEstado.has(chave)) continue;
+    if (!(Number(total) > 0)) continue;
+
+    const totalFmt = formatarNumero(total);
+    const partBrasilPct = modelo.total > 0 ? (total / modelo.total) * 100 : 0;
+    const partBrasilFmt = formatarParticipacao(partBrasilPct);
+    const qtdUf =
+      Number(qtdModeloPorUf.get(modelo.id)?.get(String(uf).toUpperCase())) || 0;
+    const partUfPct = qtdUf > 0 ? (total / qtdUf) * 100 : 0;
+    const partUfFmt = formatarParticipacao(partUfPct);
+    const h1 = montarH1ModeloCidade(
+      modelo.marcaNome,
+      modelo.nome,
+      modelo.marcaSlug,
+      nomeCidade,
+      uf,
+    );
+    const titulo = montarTituloModeloCidade(
+      modelo.marcaNome,
+      modelo.nome,
+      modelo.marcaSlug,
+      nomeCidade,
+      uf,
+    );
+    const lead = `Frota oficial do modelo ${modelo.marcaNome} ${modelo.nome} em ${nomeCidade} (${uf}) em ${competenciaRotulo}, segundo a SENATRAN (marca/modelo RENAVAM).`;
+    const descricao = `Há ${totalFmt} unidades do ${modelo.marcaNome} ${modelo.nome} em ${nomeCidade} (${uf}) — ${partBrasilFmt}% da frota nacional do modelo${qtdUf > 0 ? ` e ${partUfFmt}% do estado` : ""} (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/modelo/${modelo.marcaSlug}/${modelo.slug}/${slugCid}/`;
+    const ctaPesquisa = hashPesquisaModeloCidade(modelo.marcaSlug, codigo);
+
+    const porPosMarca = porPosPorSlugMarca.get(modelo.marcaSlug);
+    const geoIdx = geoCodigos.indexOf(codigo);
+    const entryCid =
+      geoIdx >= 0 && porPosMarca ? porPosMarca.get(geoIdx) : undefined;
+    const qtdMarcaCid = Number(entryCid?.qtd) || 0;
+    const modelosNaCidade = [...(entryCid?.modelos ?? [])]
+      .map(([mid, q]) => ({
+        id: mid,
+        nome: indice.modelos.nome[mid] ?? String(mid),
+        total: Number(q) || 0,
+      }))
+      .filter(
+        (m) =>
+          m.total > 0 &&
+          m.id !== modelo.id &&
+          !eModeloSemInformacao({
+            nome: m.nome,
+            slug: slugNome(m.nome),
+          }),
+      )
+      .sort(
+        (a, b) =>
+          b.total - a.total ||
+          String(a.nome).localeCompare(String(b.nome), "pt-BR"),
+      )
+      .slice(0, TOP_DESTAQUES);
+
+    const faq = [
+      {
+        pergunta: ehMarcaOrientadaMotos(modelo.marcaSlug)
+          ? `Quantas ${modelo.marcaNome} ${modelo.nome} tem em ${nomeCidade}?`
+          : incluirTodosEstadosDaMarca(modelo.marcaSlug) ||
+              ehMarcaCarroExclusivo(modelo.marcaSlug)
+            ? `Quantas ${modelo.marcaNome} ${modelo.nome} existem em ${nomeCidade}?`
+            : `Quantos ${modelo.marcaNome} ${modelo.nome} tem em ${nomeCidade}?`,
+        resposta: `Segundo a SENATRAN (${competenciaRotulo}), há ${totalFmt} veículos do modelo ${modelo.marcaNome} ${modelo.nome} registrados em ${nomeCidade} (${uf}), equivalentes a ${partBrasilFmt}% da frota nacional deste modelo.`,
+      },
+      {
+        pergunta: `Qual a participação de ${nomeCidade} na frota de ${modelo.marcaNome} ${modelo.nome}?`,
+        resposta:
+          qtdUf > 0
+            ? `${nomeCidade} (${uf}) concentra ${partBrasilFmt}% dos ${formatarNumero(modelo.total)} ${modelo.marcaNome} ${modelo.nome} do Brasil e ${partUfFmt}% dos ${formatarNumero(qtdUf)} deste modelo em ${nomesUf[uf] || uf}.`
+            : `${nomeCidade} (${uf}) concentra ${partBrasilFmt}% dos ${formatarNumero(modelo.total)} ${modelo.marcaNome} ${modelo.nome} do Brasil no mesmo período.`,
+      },
+      {
+        pergunta:
+          qtdMarcaCid > 0
+            ? `Quantos veículos ${modelo.marcaNome} tem em ${nomeCidade}?`
+            : "De onde vêm esses números?",
+        resposta:
+          qtdMarcaCid > 0
+            ? `A marca ${modelo.marcaNome} tem ${formatarNumero(qtdMarcaCid)} veículos em ${nomeCidade} (${uf}) no mesmo período; o ${modelo.nome} é um dos modelos com registro local.`
+            : "Os totais vêm do índice marca/modelo RENAVAM processado a partir dos dados abertos da SENATRAN, sem cruzamentos artificiais.",
+      },
+    ];
+
+    const ufSlug = String(uf).toLowerCase();
+    const secoesExtra = [];
+    if (modelosNaCidade.length > 0) {
+      secoesExtra.push({
+        titulo: `Outros modelos ${modelo.marcaNome} em ${nomeCidade}`,
+        links: modelosNaCidade.map((m) => {
+          const slugMod = indice.modelos.slug[m.id];
+          const chaveModCid = `${modelo.marcaSlug}/${slugMod}/${slugCid}`;
+          if (
+            slugMod &&
+            paginasModeloCidade.has(chaveModCid) &&
+            !ehSlugUf(slugCid)
+          ) {
+            return {
+              href: `../../${slugMod}/${slugCid}/`,
+              rotulo: `${m.nome} — ${formatarNumero(m.total)}`,
+            };
+          }
+          if (
+            slugMod &&
+            modelosSel.some(
+              (x) => x.marcaSlug === modelo.marcaSlug && x.slug === slugMod,
+            )
+          ) {
+            return {
+              href: `../../${slugMod}/`,
+              rotulo: `${m.nome} — ${formatarNumero(m.total)}`,
+            };
+          }
+          return {
+            href: `../../../../marca/${modelo.marcaSlug}/`,
+            rotulo: `${m.nome} — ${formatarNumero(m.total)}`,
+          };
+        }),
+      });
+    }
+    const outrasCidades = (
+      cidadesPorModeloSlug.get(`${modelo.marcaSlug}/${modelo.slug}`) ?? []
+    )
+      .filter((c) => c.slug !== slugCid)
+      .map((c) => ({
+        href: `../${c.slug}/`,
+        rotulo: `${c.nome} (${c.uf}) — ${formatarNumero(c.total)}`,
+        q: c.total,
+      }))
+      .sort((a, b) => b.q - a.q || a.rotulo.localeCompare(b.rotulo, "pt-BR"));
+    if (outrasCidades.length > 0) {
+      secoesExtra.push({
+        titulo: `Outras cidades com ${modelo.marcaNome} ${modelo.nome}`,
+        links: outrasCidades.map(({ href, rotulo }) => ({ href, rotulo })),
+      });
+    }
+    if (
+      paginasModeloEstado.has(`${modelo.marcaSlug}/${modelo.slug}/${ufSlug}`)
+    ) {
+      secoesExtra.push({
+        titulo: `${modelo.marcaNome} ${modelo.nome} em ${nomesUf[uf] || uf}`,
+        links: [
+          {
+            href: `../${ufSlug}/`,
+            rotulo: `${nomesUf[uf] || uf} (${uf}) — ${formatarNumero(qtdUf)}`,
+          },
+        ],
+      });
+    }
+    // Catálogo de exclusivos: carros e motos estritamente separados
+    if (ehMarcaCarroExclusivo(modelo.marcaSlug)) {
+      secoesExtra.push({
+        titulo: "Carros exclusivos",
+        links: [
+          {
+            href: "../../../../exclusivos/carros/",
+            rotulo: "Carros exclusivos e raros no Brasil",
+          },
+        ],
+      });
+    } else if (ehMarcaMotoExclusiva(modelo.marcaSlug)) {
+      secoesExtra.push({
+        titulo: "Motos exclusivas",
+        links: [
+          {
+            href: "../../../../exclusivos/motos/",
+            rotulo: "Motos exclusivas no Brasil",
+          },
+        ],
+      });
+    }
+
+    const temPaginaCidade = cidadesSel.some((c) => c.codigo === codigo);
+    const destaques =
+      qtdMarcaCid > 0
+        ? [
+            {
+              rotulo: `${modelo.marcaNome} em ${nomeCidade}`,
+              total: qtdMarcaCid,
+            },
+            ...(qtdUf > 0
+              ? [
+                  {
+                    rotulo: `${modelo.marcaNome} ${modelo.nome} em ${nomesUf[uf] || uf}`,
+                    total: qtdUf,
+                  },
+                ]
+              : []),
+            {
+              rotulo: `${modelo.marcaNome} ${modelo.nome} no Brasil`,
+              total: modelo.total,
+            },
+          ]
+        : [
+            {
+              rotulo: `${modelo.marcaNome} ${modelo.nome} no Brasil`,
+              total: modelo.total,
+            },
+          ];
+
+    const html = montarHtmlPagina({
+      profundidade: 4,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: `../../../../#/modelo/${modelo.marcaSlug}/${modelo.slug}`,
+          rotulo: `Abrir painel do ${modelo.marcaNome} ${modelo.nome} →`,
+        },
+        {
+          href: `../../../../${ctaPesquisa}`,
+          rotulo: `Pesquisar ${modelo.marcaNome} em ${nomeCidade} →`,
+        },
+      ],
+      destaquesTitulo: `Contexto do ${modelo.marcaNome} ${modelo.nome}`,
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        {
+          nome: modelo.marcaNome,
+          url: `${URL_BASE}/marca/${modelo.marcaSlug}/`,
+        },
+        {
+          nome: modelo.nome,
+          url: `${URL_BASE}/modelo/${modelo.marcaSlug}/${modelo.slug}/`,
+        },
+        { nome: nomeCidade, url: canonical },
+      ],
+      secoesExtra,
+      links: [
+        {
+          href: "../",
+          rotulo: `${modelo.marcaNome} ${modelo.nome} no Brasil`,
+        },
+        {
+          href: `../../../../marca/${modelo.marcaSlug}/`,
+          rotulo: `${modelo.marcaNome} no Brasil`,
+        },
+        ...(paginasMarcaCidade.has(`${modelo.marcaSlug}/${slugCid}`)
+          ? [
+              {
+                href: `../../../../marca/${modelo.marcaSlug}/${slugCid}/`,
+                rotulo: `${modelo.marcaNome} em ${nomeCidade}`,
+              },
+            ]
+          : []),
+        ...(temPaginaCidade
+          ? [
+              {
+                href: `../../../../cidade/${slugCid}/`,
+                rotulo: `Frota total em ${nomeCidade}`,
+              },
+            ]
+          : []),
+        { href: "../../../../brasil/", rotulo: "Brasil" },
+        ...linksPaginasSeoAltaIntencao(4),
+      ],
+      faq,
+      datasetNome: `Frota do modelo ${modelo.marcaNome} ${modelo.nome} em ${nomeCidade}/${uf} (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(
+        dirDist,
+        `modelo/${modelo.marcaSlug}/${modelo.slug}/${slugCid}/index.html`,
+      ),
+      html,
+    );
+    pushUrl(canonical, "0.6");
+    nModeloCidades += 1;
   }
 
   // ——— Exclusivos: carros (nunca misturar motos) ———
@@ -5631,6 +6275,7 @@ export function gerarSeoEstatico({
     marcas: nMarcas,
     modelos: nModelos,
     modeloEstados: nModeloEstados,
+    modeloCidades: nModeloCidades,
     marcaCidades: nMarcaCidades,
     marcaEstados: nMarcaEstados,
     marcaRegioes: nMarcaRegioes,
@@ -5657,7 +6302,7 @@ function main() {
   const stats = gerarSeoEstatico();
   const ms = Date.now() - inicio;
   console.log(
-    `SEO estático: brasil=${stats.brasil} estados=${stats.estados} regioes=${stats.regioes} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} urls=${stats.urls} (${ms} ms)`,
+    `SEO estático: brasil=${stats.brasil} estados=${stats.estados} regioes=${stats.regioes} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} urls=${stats.urls} (${ms} ms)`,
   );
 }
 
