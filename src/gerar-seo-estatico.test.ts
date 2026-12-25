@@ -2942,6 +2942,57 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(cidade).toContain("3550308");
     expect(cidade).toContain("../../#/municipio/3550308");
 
+    // Interlinking SEO: temas e exclusivos da UF (sem .json / "Painel #/")
+    expect(cidade).toContain('href="../../estado/sp/"');
+    expect(cidade).toContain('href="../../estado/sp/historico/"');
+    expect(cidade).toContain(">Evolução da frota em São Paulo</a>");
+    expect(cidade).toContain('href="../../estado/sp/combustivel/"');
+    expect(cidade).toContain(">Frota por combustível</a>");
+    expect(cidade).toContain('href="../../estado/sp/cores/"');
+    expect(cidade).toContain(">Frota por cor</a>");
+    expect(cidade).toContain('href="../../exclusivos/carros/sp/"');
+    expect(cidade).toContain(">Carros exclusivos em São Paulo (SP)</a>");
+    expect(cidade).toContain('href="../../exclusivos/motos/sp/"');
+    expect(cidade).toContain(">Motos exclusivas em São Paulo (SP)</a>");
+    expect(cidade).not.toContain("Painel #/");
+    expect(cidade).not.toContain(".json");
+    expect(existsSync(join(dirDist, "estado/sp/historico/index.html"))).toBe(
+      true,
+    );
+    expect(existsSync(join(dirDist, "estado/sp/combustivel/index.html"))).toBe(
+      true,
+    );
+    expect(existsSync(join(dirDist, "estado/sp/cores/index.html"))).toBe(true);
+    expect(existsSync(join(dirDist, "exclusivos/carros/sp/index.html"))).toBe(
+      true,
+    );
+    expect(existsSync(join(dirDist, "exclusivos/motos/sp/index.html"))).toBe(
+      true,
+    );
+    // Rodapé (links relacionados) sem hrefs duplicados
+    {
+      const navsCid = [
+        ...cidade.matchAll(
+          /<nav class="links" aria-label="Links relacionados">([\s\S]*?)<\/nav>/g,
+        ),
+      ];
+      expect(navsCid.length).toBeGreaterThanOrEqual(1);
+      const rodapeCid = navsCid[navsCid.length - 1]![1]!;
+      const hrefsRodapeCid = [...rodapeCid.matchAll(/href="([^"]+)"/g)].map(
+        (m) => m[1]!,
+      );
+      expect(new Set(hrefsRodapeCid).size).toBe(hrefsRodapeCid.length);
+      for (const href of [
+        "../../estado/sp/historico/",
+        "../../estado/sp/combustivel/",
+        "../../estado/sp/cores/",
+        "../../exclusivos/carros/sp/",
+        "../../exclusivos/motos/sp/",
+      ]) {
+        expect(hrefsRodapeCid.filter((h) => h === href)).toHaveLength(1);
+      }
+    }
+
     // Exclusivos na cidade: carros ≠ motos, sem "Sem modelo informado"
     expect(cidade).toContain("Veículos exclusivos em São Paulo");
     expect(cidade).toContain("<h3>Carros exclusivos</h3>");
@@ -2983,6 +3034,52 @@ describe("gerarSeoEstatico (integração leve)", () => {
     for (const href of hrefsMarcaCid) {
       const rel = href.replace("../../", "");
       expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
+
+    // Outras /cidade/<slug>/: mesmos interlinks de UF (historico/combustivel/cores/exclusivos)
+    for (const amostra of [
+      { slug: "curitiba", uf: "pr", nomeUf: "Paraná" },
+      { slug: "rio-de-janeiro", uf: "rj", nomeUf: "Rio de Janeiro" },
+      { slug: "belo-horizonte", uf: "mg", nomeUf: "Minas Gerais" },
+    ]) {
+      const pathCid = join(dirDist, `cidade/${amostra.slug}/index.html`);
+      if (!existsSync(pathCid)) continue;
+      const htmlCid = readFileSync(pathCid, "utf8");
+      expect(htmlCid).toContain(`href="../../estado/${amostra.uf}/historico/"`);
+      expect(htmlCid).toContain(`>Evolução da frota em ${amostra.nomeUf}</a>`);
+      expect(htmlCid).toContain(
+        `href="../../estado/${amostra.uf}/combustivel/"`,
+      );
+      expect(htmlCid).toContain(`href="../../estado/${amostra.uf}/cores/"`);
+      expect(htmlCid).toContain(
+        `href="../../exclusivos/carros/${amostra.uf}/"`,
+      );
+      expect(htmlCid).toContain(`href="../../exclusivos/motos/${amostra.uf}/"`);
+      expect(htmlCid).toContain(
+        `>Carros exclusivos em ${amostra.nomeUf} (${amostra.uf.toUpperCase()})</a>`,
+      );
+      expect(htmlCid).toContain(
+        `>Motos exclusivas em ${amostra.nomeUf} (${amostra.uf.toUpperCase()})</a>`,
+      );
+      expect(htmlCid).not.toContain("Painel #/");
+      expect(htmlCid).not.toContain(".json");
+      for (const rel of [
+        `estado/${amostra.uf}/historico`,
+        `estado/${amostra.uf}/combustivel`,
+        `estado/${amostra.uf}/cores`,
+        `exclusivos/carros/${amostra.uf}`,
+        `exclusivos/motos/${amostra.uf}`,
+      ]) {
+        expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
+      const navs = [
+        ...htmlCid.matchAll(
+          /<nav class="links" aria-label="Links relacionados">([\s\S]*?)<\/nav>/g,
+        ),
+      ];
+      const rodape = navs[navs.length - 1]![1]!;
+      const hrefs = [...rodape.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!);
+      expect(new Set(hrefs).size).toBe(hrefs.length);
     }
 
     expect(existsSync(join(dirDist, "marca/ferrari/index.html"))).toBe(true);

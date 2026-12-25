@@ -5877,10 +5877,31 @@ export function gerarSeoEstatico({
           "Use o painel interativo completo do Quantos Carros para abrir a ficha do município com marcas, modelos e comparativos.",
       },
     ];
+    const ufLower = cid.uf.toLowerCase();
     const links = [
       {
-        href: `../../estado/${cid.uf.toLowerCase()}/`,
+        href: `../../estado/${ufLower}/`,
         rotulo: nomeEstado,
+      },
+      {
+        href: `../../estado/${ufLower}/historico/`,
+        rotulo: `Evolução da frota em ${nomeEstado}`,
+      },
+      {
+        href: `../../estado/${ufLower}/combustivel/`,
+        rotulo: "Frota por combustível",
+      },
+      {
+        href: `../../estado/${ufLower}/cores/`,
+        rotulo: "Frota por cor",
+      },
+      {
+        href: `../../exclusivos/carros/${ufLower}/`,
+        rotulo: `Carros exclusivos em ${nomeEstado} (${cid.uf})`,
+      },
+      {
+        href: `../../exclusivos/motos/${ufLower}/`,
+        rotulo: `Motos exclusivas em ${nomeEstado} (${cid.uf})`,
       },
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../#/pesquisa", rotulo: "Pesquisa" },
