@@ -4141,7 +4141,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: "../../#/brasil",
+        ctaHref: "../../#/brasil/combustivel",
         destaquesTitulo: "Frota nacional por combustível",
         destaques: itensCombustivel.map((c) => ({
           rotulo: c.rotulo,
@@ -4183,7 +4183,10 @@ export function gerarSeoEstatico({
         ],
         links: [
           { href: "../", rotulo: "Brasil" },
-          { href: "../../#/brasil", rotulo: "Painel #/brasil" },
+          {
+            href: "../../#/brasil/combustivel",
+            rotulo: "Painel #/brasil/combustivel",
+          },
           { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
           ...REGIOES.map((r) => ({
             href: `../../regiao/${r.slug}/combustivel/`,
@@ -4245,7 +4248,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: "../../#/brasil",
+        ctaHref: "../../#/brasil/cores",
         destaquesTitulo: "Frota nacional por cor",
         destaques: itensCores.map((c) => ({
           rotulo: c.rotulo,
@@ -4287,7 +4290,7 @@ export function gerarSeoEstatico({
         ],
         links: [
           { href: "../", rotulo: "Brasil" },
-          { href: "../../#/brasil", rotulo: "Painel #/brasil" },
+          { href: "../../#/brasil/cores", rotulo: "Painel #/brasil/cores" },
           { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
           ...REGIOES.map((r) => ({
             href: `../../regiao/${r.slug}/cores/`,
@@ -4361,7 +4364,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: "../../#/brasil",
+        ctaHref: "../../#/brasil/ano-fabricacao",
         destaquesTitulo: "Frota nacional por ano de fabricação",
         destaques: itensAnos.map((a) => ({
           rotulo: a.rotulo,
@@ -4403,7 +4406,10 @@ export function gerarSeoEstatico({
         ],
         links: [
           { href: "../", rotulo: "Brasil" },
-          { href: "../../#/brasil", rotulo: "Painel #/brasil" },
+          {
+            href: "../../#/brasil/ano-fabricacao",
+            rotulo: "Painel #/brasil/ano-fabricacao",
+          },
           { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
           ...REGIOES.map((r) => ({
             href: `../../regiao/${r.slug}/ano-fabricacao/`,
@@ -4469,7 +4475,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: "../../#/brasil",
+        ctaHref: "../../#/brasil/tipos-de-veiculos",
         destaquesTitulo: "Frota nacional por tipo de veículo",
         destaques: itensTipos.map((t) => ({
           rotulo: t.rotulo,
@@ -4511,7 +4517,10 @@ export function gerarSeoEstatico({
         ],
         links: [
           { href: "../", rotulo: "Brasil" },
-          { href: "../../#/brasil", rotulo: "Painel #/brasil" },
+          {
+            href: "../../#/brasil/tipos-de-veiculos",
+            rotulo: "Painel #/brasil/tipos-de-veiculos",
+          },
           { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
           ...REGIOES.map((r) => ({
             href: `../../regiao/${r.slug}/tipos-de-veiculos/`,
@@ -4787,7 +4796,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: `../../../#/estado/${uf}`,
+        ctaHref: `../../../#/estado/${uf}/combustivel`,
         destaquesTitulo: `Frota por combustível em ${nome}`,
         destaques,
         breadcrumb: [
@@ -4903,7 +4912,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: `../../../#/estado/${uf}`,
+        ctaHref: `../../../#/estado/${uf}/cores`,
         destaquesTitulo: `Frota por cor em ${nome}`,
         destaques,
         breadcrumb: [
@@ -5024,7 +5033,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: `../../../#/estado/${uf}`,
+        ctaHref: `../../../#/estado/${uf}/ano-fabricacao`,
         destaquesTitulo: `Frota por ano de fabricação em ${nome}`,
         destaques,
         breadcrumb: [
@@ -5144,7 +5153,7 @@ export function gerarSeoEstatico({
       competenciaRotulo,
       fonteNome,
       fonteUrl,
-      ctaHref: `../../../#/estado/${uf}`,
+      ctaHref: `../../../#/estado/${uf}/tipos-de-veiculos`,
       destaquesTitulo: `Frota por tipo de veículo em ${nome}`,
       destaques,
       breadcrumb: [
@@ -6134,7 +6143,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: `../../../#/ranking/${uf}?tipo=marcas`,
+        ctaHref: `../../../#/estado/${uf}/marcas`,
         destaquesTitulo: `Principais marcas em ${nome}`,
         destaques,
         breadcrumb: [
@@ -6371,7 +6380,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: `../../../#/regiao/${regiao.slug}`,
+        ctaHref: `../../../#/regiao/${regiao.slug}/marcas`,
         destaquesTitulo: `Principais marcas no ${regiao.nome}`,
         destaques,
         breadcrumb: [
@@ -6525,7 +6534,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: `../../../#/ranking/${uf}?tipo=modelos`,
+        ctaHref: `../../../#/estado/${uf}/modelos`,
         destaquesTitulo: `Principais modelos ${emEstado}`,
         destaques,
         breadcrumb: [
@@ -6688,7 +6697,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: `../../../#/regiao/${regiao.slug}`,
+        ctaHref: `../../../#/regiao/${regiao.slug}/modelos`,
         destaquesTitulo: `Principais modelos no ${regiao.nome}`,
         destaques,
         breadcrumb: [
@@ -6902,7 +6911,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: `../../../#/regiao/${regiao.slug}`,
+        ctaHref: `../../../#/regiao/${regiao.slug}/combustivel`,
         destaquesTitulo: `Frota por combustível no ${regiao.nome}`,
         destaques,
         breadcrumb: [
@@ -7104,7 +7113,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: `../../../#/regiao/${regiao.slug}`,
+        ctaHref: `../../../#/regiao/${regiao.slug}/cores`,
         destaquesTitulo: `Frota por cor no ${regiao.nome}`,
         destaques,
         breadcrumb: [
@@ -7322,7 +7331,7 @@ export function gerarSeoEstatico({
         competenciaRotulo,
         fonteNome,
         fonteUrl,
-        ctaHref: `../../../#/regiao/${regiao.slug}`,
+        ctaHref: `../../../#/regiao/${regiao.slug}/ano-fabricacao`,
         destaquesTitulo: `Frota por ano de fabricação no ${regiao.nome}`,
         destaques,
         breadcrumb: [
@@ -7509,7 +7518,7 @@ export function gerarSeoEstatico({
       competenciaRotulo,
       fonteNome,
       fonteUrl,
-      ctaHref: `../../../#/regiao/${regiao.slug}`,
+      ctaHref: `../../../#/regiao/${regiao.slug}/tipos-de-veiculos`,
       destaquesTitulo: `Frota por tipo de veículo no ${regiao.nome}`,
       destaques,
       breadcrumb: [
