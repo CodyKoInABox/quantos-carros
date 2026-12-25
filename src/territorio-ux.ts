@@ -40,11 +40,17 @@ import {
   ESTADO_PADRAO as ESTADO_RANKING_MUN_PADRAO,
   hashRankingMunicipios,
 } from "./ranking-municipios-estado";
-import { HASH_BRASIL, hashEstado, hashRegiao } from "./rotas";
+import {
+  HASH_BRASIL,
+  hashEstado,
+  hashRegiao,
+  type TemaEstadoRegiao,
+} from "./rotas";
 import { porMil } from "./regiao-estado";
 import type { AgregadoLugar } from "./regiao-estado";
 import { regiaoDaUf } from "./regiao-estado-base";
 import { pct } from "./municipio-mm";
+import { rotuloBreadcrumbEstadoRegiaoTema } from "./seo-metadados";
 import type { Tipo } from "./selecao";
 
 /** Home / mapa (`#/`) — âncora do breadcrumb `Início`. */
@@ -225,9 +231,15 @@ export function hashExclusivosRegiaoLugar(
 
 /**
  * Breadcrumb Início › Brasil › Região › Estado (página atual).
- * Links reais: `#/`, `#/brasil`, `#/regiao/<regiao>`.
+ * Com `tema`, o estado vira link para `#/estado/:uf` e o tema
+ * (`Marcas`, `Combustível`, …) fecha a trilha com `aria-current="page"`.
+ * Links reais: `#/`, `#/brasil`, `#/regiao/<regiao>`, `#/estado/<uf>`.
  */
-export function htmlBreadcrumbEstado(uf: string, nomeEstado: string): string {
+export function htmlBreadcrumbEstado(
+  uf: string,
+  nomeEstado: string,
+  tema?: TemaEstadoRegiao | null,
+): string {
   const regiao = regiaoDaUf(uf);
   const ufNorm = uf.trim().toUpperCase();
   return (
@@ -237,23 +249,47 @@ export function htmlBreadcrumbEstado(uf: string, nomeEstado: string): string {
     itemBreadcrumbLugar(HASH_INICIO_TERRITORIO, "Início") +
     itemBreadcrumbLugar(HASH_BRASIL, "Brasil") +
     (regiao ? itemBreadcrumbLugar(hashRegiao(regiao.slug), regiao.nome) : "") +
-    itemBreadcrumbLugar(hashEstado(ufNorm), `${nomeEstado} (${ufNorm})`, true) +
+    itemBreadcrumbLugar(
+      hashEstado(ufNorm),
+      `${nomeEstado} (${ufNorm})`,
+      !tema,
+    ) +
+    (tema
+      ? itemBreadcrumbLugar(
+          hashEstado(ufNorm, tema),
+          rotuloBreadcrumbEstadoRegiaoTema(tema),
+          true,
+        )
+      : "") +
     `</ol></nav>`
   );
 }
 
 /**
  * Breadcrumb Início › Brasil › Região (página atual).
- * Links reais: `#/`, `#/brasil`.
+ * Com `tema`, a região vira link para `#/regiao/:slug` e o tema
+ * fecha a trilha com `aria-current="page"`.
+ * Links reais: `#/`, `#/brasil`, `#/regiao/<slug>`.
  */
-export function htmlBreadcrumbRegiao(slug: string, nome: string): string {
+export function htmlBreadcrumbRegiao(
+  slug: string,
+  nome: string,
+  tema?: TemaEstadoRegiao | null,
+): string {
   return (
     `<nav class="${CLASSE_BREADCRUMB_LUGAR}" data-lug-breadcrumb ` +
     `aria-label="${ARIA_BREADCRUMB_LUGAR}">` +
     `<ol>` +
     itemBreadcrumbLugar(HASH_INICIO_TERRITORIO, "Início") +
     itemBreadcrumbLugar(HASH_BRASIL, "Brasil") +
-    itemBreadcrumbLugar(hashRegiao(slug), nome, true) +
+    itemBreadcrumbLugar(hashRegiao(slug), nome, !tema) +
+    (tema
+      ? itemBreadcrumbLugar(
+          hashRegiao(slug, tema),
+          rotuloBreadcrumbEstadoRegiaoTema(tema),
+          true,
+        )
+      : "") +
     `</ol></nav>`
   );
 }
@@ -372,11 +408,16 @@ export function htmlDescobertaRegiao(slug: string): string {
 /**
  * Orientação do topo em estado: breadcrumb + Explorar.
  * Um bloco só — divulgação progressiva, coluna central de 64rem.
+ * `tema` opcional espelha a sub-rota `#/estado/:uf/:tema` no breadcrumb.
  */
-export function htmlOrientacaoEstado(uf: string, nomeEstado: string): string {
+export function htmlOrientacaoEstado(
+  uf: string,
+  nomeEstado: string,
+  tema?: TemaEstadoRegiao | null,
+): string {
   return (
     `<div class="${CLASSE_ORIENTACAO_LUGAR}">` +
-    htmlBreadcrumbEstado(uf, nomeEstado) +
+    htmlBreadcrumbEstado(uf, nomeEstado, tema) +
     htmlDescobertaEstado(uf) +
     `</div>`
   );
@@ -385,11 +426,16 @@ export function htmlOrientacaoEstado(uf: string, nomeEstado: string): string {
 /**
  * Orientação do topo em região: breadcrumb + Explorar.
  * Um bloco só — divulgação progressiva, coluna central de 64rem.
+ * `tema` opcional espelha a sub-rota `#/regiao/:slug/:tema` no breadcrumb.
  */
-export function htmlOrientacaoRegiao(slug: string, nome: string): string {
+export function htmlOrientacaoRegiao(
+  slug: string,
+  nome: string,
+  tema?: TemaEstadoRegiao | null,
+): string {
   return (
     `<div class="${CLASSE_ORIENTACAO_LUGAR}">` +
-    htmlBreadcrumbRegiao(slug, nome) +
+    htmlBreadcrumbRegiao(slug, nome, tema) +
     htmlDescobertaRegiao(slug) +
     `</div>`
   );
