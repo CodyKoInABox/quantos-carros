@@ -8751,7 +8751,16 @@ export function gerarSeoEstatico({
       competenciaRotulo,
       fonteNome,
       fonteUrl,
-      ctaHref: `../../../../${ctaHash}`,
+      ctas: [
+        {
+          href: `../../../../${ctaHash}`,
+          rotulo: "Abrir painel interativo completo →",
+        },
+        {
+          href: `../../../../#/regiao/${regiao.slug}/exclusivos`,
+          rotulo: `Abrir painel do ${regiao.nome} →`,
+        },
+      ],
       destaquesTitulo: `Marcas de carros exclusivos no ${regiao.nome}`,
       destaques,
       breadcrumb: [
@@ -8903,7 +8912,16 @@ export function gerarSeoEstatico({
       competenciaRotulo,
       fonteNome,
       fonteUrl,
-      ctaHref: `../../../${ctaHash}`,
+      ctas: [
+        {
+          href: `../../../${ctaHash}`,
+          rotulo: "Abrir painel interativo completo →",
+        },
+        {
+          href: `../../../#/estado/${uf}/exclusivos`,
+          rotulo: `Abrir painel de ${nome} →`,
+        },
+      ],
       destaquesTitulo: `Marcas de carros exclusivos em ${nome}`,
       destaques,
       breadcrumb: [
@@ -9324,7 +9342,16 @@ export function gerarSeoEstatico({
       competenciaRotulo,
       fonteNome,
       fonteUrl,
-      ctaHref: `../../../../${ctaHash}`,
+      ctas: [
+        {
+          href: `../../../../${ctaHash}`,
+          rotulo: "Abrir painel interativo completo →",
+        },
+        {
+          href: `../../../../#/regiao/${regiao.slug}/exclusivos`,
+          rotulo: `Abrir painel do ${regiao.nome} →`,
+        },
+      ],
       destaquesTitulo: `Marcas de motos exclusivas no ${regiao.nome}`,
       destaques,
       breadcrumb: [
@@ -9476,7 +9503,16 @@ export function gerarSeoEstatico({
       competenciaRotulo,
       fonteNome,
       fonteUrl,
-      ctaHref: `../../../${ctaHash}`,
+      ctas: [
+        {
+          href: `../../../${ctaHash}`,
+          rotulo: "Abrir painel interativo completo →",
+        },
+        {
+          href: `../../../#/estado/${uf}/exclusivos`,
+          rotulo: `Abrir painel de ${nome} →`,
+        },
+      ],
       destaquesTitulo: `Marcas de motos exclusivas em ${nome}`,
       destaques,
       breadcrumb: [
