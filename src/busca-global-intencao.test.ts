@@ -218,6 +218,50 @@ describe("interpretarIntencaoBuscaGlobal — marcas", () => {
     expect(i.marcasCandidatas).toContain("porsche");
     expect(i.localCandidato).toBe("balneario camboriu");
   });
+
+  it("modelo + local: preserva marca e código numérico (911 / 488)", () => {
+    const a = interpretarIntencaoBuscaGlobal(
+      "quantos porsche 911 em sao paulo",
+      ctx,
+    );
+    expect(a.marcasCandidatas).toEqual(
+      expect.arrayContaining(["porsche", "911"]),
+    );
+    expect(a.localCandidato).toMatch(/sao paulo/);
+
+    const b = interpretarIntencaoBuscaGlobal(
+      "quantas ferrari 488 no brasil",
+      ctx,
+    );
+    expect(b.marcasCandidatas).toEqual(
+      expect.arrayContaining(["ferrari", "488"]),
+    );
+    expect(b.querBrasil).toBe(true);
+  });
+
+  it("modelo + cidade/UF/região (civic / strada)", () => {
+    const cidade = interpretarIntencaoBuscaGlobal(
+      "quantos civic em curitiba",
+      ctx,
+    );
+    expect(cidade.marcasCandidatas).toContain("civic");
+    expect(cidade.localCandidato).toBe("curitiba");
+
+    const uf = interpretarIntencaoBuscaGlobal("honda civic no parana", ctx);
+    expect(uf.marcasCandidatas).toEqual(
+      expect.arrayContaining(["honda", "civic"]),
+    );
+    expect(uf.localCandidato).toBe("parana");
+
+    const regiao = interpretarIntencaoBuscaGlobal(
+      "quantos fiat strada no sul",
+      ctx,
+    );
+    expect(regiao.marcasCandidatas).toEqual(
+      expect.arrayContaining(["fiat", "strada"]),
+    );
+    expect(regiao.localCandidato).toBe("sul");
+  });
 });
 
 describe("interpretarIntencaoBuscaGlobal — exclusivos locais (cidade/UF/região)", () => {

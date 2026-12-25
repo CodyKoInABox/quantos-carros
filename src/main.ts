@@ -1864,7 +1864,9 @@ async function iniciar(): Promise<void> {
         tipos,
         carregarMarcas: () =>
           carregarIndice().then((mm) =>
-            criarIndiceVeiculos(mm).filter((i) => i.tipo === "marca"),
+            criarIndiceVeiculos(mm).filter(
+              (i) => i.tipo === "marca" || i.tipo === "modelo",
+            ),
           ),
         carregarMalha: () => garantirMalha(),
       },

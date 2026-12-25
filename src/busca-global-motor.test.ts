@@ -1028,6 +1028,56 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     }
   });
 
+  it("modelo + cidade/UF/região → #/pesquisa com marca+modelo+local em 1º", () => {
+    const casos: [string, string, string, RegExp][] = [
+      [
+        "quantos porsche 911 em sao paulo",
+        "marca=porsche",
+        "modelo=911",
+        /local=uf%3Asp|local=municipio%3A3550308/,
+      ],
+      ["porsche 911 em sp", "marca=porsche", "modelo=911", /local=uf%3Asp/],
+      [
+        "quantos civic em curitiba",
+        "marca=honda",
+        "modelo=civic",
+        /local=municipio%3A4106902/,
+      ],
+      ["honda civic no parana", "marca=honda", "modelo=civic", /local=uf%3Apr/],
+      [
+        "quantos fiat strada no sul",
+        "marca=fiat",
+        "modelo=strada",
+        /local=regiao%3Asul/,
+      ],
+    ];
+    for (const [q, marca, modelo, local] of casos) {
+      const r = buscarGlobal(q, ctxNl);
+      expect(r[0]?.categoria, q).toBe("consulta");
+      expect(r[0]?.titulo, q).toMatch(/^Pesquisar:/);
+      expect(r[0]?.href, q).toContain("#/pesquisa?");
+      expect(r[0]?.href, q).toContain(marca);
+      expect(r[0]?.href, q).toContain(modelo);
+      expect(r[0]?.href, q).toMatch(local);
+      expect(
+        r.every((i) => !/sem modelo informado/i.test(i.titulo)),
+        q,
+      ).toBe(true);
+    }
+  });
+
+  it("modelo + Brasil / só modelo → #/modelo/<marca>/<modelo> em 1º", () => {
+    const brasil = buscarGlobal("quantas ferrari 488 no brasil", ctxNl);
+    expect(brasil[0]?.href).toBe("#/modelo/ferrari/488-gtb");
+    expect(brasil[0]?.titulo.toLowerCase()).not.toMatch(/sem modelo/);
+
+    const soModelo = buscarGlobal("porsche 911", ctxNl);
+    expect(soModelo[0]?.href).toBe("#/modelo/porsche/911");
+
+    const civic = buscarGlobal("civic", ctxNl);
+    expect(civic[0]?.href).toBe("#/modelo/honda/civic");
+  });
+
   it("ferrari sozinha → #/marca/ferrari em 1º (não Pesquisar)", () => {
     expect(buscarGlobal("ferrari", ctxNl)[0]?.href).toBe("#/marca/ferrari");
   });

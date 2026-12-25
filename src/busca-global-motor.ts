@@ -32,6 +32,7 @@ import {
   HASH_FAVORITOS,
   HASH_PESQUISA,
   HASH_SOBRE,
+  hashModelo,
   hashMunicipio,
 } from "./rotas";
 import { slugTipo } from "./selecao";
@@ -631,6 +632,7 @@ function temFiltroDimensao(f: FiltrosParser): boolean {
   return !!(
     f.tipo ||
     f.marca ||
+    f.modelo ||
     f.cor ||
     f.combustivel ||
     f.potencia ||
@@ -642,12 +644,49 @@ function temFiltroDimensao(f: FiltrosParser): boolean {
   );
 }
 
+/** Dimensões extras além de marca/modelo/local (cor, ano…). */
+function temFiltroExtraAlemDeMarcaModeloLocal(f: FiltrosParser): boolean {
+  return !!(
+    f.tipo ||
+    f.cor ||
+    f.combustivel ||
+    f.potencia ||
+    f.especie ||
+    f.eixos ||
+    f.restricao ||
+    f.anoFab !== undefined ||
+    f.anoMod !== undefined ||
+    f.exclusivos
+  );
+}
+
 /**
  * Marca/modelo + cidade/UF/região (não Brasil) — atalho composto
- * `#/pesquisa?marca=…&local=…` deve ir ao topo (Enter abre a pesquisa).
+ * `#/pesquisa?marca=…&modelo=…&local=…` deve ir ao topo (Enter abre a pesquisa).
  */
 export function filtrosSaoMarcaComLocalidade(f: FiltrosParser): boolean {
   return !!(f.marca || f.modelo) && !!f.local && f.local.tipo !== "brasil";
+}
+
+/**
+ * Só marca+modelo (Brasil ou sem local) — página `#/modelo/…` no topo.
+ * Nunca aceita slugs de “Sem modelo informado”.
+ */
+export function filtrosSaoSoModelo(f: FiltrosParser): boolean {
+  if (!f.marca || !f.modelo) return false;
+  if (f.local && f.local.tipo !== "brasil") return false;
+  if (temFiltroExtraAlemDeMarcaModeloLocal(f)) return false;
+  const marca = f.marca.toLowerCase();
+  const modelo = f.modelo.toLowerCase();
+  if (
+    marca.includes("sem-modelo") ||
+    marca === "sem-informacao" ||
+    modelo.includes("sem-modelo") ||
+    modelo === "sem-informacao"
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -659,17 +698,36 @@ export function filtrosSaoSoMarca(f: FiltrosParser): boolean {
     !!f.marca &&
     !f.modelo &&
     !f.local &&
-    !f.tipo &&
-    !f.cor &&
-    !f.combustivel &&
-    !f.potencia &&
-    !f.especie &&
-    !f.eixos &&
-    !f.restricao &&
-    f.anoFab === undefined &&
-    f.anoMod === undefined &&
-    !f.exclusivos
+    !temFiltroExtraAlemDeMarcaModeloLocal(f)
   );
+}
+
+/**
+ * Item Ctrl+K para `#/modelo/<marca>/<modelo>` a partir dos filtros do parser.
+ * Prefere o índice carregado (nome canônico); senão usa os slugs do catálogo.
+ */
+export function itemModeloDeFiltros(
+  f: FiltrosParser,
+  ctx: ContextoBuscaGlobal,
+): ItemBuscaGlobal | null {
+  if (!filtrosSaoSoModelo(f)) return null;
+  const href = hashModelo(f.marca!, f.modelo!);
+  const doIndice = ctx.marcas?.find(
+    (m) =>
+      m.tipo === "modelo" &&
+      m.hash === href &&
+      marcaOuModeloValidoParaBuscaGlobal(m),
+  );
+  if (doIndice) return itemDeBusca(doIndice);
+  const titulo = f.modelo!.replace(/-/g, " ");
+  const marcaRotulo = f.marca!.replace(/-/g, " ");
+  return {
+    id: "marca:" + href,
+    categoria: "marca",
+    titulo: titulo.charAt(0).toUpperCase() + titulo.slice(1),
+    detalhe: "modelo · " + marcaRotulo,
+    href,
+  };
 }
 
 function rotuloPotencia(slug: string): string {
@@ -754,7 +812,9 @@ export function resumoFiltrosParser(
     const t = ctx.tipos?.find((x) => x.coluna === f.tipo);
     partes.push(t?.rotulo ?? f.tipo);
   }
-  if (f.marca) partes.push(f.marca);
+  if (f.marca && f.modelo) partes.push(f.marca + " " + f.modelo);
+  else if (f.marca) partes.push(f.marca);
+  else if (f.modelo) partes.push(f.modelo);
   if (f.anoFab !== undefined) partes.push("fab. " + rotuloAno(f.anoFab));
   if (f.anoMod !== undefined) partes.push("mod. " + rotuloAno(f.anoMod));
   const local = rotuloLocal(f, ctx);
@@ -774,6 +834,7 @@ export function hashPesquisaDeFiltros(f: FiltrosParser, q = ""): string {
   }
   if (f.tipo) p.set("tipo", slugTipo(f.tipo));
   if (f.marca) p.set("marca", f.marca);
+  if (f.marca && f.modelo) p.set("modelo", f.modelo);
   if (f.cor) p.set("cor", f.cor);
   if (f.combustivel) p.set("combustivel", f.combustivel);
   if (f.potencia) p.set("potencia", f.potencia);
@@ -1202,6 +1263,7 @@ export function buscarGlobal(
   // a intenção (lugar/marca/página) deve aparecer antes da consulta pronta.
   // Consultas com dimensão real (“vermelha Curitiba”) mantêm a consulta no topo.
   // Exceção: marca/modelo + cidade/UF/região → “Pesquisar: …” em 1º (Enter).
+  // Modelo sozinho / no Brasil → `#/modelo/…` em 1º.
   // Marca sozinha (“ferrari”) → `#/marca/ferrari` em 1º, não a consulta.
   const paginaEstrutural = intencao.paginasPrioritarias.some(
     (h) =>
@@ -1211,10 +1273,16 @@ export function buscarGlobal(
       h.startsWith(HASH_EXCLUSIVOS + "?"),
   );
   const marcaComLocal = filtrosSaoMarcaComLocalidade(filtros);
+  const soModelo = filtrosSaoSoModelo(filtros);
+  const itemModelo = soModelo ? itemModeloDeFiltros(filtros, ctx) : null;
   const soMarca = filtrosSaoSoMarca(filtros);
   if (consultaPronta && marcaComLocal) {
     out.push(consultaPronta);
     out.push(...prioritarios);
+  } else if (itemModelo) {
+    out.push(itemModelo);
+    out.push(...prioritarios);
+    if (consultaPronta) out.push(consultaPronta);
   } else if (
     prioritarios.length &&
     (intencao.perguntaNatural || paginaEstrutural || soMarca)
