@@ -1,11 +1,23 @@
 /**
  * Testes da estrela compacta nas sugestões de município da busca global,
- * do botão Limpar (confirmação inline) e do Sortear duelo no painel de
- * Favoritas.
+ * do botão Limpar (confirmação inline), do Sortear duelo no painel de
+ * Favoritas e das intenções de frota nacional / rankings na Home.
  */
 
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  criarIndice,
+  criarIndiceExclusivos,
+  criarIndiceLugares,
+  criarIndiceVeiculos,
+} from "./busca";
+import {
+  HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+} from "./busca-global-intencao";
 import {
   MIN_DUELO_FAVORITAS,
   MS_CONFIRMAR_LIMPAR_FAVORITAS,
@@ -20,8 +32,10 @@ import {
   htmlItemSugestaoBusca,
   mostrarBotaoLimparFavoritas,
   mostrarBotaoSortearDueloFavoritas,
+  resultadosBuscaHome,
   sincronizarBotaoLimparFavoritas,
   sortearDueloFavoritas,
+  sugestoesFrotaRankingHome,
 } from "./busca-ui";
 import { hashComparar } from "./comparar";
 import {
@@ -40,6 +54,7 @@ import {
   htmlFaixaSugestoesRapidas,
   type ItemRecente,
 } from "./recentes-busca";
+import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
 
 const SP = { codigo: "3550308", nome: "São Paulo", uf: "SP" };
 const RJ = { codigo: "3304557", nome: "Rio de Janeiro", uf: "RJ" };
@@ -668,5 +683,150 @@ describe("botão Sortear duelo no painel de Favoritas", () => {
     expect(css).toMatch(/@media print[\s\S]*\[data-busca-sortear-duelo-fav\]/);
     expect(css).toMatch(/@media print[\s\S]*\.busca-sortear-duelo-fav/);
     expect(css).toMatch(/@media print[\s\S]*\.busca-cabecalho-acoes/);
+  });
+});
+
+describe("intenções frota nacional / rankings na busca da Home", () => {
+  const indiceMun = criarIndice({
+    "3550308": { nome: "São Paulo", uf: "SP", populacao: 1 },
+    "4106902": { nome: "Curitiba", uf: "PR", populacao: 1 },
+  });
+  const lugares = criarIndiceLugares({
+    SP: "São Paulo",
+    PR: "Paraná",
+    MG: "Minas Gerais",
+  });
+  const exclusivos = criarIndiceExclusivos();
+  const veiculos = criarIndiceVeiculos({
+    marcas: [
+      {
+        id: 0,
+        nome: "Ferrari",
+        slug: "ferrari",
+        grupo: "veiculo",
+        total: 200,
+        arquivo: -1,
+      },
+      {
+        id: 1,
+        nome: "Sem modelo informado",
+        slug: "sem-modelo-informado",
+        grupo: "veiculo",
+        total: 9999,
+        arquivo: -1,
+      },
+    ],
+    modelos: [
+      {
+        id: 0,
+        nome: "488",
+        slug: "488",
+        marca: 0,
+        grupo: "veiculo",
+        total: 50,
+      },
+      {
+        id: 1,
+        nome: "Sem modelo informado",
+        slug: "sem-modelo-informado",
+        marca: 0,
+        grupo: "veiculo",
+        total: 1,
+      },
+    ],
+  });
+  const indice = [...indiceMun, ...lugares, ...exclusivos, ...veiculos];
+
+  it.each([
+    ["quantos carros no brasil", HASH_BRASIL],
+    ["quantas motos no brasil", HASH_BRASIL],
+    ["frota do brasil", HASH_BRASIL],
+    ["cidades com mais carros", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    ["carros por habitante", HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO],
+    ["cidades com mais motos", HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO],
+    ["estados com mais carros", HASH_RANKING_ESTADOS_INTENCAO],
+    ["ranking de estados", HASH_RANKING_ESTADOS_INTENCAO],
+    ["ranking de cidades", HASH_RANKING_MUNICIPIOS_INTENCAO],
+  ])("sugestões: “%s” → %s", (q, href) => {
+    const sugs = sugestoesFrotaRankingHome(q);
+    expect(sugs.length).toBeGreaterThanOrEqual(1);
+    expect(sugs[0]?.href).toBe(href);
+    const { sugestoes } = resultadosBuscaHome(q, indice, {
+      comFrotaRanking: true,
+    });
+    expect(sugestoes[0]?.href).toBe(href);
+  });
+
+  it("sem comFrotaRanking não injeta rankings (filtro de veículo / pickers)", () => {
+    expect(
+      resultadosBuscaHome("cidades com mais carros", indice, {
+        comFrotaRanking: false,
+      }).sugestoes,
+    ).toEqual([]);
+    expect(sugestoesFrotaRankingHome("cidades com mais carros")[0]?.href).toBe(
+      HASH_RANKING_MUNICIPIOS_INTENCAO,
+    );
+  });
+
+  it("não confunde ranking de frota com exclusivos; carros ≠ motos", () => {
+    const ranking = resultadosBuscaHome("cidades com mais carros", indice, {
+      comFrotaRanking: true,
+    }).sugestoes;
+    expect(ranking[0]?.href).toBe(HASH_RANKING_MUNICIPIOS_INTENCAO);
+    expect(ranking.some((s) => s.href.startsWith(HASH_EXCLUSIVOS))).toBe(false);
+
+    const carrosExc = resultadosBuscaHome(
+      "carros exclusivos em curitiba",
+      indice,
+      { comFrotaRanking: true },
+    ).sugestoes;
+    expect(carrosExc[0]?.href).toBe("#/exclusivos?cidade=4106902");
+    expect(carrosExc[0]?.href).not.toContain("motos-exclusivas");
+
+    const motosExc = resultadosBuscaHome(
+      "motos exclusivas em curitiba",
+      indice,
+      { comFrotaRanking: true },
+    ).sugestoes;
+    expect(motosExc[0]?.href).toBe(
+      "#/exclusivos?cat=motos-exclusivas&cidade=4106902",
+    );
+    expect(motosExc[0]?.href).not.toBe("#/exclusivos?cidade=4106902");
+  });
+
+  it("mantém cidade/UF/marca e exclui Sem modelo informado", () => {
+    expect(
+      resultadosBuscaHome("curitiba", indice, { comFrotaRanking: true })
+        .sugestoes[0]?.href,
+    ).toContain("curitiba");
+    expect(
+      resultadosBuscaHome("parana", indice, { comFrotaRanking: true })
+        .sugestoes[0]?.tipo,
+    ).toBe("estado");
+    expect(
+      resultadosBuscaHome("ferrari", indice, { comFrotaRanking: true })
+        .sugestoes[0]?.href,
+    ).toBe("#/marca/ferrari");
+
+    const todas = resultadosBuscaHome("sem modelo", indice, {
+      comFrotaRanking: true,
+    }).sugestoes;
+    for (const s of todas) {
+      expect(s.nome.toLowerCase()).not.toContain("sem modelo informado");
+      expect(s.href).not.toContain("sem-modelo-informado");
+    }
+  });
+
+  it("criarBusca da Home liga comFrotaRanking via painelQuandoVazio", () => {
+    const modulo = readFileSync(
+      new URL("./busca-ui.ts", import.meta.url),
+      "utf8",
+    );
+    expect(modulo).toContain("resultadosBuscaHome");
+    expect(modulo).toContain("sugestoesFrotaRankingHome");
+    expect(modulo).toContain("interpretarIntencaoBuscaGlobal");
+    expect(modulo).toMatch(
+      /resultadosBuscaHome\([\s\S]*comFrotaRanking:\s*painelVazio/,
+    );
   });
 });

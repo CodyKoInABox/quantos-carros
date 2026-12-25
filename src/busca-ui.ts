@@ -1,6 +1,15 @@
 /** Campo de busca de cidades, marcas e modelos (combobox acessível, navegável pelo teclado). */
 
 import { buscar, limitarPorTipo, moverAtivo } from "./busca";
+import {
+  HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+  ehHrefRankingIntencao,
+  interpretarIntencaoBuscaGlobal,
+} from "./busca-global-intencao";
 import { hashComparar } from "./comparar";
 import { TEXTO_RESUMO_COPIADO, gerarResumoFavoritas } from "./copiar-resumo";
 import { TEXTO_FALHOU, copiarTexto, mostrarAviso } from "./copiar-link";
@@ -18,7 +27,7 @@ import {
   urlFavoritas,
 } from "./favoritos";
 import { esc } from "./html";
-import { hashMunicipio } from "./rotas";
+import { HASH_BRASIL, hashMunicipio } from "./rotas";
 import { temaAtual } from "./tema";
 import type { ItemBusca } from "./busca";
 import type { Frota, Municipios } from "./dados";
@@ -334,6 +343,113 @@ function deBusca(item: ItemBusca): ItemLista {
   };
 }
 
+/**
+ * Rótulos das páginas de frota nacional / rankings (paridade Ctrl+K / PR #934).
+ * Só hrefs reais — sem params inventados.
+ */
+const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
+  Record<string, Pick<ItemSugestaoBusca, "tipo" | "nome" | "detalhe">>
+> = {
+  [HASH_BRASIL]: {
+    tipo: "brasil",
+    nome: "Brasil",
+    detalhe: "visão geral do país",
+  },
+  [HASH_RANKING_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Rankings",
+    detalhe: "página",
+  },
+  [HASH_RANKING_MUNICIPIOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Ranking de municípios",
+    detalhe: "página",
+  },
+  [HASH_RANKING_ESTADOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Ranking de estados",
+    detalhe: "página",
+  },
+  [HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Carros por habitante",
+    detalhe: "ranking · municípios",
+  },
+  [HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Cidades com mais motos",
+    detalhe: "ranking · municípios",
+  },
+};
+
+/**
+ * Sugestões de frota nacional e rankings para a barra da Home, reusando
+ * `interpretarIntencaoBuscaGlobal` (mesmo destino que o Ctrl+K).
+ * Exclusivos / marca+local / modelo ficam em `buscar()` — aqui só Brasil e
+ * rankings.
+ */
+export function sugestoesFrotaRankingHome(
+  consulta: string,
+): ItemSugestaoBusca[] {
+  const intencao = interpretarIntencaoBuscaGlobal(consulta);
+  const out: ItemSugestaoBusca[] = [];
+  const vistos = new Set<string>();
+  for (const href of intencao.paginasPrioritarias) {
+    if (href !== HASH_BRASIL && !ehHrefRankingIntencao(href)) continue;
+    if (vistos.has(href)) continue;
+    const rotulo = ROTULO_PAGINA_INTENCAO_HOME[href];
+    if (!rotulo) continue;
+    vistos.add(href);
+    out.push({ ...rotulo, href });
+  }
+  return out;
+}
+
+/**
+ * Resultados da busca da Home: intenções de frota/ranking no topo + fuzzy
+ * (`buscar`), deduplicado por href. Mantém exclusivos / marca+local / modelo
+ * de `buscar` e nunca inventa rotas.
+ */
+export function resultadosBuscaHome(
+  consulta: string,
+  indice: ItemBusca[],
+  opcoes: {
+    /** Liga sugestões de frota nacional / rankings (só a busca do topo). */
+    comFrotaRanking?: boolean;
+    porTipo?: number;
+    limite?: number;
+  } = {},
+): {
+  sugestoes: ItemSugestaoBusca[];
+  itensBusca: Array<ItemBusca | undefined>;
+} {
+  const porTipo = opcoes.porTipo ?? POR_TIPO;
+  const limite = opcoes.limite ?? LIMITE;
+  const prioridade = opcoes.comFrotaRanking
+    ? sugestoesFrotaRankingHome(consulta)
+    : [];
+  const hrefPrioridade = new Set(prioridade.map((s) => s.href));
+  const fuzzy = limitarPorTipo(
+    buscar(indice, consulta, 200),
+    porTipo,
+    limite,
+  ).filter((it) => !hrefPrioridade.has(it.hash));
+
+  const sugestoes: ItemSugestaoBusca[] = [];
+  const itens: Array<ItemBusca | undefined> = [];
+  for (const s of prioridade) {
+    if (sugestoes.length >= limite) break;
+    sugestoes.push(s);
+    itens.push(undefined);
+  }
+  for (const it of fuzzy) {
+    if (sugestoes.length >= limite) break;
+    sugestoes.push(deBusca(it));
+    itens.push(it);
+  }
+  return { sugestoes, itensBusca: itens };
+}
+
 function deRecente(item: ItemRecente): ItemLista {
   return {
     tipo: item.tipo,
@@ -393,7 +509,8 @@ export function criarBusca(
   const input = container.querySelector<HTMLInputElement>("input")!;
   const lista = container.querySelector<HTMLUListElement>("ul")!;
   let resultados: ItemLista[] = [];
-  let itensBusca: ItemBusca[] = [];
+  /** Paralelo a `resultados` no modo busca; `undefined` = sugestão de página (frota/ranking). */
+  let itensBusca: Array<ItemBusca | undefined> = [];
   let ativo = -1;
   let carregandoMais: Promise<void> | null = null;
   let maisCarregados = !opcoes.carregarMais;
@@ -537,12 +654,14 @@ export function criarBusca(
       return;
     }
     modo = "busca";
-    itensBusca = limitarPorTipo(
-      buscar(indice, input.value, 200),
-      POR_TIPO,
-      LIMITE,
+    // Frota nacional / rankings: mesma intenção do Ctrl+K (só na busca do topo).
+    const { sugestoes, itensBusca: paralelos } = resultadosBuscaHome(
+      input.value,
+      indice,
+      { comFrotaRanking: painelVazio, porTipo: POR_TIPO, limite: LIMITE },
     );
-    pintarLista(itensBusca.map(deBusca));
+    itensBusca = paralelos;
+    pintarLista(sugestoes);
   };
 
   const garantirMais = () => {
