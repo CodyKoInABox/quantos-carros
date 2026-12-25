@@ -1,48 +1,149 @@
 /**
  * Limpeza visual de `#/estado/:uf` e `#/regiao/:slug`: cabeçalho no padrão
  * Município/Brasil, abas leves, KPIs e tabelas polidos.
+ * Orientação do topo: breadcrumb + faixa Explorar (descoberta).
  * Importado só pelo chunk da página — não editar `style.css`.
  */
 
-/* —— Escopo —— */
+/* —— Escopo: cabe na coluna .pagina (max 64rem) sem overflow —— */
 
 .lug-moderno {
+  --lug-descoberta-suave: var(--cor-texto-suave, #57606a);
+  --lug-descoberta-texto: var(--cor-texto, #1f2328);
+  --lug-descoberta-apagado: color-mix(
+    in oklab,
+    var(--lug-descoberta-suave) 72%,
+    transparent
+  );
+  --lug-descoberta-anel: var(
+    --cor-anel-foco,
+    var(--cor-foco, var(--cor-acento))
+  );
+  --lug-descoberta-transicao:
+    border-color 0.15s ease, background-color 0.15s ease, color 0.12s ease;
   min-width: 0;
   max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+/* —— Orientação: breadcrumb + faixa de descoberta (topo) —— */
+
+.lug-moderno .lug-orientacao {
+  box-sizing: border-box;
+  max-width: min(64rem, 100%);
+  min-width: 0;
+  margin: 0 auto 0.75rem;
+  padding: 0;
+  overflow-x: clip;
 }
 
 /* —— Breadcrumb discreto (sem azul sublinhado cru) —— */
 
-.lug-moderno .mun-breadcrumb {
-  margin: 0 0 0.45rem;
+.lug-moderno .mun-breadcrumb,
+.lug-moderno .lug-breadcrumb {
+  margin: 0 0 0.4rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
   font-size: 0.86rem;
-  color: var(--cor-texto-suave);
+  line-height: 1.35;
+  color: var(--lug-descoberta-suave);
 }
 
 .lug-moderno .mun-breadcrumb a,
-.lug-moderno .mun-breadcrumb a:visited {
-  color: var(--cor-texto-suave);
+.lug-moderno .mun-breadcrumb a:visited,
+.lug-moderno .lug-breadcrumb a,
+.lug-moderno .lug-breadcrumb a:visited {
+  color: var(--lug-descoberta-suave);
   text-decoration: none;
   font-weight: 550;
   background: transparent;
 }
 
-.lug-moderno .mun-breadcrumb a:hover {
+.lug-moderno .mun-breadcrumb a:hover,
+.lug-moderno .lug-breadcrumb a:hover {
   color: var(--cor-texto);
   background: color-mix(in oklab, var(--cor-superficie-2) 70%, transparent);
   text-decoration: none;
 }
 
-.lug-moderno .mun-breadcrumb a:focus-visible {
-  outline: 2px solid var(--cor-foco);
+.lug-moderno .mun-breadcrumb a:focus-visible,
+.lug-moderno .lug-breadcrumb a:focus-visible {
+  outline: 2px solid var(--lug-descoberta-anel);
   outline-offset: 2px;
 }
 
-.lug-moderno .mun-breadcrumb a[aria-current="page"] {
-  color: var(--cor-texto);
+.lug-moderno .mun-breadcrumb a[aria-current="page"],
+.lug-moderno .lug-breadcrumb a[aria-current="page"] {
+  color: var(--lug-descoberta-texto);
   font-weight: 650;
   pointer-events: none;
   text-decoration: none;
+}
+
+.lug-moderno .lug-descoberta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.35rem 0.55rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--lug-descoberta-suave);
+  overflow-x: clip;
+}
+
+.lug-moderno .lug-descoberta-rotulo {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--lug-descoberta-texto);
+  letter-spacing: 0.01em;
+}
+
+.lug-moderno .lug-descoberta-links {
+  display: inline;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lug-moderno .lug-descoberta-sep {
+  color: var(--lug-descoberta-apagado);
+  font-weight: 500;
+  user-select: none;
+}
+
+.lug-moderno .lug-descoberta-atalho,
+.lug-moderno .lug-descoberta-atalho:visited {
+  color: var(--cor-link, #0969da);
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 0.12em;
+  border-radius: 2px;
+  transition: var(--lug-descoberta-transicao);
+}
+
+.lug-moderno .lug-descoberta-atalho:hover,
+.lug-moderno .lug-descoberta-atalho:focus-visible {
+  color: var(--cor-link-hover, var(--cor-link, #0969da));
+  text-decoration: underline;
+}
+
+.lug-moderno .lug-descoberta-atalho:focus-visible {
+  outline: 2px solid var(--lug-descoberta-anel);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.lug-moderno .lug-descoberta-atalho:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* —— Hero: título + ações na mesma linha (desktop) —— */
@@ -364,10 +465,34 @@ html[data-tema="escuro"] .lug-moderno .lug-hero .mun-kpis > div,
   box-shadow: var(--ds-card-sombra);
 }
 
+html[data-tema="escuro"] .lug-moderno,
+:root[data-tema="escuro"] .lug-moderno {
+  --lug-descoberta-texto: var(--cor-texto, #e6edf3);
+  --lug-descoberta-suave: var(--cor-texto-suave, #9da7b3);
+  --lug-descoberta-apagado: color-mix(
+    in oklab,
+    var(--lug-descoberta-suave) 68%,
+    transparent
+  );
+}
+
 html[data-tema="escuro"] .lug-moderno .mun-breadcrumb a:hover,
-:root[data-tema="escuro"] .lug-moderno .mun-breadcrumb a:hover {
+html[data-tema="escuro"] .lug-moderno .lug-breadcrumb a:hover,
+:root[data-tema="escuro"] .lug-moderno .mun-breadcrumb a:hover,
+:root[data-tema="escuro"] .lug-moderno .lug-breadcrumb a:hover {
   color: var(--cor-texto);
   background: color-mix(in oklab, var(--cor-superficie-2) 55%, transparent);
+}
+
+html[data-tema="escuro"] .lug-moderno .lug-descoberta-atalho,
+html[data-tema="escuro"] .lug-moderno .lug-descoberta-atalho:visited,
+html[data-tema="escuro"] .lug-moderno .lug-descoberta-atalho:hover,
+html[data-tema="escuro"] .lug-moderno .lug-descoberta-atalho:focus-visible,
+:root[data-tema="escuro"] .lug-moderno .lug-descoberta-atalho,
+:root[data-tema="escuro"] .lug-moderno .lug-descoberta-atalho:visited,
+:root[data-tema="escuro"] .lug-moderno .lug-descoberta-atalho:hover,
+:root[data-tema="escuro"] .lug-moderno .lug-descoberta-atalho:focus-visible {
+  color: var(--cor-link-hover, var(--cor-link, #58a6ff));
 }
 
 html[data-tema="escuro"] .lug-moderno .lug-nav-pills .lug-pilula.atual,
@@ -427,6 +552,8 @@ html[data-tema="escuro"] .lug-moderno .lug-tipos tbody th a,
 }
 
 @media (max-width: 360px) {
+  .lug-moderno .lug-orientacao,
+  .lug-moderno .lug-descoberta,
   .lug-moderno .lug-hero,
   .lug-moderno .lug-nav-pills,
   .lug-moderno .lug-mun-controles,
@@ -434,6 +561,16 @@ html[data-tema="escuro"] .lug-moderno .lug-tipos tbody th a,
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .lug-moderno .lug-orientacao {
+    margin-bottom: 0.55rem;
+  }
+
+  .lug-moderno .lug-descoberta {
+    font-size: 0.78rem;
+    gap: 0.25rem 0.4rem;
   }
 
   .lug-moderno .lug-hero .municipio-titulo {
@@ -468,12 +605,19 @@ html[data-tema="escuro"] .lug-moderno .lug-tipos tbody th a,
 }
 
 @media print {
+  .lug-moderno .lug-descoberta,
   .lug-moderno .lug-hero .mun-acoes-rapidas,
   .lug-moderno .lug-hero .mun-nav-secoes,
   .lug-moderno .lug-nav-pills,
   .lug-moderno .lug-mun-controles,
   .lug-moderno .lug-mun-busca-wrap {
     display: none !important;
+  }
+
+  .lug-moderno .lug-orientacao {
+    margin: 0 0 0.35rem;
+    max-width: 100%;
+    overflow: visible;
   }
 
   .lug-moderno .lug-hero .mun-kpis > div {

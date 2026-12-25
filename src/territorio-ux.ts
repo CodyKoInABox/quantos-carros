@@ -1,6 +1,7 @@
 /**
  * Hero, KPIs, ações rápidas e navegação por seções das páginas territoriais
  * (#/brasil, #/regiao/:slug, #/estado/:uf), no mesmo padrão visual de #/municipio.
+ * Orientação do topo em estado/região: breadcrumb + faixa Explorar (descoberta).
  */
 
 import "./territorio-nav-pills-moderno.css";
@@ -28,7 +29,13 @@ import {
   hashPesquisa,
   type LocalPesquisa,
 } from "./pesquisa";
-import { hashExclusivosUf } from "./exclusivos";
+import {
+  ESTADO_EXCLUSIVOS_PADRAO,
+  hashExclusivosEstado,
+  hashExclusivosRegiao,
+  hashExclusivosUf,
+  type TipoExclusivo,
+} from "./exclusivos";
 import {
   ESTADO_PADRAO as ESTADO_RANKING_MUN_PADRAO,
   hashRankingMunicipios,
@@ -39,6 +46,45 @@ import type { AgregadoLugar } from "./regiao-estado";
 import { regiaoDaUf } from "./regiao-estado-base";
 import { pct } from "./municipio-mm";
 import type { Tipo } from "./selecao";
+
+/** Home / mapa (`#/`) — âncora do breadcrumb `Início`. */
+export const HASH_INICIO_TERRITORIO = "#/";
+
+/** Comparador de estados (descoberta em `#/estado/:uf`). */
+export const HASH_COMPARAR_ESTADOS_DESCOBERTA = "#/comparar/estados";
+
+/** Comparador de regiões (descoberta em `#/regiao/:slug`). */
+export const HASH_COMPARAR_REGIOES_DESCOBERTA = "#/comparar/regioes";
+
+/** Ranking de cidades / municípios. */
+export const HASH_RANKING_MUNICIPIOS_DESCOBERTA = "#/ranking/municipios";
+
+/** Ranking de estados. */
+export const HASH_RANKING_ESTADOS_DESCOBERTA = "#/ranking/estados";
+
+/** Classe do wrapper breadcrumb + Explorar. */
+export const CLASSE_ORIENTACAO_LUGAR = "lug-orientacao";
+
+/** Classe do breadcrumb territorial (reusa tipografia `.mun-breadcrumb`). */
+export const CLASSE_BREADCRUMB_LUGAR = "mun-breadcrumb lug-breadcrumb";
+
+/** Id estável da faixa de descoberta no topo de estado/região. */
+export const ID_LUG_DESCOBERTA = "lug-descoberta-atalhos";
+
+/** `aria-label` da trilha Início › Brasil › …. */
+export const ARIA_BREADCRUMB_LUGAR = "Você está em";
+
+/** `aria-label` da faixa Explorar em `#/estado/:uf`. */
+export const ARIA_DESCOBERTA_ESTADO = "Explorar a partir deste estado";
+
+/** `aria-label` da faixa Explorar em `#/regiao/:slug`. */
+export const ARIA_DESCOBERTA_REGIAO = "Explorar a partir desta região";
+
+/** Item da faixa de descoberta (estado ou região). */
+export interface AtalhoDescobertaLugar {
+  href: string;
+  rotulo: string;
+}
 
 /** Link `#/ranking/municipios` filtrado por UF. */
 function hashRankingsEstado(uf: string): string {
@@ -132,29 +178,220 @@ export function tipoPredominanteLugar(
   return melhor && melhor.qtd > 0 ? melhor : null;
 }
 
-/** Breadcrumb Brasil → Região → Estado (página atual). */
+/** Item do breadcrumb (`<li><a>…</a></li>`). */
+function itemBreadcrumbLugar(
+  href: string,
+  rotulo: string,
+  atual = false,
+): string {
+  const aria = atual ? ' aria-current="page"' : "";
+  return `<li><a href="${esc(href)}"${aria}>${esc(rotulo)}</a></li>`;
+}
+
+/**
+ * Deep-link `#/exclusivos` filtrado pela UF e pelo grupo (carros ≠ motos).
+ * Carros: `#/exclusivos?uf=<uf>` · Motos: `#/exclusivos?cat=motos-exclusivas&uf=<uf>`.
+ */
+export function hashExclusivosUfLugar(
+  uf: string,
+  tipo: TipoExclusivo = "carros",
+): string {
+  const u = uf.trim().toUpperCase();
+  if (tipo === "carros") return hashExclusivosUf(u);
+  return hashExclusivosEstado({
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    categoria: "motos-exclusivas",
+    uf: u,
+  });
+}
+
+/**
+ * Deep-link `#/exclusivos` filtrado pela região e pelo grupo (carros ≠ motos).
+ * Carros: `#/exclusivos?regiao=<slug>` ·
+ * Motos: `#/exclusivos?cat=motos-exclusivas&regiao=<slug>`.
+ */
+export function hashExclusivosRegiaoLugar(
+  slug: string,
+  tipo: TipoExclusivo = "carros",
+): string {
+  const regiao = slug.trim().toLowerCase();
+  if (tipo === "carros") return hashExclusivosRegiao(regiao);
+  return hashExclusivosEstado({
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    categoria: "motos-exclusivas",
+    regiao,
+  });
+}
+
+/**
+ * Breadcrumb Início › Brasil › Região › Estado (página atual).
+ * Links reais: `#/`, `#/brasil`, `#/regiao/<regiao>`.
+ */
 export function htmlBreadcrumbEstado(uf: string, nomeEstado: string): string {
   const regiao = regiaoDaUf(uf);
+  const ufNorm = uf.trim().toUpperCase();
   return (
-    `<nav class="mun-breadcrumb" aria-label="Você está em">` +
+    `<nav class="${CLASSE_BREADCRUMB_LUGAR}" data-lug-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_LUGAR}">` +
     `<ol>` +
-    `<li><a href="${HASH_BRASIL}">Brasil</a></li>` +
-    (regiao
-      ? `<li><a href="${esc(hashRegiao(regiao.slug))}">${esc(regiao.nome)}</a></li>`
-      : "") +
-    `<li><a href="${esc(hashEstado(uf))}" aria-current="page">${esc(nomeEstado)} (${esc(uf)})</a></li>` +
+    itemBreadcrumbLugar(HASH_INICIO_TERRITORIO, "Início") +
+    itemBreadcrumbLugar(HASH_BRASIL, "Brasil") +
+    (regiao ? itemBreadcrumbLugar(hashRegiao(regiao.slug), regiao.nome) : "") +
+    itemBreadcrumbLugar(hashEstado(ufNorm), `${nomeEstado} (${ufNorm})`, true) +
     `</ol></nav>`
   );
 }
 
-/** Breadcrumb Brasil → Região (página atual). */
+/**
+ * Breadcrumb Início › Brasil › Região (página atual).
+ * Links reais: `#/`, `#/brasil`.
+ */
 export function htmlBreadcrumbRegiao(slug: string, nome: string): string {
   return (
-    `<nav class="mun-breadcrumb" aria-label="Você está em">` +
+    `<nav class="${CLASSE_BREADCRUMB_LUGAR}" data-lug-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_LUGAR}">` +
     `<ol>` +
-    `<li><a href="${HASH_BRASIL}">Brasil</a></li>` +
-    `<li><a href="${esc(hashRegiao(slug))}" aria-current="page">${esc(nome)}</a></li>` +
+    itemBreadcrumbLugar(HASH_INICIO_TERRITORIO, "Início") +
+    itemBreadcrumbLugar(HASH_BRASIL, "Brasil") +
+    itemBreadcrumbLugar(hashRegiao(slug), nome, true) +
     `</ol></nav>`
+  );
+}
+
+/**
+ * Caminhos principais a partir de `#/estado/:uf`: comparar estados,
+ * rankings (cidades / estados) e exclusivos (carros ≠ motos) filtrados pela UF.
+ */
+export function atalhosDescobertaEstado(
+  uf: string,
+): readonly AtalhoDescobertaLugar[] {
+  const ufNorm = uf.trim().toUpperCase();
+  return [
+    {
+      href: HASH_COMPARAR_ESTADOS_DESCOBERTA,
+      rotulo: "Comparar este estado",
+    },
+    {
+      href: HASH_RANKING_MUNICIPIOS_DESCOBERTA,
+      rotulo: "Ranking de cidades",
+    },
+    {
+      href: HASH_RANKING_ESTADOS_DESCOBERTA,
+      rotulo: "Ranking de estados",
+    },
+    {
+      href: hashExclusivosUfLugar(ufNorm, "carros"),
+      rotulo: "Carros exclusivos",
+    },
+    {
+      href: hashExclusivosUfLugar(ufNorm, "motos"),
+      rotulo: "Motos exclusivas",
+    },
+  ];
+}
+
+/**
+ * Caminhos principais a partir de `#/regiao/:slug`: comparar regiões,
+ * rankings (cidades / estados) e exclusivos (carros ≠ motos) filtrados pela região.
+ */
+export function atalhosDescobertaRegiao(
+  slug: string,
+): readonly AtalhoDescobertaLugar[] {
+  const regiao = slug.trim().toLowerCase();
+  return [
+    {
+      href: HASH_COMPARAR_REGIOES_DESCOBERTA,
+      rotulo: "Comparar esta região",
+    },
+    {
+      href: HASH_RANKING_MUNICIPIOS_DESCOBERTA,
+      rotulo: "Ranking de cidades",
+    },
+    {
+      href: HASH_RANKING_ESTADOS_DESCOBERTA,
+      rotulo: "Ranking de estados",
+    },
+    {
+      href: hashExclusivosRegiaoLugar(regiao, "carros"),
+      rotulo: "Carros exclusivos",
+    },
+    {
+      href: hashExclusivosRegiaoLugar(regiao, "motos"),
+      rotulo: "Motos exclusivas",
+    },
+  ];
+}
+
+/** Markup da faixa Explorar a partir de uma lista de atalhos. */
+function htmlFaixaDescobertaLugar(
+  itens: readonly AtalhoDescobertaLugar[],
+  ariaLabel: string,
+): string {
+  const links = itens
+    .map((a, i) => {
+      const link =
+        `<a class="lug-descoberta-atalho" href="${esc(a.href)}">` +
+        `${esc(a.rotulo)}</a>`;
+      if (i >= itens.length - 1) return link;
+      return (
+        link + ` <span class="lug-descoberta-sep" aria-hidden="true">·</span> `
+      );
+    })
+    .join("");
+  return (
+    `<nav class="lug-descoberta" id="${ID_LUG_DESCOBERTA}" ` +
+    `aria-label="${esc(ariaLabel)}">` +
+    `<span class="lug-descoberta-rotulo">Explorar</span>` +
+    `<span class="lug-descoberta-links">${links}</span>` +
+    `</nav>`
+  );
+}
+
+/**
+ * Faixa enxuta de descoberta em `#/estado/:uf`.
+ * Carros exclusivos e Motos exclusivas sempre separados (com `?uf=`).
+ */
+export function htmlDescobertaEstado(uf: string): string {
+  return htmlFaixaDescobertaLugar(
+    atalhosDescobertaEstado(uf),
+    ARIA_DESCOBERTA_ESTADO,
+  );
+}
+
+/**
+ * Faixa enxuta de descoberta em `#/regiao/:slug`.
+ * Carros exclusivos e Motos exclusivas sempre separados (com `?regiao=`).
+ */
+export function htmlDescobertaRegiao(slug: string): string {
+  return htmlFaixaDescobertaLugar(
+    atalhosDescobertaRegiao(slug),
+    ARIA_DESCOBERTA_REGIAO,
+  );
+}
+
+/**
+ * Orientação do topo em estado: breadcrumb + Explorar.
+ * Um bloco só — divulgação progressiva, coluna central de 64rem.
+ */
+export function htmlOrientacaoEstado(uf: string, nomeEstado: string): string {
+  return (
+    `<div class="${CLASSE_ORIENTACAO_LUGAR}">` +
+    htmlBreadcrumbEstado(uf, nomeEstado) +
+    htmlDescobertaEstado(uf) +
+    `</div>`
+  );
+}
+
+/**
+ * Orientação do topo em região: breadcrumb + Explorar.
+ * Um bloco só — divulgação progressiva, coluna central de 64rem.
+ */
+export function htmlOrientacaoRegiao(slug: string, nome: string): string {
+  return (
+    `<div class="${CLASSE_ORIENTACAO_LUGAR}">` +
+    htmlBreadcrumbRegiao(slug, nome) +
+    htmlDescobertaRegiao(slug) +
+    `</div>`
   );
 }
 

@@ -4,6 +4,19 @@ import type { AgregadoLugar } from "./regiao-estado";
 import { ordenarTipos } from "./selecao";
 import type { Tipo } from "./selecao";
 import {
+  ARIA_BREADCRUMB_LUGAR,
+  ARIA_DESCOBERTA_ESTADO,
+  ARIA_DESCOBERTA_REGIAO,
+  atalhosDescobertaEstado,
+  atalhosDescobertaRegiao,
+  CLASSE_ORIENTACAO_LUGAR,
+  HASH_COMPARAR_ESTADOS_DESCOBERTA,
+  HASH_COMPARAR_REGIOES_DESCOBERTA,
+  HASH_INICIO_TERRITORIO,
+  HASH_RANKING_ESTADOS_DESCOBERTA,
+  HASH_RANKING_MUNICIPIOS_DESCOBERTA,
+  hashExclusivosRegiaoLugar,
+  hashExclusivosUfLugar,
   hashPesquisaBrasil,
   hashPesquisaEstado,
   hashPesquisaRegiao,
@@ -13,10 +26,15 @@ import {
   htmlBreadcrumbEstado,
   htmlBreadcrumbRegiao,
   htmlCabecalhoBrasil,
+  htmlDescobertaEstado,
+  htmlDescobertaRegiao,
   htmlKpisBrasil,
   htmlKpisTerritorio,
   htmlMaisAcoesLugar,
   htmlNavSecoesTerritorio,
+  htmlOrientacaoEstado,
+  htmlOrientacaoRegiao,
+  ID_LUG_DESCOBERTA,
   ID_MAIS_ACOES_LUGAR,
   ligarNavSecoesTerritorio,
   marcarPillSecaoTerritorio,
@@ -74,24 +92,43 @@ describe("hashPesquisa territorial", () => {
 });
 
 describe("breadcrumbs territoriais", () => {
-  it("estado: Brasil → Região → Estado (UF)", () => {
+  it("estado: Início › Brasil › Região › Estado (UF) com links reais", () => {
     const html = htmlBreadcrumbEstado("SP", "São Paulo");
-    expect(html).toContain('aria-label="Você está em"');
+    expect(html).toContain(`aria-label="${ARIA_BREADCRUMB_LUGAR}"`);
+    expect(html).toContain(`href="${HASH_INICIO_TERRITORIO}"`);
+    expect(html).toContain(">Início</a>");
     expect(html).toContain('href="#/brasil"');
+    expect(html).toContain(">Brasil</a>");
     expect(html).toContain("Sudeste");
     expect(html).toContain('href="#/regiao/sudeste"');
     expect(html).toContain("São Paulo (SP)");
+    expect(html).toContain('href="#/estado/SP"');
     expect(html).toContain('aria-current="page"');
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Brasil"));
     expect(html.indexOf("Brasil")).toBeLessThan(html.indexOf("Sudeste"));
     expect(html.indexOf("Sudeste")).toBeLessThan(html.indexOf("(SP)"));
+    // Início / Brasil / Região sem aria-current (volta com 1 clique).
+    expect(html).toMatch(
+      new RegExp(`href="${HASH_INICIO_TERRITORIO}"(?![^>]*aria-current)`),
+    );
+    expect(html).toMatch(/href="#\/brasil"(?![^>]*aria-current)/);
+    expect(html).toMatch(/href="#\/regiao\/sudeste"(?![^>]*aria-current)/);
   });
 
-  it("região: Brasil → Região", () => {
+  it("região: Início › Brasil › Região", () => {
     const html = htmlBreadcrumbRegiao("nordeste", "Nordeste");
+    expect(html).toContain(`href="${HASH_INICIO_TERRITORIO}"`);
+    expect(html).toContain(">Início</a>");
     expect(html).toContain('href="#/brasil"');
+    expect(html).toContain(">Brasil</a>");
     expect(html).toContain("Nordeste");
+    expect(html).toContain('href="#/regiao/nordeste"');
     expect(html).toContain('aria-current="page"');
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
     expect(html).not.toContain("(SP)");
+    expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Brasil"));
+    expect(html.indexOf("Brasil")).toBeLessThan(html.indexOf("Nordeste"));
   });
 
   it("Brasil: painel nacional com SENATRAN e municípios", () => {
@@ -101,6 +138,124 @@ describe("breadcrumbs territoriais", () => {
     expect(html).toContain("Dados de ");
     expect(html).toContain("5.570");
     expect(html).toContain("municípios cobertos");
+  });
+});
+
+describe("descoberta Explorar (estado / região)", () => {
+  it("hashes de exclusivos separam carros × motos por UF e região", () => {
+    expect(hashExclusivosUfLugar("SP", "carros")).toBe("#/exclusivos?uf=sp");
+    expect(hashExclusivosUfLugar("SP", "motos")).toBe(
+      "#/exclusivos?cat=motos-exclusivas&uf=sp",
+    );
+    expect(hashExclusivosRegiaoLugar("sul", "carros")).toBe(
+      "#/exclusivos?regiao=sul",
+    );
+    expect(hashExclusivosRegiaoLugar("sul", "motos")).toBe(
+      "#/exclusivos?cat=motos-exclusivas&regiao=sul",
+    );
+    expect(hashExclusivosUfLugar("SP", "carros")).not.toContain(
+      "motos-exclusivas",
+    );
+    expect(hashExclusivosUfLugar("SP", "motos")).toContain("motos-exclusivas");
+    expect(hashExclusivosRegiaoLugar("sul", "carros")).not.toContain(
+      "motos-exclusivas",
+    );
+    expect(hashExclusivosRegiaoLugar("sul", "motos")).toContain(
+      "motos-exclusivas",
+    );
+  });
+
+  it("estado: atalhos com comparar, rankings e exclusivos separados", () => {
+    const atalhos = atalhosDescobertaEstado("SP");
+    expect(atalhos.map((a) => a.rotulo)).toEqual([
+      "Comparar este estado",
+      "Ranking de cidades",
+      "Ranking de estados",
+      "Carros exclusivos",
+      "Motos exclusivas",
+    ]);
+    expect(atalhos.map((a) => a.href)).toEqual([
+      HASH_COMPARAR_ESTADOS_DESCOBERTA,
+      HASH_RANKING_MUNICIPIOS_DESCOBERTA,
+      HASH_RANKING_ESTADOS_DESCOBERTA,
+      "#/exclusivos?uf=sp",
+      "#/exclusivos?cat=motos-exclusivas&uf=sp",
+    ]);
+    const html = htmlDescobertaEstado("SP");
+    expect(html).toContain(`id="${ID_LUG_DESCOBERTA}"`);
+    expect(html).toContain(`aria-label="${ARIA_DESCOBERTA_ESTADO}"`);
+    expect(html).toContain(">Explorar</span>");
+    expect(html).toContain('href="#/comparar/estados"');
+    expect(html).toContain('href="#/ranking/municipios"');
+    expect(html).toContain('href="#/ranking/estados"');
+    expect(html).toContain('href="#/exclusivos?uf=sp"');
+    expect(html).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;uf=sp"',
+    );
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    const iCarros = html.indexOf('href="#/exclusivos?uf=sp"');
+    const iMotos = html.indexOf(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;uf=sp"',
+    );
+    expect(iCarros).toBeGreaterThan(-1);
+    expect(iMotos).toBeGreaterThan(iCarros);
+    // Strict: link de carros nunca carrega cat=motos-exclusivas.
+    expect(html).toMatch(
+      /href="#\/exclusivos\?uf=sp"(?![^>]*motos-exclusivas)/,
+    );
+  });
+
+  it("região: atalhos com comparar, rankings e exclusivos separados", () => {
+    const atalhos = atalhosDescobertaRegiao("nordeste");
+    expect(atalhos.map((a) => a.rotulo)).toEqual([
+      "Comparar esta região",
+      "Ranking de cidades",
+      "Ranking de estados",
+      "Carros exclusivos",
+      "Motos exclusivas",
+    ]);
+    expect(atalhos.map((a) => a.href)).toEqual([
+      HASH_COMPARAR_REGIOES_DESCOBERTA,
+      HASH_RANKING_MUNICIPIOS_DESCOBERTA,
+      HASH_RANKING_ESTADOS_DESCOBERTA,
+      "#/exclusivos?regiao=nordeste",
+      "#/exclusivos?cat=motos-exclusivas&regiao=nordeste",
+    ]);
+    const html = htmlDescobertaRegiao("nordeste");
+    expect(html).toContain(`aria-label="${ARIA_DESCOBERTA_REGIAO}"`);
+    expect(html).toContain(">Explorar</span>");
+    expect(html).toContain('href="#/comparar/regioes"');
+    expect(html).toContain('href="#/ranking/municipios"');
+    expect(html).toContain('href="#/ranking/estados"');
+    expect(html).toContain('href="#/exclusivos?regiao=nordeste"');
+    expect(html).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;regiao=nordeste"',
+    );
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    expect(html).not.toContain("?uf=");
+  });
+
+  it("orientação junta breadcrumb + descoberta sem misturar carros/motos", () => {
+    const est = htmlOrientacaoEstado("PR", "Paraná");
+    expect(est).toContain(`class="${CLASSE_ORIENTACAO_LUGAR}"`);
+    expect(est).toContain(htmlBreadcrumbEstado("PR", "Paraná"));
+    expect(est).toContain(htmlDescobertaEstado("PR"));
+    expect(est).toContain(">Início</a>");
+    expect(est).toContain('href="#/regiao/sul"');
+    expect(est).toContain("Carros exclusivos");
+    expect(est).toContain("Motos exclusivas");
+    expect(est).toContain("#/exclusivos?uf=pr");
+    expect(est).toContain("motos-exclusivas&amp;uf=pr");
+
+    const reg = htmlOrientacaoRegiao("sul", "Sul");
+    expect(reg).toContain(`class="${CLASSE_ORIENTACAO_LUGAR}"`);
+    expect(reg).toContain(htmlBreadcrumbRegiao("sul", "Sul"));
+    expect(reg).toContain(htmlDescobertaRegiao("sul"));
+    expect(reg).toContain(">Início</a>");
+    expect(reg).toContain("#/exclusivos?regiao=sul");
+    expect(reg).toContain("motos-exclusivas&amp;regiao=sul");
   });
 });
 

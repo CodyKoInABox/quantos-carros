@@ -81,6 +81,15 @@ describe("markup página estado/região (observável)", () => {
     expect(pagina).toContain('class="lug-painel lug-painel-ux mun-secao-alvo"');
     expect(pagina).toContain("CLASSE_LINK_MAPA_UX");
     expect(pagina).toContain("htmlKpisTerritorio");
+    expect(pagina).toContain("htmlOrientacaoEstado");
+    expect(pagina).toContain("htmlOrientacaoRegiao");
+  });
+
+  it("print esconde a faixa Explorar junto das ações interativas", () => {
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.lug-descoberta[\s\S]*?display:\s*none\s*!important/,
+    );
+    expect(css).toContain(".lug-descoberta-atalho:focus-visible");
   });
 
   it("hierarquia de headings: h1 no hero e h2/h3 nas seções", () => {

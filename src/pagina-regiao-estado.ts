@@ -55,10 +55,10 @@ import { ordenarTipos } from "./selecao";
 import {
   htmlAcoesRapidasEstado,
   htmlAcoesRapidasRegiao,
-  htmlBreadcrumbEstado,
-  htmlBreadcrumbRegiao,
   htmlKpisTerritorio,
   htmlNavSecoesTerritorio,
+  htmlOrientacaoEstado,
+  htmlOrientacaoRegiao,
   ligarMaisAcoesLugar,
   ligarNavSecoesTerritorio,
 } from "./territorio-ux";
@@ -350,10 +350,10 @@ function secaoHeroLugar(
 ): string {
   const { dados, lugar, agregado, brasil } = c;
   const tipos = ordenarTipos(dados.meta.tipos);
-  const breadcrumb =
+  const orientacao =
     lugar.tipo === "estado"
-      ? htmlBreadcrumbEstado(lugar.chave, lugar.nome)
-      : htmlBreadcrumbRegiao(lugar.chave, lugar.nome);
+      ? htmlOrientacaoEstado(lugar.chave, lugar.nome)
+      : htmlOrientacaoRegiao(lugar.chave, lugar.nome);
   const acoes =
     lugar.tipo === "estado"
       ? htmlAcoesRapidasEstado(lugar.chave, lugar.nome, extrasAcoes)
@@ -376,7 +376,7 @@ function secaoHeroLugar(
     `</p>`;
   return (
     `<header class="municipio-cabecalho mun-hero lug-hero lug-hero-kpis-moderno">` +
-    breadcrumb +
+    orientacao +
     `<div class="mun-hero-topo lug-hero-topo">` +
     `<div class="mun-hero-identidade lug-hero-identidade">` +
     `<h1 class="municipio-titulo">${tituloHtml}</h1>` +
