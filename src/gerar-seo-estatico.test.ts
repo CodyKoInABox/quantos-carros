@@ -1219,6 +1219,10 @@ describe("Modelo × Cidade (helpers)", () => {
       fonteUrl: "https://example.test",
       ctas: [
         {
+          href: "../../../../#/municipio/3550308/modelos",
+          rotulo: "Abrir painel de São Paulo →",
+        },
+        {
           href: "../../../../#/modelo/porsche/911",
           rotulo: "Abrir painel do Porsche 911 →",
         },
@@ -1262,6 +1266,7 @@ describe("Modelo × Cidade (helpers)", () => {
     );
     expect(html).toContain(".destaques th:last-child{text-align:right}");
     expect(html).toContain("<th>Quantidade</th>");
+    expect(html).toContain('href="../../../../#/municipio/3550308/modelos"');
     expect(html).toContain('href="../../../../#/modelo/porsche/911"');
     expect(html).toContain(
       'href="../../../../#/pesquisa?local=municipio:3550308&amp;marca=porsche"',
@@ -2585,7 +2590,7 @@ describe("montarHtmlPagina", () => {
       fonteUrl: "https://www.gov.br/example",
       ctas: [
         {
-          href: "../../../#/municipio/3550308",
+          href: "../../../#/municipio/3550308/marcas",
           rotulo: "Abrir painel de São Paulo →",
         },
         {
@@ -2625,7 +2630,7 @@ describe("montarHtmlPagina", () => {
       "<h1>Quantas Ferrari existem em São Paulo (SP)?</h1>",
     );
     expect(html).toContain("478");
-    expect(html).toContain('href="../../../#/municipio/3550308"');
+    expect(html).toContain('href="../../../#/municipio/3550308/marcas"');
     expect(html).toContain('href="../../../#/marca/ferrari"');
     expect(html).toContain('href="../"');
     expect(html).toContain('href="../../../cidade/sao-paulo/"');
@@ -3275,6 +3280,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(mc911Sp).toContain(".destaques th:last-child{text-align:right}");
     expect(mc911Sp).toContain("<th>Quantidade</th>");
+    expect(mc911Sp).toContain('href="../../../../#/municipio/3550308/modelos"');
     expect(mc911Sp).toContain('href="../../../../#/modelo/porsche/911"');
     expect(mc911Sp).toContain(
       'href="../../../../#/pesquisa?local=municipio:3550308&amp;marca=porsche"',
@@ -3380,7 +3386,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/marca/ferrari/sao-paulo/"',
     );
     expect(mc).toContain("Quantas Ferrari tem em São Paulo?");
-    expect(mc).toContain('href="../../../#/municipio/3550308"');
+    expect(mc).toContain('href="../../../#/municipio/3550308/marcas"');
     expect(mc).toContain('href="../../../#/marca/ferrari"');
     expect(mc).toContain('href="../"');
     expect(mc).toContain('href="../../../cidade/sao-paulo/"');
@@ -3427,6 +3433,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(meSp).toContain('property="og:url"');
     expect(meSp).toContain("838"); // total real Ferrari no estado SP
     expect(meSp).toContain('href="../../../#/marca/ferrari"');
+    expect(meSp).toContain('href="../../../#/estado/sp/marcas"');
     expect(meSp).toContain('href="../../../estado/sp/"');
     expect(meSp).toContain('href="../"');
     // Cross-links para Modelo × Estado da marca/UF
@@ -4290,6 +4297,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(excCarrosSpCid).toContain(
       `class="cta" href="../../../${hashExclusivosCarrosCidade("3550308")}"`,
     );
+    expect(excCarrosSpCid).toContain(
+      'href="../../../#/municipio/3550308/exclusivos"',
+    );
     expect(excCarrosSpCid).toContain('href="../"');
     expect(excCarrosSpCid).toContain('href="../sp/"');
     expect(excCarrosSpCid).toContain('href="../../../cidade/sao-paulo/"');
@@ -4343,6 +4353,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(excMotosSpCid).toContain(
       `class="cta" href="../../../${escapeHtml(hashExclusivosMotosCidade("3550308"))}"`,
+    );
+    expect(excMotosSpCid).toContain(
+      'href="../../../#/municipio/3550308/exclusivos"',
     );
     expect(excMotosSpCid).toContain('href="../"');
     expect(excMotosSpCid).toContain('href="../sp/"');
@@ -4403,6 +4416,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
           if (!rel) continue;
           expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
         }
+        expect(htmlCid).toMatch(
+          /class="cta" href="\.\.\/\.\.\/\.\.\/#\/municipio\/\d{7}\/exclusivos"/,
+        );
         if (tipo === "carros") {
           expect(htmlCid).not.toMatch(/<td>Ducati<\/td>/);
           expect(htmlCid).not.toMatch(/<td>Harley-Davidson<\/td>/);

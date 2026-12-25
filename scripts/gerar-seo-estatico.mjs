@@ -5776,7 +5776,7 @@ export function gerarSeoEstatico({
         fonteUrl,
         ctas: [
           {
-            href: `../../../#/municipio/${cid.codigo}`,
+            href: `../../../#/municipio/${cid.codigo}/marcas`,
             rotulo: `Abrir painel de ${cid.nome} →`,
           },
           {
@@ -5937,7 +5937,7 @@ export function gerarSeoEstatico({
             rotulo: `Abrir painel da marca ${marca.nome} →`,
           },
           {
-            href: `../../../#/estado/${ufSlug}`,
+            href: `../../../#/estado/${ufSlug}/marcas`,
             rotulo: `Abrir painel de ${est.nome} →`,
           },
         ],
@@ -8426,6 +8426,10 @@ export function gerarSeoEstatico({
       fonteUrl,
       ctas: [
         {
+          href: `../../../../#/municipio/${codigo}/modelos`,
+          rotulo: `Abrir painel de ${nomeCidade} →`,
+        },
+        {
           href: `../../../../#/modelo/${modelo.marcaSlug}/${modelo.slug}`,
           rotulo: `Abrir painel do ${modelo.marcaNome} ${modelo.nome} →`,
         },
@@ -9005,7 +9009,16 @@ export function gerarSeoEstatico({
       competenciaRotulo,
       fonteNome,
       fonteUrl,
-      ctaHref: `../../../${ctaHash}`,
+      ctas: [
+        {
+          href: `../../../${ctaHash}`,
+          rotulo: "Abrir painel interativo completo →",
+        },
+        {
+          href: `../../../#/municipio/${cid.codigo}/exclusivos`,
+          rotulo: `Abrir painel de ${cid.nome} →`,
+        },
+      ],
       destaquesTitulo: `Marcas de carros exclusivos em ${cid.nome}`,
       destaques,
       breadcrumb: [
@@ -9569,7 +9582,16 @@ export function gerarSeoEstatico({
       competenciaRotulo,
       fonteNome,
       fonteUrl,
-      ctaHref: `../../../${ctaHash}`,
+      ctas: [
+        {
+          href: `../../../${ctaHash}`,
+          rotulo: "Abrir painel interativo completo →",
+        },
+        {
+          href: `../../../#/municipio/${cid.codigo}/exclusivos`,
+          rotulo: `Abrir painel de ${cid.nome} →`,
+        },
+      ],
       destaquesTitulo: `Marcas de motos exclusivas em ${cid.nome}`,
       destaques,
       breadcrumb: [
