@@ -760,7 +760,9 @@ export function lerEstadoExclusivos(hash: string): EstadoExclusivos {
     };
   }
   e.raras = p.get("raras") === "1";
-  e.busca = (p.get("q") ?? "").trim().slice(0, 80);
+  // `?q=` (busca livre) tem prioridade; `?marca=` é atalho canônico das fichas
+  // `#/marca` / `#/modelo` para o catálogo filtrado pela marca.
+  e.busca = (p.get("q") ?? p.get("marca") ?? "").trim().slice(0, 80);
   const pais = (p.get("pais") ?? "").trim().toLowerCase();
   if (pais && SLUGS_PAIS_CATALOGO.has(pais)) e.pais = pais;
   e.comModelo = p.get("com_modelo") === "1";
@@ -841,7 +843,8 @@ function resolverOrdTabelaUrl(
  * Hash canônico de `#/exclusivos` com query só quando difere do padrão
  * (`cat`, `ordem`, `dir`, `raras=1`, `q`, `pais`, `com_modelo=1`,
  * `regiao`, `uf`, `cidade`, `raridade`, `detalhe`, `ord_cidades`,
- * `ord_modelos`).
+ * `ord_modelos`). Na leitura, `?marca=` é alias de `?q=` (atalhos
+ * `#/marca` / `#/modelo`); a serialização continua escrevendo `?q=`.
  */
 export function hashExclusivosEstado(
   estado: EstadoExclusivos,
