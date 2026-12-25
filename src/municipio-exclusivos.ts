@@ -26,7 +26,7 @@ import {
   nivelRaridadeExclusivos,
   type NivelRaridadeExclusivos,
 } from "./exclusivos-raridade";
-import { formatarInteiro } from "./format";
+import { formatarInteiro, formatarPercentual, numeroFinito } from "./format";
 import { esc } from "./html";
 import type { IndiceMM } from "./mm";
 import { hashMarca, hashModelo } from "./rotas";
@@ -195,6 +195,104 @@ export function hashExclusivosMunicipio(
     categoria: tipo === "motos" ? "motos-exclusivas" : "todas",
     cidade,
   });
+}
+
+/**
+ * Deep-link `#/exclusivos` filtrado pela UF e pelo grupo (carros ≠ motos).
+ * Carros: `#/exclusivos?uf=<uf>` · Motos: `#/exclusivos?cat=motos-exclusivas&uf=<uf>`.
+ */
+export function hashExclusivosUfMunicipio(
+  uf: string,
+  tipo: TipoExclusivo,
+): string {
+  const u = uf.trim().toUpperCase();
+  return hashExclusivosEstado({
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    categoria: tipo === "motos" ? "motos-exclusivas" : "todas",
+    uf: u,
+  });
+}
+
+/**
+ * Soma unidades exclusivas (qtd local) sem misturar tipos.
+ * Ignora valores ≤ 0 / não finitos — nunca devolve NaN.
+ */
+export function somarUnidadesExclusivosMunicipio(
+  itens: readonly Pick<ItemExclusivoMunicipio, "qtdCidade">[],
+): number {
+  let soma = 0;
+  for (const it of itens) {
+    const q = numeroFinito(it.qtdCidade);
+    if (q !== null && q > 0) soma += q;
+  }
+  return soma;
+}
+
+/**
+ * Participação da cidade nos exclusivos do estado (0–100), mesma categoria.
+ * `null` quando o total estadual é inválido/≤ 0 ou a parte não é finita.
+ */
+export function participacaoExclusivosNoEstado(
+  unidadesCidade: number,
+  unidadesEstado: number,
+): number | null {
+  const parte = numeroFinito(unidadesCidade);
+  const total = numeroFinito(unidadesEstado);
+  if (parte === null || total === null || total <= 0 || parte < 0) return null;
+  return (parte / total) * 100;
+}
+
+/**
+ * Texto compacto pt-BR da participação estadual (aba ativa).
+ * Ex.: `"Representa 12,3% dos carros exclusivos de SP"`.
+ * String vazia se UF/pct inválidos (sem NaN/undefined no texto).
+ */
+export function textoContextoEstadualExclusivosMunicipio(
+  tipo: TipoExclusivo,
+  uf: string,
+  pct: number | null,
+): string {
+  const u = uf.trim().toUpperCase();
+  const p = numeroFinito(pct);
+  if (!u || p === null) return "";
+  const pctTxt = formatarPercentual(p);
+  if (!pctTxt || pctTxt === "–") return "";
+  return tipo === "motos"
+    ? `Representa ${pctTxt} das motos exclusivas do ${u}`
+    : `Representa ${pctTxt} dos carros exclusivos de ${u}`;
+}
+
+/**
+ * HTML da linha de contexto estadual (participação + link discreto à UF).
+ * `""` sem dados reais válidos. Carros e motos nunca se misturam no href.
+ */
+export function htmlContextoEstadualExclusivosMunicipio(
+  tipo: TipoExclusivo,
+  uf: string,
+  pct: number | null,
+): string {
+  const u = uf.trim().toUpperCase();
+  const p = numeroFinito(pct);
+  if (!u || p === null) return "";
+  const pctTxt = formatarPercentual(p);
+  if (!pctTxt || pctTxt === "–") return "";
+  const href = hashExclusivosUfMunicipio(u, tipo);
+  const rotuloLink =
+    tipo === "motos" ? `motos exclusivas do ${u}` : `carros exclusivos de ${u}`;
+  const preposicao = tipo === "motos" ? "das" : "dos";
+  return (
+    `<p class="mun-exc-contexto" data-mun-exc-contexto>` +
+    `Representa ${esc(pctTxt)} ${preposicao} ` +
+    `<a class="mun-exc-ctx-estado" data-mun-exc-estado href="${esc(href)}">` +
+    `${esc(rotuloLink)}</a>` +
+    `</p>`
+  );
+}
+
+/** Totais de unidades exclusivas no estado, por tipo (já separados). */
+export interface UnidadesEstadoExclusivosMunicipio {
+  carros: number;
+  motos: number;
 }
 
 /**
@@ -426,16 +524,29 @@ function htmlPainel(
   );
 }
 
+/** Opções extras do bloco (UF + totais estaduais já carregados). */
+export interface OpcoesHtmlExclusivosMunicipio {
+  /** Sigla UF (ex.: `"SP"`). */
+  uf?: string;
+  /**
+   * Unidades exclusivas no estado por tipo (mesma fonte MM da UF,
+   * sem misturar carros/motos). Usado na linha de participação.
+   */
+  unidadesEstado?: UnidadesEstadoExclusivosMunicipio;
+}
+
 /**
  * HTML do bloco. `""` quando a cidade não tem exclusivos (ou só genéricos).
  * Com os dois tipos: abas Carros exclusivos (N) | Motos exclusivas (Y).
  * Com um só: rótulo claro, sem aba vazia.
  * Atalho único para `#/exclusivos` (cidade + aba ativa); atualiza ao trocar abas.
+ * Linha de contexto estadual (participação) quando UF + totais reais existem.
  */
 export function htmlExclusivosMunicipio(
   ranking: RankingExclusivosMunicipio,
   codigoIbge: string,
   nomeCidade = "",
+  opcoes: OpcoesHtmlExclusivosMunicipio = {},
 ): string {
   const nCarros = ranking.carros.length;
   const nMotos = ranking.motos.length;
@@ -447,6 +558,31 @@ export function htmlExclusivosMunicipio(
   const ibge = codigoIbge.trim();
   const nome = nomeCidade.trim();
   const nomeAttr = nome ? ` data-mun-exc-nome="${esc(nome)}"` : "";
+  const uf = (opcoes.uf ?? "").trim().toUpperCase();
+  const ufAttr = uf ? ` data-mun-exc-uf="${esc(uf)}"` : "";
+
+  const unidadesCidadeCarros = somarUnidadesExclusivosMunicipio(ranking.carros);
+  const unidadesCidadeMotos = somarUnidadesExclusivosMunicipio(ranking.motos);
+  const unidadesEstadoCarros = numeroFinito(opcoes.unidadesEstado?.carros) ?? 0;
+  const unidadesEstadoMotos = numeroFinito(opcoes.unidadesEstado?.motos) ?? 0;
+  const pctCarros = uf
+    ? participacaoExclusivosNoEstado(unidadesCidadeCarros, unidadesEstadoCarros)
+    : null;
+  const pctMotos = uf
+    ? participacaoExclusivosNoEstado(unidadesCidadeMotos, unidadesEstadoMotos)
+    : null;
+  const pctAttrCarros =
+    pctCarros !== null
+      ? ` data-mun-exc-pct-carros="${esc(String(pctCarros))}"`
+      : "";
+  const pctAttrMotos =
+    pctMotos !== null
+      ? ` data-mun-exc-pct-motos="${esc(String(pctMotos))}"`
+      : "";
+  const pctInicial = inicial === "motos" ? pctMotos : pctCarros;
+  const contextoHtml = uf
+    ? htmlContextoEstadualExclusivosMunicipio(inicial, uf, pctInicial)
+    : "";
 
   const abas = (() => {
     if (temAmbos) {
@@ -499,11 +635,13 @@ export function htmlExclusivosMunicipio(
 
   return (
     `<section class="secao mun-exc mun-secao-alvo" id="${esc(ID_EXCLUSIVOS_CIDADE)}" ` +
-    `data-mun-exc data-mun-exc-ibge="${esc(ibge)}"${nomeAttr} ` +
+    `data-mun-exc data-mun-exc-ibge="${esc(ibge)}"${nomeAttr}${ufAttr}` +
+    `${pctAttrCarros}${pctAttrMotos} ` +
     `aria-labelledby="${idBase}-titulo">` +
     `<h3 id="${idBase}-titulo">Exclusivos da cidade</h3>` +
     `<p class="mun-exc-criterio">${esc(CRITERIO_RANKING_EXCLUSIVOS_MUNICIPIO)}</p>` +
     abas +
+    contextoHtml +
     `<div class="mun-exc-paineis">${paineis.join("")}</div>` +
     htmlAtalhoCatalogoExclusivosMunicipio(ibge, inicial, nome) +
     `</section>`
@@ -583,10 +721,48 @@ export function atualizarAtalhoCatalogoExclusivosMunicipio(
 }
 
 /**
+ * Atualiza a linha de contexto estadual (participação + link UF) para a aba.
+ * Lê `data-mun-exc-uf` / `data-mun-exc-pct-carros|motos`. Remove o nó se o
+ * percentual da aba ativa for inválido.
+ */
+export function atualizarContextoEstadualExclusivosMunicipio(
+  secao: HTMLElement,
+  tipo: TipoExclusivo,
+): void {
+  const uf = (secao.dataset.munExcUf ?? "").trim().toUpperCase();
+  const bruto =
+    tipo === "motos"
+      ? secao.dataset.munExcPctMotos
+      : secao.dataset.munExcPctCarros;
+  const pct =
+    bruto !== undefined && bruto !== "" ? numeroFinito(Number(bruto)) : null;
+  const html = uf ? htmlContextoEstadualExclusivosMunicipio(tipo, uf, pct) : "";
+  const atual = secao.querySelector<HTMLElement>("[data-mun-exc-contexto]");
+  if (!html) {
+    atual?.remove();
+    return;
+  }
+  if (atual) {
+    atual.outerHTML = html;
+    return;
+  }
+  const paineis = secao.querySelector(".mun-exc-paineis");
+  if (paineis) {
+    paineis.insertAdjacentHTML("beforebegin", html);
+    return;
+  }
+  const abas =
+    secao.querySelector(".mun-exc-abas") ??
+    secao.querySelector(".mun-exc-unico");
+  abas?.insertAdjacentHTML("afterend", html);
+}
+
+/**
  * Liga o alternador Carros exclusivos | Motos exclusivas
  * (seleção segue o foco / clique) e o filtro rápido por painel.
  * Abas: no-op se houver um só tipo. Filtro: só quando N > top.
- * Ao trocar abas, o atalho do catálogo aponta para a categoria certa.
+ * Ao trocar abas, o atalho do catálogo e o contexto estadual apontam
+ * para a categoria certa (nunca misturam carros com motos).
  */
 export function ligarExclusivosMunicipio(
   raiz: HTMLElement,
@@ -635,6 +811,7 @@ export function ligarExclusivosMunicipio(
       else painel.setAttribute("hidden", "until-found");
     }
     atualizarAtalhoCatalogoExclusivosMunicipio(secao, tipo);
+    atualizarContextoEstadualExclusivosMunicipio(secao, tipo);
   };
 
   for (const aba of abas) {
@@ -674,10 +851,12 @@ export function secaoExclusivosMunicipio(
   modelosCidade: readonly { modelo: number; qtd: number }[],
   codigoIbge: string,
   nomeCidade = "",
+  opcoes: OpcoesHtmlExclusivosMunicipio = {},
 ): string {
   return htmlExclusivosMunicipio(
     rankingExclusivosMunicipio(indice, modelosCidade),
     codigoIbge,
     nomeCidade,
+    opcoes,
   );
 }
