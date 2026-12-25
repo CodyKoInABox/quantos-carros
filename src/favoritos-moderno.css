@@ -48,7 +48,20 @@ html[data-tema="escuro"] .df-ui.fav-moderno {
   );
 }
 
-/* ---- Estado vazio: limpo, curto, 1–2 CTAs na coluna 64rem ---- */
+/* ---- Breadcrumb: Início › Favoritos (tipografia `.mun-breadcrumb`) ---- */
+
+.df-ui.fav-moderno .fav-breadcrumb {
+  margin: 0 0 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.df-ui.fav-moderno .fav-topo {
+  margin: 0 0 0.65rem;
+}
+
+/* ---- Estado vazio: limpo, atalhos enxutos na coluna 64rem ---- */
 
 .df-ui.fav-moderno .fav-vazio {
   display: flex;
@@ -56,7 +69,7 @@ html[data-tema="escuro"] .df-ui.fav-moderno {
   align-items: center;
   margin: var(--favm-gap-lg) auto 2rem;
   padding: 1.75rem 1.45rem 1.55rem;
-  max-width: min(26rem, 100%);
+  max-width: min(36rem, 100%);
   min-width: 0;
   box-sizing: border-box;
   text-align: center;
@@ -503,7 +516,8 @@ html[data-tema="escuro"]
   .df-ui.fav-moderno .df-fav-toolbar,
   .df-ui.fav-moderno .fav-barra-acoes,
   .df-ui.fav-moderno .fav-busca,
-  .df-ui.fav-moderno .fav-busca-input {
+  .df-ui.fav-moderno .fav-busca-input,
+  .df-ui.fav-moderno .fav-breadcrumb {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
@@ -550,7 +564,7 @@ html[data-tema="escuro"]
 
 @media (min-width: 1280px) {
   .df-ui.fav-moderno .fav-vazio {
-    max-width: min(28rem, 100%);
+    max-width: min(38rem, 100%);
   }
 
   .df-ui.fav-moderno .fav-lista,
@@ -618,8 +632,26 @@ html[data-tema="escuro"]
   .df-ui.fav-moderno .fav-filtros,
   .df-ui.fav-moderno .fav-filtros-uf,
   .df-ui.fav-moderno .fav-comparar-rapido,
-  .df-ui.fav-moderno .df-mais-acoes {
+  .df-ui.fav-moderno .df-mais-acoes,
+  .df-ui.fav-moderno .fav-topo {
     display: none !important;
+  }
+
+  .df-ui.fav-moderno .fav-breadcrumb {
+    margin: 0 0 0.4rem;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .df-ui.fav-moderno .fav-breadcrumb a,
+  .df-ui.fav-moderno .fav-breadcrumb a:visited {
+    min-height: 0;
+    color: #000;
+    text-decoration: none;
+  }
+
+  .df-ui.fav-moderno .fav-breadcrumb li + li::before {
+    color: #666;
   }
 
   .df-ui.fav-moderno .fav-vazio,

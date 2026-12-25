@@ -123,6 +123,8 @@ html[data-tema="escuro"] .fav-comparar-rapido:hover {
   .fav-filtro-uf,
   .fav-comparar-rapido,
   .fav-atalhos,
+  .fav-vazio-atalhos,
+  .fav-topo,
   [data-fav-comparar-rapido],
   [data-fav-filtro],
   [data-fav-filtro-uf] {

@@ -119,16 +119,20 @@ describe("estado vazio acolhedor", () => {
     expect(html).toContain("fav-vazio--cards");
     expect(html).toContain('role="status"');
     expect(html).toContain("Nenhum favorito ainda");
-    expect(html).toContain("Abrir o mapa");
-    expect(html).toContain("Explorar destaques");
-    expect(html).toContain(HASH_DESTAQUES);
+    expect(html).toContain("Mapa interativo");
+    expect(html).toContain("Pesquisar cidade ou marca");
+    expect(html).toContain("Rankings");
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    expect(html).toContain('href="#/exclusivos?cat=motos-exclusivas"');
     expect(html).toContain("fav-vazio-acao--primaria");
     expect(html).toMatch(/estrela|★/);
-    expect(html).not.toContain("Ver rankings");
+    expect(html).not.toContain("Explorar destaques");
+    expect(html).not.toContain(HASH_DESTAQUES);
     expect(html).not.toContain("data-fav-filtro");
     expect(html).not.toContain("data-fav-limpar");
     expect(html).not.toContain("Mais ações");
-    expect(html.length).toBeLessThan(560);
+    expect(html.length).toBeLessThan(1200);
   });
 });
 

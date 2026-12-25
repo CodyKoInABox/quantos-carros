@@ -25,8 +25,10 @@
   --sa11y-transicao:
     border-color 0.15s ease, background-color 0.15s ease, color 0.12s ease,
     box-shadow 0.15s ease, outline-offset 0.15s ease;
-  max-width: min(46rem, 100%);
+  /* Harmoniza com a coluna centralizada de 64rem (sobre-pagina / leitura). */
+  max-width: min(64rem, 100%);
   min-width: 0;
+  margin-inline: auto;
   overflow-x: clip;
   overflow-wrap: anywhere;
   box-sizing: border-box;
@@ -515,8 +517,16 @@ html[data-tema="escuro"] .pular-conteudo:focus-visible,
   .sobre-a11y-ux .btn-imprimir,
   .sobre-a11y-ux [data-copiar-link],
   .sobre-a11y-ux [data-imprimir],
-  .sobre-a11y-ux .sobre-ui-detalhe-hint {
+  .sobre-a11y-ux .sobre-ui-detalhe-hint,
+  .sobre-a11y-ux .sobre-ui-topo {
     display: none !important;
+  }
+
+  .sobre-a11y-ux .sobre-breadcrumb a,
+  .sobre-a11y-ux .sobre-breadcrumb a:visited {
+    min-height: 0;
+    color: #000 !important;
+    text-decoration: none !important;
   }
 
   .sobre-a11y-ux .sobre-fonte-card,

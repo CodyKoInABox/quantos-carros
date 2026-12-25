@@ -77,6 +77,7 @@ describe("sobre-a11y-ux-moderno.css (isolamento)", () => {
 
   it("cobre sobre, foco de rota, escuro, 360px, motion e print", () => {
     expect(css).toContain(".sobre-ui.sobre-a11y-ux");
+    expect(css).toContain("64rem");
     expect(css).toContain(".sobre-fontes-grade");
     expect(css).toContain(".sobre-fonte-card");
     expect(css).toContain(".sobre-ui-detalhe");
@@ -102,6 +103,7 @@ describe("sobre-a11y-ux-moderno.css (isolamento)", () => {
     expect(css).toMatch(
       /@media print[\s\S]*?#qc-anuncio-rota[\s\S]*?display:\s*none/,
     );
+    expect(css).toMatch(/@media print[\s\S]*?\.sobre-ui-topo/);
   });
 });
 
