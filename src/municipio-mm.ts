@@ -24,6 +24,7 @@ import {
   formatarData,
   formatarInteiro,
   formatarMes,
+  formatarPct,
   formatarPorMil,
 } from "./format";
 import { aplicarFotos, chaveModelo } from "./fotos";
@@ -166,26 +167,19 @@ export function sincronizarUrlMmMun(
   return novo;
 }
 
-const pct1 = new Intl.NumberFormat("pt-BR", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-const pct2 = new Intl.NumberFormat("pt-BR", {
-  style: "percent",
-  maximumSignificantDigits: 2,
-});
 const umaCasa = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
 
+/**
+ * Participação `parte/total` em pt-BR (1 casa).
+ * Delega a `formatarPct` (piso `< 0,1%` para fatias positivas minúsculas;
+ * zero real → `0,0%`).
+ */
 export function pct(parte: number, total: number): string {
   if (total <= 0) return "–";
-  const f = parte / total;
-  if (f > 0 && f < 0.0001) return "<0,01%";
-  if (f > 0 && f < 0.01) return `${pct2.format(f)}`;
-  return pct1.format(f);
+  return formatarPct((parte / total) * 100, 1);
 }
 
 export function anos(v: number | null): string {
@@ -1147,12 +1141,12 @@ function secaoIdade(
     .join("");
   const comp = (rot: string, r: ResumoAnos) =>
     `<tr><th scope="row">${rot}</th><td class="num">${anos(r.idadeMedia)}</td>` +
-    `<td class="num" data-rotulo="Até 5 anos">${pct1.format(r.ate5)}</td>` +
-    `<td class="num" data-rotulo="Mais de 20 anos">${pct1.format(r.mais20)}</td></tr>`;
+    `<td class="num" data-rotulo="Até 5 anos">${pct(r.ate5, 1)}</td>` +
+    `<td class="num" data-rotulo="Mais de 20 anos">${pct(r.mais20, 1)}</td></tr>`;
   return (
     `<section class="secao"><h3>Idade da frota</h3>` +
     `<p>Ano de fabricação mais comum: <strong>${resumo.anoMaisComum ?? "–"}</strong>. Metade dos veículos tem até <strong>${resumo.idadeMediana ?? "–"} anos</strong>.` +
-    ` ${pct1.format(resumo.ate5)} têm até 5 anos e ${pct1.format(resumo.mais20)} têm mais de 20.</p>` +
+    ` ${pct(resumo.ate5, 1)} têm até 5 anos e ${pct(resumo.mais20, 1)} têm mais de 20.</p>` +
     `<div class="pagina-colunas"><div><div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">Ano de fabricação</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
     `<tbody>${linhas}</tbody></table></div></div>` +

@@ -290,6 +290,13 @@ describe("integração pagina-mm + css isolado", () => {
     expect(pagina).toContain("htmlFiltroRapidoBuscaCidadesMM");
   });
 
+  it("% do total das regiões usa pct (piso < 0,1%), sem pctRegiao local", () => {
+    const pagina = fonte("pagina-mm.ts");
+    expect(pagina).toContain("pct(r.pct, 1)");
+    expect(pagina).not.toMatch(/const pctRegiao\s*=/);
+    expect(pagina).not.toContain("pctRegiao.format");
+  });
+
   it("css dedicado existe e cobre print / mobile / filtro rápido", () => {
     const css = fonte("mm-detalhe-ui.css");
     expect(css).toContain(".mm-detalhe-kpis");

@@ -325,6 +325,13 @@ describe("formatarPctFrotaPesquisa", () => {
     expect(formatarPctFrotaPesquisa(0.00999)).toBe("< 0,01%");
   });
 
+  it("1 veículo em 100.000.000 vira < 0,01% (não 0,00%)", () => {
+    const pct = pctDaFrota(1, 100_000_000);
+    expect(pct).toBeCloseTo(0.000001, 9);
+    expect(formatarPctFrotaPesquisa(pct)).toBe("< 0,01%");
+    expect(formatarPctFrotaPesquisa(pct)).not.toBe("0,00%");
+  });
+
   it("percentuais >= 0,01% usam vírgula pt-BR com 2 casas", () => {
     expect(formatarPctFrotaPesquisa(0.01)).toBe("0,01%");
     expect(formatarPctFrotaPesquisa(1.23)).toBe("1,23%");
@@ -334,5 +341,10 @@ describe("formatarPctFrotaPesquisa", () => {
 
   it("null continua como travessão", () => {
     expect(formatarPctFrotaPesquisa(null)).toBe("–");
+  });
+
+  it("reutiliza formatarPct (sem formatter local pct2)", () => {
+    expect(src).toContain("formatarPct(v, 2)");
+    expect(src).not.toMatch(/const pct2\s*=\s*new Intl\.NumberFormat/);
   });
 });

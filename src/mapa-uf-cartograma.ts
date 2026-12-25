@@ -9,7 +9,7 @@
 import "./cartograma-ui.css";
 import "./cartograma-moderno.css";
 import "./uf-blocos-moderno.css";
-import { formatarCompacto, formatarInteiro } from "./format";
+import { formatarCompacto, formatarInteiro, formatarPct } from "./format";
 import { esc } from "./html";
 import { hashCompararMM } from "./comparar-mm-rotas";
 
@@ -145,23 +145,21 @@ export function totalNacionalUf(totais: ReadonlyMap<string, number>): number {
   return s;
 }
 
-const pctFmt = new Intl.NumberFormat("pt-BR", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
 /** Participação da UF no total nacional (0–1); 0 se total ≤ 0. */
 export function pctUfNoTotal(qtd: number, totalNacional: number): number {
   if (!(totalNacional > 0) || !Number.isFinite(qtd) || qtd < 0) return 0;
   return qtd / totalNacional;
 }
 
+/**
+ * Participação da UF no total nacional em pt-BR (1 casa).
+ * Delega a `formatarPct` (piso `< 0,1%` para fatias positivas minúsculas).
+ */
 export function formatarPctUfCartograma(
   qtd: number,
   totalNacional: number,
 ): string {
-  return pctFmt.format(pctUfNoTotal(qtd, totalNacional));
+  return formatarPct(pctUfNoTotal(qtd, totalNacional) * 100, 1);
 }
 
 /** Texto curto para status / legenda ao vivo. */
