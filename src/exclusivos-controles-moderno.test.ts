@@ -302,7 +302,7 @@ describe("renderização — painel com tabular-nums e divulgação progressiva"
     expect(motos).toContain("Moto exclusiva");
     expect(motos).not.toContain("Carro exclusivo");
 
-    // Links de município no painel abrem a sub-rota temática de exclusivos.
+    // Links territoriais no painel abrem a sub-rota temática de exclusivos.
     for (const html of [carros, motos]) {
       expect(html).toContain('href="#/municipio/3550308-sao-paulo/exclusivos"');
       expect(html).toContain(
@@ -310,6 +310,11 @@ describe("renderização — painel com tabular-nums e divulgação progressiva"
       );
       expect(html).not.toContain('href="#/municipio/3550308-sao-paulo"');
       expect(html).not.toContain('href="#/municipio/3500105-adamantina"');
+      // Links <a> de estado/região (não data-cartouf-href do cartograma).
+      expect(html).toMatch(/<a\b[^>]*\bhref="#\/estado\/SP\/exclusivos"/);
+      expect(html).not.toMatch(/<a\b[^>]*\bhref="#\/estado\/SP"/);
+      expect(html).toMatch(/<a\b[^>]*\bhref="#\/regiao\/sudeste\/exclusivos"/);
+      expect(html).not.toMatch(/<a\b[^>]*\bhref="#\/regiao\/sudeste"/);
     }
   });
 

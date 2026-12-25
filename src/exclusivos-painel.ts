@@ -201,7 +201,7 @@ export function htmlPainelModeloExclusivo(
   const regioesBarras = htmlBarrasDistribuicao(
     pegada.regioes.map((r) => ({
       rotulo: r.nome,
-      href: hashRegiao(r.slug),
+      href: hashRegiao(r.slug, "exclusivos"),
       total: r.total,
       pct: r.pct,
     })),

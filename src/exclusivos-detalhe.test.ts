@@ -337,7 +337,7 @@ describe("ficha-resumo de raridade", () => {
     expect(ficha.cidadeLider?.nome).toBe("São Paulo");
   });
 
-  it("ações rápidas apontam município para #/municipio/:cod/exclusivos", () => {
+  it("ações rápidas apontam município/estado para sub-rota /exclusivos", () => {
     const pegada = pegadaDoModelo(dados, arquivo, 10);
     const acoes = acoesRapidasDetalheExclusivo({
       marcaSlug: "ferrari",
@@ -347,9 +347,10 @@ describe("ficha-resumo de raridade", () => {
       ufLider: pegada.ufLider,
     });
     expect(acoes.municipio).toBe("#/municipio/3550308-sao-paulo/exclusivos");
-    expect(acoes.estado).toBe("#/estado/SP");
+    expect(acoes.estado).toBe("#/estado/SP/exclusivos");
     expect(acoes.municipio).not.toBe("#/municipio/3550308");
     expect(acoes.municipio).not.toBe("#/municipio/3550308-sao-paulo");
+    expect(acoes.estado).not.toBe("#/estado/SP");
   });
 });
 
@@ -653,8 +654,8 @@ describe("contexto geográfico e descoberta sob demanda", () => {
     expect(ctx!.regiaoNome).toBe("Sudeste");
     expect(ctx!.regiaoSlug).toBe("sudeste");
     expect(ctx!.hrefMunicipio).toBe("#/municipio/3550308-sao-paulo/exclusivos");
-    expect(ctx!.hrefEstado).toBe("#/estado/SP");
-    expect(ctx!.hrefRegiao).toBe("#/regiao/sudeste");
+    expect(ctx!.hrefEstado).toBe("#/estado/SP/exclusivos");
+    expect(ctx!.hrefRegiao).toBe("#/regiao/sudeste/exclusivos");
     expect(ctx!.outrosNaCidade).toBe(1);
     expect(ctx!.outrosNaUf).toBe(1);
     expect(ctx!.hrefExclusivosCidade).not.toContain("motos");
@@ -664,7 +665,10 @@ describe("contexto geográfico e descoberta sob demanda", () => {
     expect(html).toContain("Registrado em");
     expect(html).toContain("#/municipio/3550308-sao-paulo/exclusivos");
     expect(html).not.toContain('href="#/municipio/3550308-sao-paulo"');
-    expect(html).toContain("#/estado/SP");
+    expect(html).toContain("#/estado/SP/exclusivos");
+    expect(html).not.toContain('href="#/estado/SP"');
+    expect(html).toContain("#/regiao/sudeste/exclusivos");
+    expect(html).not.toContain('href="#/regiao/sudeste"');
     expect(html).toContain("Sudeste");
     expect(html).toContain("Pop.");
     expect(html).toContain("carros exclusivos");

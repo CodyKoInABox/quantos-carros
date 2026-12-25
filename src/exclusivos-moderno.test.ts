@@ -437,7 +437,7 @@ describe("escopo e descoberta de #/exclusivos", () => {
     }
   });
 
-  it("Estado (carros e motos): São Paulo (SP) e link #/estado/SP", () => {
+  it("Estado (carros e motos): São Paulo (SP) e link #/estado/SP/exclusivos", () => {
     for (const cat of ["todas", "motos-exclusivas"] as const) {
       const estado = {
         ...ESTADO_EXCLUSIVOS_PADRAO,
@@ -447,10 +447,11 @@ describe("escopo e descoberta de #/exclusivos", () => {
       expect(rotuloTerritorioExclusivos(estado, ctxVazio, nomesUf)).toBe(
         "São Paulo (SP)",
       );
-      expect(hrefTerritorioExclusivos(estado)).toBe("#/estado/SP");
+      expect(hrefTerritorioExclusivos(estado)).toBe("#/estado/SP/exclusivos");
       const html = htmlEscopoExclusivos(estado, ctxVazio, nomesUf);
       expect(html).toContain("São Paulo (SP)");
-      expect(html).toContain('href="#/estado/SP"');
+      expect(html).toContain('href="#/estado/SP/exclusivos"');
+      expect(html).not.toContain('href="#/estado/SP"');
       expect(html).toContain(rotuloCategoriaExclusivos(cat));
       const hrefBr = hashExclusivosBrasilPreservandoCategoria(estado);
       expect(hrefBr).not.toContain("uf=");
@@ -462,7 +463,7 @@ describe("escopo e descoberta de #/exclusivos", () => {
     }
   });
 
-  it("Região (carros e motos): Região Sul e link #/regiao/sul", () => {
+  it("Região (carros e motos): Região Sul e link #/regiao/sul/exclusivos", () => {
     for (const cat of ["todas", "motos-exclusivas"] as const) {
       const estado = {
         ...ESTADO_EXCLUSIVOS_PADRAO,
@@ -470,10 +471,11 @@ describe("escopo e descoberta de #/exclusivos", () => {
         regiao: "sul",
       };
       expect(rotuloTerritorioExclusivos(estado, ctxSul)).toBe("Região Sul");
-      expect(hrefTerritorioExclusivos(estado)).toBe("#/regiao/sul");
+      expect(hrefTerritorioExclusivos(estado)).toBe("#/regiao/sul/exclusivos");
       const html = htmlEscopoExclusivos(estado, ctxSul);
       expect(html).toContain("Região Sul");
-      expect(html).toContain('href="#/regiao/sul"');
+      expect(html).toContain('href="#/regiao/sul/exclusivos"');
+      expect(html).not.toContain('href="#/regiao/sul"');
       expect(html).toContain("data-exc-brasil");
       expect(html).toContain(rotuloCategoriaExclusivos(cat));
       if (cat === "motos-exclusivas") {
@@ -482,5 +484,16 @@ describe("escopo e descoberta de #/exclusivos", () => {
         expect(html).not.toMatch(/Vendo <strong>Motos exclusivas<\/strong>/);
       }
     }
+  });
+
+  it("listas geo de estados/regiões usam hash com tema exclusivos", () => {
+    expect(pagina).toContain('hashEstado(e.uf, "exclusivos")');
+    expect(pagina).toContain('hashRegiao(r.slug, "exclusivos")');
+    expect(pagina).not.toMatch(/hashEstado\(e\.uf\)(?!\s*,)/);
+    expect(pagina).not.toMatch(/hashRegiao\(r\.slug\)(?!\s*,)/);
+    expect(painel).toContain('hashRegiao(r.slug, "exclusivos")');
+    expect(detalhe).toContain('hashEstado(opts.ufLider.uf, "exclusivos")');
+    expect(detalhe).toContain('hashEstado(lider.uf, "exclusivos")');
+    expect(detalhe).toContain('hashRegiao(reg.slug, "exclusivos")');
   });
 });

@@ -286,8 +286,8 @@ export function rotuloTerritorioExclusivos(
 
 /**
  * Hash da página completa do território (`#/municipio/:cod/exclusivos`,
- * `#/estado/:uf` ou `#/regiao/:slug`). `null` no escopo nacional.
- * Município abre direto na seção de exclusivos da ficha.
+ * `#/estado/:uf/exclusivos` ou `#/regiao/:slug/exclusivos`). `null` no
+ * escopo nacional. Abre direto na seção de exclusivos da ficha.
  */
 export function hrefTerritorioExclusivos(
   estado: EstadoExclusivos,
@@ -303,9 +303,9 @@ export function hrefTerritorioExclusivos(
   }
   if (cidade) return null;
   const uf = estado.uf.trim().toUpperCase();
-  if (uf) return hashEstado(uf);
+  if (uf) return hashEstado(uf, "exclusivos");
   const regiao = estado.regiao.trim().toLowerCase();
-  if (regiao) return hashRegiao(regiao);
+  if (regiao) return hashRegiao(regiao, "exclusivos");
   return null;
 }
 
@@ -1709,7 +1709,7 @@ function listaEstadosGeo(
         return (
           `<tr>` +
           `<th scope="row">` +
-          `<a href="${esc(hashEstado(e.uf))}">${esc(e.nome)} (${esc(e.uf)})</a>` +
+          `<a href="${esc(hashEstado(e.uf, "exclusivos"))}">${esc(e.nome)} (${esc(e.uf)})</a>` +
           `</th>` +
           `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(e.total))}</td>` +
           `<td class="num" data-rotulo="Por 100 mil hab.">${esc(formatarDecimal(e.por100Mil))}</td>` +
@@ -1738,7 +1738,7 @@ function listaRegioesGeo(regioes: readonly RegiaoExclusivosGeo[]): string {
         return (
           `<li class="exc-geo-item">` +
           `<span class="exc-geo-pos">${esc(formatarInteiro(i + 1))}.</span>` +
-          `<a class="exc-geo-nome" href="${esc(hashRegiao(r.slug))}">${esc(r.nome)}</a>` +
+          `<a class="exc-geo-nome" href="${esc(hashRegiao(r.slug, "exclusivos"))}">${esc(r.nome)}</a>` +
           barraGeo(pctBarra) +
           `<span class="exc-geo-nums">` +
           `${esc(formatarInteiro(r.total))}` +
