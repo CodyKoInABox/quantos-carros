@@ -121,6 +121,11 @@ export type ContextoSeoMetadados = {
    * Vazio/ausente = página genérica de pesquisa.
    */
   consultaPesquisa?: string;
+  /**
+   * Slug temático de `#/brasil/<tema>` (espelha `/brasil/<tema>/` estático).
+   * Sem valor: painel genérico `#/brasil`.
+   */
+  temaBrasil?: TemaBrasilSeo;
 };
 
 export type FrasesSeo = {
@@ -128,11 +133,95 @@ export type FrasesSeo = {
   descricao: string;
   /** Hash canônico da rota (`#/…`). */
   hash: string;
+  /**
+   * URL canônica absoluta (path estático). Quando ausente, deriva de
+   * `URL_SITE + hash` (SPA). Temas de `#/brasil/<tema>` apontam para
+   * `/brasil/<tema>/`.
+   */
+  url?: string;
   /** Alias de `titulo` para Open Graph. */
   ogTitle: string;
   /** Alias de `descricao` para Open Graph. */
   ogDescription: string;
 };
+
+/**
+ * Slugs temáticos de `#/brasil/<tema>` ↔ `/brasil/<tema>/` (SEO estático).
+ * Espelha `PAGINAS_BRASIL_TEMATICAS` em `scripts/gerar-seo-estatico.mjs`.
+ */
+export type TemaBrasilSeo =
+  "combustivel" | "cores" | "ano-fabricacao" | "tipos-de-veiculos";
+
+/** Ordem estável dos 4 temas nacionais (sitemap / testes). */
+export const TEMAS_BRASIL_SEO: readonly TemaBrasilSeo[] = [
+  "combustivel",
+  "cores",
+  "ano-fabricacao",
+  "tipos-de-veiculos",
+] as const;
+
+/**
+ * Copy SEO dos temas nacionais — sem inventar totais (números só no estático
+ * com `dim/nacional.json`). Títulos cabem em ≤65 com ` – Quantos Carros`.
+ */
+const META_TEMA_BRASIL: Record<
+  TemaBrasilSeo,
+  { breadcrumb: string; titulo: string; descricao: string }
+> = {
+  combustivel: {
+    breadcrumb: "Combustível",
+    titulo: "Frota por combustível no Brasil",
+    descricao:
+      "Frota por combustível no Brasil: elétricos, híbridos, flex, gasolina e diesel com distribuição oficial da SENATRAN — sem cruzar outras dimensões.",
+  },
+  cores: {
+    breadcrumb: "Cores",
+    titulo: "Qual a cor de carro mais comum no Brasil",
+    descricao:
+      "Qual a cor de carro mais comum no Brasil? Distribuição oficial da frota por cor segundo dados abertos da SENATRAN (dimensão cor / c_cor).",
+  },
+  "ano-fabricacao": {
+    breadcrumb: "Ano de fabricação",
+    titulo: "Idade da frota por ano de fabricação",
+    descricao:
+      "Idade da frota no Brasil por ano de fabricação: distribuição oficial SENATRAN (ano_fabricacao / f_ano_fab_mod), sem cruzar outras planilhas.",
+  },
+  "tipos-de-veiculos": {
+    breadcrumb: "Tipos de veículo",
+    titulo: "Frota do Brasil por tipo de veículo",
+    descricao:
+      "Frota do Brasil por tipo de veículo: automóveis, motos, caminhões e demais tipos oficiais SENATRAN — composição nacional sem cruzamentos inventados.",
+  },
+};
+
+/** Rótulo da migalha do tema (`Combustível`, `Cores`, …). */
+export function rotuloBreadcrumbBrasilTema(tema: TemaBrasilSeo): string {
+  return META_TEMA_BRASIL[tema].breadcrumb;
+}
+
+/** Extrai o slug temático de `#/brasil/<tema>` (ignora query; null se hub). */
+export function temaBrasilDoHash(hash: string): TemaBrasilSeo | null {
+  const path = (hash.split("?")[0] ?? "").trim();
+  const m =
+    /^#\/brasil\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos)\/?$/i.exec(
+      path,
+    );
+  if (!m) return null;
+  return m[1]!.toLowerCase() as TemaBrasilSeo;
+}
+
+/** Hash canônico SPA: `#/brasil` ou `#/brasil/<tema>`. */
+export function hashBrasilTema(tema?: TemaBrasilSeo | null): string {
+  return tema ? `#/brasil/${tema}` : "#/brasil";
+}
+
+/**
+ * URL canônica path do tema (espelha o HTML estático em `/brasil/<tema>/`).
+ * Ex.: `https://…/quantos-carros/brasil/combustivel/`.
+ */
+export function urlCanonicoBrasilTema(tema: TemaBrasilSeo): string {
+  return `${URL_SITE}brasil/${tema}/`;
+}
 
 /** "fiat" → "Fiat"; "centro-oeste" → "Centro Oeste". */
 export function rotuloSlugSeo(slug: string): string {
@@ -615,10 +704,12 @@ export function frasesSeoPorRota(
     titulo: string,
     descricao: string,
     hash: string,
+    url?: string,
   ): FrasesSeo => ({
     titulo,
     descricao,
     hash,
+    ...(url ? { url } : {}),
     ogTitle: titulo,
     ogDescription: descricao,
   });
@@ -626,12 +717,23 @@ export function frasesSeoPorRota(
   switch (rota.pagina) {
     case "mapa":
       return pack(TITULO_HOME_BUSCA, DESCRICAO_HOME_BUSCA, "#/");
-    case "brasil":
+    case "brasil": {
+      const tema = ctx.temaBrasil;
+      if (tema && META_TEMA_BRASIL[tema]) {
+        const m = META_TEMA_BRASIL[tema];
+        return pack(
+          tituloDentroDoLimite(m.titulo, m.breadcrumb + " no Brasil"),
+          m.descricao,
+          hashBrasilTema(tema),
+          urlCanonicoBrasilTema(tema),
+        );
+      }
       return pack(
         comSite("Quantos carros tem no Brasil? Frota nacional SENATRAN"),
         "Quantos carros tem no Brasil? Painel da frota nacional por tipo, marca, modelo e evolução mensal — dados oficiais da SENATRAN e população do IBGE.",
         "#/brasil",
       );
+    }
     case "estado": {
       const uf = (ctx.uf ?? rota.uf).toUpperCase();
       const pergunta = `Quantos carros tem em ${uf}?`;

@@ -876,6 +876,149 @@ describe("seo-meta — metadados por rota", () => {
       "Brasil",
     ]);
   });
+
+  it("#/brasil/<tema> personaliza título, description, canonical path e breadcrumb", () => {
+    const hub = metaPorRota(lerRota("#/brasil"));
+    expect(hub.url).toBe(URL_CANONICA + "#/brasil");
+    expect(hub.titulo).toMatch(/Quantos carros tem no Brasil/);
+    expect(breadcrumbPorRota(lerRota("#/brasil"))?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Brasil",
+    ]);
+
+    const casos: {
+      tema: "combustivel" | "cores" | "ano-fabricacao" | "tipos-de-veiculos";
+      titulo: RegExp;
+      descricao: RegExp;
+      breadcrumb: string;
+    }[] = [
+      {
+        tema: "combustivel",
+        titulo: /combustível/i,
+        descricao: /elétricos|híbridos|flex|gasolina|diesel/i,
+        breadcrumb: "Combustível",
+      },
+      {
+        tema: "cores",
+        titulo: /cor de carro mais comum/i,
+        descricao: /cor/i,
+        breadcrumb: "Cores",
+      },
+      {
+        tema: "ano-fabricacao",
+        titulo: /ano de fabricação/i,
+        descricao: /ano_fabricacao|fabricação/i,
+        breadcrumb: "Ano de fabricação",
+      },
+      {
+        tema: "tipos-de-veiculos",
+        titulo: /tipo de veículo/i,
+        descricao: /automóveis|motos|caminhões/i,
+        breadcrumb: "Tipos de veículo",
+      },
+    ];
+
+    const titulos = new Set<string>();
+    const descricoes = new Set<string>();
+    for (const c of casos) {
+      const hash = `#/brasil/${c.tema}`;
+      const meta = metaPorRota(lerRota(hash), { temaBrasil: c.tema });
+      expect(meta.titulo, hash).toMatch(c.titulo);
+      expect(meta.titulo.length, hash).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+      expect(meta.descricao, hash).toMatch(c.descricao);
+      expect(meta.descricao.length, hash).toBeGreaterThanOrEqual(
+        LIMITE_DESC_MIN,
+      );
+      expect(meta.descricao.length, hash).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+      expect(meta.url, hash).toBe(URL_CANONICA + `brasil/${c.tema}/`);
+      expect(metaSeoValida(meta), hash).toBe(true);
+      // Sem inventar totais numéricos na copy dinâmica.
+      expect(meta.titulo + meta.descricao, hash).not.toMatch(
+        /\d{1,3}(?:\.\d{3})+/,
+      );
+
+      const bc = breadcrumbPorRota(lerRota(hash), {
+        temaBrasil: c.tema,
+        hash,
+      });
+      expect(
+        bc?.map((i) => i.nome),
+        hash,
+      ).toEqual(["Início", "Brasil", c.breadcrumb]);
+      expect(bc?.[0]?.url).toBe(URL_CANONICA + "#/");
+      expect(bc?.[1]?.url).toBe(URL_CANONICA + "#/brasil");
+      expect(bc?.[2]?.url).toBe(URL_CANONICA + `brasil/${c.tema}/`);
+
+      titulos.add(meta.titulo);
+      descricoes.add(meta.descricao);
+      expect(meta.titulo, hash).not.toBe(hub.titulo);
+      expect(meta.descricao, hash).not.toBe(hub.descricao);
+      expect(meta.url, hash).not.toBe(hub.url);
+    }
+    expect(titulos.size).toBe(casos.length);
+    expect(descricoes.size).toBe(casos.length);
+
+    // Hub sem tema permanece idêntico (mesmo com hash temático ignorado na rota).
+    const hubDeNovo = metaPorRota(lerRota("#/brasil/combustivel"));
+    expect(hubDeNovo).toEqual(hub);
+  });
+
+  it("atualizarMetaPorRota deriva tema de extras.hash em #/brasil/<tema>", () => {
+    const attrs = new Map<string, string>();
+    const scripts = new Map<string, { textContent: string }>();
+    const doc = {
+      title: "",
+      querySelector: (sel: string) => {
+        const chaves: Record<string, string> = {
+          'meta[name="description"]': "description",
+          'meta[property="og:title"]': "og:title",
+          'meta[property="og:description"]': "og:description",
+          'meta[property="og:url"]': "og:url",
+          'meta[name="twitter:title"]': "twitter:title",
+          'meta[name="twitter:description"]': "twitter:description",
+          'link[rel="canonical"]': "canonical",
+        };
+        const chave = chaves[sel];
+        if (!chave) return null;
+        return {
+          setAttribute: (_n: string, v: string) => void attrs.set(chave, v),
+        };
+      },
+      getElementById: (id: string) => {
+        const s = scripts.get(id);
+        if (!s) return null;
+        return {
+          get textContent() {
+            return s.textContent;
+          },
+          set textContent(v: string) {
+            s.textContent = v;
+          },
+          remove: () => void scripts.delete(id),
+        };
+      },
+      createElement: () => ({ type: "", id: "", textContent: "" }),
+      head: {
+        appendChild: (el: { id: string; textContent: string }) => {
+          scripts.set(el.id, { textContent: el.textContent });
+        },
+      },
+    };
+
+    atualizarMetaPorRota(lerRota("#/brasil/cores"), doc, {
+      hash: "#/brasil/cores",
+    });
+    expect(doc.title).toMatch(/cor de carro mais comum/i);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "brasil/cores/");
+    expect(attrs.get("og:url")).toBe(URL_CANONICA + "brasil/cores/");
+    const ld = JSON.parse(scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
+    expect(ld.itemListElement.map((i: { name: string }) => i.name)).toEqual([
+      "Início",
+      "Brasil",
+      "Cores",
+    ]);
+    expect(ld.itemListElement[2].item).toBe(URL_CANONICA + "brasil/cores/");
+  });
 });
 
 describe("seo-meta — BreadcrumbList JSON-LD", () => {

@@ -9,8 +9,12 @@ import {
   DESCRICAO_HOME_BUSCA,
   frasesSeoPorRota,
   nomeModeloSeoSeguro,
+  rotuloBreadcrumbBrasilTema,
+  temaBrasilDoHash,
+  urlCanonicoBrasilTema,
   type ContextoSeoMetadados,
   type GrupoExclusivoSeo,
+  type TemaBrasilSeo,
 } from "./seo-metadados";
 import { NOME_SITE } from "./titulos";
 
@@ -132,6 +136,11 @@ export type ExtrasSeoRota = {
   nomeRegiaoExclusivos?: string;
   /** Consulta textual já resolvida de `#/pesquisa?q=` (opcional). */
   consultaPesquisa?: string;
+  /**
+   * Slug temático de `#/brasil/<tema>` (espelha `/brasil/<tema>/`).
+   * Sem valor: deriva de `hash` / `location.hash` quando houver.
+   */
+  temaBrasil?: TemaBrasilSeo;
 };
 
 /**
@@ -419,7 +428,7 @@ export function metaPorRota(
   return metaSeo(
     frases.titulo,
     frases.descricao,
-    urlHash(frases.hash),
+    frases.url ?? urlHash(frases.hash),
     maxDesc,
   );
 }
@@ -434,6 +443,7 @@ export function metaPorRota(
  * - Município: Início › Estados › [UF] › [Município]
  * - Estado: Início › Estados › [UF]
  * - Região: Início › Brasil › Região [Nome]
+ * - Brasil temático: Início › Brasil › Combustível | Cores | …
  * - Marca: Início › Marcas › [Marca]
  * - Modelo: Início › Marcas › [Marca] › [Modelo]
  * - Exclusivos: Início › Exclusivos › Carros exclusivos | Motos exclusivas
@@ -455,8 +465,26 @@ export function breadcrumbPorRota(
   switch (rota.pagina) {
     case "mapa":
       return null;
-    case "brasil":
-      return [inicio, { nome: "Brasil", url: urlHash("#/brasil") }];
+    case "brasil": {
+      const brasil: ItemBreadcrumb = {
+        nome: "Brasil",
+        url: urlHash("#/brasil"),
+      };
+      const tema =
+        extras?.temaBrasil ??
+        (extras?.hash ? temaBrasilDoHash(extras.hash) : null);
+      if (tema) {
+        return [
+          inicio,
+          brasil,
+          {
+            nome: rotuloBreadcrumbBrasilTema(tema),
+            url: urlCanonicoBrasilTema(tema),
+          },
+        ];
+      }
+      return [inicio, brasil];
+    }
     case "estado":
       return [
         inicio,
@@ -1035,9 +1063,26 @@ export function aplicarWebPageJsonLd(
 }
 
 /**
+ * Hash efetivo para derivar filtros SEO (`extras.hash` ou `location.hash`).
+ * Em ambientes sem `location` (testes Node), devolve só o extra.
+ */
+function hashEfetivoSeo(extras?: Pick<ExtrasSeoRota, "hash">): string {
+  const deExtra = extras?.hash?.trim() ?? "";
+  if (deExtra) return deExtra;
+  try {
+    if (typeof location !== "undefined" && location.hash) {
+      return location.hash;
+    }
+  } catch {
+    /* ambiente sem `location` (testes Node) */
+  }
+  return "";
+}
+
+/**
  * Monta o contexto de frases SEO a partir da rota + extras/hash.
- * Em `#/exclusivos` e `#/pesquisa`, deriva filtros de `extras.hash` (ou
- * `location.hash`) para título/description/OG específicos do recorte.
+ * Em `#/exclusivos`, `#/pesquisa` e `#/brasil/<tema>`, deriva filtros de
+ * `extras.hash` (ou `location.hash`) para título/description/OG do recorte.
  */
 export function contextoSeoDeExtras(
   rota: Rota,
@@ -1047,17 +1092,22 @@ export function contextoSeoDeExtras(
   const ctx: ContextoSeoMetadados = {};
   if (grupo !== undefined) ctx.grupoExclusivo = grupo;
 
-  if (rota.pagina === "exclusivos") {
-    let hash = extras?.hash?.trim() ?? "";
-    if (!hash) {
-      try {
-        if (typeof location !== "undefined" && location.hash) {
-          hash = location.hash;
-        }
-      } catch {
-        /* ambiente sem `location` (testes Node) */
-      }
+  if (rota.pagina === "brasil") {
+    if (
+      extras?.temaBrasil === "combustivel" ||
+      extras?.temaBrasil === "cores" ||
+      extras?.temaBrasil === "ano-fabricacao" ||
+      extras?.temaBrasil === "tipos-de-veiculos"
+    ) {
+      ctx.temaBrasil = extras.temaBrasil;
+    } else {
+      const tema = temaBrasilDoHash(hashEfetivoSeo(extras));
+      if (tema) ctx.temaBrasil = tema;
     }
+  }
+
+  if (rota.pagina === "exclusivos") {
+    const hash = hashEfetivoSeo(extras);
     if (hash) {
       const filtros = filtrosExclusivosDoHash(hash);
       if (filtros.cidadeExclusivos)
@@ -1084,16 +1134,7 @@ export function contextoSeoDeExtras(
     if (consultaExtra) {
       ctx.consultaPesquisa = consultaExtra;
     } else {
-      let hash = extras?.hash?.trim() ?? "";
-      if (!hash) {
-        try {
-          if (typeof location !== "undefined" && location.hash) {
-            hash = location.hash;
-          }
-        } catch {
-          /* ambiente sem `location` */
-        }
-      }
+      const hash = hashEfetivoSeo(extras);
       if (hash) {
         const q = consultaPesquisaDoHash(hash);
         if (q) ctx.consultaPesquisa = q;
@@ -1119,6 +1160,7 @@ export function atualizarMetaPorRota(
     breadcrumbPorRota(rota, {
       ...extras,
       grupoExclusivo: grupo ?? extras?.grupoExclusivo,
+      temaBrasil: ctx.temaBrasil ?? extras?.temaBrasil,
     }),
     doc,
   );
