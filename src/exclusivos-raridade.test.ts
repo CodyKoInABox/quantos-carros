@@ -7,6 +7,7 @@ import {
   classeBadgeRaridadeExclusivos,
   ehChipRaridadeExclusivos,
   ehFaixaRaridadeExclusivos,
+  formatarPctConcentracao,
   htmlBadgeRaridadeExclusivos,
   htmlLegendaRaridadeExclusivos,
   nivelRaridadeExclusivos,
@@ -132,6 +133,34 @@ describe("passaFaixaRaridadeExclusivos", () => {
       "de2a5",
       "de6a10",
     ]);
+  });
+});
+
+describe("formatarPctConcentracao (percentuais minúsculos)", () => {
+  it("zero real permanece 0,0%", () => {
+    expect(formatarPctConcentracao(0)).toBe("0,0%");
+    expect(formatarPctConcentracao(-0)).toBe("0,0%");
+  });
+
+  it("frações positivas < 0,1% viram < 0,1%", () => {
+    expect(formatarPctConcentracao(0.000001)).toBe("< 0,1%");
+    expect(formatarPctConcentracao(0.0004)).toBe("< 0,1%");
+    expect(formatarPctConcentracao(0.000999)).toBe("< 0,1%");
+  });
+
+  it("limiar 0,1% e valores normais usam 1 casa pt-BR", () => {
+    expect(formatarPctConcentracao(0.001)).toBe("0,1%");
+    expect(formatarPctConcentracao(0.01)).toBe("1,0%");
+    expect(formatarPctConcentracao(0.425)).toBe("42,5%");
+    expect(formatarPctConcentracao(0.7)).toBe("70,0%");
+  });
+
+  it("não duplica o símbolo % e rejeita entradas inválidas", () => {
+    expect(formatarPctConcentracao(0.0004)).toBe("< 0,1%");
+    expect(formatarPctConcentracao(0.0004)).not.toContain("%%");
+    expect(formatarPctConcentracao(0.425)).not.toContain("%%");
+    expect(formatarPctConcentracao(-1)).toBe("");
+    expect(formatarPctConcentracao(Number.NaN)).toBe("");
   });
 });
 

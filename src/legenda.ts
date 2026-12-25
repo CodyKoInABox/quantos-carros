@@ -55,8 +55,14 @@ export function formatarValorLegenda(metrica: Metrica, valor: number): string {
   return `${formatarPorMil(valor)}%`;
 }
 
-/** Texto do balão/sidebar: "64,2% da frota". */
+/**
+ * Texto do balão/sidebar: "64,2% da frota".
+ * Escala 0–100. Participações positivas menores que 0,01% viram "< 0,01% da frota"
+ * (evita falsa impressão de zero; alinhado a `#/pesquisa`); zero real permanece
+ * "0% da frota". O texto já inclui "%"; não concatenar outro.
+ */
 export function formatarPctDaFrota(valor: number): string {
+  if (valor > 0 && valor < 0.01) return "< 0,01% da frota";
   return `${formatarPorMil(valor)}% da frota`;
 }
 
