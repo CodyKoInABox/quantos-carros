@@ -8,7 +8,12 @@
 import "./pagina-brasil-cat.css";
 import "./pagina-brasil-cat-moderno.css";
 
-import { ehRotaBrasil, hashBrasil } from "./brasil";
+import {
+  ehRotaBrasil,
+  hashBrasil,
+  temaRotaBrasil,
+  type TemaBrasil,
+} from "./brasil";
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarPorMil } from "./format";
 import { esc } from "./html";
@@ -25,6 +30,7 @@ import { HASH_BRASIL, hashEstado } from "./rotas";
 import { prefereMovimentoReduzido } from "./movimento";
 import { ordenarTipos, slugTipo } from "./selecao";
 import type { Tipo } from "./selecao";
+import { hashBrasilTema, rotuloBreadcrumbBrasilTema } from "./seo-metadados";
 import { tipoPredominanteLugar } from "./territorio-ux";
 
 /** Query param canônico (`#/brasil?cat=automovel`). */
@@ -236,19 +242,27 @@ function itemBreadcrumbBrasil(
 }
 
 /**
- * Trilha clara: Início › Brasil (TOTAL) ou Início › Brasil › &lt;Categoria&gt;.
- * Em `#/brasil?cat=…` o usuário volta a Brasil / mapa com 1 clique.
+ * Trilha clara: Início › Brasil (hub), Início › Brasil › &lt;Categoria&gt;
+ * (`?cat=`) ou Início › Brasil › &lt;Tema&gt; (`#/brasil/<tema>`).
+ * Com tema ativo, Brasil volta a `#/brasil`; a folha tem `aria-current="page"`.
  */
 export function htmlBreadcrumbBrasil(
   colunaNome: string,
   tipos: readonly Tipo[],
+  tema: TemaBrasil | null = null,
 ): string {
-  const rotuloCat = rotuloBreadcrumbCatBrasil(colunaNome, tipos);
-  const naCategoria = !!rotuloCat;
+  const rotuloTema = tema ? rotuloBreadcrumbBrasilTema(tema) : null;
+  // Tema de `#/brasil/<tema>` tem prioridade sobre `?cat=` na migalha.
+  const rotuloCat = rotuloTema
+    ? null
+    : rotuloBreadcrumbCatBrasil(colunaNome, tipos);
+  const naFolha = !!(rotuloTema || rotuloCat);
   let itens =
     itemBreadcrumbBrasil(HASH_INICIO_BRASIL, "Início") +
-    itemBreadcrumbBrasil(HASH_BRASIL, "Brasil", !naCategoria);
-  if (naCategoria && rotuloCat) {
+    itemBreadcrumbBrasil(HASH_BRASIL, "Brasil", !naFolha);
+  if (rotuloTema && tema) {
+    itens += itemBreadcrumbBrasil(hashBrasilTema(tema), rotuloTema, true);
+  } else if (rotuloCat) {
     itens += itemBreadcrumbBrasil(
       hashBrasilComCat(colunaNome, "", tipos),
       rotuloCat,
@@ -621,7 +635,14 @@ export function ligarSeletorCatBrasil(
     }
 
     const bcHost = raiz.querySelector<HTMLElement>("[data-br-breadcrumb]");
-    if (bcHost) bcHost.outerHTML = htmlBreadcrumbBrasil(atual, tipos);
+    if (bcHost) {
+      const hash = typeof location !== "undefined" ? location.hash : "#/brasil";
+      bcHost.outerHTML = htmlBreadcrumbBrasil(
+        atual,
+        tipos,
+        temaRotaBrasil(hash),
+      );
+    }
 
     const rotulo =
       atual === "TOTAL"

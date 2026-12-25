@@ -112,6 +112,8 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     expect(html).toContain('aria-current="page"');
     expect(html).toContain(">São Paulo</a>");
     expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html).not.toContain("Combustível");
+    expect(html).not.toContain("Exclusivos");
     expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Brasil"));
     expect(html.indexOf("Brasil")).toBeLessThan(html.indexOf("Sudeste"));
     expect(html.indexOf("Sudeste")).toBeLessThan(html.indexOf("(SP)"));
@@ -125,6 +127,59 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     expect(html).toMatch(/href="#\/brasil"(?![^>]*aria-current)/);
     expect(html).toMatch(/href="#\/regiao\/sudeste"(?![^>]*aria-current)/);
     expect(html).toMatch(/href="#\/estado\/SP"(?![^>]*aria-current)/);
+  });
+
+  it("breadcrumb com tema: cidade vira link e folha é o tema", () => {
+    const html = htmlBreadcrumbMunicipio(dados, "3550308", "combustivel");
+    expect(html).toContain(">São Paulo</a>");
+    expect(html).toContain('href="#/municipio/3550308-sao-paulo"');
+    expect(html).toContain('href="#/municipio/3550308/combustivel"');
+    expect(html).toContain(">Combustível</a>");
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    // Cidade sem aria-current (volta ao hub com 1 clique).
+    expect(html).toMatch(
+      /href="#\/municipio\/3550308-sao-paulo"(?![^>]*aria-current)/,
+    );
+    expect(html).toMatch(
+      /href="#\/municipio\/3550308\/combustivel"[^>]*aria-current="page"/,
+    );
+    expect(html.indexOf("São Paulo")).toBeLessThan(html.indexOf("Combustível"));
+  });
+
+  it("todos os temas municipais têm rótulo e aria-current", () => {
+    const casos = [
+      ["exclusivos", "Exclusivos"],
+      ["marcas", "Marcas"],
+      ["modelos", "Modelos"],
+      ["combustivel", "Combustível"],
+      ["cores", "Cores"],
+      ["ano-fabricacao", "Ano de fabricação"],
+      ["tipos-de-veiculos", "Tipos de veículo"],
+      ["historico", "Histórico"],
+    ] as const;
+    for (const [tema, rotulo] of casos) {
+      const html = htmlBreadcrumbMunicipio(dados, "3550308", tema);
+      expect(html).toContain(`href="#/municipio/3550308/${tema}"`);
+      expect(html).toContain(`>${rotulo}</a>`);
+      expect(html).toMatch(
+        new RegExp(
+          `href="#/municipio/3550308/${tema}"[^>]*aria-current="page"`,
+        ),
+      );
+      expect(html).toMatch(
+        /href="#\/municipio\/3550308-sao-paulo"(?![^>]*aria-current)/,
+      );
+    }
+  });
+
+  it("orientação com tema inclui migalha temática", () => {
+    const html = htmlOrientacaoMunicipio(dados, "3550308", "historico");
+    expect(html).toContain(
+      htmlBreadcrumbMunicipio(dados, "3550308", "historico"),
+    );
+    expect(html).toContain(">Histórico</a>");
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain(htmlDescobertaMunicipio("3550308"));
   });
 
   it("descoberta Explorar: comparar, mapa e exclusivos (carros ≠ motos)", () => {

@@ -380,6 +380,15 @@ describe("cards das 5 Grandes Regiões (#/brasil)", () => {
     expect(cat).toContain(">Automóvel</a>");
     expect(cat).toContain('href="#/brasil?cat=automovel"');
     expect(cat.match(/aria-current="page"/g)?.length).toBe(1);
+
+    const tema = htmlOrientacaoBrasil("TOTAL", tiposLocais, "ano-fabricacao");
+    expect(tema).toContain(
+      htmlBreadcrumbBrasil("TOTAL", tiposLocais, "ano-fabricacao"),
+    );
+    expect(tema).toContain(">Ano de fabricação</a>");
+    expect(tema).toContain('href="#/brasil/ano-fabricacao"');
+    expect(tema).toMatch(/href="#\/brasil"(?![^>]*aria-current)/);
+    expect(tema.match(/aria-current="page"/g)?.length).toBe(1);
   });
 
   it("hero: Ver no mapa + Rankings + menu Mais ações", () => {
