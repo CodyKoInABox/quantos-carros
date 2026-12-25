@@ -26,6 +26,8 @@ import {
   HASH_BRASIL_TIPOS_INTENCAO,
   HASH_COMPARAR_ESTADOS_INTENCAO,
   HASH_COMPARAR_INTENCAO,
+  HASH_COMPARAR_MARCAS_INTENCAO,
+  HASH_COMPARAR_MODELOS_INTENCAO,
   HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
@@ -490,9 +492,15 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     aliases: ["comparar regioes", "comparar regiao", "duelo de regioes"],
   },
   {
+    titulo: "Comparar marcas",
+    detalhe: "página",
+    href: HASH_COMPARAR_MARCAS_INTENCAO,
+    aliases: ["comparar marcas", "comparar marca", "duelo de marcas"],
+  },
+  {
     titulo: "Duelo de modelos",
     detalhe: "página",
-    href: "#/comparar/modelos",
+    href: HASH_COMPARAR_MODELOS_INTENCAO,
     aliases: ["duelo", "duelo de modelos", "comparar modelos"],
   },
   {
@@ -1480,7 +1488,9 @@ export function itensPrioritariosDaIntencao(
     }
     if (
       base === HASH_COMPARAR_ESTADOS_INTENCAO ||
-      base === HASH_COMPARAR_REGIOES_INTENCAO
+      base === HASH_COMPARAR_REGIOES_INTENCAO ||
+      base === HASH_COMPARAR_MARCAS_INTENCAO ||
+      base === HASH_COMPARAR_MODELOS_INTENCAO
     ) {
       const itens = new URLSearchParams(href.split("?")[1] ?? "").get("itens");
       const lista = (itens ?? "")
@@ -1488,18 +1498,34 @@ export function itensPrioritariosDaIntencao(
         .map((s) => s.trim())
         .filter(Boolean);
       const basePage = paginaPorHref.get(base);
-      const ehEstados = base === HASH_COMPARAR_ESTADOS_INTENCAO;
+      const rotulos =
+        base === HASH_COMPARAR_MODELOS_INTENCAO
+          ? lista.map((c) => c.split("/")[1] || c)
+          : lista;
+      const tituloPadrao =
+        base === HASH_COMPARAR_ESTADOS_INTENCAO
+          ? "Comparar estados"
+          : base === HASH_COMPARAR_REGIOES_INTENCAO
+            ? "Comparar regiões"
+            : base === HASH_COMPARAR_MARCAS_INTENCAO
+              ? "Comparar marcas"
+              : "Duelo de modelos";
+      const detalhePadrao =
+        base === HASH_COMPARAR_ESTADOS_INTENCAO
+          ? "estados lado a lado"
+          : base === HASH_COMPARAR_REGIOES_INTENCAO
+            ? "regiões lado a lado"
+            : base === HASH_COMPARAR_MARCAS_INTENCAO
+              ? "marcas lado a lado"
+              : "modelos lado a lado";
       add({
         id: "pagina:" + href,
         categoria: "pagina",
         titulo:
-          lista.length >= 2
-            ? `Comparar ${lista.join(" e ")}`
-            : (basePage?.titulo ??
-              (ehEstados ? "Comparar estados" : "Comparar regiões")),
-        detalhe:
-          basePage?.detalhe ??
-          (ehEstados ? "estados lado a lado" : "regiões lado a lado"),
+          rotulos.length >= 2
+            ? `Comparar ${rotulos.join(" e ")}`
+            : (basePage?.titulo ?? tituloPadrao),
+        detalhe: basePage?.detalhe ?? detalhePadrao,
         href,
       });
     }
@@ -1623,10 +1649,16 @@ export function buscarGlobal(
     ufs: ctx.ufs,
     municipios: ctx.municipios,
     apelidos: APELIDOS_CIDADE_BUSCA_GLOBAL,
+    marcas: ctx.marcas,
   });
+  const compararComItens = intencao.paginasPrioritarias.some(
+    (h) => ehHrefCompararIntencao(h) && h.includes("itens="),
+  );
   // Fuzzy usa residual limpo quando a intenção removeu ruído; senão a consulta.
+  // Comparar com `?itens=` (UFs/regiões/marcas/modelos) não reintroduz a frase.
   const qBusca =
-    intencao.consultaBusca.trim() || (intencao.perguntaNatural ? "" : q);
+    intencao.consultaBusca.trim() ||
+    (intencao.perguntaNatural || compararComItens ? "" : q);
   const qNorm = normalizar(qBusca || q);
 
   const out: ItemBuscaGlobal[] = [];
@@ -1652,23 +1684,25 @@ export function buscarGlobal(
   const marcaComLocal = filtrosSaoMarcaComLocalidade(filtros);
   const dimensaoComLocal = filtrosSaoDimensaoComLocalidade(filtros);
   const soModelo = filtrosSaoSoModelo(filtros);
-  const itemModelo = soModelo ? itemModeloDeFiltros(filtros, ctx) : null;
-  const soMarca = filtrosSaoSoMarca(filtros);
-  if (consultaPronta && (marcaComLocal || dimensaoComLocal)) {
-    out.push(consultaPronta);
+  const itemModelo =
+    soModelo && !compararComItens ? itemModeloDeFiltros(filtros, ctx) : null;
+  const soMarca = !compararComItens && filtrosSaoSoMarca(filtros);
+  const consultaProntaOk = consultaPronta && !compararComItens;
+  if (consultaProntaOk && (marcaComLocal || dimensaoComLocal)) {
+    out.push(consultaPronta!);
     out.push(...prioritarios);
   } else if (itemModelo) {
     out.push(itemModelo);
     out.push(...prioritarios);
-    if (consultaPronta) out.push(consultaPronta);
+    if (consultaProntaOk) out.push(consultaPronta!);
   } else if (
     prioritarios.length &&
     (intencao.perguntaNatural || paginaEstrutural || soMarca)
   ) {
     out.push(...prioritarios);
-    if (consultaPronta) out.push(consultaPronta);
+    if (consultaProntaOk) out.push(consultaPronta!);
   } else {
-    if (consultaPronta) out.push(consultaPronta);
+    if (consultaProntaOk) out.push(consultaPronta!);
     out.push(...prioritarios);
   }
 

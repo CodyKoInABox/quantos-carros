@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { criarIndiceVeiculos } from "./busca";
 import {
   classificarLocalIntencao,
   codigoMunicipioDoLocalTematicoIntencao,
@@ -15,6 +16,8 @@ import {
   HASH_BRASIL_TIPOS_INTENCAO,
   HASH_COMPARAR_ESTADOS_INTENCAO,
   HASH_COMPARAR_INTENCAO,
+  HASH_COMPARAR_MARCAS_INTENCAO,
+  HASH_COMPARAR_MODELOS_INTENCAO,
   HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_MOTOS_EXCLUSIVAS_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
@@ -24,9 +27,13 @@ import {
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   ehHrefCompararIntencao,
+  extrairMarcasCompararIntencao,
+  extrairModelosCompararIntencao,
   extrairRegioesCompararIntencao,
   extrairUfsCompararIntencao,
   hashCompararEstadosIntencao,
+  hashCompararMarcasIntencao,
+  hashCompararModelosIntencao,
   hashCompararRegioesIntencao,
   hashTemaEstadoIntencao,
   hashTemaMunicipioIntencao,
@@ -82,7 +89,143 @@ const apelidos = {
   poa: "porto alegre",
 };
 
+const mmComparar = {
+  marcas: [
+    {
+      id: 0,
+      nome: "Ferrari",
+      slug: "ferrari",
+      grupo: "veiculo" as const,
+      total: 100,
+      arquivo: -1,
+    },
+    {
+      id: 1,
+      nome: "Porsche",
+      slug: "porsche",
+      grupo: "veiculo" as const,
+      total: 200,
+      arquivo: -1,
+    },
+    {
+      id: 2,
+      nome: "Toyota",
+      slug: "toyota",
+      grupo: "veiculo" as const,
+      total: 800,
+      arquivo: -1,
+    },
+    {
+      id: 3,
+      nome: "Honda",
+      slug: "honda",
+      grupo: "veiculo" as const,
+      total: 700,
+      arquivo: -1,
+    },
+    {
+      id: 4,
+      nome: "BMW",
+      slug: "bmw",
+      grupo: "veiculo" as const,
+      total: 300,
+      arquivo: -1,
+    },
+    {
+      id: 5,
+      nome: "Mercedes-Benz",
+      slug: "mercedes-benz",
+      grupo: "veiculo" as const,
+      total: 280,
+      arquivo: -1,
+    },
+    {
+      id: 6,
+      nome: "Volkswagen",
+      slug: "volkswagen",
+      grupo: "veiculo" as const,
+      total: 1000,
+      arquivo: -1,
+    },
+    {
+      id: 7,
+      nome: "Fiat",
+      slug: "fiat",
+      grupo: "veiculo" as const,
+      total: 900,
+      arquivo: -1,
+    },
+    {
+      id: 8,
+      nome: "Chevrolet",
+      slug: "chevrolet",
+      grupo: "veiculo" as const,
+      total: 850,
+      arquivo: -1,
+    },
+    {
+      id: 9,
+      nome: "Hyundai",
+      slug: "hyundai",
+      grupo: "veiculo" as const,
+      total: 600,
+      arquivo: -1,
+    },
+    {
+      id: 10,
+      nome: "Sem modelo informado",
+      slug: "sem-modelo-informado",
+      grupo: "veiculo" as const,
+      total: 9999,
+      arquivo: -1,
+    },
+  ],
+  modelos: [
+    {
+      id: 0,
+      nome: "Onix",
+      slug: "onix",
+      marca: 8,
+      grupo: "veiculo" as const,
+      total: 400,
+    },
+    {
+      id: 1,
+      nome: "HB20",
+      slug: "hb20",
+      marca: 9,
+      grupo: "veiculo" as const,
+      total: 350,
+    },
+    {
+      id: 2,
+      nome: "Gol",
+      slug: "gol",
+      marca: 6,
+      grupo: "veiculo" as const,
+      total: 500,
+    },
+    {
+      id: 3,
+      nome: "Palio",
+      slug: "palio",
+      marca: 7,
+      grupo: "veiculo" as const,
+      total: 300,
+    },
+    {
+      id: 4,
+      nome: "Sem modelo informado",
+      slug: "sem-modelo-informado",
+      marca: 6,
+      grupo: "veiculo" as const,
+      total: 1,
+    },
+  ],
+};
+const marcasComparar = criarIndiceVeiculos(mmComparar);
 const ctx = { ufs, municipios, apelidos };
+const ctxMm = { ...ctx, marcas: marcasComparar };
 
 describe("normalizarConsultaNatural", () => {
   it("remove interrogação/exclamação e normaliza acentos", () => {
@@ -693,19 +836,33 @@ describe("interpretarIntencaoBuscaGlobal — exclusivos nacionais / ranking", ()
   });
 });
 
-describe("comparar estados / regiões (hrefs reais)", () => {
-  it("monta ?itens= com UFs e regiões válidas", () => {
+describe("comparar estados / regiões / marcas / modelos (hrefs reais)", () => {
+  it("monta ?itens= com UFs, regiões, marcas e modelos válidos", () => {
     expect(hashCompararEstadosIntencao(["sp", "RJ", "sp"])).toBe(
       "#/comparar/estados?itens=SP,RJ",
     );
     expect(hashCompararRegioesIntencao(["Sudeste", "sul", "xyz"])).toBe(
       "#/comparar/regioes?itens=sudeste,sul",
     );
+    expect(hashCompararMarcasIntencao(["Ferrari", "porsche", "ferrari"])).toBe(
+      "#/comparar/marcas?itens=ferrari,porsche",
+    );
+    expect(
+      hashCompararModelosIntencao([
+        "chevrolet/onix",
+        "hyundai/hb20",
+        "lixo",
+        "chevrolet/onix",
+      ]),
+    ).toBe("#/comparar/modelos?itens=chevrolet/onix,hyundai/hb20");
     expect(ehHrefCompararIntencao("#/comparar/estados?itens=SP,RJ")).toBe(true);
-    expect(ehHrefCompararIntencao("#/comparar/modelos")).toBe(false);
+    expect(ehHrefCompararIntencao("#/comparar/marcas?itens=fiat,vw")).toBe(
+      true,
+    );
+    expect(ehHrefCompararIntencao("#/comparar/modelos")).toBe(true);
   });
 
-  it("extrai UFs e regiões na ordem da consulta", () => {
+  it("extrai UFs, regiões, marcas e modelos na ordem da consulta", () => {
     expect(extrairUfsCompararIntencao(["sp", "e", "rj"], ctx)).toEqual([
       "SP",
       "RJ",
@@ -719,6 +876,24 @@ describe("comparar estados / regiões (hrefs reais)", () => {
     expect(
       extrairRegioesCompararIntencao(["sudeste", "x", "centro", "oeste"]),
     ).toEqual(["sudeste", "centro-oeste"]);
+    expect(
+      extrairMarcasCompararIntencao(["ferrari", "e", "porsche"], ctxMm),
+    ).toEqual(["ferrari", "porsche"]);
+    expect(
+      extrairMarcasCompararIntencao(["toyota", "x", "honda"], ctxMm),
+    ).toEqual(["toyota", "honda"]);
+    expect(
+      extrairModelosCompararIntencao(["onix", "vs", "hb20"], ctxMm),
+    ).toEqual(["chevrolet/onix", "hyundai/hb20"]);
+    expect(
+      extrairModelosCompararIntencao(["gol", "x", "palio"], ctxMm),
+    ).toEqual(["volkswagen/gol", "fiat/palio"]);
+    expect(
+      extrairMarcasCompararIntencao(["sem", "modelo", "informado"], ctxMm),
+    ).toEqual([]);
+    expect(
+      extrairModelosCompararIntencao(["sem", "modelo", "informado"], ctxMm),
+    ).toEqual([]);
   });
 
   it.each([
@@ -729,12 +904,51 @@ describe("comparar estados / regiões (hrefs reais)", () => {
     ["comparar sudeste e sul", "#/comparar/regioes?itens=sudeste,sul"],
     ["norte vs nordeste", "#/comparar/regioes?itens=norte,nordeste"],
     ["sudeste x centro-oeste", "#/comparar/regioes?itens=sudeste,centro-oeste"],
+    ["comparar ferrari e porsche", "#/comparar/marcas?itens=ferrari,porsche"],
+    ["toyota x honda", "#/comparar/marcas?itens=toyota,honda"],
+    ["bmw vs mercedes", "#/comparar/marcas?itens=bmw,mercedes-benz"],
+    ["bmw vs mercedes-benz", "#/comparar/marcas?itens=bmw,mercedes-benz"],
+    ["volkswagen contra fiat", "#/comparar/marcas?itens=volkswagen,fiat"],
+    ["onix vs hb20", "#/comparar/modelos?itens=chevrolet/onix,hyundai/hb20"],
+    ["gol x palio", "#/comparar/modelos?itens=volkswagen/gol,fiat/palio"],
     ["comparar estados", HASH_COMPARAR_ESTADOS_INTENCAO],
     ["comparar regioes", HASH_COMPARAR_REGIOES_INTENCAO],
+    ["comparar marcas", HASH_COMPARAR_MARCAS_INTENCAO],
+    ["comparar modelos", HASH_COMPARAR_MODELOS_INTENCAO],
     ["comparar cidades", HASH_COMPARAR_INTENCAO],
   ])("resolver “%s” → %s", (q, href) => {
     const tokens = normalizarConsultaNatural(q).split(" ").filter(Boolean);
-    expect(resolverHrefCompararIntencao(tokens, ctx)).toBe(href);
+    expect(resolverHrefCompararIntencao(tokens, ctxMm)).toBe(href);
+  });
+
+  it("UFs/regiões ganham de marcas quando ambos casam", () => {
+    const tokens = normalizarConsultaNatural("sp x rj")
+      .split(" ")
+      .filter(Boolean);
+    expect(resolverHrefCompararIntencao(tokens, ctxMm)).toBe(
+      "#/comparar/estados?itens=SP,RJ",
+    );
+    const reg = normalizarConsultaNatural("norte vs nordeste")
+      .split(" ")
+      .filter(Boolean);
+    expect(resolverHrefCompararIntencao(reg, ctxMm)).toBe(
+      "#/comparar/regioes?itens=norte,nordeste",
+    );
+  });
+
+  it("não inventa marcas/modelos fora do índice", () => {
+    const tokens = normalizarConsultaNatural("comparar acme e zedauto")
+      .split(" ")
+      .filter(Boolean);
+    expect(resolverHrefCompararIntencao(tokens, ctxMm)).toBe(
+      HASH_COMPARAR_INTENCAO,
+    );
+    expect(
+      resolverHrefCompararIntencao(
+        normalizarConsultaNatural("xyz vs abc").split(" ").filter(Boolean),
+        ctxMm,
+      ),
+    ).toBeNull();
   });
 });
 
@@ -747,9 +961,15 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ["comparar sudeste e sul", "#/comparar/regioes?itens=sudeste,sul"],
     ["norte vs nordeste", "#/comparar/regioes?itens=norte,nordeste"],
     ["sudeste x centro-oeste", "#/comparar/regioes?itens=sudeste,centro-oeste"],
+    ["comparar ferrari e porsche", "#/comparar/marcas?itens=ferrari,porsche"],
+    ["toyota x honda", "#/comparar/marcas?itens=toyota,honda"],
+    ["bmw vs mercedes", "#/comparar/marcas?itens=bmw,mercedes-benz"],
+    ["volkswagen contra fiat", "#/comparar/marcas?itens=volkswagen,fiat"],
+    ["onix vs hb20", "#/comparar/modelos?itens=chevrolet/onix,hyundai/hb20"],
+    ["gol x palio", "#/comparar/modelos?itens=volkswagen/gol,fiat/palio"],
     ["comparar cidades", HASH_COMPARAR_INTENCAO],
   ])("comparar: “%s” → %s (sem ruído fuzzy)", (q, href) => {
-    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    const i = interpretarIntencaoBuscaGlobal(q, ctxMm);
     expect(i.paginasPrioritarias).toEqual([href]);
     expect(i.grupoExclusivos).toBeNull();
     if (href.includes("itens=")) {
