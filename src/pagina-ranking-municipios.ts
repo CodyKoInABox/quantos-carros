@@ -27,7 +27,12 @@ import {
   linhaMinhaCidadeNoUniverso,
   type ContextoDestaqueRanking,
 } from "./ranking-destaque";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPct,
+  formatarPorMil,
+} from "./format";
 import { carregarTipoHistorico, mesCurto } from "./historico";
 import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
@@ -140,18 +145,11 @@ let renderAtual = 0;
 /** Listeners de Minha cidade / favoritos do render ativo. */
 let desligarDestaqueAtual: (() => void) | null = null;
 
-const pct2 = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-const pct1 = new Intl.NumberFormat("pt-BR", {
+/** Variação com sinal tipográfico (+/−); não aplica piso de participação. */
+const pctVariacao = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
   signDisplay: "exceptZero",
-});
-const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
 });
 
 /** Plural minúsculo do tipo para a faixa de resumo (ex.: "motocicletas"). */
@@ -165,7 +163,8 @@ function nomeTipoResumo(tipo: string, tipos: readonly Tipo[]): string {
   return base + "s";
 }
 
-function formatarValor(
+/** Formata o valor do indicador (participação via `formatarPct`; variação com sinal). */
+export function formatarValor(
   l: LinhaRankingMunicipio,
   e: EstadoRankingMunicipios,
   tipos: readonly Tipo[] = [],
@@ -177,9 +176,9 @@ function formatarValor(
     case "por-mil":
       return formatarPorMil(v);
     case "pct":
-      return pct2.format(v) + "%";
+      return formatarPct(v, 2);
     case "pct-variacao":
-      return pct1.format(v) + "%";
+      return pctVariacao.format(v) + "%";
   }
 }
 
@@ -716,13 +715,13 @@ function faixaResumoRecorte(
     const nome = nomeTipoResumo(e.tipo, tipos);
     let frota = formatarInteiro(r.frotaTipo) + " " + nome;
     if (r.pctFrota !== null)
-      frota += " (" + pctUmaCasa.format(r.pctFrota) + "% da frota)";
+      frota += " (" + formatarPct(r.pctFrota, 1) + " da frota)";
     partes.push(frota);
   }
   if (r.porMil !== null)
     partes.push(formatarPorMil(r.porMil) + " por 1.000 hab.");
   if (r.pctFrotaBrasil !== null)
-    partes.push(pctUmaCasa.format(r.pctFrotaBrasil) + "% da frota do Brasil");
+    partes.push(formatarPct(r.pctFrotaBrasil, 1) + " da frota do Brasil");
   return (
     '<p class="rm-resumo-recorte" aria-live="polite">' +
     esc(partes.join(" • ")) +

@@ -8,7 +8,12 @@
  */
 
 import type { Dados } from "./dados";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPct,
+  formatarPorMil,
+} from "./format";
 import { nomeArquivoCartao, periodoCurto } from "./png-texto";
 import { regiaoPorSlug } from "./regiao-estado";
 import {
@@ -43,18 +48,11 @@ import { slugTipo, type Tipo } from "./selecao";
 
 const TOP_N = 5;
 
-const pct2 = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-const pct1 = new Intl.NumberFormat("pt-BR", {
+/** Variação com sinal tipográfico (+/−); não aplica piso de participação. */
+const pctVariacao = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
   signDisplay: "exceptZero",
-});
-const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
 });
 const umaCasa = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
@@ -210,7 +208,8 @@ export function resumoCartaoRankingMunicipios(
   return `${nMun} · ${formatarInteiro(r.frotaTipo)} ${nome} no recorte`;
 }
 
-function formatarValorLinha(
+/** Formata valor do cartão de municípios (participação via `formatarPct`). */
+export function formatarValorLinha(
   valor: number,
   estado: EstadoRankingMunicipios,
   tipos: readonly Tipo[],
@@ -221,9 +220,9 @@ function formatarValorLinha(
     case "por-mil":
       return formatarPorMil(valor);
     case "pct":
-      return pct2.format(valor) + "%";
+      return formatarPct(valor, 2);
     case "pct-variacao":
-      return pct1.format(valor) + "%";
+      return pctVariacao.format(valor) + "%";
   }
 }
 
@@ -345,7 +344,8 @@ export function resumoCartaoRankingEstados(
   return `${nEst} · ${formatarInteiro(r.frotaTipo)} ${nome} no recorte`;
 }
 
-function formatarValorLinhaEstado(
+/** Formata valor do cartão de estados (participação via `formatarPct`). */
+export function formatarValorLinhaEstado(
   valor: number,
   estado: EstadoRankingEstados,
   tipos: readonly Tipo[],
@@ -356,9 +356,9 @@ function formatarValorLinhaEstado(
     case "por-mil":
       return formatarPorMil(valor);
     case "pct":
-      return pct2.format(valor) + "%";
+      return formatarPct(valor, 2);
     case "pct-variacao":
-      return pct1.format(valor) + "%";
+      return pctVariacao.format(valor) + "%";
   }
 }
 
@@ -486,7 +486,8 @@ export function resumoCartaoRankingMM(
   return `${n} ${rotulo} · ${formatarInteiro(resumo.veiculos)} veículos no recorte`;
 }
 
-function formatarValorLinhaMM(
+/** Formata valor do cartão MM (`importados` é fração 0–1 → participação %). */
+export function formatarValorLinhaMM(
   estado: Pick<EstadoRankingMM, "ordenarPor">,
   valor: number,
 ): string {
@@ -498,7 +499,7 @@ function formatarValorLinhaMM(
     case "idade":
       return `${umaCasa.format(valor)} anos`;
     case "importados":
-      return pctUmaCasa.format(valor * 100) + "%";
+      return formatarPct(valor * 100, 1);
     case "municipios":
       return formatarInteiro(valor);
   }
