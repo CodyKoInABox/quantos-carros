@@ -13,7 +13,7 @@ Mapa interativo e explorador da frota registrada nos **5.570 municípios** do Br
 - **Municípios** (`#/municipio/<codigo>-<slug>`, também `#/municipio/<codigo>-<slug>/<tema>`): ficha da cidade (tipos, marcas/modelos, dimensões, evolução 2013–2026); temas (`exclusivos`, `marcas`, `modelos`, `combustivel`, `cores`, `ano-fabricacao`, `tipos-de-veiculos`, `historico`)
 - **Rankings** (`#/ranking*`): `#/ranking` (marcas e modelos; também `#/ranking/<uf>`), `#/ranking/estados`, `#/ranking/municipios` (chips de Grande Região + busca sem acento, posição oficial `#N`)
 - **Comparativos** (`#/comparar*`): `#/comparar`, `/estados`, `/regioes`, `/marcas`, `/modelos` — lado a lado com **resumo automático** (“Em resumo”) e **Exportar CSV** nas abas geográficas; **Duelo de Modelos** é `#/comparar/modelos` (não existe `#/duelo`)
-- **Pesquisa** (`#/pesquisa`) e busca global (`Ctrl+K` / `⌘K` e Home): linguagem natural (PT-BR) sobre frota, marcas, modelos, exclusivos (carros e motos separados), cores, combustíveis e evolução histórica por cidade, estado, região e Brasil; filtros, exemplos clicáveis, histórico local (`qc-pesquisa-recentes`), cartograma das 27 UFs e totais oficiais por planilha (sem cruzamentos inventados)
+- **Pesquisa** (`#/pesquisa`) e busca global (`Ctrl+K` / `⌘K` e Home): linguagem natural (PT-BR) sobre frota, marcas, modelos, exclusivos (carros e motos separados), cores, combustíveis e evolução histórica por cidade, estado, região e Brasil; também comparações (`"comparar sp e rj"`, `"norte vs nordeste"`), duelos de marcas/modelos (`"ferrari vs porsche"`, `"toyota x honda"`) e rankings filtrados (`"cidades com mais carros por habitante"`); filtros, exemplos clicáveis, histórico local (`qc-pesquisa-recentes`), cartograma das 27 UFs e totais oficiais por planilha (sem cruzamentos inventados)
 - **Marcas** (`#/marca/<slug>`) e **Modelos** (`#/modelo/<marca>/<modelo>`): páginas sob demanda (não há rotas hash `#/marcas` / `#/modelos`)
 - **Exclusivos** (`#/exclusivos`): **Carros exclusivos** e **Motos exclusivas** sempre separados (abas, totais, CSV, cartão PNG e duelos nunca misturam os dois), com cor, ano, localização, cartograma de UFs e ficha detalhada (`?detalhe=`)
 - **Destaques** (`#/destaques`): recordes e cartões temáticos (região/UF, tema, busca)
@@ -23,7 +23,7 @@ Mapa interativo e explorador da frota registrada nos **5.570 municípios** do Br
 ## Experiência, performance, acessibilidade e SEO
 
 - Mobile-first com **barra de navegação inferior fixa** (Mapa, Pesquisa, Rankings, Exclusivos, Favoritos, Buscar)
-- Busca global `Ctrl+K` / `⌘K` (e Home): perguntas em PT-BR sobre frota, marcas, modelos, exclusivos, cores, combustíveis e histórico; atalhos `?` (ajuda), `+` / `-` / `0` (zoom do mapa), além de `/`, `f`, `Esc`, `a`, `t`, `l`, `r`, `c`, `p`, `i`, `s`, `m`, `v` e `g` + tecla
+- Busca global `Ctrl+K` / `⌘K` (e Home): perguntas em PT-BR sobre frota, marcas, modelos, exclusivos, cores, combustíveis e histórico, além de comparações entre estados/regiões, duelos de marcas/modelos e rankings filtrados; atalhos `?` (ajuda), `+` / `-` / `0` (zoom do mapa), além de `/`, `f`, `Esc`, `a`, `t`, `l`, `r`, `c`, `p`, `i`, `s`, `m`, `v` e `g` + tecla
 - Temas claro/escuro com contraste **WCAG AA**; **skip-link** “Ir para o conteúdo principal” (`#conteudo-principal`); anúncio `aria-live` ao trocar de rota
 - PWA instalável (`public/manifest.webmanifest`); cartões PNG 1200×630 compartilháveis; exportação CSV; impressão/PDF limpa (`@media print`)
 - SEO na SPA: JSON-LD (`WebSite`/`SearchAction`, `Dataset`, `FAQPage` em `#/sobre`, `BreadcrumbList`) e metadados por rota hash (`seo-meta.ts`)
@@ -56,7 +56,7 @@ Mapa interativo e explorador da frota registrada nos **5.570 municípios** do Br
 - Foto de modelo sob demanda via Wikidata/Wikimedia Commons quando não está no catálogo
 - MapLibre GL JS em **chunk separado** (JS, CSS e worker), carregado só quando o mapa aparece (`src/mapa-preguicoso.ts`)
 - **Pesquisa avançada** (`#/pesquisa`): linguagem natural em PT-BR com autocomplete e chips removíveis, comparação de 2 locais, cartograma das 27 UFs e ponte **Ver no mapa**; combine localização com tipo, marca e as dimensões oficiais da SENATRAN (cor, combustível, ano, potência, espécie, restrição); totais por planilha, sem cruzamentos inventados; galeria de **exemplos** e **histórico** de pesquisas recentes (`qc-pesquisa-recentes`)
-- **Busca global** (`Ctrl+K` / `⌘K` e Home): entende perguntas em português sobre frota, marcas, modelos, exclusivos (carros ≠ motos), cores, combustíveis e evolução histórica por cidade, estado, região e Brasil; também municípios, estados, marcas, páginas e consultas prontas de `#/pesquisa`
+- **Busca global** (`Ctrl+K` / `⌘K` e Home): entende perguntas em português sobre frota, marcas, modelos, exclusivos (carros ≠ motos), cores, combustíveis e evolução histórica por cidade, estado, região e Brasil; comparações (`"comparar sp e rj"`, `"norte vs nordeste"`), duelos (`"ferrari vs porsche"`, `"toyota x honda"`) e rankings filtrados (`"cidades com mais carros por habitante"`); também municípios, estados, marcas, páginas e consultas prontas de `#/pesquisa`
 - Prefetch inteligente de rotas (hover/foco no nav) e skeletons de carregamento no lugar de «Carregando…»
 - Mapa colorido via **feature-state** do MapLibre (sem `setFilter` para o indicador; hover otimizado por quadro), com overhaul mobile (nav compacta + filtros em gaveta / bottom sheet, **barra inferior fixa**, **cartão rápido** no toque, mini composição e favoritar no painel)
 - Visual moderno das 6 dimensões SENATRAN (amostras reais de cor e resumo de idade da frota); rankings com busca que preserva a posição oficial e mini-barras proporcionais
@@ -95,22 +95,22 @@ Mapa interativo e explorador da frota registrada nos **5.570 municípios** do Br
 
 ## Páginas estáticas de SEO
 
-No `npm run build`, depois do Vite, o script [`scripts/gerar-seo-estatico.mjs`](scripts/gerar-seo-estatico.mjs) gera HTML indexável e um `sitemap.xml` em `dist/` (base GitHub Pages: `https://codykoinabox.github.io/quantos-carros/`). Os números e o `lastmod` saem de `public/data/meta.json`, `dim/meta.json` e `mm/indice.json` — competência atual **outubro de 2026** (SENATRAN frota/dimensões + RENAVAM marca/modelo; IBGE malha e população 2026). O sitemap atual tem **3.332 URLs**.
+No `npm run build`, depois do Vite, o script [`scripts/gerar-seo-estatico.mjs`](scripts/gerar-seo-estatico.mjs) gera HTML indexável e um `sitemap.xml` em `dist/` (base GitHub Pages: `https://codykoinabox.github.io/quantos-carros/`). Os números e o `lastmod` saem de `public/data/meta.json`, `dim/meta.json` e `mm/indice.json` — competência atual **outubro de 2026** (SENATRAN frota/dimensões + RENAVAM marca/modelo; IBGE malha e população 2026). O sitemap atual tem **3.365 URLs**.
 
 Principais famílias de URLs (caminhos reais, sem hash):
 
 | Família        | Exemplos                                                                                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Brasil         | `/brasil/` + 4 temáticas: `/brasil/{combustivel,cores,ano-fabricacao,tipos-de-veiculos}/`                                                                     |
-| Região         | `/regiao/<slug>/` (5 hubs) + **30** temáticas: `/regiao/<slug>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos}/`                          |
-| Estado         | `/estado/<uf>/` (27 hubs) + **162** temáticas: `/estado/<uf>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos}/`                            |
+| Brasil         | `/brasil/` + 5 temáticas: `/brasil/{combustivel,cores,ano-fabricacao,tipos-de-veiculos,historico}/`                                                           |
+| Região         | `/regiao/<slug>/` (5 hubs) + **35** temáticas: `/regiao/<slug>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos,historico}/`                |
+| Estado         | `/estado/<uf>/` (27 hubs) + **189** temáticas: `/estado/<uf>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos,historico}/`                  |
 | Cidade         | `/cidade/<slug>/` (top municípios por frota)                                                                                                                  |
 | Marca / modelo | `/marca/<slug>/`, `/marca/<slug>/<uf>/`, `/marca/<slug>/<cidade>/`, `/marca/<slug>/regiao/<regiao>/`, `/modelo/<marca>/<modelo>/` (e variantes por UF/cidade) |
 | Exclusivos     | `/exclusivos/carros/`, `/exclusivos/motos/` (sempre separados), com `/regiao/`, `/<uf>/` e `/<cidade>/`                                                       |
 | Rankings       | `/rankings/`, `/rankings/cidades-mais-carros/`, `/carros-por-habitante/`, `/estados-mais-carros/`, `/cidades-mais-motos/`, `/marcas-mais-registradas/`        |
 | Hubs           | `/marcas/`, `/modelos/`, `/pesquisa/`, `/comparar/`                                                                                                           |
 
-Cada página estática aponta para a rota hash correspondente da SPA (ex.: `/cidade/sao-paulo/` → `#/municipio/3550308-sao-paulo`; `/regiao/sudeste/combustivel/` → `#/regiao/sudeste/combustivel`; `/estado/sp/marcas/` → `#/estado/SP/marcas`). Na SPA, os 4 níveis territoriais também aceitam sub-rotas temáticas extras (`historico` no Brasil; `exclusivos` e `historico` em região/estado; e `#/municipio/<cod>/<tema>` com `exclusivos`, `marcas`, `modelos`, `combustivel`, `cores`, `ano-fabricacao`, `tipos-de-veiculos`, `historico`) que rolam até a seção — sem inventar páginas estáticas novas. Carros e motos exclusivos nunca compartilham a mesma URL de família.
+Cada página estática aponta para a rota hash correspondente da SPA (ex.: `/cidade/sao-paulo/` → `#/municipio/3550308-sao-paulo`; `/regiao/sudeste/combustivel/` → `#/regiao/sudeste/combustivel`; `/estado/sp/marcas/` → `#/estado/SP/marcas`; `/brasil/historico/` → `#/brasil/historico`). A evolução histórica tem páginas SEO estáticas em `/brasil/historico/`, `/regiao/<slug>/historico/` (5) e `/estado/<uf>/historico/` (27). Na SPA, região/estado ainda aceitam `exclusivos` só como scroll; no município, `#/municipio/<cod>/<tema>` (`exclusivos`, `marcas`, `modelos`, `combustivel`, `cores`, `ano-fabricacao`, `tipos-de-veiculos`, `historico`) rola até a seção — sem páginas estáticas extras além das famílias acima. Carros e motos exclusivos nunca compartilham a mesma URL de família.
 
 ## Como usar o mapa
 
@@ -195,7 +195,7 @@ MapLibre GL JS (JS, CSS e worker) fica em chunk separado e só é baixado quando
   mudanças dela ao vivo. A escolha fica salva no navegador (`localStorage`, chave `qc-tema`), e um
   script no `<head>` aplica o tema e a `theme-color` antes da primeira pintura, sem piscar. O mapa,
   os gráficos e todas as páginas usam o mesmo tema.
-- **Atalhos**: `/` ou `Ctrl+K` / `⌘K` abre a busca global (também na Home; perguntas em PT-BR sobre frota, marcas, modelos, exclusivos, cores, combustíveis e evolução histórica); `f` foca o filtro da página atual (`#/brasil`,
+- **Atalhos**: `/` ou `Ctrl+K` / `⌘K` abre a busca global (também na Home; perguntas em PT-BR sobre frota, marcas, modelos, exclusivos, cores, combustíveis, evolução histórica, comparações entre estados/regiões, duelos de marcas/modelos e rankings filtrados); `f` foca o filtro da página atual (`#/brasil`,
   `#/municipio`, rankings, estado, região, exclusivos, marca, modelo, `#/destaques`) ou, no mapa,
   a busca dos presets rápidos; `Esc` limpa
   o filtro de tabela com texto (ou tira o foco se já estiver vazio) e, fora dele, fecha a janela
@@ -785,8 +785,9 @@ Duelo de Modelos), explica de onde vêm os números (SENATRAN, RENAVAM, IBGE, Wi
 Commons) com as datas lidas de `meta.json`, `dim/meta.json` e `mm/indice.json` (competência
 **outubro de 2026**), a transparência das planilhas por dimensão (sem cruzamento individual por
 veículo), o gerador de páginas estáticas de SEO (`scripts/gerar-seo-estatico.mjs` e as famílias
-`/brasil/*` com 4 temáticas, `/regiao/*` com 30 temáticas regionais, `/estado/<uf>/*` com
-162 temáticas estaduais, `/cidade/*`, `/marca/*`, `/modelo/*`, `/exclusivos/{carros,motos}/*`,
+`/brasil/*` com 5 temáticas (inclusive `/brasil/historico/`), `/regiao/*` com 35 temáticas
+regionais (inclusive histórico), `/estado/<uf>/*` com 189 temáticas estaduais (inclusive
+histórico), `/cidade/*`, `/marca/*`, `/modelo/*`, `/exclusivos/{carros,motos}/*`,
 `/rankings/*`, `/marcas/`, `/modelos/`, `/pesquisa/`, `/comparar/` — e as sub-rotas SPA
 `#/brasil/<tema>`, `#/regiao/<slug>/<tema>`, `#/estado/<uf>/<tema>`),
 os cuidados na leitura (locadoras e frotistas, Boa Esperança do Norte (MT), o distrito de Ibitiúva
