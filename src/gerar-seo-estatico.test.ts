@@ -89,6 +89,7 @@ import {
   linksDiretoriosSeoTopoFunil,
   linksPaginasSeoAltaIntencao,
   linksRankingsEspecificos,
+  linksDeSecoesExtra,
   linksRodapeSemDuplicarSecao,
   linksTemasIrmaosTerritorio,
   indicesMarcosAnuaisHistorico,
@@ -1924,6 +1925,27 @@ describe("rankings específicos (helpers)", () => {
     expect(irmaos.some((l) => l.href.includes("combustivel"))).toBe(false);
   });
 
+  it("linksDeSecoesExtra coleta só nav.links (ignora destaques)", () => {
+    expect(
+      linksDeSecoesExtra([
+        { titulo: "A", links: [{ href: "../", rotulo: "X" }] },
+        {
+          titulo: "B",
+          destaques: [{ rotulo: "Y", total: 1, href: "y/" }],
+        },
+        {
+          titulo: "C",
+          links: [
+            { href: "a/", rotulo: "A" },
+            { href: "b/", rotulo: "B" },
+          ],
+        },
+      ]).map((l) => l.href),
+    ).toEqual(["../", "a/", "b/"]);
+    expect(linksDeSecoesExtra(null)).toEqual([]);
+    expect(linksDeSecoesExtra(undefined)).toEqual([]);
+  });
+
   it("linksRodapeSemDuplicarSecao remove só hrefs já listados na seção", () => {
     const secao = [
       { href: "../", rotulo: "Frota" },
@@ -1940,6 +1962,10 @@ describe("rankings específicos (helpers)", () => {
           rotulo: "Abrir painel interativo",
         },
         { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
+        {
+          href: "../../../#/estado/sp",
+          rotulo: "duplicata interna",
+        },
       ],
       secao,
     );
@@ -5671,6 +5697,50 @@ describe("gerarSeoEstatico (integração leve)", () => {
       `${URL_BASE}/brasil/historico/`,
     );
 
+    /** Hrefs de todos os `nav.links` (seções + rodapé), na ordem. */
+    const hrefsNavsPagina = (html: string): string[][] =>
+      [
+        ...html.matchAll(
+          /<nav class="links" aria-label="Links relacionados">([\s\S]*?)<\/nav>/g,
+        ),
+      ].map((m) => [...m[1]!.matchAll(/href="([^"]+)"/g)].map((h) => h[1]!));
+
+    /**
+     * Auditoria v22: nenhum href se repete entre blocos de navegação e o
+     * rodapé (nem dentro do mesmo nav). Destinos permanecem acessíveis 1×.
+     */
+    const assertNavsSemHrefDuplicado = (relDir: string, html: string) => {
+      const navs = hrefsNavsPagina(html);
+      expect(navs.length, `${relDir} deve ter ao menos um nav`).toBeGreaterThan(
+        0,
+      );
+      const vistos = new Set<string>();
+      for (let i = 0; i < navs.length; i++) {
+        const hrefs = navs[i]!;
+        expect(
+          new Set(hrefs).size,
+          `${relDir} nav[${i}] com href interno duplicado`,
+        ).toBe(hrefs.length);
+        for (const href of hrefs) {
+          expect(
+            vistos.has(href),
+            `${relDir}: href ${href} repetido entre navs/rodapé`,
+          ).toBe(false);
+          vistos.add(href);
+        }
+      }
+      const rotuloEvolucao = [
+        ...html.matchAll(/>Ver evolução interativa<\/a>/g),
+      ];
+      expect(
+        rotuloEvolucao.length,
+        `${relDir}: "Ver evolução interativa" no máx. 1×`,
+      ).toBeLessThanOrEqual(1);
+      expect(html).not.toContain("Painel #/");
+      expect(html).not.toContain("public/data/");
+      expect(html).not.toContain(".json");
+    };
+
     // ——— Auditoria v21: rodapé /brasil/* sem repetir "Outras distribuições nacionais" ———
     for (const slug of PAGINAS_BRASIL_TEMATICAS.map((p) => p.slug)) {
       const htmlBr = readFileSync(
@@ -5702,6 +5772,98 @@ describe("gerarSeoEstatico (integração leve)", () => {
       }
       expect(rodape).not.toContain("Painel #/");
       expect(htmlBr).not.toContain(".json");
+    }
+
+    // ——— Auditoria v22: famílias com links duplicados entre seções e rodapé ———
+    {
+      const brasilHub = readFileSync(
+        join(dirDist, "brasil/index.html"),
+        "utf8",
+      );
+      assertNavsSemHrefDuplicado("brasil", brasilHub);
+      // Destinos importantes seguem acessíveis 1× (temáticos + exclusivos × motos)
+      expect(brasilHub).toContain('href="combustivel/"');
+      expect(brasilHub).toContain('href="../exclusivos/carros/"');
+      expect(brasilHub).toContain('href="../exclusivos/motos/"');
+
+      for (const slug of PAGINAS_BRASIL_TEMATICAS.map((p) => p.slug)) {
+        const htmlBr = readFileSync(
+          join(dirDist, `brasil/${slug}/index.html`),
+          "utf8",
+        );
+        assertNavsSemHrefDuplicado(`brasil/${slug}`, htmlBr);
+        for (const r of REGIOES) {
+          expect(htmlBr).toContain(`../../regiao/${r.slug}/${slug}/`);
+        }
+      }
+
+      for (const uf of ufsBrasil) {
+        const htmlUfHist = readFileSync(
+          join(dirDist, `estado/${uf}/historico/index.html`),
+          "utf8",
+        );
+        assertNavsSemHrefDuplicado(`estado/${uf}/historico`, htmlUfHist);
+        expect(htmlUfHist).toContain("Ver evolução interativa");
+      }
+      for (const r of REGIOES) {
+        const htmlRegHist = readFileSync(
+          join(dirDist, `regiao/${r.slug}/historico/index.html`),
+          "utf8",
+        );
+        assertNavsSemHrefDuplicado(`regiao/${r.slug}/historico`, htmlRegHist);
+        expect(htmlRegHist).toContain("Ver evolução interativa");
+      }
+
+      for (const r of REGIOES) {
+        const htmlReg = readFileSync(
+          join(dirDist, `regiao/${r.slug}/index.html`),
+          "utf8",
+        );
+        assertNavsSemHrefDuplicado(`regiao/${r.slug}`, htmlReg);
+        expect(htmlReg).toContain(`../../exclusivos/carros/regiao/${r.slug}/`);
+        expect(htmlReg).toContain(`../../exclusivos/motos/regiao/${r.slug}/`);
+
+        const htmlRegMarcas = readFileSync(
+          join(dirDist, `regiao/${r.slug}/marcas/index.html`),
+          "utf8",
+        );
+        assertNavsSemHrefDuplicado(`regiao/${r.slug}/marcas`, htmlRegMarcas);
+        expect(htmlRegMarcas).toContain(
+          `../../../exclusivos/carros/regiao/${r.slug}/`,
+        );
+        expect(htmlRegMarcas).toContain(
+          `../../../exclusivos/motos/regiao/${r.slug}/`,
+        );
+      }
+
+      for (const uf of ufsBrasil) {
+        const htmlUfMarcas = readFileSync(
+          join(dirDist, `estado/${uf}/marcas/index.html`),
+          "utf8",
+        );
+        assertNavsSemHrefDuplicado(`estado/${uf}/marcas`, htmlUfMarcas);
+        expect(htmlUfMarcas).toContain(`../../../exclusivos/carros/${uf}/`);
+        expect(htmlUfMarcas).toContain(`../../../exclusivos/motos/${uf}/`);
+      }
+
+      for (const sub of [
+        "cidades-mais-carros",
+        "carros-por-habitante",
+        "estados-mais-carros",
+        "cidades-mais-motos",
+        "marcas-mais-registradas",
+      ] as const) {
+        const htmlRank = readFileSync(
+          join(dirDist, `rankings/${sub}/index.html`),
+          "utf8",
+        );
+        assertNavsSemHrefDuplicado(`rankings/${sub}`, htmlRank);
+        expect(htmlRank).toContain('href="../"');
+        expect(htmlRank).toContain('href="../../brasil/"');
+        expect(htmlRank).toContain("Hub de rankings");
+        expect(htmlRank).toContain('href="../../exclusivos/carros/"');
+        expect(htmlRank).toContain('href="../../exclusivos/motos/"');
+      }
     }
 
     // ——— Auditoria: rodapé estado/região sem repetir "Outras distribuições" ———
