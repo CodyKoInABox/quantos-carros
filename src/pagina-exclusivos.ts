@@ -188,15 +188,14 @@ import { botaoImprimir } from "./imprimir";
 import { comportamentoScrollSuave } from "./movimento";
 import { agruparAnos, carregarIndice, carregarMarca, resumirAnos } from "./mm";
 import type { ArquivoMarca, Histograma, IndiceMM } from "./mm";
-import { linkMapa } from "./link-mapa";
 import { anos, pct } from "./municipio-mm";
 import {
   hashEstado,
   hashMarca,
   hashModelo,
+  hashMunicipio,
   hashRegiao,
   hashRanking,
-  HASH_EXCLUSIVOS,
   HASH_PESQUISA,
 } from "./rotas";
 import { linkMapaVeiculo } from "./selecao";
@@ -204,6 +203,175 @@ import { renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
 
 let renderAtual = 0;
+
+/** Home canônica para a trilha (`Início › …`). */
+export const HASH_INICIO_EXCLUSIVOS = "#/";
+
+/** `aria-label` da trilha / faixa de escopo. */
+export const ARIA_ESCOPO_EXCLUSIVOS = "Escopo ativo";
+
+/** Contexto de rótulos territoriais (cidade / UF / região). */
+export type CtxLugarExclusivos = {
+  nomeCidade: string | null;
+  ufCidade: string | null;
+  nomeRegiao: string | null;
+};
+
+/** Há recorte territorial ativo (`?cidade=` / `?uf=` / `?regiao=`). */
+export function temRecorteTerritorialExclusivos(
+  estado: EstadoExclusivos,
+): boolean {
+  return (
+    estado.cidade.trim() !== "" ||
+    estado.uf.trim() !== "" ||
+    estado.regiao.trim() !== ""
+  );
+}
+
+/**
+ * Limpa só o recorte territorial, preservando a aba carros/motos e demais
+ * filtros (busca, país, raridade…).
+ */
+export function limparTerritorioExclusivosPreservandoCategoria(
+  estado: EstadoExclusivos,
+): EstadoExclusivos {
+  return { ...estado, cidade: "", uf: "", regiao: "" };
+}
+
+/** Rótulo curto da categoria ativa (carros ≠ motos). */
+export function rotuloCategoriaExclusivos(
+  categoria: CategoriaExclusivos | "todas",
+): string {
+  return ehCategoriaMoto(categoria) ? "Motos exclusivas" : "Carros exclusivos";
+}
+
+/**
+ * Rótulo do território ativo: `Curitiba (PR)`, `São Paulo (SP)`, `Região Sul`.
+ * Prioridade: cidade › UF › região.
+ */
+export function rotuloTerritorioExclusivos(
+  estado: EstadoExclusivos,
+  ctx: CtxLugarExclusivos,
+  nomesUf: Readonly<Record<string, string>> = {},
+): string | null {
+  const cidade = estado.cidade.trim();
+  if (cidade) {
+    const nome = (ctx.nomeCidade ?? "").trim();
+    const uf = (ctx.ufCidade ?? "").trim().toUpperCase();
+    if (nome && uf) return `${nome} (${uf})`;
+    if (nome) return nome;
+    return cidade;
+  }
+  const uf = estado.uf.trim().toUpperCase();
+  if (uf) {
+    const nome = (nomesUf[uf] ?? "").trim();
+    return nome ? `${nome} (${uf})` : uf;
+  }
+  const regiao = estado.regiao.trim().toLowerCase();
+  if (regiao) {
+    const nome =
+      (ctx.nomeRegiao ?? "").trim() ||
+      REGIOES.find((r) => r.slug === regiao)?.nome ||
+      regiao;
+    return nome.toLowerCase().startsWith("região") ? nome : `Região ${nome}`;
+  }
+  return null;
+}
+
+/**
+ * Hash da página completa do território (`#/municipio/:cod`, `#/estado/:uf`
+ * ou `#/regiao/:slug`). `null` no escopo nacional.
+ */
+export function hrefTerritorioExclusivos(
+  estado: EstadoExclusivos,
+  ctx: CtxLugarExclusivos = {
+    nomeCidade: null,
+    ufCidade: null,
+    nomeRegiao: null,
+  },
+): string | null {
+  const cidade = estado.cidade.trim();
+  if (cidade && ehCodigoIbgeMunicipio(cidade)) {
+    return hashMunicipio(cidade, ctx.nomeCidade ?? undefined);
+  }
+  if (cidade) return null;
+  const uf = estado.uf.trim().toUpperCase();
+  if (uf) return hashEstado(uf);
+  const regiao = estado.regiao.trim().toLowerCase();
+  if (regiao) return hashRegiao(regiao);
+  return null;
+}
+
+/** Hash de `#/exclusivos` na mesma aba, sem filtro territorial. */
+export function hashExclusivosBrasilPreservandoCategoria(
+  estado: EstadoExclusivos,
+): string {
+  return hashExclusivosEstado(
+    limparTerritorioExclusivosPreservandoCategoria(estado),
+  );
+}
+
+/**
+ * Trilha discreta (Brasil) ou faixa de escopo territorial: categoria,
+ * recorte, link para a página do território e 1 clique “Brasil inteiro”
+ * (preserva carros vs motos). Sem caixas pesadas.
+ */
+export function htmlEscopoExclusivos(
+  estado: EstadoExclusivos,
+  ctx: CtxLugarExclusivos,
+  nomesUf: Readonly<Record<string, string>> = {},
+): string {
+  const rotuloCat = rotuloCategoriaExclusivos(estado.categoria);
+  const hrefCat = hashExclusivos(estado.categoria);
+  const territorio = rotuloTerritorioExclusivos(estado, ctx, nomesUf);
+  const hrefTerritorio = hrefTerritorioExclusivos(estado, ctx);
+  const hrefBrasil = hashExclusivosBrasilPreservandoCategoria(estado);
+
+  if (!territorio) {
+    return (
+      `<nav class="lug-migalhas exc-migalhas exc-escopo" aria-label="${ARIA_ESCOPO_EXCLUSIVOS}">` +
+      `<a href="${esc(HASH_INICIO_EXCLUSIVOS)}">Início</a>` +
+      `<span aria-hidden="true"> › </span>` +
+      `<span aria-current="page">${esc(rotuloCat)}</span>` +
+      `</nav>`
+    );
+  }
+
+  const linkTerritorio = hrefTerritorio
+    ? `<a class="exc-escopo-territorio" href="${esc(hrefTerritorio)}">${esc(
+        territorio,
+      )}</a>`
+    : `<span class="exc-escopo-territorio">${esc(territorio)}</span>`;
+  const verPagina = hrefTerritorio
+    ? `<a class="exc-escopo-abrir" href="${esc(hrefTerritorio)}">` +
+      `Abrir página</a>`
+    : "";
+
+  return (
+    `<div class="exc-escopo exc-escopo--territorio" aria-label="${ARIA_ESCOPO_EXCLUSIVOS}">` +
+    `<nav class="lug-migalhas exc-migalhas" aria-label="Você está em">` +
+    `<a href="${esc(HASH_INICIO_EXCLUSIVOS)}">Início</a>` +
+    `<span aria-hidden="true"> › </span>` +
+    `<a href="${esc(hrefCat)}">${esc(rotuloCat)}</a>` +
+    `<span aria-hidden="true"> › </span>` +
+    `<span aria-current="page">${esc(territorio)}</span>` +
+    `</nav>` +
+    `<p class="exc-escopo-meta">` +
+    `<span class="exc-escopo-recorte">` +
+    `Vendo <strong>${esc(rotuloCat)}</strong> em ${linkTerritorio}` +
+    `</span>` +
+    (verPagina
+      ? `<span class="exc-escopo-sep" aria-hidden="true">·</span>${verPagina}`
+      : "") +
+    `<span class="exc-escopo-sep" aria-hidden="true">·</span>` +
+    `<button type="button" class="exc-escopo-brasil" data-exc-brasil ` +
+    `data-exc-brasil-href="${esc(hrefBrasil)}" ` +
+    `aria-label="Voltar ao Brasil inteiro (manter ${esc(rotuloCat)})">` +
+    `Brasil inteiro</button>` +
+    `</p>` +
+    `</div>`
+  );
+}
 
 /** Desabilita CSV / Copiar resumo / Cartão PNG quando o recorte zera as marcas. */
 function atualizarBotoesExportacaoExclusivos(
@@ -250,19 +418,8 @@ function formatarPctComp(p: number): string {
 
 const IDS_CATEGORIA_EXC = new Set<string>(CATALOGO_EXCLUSIVOS.map((c) => c.id));
 
-function navegacao(): string {
-  return (
-    `<nav class="lug-migalhas exc-migalhas" aria-label="Você está em">` +
-    `<a href="${esc(linkMapa())}" data-voltar>Mapa</a>` +
-    `<span aria-hidden="true"> › </span>` +
-    `<a href="${esc(hashRanking(null))}">Rankings</a>` +
-    `<span aria-hidden="true"> › </span>` +
-    `<span aria-current="page">Exclusivos</span></nav>`
-  );
-}
-
 function tituloExclusivos(categoria: CategoriaExclusivos | "todas"): string {
-  return ehCategoriaMoto(categoria) ? "Motos exclusivas" : "Carros exclusivos";
+  return rotuloCategoriaExclusivos(categoria);
 }
 
 function subtituloExclusivos(categoria: CategoriaExclusivos | "todas"): string {
@@ -271,17 +428,26 @@ function subtituloExclusivos(categoria: CategoriaExclusivos | "todas"): string {
     : "Superesportivos, alto luxo, ícones e elétricos exclusivos registrados no RENAVAM";
 }
 
-function abasExclusivos(categoria: CategoriaExclusivos | "todas"): string {
-  const tipo = tipoExclusivoDaCategoria(categoria);
+/**
+ * Seletor Carros | Motos: preserva o recorte territorial ativo ao alternar,
+ * sem misturar totais entre as abas.
+ */
+function abasExclusivos(estado: EstadoExclusivos): string {
+  const tipo = tipoExclusivoDaCategoria(estado.categoria);
   const aba = (chave: "carros" | "motos", href: string, texto: string) =>
     `<a class="aba-ranking exc-tipo-seg-item${chave === tipo ? " aba-ativa" : ""}" href="${esc(href)}"` +
     (chave === tipo ? ' aria-current="page"' : "") +
     ` role="tab"${chave === tipo ? ' aria-selected="true"' : ' aria-selected="false"'}>` +
     `${esc(texto)}</a>`;
+  const hrefCarros = hashExclusivosEstado({ ...estado, categoria: "todas" });
+  const hrefMotos = hashExclusivosEstado({
+    ...estado,
+    categoria: "motos-exclusivas",
+  });
   return (
     `<nav class="abas-ranking abas-exclusivos exc-tipo-seg" role="tablist" aria-label="Tipo de exclusivos">` +
-    aba("carros", hashExclusivos("todas"), "Carros exclusivos") +
-    aba("motos", hashExclusivos("motos-exclusivas"), "Motos exclusivas") +
+    aba("carros", hrefCarros, "Carros exclusivos") +
+    aba("motos", hrefMotos, "Motos exclusivas") +
     `</nav>`
   );
 }
@@ -1903,9 +2069,10 @@ function desenhar(
     });
   };
 
+  const nomesUf = dados.meta.ufs;
   const linkOutroTipo = ehCategoriaMoto(estado.categoria)
-    ? `<a href="${HASH_EXCLUSIVOS}">Ver carros exclusivos</a>`
-    : `<a href="${esc(hashExclusivos("motos-exclusivas"))}">Ver motos exclusivas</a>`;
+    ? `<a href="${esc(hashExclusivosEstado({ ...estado, categoria: "todas" }))}">Ver carros exclusivos</a>`
+    : `<a href="${esc(hashExclusivosEstado({ ...estado, categoria: "motos-exclusivas" }))}">Ver motos exclusivas</a>`;
 
   const sorteiosIni = acoesSorteioExclusivos(
     m.marcas,
@@ -1921,10 +2088,10 @@ function desenhar(
   );
 
   container.innerHTML =
-    navegacao() +
+    htmlEscopoExclusivos(estado, ctxLugar, nomesUf) +
     `<header class="exc-cabecalho municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    abasExclusivos(estado.categoria) +
+    abasExclusivos(estado) +
     `<p class="exc-cabecalho-sub municipio-sub">` +
     `<span class="sub-info">${esc(subtituloExclusivos(estado.categoria))}</span>` +
     `<span class="sep-acao"> · </span>` +
@@ -2890,6 +3057,17 @@ function desenhar(
       url: URL_CANONICA + hashExclusivosEstado(proximo),
     });
 
+    const escopoHtml = htmlEscopoExclusivos(proximo, ctx, nomesUf);
+    const escopoAntigo = container.querySelector(".exc-escopo");
+    if (escopoAntigo) escopoAntigo.outerHTML = escopoHtml;
+    else
+      container
+        .querySelector(".exc-cabecalho, .municipio-cabecalho")
+        ?.insertAdjacentHTML("beforebegin", escopoHtml);
+
+    const abasAntigas = container.querySelector(".abas-exclusivos");
+    if (abasAntigas) abasAntigas.outerHTML = abasExclusivos(proximo);
+
     const chipsAtivosHtml = chipsFiltrosAtivosExclusivosHtml(proximo, ctx);
     const chipsAtivosAntigos = container.querySelector(".exc-chips-ativos");
     if (chipsAtivosAntigos) {
@@ -2974,6 +3152,14 @@ function desenhar(
     container.querySelectorAll("[data-exc-limpar]").forEach((btn) => {
       btn.addEventListener("click", () => {
         atualizar(limparFiltrosExclusivosPreservandoAba(estadoAtual()), true);
+      });
+    });
+    container.querySelectorAll("[data-exc-brasil]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        atualizar(
+          limparTerritorioExclusivosPreservandoCategoria(estadoAtual()),
+          true,
+        );
       });
     });
   };
@@ -3234,11 +3420,22 @@ export function renderizarExclusivos(
   const estado = lerEstadoExclusivos(window.location.hash);
   const titulo = tituloExclusivos(estado.categoria);
 
+  const ctxCarregando: CtxLugarExclusivos = {
+    nomeCidade: null,
+    ufCidade: null,
+    nomeRegiao: null,
+  };
+  const escopoCarregando = htmlEscopoExclusivos(
+    estado,
+    ctxLugarExclusivos(estado, dados.municipios),
+    dados.meta.ufs,
+  );
+
   container.innerHTML =
-    navegacao() +
+    escopoCarregando +
     `<header class="exc-cabecalho municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    abasExclusivos(estado.categoria) +
+    abasExclusivos(estado) +
     `<p class="exc-cabecalho-sub municipio-sub">Carregando ${esc(titulo.toLowerCase())}…</p></header>` +
     renderizarSkeletonLista(8);
 
@@ -3257,7 +3454,7 @@ export function renderizarExclusivos(
       if (id !== renderAtual) return;
       console.error(erro);
       mostrarErroRede(container, () => renderizarExclusivos(container, dados), {
-        prefixoHtml: navegacao(),
+        prefixoHtml: htmlEscopoExclusivos(estado, ctxCarregando),
       });
     },
   );

@@ -10,6 +10,7 @@
 /* —— Tokens locais (claro; escuro reforça abaixo) —— */
 
 .exc-migalhas,
+.exc-escopo,
 .exc-cabecalho,
 .exc-tipo-seg,
 .exc-controles,
@@ -34,6 +35,7 @@
 }
 
 html[data-tema="escuro"] .exc-migalhas,
+html[data-tema="escuro"] .exc-escopo,
 html[data-tema="escuro"] .exc-cabecalho,
 html[data-tema="escuro"] .exc-tipo-seg,
 html[data-tema="escuro"] .exc-controles,
@@ -72,6 +74,97 @@ html[data-tema="escuro"] .exc-detalhe {
 .exc-migalhas [aria-current="page"] {
   color: var(--exc-mod-texto, var(--cor-texto));
   font-weight: 600;
+}
+
+/* —— Faixa de escopo: trilha Brasil ou recorte territorial discreto —— */
+.exc-escopo {
+  margin: 0 0 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.exc-escopo.exc-migalhas,
+.exc-escopo .exc-migalhas {
+  margin-bottom: 0;
+}
+
+.exc-escopo--territorio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  max-width: min(100%, 64rem);
+}
+
+.exc-escopo-meta {
+  margin: 0;
+  max-width: 100%;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--exc-mod-suave, var(--cor-texto-suave));
+  overflow-wrap: anywhere;
+}
+
+.exc-escopo-meta strong {
+  font-weight: 650;
+  color: var(--exc-mod-texto, var(--cor-texto));
+}
+
+.exc-escopo-sep {
+  margin-inline: 0.35rem;
+  color: var(--exc-mod-suave, var(--cor-texto-suave));
+}
+
+.exc-escopo-territorio,
+.exc-escopo-abrir,
+.exc-escopo-brasil {
+  color: var(--cor-link, var(--exc-mod-acento));
+  text-decoration: none;
+  text-underline-offset: 0.12em;
+  border-radius: var(--exc-mod-raio-sm, var(--raio-sm));
+  transition: var(--exc-mod-transicao);
+}
+
+.exc-escopo-territorio:hover,
+.exc-escopo-abrir:hover,
+.exc-escopo-brasil:hover {
+  text-decoration: underline;
+  color: var(--cor-link-hover, var(--exc-mod-acento));
+}
+
+.exc-escopo-territorio:focus-visible,
+.exc-escopo-abrir:focus-visible,
+.exc-escopo-brasil:focus-visible {
+  outline: 2px solid var(--exc-mod-foco, var(--cor-foco));
+  outline-offset: 2px;
+}
+
+button.exc-escopo-brasil {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  min-height: 0;
+}
+
+html[data-tema="escuro"] .exc-escopo-meta {
+  color: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #8b949e) 92%,
+    var(--cor-texto, #e6edf3)
+  );
+}
+
+html[data-tema="escuro"] .exc-escopo-territorio,
+html[data-tema="escuro"] .exc-escopo-abrir,
+html[data-tema="escuro"] .exc-escopo-brasil {
+  color: var(--cor-link, #6cb6ff);
 }
 
 /* —— Cabeçalho compacto na coluna 64rem —— */
@@ -641,6 +734,8 @@ html[data-tema="escuro"] .exc-resumo dt {
 /* —— 360px: zero overflow; #exc-busca e subtítulo sem clipping —— */
 @media (max-width: 360px) {
   .exc-migalhas,
+  .exc-escopo,
+  .exc-escopo-meta,
   .exc-cabecalho,
   .exc-cabecalho-sub,
   .exc-resumo,
@@ -657,6 +752,10 @@ html[data-tema="escuro"] .exc-resumo dt {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
+  }
+
+  .exc-escopo-meta {
+    font-size: 0.8rem;
   }
 
   .exc-tipo-seg .exc-tipo-seg-item {
@@ -697,6 +796,9 @@ html[data-tema="escuro"] .exc-resumo dt {
 @media (prefers-reduced-motion: reduce) {
   .exc-kpi-link,
   .exc-migalhas a,
+  .exc-escopo-territorio,
+  .exc-escopo-abrir,
+  .exc-escopo-brasil,
   .exc-comparativos-corpo .preset-chip,
   .exc-bloco-recolhivel,
   .exc-cartao-modelo,
@@ -734,7 +836,9 @@ html[data-tema="escuro"] .exc-resumo dt {
   }
 
   .exc-kpi-link,
-  .exc-migalhas a {
+  .exc-migalhas a,
+  .exc-escopo-territorio,
+  .exc-escopo-abrir {
     color: var(--cor-link);
     text-decoration: underline;
   }
@@ -753,7 +857,10 @@ html[data-tema="escuro"] .exc-resumo dt {
   .exc-detalhe [data-exc-det-fechar],
   .exc-det-cidades-filtros,
   [data-exc-sorteios],
-  .exc-tipo-seg {
+  .exc-tipo-seg,
+  .exc-escopo-brasil,
+  .exc-escopo-abrir,
+  .exc-escopo-sep {
     display: none !important;
   }
 }

@@ -703,13 +703,23 @@ describe("contexto geográfico e descoberta sob demanda", () => {
       mesmaCidade,
       nomeCidade: "São Paulo",
       codigoCidade: "3550308",
+      tipo: "carros",
     });
-    expect(html).toContain("Outros exclusivos da mesma marca");
-    expect(html).toContain("Outros exclusivos em São Paulo");
+    expect(html).toContain("Outros carros exclusivos da mesma marca");
+    expect(html).toContain("Outros carros exclusivos em São Paulo");
+    expect(html).not.toContain("motos exclusivas");
     expect(html).toContain("<details");
     expect(html).toContain('data-exc-abrir-detalhe="ferrari/roma"');
     expect(html).not.toContain("Sem modelo informado");
     expect(html).not.toContain("Panigale");
+
+    const htmlMotos = htmlDescobertaExclusivo({
+      mesmaMarca: mesmaMarca.map((m) => ({ ...m })),
+      mesmaCidade: [],
+      tipo: "motos",
+    });
+    expect(htmlMotos).toContain("Outras motos exclusivas da mesma marca");
+    expect(htmlMotos).not.toContain("carros exclusivos");
 
     expect(
       htmlDescobertaExclusivo({
