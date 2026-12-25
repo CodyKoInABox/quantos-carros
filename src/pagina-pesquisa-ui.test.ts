@@ -1,5 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { Municipios } from "./dados";
+import {
+  ESTADO_PESQUISA_PADRAO,
+  hashConsultaNaturalPendente,
+  lerEstadoPesquisa,
+  soConsultaNaturalPendente,
+  type EstadoPesquisa,
+} from "./pesquisa";
+import { catalogoPadraoParser } from "./pesquisa-parser";
 
 const src = readFileSync(
   new URL("./pagina-pesquisa.ts", import.meta.url),
@@ -123,6 +132,132 @@ describe("visual moderno de #/pesquisa", () => {
       /@media print[\s\S]*\.pq-exemplos[\s\S]*display:\s*none\s*!important/,
     );
     expect(modernaCss).toContain('data-tema="escuro"');
+  });
+});
+
+describe("abertura direta #/pesquisa?q= (consulta natural)", () => {
+  const tipos = [
+    { coluna: "TOTAL", rotulo: "Total" },
+    { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+    { coluna: "MOTOCICLETA", rotulo: "Motocicleta" },
+  ];
+  const ufs = { SP: "São Paulo", PR: "Paraná" };
+  const municipios: Municipios = {
+    "4106902": { nome: "Curitiba", uf: "PR", populacao: 1900000 },
+    "3550308": { nome: "São Paulo", uf: "SP", populacao: 12000000 },
+  };
+  const ctx = { tipos, ufs, municipios };
+  const catalogo = {
+    ...catalogoPadraoParser(),
+    municipios: new Map([
+      ["4106902", ["curitiba", "curitiba pr"]],
+      ["3550308", ["sao paulo", "sao paulo sp"]],
+    ]),
+  };
+
+  function estadoDeHash(hash: string): EstadoPesquisa {
+    return lerEstadoPesquisa(hash, ctx);
+  }
+
+  it("renderizarPesquisa interpreta ?q= na carga (mesmo fluxo do submit)", () => {
+    expect(src).toContain("hashConsultaNaturalPendente");
+    expect(src).toContain("destinoNatural");
+    expect(src).toMatch(
+      /destinoNatural\s*&&\s*destinoNatural\s*!==\s*window\.location\.hash/,
+    );
+  });
+
+  it("só ?q= (sem filtros estruturados) marca consulta pendente", () => {
+    expect(
+      soConsultaNaturalPendente(
+        estadoDeHash("#/pesquisa?q=quantas+ferraris+em+curitiba"),
+      ),
+    ).toBe(true);
+    expect(
+      soConsultaNaturalPendente(
+        estadoDeHash("#/pesquisa?q=quantos+carros+em+curitiba"),
+      ),
+    ).toBe(true);
+    expect(
+      soConsultaNaturalPendente(
+        estadoDeHash("#/pesquisa?q=carros+exclusivos+em+curitiba"),
+      ),
+    ).toBe(true);
+  });
+
+  it("não reinterpreta quando já há filtros estruturados ou q vazio", () => {
+    expect(
+      soConsultaNaturalPendente(
+        estadoDeHash("#/pesquisa?local=uf%3Asp&marca=ferrari&q=ferrari"),
+      ),
+    ).toBe(false);
+    expect(
+      soConsultaNaturalPendente(estadoDeHash("#/pesquisa?local=uf%3Asp")),
+    ).toBe(false);
+    expect(soConsultaNaturalPendente(estadoDeHash("#/pesquisa"))).toBe(false);
+    expect(soConsultaNaturalPendente(estadoDeHash("#/pesquisa?q="))).toBe(
+      false,
+    );
+    expect(
+      soConsultaNaturalPendente(
+        estadoDeHash("#/pesquisa?q=quantas+ferraris+em+curitiba&com_modelo=1"),
+      ),
+    ).toBe(true);
+  });
+
+  it("interpreta #/pesquisa?q=quantas+ferraris+em+curitiba sem submit manual", () => {
+    const e = estadoDeHash("#/pesquisa?q=quantas+ferraris+em+curitiba");
+    const destino = hashConsultaNaturalPendente(e, catalogo, ctx);
+    expect(destino).toBeTruthy();
+    expect(destino).toContain("marca=ferrari");
+    expect(destino).toMatch(/local=municipio%3A4106902|local=mun%3A4106902/);
+    expect(destino).toContain("q=quantas");
+    // Idempotente: após aplicar, não há nova navegação pendente.
+    const aplicado = lerEstadoPesquisa(destino!, ctx);
+    expect(soConsultaNaturalPendente(aplicado)).toBe(false);
+    expect(hashConsultaNaturalPendente(aplicado, catalogo, ctx)).toBeNull();
+  });
+
+  it("interpreta #/pesquisa?q=quantos+carros+em+curitiba sem submit manual", () => {
+    const e = estadoDeHash("#/pesquisa?q=quantos+carros+em+curitiba");
+    const destino = hashConsultaNaturalPendente(e, catalogo, ctx);
+    expect(destino).toBeTruthy();
+    expect(destino).toMatch(/local=municipio%3A4106902|local=mun%3A4106902/);
+    expect(destino).toMatch(/tipo=automovel/);
+    expect(destino).toContain("q=quantos");
+    expect(destino).not.toContain("exclusivos");
+    const aplicado = lerEstadoPesquisa(destino!, ctx);
+    expect(soConsultaNaturalPendente(aplicado)).toBe(false);
+  });
+
+  it("interpreta #/pesquisa?q=carros+exclusivos+em+curitiba → exclusivos (≠ motos)", () => {
+    const e = estadoDeHash("#/pesquisa?q=carros+exclusivos+em+curitiba");
+    const destino = hashConsultaNaturalPendente(e, catalogo, ctx);
+    expect(destino).toBe("#/exclusivos?cidade=4106902");
+    expect(destino).not.toContain("motos");
+    expect(destino).not.toContain("motos-exclusivas");
+
+    const motos = hashConsultaNaturalPendente(
+      { ...ESTADO_PESQUISA_PADRAO, q: "motos exclusivas em curitiba" },
+      catalogo,
+      ctx,
+    );
+    expect(motos).toBe("#/exclusivos?cat=motos-exclusivas&cidade=4106902");
+    expect(motos).not.toBe(destino);
+  });
+
+  it("preserva ?com_modelo=1 ao interpretar q", () => {
+    const e = estadoDeHash(
+      "#/pesquisa?q=quantas+ferraris+em+curitiba&com_modelo=1",
+    );
+    const destino = hashConsultaNaturalPendente(e, catalogo, ctx);
+    expect(destino).toContain("com_modelo=1");
+    expect(destino).toContain("marca=ferrari");
+  });
+
+  it("não cria loop quando o parser não muda o hash", () => {
+    const e = { ...ESTADO_PESQUISA_PADRAO, q: "xyzzy sem sentido" };
+    expect(hashConsultaNaturalPendente(e, catalogo, ctx)).toBeNull();
   });
 });
 

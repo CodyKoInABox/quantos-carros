@@ -55,6 +55,7 @@ import {
   chipsFiltrosAtivos,
   criteriosAtivos,
   dadosGraficoPesquisa,
+  hashConsultaNaturalPendente,
   hashPesquisa,
   lerAnoParam,
   lerEstadoPesquisa,
@@ -1891,6 +1892,24 @@ export async function renderizarPesquisa(
     ? new Set(extras.indice.marcas.map((m) => m.slug))
     : undefined;
   const e = lerEstado(dados, marcasValidas);
+
+  // Abertura direta `#/pesquisa?q=…` sem filtros estruturados: interpreta a
+  // consulta natural (mesmo parser do submit) e navega uma vez — evita ficar
+  // em "Escolha um filtro acima…" até Enter/Buscar, sem loop de hashchange.
+  const destinoNatural = hashConsultaNaturalPendente(
+    e,
+    catalogoComMunicipios(dados, extras.indice),
+    {
+      tipos: dados.meta.tipos,
+      ufs: dados.meta.ufs,
+      municipios: dados.municipios,
+    },
+  );
+  if (destinoNatural && destinoNatural !== window.location.hash) {
+    window.location.hash = destinoNatural;
+    return;
+  }
+
   const resultado = calcularResultadoPesquisa(e, dados, extras);
   const comparativo = calcularComparativoPesquisa(e, dados, extras);
   const grafico = dadosGraficoPesquisa(e, dados, extras);
