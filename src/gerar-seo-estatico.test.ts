@@ -2916,6 +2916,13 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(brasil).toContain("tipos-de-veiculos/");
     expect(brasil).toContain("historico/");
     expect(brasil).toContain("../#/brasil/historico");
+    // Link discreto "Mapa do site" no rodapé — uma única vez
+    expect(brasil).toContain('href="../mapa-do-site/"');
+    expect(brasil).toContain(">Mapa do site</a>");
+    expect([...brasil.matchAll(/href="\.\.\/mapa-do-site\/"/g)]).toHaveLength(
+      1,
+    );
+    expect([...brasil.matchAll(/>Mapa do site<\/a>/g)]).toHaveLength(1);
     expect(brasil).not.toMatch(/http-equiv=["']refresh/i);
     expect(brasil).not.toMatch(/\bNaN\b/);
     expect(brasil).not.toContain("undefined");
@@ -3995,6 +4002,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/marcas/`);
     expect(sitemap).toContain(`${URL_BASE}/modelos/`);
     expect(sitemap).toContain(`${URL_BASE}/pesquisa/`);
+    expect(sitemap).toContain(`${URL_BASE}/mapa-do-site/`);
     expect(sitemap).toContain("<changefreq>monthly</changefreq>");
     expect(sitemap).toContain(`<lastmod>${stats.lastmod}</lastmod>`);
     // sem duplicatas de loc
@@ -4107,6 +4115,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
     expect(stats.hubPesquisa).toBe(1);
+    expect(stats.mapaDoSite).toBe(1);
 
     const excCarros = readFileSync(
       join(dirDist, "exclusivos/carros/index.html"),
@@ -5093,6 +5102,128 @@ describe("gerarSeoEstatico (integração leve)", () => {
       ),
     ).toBe(true);
 
+    // ——— Hub /mapa-do-site/ (índice enxuto SEO) ———
+    expect(existsSync(join(dirDist, "mapa-do-site/index.html"))).toBe(true);
+    const hubMapaDoSite = readFileSync(
+      join(dirDist, "mapa-do-site/index.html"),
+      "utf8",
+    );
+    expect(hubMapaDoSite).toContain("<h1>Mapa do site</h1>");
+    expect(hubMapaDoSite).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/mapa-do-site/"',
+    );
+    expect(hubMapaDoSite).toContain('name="description"');
+    expect(hubMapaDoSite).toContain('property="og:locale" content="pt_BR"');
+    expect(hubMapaDoSite).toContain("Brasil e temas nacionais");
+    expect(hubMapaDoSite).toContain('href="../brasil/"');
+    expect(hubMapaDoSite).toContain('href="../brasil/historico/"');
+    expect(hubMapaDoSite).toContain('href="../brasil/cores/"');
+    expect(hubMapaDoSite).toContain('href="../brasil/combustivel/"');
+    expect(hubMapaDoSite).toContain('href="../brasil/ano-fabricacao/"');
+    expect(hubMapaDoSite).toContain('href="../brasil/tipos-de-veiculos/"');
+    expect(hubMapaDoSite).toContain('href="../rankings/"');
+    expect(hubMapaDoSite).toContain('href="../comparar/"');
+    // Separação estrita Carros × Motos
+    expect(hubMapaDoSite).toContain(">Exclusivos</h2>");
+    expect(hubMapaDoSite).toContain('href="../exclusivos/carros/"');
+    expect(hubMapaDoSite).toContain('href="../exclusivos/motos/"');
+    expect(hubMapaDoSite).toContain(">Carros exclusivos</a>");
+    expect(hubMapaDoSite).toContain(">Motos exclusivas</a>");
+    expect(hubMapaDoSite).not.toMatch(
+      /exclusivos\/carros\/[^"]*motos|exclusivos\/motos\/[^"]*carros/,
+    );
+    // 5 regiões + histórico
+    expect(hubMapaDoSite).toContain(">Regiões</h2>");
+    for (const r of REGIOES) {
+      expect(hubMapaDoSite).toContain(`href="../regiao/${r.slug}/"`);
+      expect(hubMapaDoSite).toContain(`href="../regiao/${r.slug}/historico/"`);
+    }
+    // 27 estados + link rápido de histórico (URLs distintas)
+    expect(hubMapaDoSite).toContain(">Estados</h2>");
+    for (const uf of ufsBrasil) {
+      expect(hubMapaDoSite).toContain(`href="../estado/${uf}/"`);
+      expect(hubMapaDoSite).toContain(`href="../estado/${uf}/historico/"`);
+    }
+    expect(hubMapaDoSite).toContain("Acesso ao mapa interativo");
+    expect(hubMapaDoSite).toContain('href="../"');
+    expect(hubMapaDoSite).toContain(">Abrir mapa interativo</a>");
+    // `../` aparece no brand (Quantos Carros) + seção do mapa interativo
+    expect([...hubMapaDoSite.matchAll(/href="\.\.\/"/g)]).toHaveLength(2);
+    expect(hubMapaDoSite).not.toContain('class="cta"');
+    expect([
+      ...hubMapaDoSite.matchAll(
+        /<nav class="links"[^>]*>[\s\S]*?href="\.\.\/"/g,
+      ),
+    ]).toHaveLength(1);
+    // BreadcrumbList JSON-LD: Início › Mapa do site
+    const { ld: ldBcMapa, ultimo: ultimoBcMapa } =
+      lerBreadcrumbList(hubMapaDoSite);
+    expect(
+      ldBcMapa.itemListElement.map((i: { name: string }) => i.name),
+    ).toEqual(["Início", "Mapa do site"]);
+    expect(ultimoBcMapa.item).toBe(`${URL_BASE}/mapa-do-site/`);
+    // Zero NaN / undefined / caminhos internos / Painel #/
+    expect(hubMapaDoSite).not.toMatch(/\bNaN\b/);
+    expect(hubMapaDoSite).not.toContain("undefined");
+    expect(hubMapaDoSite).not.toContain("public/data/");
+    expect(hubMapaDoSite).not.toContain(".json");
+    expect(hubMapaDoSite).not.toContain("Painel #/");
+    // Zero hrefs duplicados entre seções e rodapé
+    {
+      const navsMapa = [
+        ...hubMapaDoSite.matchAll(
+          /<nav class="links" aria-label="Links relacionados">([\s\S]*?)<\/nav>/g,
+        ),
+      ].map((m) => [...m[1]!.matchAll(/href="([^"]+)"/g)].map((h) => h[1]!));
+      expect(navsMapa.length).toBeGreaterThanOrEqual(5);
+      const vistosMapa = new Set<string>();
+      for (const hrefs of navsMapa) {
+        expect(new Set(hrefs).size).toBe(hrefs.length);
+        for (const href of hrefs) {
+          expect(vistosMapa.has(href)).toBe(false);
+          vistosMapa.add(href);
+        }
+      }
+      // Sem inflar com milhares de cidades
+      expect(hubMapaDoSite).not.toContain("../cidade/");
+      expect(vistosMapa.size).toBeLessThan(120);
+    }
+    // Zero links relativos quebrados
+    {
+      const hrefsRelMapa = [...hubMapaDoSite.matchAll(/href="([^"]+)"/g)].map(
+        (m) => m[1]!,
+      );
+      expect(hrefsRelMapa.length).toBeGreaterThan(40);
+      for (const href of hrefsRelMapa) {
+        if (
+          href.startsWith("http://") ||
+          href.startsWith("https://") ||
+          href.startsWith("/") ||
+          href.startsWith("#") ||
+          href.includes("/#/")
+        ) {
+          continue;
+        }
+        const resolved = new URL(href, "https://example.test/mapa-do-site/")
+          .pathname;
+        const rel = resolved.replace(/^\//, "").replace(/\/$/, "");
+        if (!rel) {
+          // `../` → raiz do site (index SPA em dist/)
+          expect(
+            existsSync(join(dirDist, "index.html")) ||
+              existsSync(join(dirDist)),
+          ).toBe(true);
+          continue;
+        }
+        expect(
+          existsSync(join(dirDist, rel, "index.html")) ||
+            existsSync(join(dirDist, rel)),
+        ).toBe(true);
+      }
+    }
+    // Rodapé de /brasil/ aponta para o mapa do site (já assertado acima)
+    expect(existsSync(join(dirDist, "mapa-do-site/index.html"))).toBe(true);
+
     // ——— Páginas temáticas /brasil/{combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico}/ ———
     const assertPaginaBrasilTematica = (
       slug: string,
@@ -5785,6 +5916,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(brasilHub).toContain('href="combustivel/"');
       expect(brasilHub).toContain('href="../exclusivos/carros/"');
       expect(brasilHub).toContain('href="../exclusivos/motos/"');
+      expect(brasilHub).toContain('href="../mapa-do-site/"');
+      expect([
+        ...brasilHub.matchAll(/href="\.\.\/mapa-do-site\/"/g),
+      ]).toHaveLength(1);
+      assertNavsSemHrefDuplicado("mapa-do-site", hubMapaDoSite);
 
       for (const slug of PAGINAS_BRASIL_TEMATICAS.map((p) => p.slug)) {
         const htmlBr = readFileSync(
@@ -7606,6 +7742,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       { html: hubMarcas, canonical: `${URL_BASE}/marcas/` },
       { html: hubModelos, canonical: `${URL_BASE}/modelos/` },
       { html: hubPesquisa, canonical: `${URL_BASE}/pesquisa/` },
+      { html: hubMapaDoSite, canonical: `${URL_BASE}/mapa-do-site/` },
     ];
     for (const p of paginasBreadcrumb) {
       const { ultimo } = lerBreadcrumbList(p.html);
