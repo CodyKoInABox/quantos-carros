@@ -248,6 +248,14 @@ html[data-tema="escuro"]
   outline-color: var(--fam-anel);
 }
 
+/*
+ * Foco programático em landmarks / seções com tabindex=-1:
+ * sem anel residual no mouse; teclado mantém :focus-visible.
+ */
+[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
 /* Landmarks: foco programático sem anel no mouse; teclado mantém o anel. */
 #conteudo-principal:focus:not(:focus-visible),
 #mapa-area:focus:not(:focus-visible),
