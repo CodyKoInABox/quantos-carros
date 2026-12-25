@@ -5,7 +5,7 @@
  *
  * Foco: alvos ≥44×44 na barra, safe-area, indicador ativo além da cor
  * (pílula + traço + peso), rótulos legíveis sem truncar em 360px, FAB
- * "voltar ao topo" discreto (pílula no desktop; círculo 40×40 só com ↑
+ * "voltar ao topo" discreto (pílula no desktop; círculo 36×36 só com ↑
  * no mobile, acima da nav, sem cobrir KPIs), contraste AA,
  * :focus-visible, print e prefers-reduced-motion.
  */
@@ -252,25 +252,27 @@ html[data-tema="escuro"] .voltar-topo {
 
 @media (max-width: 768px) {
   /*
-   * Círculo compacto 40×40 só com ↑ — minimiza cobertura de KPIs/cartões.
-   * Acima da barra + safe-area (+ 12px). z-index 40: abaixo da nav (45)
-   * e dos toasts (50). Rótulo "Topo" some; aria-label/title ficam no botão.
+   * Círculo compacto 36×36 só com ↑ — canto inferior direito, acima da
+   * nav + safe-area (+ 0.75rem). Opacidade sutil em repouso; :focus-visible
+   * e :hover voltam a 1. z-index 40: abaixo da nav (45) e toasts (50).
+   * Rótulo "Topo" some; aria-label/title ficam no botão.
    */
   .voltar-topo {
-    right: max(12px, env(safe-area-inset-right, 0px));
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
     bottom: calc(
-      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) + 12px
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.75rem
     );
     z-index: 40;
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    min-height: 40px;
-    max-width: 40px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    max-width: 36px;
     padding: 0;
     gap: 0;
     border-radius: 50%;
-    font-size: 1rem;
+    font-size: 0.95rem;
     font-weight: 600;
     /* Fundo translúcido: respeita claro/escuro sem cobrir o conteúdo. */
     background: color-mix(in srgb, var(--cor-painel) 72%, transparent);
@@ -278,9 +280,22 @@ html[data-tema="escuro"] .voltar-topo {
     box-shadow:
       0 1px 2px color-mix(in srgb, var(--cor-sombra) 35%, transparent),
       0 3px 10px color-mix(in srgb, var(--cor-sombra) 28%, transparent);
-    opacity: 0.9;
+    opacity: 0.82;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
+  }
+
+  /*
+   * Vence o bottom de mobile-polish.css (import dinâmico posterior) nas
+   * páginas internas, mantendo o FAB colado ao canto sem subir nos cartões.
+   */
+  html body.em-pagina .voltar-topo,
+  html body:has(#pagina-municipio:not([hidden])) .voltar-topo {
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.75rem
+    );
   }
 
   .voltar-topo:hover,
@@ -290,7 +305,7 @@ html[data-tema="escuro"] .voltar-topo {
   }
 
   .voltar-topo-icone {
-    font-size: 1.05rem;
+    font-size: 1rem;
     line-height: 1;
   }
 
@@ -317,14 +332,14 @@ html[data-tema="escuro"] .voltar-topo {
   }
 
   /*
-   * Respiro inferior: o último bloco das páginas internas não fica
-   * preso atrás do FAB circular ao rolar até o fim.
+   * Respiro inferior (vence mobile-polish ≤640px via html body…): o último
+   * bloco das páginas internas não fica preso atrás do FAB 36×36.
    */
-  body.em-pagina .pagina,
-  body.em-pagina #pagina-municipio,
-  body:has(#pagina-municipio:not([hidden])) #pagina-municipio {
+  html body.em-pagina .pagina,
+  html body.em-pagina #pagina-municipio,
+  html body:has(#pagina-municipio:not([hidden])) #pagina-municipio {
     padding-bottom: calc(
-      1.75rem + 40px + var(--altura-nav-mobile, 58px) +
+      2rem + 36px + var(--altura-nav-mobile, 58px) +
         env(safe-area-inset-bottom, 0px)
     );
   }
@@ -333,21 +348,57 @@ html[data-tema="escuro"] .voltar-topo {
    * Toasts centrados: reserva a faixa direita do FAB circular.
    */
   .qc-toast-regiao {
-    padding-inline-end: calc(3.25rem + env(safe-area-inset-right, 0px));
+    padding-inline-end: calc(3rem + env(safe-area-inset-right, 0px));
     box-sizing: border-box;
   }
 }
 
-@media (max-width: 360px) {
+/* Telefone estreito (≤640px): reforça canto + respiro do FAB 36×36. */
+@media (max-width: 640px) {
   .voltar-topo {
-    right: max(12px, env(safe-area-inset-right, 0px));
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    max-width: 36px;
+  }
+
+  html body.em-pagina .voltar-topo,
+  html body:has(#pagina-municipio:not([hidden])) .voltar-topo {
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
     bottom: calc(
-      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) + 12px
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.75rem
+    );
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    max-width: 36px;
+  }
+
+  html body.em-pagina .pagina,
+  html body.em-pagina #pagina-municipio,
+  html body:has(#pagina-municipio:not([hidden])) #pagina-municipio {
+    padding-bottom: calc(
+      2rem + 36px + var(--altura-nav-mobile, 58px) +
+        env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
+@media (max-width: 360px) {
+  html body.em-pagina .voltar-topo,
+  html body:has(#pagina-municipio:not([hidden])) .voltar-topo {
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.75rem
     );
   }
 
   .qc-toast-regiao {
-    padding-inline-end: calc(3.1rem + env(safe-area-inset-right, 0px));
+    padding-inline-end: calc(2.85rem + env(safe-area-inset-right, 0px));
   }
 }
 
