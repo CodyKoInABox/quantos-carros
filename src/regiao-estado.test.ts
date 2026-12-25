@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BOM_UTF8 } from "./csv";
 import { hashCompararEstados } from "./comparar-mm-rotas";
 import {
@@ -63,11 +63,13 @@ import {
   limitarPorTipo,
 } from "./busca";
 import {
+  agendarReScrollAposListaMunicipios,
   idadeMediaAnos,
   idSecaoTemaLugar,
   linhasMmLugar,
   secaoPerfil,
   somarLugaresMM,
+  temaComAncoraAbaixoDaListaMunicipios,
   temaRotaLugar,
   topsMmLugar,
 } from "./pagina-regiao-estado";
@@ -2109,6 +2111,12 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     expect(pagina).toContain('temaAtivoScroll === "historico"');
     expect(pagina).toContain("ID_EXCLUSIVOS_ESTADO");
     expect(pagina).toContain("ID_EXCLUSIVOS_REGIAO");
+    // Histórico (abaixo da lista): re-rola após cartões de municípios.
+    expect(pagina).toContain("agendarReScrollAposListaMunicipios");
+    expect(pagina).toContain("temaComAncoraAbaixoDaListaMunicipios");
+    expect(pagina).toContain(
+      "agendarReScrollAposListaMunicipios(container, id, hashAtual)",
+    );
     // Orientação (breadcrumb) e pills recebem o tema ativo da sub-rota.
     expect(pagina).toContain(
       "const temaAtivo = temaRotaLugar(window.location.hash)",
@@ -2121,6 +2129,127 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     );
     expect(pagina).toMatch(
       /htmlNavPillsTerritorio\(\s*\{[^}]*\},\s*dados\.meta\.ufs,\s*temaAtivo,\s*\)/,
+    );
+  });
+
+  it("marca histórico como tema abaixo da lista de municípios", () => {
+    expect(temaComAncoraAbaixoDaListaMunicipios("historico")).toBe(true);
+    expect(temaComAncoraAbaixoDaListaMunicipios("exclusivos")).toBe(false);
+    expect(temaComAncoraAbaixoDaListaMunicipios("marcas")).toBe(false);
+    expect(temaComAncoraAbaixoDaListaMunicipios("combustivel")).toBe(false);
+    expect(temaComAncoraAbaixoDaListaMunicipios(null)).toBe(false);
+  });
+
+  it("re-rola após a lista de municípios e cancela se o usuário rolou", () => {
+    const frames: FrameRequestCallback[] = [];
+    const requestAnimationFrame = vi.fn((cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    const listeners = new Map<string, EventListener>();
+    const addEventListener = vi.fn(
+      (tipo: string, fn: EventListenerOrEventListenerObject) => {
+        listeners.set(tipo, fn as EventListener);
+      },
+    );
+    const removeEventListener = vi.fn();
+    const scrollIntoView = vi.fn();
+    const alvo = {
+      id: "lug-evolucao",
+      scrollIntoView,
+      parentElement: null,
+      closest: () => null,
+    } as unknown as HTMLElement;
+    const container = {
+      isConnected: true,
+      querySelector: (sel: string) => (sel === "#lug-evolucao" ? alvo : null),
+    } as unknown as HTMLElement;
+
+    const loc = { hash: "#/estado/sp/historico" };
+    vi.stubGlobal("requestAnimationFrame", requestAnimationFrame);
+    vi.stubGlobal("window", {
+      addEventListener,
+      removeEventListener,
+      location: loc,
+      matchMedia: () => ({ matches: true }),
+    });
+
+    agendarReScrollAposListaMunicipios(container, 1, loc.hash, () => 1);
+
+    expect(temaComAncoraAbaixoDaListaMunicipios("historico")).toBe(true);
+    expect(requestAnimationFrame).toHaveBeenCalled();
+    expect(addEventListener).toHaveBeenCalledWith(
+      "wheel",
+      expect.any(Function),
+      expect.objectContaining({ passive: true }),
+    );
+    expect(addEventListener).toHaveBeenCalledWith(
+      "touchmove",
+      expect.any(Function),
+      expect.objectContaining({ passive: true }),
+    );
+
+    const drenarFrames = () => {
+      let guard = 0;
+      while (frames.length > 0 && guard < 8) {
+        const cb = frames.shift()!;
+        cb(0 as unknown as DOMHighResTimeStamp);
+        guard += 1;
+      }
+    };
+
+    // Dois frames (lista → layout) + rAF interno de rolarParaTemaLugarSeHouver.
+    expect(frames).toHaveLength(1);
+    drenarFrames();
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(removeEventListener).toHaveBeenCalled();
+
+    // Cancelamento: wheel antes do 2º frame impede o re-scroll.
+    scrollIntoView.mockClear();
+    frames.length = 0;
+    listeners.clear();
+    addEventListener.mockClear();
+    removeEventListener.mockClear();
+    agendarReScrollAposListaMunicipios(container, 2, loc.hash, () => 2);
+    frames.shift()!(0 as unknown as DOMHighResTimeStamp);
+    listeners.get("wheel")?.(new Event("wheel"));
+    drenarFrames();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    // Render obsoleto (usuário mudou de rota) também cancela.
+    scrollIntoView.mockClear();
+    frames.length = 0;
+    agendarReScrollAposListaMunicipios(container, 3, loc.hash, () => 99);
+    drenarFrames();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    // Temas acima da lista (exclusivos) não agendam re-scroll pós-lista.
+    requestAnimationFrame.mockClear();
+    agendarReScrollAposListaMunicipios(
+      container,
+      4,
+      "#/estado/sp/exclusivos",
+      () => 4,
+    );
+    expect(requestAnimationFrame).not.toHaveBeenCalled();
+
+    vi.unstubAllGlobals();
+  });
+
+  it("exclusivos de estado/região aumentam scroll-margin-top sob a nav sticky", () => {
+    const est = readFileSync(
+      new URL("./estado-exclusivos.css", import.meta.url),
+      "utf8",
+    );
+    const reg = readFileSync(
+      new URL("./regiao-exclusivos.css", import.meta.url),
+      "utf8",
+    );
+    expect(est).toMatch(
+      /\.est-exc\.mun-secao-alvo[\s\S]*scroll-margin-top:\s*6\.75rem/,
+    );
+    expect(reg).toMatch(
+      /\.reg-exc\.mun-secao-alvo[\s\S]*scroll-margin-top:\s*6\.75rem/,
     );
   });
 
