@@ -243,6 +243,40 @@ export function participacaoExclusivosNoEstado(
 }
 
 /**
+ * Preposição correta da UF em pt-BR (sigla).
+ * Ex.: `"de SP"`, `"do PR"`, `"da BA"`. Sem helper compartilhado no repo.
+ */
+const UFS_PREP_DA = new Set(["BA", "PB"]);
+const UFS_PREP_DO = new Set([
+  "AC",
+  "AP",
+  "AM",
+  "CE",
+  "DF",
+  "ES",
+  "MA",
+  "MT",
+  "MS",
+  "PA",
+  "PR",
+  "PI",
+  "RJ",
+  "RN",
+  "RS",
+  "TO",
+]);
+
+/** `"de" | "do" | "da"` conforme a UF (27 UFs). Desconhecida → `"de"`. */
+export function preposicaoUfExclusivosMunicipio(
+  uf: string,
+): "de" | "do" | "da" {
+  const u = uf.trim().toUpperCase();
+  if (UFS_PREP_DA.has(u)) return "da";
+  if (UFS_PREP_DO.has(u)) return "do";
+  return "de";
+}
+
+/**
  * Texto compacto pt-BR da participação estadual (aba ativa).
  * Ex.: `"Representa 12,3% dos carros exclusivos de SP"`.
  * String vazia se UF/pct inválidos (sem NaN/undefined no texto).
@@ -257,9 +291,10 @@ export function textoContextoEstadualExclusivosMunicipio(
   if (!u || p === null) return "";
   const pctTxt = formatarPercentual(p);
   if (!pctTxt || pctTxt === "–") return "";
+  const prepUf = preposicaoUfExclusivosMunicipio(u);
   return tipo === "motos"
-    ? `Representa ${pctTxt} das motos exclusivas do ${u}`
-    : `Representa ${pctTxt} dos carros exclusivos de ${u}`;
+    ? `Representa ${pctTxt} das motos exclusivas ${prepUf} ${u}`
+    : `Representa ${pctTxt} dos carros exclusivos ${prepUf} ${u}`;
 }
 
 /**
@@ -277,8 +312,11 @@ export function htmlContextoEstadualExclusivosMunicipio(
   const pctTxt = formatarPercentual(p);
   if (!pctTxt || pctTxt === "–") return "";
   const href = hashExclusivosUfMunicipio(u, tipo);
+  const prepUf = preposicaoUfExclusivosMunicipio(u);
   const rotuloLink =
-    tipo === "motos" ? `motos exclusivas do ${u}` : `carros exclusivos de ${u}`;
+    tipo === "motos"
+      ? `motos exclusivas ${prepUf} ${u}`
+      : `carros exclusivos ${prepUf} ${u}`;
   const preposicao = tipo === "motos" ? "das" : "dos";
   return (
     `<p class="mun-exc-contexto" data-mun-exc-contexto>` +

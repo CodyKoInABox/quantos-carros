@@ -26,6 +26,7 @@ import {
   mostrarFiltroExclusivosMunicipio,
   ordenarExclusivosMunicipio,
   participacaoExclusivosNoEstado,
+  preposicaoUfExclusivosMunicipio,
   rankingExclusivosMunicipio,
   rotuloAtalhoCatalogoExclusivosMunicipio,
   secaoExclusivosMunicipio,
@@ -618,6 +619,63 @@ describe("contexto estadual — participação carros ≠ motos", () => {
     );
   });
 
+  it("preposição da UF: de SP / do PR / da BA (27 UFs)", () => {
+    expect(preposicaoUfExclusivosMunicipio("SP")).toBe("de");
+    expect(preposicaoUfExclusivosMunicipio("sp")).toBe("de");
+    expect(preposicaoUfExclusivosMunicipio("PR")).toBe("do");
+    expect(preposicaoUfExclusivosMunicipio("BA")).toBe("da");
+    expect(preposicaoUfExclusivosMunicipio("PB")).toBe("da");
+    expect(preposicaoUfExclusivosMunicipio("RJ")).toBe("do");
+    expect(preposicaoUfExclusivosMunicipio("MG")).toBe("de");
+  });
+
+  it("texto/HTML: preposição da UF em carros e motos (SP/PR/BA) sem misturar", () => {
+    const pct = participacaoExclusivosNoEstado(12, 100)!;
+    const pctTxt = formatarPercentual(pct);
+
+    for (const tipo of ["carros", "motos"] as const) {
+      const art = tipo === "motos" ? "das" : "dos";
+      const cat = tipo === "motos" ? "motos exclusivas" : "carros exclusivos";
+      for (const [uf, prep] of [
+        ["SP", "de"],
+        ["PR", "do"],
+        ["BA", "da"],
+      ] as const) {
+        const txt = textoContextoEstadualExclusivosMunicipio(tipo, uf, pct);
+        expect(txt).toBe(`Representa ${pctTxt} ${art} ${cat} ${prep} ${uf}`);
+        if (tipo === "carros") {
+          expect(txt).not.toContain("motos");
+        } else {
+          expect(txt).not.toContain("carros");
+        }
+        expect(txt).not.toMatch(/NaN|undefined/);
+
+        const html = htmlContextoEstadualExclusivosMunicipio(tipo, uf, pct);
+        expect(html).toContain(`${cat} ${prep} ${uf}`);
+        expect(html).toContain("data-mun-exc-contexto");
+        if (tipo === "carros") {
+          expect(html).toContain(`href="#/exclusivos?uf=${uf.toLowerCase()}"`);
+          expect(html).not.toContain("motos-exclusivas");
+          expect(html).not.toContain("motos exclusivas");
+        } else {
+          expect(html).toContain(
+            `href="#/exclusivos?cat=motos-exclusivas&amp;uf=${uf.toLowerCase()}"`,
+          );
+          expect(html).not.toContain("carros exclusivos");
+        }
+        expect(html).not.toMatch(/NaN|undefined/);
+      }
+    }
+
+    // Regressão Playwright v18: Motos em SP era "do SP" (errado).
+    expect(
+      textoContextoEstadualExclusivosMunicipio("motos", "SP", pct),
+    ).toContain("motos exclusivas de SP");
+    expect(
+      textoContextoEstadualExclusivosMunicipio("motos", "SP", pct),
+    ).not.toContain("do SP");
+  });
+
   it("texto e HTML: carros vs motos estritamente separados + formatação limpa", () => {
     const pct = participacaoExclusivosNoEstado(12, 100)!;
     const txtCarros = textoContextoEstadualExclusivosMunicipio(
@@ -726,7 +784,7 @@ describe("contexto estadual — participação carros ≠ motos", () => {
     expect(html).toContain("Representa");
     expect(html).toContain("carros exclusivos de SP");
     expect(html).toContain('href="#/exclusivos?uf=sp"');
-    expect(html).not.toContain("das motos exclusivas do SP");
+    expect(html).not.toContain("das motos exclusivas de SP");
     // Atalho da cidade permanece (categoria da aba ativa).
     expect(html).toContain('href="#/exclusivos?cidade=3550308"');
     expect(html).toContain("data-mun-exc-catalogo");
@@ -1024,7 +1082,7 @@ describe("hashExclusivosMunicipio / atalho catálogo", () => {
     expect(abaCarros.attrs["aria-selected"]).toBe("false");
     expect(painelMotos.hidden).toBeNull();
     expect(painelCarros.hidden).toBe("until-found");
-    expect(contextoHtml).toContain("motos exclusivas do SP");
+    expect(contextoHtml).toContain("motos exclusivas de SP");
     expect(contextoHtml).toContain(
       'href="#/exclusivos?cat=motos-exclusivas&amp;uf=sp"',
     );
@@ -1066,7 +1124,7 @@ describe("hashExclusivosMunicipio / atalho catálogo", () => {
       secao as unknown as HTMLElement,
       "motos",
     );
-    expect(html).toContain("motos exclusivas do SP");
+    expect(html).toContain("motos exclusivas de SP");
     expect(html).toContain("cat=motos-exclusivas");
     expect(html).not.toContain("carros exclusivos");
     atualizarContextoEstadualExclusivosMunicipio(
