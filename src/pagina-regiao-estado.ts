@@ -205,6 +205,7 @@ import {
   aplicarPosicoesRankingExclusivosEstado,
   calcularPosicaoRankingExclusivosEstado,
   htmlExclusivosEstado,
+  ID_EXCLUSIVOS_ESTADO,
   ligarExclusivosEstado,
   rankingExclusivosEstado,
   somarUnidadesExclusivosEstado,
@@ -215,6 +216,7 @@ import {
   aplicarPosicoesRankingExclusivosRegiao,
   calcularPosicaoRankingExclusivosRegiao,
   htmlExclusivosRegiao,
+  ID_EXCLUSIVOS_REGIAO,
   ligarExclusivosRegiao,
   rankingExclusivosRegiao,
   somarUnidadesExclusivosRegiao,
@@ -274,7 +276,7 @@ let renderAtual = 0;
 
 /**
  * Slugs temáticos de `#/estado/<uf>/<tema>` e `#/regiao/<slug>/<tema>`
- * (espelham as páginas estáticas de SEO).
+ * (espelham as páginas estáticas de SEO + seções exclusivos/histórico).
  */
 export type TemaLugar =
   | "combustivel"
@@ -282,7 +284,9 @@ export type TemaLugar =
   | "ano-fabricacao"
   | "tipos-de-veiculos"
   | "marcas"
-  | "modelos";
+  | "modelos"
+  | "exclusivos"
+  | "historico";
 
 const TEMAS_LUGAR = [
   "combustivel",
@@ -291,15 +295,17 @@ const TEMAS_LUGAR = [
   "tipos-de-veiculos",
   "marcas",
   "modelos",
+  "exclusivos",
+  "historico",
 ] as const satisfies readonly TemaLugar[];
 
 const TEMAS_LUGAR_SET: ReadonlySet<string> = new Set(TEMAS_LUGAR);
 
 const RE_TEMA_ESTADO =
-  /^#\/estado\/[a-z]{2}(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos))?\/?$/i;
+  /^#\/estado\/[a-z]{2}(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos|exclusivos|historico))?\/?$/i;
 
 const RE_TEMA_REGIAO =
-  /^#\/regiao\/[a-z-]+(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos))?\/?$/i;
+  /^#\/regiao\/[a-z-]+(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos|exclusivos|historico))?\/?$/i;
 
 /**
  * Tema da sub-rota `#/estado/<uf>/<tema>` ou `#/regiao/<slug>/<tema>`, ou
@@ -318,9 +324,13 @@ export function temaRotaLugar(hash: string): TemaLugar | null {
  * Id da seção na página de estado/região para o tema (alvo de
  * `scrollIntoView`). Combustível → início de `#lug-cor-combustivel`;
  * cores → sub-bloco `#lug-cores` (fallback para a seção pai no scroll);
- * marcas e modelos compartilham o painel `#lug-marcas`.
+ * marcas e modelos compartilham o painel `#lug-marcas`; exclusivos →
+ * `#exclusivos-estado` / `#exclusivos-regiao`; histórico → `#lug-evolucao`.
  */
-export function idSecaoTemaLugar(tema: TemaLugar): string {
+export function idSecaoTemaLugar(
+  tema: TemaLugar,
+  escopo: "estado" | "regiao" = "estado",
+): string {
   switch (tema) {
     case "combustivel":
       return "lug-cor-combustivel";
@@ -333,6 +343,10 @@ export function idSecaoTemaLugar(tema: TemaLugar): string {
     case "marcas":
     case "modelos":
       return "lug-marcas";
+    case "exclusivos":
+      return escopo === "regiao" ? ID_EXCLUSIVOS_REGIAO : ID_EXCLUSIVOS_ESTADO;
+    case "historico":
+      return "lug-evolucao";
   }
 }
 
@@ -3224,6 +3238,8 @@ function naoEncontrado(
  * interações internas (`?q=`, `?ord=`) usam `replaceState` e não re-rolam.
  * Respeita `prefers-reduced-motion` via `rolarParaSecaoTerritorio`. Seguro
  * em jsdom (sem `requestAnimationFrame` / `scrollIntoView`).
+ * Exclusivos e histórico podem precisar de uma 2ª tentativa após o
+ * preenchimento assíncrono (`preencherMM` / `preencherHistorico`).
  */
 function rolarParaTemaLugarSeHouver(
   container: HTMLElement,
@@ -3232,7 +3248,9 @@ function rolarParaTemaLugarSeHouver(
 ): void {
   const tema = temaRotaLugar(hash);
   if (!tema) return;
-  const secaoId = idSecaoTemaLugar(tema);
+  const caminho = hash.split("?")[0] ?? hash;
+  const escopo = /^#\/regiao\//i.test(caminho) ? "regiao" : "estado";
+  const secaoId = idSecaoTemaLugar(tema, escopo);
   const tentar = () => {
     if (idRender !== renderAtual || !container.isConnected) return;
     if (rolarParaSecaoTerritorio(container, secaoId)) return;
@@ -3479,12 +3497,31 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       redesenharEstadosRegiao(container, c, estado);
     });
   }
-  void preencherHistorico(container, c, id, estado);
-  void preencherMM(container, lugar, id, dados);
+  const hashAtual = window.location.hash;
+  const temaAtivoScroll = temaRotaLugar(hashAtual);
+  const hist = preencherHistorico(container, c, id, estado);
+  const mm = preencherMM(container, lugar, id, dados);
   void preencherPerfil(container, c, id);
 
-  // Ctrl+K / SEO estático: `#/estado|regiao/.../<tema>` cai na seção.
-  rolarParaTemaLugarSeHouver(container, id, window.location.hash);
+  // Ctrl+K / SEO: `#/estado|regiao/.../<tema>` cai na seção (sync no DOM
+  // local; exclusivos só após MM; histórico pode re-rolar após a série).
+  rolarParaTemaLugarSeHouver(container, id, hashAtual);
+  if (temaAtivoScroll === "exclusivos") {
+    void mm.then(() => {
+      if (id !== renderAtual || !container.isConnected) return;
+      rolarParaTemaLugarSeHouver(container, id, window.location.hash);
+    });
+  } else {
+    void mm;
+  }
+  if (temaAtivoScroll === "historico") {
+    void hist.then(() => {
+      if (id !== renderAtual || !container.isConnected) return;
+      rolarParaTemaLugarSeHouver(container, id, window.location.hash);
+    });
+  } else {
+    void hist;
+  }
 }
 
 export function renderizarEstado(

@@ -110,6 +110,17 @@ describe("htmlNavPillsRegiao", () => {
     expect(html).not.toContain('href="#/regiao/norte"');
   });
 
+  it("preserva exclusivos e histórico nas pills de região", () => {
+    const exc = htmlNavPillsRegiao("sul", "exclusivos");
+    expect(exc).toContain('href="#/regiao/sul/exclusivos" aria-current="page"');
+    expect(exc).toContain('href="#/regiao/nordeste/exclusivos"');
+    const hist = htmlNavPillsRegiao("norte", "historico");
+    expect(hist).toContain(
+      'href="#/regiao/norte/historico" aria-current="page"',
+    );
+    expect(hist).toContain('href="#/regiao/sudeste/historico"');
+  });
+
   it("sem tema (undefined/null) mantém links do hub", () => {
     expect(htmlNavPillsRegiao("sul")).toContain('href="#/regiao/norte"');
     expect(htmlNavPillsRegiao("sul", null)).toContain('href="#/regiao/norte"');
@@ -189,6 +200,24 @@ describe("htmlNavPillsEstado", () => {
     );
     expect(html).not.toContain('href="#/estado/RJ"');
     expect(html).not.toContain('href="#/regiao/sudeste"');
+  });
+
+  it("preserva exclusivos e histórico nos pills de estado", () => {
+    const exc = htmlNavPillsEstado("RJ", NOMES_UF, "exclusivos");
+    expect(exc).toContain(
+      '<a class="lug-nav-pills-regiao" href="#/regiao/sudeste/exclusivos">Sudeste</a>',
+    );
+    expect(exc).toContain(
+      'href="#/estado/RJ/exclusivos" title="Rio de Janeiro" aria-current="page"',
+    );
+    expect(exc).toContain('href="#/estado/SP/exclusivos"');
+    const hist = htmlNavPillsEstado("BA", NOMES_UF, "historico");
+    expect(hist).toContain(
+      '<a class="lug-nav-pills-regiao" href="#/regiao/nordeste/historico">Nordeste</a>',
+    );
+    expect(hist).toContain(
+      'href="#/estado/BA/historico" title="Bahia" aria-current="page"',
+    );
   });
 
   it("sem tema (undefined/null) mantém links do hub", () => {

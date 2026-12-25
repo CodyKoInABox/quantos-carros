@@ -170,15 +170,17 @@ export type TemaBrasilSeo =
 /**
  * Slugs temáticos de estado/região ↔ paths estáticos
  * `/estado/<uf>/<tema>/` e `/regiao/<slug>/<tema>/`.
- * Inclui os 4 temas nacionais + `marcas` e `modelos`.
+ * Inclui os 4 temas nacionais + `marcas` e `modelos` (HTML estático) e
+ * `exclusivos` / `historico` (SPA; canonical aponta para URL real).
  */
-export type TemaEstadoRegiaoSeo = TemaBrasilSeo | "marcas" | "modelos";
+export type TemaEstadoRegiaoSeo =
+  TemaBrasilSeo | "marcas" | "modelos" | "exclusivos" | "historico";
 
 /**
  * Slugs temáticos de `#/municipio/<cod>/<tema>` (8 seções da ficha municipal).
  * Sem HTML estático por tema — canonical permanece `/cidade/<slug>/`.
  */
-export type TemaMunicipioSeo = TemaEstadoRegiaoSeo | "exclusivos" | "historico";
+export type TemaMunicipioSeo = TemaEstadoRegiaoSeo;
 
 /** Ordem estável dos 4 temas nacionais (sitemap / testes). */
 export const TEMAS_BRASIL_SEO: readonly TemaBrasilSeo[] = [
@@ -251,7 +253,7 @@ export function urlCanonicoBrasilTema(tema: TemaBrasilSeo): string {
   return `${URL_SITE}brasil/${tema}/`;
 }
 
-/** Ordem estável dos 6 temas de estado/região (testes / cobertura). */
+/** Ordem estável dos 8 temas de estado/região (testes / cobertura). */
 export const TEMAS_ESTADO_REGIAO_SEO: readonly TemaEstadoRegiaoSeo[] = [
   "combustivel",
   "cores",
@@ -259,10 +261,12 @@ export const TEMAS_ESTADO_REGIAO_SEO: readonly TemaEstadoRegiaoSeo[] = [
   "tipos-de-veiculos",
   "marcas",
   "modelos",
+  "exclusivos",
+  "historico",
 ] as const;
 
 const RE_TEMA_ESTADO_REGIAO =
-  "combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos";
+  "combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos|exclusivos|historico";
 
 /**
  * Nomes oficiais das 27 UFs (IBGE) — para títulos locativos naturais
@@ -458,6 +462,30 @@ function metaTemaEstadoRegiao(
           `Modelos de veículos mais registrados ${locativo}: ranking oficial SENATRAN ` +
           `(marca/modelo RENAVAM), sem entradas genéricas nem cruzamentos inventados.`,
       };
+    case "exclusivos":
+      return {
+        breadcrumb: "Exclusivos",
+        titulos: [
+          `Veículos exclusivos ${locativo}`,
+          `Carros exclusivos ${locativo}`,
+          `Exclusivos ${locativo}`,
+        ],
+        descricao:
+          `Carros e motos exclusivos ${locativo}: marcas e modelos raros com dados ` +
+          `oficiais da SENATRAN — sem inventar totais nem cruzar outras dimensões.`,
+      };
+    case "historico":
+      return {
+        breadcrumb: "Histórico",
+        titulos: [
+          `Evolução da frota ${locativo}`,
+          `Histórico da frota ${locativo}`,
+          `Histórico ${locativo}`,
+        ],
+        descricao:
+          `Evolução mensal da frota ${locativo}: histórico oficial SENATRAN por mês, ` +
+          `sem cruzar outras planilhas nem inventar totais.`,
+      };
   }
 }
 
@@ -511,23 +539,33 @@ export function hashRegiaoTema(
 /**
  * URL canônica path do tema de estado (UF em minúsculas).
  * Ex.: `https://…/quantos-carros/estado/sp/combustivel/`.
+ * `exclusivos` → `/exclusivos/carros/<uf>/` (página estática real);
+ * `historico` → hub `/estado/<uf>/` (sem HTML estático do tema).
  */
 export function urlCanonicoEstadoTema(
   uf: string,
   tema: TemaEstadoRegiaoSeo,
 ): string {
-  return `${URL_SITE}estado/${uf.trim().toLowerCase()}/${tema}/`;
+  const u = uf.trim().toLowerCase();
+  if (tema === "exclusivos") return `${URL_SITE}exclusivos/carros/${u}/`;
+  if (tema === "historico") return `${URL_SITE}estado/${u}/`;
+  return `${URL_SITE}estado/${u}/${tema}/`;
 }
 
 /**
  * URL canônica path do tema de região.
  * Ex.: `https://…/quantos-carros/regiao/sudeste/combustivel/`.
+ * `exclusivos` → `/exclusivos/carros/regiao/<slug>/`;
+ * `historico` → hub `/regiao/<slug>/`.
  */
 export function urlCanonicoRegiaoTema(
   slug: string,
   tema: TemaEstadoRegiaoSeo,
 ): string {
-  return `${URL_SITE}regiao/${slug.trim().toLowerCase()}/${tema}/`;
+  const s = slug.trim().toLowerCase();
+  if (tema === "exclusivos") return `${URL_SITE}exclusivos/carros/regiao/${s}/`;
+  if (tema === "historico") return `${URL_SITE}regiao/${s}/`;
+  return `${URL_SITE}regiao/${s}/${tema}/`;
 }
 
 /** Ordem estável dos 8 temas municipais (testes / cobertura). */
@@ -553,35 +591,18 @@ function metaTemaMunicipio(
   tema: TemaMunicipioSeo,
   locativo: string,
 ): { breadcrumb: string; titulos: string[]; descricao: string } {
-  switch (tema) {
-    case "combustivel":
-    case "cores":
-    case "ano-fabricacao":
-    case "tipos-de-veiculos":
-    case "marcas":
-    case "modelos":
-      return metaTemaEstadoRegiao(tema, locativo);
-    case "exclusivos":
-      return {
-        breadcrumb: "Exclusivos",
-        titulos: [`Carros exclusivos ${locativo}`, `Exclusivos ${locativo}`],
-        descricao:
-          `Carros e motos exclusivos ${locativo}: marcas e modelos raros com dados ` +
-          `oficiais da SENATRAN — sem inventar totais nem cruzar outras dimensões.`,
-      };
-    case "historico":
-      return {
-        breadcrumb: "Histórico",
-        titulos: [
-          `Evolução da frota ${locativo}`,
-          `Histórico da frota ${locativo}`,
-          `Histórico ${locativo}`,
-        ],
-        descricao:
-          `Evolução mensal da frota ${locativo}: histórico oficial SENATRAN por mês, ` +
-          `sem cruzar outras planilhas nem inventar totais.`,
-      };
+  // Mesmos 8 temas de estado/região; copy com locativo municipal
+  // (`em São Paulo (SP)`). Exclusivos prioriza "Carros exclusivos" no título.
+  if (tema === "exclusivos") {
+    return {
+      breadcrumb: "Exclusivos",
+      titulos: [`Carros exclusivos ${locativo}`, `Exclusivos ${locativo}`],
+      descricao:
+        `Carros e motos exclusivos ${locativo}: marcas e modelos raros com dados ` +
+        `oficiais da SENATRAN — sem inventar totais nem cruzar outras dimensões.`,
+    };
   }
+  return metaTemaEstadoRegiao(tema, locativo);
 }
 
 /** Rótulo da migalha do tema municipal. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lerRota } from "./rotas";
 import {
   DESCRICAO_HOME_BUSCA,
+  TEMAS_ESTADO_REGIAO_SEO,
   TITULO_HOME_BUSCA,
   descricaoExclusivosBusca,
   descricaoMarcaBusca,
@@ -14,16 +15,23 @@ import {
   hashPesquisaSeo,
   jsonLdBreadcrumbBusca,
   jsonLdDatasetBusca,
+  locativoEstadoSeo,
+  locativoRegiaoSeo,
   lugarExclusivosSeo,
   nomeModeloSeoSeguro,
   pluralMarcaSeo,
+  rotuloBreadcrumbEstadoRegiaoTema,
   rotuloSlugSeo,
   sanitizarConsultaPesquisaSeo,
+  temaEstadoDoHash,
+  temaRegiaoDoHash,
   tituloExclusivosBusca,
   tituloMarcaBusca,
   tituloModeloBusca,
   tituloMunicipioBusca,
   tituloPesquisaBusca,
+  urlCanonicoEstadoTema,
+  urlCanonicoRegiaoTema,
   type ContextoSeoMetadados,
 } from "./seo-metadados";
 import { LIMITE_DESC_MAX_PADRAO, LIMITE_TITULO_SEO } from "./seo-meta";
@@ -541,6 +549,84 @@ describe("seo-metadados — Sem modelo informado", () => {
     expect(f.descricao).not.toMatch(/Sem modelo informado/i);
     expect(f.ogTitle).not.toMatch(/Sem modelo informado/i);
     expect(f.ogDescription).not.toMatch(/Sem modelo informado/i);
+  });
+});
+
+describe("seo-metadados — temas estado/região exclusivos e histórico", () => {
+  it("TEMAS_ESTADO_REGIAO_SEO inclui exclusivos e histórico", () => {
+    expect(TEMAS_ESTADO_REGIAO_SEO).toEqual([
+      "combustivel",
+      "cores",
+      "ano-fabricacao",
+      "tipos-de-veiculos",
+      "marcas",
+      "modelos",
+      "exclusivos",
+      "historico",
+    ]);
+    expect(rotuloBreadcrumbEstadoRegiaoTema("exclusivos")).toBe("Exclusivos");
+    expect(rotuloBreadcrumbEstadoRegiaoTema("historico")).toBe("Histórico");
+  });
+
+  it("temaEstadoDoHash / temaRegiaoDoHash aceitam exclusivos e histórico", () => {
+    expect(temaEstadoDoHash("#/estado/SP/exclusivos")).toBe("exclusivos");
+    expect(temaEstadoDoHash("#/estado/rj/historico")).toBe("historico");
+    expect(temaEstadoDoHash("#/estado/SP/exclusivos?q=ferrari")).toBe(
+      "exclusivos",
+    );
+    expect(temaRegiaoDoHash("#/regiao/sudeste/exclusivos")).toBe("exclusivos");
+    expect(temaRegiaoDoHash("#/regiao/nordeste/historico")).toBe("historico");
+    expect(temaEstadoDoHash("#/estado/SP")).toBeNull();
+    expect(temaRegiaoDoHash("#/regiao/sul")).toBeNull();
+  });
+
+  it("canonicals de exclusivos/histórico apontam para URLs estáticas reais", () => {
+    expect(urlCanonicoEstadoTema("SP", "exclusivos")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/carros/sp/",
+    );
+    expect(urlCanonicoEstadoTema("SP", "historico")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/sp/",
+    );
+    expect(urlCanonicoEstadoTema("SP", "cores")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/sp/cores/",
+    );
+    expect(urlCanonicoRegiaoTema("sudeste", "exclusivos")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/carros/regiao/sudeste/",
+    );
+    expect(urlCanonicoRegiaoTema("sudeste", "historico")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/regiao/sudeste/",
+    );
+  });
+
+  it("frasesSeoPorRota usa preposição locativa correta em exclusivos/histórico", () => {
+    expect(locativoEstadoSeo("São Paulo", "SP")).toBe("em São Paulo");
+    expect(locativoEstadoSeo("Rio de Janeiro", "RJ")).toBe("no Rio de Janeiro");
+    expect(locativoEstadoSeo("Bahia", "BA")).toBe("na Bahia");
+    expect(locativoRegiaoSeo("Sudeste")).toBe("no Sudeste");
+
+    const excSp = frasesSeoPorRota(lerRota("#/estado/SP"), {
+      temaEstadoRegiao: "exclusivos",
+      nomeEstado: "São Paulo",
+    });
+    expect(excSp.titulo).toMatch(/exclusivos em São Paulo/i);
+    expect(excSp.descricao).toMatch(/em São Paulo/i);
+    expect(excSp.url).toMatch(/\/exclusivos\/carros\/sp\/$/);
+    expect(excSp.hash).toBe("#/estado/SP/exclusivos");
+
+    const histSudeste = frasesSeoPorRota(lerRota("#/regiao/sudeste"), {
+      temaEstadoRegiao: "historico",
+    });
+    expect(histSudeste.titulo).toMatch(/evolução da frota no Sudeste/i);
+    expect(histSudeste.descricao).toMatch(/no Sudeste/i);
+    expect(histSudeste.url).toMatch(/\/regiao\/sudeste\/$/);
+    expect(histSudeste.hash).toBe("#/regiao/sudeste/historico");
+
+    const histBa = frasesSeoPorRota(lerRota("#/estado/BA"), {
+      temaEstadoRegiao: "historico",
+      nomeEstado: "Bahia",
+    });
+    expect(histBa.titulo).toMatch(/na Bahia/i);
+    expect(histBa.url).toMatch(/\/estado\/ba\/$/);
   });
 });
 

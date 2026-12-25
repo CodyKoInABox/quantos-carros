@@ -144,6 +144,8 @@ describe("breadcrumbs territoriais", () => {
       ["tipos-de-veiculos", "Tipos de veículo"],
       ["marcas", "Marcas"],
       ["modelos", "Modelos"],
+      ["exclusivos", "Exclusivos"],
+      ["historico", "Histórico"],
     ] as const;
     for (const [tema, rotulo] of casos) {
       const html = htmlBreadcrumbEstado("RJ", "Rio de Janeiro", tema);
@@ -202,6 +204,8 @@ describe("breadcrumbs territoriais", () => {
       ["tipos-de-veiculos", "Tipos de veículo"],
       ["marcas", "Marcas"],
       ["modelos", "Modelos"],
+      ["exclusivos", "Exclusivos"],
+      ["historico", "Histórico"],
     ] as const;
     for (const [tema, rotulo] of casos) {
       const html = htmlBreadcrumbRegiao("sul", "Sul", tema);
