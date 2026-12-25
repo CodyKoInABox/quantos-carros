@@ -4,7 +4,12 @@
  * páginas, locais e marcas candidatas — sem DOM e sem inventar rotas.
  */
 
-import { normalizar } from "./busca";
+import {
+  marcaOuModeloValidoParaBusca,
+  normalizar,
+  slugsModeloDaBusca,
+  type ItemBusca,
+} from "./busca";
 import { REGIOES } from "./regiao-estado-base";
 import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
 import { hashMunicipioTema, nomeUfSeo } from "./seo-metadados";
@@ -14,6 +19,10 @@ export const HASH_COMPARAR_INTENCAO = "#/comparar";
 export const HASH_COMPARAR_ESTADOS_INTENCAO = "#/comparar/estados";
 /** Comparador de regiões. Rota real em `rotas.ts` / `comparar-mm-rotas.ts`. */
 export const HASH_COMPARAR_REGIOES_INTENCAO = "#/comparar/regioes";
+/** Comparador de marcas (`#/comparar/marcas?itens=`). */
+export const HASH_COMPARAR_MARCAS_INTENCAO = "#/comparar/marcas";
+/** Comparador de modelos (`#/comparar/modelos?itens=`). */
+export const HASH_COMPARAR_MODELOS_INTENCAO = "#/comparar/modelos";
 export const HASH_RANKING_INTENCAO = "#/ranking";
 /** Ranking de municípios (frota / cidades). Rota real em `rotas.ts`. */
 export const HASH_RANKING_MUNICIPIOS_INTENCAO = "#/ranking/municipios";
@@ -44,12 +53,19 @@ export const HASH_MOTOS_EXCLUSIVAS_INTENCAO =
 const MAX_UFS_COMPARAR_INTENCAO = 3;
 /** Máximo de regiões no comparador (`MAX_REGIOES` em `comparar-mm-rotas.ts`). */
 const MAX_REGIOES_COMPARAR_INTENCAO = 5;
+/** Máximo de marcas/modelos no duelo MM (`MAX_ITENS` em `comparar-mm-rotas.ts`). */
+const MAX_MM_COMPARAR_INTENCAO = 3;
+
+/** Slug de marca em `#/comparar/marcas?itens=` (`lerItensComparar`). */
+const SLUG_MARCA_COMPARAR = /^[a-z0-9-]+$/;
+/** Chave `marca/modelo` em `#/comparar/modelos?itens=`. */
+const CHAVE_MODELO_COMPARAR = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 
 /** Slugs IBGE válidos em `#/comparar/regioes?itens=`. */
 const SLUGS_REGIAO_COMPARAR = new Set(REGIOES.map((r) => r.slug));
 
-/** Conectores de duelo (“sp x mg”, “sul vs sudeste”). */
-const TOKEN_CONECTOR_COMPARAR = new Set(["vs", "versus", "x"]);
+/** Conectores de duelo (“sp x mg”, “ferrari contra porsche”). */
+const TOKEN_CONECTOR_COMPARAR = new Set(["vs", "versus", "x", "contra"]);
 
 /**
  * Páginas temáticas nacionais (espelham `/brasil/<slug>/` do SEO estático).
@@ -110,15 +126,17 @@ export function ehHrefRankingIntencao(href: string): boolean {
 }
 
 /**
- * True se o href é comparador de cidades / estados / regiões
- * (com ou sem `?itens=`). Não inclui marcas/modelos (duelo MM).
+ * True se o href é comparador de cidades / estados / regiões / marcas /
+ * modelos (com ou sem `?itens=`).
  */
 export function ehHrefCompararIntencao(href: string): boolean {
   const base = href.split("?")[0] ?? href;
   return (
     base === HASH_COMPARAR_INTENCAO ||
     base === HASH_COMPARAR_ESTADOS_INTENCAO ||
-    base === HASH_COMPARAR_REGIOES_INTENCAO
+    base === HASH_COMPARAR_REGIOES_INTENCAO ||
+    base === HASH_COMPARAR_MARCAS_INTENCAO ||
+    base === HASH_COMPARAR_MODELOS_INTENCAO
   );
 }
 
@@ -154,6 +172,42 @@ export function hashCompararRegioesIntencao(slugs: readonly string[]): string {
   }
   return (
     HASH_COMPARAR_REGIOES_INTENCAO +
+    (lista.length ? "?itens=" + lista.join(",") : "")
+  );
+}
+
+/**
+ * Hash `#/comparar/marcas` ou `#/comparar/marcas?itens=ferrari,porsche`
+ * (formato de `hashCompararMM` / `lerItensComparar` — só slugs reais).
+ */
+export function hashCompararMarcasIntencao(slugs: readonly string[]): string {
+  const lista: string[] = [];
+  for (const bruto of slugs) {
+    const s = bruto.trim().toLowerCase();
+    if (!SLUG_MARCA_COMPARAR.test(s) || lista.includes(s)) continue;
+    lista.push(s);
+    if (lista.length >= MAX_MM_COMPARAR_INTENCAO) break;
+  }
+  return (
+    HASH_COMPARAR_MARCAS_INTENCAO +
+    (lista.length ? "?itens=" + lista.join(",") : "")
+  );
+}
+
+/**
+ * Hash `#/comparar/modelos` ou `#/comparar/modelos?itens=volkswagen/gol,fiat/uno`
+ * (formato de `hashCompararMM` — chave `marca/modelo`, nunca inventa).
+ */
+export function hashCompararModelosIntencao(chaves: readonly string[]): string {
+  const lista: string[] = [];
+  for (const bruto of chaves) {
+    const c = bruto.trim().toLowerCase();
+    if (!CHAVE_MODELO_COMPARAR.test(c) || lista.includes(c)) continue;
+    lista.push(c);
+    if (lista.length >= MAX_MM_COMPARAR_INTENCAO) break;
+  }
+  return (
+    HASH_COMPARAR_MODELOS_INTENCAO +
     (lista.length ? "?itens=" + lista.join(",") : "")
   );
 }
@@ -335,6 +389,7 @@ const TOKEN_PAGINA = new Set([
   "vs",
   "versus",
   "x",
+  "contra",
   "ranking",
   "rankings",
   "exclusivo",
@@ -557,6 +612,11 @@ export interface ContextoIntencaoBuscaGlobal {
   >;
   /** Apelido normalizado → nome de município normalizado. */
   apelidos?: Readonly<Record<string, string>>;
+  /**
+   * Índice de marcas/modelos já carregado (Ctrl+K / Home).
+   * Só itens reais; nunca inventa nem sugere `"Sem modelo informado"`.
+   */
+  marcas?: readonly ItemBusca[];
 }
 
 export interface IntencaoBuscaGlobal {
@@ -1038,9 +1098,173 @@ export function extrairRegioesCompararIntencao(
   return out.slice(0, MAX_REGIOES_COMPARAR_INTENCAO);
 }
 
+/** Slug de marca a partir de `#/marca/<slug>`. */
+function slugMarcaDoItem(item: ItemBusca): string | null {
+  if (item.tipo !== "marca") return null;
+  const m = /^#\/marca\/([a-z0-9-]+)/i.exec(item.hash);
+  const slug = m?.[1]?.toLowerCase() ?? null;
+  if (!slug || !SLUG_MARCA_COMPARAR.test(slug)) return null;
+  return slug;
+}
+
 /**
- * Resolve o href do comparador: estados/regiões com `?itens=` quando há
- * pares claros; senão aba genérica ou `#/comparar` (cidades).
+ * Casa frase de marca/modelo: token exato ou singular leve (“ferraris”),
+ * sem singularizar nomes que já são o alvo (“mercedes” ≠ “mercede”).
+ */
+function casarFraseMarcaModelo(
+  tokens: readonly string[],
+  i: number,
+  frase: { readonly tokens: readonly string[] },
+): boolean {
+  if (i + frase.tokens.length > tokens.length) return false;
+  for (let k = 0; k < frase.tokens.length; k++) {
+    const t = tokens[i + k]!;
+    const alvo = frase.tokens[k]!;
+    if (t === alvo) continue;
+    if (singularizarTermoMarca(t) === alvo) continue;
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Extrai slugs de marcas reais do índice (nome exato), na ordem da consulta.
+ * Aceita plural leve (“ferraris”) e 1º nome único de compostos (“mercedes”
+ * → mercedes-benz). Ignora secundários e `"Sem modelo informado"`. Sem índice → [].
+ */
+export function extrairMarcasCompararIntencao(
+  tokens: readonly string[],
+  ctx?: ContextoIntencaoBuscaGlobal,
+): string[] {
+  if (!ctx?.marcas?.length) return [];
+  type FraseMarca = { slug: string; tokens: string[]; peso: number };
+  const frases: FraseMarca[] = [];
+  /** 1º token de nomes compostos → slugs candidatos (só entra se único). */
+  const primeiroNome = new Map<string, { slug: string; peso: number }[]>();
+  for (const item of ctx.marcas) {
+    if (item.tipo !== "marca" || item.secundario) continue;
+    if (!marcaOuModeloValidoParaBusca(item)) continue;
+    const slug = slugMarcaDoItem(item);
+    if (!slug) continue;
+    const nNome = normalizar(item.nome);
+    if (nNome) {
+      const parts = nNome.split(" ").filter(Boolean);
+      if (parts.length)
+        frases.push({ slug, tokens: parts, peso: item.peso ?? 0 });
+      if (parts.length >= 2 && parts[0]) {
+        const lista = primeiroNome.get(parts[0]) ?? [];
+        lista.push({ slug, peso: item.peso ?? 0 });
+        primeiroNome.set(parts[0], lista);
+      }
+    }
+    const nSlug = normalizar(slug);
+    if (nSlug && nSlug !== nNome) {
+      const parts = nSlug.split(" ").filter(Boolean);
+      if (parts.length)
+        frases.push({ slug, tokens: parts, peso: item.peso ?? 0 });
+    }
+  }
+  for (const [tok, lista] of primeiroNome) {
+    const unicos = [...new Map(lista.map((x) => [x.slug, x])).values()];
+    if (unicos.length !== 1) continue;
+    const u = unicos[0]!;
+    frases.push({ slug: u.slug, tokens: [tok], peso: u.peso });
+  }
+  frases.sort(
+    (a, b) =>
+      b.tokens.length - a.tokens.length ||
+      b.tokens.join(" ").length - a.tokens.join(" ").length ||
+      b.peso - a.peso,
+  );
+  const usados = new Array(tokens.length).fill(false);
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (usados[i]) continue;
+    // Preferir a frase mais longa; empate → maior frota.
+    let melhor: FraseMarca | null = null;
+    for (const f of frases) {
+      if (!casarFraseMarcaModelo(tokens, i, f)) continue;
+      if (
+        !melhor ||
+        f.tokens.length > melhor.tokens.length ||
+        (f.tokens.length === melhor.tokens.length && f.peso > melhor.peso)
+      ) {
+        melhor = f;
+      }
+    }
+    if (!melhor) continue;
+    if (!out.includes(melhor.slug)) out.push(melhor.slug);
+    for (let k = 0; k < melhor.tokens.length; k++) usados[i + k] = true;
+    i += melhor.tokens.length - 1;
+    if (out.length >= MAX_MM_COMPARAR_INTENCAO) break;
+  }
+  return out.slice(0, MAX_MM_COMPARAR_INTENCAO);
+}
+
+/**
+ * Extrai chaves `marca/modelo` reais do índice, na ordem da consulta.
+ * Casa nome do modelo ou “marca modelo”; nunca `"Sem modelo informado"`.
+ */
+export function extrairModelosCompararIntencao(
+  tokens: readonly string[],
+  ctx?: ContextoIntencaoBuscaGlobal,
+): string[] {
+  if (!ctx?.marcas?.length) return [];
+  type FraseMod = { chave: string; tokens: string[]; peso: number };
+  const frases: FraseMod[] = [];
+  for (const item of ctx.marcas) {
+    if (item.tipo !== "modelo" || item.secundario) continue;
+    if (!marcaOuModeloValidoParaBusca(item)) continue;
+    const slugs = slugsModeloDaBusca(item);
+    if (!slugs) continue;
+    const chave = `${slugs.marca}/${slugs.modelo}`;
+    if (!CHAVE_MODELO_COMPARAR.test(chave)) continue;
+    const nNome = normalizar(item.nome);
+    if (nNome) {
+      const parts = nNome.split(" ").filter(Boolean);
+      if (parts.length)
+        frases.push({ chave, tokens: parts, peso: item.peso ?? 0 });
+    }
+    if (item.chave2) {
+      const parts = item.chave2.split(" ").filter(Boolean);
+      if (parts.length)
+        frases.push({ chave, tokens: parts, peso: item.peso ?? 0 });
+    }
+  }
+  frases.sort(
+    (a, b) =>
+      b.tokens.length - a.tokens.length ||
+      b.tokens.join(" ").length - a.tokens.join(" ").length ||
+      b.peso - a.peso,
+  );
+  const usados = new Array(tokens.length).fill(false);
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (usados[i]) continue;
+    let melhor: FraseMod | null = null;
+    for (const f of frases) {
+      if (!casarFraseMarcaModelo(tokens, i, f)) continue;
+      if (
+        !melhor ||
+        f.tokens.length > melhor.tokens.length ||
+        (f.tokens.length === melhor.tokens.length && f.peso > melhor.peso)
+      ) {
+        melhor = f;
+      }
+    }
+    if (!melhor) continue;
+    if (!out.includes(melhor.chave)) out.push(melhor.chave);
+    for (let k = 0; k < melhor.tokens.length; k++) usados[i + k] = true;
+    i += melhor.tokens.length - 1;
+    if (out.length >= MAX_MM_COMPARAR_INTENCAO) break;
+  }
+  return out.slice(0, MAX_MM_COMPARAR_INTENCAO);
+}
+
+/**
+ * Resolve o href do comparador: estados/regiões/marcas/modelos com `?itens=`
+ * quando há pares claros; senão aba genérica ou `#/comparar` (cidades).
+ * UFs e regiões têm prioridade sobre marcas/modelos.
  */
 export function resolverHrefCompararIntencao(
   tokens: readonly string[],
@@ -1048,27 +1272,14 @@ export function resolverHrefCompararIntencao(
 ): string | null {
   if (!temIntencaoCompararTokens(tokens)) return null;
   const set = new Set(tokens);
-  // “comparar modelos/marcas” → duelo MM fica a cargo do motor/fuzzy.
-  if (
-    (set.has("modelo") ||
-      set.has("modelos") ||
-      set.has("marca") ||
-      set.has("marcas")) &&
-    !set.has("estado") &&
-    !set.has("estados") &&
-    !set.has("regiao") &&
-    !set.has("regioes") &&
-    !set.has("cidade") &&
-    !set.has("cidades")
-  ) {
-    return null;
-  }
 
   const ufs = extrairUfsCompararIntencao(tokens, ctx);
   const regioes = extrairRegioesCompararIntencao(tokens);
   const pediuEstado = set.has("estado") || set.has("estados");
   const pediuRegiao = set.has("regiao") || set.has("regioes");
   const pediuCidade = set.has("cidade") || set.has("cidades");
+  const pediuMarca = set.has("marca") || set.has("marcas");
+  const pediuModelo = set.has("modelo") || set.has("modelos");
   const temPalavraComparar = set.has("comparar") || set.has("comparador");
 
   // Pares concretos: UFs ganham de regiões se ambos ≥ 2 (ex.: raro).
@@ -1081,7 +1292,29 @@ export function resolverHrefCompararIntencao(
   if (regioes.length >= 2) {
     return hashCompararRegioesIntencao(regioes);
   }
-  // “sp x …” / “sul vs …” sem par completo: não inventa comparador genérico.
+
+  // Duelo MM: só com marcas/modelos reais do índice (nunca inventa).
+  const marcas = extrairMarcasCompararIntencao(tokens, ctx);
+  const modelos = extrairModelosCompararIntencao(tokens, ctx);
+  if (
+    marcas.length >= 2 &&
+    (!pediuModelo || pediuMarca || marcas.length >= modelos.length)
+  ) {
+    return hashCompararMarcasIntencao(marcas);
+  }
+  if (modelos.length >= 2) {
+    return hashCompararModelosIntencao(modelos);
+  }
+
+  // “comparar marcas/modelos” sem par concreto → aba MM vazia.
+  if (temPalavraComparar && pediuMarca && !pediuModelo && !pediuCidade) {
+    return HASH_COMPARAR_MARCAS_INTENCAO;
+  }
+  if (temPalavraComparar && pediuModelo && !pediuCidade) {
+    return HASH_COMPARAR_MODELOS_INTENCAO;
+  }
+
+  // “sp x …” / “onix vs …” sem par completo: não inventa comparador genérico.
   if (!temPalavraComparar) return null;
   if (pediuEstado && !pediuCidade) return HASH_COMPARAR_ESTADOS_INTENCAO;
   if (pediuRegiao && !pediuCidade) return HASH_COMPARAR_REGIOES_INTENCAO;
@@ -1255,7 +1488,9 @@ export function interpretarIntencaoBuscaGlobal(
   const temCompararComItens = paginasPrioritarias.some(
     (h) =>
       (h.startsWith(HASH_COMPARAR_ESTADOS_INTENCAO + "?") ||
-        h.startsWith(HASH_COMPARAR_REGIOES_INTENCAO + "?")) &&
+        h.startsWith(HASH_COMPARAR_REGIOES_INTENCAO + "?") ||
+        h.startsWith(HASH_COMPARAR_MARCAS_INTENCAO + "?") ||
+        h.startsWith(HASH_COMPARAR_MODELOS_INTENCAO + "?")) &&
       h.includes("itens="),
   );
 

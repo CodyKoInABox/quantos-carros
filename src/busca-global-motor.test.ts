@@ -993,17 +993,99 @@ describe("intenção em linguagem natural (pt-BR)", () => {
         total: 300,
         arquivo: -1,
       },
+      {
+        id: 4,
+        nome: "Toyota",
+        slug: "toyota",
+        grupo: "veiculo" as const,
+        total: 800,
+        arquivo: -1,
+      },
+      {
+        id: 5,
+        nome: "Honda",
+        slug: "honda",
+        grupo: "veiculo" as const,
+        total: 700,
+        arquivo: -1,
+      },
+      {
+        id: 6,
+        nome: "Mercedes-Benz",
+        slug: "mercedes-benz",
+        grupo: "veiculo" as const,
+        total: 280,
+        arquivo: -1,
+      },
+      {
+        id: 7,
+        nome: "Fiat",
+        slug: "fiat",
+        grupo: "veiculo" as const,
+        total: 900,
+        arquivo: -1,
+      },
+      {
+        id: 8,
+        nome: "Chevrolet",
+        slug: "chevrolet",
+        grupo: "veiculo" as const,
+        total: 850,
+        arquivo: -1,
+      },
+      {
+        id: 9,
+        nome: "Hyundai",
+        slug: "hyundai",
+        grupo: "veiculo" as const,
+        total: 600,
+        arquivo: -1,
+      },
     ],
-    modelos: [] as {
-      id: number;
-      nome: string;
-      slug: string;
-      marca: number;
-      grupo: "veiculo";
-      total: number;
-    }[],
+    modelos: [
+      {
+        id: 0,
+        nome: "Onix",
+        slug: "onix",
+        marca: 8,
+        grupo: "veiculo" as const,
+        total: 400,
+      },
+      {
+        id: 1,
+        nome: "HB20",
+        slug: "hb20",
+        marca: 9,
+        grupo: "veiculo" as const,
+        total: 350,
+      },
+      {
+        id: 2,
+        nome: "Gol",
+        slug: "gol",
+        marca: 2,
+        grupo: "veiculo" as const,
+        total: 500,
+      },
+      {
+        id: 3,
+        nome: "Palio",
+        slug: "palio",
+        marca: 7,
+        grupo: "veiculo" as const,
+        total: 300,
+      },
+      {
+        id: 4,
+        nome: "Sem modelo informado",
+        slug: "sem-modelo-informado",
+        marca: 2,
+        grupo: "veiculo" as const,
+        total: 1,
+      },
+    ],
   };
-  const marcasNl = criarIndiceVeiculos(mmNl).filter((m) => m.tipo === "marca");
+  const marcasNl = criarIndiceVeiculos(mmNl);
   const ctxNl: ContextoBuscaGlobal = { ...ctxBase, marcas: marcasNl };
 
   it("quantos carros em curitiba → município no topo", () => {
@@ -1268,6 +1350,30 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("sudeste x centro-oeste", ctxNl)[0]?.href).toBe(
       "#/comparar/regioes?itens=sudeste,centro-oeste",
     );
+    expect(buscarGlobal("comparar ferrari e porsche", ctxNl)[0]?.href).toBe(
+      "#/comparar/marcas?itens=ferrari,porsche",
+    );
+    expect(
+      buscarGlobal("comparar ferrari e porsche", ctxNl)[0]?.titulo,
+    ).toMatch(/Comparar ferrari e porsche/i);
+    expect(buscarGlobal("toyota x honda", ctxNl)[0]?.href).toBe(
+      "#/comparar/marcas?itens=toyota,honda",
+    );
+    expect(buscarGlobal("bmw vs mercedes", ctxNl)[0]?.href).toBe(
+      "#/comparar/marcas?itens=bmw,mercedes-benz",
+    );
+    expect(buscarGlobal("volkswagen contra fiat", ctxNl)[0]?.href).toBe(
+      "#/comparar/marcas?itens=volkswagen,fiat",
+    );
+    expect(buscarGlobal("onix vs hb20", ctxNl)[0]?.href).toBe(
+      "#/comparar/modelos?itens=chevrolet/onix,hyundai/hb20",
+    );
+    expect(buscarGlobal("onix vs hb20", ctxNl)[0]?.titulo).toMatch(
+      /Comparar onix e hb20/i,
+    );
+    expect(buscarGlobal("gol x palio", ctxNl)[0]?.href).toBe(
+      "#/comparar/modelos?itens=volkswagen/gol,fiat/palio",
+    );
     expect(buscarGlobal("comparar cidades", ctxNl)[0]?.href).toBe("#/comparar");
     expect(buscarGlobal("ranking de cidades", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios",
@@ -1298,7 +1404,7 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     ).toBe("#/ranking/estados?indicador=automoveis-por-mil");
   });
 
-  it("comparar estados/regiões suprime ruído fuzzy dos pares", () => {
+  it("comparar estados/regiões/marcas/modelos suprime ruído fuzzy dos pares", () => {
     const spRj = buscarGlobal("comparar sp e rj", ctxNl);
     expect(spRj[0]?.href).toBe("#/comparar/estados?itens=SP,RJ");
     expect(spRj.every((i) => i.categoria === "pagina")).toBe(true);
@@ -1307,6 +1413,18 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     const regioes = buscarGlobal("norte vs nordeste", ctxNl);
     expect(regioes[0]?.href).toBe("#/comparar/regioes?itens=norte,nordeste");
     expect(regioes.every((i) => i.categoria === "pagina")).toBe(true);
+
+    const marcas = buscarGlobal("comparar ferrari e porsche", ctxNl);
+    expect(marcas[0]?.href).toBe("#/comparar/marcas?itens=ferrari,porsche");
+    expect(marcas.every((i) => i.categoria === "pagina")).toBe(true);
+    expect(marcas.some((i) => i.href === "#/marca/ferrari")).toBe(false);
+
+    const modelos = buscarGlobal("onix vs hb20", ctxNl);
+    expect(modelos[0]?.href).toBe(
+      "#/comparar/modelos?itens=chevrolet/onix,hyundai/hb20",
+    );
+    expect(modelos.every((i) => i.categoria === "pagina")).toBe(true);
+    expect(modelos.some((i) => i.href.includes("sem-modelo"))).toBe(false);
   });
 
   it("dimensões temáticas nacionais (combustível / cores / ano / tipos / histórico)", () => {

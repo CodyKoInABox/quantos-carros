@@ -14,6 +14,8 @@ import {
   HASH_BRASIL_TIPOS_INTENCAO,
   HASH_COMPARAR_ESTADOS_INTENCAO,
   HASH_COMPARAR_INTENCAO,
+  HASH_COMPARAR_MARCAS_INTENCAO,
+  HASH_COMPARAR_MODELOS_INTENCAO,
   HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
@@ -445,6 +447,16 @@ const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
     nome: "Comparar regiões",
     detalhe: "regiões lado a lado",
   },
+  [HASH_COMPARAR_MARCAS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Comparar marcas",
+    detalhe: "marcas lado a lado",
+  },
+  [HASH_COMPARAR_MODELOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Comparar modelos",
+    detalhe: "modelos lado a lado",
+  },
 };
 
 /**
@@ -457,14 +469,21 @@ const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
  */
 export function sugestoesFrotaRankingHome(
   consulta: string,
-  ctx?: { municipios?: Municipios; ufs?: Readonly<Record<string, string>> },
+  ctx?: {
+    municipios?: Municipios;
+    ufs?: Readonly<Record<string, string>>;
+    /** Índice de marcas/modelos para duelos `#/comparar/marcas|modelos`. */
+    marcas?: readonly ItemBusca[];
+  },
 ): ItemSugestaoBusca[] {
   const municipios = ctx?.municipios ?? {};
   const ufs = ctx?.ufs ?? {};
+  const marcas = ctx?.marcas;
   const intencao = interpretarIntencaoBuscaGlobal(consulta, {
     municipios,
     ufs,
     apelidos: APELIDOS_CIDADE_BUSCA,
+    marcas,
   });
   const out: ItemSugestaoBusca[] = [];
   const vistos = new Set<string>();
@@ -486,7 +505,7 @@ export function sugestoesFrotaRankingHome(
       out.push({ ...rotuloFixo, href });
       continue;
     }
-    // Comparar estados/regiões com `?itens=` (rótulo dinâmico).
+    // Comparar estados/regiões/marcas/modelos com `?itens=` (rótulo dinâmico).
     if (ehHrefCompararIntencao(href) && href.includes("?")) {
       const base = href.split("?")[0] ?? href;
       const itens = new URLSearchParams(href.split("?")[1] ?? "").get("itens");
@@ -494,17 +513,36 @@ export function sugestoesFrotaRankingHome(
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
-      const ehEstados = base === HASH_COMPARAR_ESTADOS_INTENCAO;
+      const rotulos =
+        base === HASH_COMPARAR_MODELOS_INTENCAO
+          ? lista.map((c) => c.split("/")[1] || c)
+          : lista;
+      const detalhe =
+        base === HASH_COMPARAR_ESTADOS_INTENCAO
+          ? "estados lado a lado"
+          : base === HASH_COMPARAR_REGIOES_INTENCAO
+            ? "regiões lado a lado"
+            : base === HASH_COMPARAR_MARCAS_INTENCAO
+              ? "marcas lado a lado"
+              : base === HASH_COMPARAR_MODELOS_INTENCAO
+                ? "modelos lado a lado"
+                : "lado a lado";
+      const nomePadrao =
+        base === HASH_COMPARAR_ESTADOS_INTENCAO
+          ? "Comparar estados"
+          : base === HASH_COMPARAR_REGIOES_INTENCAO
+            ? "Comparar regiões"
+            : base === HASH_COMPARAR_MARCAS_INTENCAO
+              ? "Comparar marcas"
+              : base === HASH_COMPARAR_MODELOS_INTENCAO
+                ? "Comparar modelos"
+                : "Comparar";
       vistos.add(href);
       out.push({
         tipo: "ranking",
         nome:
-          lista.length >= 2
-            ? `Comparar ${lista.join(" e ")}`
-            : ehEstados
-              ? "Comparar estados"
-              : "Comparar regiões",
-        detalhe: ehEstados ? "estados lado a lado" : "regiões lado a lado",
+          rotulos.length >= 2 ? `Comparar ${rotulos.join(" e ")}` : nomePadrao,
+        detalhe,
         href,
       });
       continue;
@@ -564,15 +602,23 @@ export function resultadosBuscaHome(
   const limite = opcoes.limite ?? LIMITE;
   const municipios = opcoes.municipios ?? {};
   const ufs = opcoes.ufs ?? {};
+  const marcasIndice = indice.filter(
+    (i) => i.tipo === "marca" || i.tipo === "modelo",
+  );
   const intencaoHome = opcoes.comFrotaRanking
     ? interpretarIntencaoBuscaGlobal(consulta, {
         municipios,
         ufs,
         apelidos: APELIDOS_CIDADE_BUSCA,
+        marcas: marcasIndice,
       })
     : null;
   const prioridade = opcoes.comFrotaRanking
-    ? sugestoesFrotaRankingHome(consulta, { municipios, ufs })
+    ? sugestoesFrotaRankingHome(consulta, {
+        municipios,
+        ufs,
+        marcas: marcasIndice,
+      })
     : [];
   const hrefPrioridade = new Set(prioridade.map((s) => s.href));
   // Intenção estrutural limpa (comparar/ranking/tema): não mistura fuzzy.
