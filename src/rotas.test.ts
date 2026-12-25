@@ -308,6 +308,86 @@ describe("rotas territoriais com ?q=", () => {
     expect(lerRota("#/brasil/inexistente")).toEqual({ pagina: "mapa" });
   });
 
+  it("aceita páginas temáticas #/estado/<uf>/<slug> (SEO ↔ SPA)", () => {
+    expect(lerRota("#/estado/SP/combustivel")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/estado/sp/cores")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/estado/PR/ano-fabricacao")).toEqual({
+      pagina: "estado",
+      uf: "PR",
+    });
+    expect(lerRota("#/estado/rj/tipos-de-veiculos")).toEqual({
+      pagina: "estado",
+      uf: "RJ",
+    });
+    expect(lerRota("#/estado/MG/marcas")).toEqual({
+      pagina: "estado",
+      uf: "MG",
+    });
+    expect(lerRota("#/estado/BA/modelos")).toEqual({
+      pagina: "estado",
+      uf: "BA",
+    });
+    expect(lerRota("#/estado/SP/combustivel?q=flex")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/estado/SP/marcas?com_modelo=1")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/ESTADO/sp/CORES/")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/estado/SP/inexistente")).toEqual({ pagina: "mapa" });
+  });
+
+  it("aceita páginas temáticas #/regiao/<slug>/<tema> (SEO ↔ SPA)", () => {
+    expect(lerRota("#/regiao/sul/combustivel")).toEqual({
+      pagina: "regiao",
+      slug: "sul",
+    });
+    expect(lerRota("#/regiao/nordeste/cores")).toEqual({
+      pagina: "regiao",
+      slug: "nordeste",
+    });
+    expect(lerRota("#/regiao/centro-oeste/ano-fabricacao")).toEqual({
+      pagina: "regiao",
+      slug: "centro-oeste",
+    });
+    expect(lerRota("#/regiao/sudeste/tipos-de-veiculos")).toEqual({
+      pagina: "regiao",
+      slug: "sudeste",
+    });
+    expect(lerRota("#/regiao/norte/marcas")).toEqual({
+      pagina: "regiao",
+      slug: "norte",
+    });
+    expect(lerRota("#/regiao/sul/modelos")).toEqual({
+      pagina: "regiao",
+      slug: "sul",
+    });
+    expect(lerRota("#/regiao/sul/combustivel?q=flex")).toEqual({
+      pagina: "regiao",
+      slug: "sul",
+    });
+    expect(lerRota("#/regiao/sul/marcas?com_modelo=1")).toEqual({
+      pagina: "regiao",
+      slug: "sul",
+    });
+    expect(lerRota("#/REGIAO/Sul/CORES/")).toEqual({
+      pagina: "regiao",
+      slug: "sul",
+    });
+    expect(lerRota("#/regiao/sul/inexistente")).toEqual({ pagina: "mapa" });
+  });
+
   it("aceita ?q= em #/brasil, #/estado e #/regiao", () => {
     expect(lerRota("#/brasil?q=nordeste")).toEqual({ pagina: "brasil" });
     expect(lerRota("#/brasil?com_modelo=1&q=nordeste")).toEqual({

@@ -99,8 +99,13 @@ export function lerRota(
   );
   if (mo) return { pagina: "modelo", marca: mo[1]!, modelo: mo[2]! };
   // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em municipios-estado.ts /
-  // pagina-regiao-estado.ts.
-  const es = /^#\/estado\/([a-z]{2})\/?$/i.exec(hash.split("?")[0]!);
+  // pagina-regiao-estado.ts. Slugs temáticos (`/combustivel`, `/cores`,
+  // `/ano-fabricacao`, `/tipos-de-veiculos`, `/marcas`, `/modelos`) espelham
+  // o SEO estático e abrem a mesma página do estado na SPA.
+  const es =
+    /^#\/estado\/([a-z]{2})(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos))?\/?$/i.exec(
+      hash.split("?")[0]!,
+    );
   if (es) return { pagina: "estado", uf: es[1]!.toUpperCase() };
   // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em brasil.ts /
   // pagina-brasil.ts. Slugs temáticos (`/combustivel`, `/cores`,
@@ -128,8 +133,13 @@ export function lerRota(
     return { pagina: "favoritos" };
   if (/^#\/sobre\/?$/i.test(hash)) return { pagina: "sobre" };
   // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em municipios-estado.ts /
-  // pagina-regiao-estado.ts.
-  const rg = /^#\/regiao\/([a-z-]+)\/?$/i.exec(hash.split("?")[0]!);
+  // pagina-regiao-estado.ts. Slugs temáticos (`/combustivel`, `/cores`,
+  // `/ano-fabricacao`, `/tipos-de-veiculos`, `/marcas`, `/modelos`) espelham
+  // o SEO estático e abrem a mesma página da região na SPA.
+  const rg =
+    /^#\/regiao\/([a-z-]+)(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos))?\/?$/i.exec(
+      hash.split("?")[0]!,
+    );
   if (rg) return { pagina: "regiao", slug: rg[1]!.toLowerCase() };
   // O estado (?indicador=, ?uf=, …) é lido pela própria página, carregada sob demanda.
   if (/^#\/rankings?\/estados\/?$/i.test(hash.split("?")[0]!))
