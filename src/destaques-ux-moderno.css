@@ -1,7 +1,8 @@
 /**
  * Polimento visual e acessibilidade de Destaques / Descoberta (`#/destaques`).
- * Ritmo vertical e hierarquia tipográfica na coluna de 64rem: recorde →
- * cidade/UF/modelo legíveis de imediato; cards com respiro; tabular-nums.
+ * Ritmo vertical e hierarquia tipográfica na coluna de 64rem: orientação
+ * (breadcrumb + atalhos) → recorde → cidade/UF/modelo legíveis de imediato;
+ * cards com respiro; tabular-nums.
  * Importado por `destaques-ux.ts`, `destaques-descoberta.ts` e
  * `destaques-temas.ts` — não editar `style.css`.
  *
@@ -13,8 +14,10 @@
 
 .dst-cartao,
 .dst-descoberta,
+.dst-orientacao,
 .df-ui .dst-cartao,
-.df-ui .dst-descoberta {
+.df-ui .dst-descoberta,
+.df-ui .dst-orientacao {
   --dst-ux-gap: 0.75rem;
   --dst-ux-gap-lg: 1.2rem;
   --dst-ux-pad-y: 1.05rem;
@@ -34,6 +37,201 @@
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+}
+
+/* ---- Orientação: breadcrumb + atalhos (topo limpo, coluna 64rem) ---- */
+
+.dst-orientacao,
+.df-ui .dst-orientacao {
+  box-sizing: border-box;
+  max-width: min(64rem, 100%);
+  min-width: 0;
+  margin: 0 auto 0.85rem;
+  padding: 0;
+  overflow-x: clip;
+}
+
+.dst-breadcrumb,
+.df-ui .dst-breadcrumb {
+  margin: 0 0 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--dst-ux-suave, var(--cor-texto-suave));
+}
+
+.dst-breadcrumb ol,
+.df-ui .dst-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.05rem 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.dst-breadcrumb li,
+.df-ui .dst-breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.dst-breadcrumb li + li::before,
+.df-ui .dst-breadcrumb li + li::before {
+  content: "›" / "";
+  margin: 0 0.42rem;
+  flex-shrink: 0;
+  color: color-mix(
+    in oklab,
+    var(--dst-ux-suave, var(--cor-texto-suave)) 72%,
+    transparent
+  );
+  font-weight: 500;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.dst-breadcrumb a,
+.dst-breadcrumb a:visited,
+.df-ui .dst-breadcrumb a,
+.df-ui .dst-breadcrumb a:visited {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.15rem 0.1rem;
+  border-radius: var(--raio-sm, 6px);
+  color: var(--dst-ux-suave, var(--cor-texto-suave));
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: var(--dst-ux-transicao);
+}
+
+.dst-breadcrumb a:hover,
+.df-ui .dst-breadcrumb a:hover {
+  color: var(--cor-link, #0969da);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.dst-breadcrumb a:focus-visible,
+.df-ui .dst-breadcrumb a:focus-visible {
+  color: var(--cor-link, #0969da);
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  position: relative;
+  z-index: 1;
+}
+
+.dst-breadcrumb a:focus:not(:focus-visible),
+.df-ui .dst-breadcrumb a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.dst-breadcrumb a[aria-current="page"],
+.df-ui .dst-breadcrumb a[aria-current="page"] {
+  color: var(--dst-ux-texto, var(--cor-texto));
+  font-weight: 700;
+  text-decoration: none;
+  cursor: default;
+}
+
+.dst-breadcrumb a[aria-current="page"]:hover,
+.df-ui .dst-breadcrumb a[aria-current="page"]:hover {
+  color: var(--dst-ux-texto, var(--cor-texto));
+  text-decoration: none;
+}
+
+.dst-descoberta-nav,
+.df-ui .dst-descoberta-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.35rem 0.55rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.15rem 0.25rem;
+  text-align: center;
+  overflow-x: clip;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--dst-ux-suave, var(--cor-texto-suave));
+}
+
+.dst-descoberta-rotulo,
+.df-ui .dst-descoberta-rotulo {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--dst-ux-texto, var(--cor-texto));
+  letter-spacing: 0.01em;
+}
+
+.dst-descoberta-links,
+.df-ui .dst-descoberta-links {
+  display: inline;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dst-descoberta-sep,
+.df-ui .dst-descoberta-sep {
+  color: color-mix(
+    in oklab,
+    var(--dst-ux-suave, var(--cor-texto-suave)) 72%,
+    transparent
+  );
+  font-weight: 500;
+  user-select: none;
+}
+
+.dst-descoberta-atalho,
+.dst-descoberta-atalho:visited,
+.df-ui .dst-descoberta-atalho,
+.df-ui .dst-descoberta-atalho:visited {
+  color: var(--cor-link, #0969da);
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 0.12em;
+  border-radius: 2px;
+  transition: var(--dst-ux-transicao);
+}
+
+.dst-descoberta-atalho:hover,
+.dst-descoberta-atalho:focus-visible,
+.df-ui .dst-descoberta-atalho:hover,
+.df-ui .dst-descoberta-atalho:focus-visible {
+  color: var(--cor-link-hover, var(--cor-link, #0969da));
+  text-decoration: underline;
+}
+
+.dst-descoberta-atalho:focus-visible,
+.df-ui .dst-descoberta-atalho:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.dst-descoberta-atalho:focus:not(:focus-visible),
+.df-ui .dst-descoberta-atalho:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* ---- Descoberta: barra enxuta, ação principal + divulgação progressiva ---- */
@@ -404,6 +602,42 @@
 
 /* ---- Modo escuro: contraste WCAG AA via tokens do tema ---- */
 
+html[data-tema="escuro"] .dst-orientacao,
+html[data-tema="escuro"] .df-ui .dst-orientacao,
+:root[data-tema="escuro"] .dst-orientacao,
+:root[data-tema="escuro"] .df-ui .dst-orientacao {
+  --dst-ux-texto: var(--cor-texto, #e6edf3);
+  --dst-ux-suave: var(--cor-texto-suave, #9da7b3);
+  --dst-ux-apagado: color-mix(in oklab, var(--dst-ux-suave) 68%, transparent);
+}
+
+html[data-tema="escuro"] .dst-breadcrumb a:hover,
+html[data-tema="escuro"] .dst-breadcrumb a:focus-visible,
+html[data-tema="escuro"] .dst-descoberta-atalho,
+html[data-tema="escuro"] .dst-descoberta-atalho:visited,
+html[data-tema="escuro"] .dst-descoberta-atalho:hover,
+html[data-tema="escuro"] .dst-descoberta-atalho:focus-visible,
+html[data-tema="escuro"] .df-ui .dst-breadcrumb a:hover,
+html[data-tema="escuro"] .df-ui .dst-breadcrumb a:focus-visible,
+html[data-tema="escuro"] .df-ui .dst-descoberta-atalho,
+html[data-tema="escuro"] .df-ui .dst-descoberta-atalho:visited,
+html[data-tema="escuro"] .df-ui .dst-descoberta-atalho:hover,
+html[data-tema="escuro"] .df-ui .dst-descoberta-atalho:focus-visible,
+:root[data-tema="escuro"] .dst-breadcrumb a:hover,
+:root[data-tema="escuro"] .dst-breadcrumb a:focus-visible,
+:root[data-tema="escuro"] .dst-descoberta-atalho,
+:root[data-tema="escuro"] .dst-descoberta-atalho:visited,
+:root[data-tema="escuro"] .dst-descoberta-atalho:hover,
+:root[data-tema="escuro"] .dst-descoberta-atalho:focus-visible,
+:root[data-tema="escuro"] .df-ui .dst-breadcrumb a:hover,
+:root[data-tema="escuro"] .df-ui .dst-breadcrumb a:focus-visible,
+:root[data-tema="escuro"] .df-ui .dst-descoberta-atalho,
+:root[data-tema="escuro"] .df-ui .dst-descoberta-atalho:visited,
+:root[data-tema="escuro"] .df-ui .dst-descoberta-atalho:hover,
+:root[data-tema="escuro"] .df-ui .dst-descoberta-atalho:focus-visible {
+  color: var(--cor-link-hover, var(--cor-link, #58a6ff));
+}
+
 html[data-tema="escuro"] .dst-cartao,
 html[data-tema="escuro"] .df-ui .dst-cartao,
 html[data-tema="escuro"] .df-ui .dst-grade .dst-cartao,
@@ -476,12 +710,18 @@ html[data-tema="escuro"] .df-ui .dst-cartao .dst-numero,
 /* ---- Mobile 360px: zero overflow horizontal ---- */
 
 @media (max-width: 360px) {
+  .dst-orientacao,
+  .dst-breadcrumb,
+  .dst-descoberta-nav,
   .dst-descoberta,
   .dst-cartao,
   .dst-secao,
   .dst-secao .dst-grade,
   .dst-descoberta-acoes,
   .dst-acoes,
+  .df-ui .dst-orientacao,
+  .df-ui .dst-breadcrumb,
+  .df-ui .dst-descoberta-nav,
   .df-ui .dst-cartao,
   .df-ui .dst-secao .dst-grade,
   .df-ui .df-painel.dst-secao .dst-grade,
@@ -489,6 +729,28 @@ html[data-tema="escuro"] .df-ui .dst-cartao .dst-numero,
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .dst-orientacao,
+  .df-ui .dst-orientacao {
+    margin-bottom: 0.65rem;
+  }
+
+  .dst-breadcrumb a,
+  .dst-breadcrumb a:visited,
+  .df-ui .dst-breadcrumb a,
+  .df-ui .dst-breadcrumb a:visited {
+    min-height: 40px;
+    font-size: 0.8rem;
+  }
+
+  .dst-descoberta-nav,
+  .df-ui .dst-descoberta-nav {
+    font-size: 0.78rem;
+    gap: 0.25rem 0.4rem;
+    justify-content: flex-start;
+    text-align: left;
   }
 
   .dst-secao .dst-grade,
@@ -536,10 +798,14 @@ html[data-tema="escuro"] .df-ui .dst-cartao .dst-numero,
 @media (prefers-reduced-motion: reduce) {
   .dst-cartao,
   .dst-descoberta-btn,
+  .dst-breadcrumb a,
+  .dst-descoberta-atalho,
   .dst-acoes a,
   .dst-acao-rapida,
   .df-ui .dst-cartao,
-  .df-ui .dst-descoberta-btn {
+  .df-ui .dst-descoberta-btn,
+  .df-ui .dst-breadcrumb a,
+  .df-ui .dst-descoberta-atalho {
     transition: none;
   }
 
@@ -548,9 +814,10 @@ html[data-tema="escuro"] .df-ui .dst-cartao .dst-numero,
   }
 }
 
-/* ---- Impressão: oculta controles puramente interativos ---- */
+/* ---- Impressão: oculta controles/atalhos de navegação ---- */
 
 @media print {
+  .dst-descoberta-nav,
   .dst-descoberta,
   .dst-descoberta-btn,
   .dst-me-surpreenda,
@@ -561,6 +828,32 @@ html[data-tema="escuro"] .df-ui .dst-cartao .dst-numero,
   .dst-temas,
   .dst-regioes {
     display: none !important;
+  }
+
+  .dst-orientacao,
+  .df-ui .dst-orientacao {
+    margin: 0 0 0.4rem;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .dst-breadcrumb a,
+  .dst-breadcrumb a:visited,
+  .df-ui .dst-breadcrumb a,
+  .df-ui .dst-breadcrumb a:visited {
+    min-height: 0;
+    color: #000;
+    text-decoration: none;
+  }
+
+  .dst-breadcrumb li + li::before,
+  .df-ui .dst-breadcrumb li + li::before {
+    color: #666;
+  }
+
+  .dst-breadcrumb a[aria-current="page"],
+  .df-ui .dst-breadcrumb a[aria-current="page"] {
+    font-weight: 700;
   }
 
   .dst-cartao,

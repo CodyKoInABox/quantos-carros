@@ -1,12 +1,25 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { hashComparar } from "./comparar";
 import {
   NOME_SEM_MODELO_INFORMADO,
   SLUG_SEM_MODELO_INFORMADO,
 } from "./dados-mm";
 import {
+  ARIA_BREADCRUMB_DESTAQUES,
+  ARIA_DESCOBERTA_DESTAQUES,
+  atalhosDescobertaDestaques,
   filtrarRecordesPorRegiao,
+  HASH_DESTAQUES_EXCLUSIVOS_CARROS,
+  HASH_DESTAQUES_EXCLUSIVOS_MOTOS,
+  HASH_INICIO_DESTAQUES,
+  HASH_MAPA_DESTAQUES,
+  HASH_RANKING_DESTAQUES,
   htmlBarraDescobertaDestaques,
+  htmlBreadcrumbDestaques,
+  htmlDescobertaDestaques,
+  htmlOrientacaoDestaques,
+  ID_DST_DESCOBERTA,
   liderRecordePorRegiao,
   listarModelosExclusivosParaSorteio,
   PILULAS_REGIAO_DESTAQUES,
@@ -17,6 +30,7 @@ import {
 import type { RecordeMunicipio } from "./destaques";
 import type { IndiceMM, Marca, Modelo } from "./mm";
 import { REGIOES } from "./regiao-estado-base";
+import { HASH_DESTAQUES, HASH_PESQUISA } from "./rotas";
 
 function recorde(
   parcial: Partial<RecordeMunicipio> &
@@ -300,8 +314,96 @@ describe("listarModelosExclusivosParaSorteio", () => {
   });
 });
 
+describe("breadcrumb Início › Destaques", () => {
+  it("emite Início › Destaques com aria-label e aria-current", () => {
+    expect(HASH_INICIO_DESTAQUES).toBe("#/");
+    const html = htmlBreadcrumbDestaques();
+    expect(html).toContain(`aria-label="${ARIA_BREADCRUMB_DESTAQUES}"`);
+    expect(html).toContain("data-dst-breadcrumb");
+    expect(html).toContain(`href="${HASH_INICIO_DESTAQUES}"`);
+    expect(html).toContain(">Início</a>");
+    expect(html).toContain(`href="${HASH_DESTAQUES}"`);
+    expect(html).toContain(">Destaques</a>");
+    expect(html).toContain('aria-current="page"');
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html).toMatch(
+      new RegExp(`href="${HASH_DESTAQUES}"[^>]*aria-current="page"`),
+    );
+    expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Destaques"));
+    // Início sem aria-current (volta ao mapa com 1 clique).
+    expect(html).toMatch(
+      new RegExp(`href="${HASH_INICIO_DESTAQUES}"(?![^>]*aria-current)`),
+    );
+  });
+});
+
+describe("atalhos de descoberta (Mapa · Rankings · exclusivos separados)", () => {
+  it("lista Mapa, Rankings, Carros exclusivos, Motos exclusivas, Comparar, Pesquisar", () => {
+    const itens = atalhosDescobertaDestaques();
+    expect(itens.map((a) => a.rotulo)).toEqual([
+      "Mapa",
+      "Rankings",
+      "Carros exclusivos",
+      "Motos exclusivas",
+      "Comparar",
+      "Pesquisar",
+    ]);
+    expect(itens[0]?.href).toBe(HASH_MAPA_DESTAQUES);
+    expect(itens[1]?.href).toBe(HASH_RANKING_DESTAQUES);
+    expect(itens[2]?.href).toBe(HASH_DESTAQUES_EXCLUSIVOS_CARROS);
+    expect(itens[3]?.href).toBe(HASH_DESTAQUES_EXCLUSIVOS_MOTOS);
+    expect(itens[4]?.href).toBe(hashComparar([]));
+    expect(itens[5]?.href).toBe(HASH_PESQUISA);
+    // Carros e motos sempre em hashes distintos.
+    expect(HASH_DESTAQUES_EXCLUSIVOS_CARROS).toBe("#/exclusivos");
+    expect(HASH_DESTAQUES_EXCLUSIVOS_MOTOS).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
+    expect(HASH_DESTAQUES_EXCLUSIVOS_CARROS).not.toBe(
+      HASH_DESTAQUES_EXCLUSIVOS_MOTOS,
+    );
+  });
+
+  it("htmlDescobertaDestaques separa carros × motos e expõe aria-label", () => {
+    const html = htmlDescobertaDestaques();
+    expect(html).toContain(`id="${ID_DST_DESCOBERTA}"`);
+    expect(html).toContain(`aria-label="${ARIA_DESCOBERTA_DESTAQUES}"`);
+    expect(html).toContain("Explorar");
+    expect(html).toContain(">Mapa</a>");
+    expect(html).toContain(">Rankings</a>");
+    expect(html).toContain(">Carros exclusivos</a>");
+    expect(html).toContain(">Motos exclusivas</a>");
+    expect(html).toContain(">Comparar</a>");
+    expect(html).toContain(">Pesquisar</a>");
+    expect(html).toContain(`href="${HASH_DESTAQUES_EXCLUSIVOS_CARROS}"`);
+    expect(html).toContain(`href="${HASH_DESTAQUES_EXCLUSIVOS_MOTOS}"`);
+    expect(html.indexOf("Carros exclusivos")).toBeLessThan(
+      html.indexOf("Motos exclusivas"),
+    );
+    // Nunca um único atalho misturando os dois grupos.
+    expect(html).not.toMatch(/Carros e motos exclusiv/i);
+    expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
+  });
+
+  it("htmlOrientacaoDestaques junta breadcrumb + atalhos sem blocos pesados", () => {
+    const html = htmlOrientacaoDestaques();
+    expect(html).toContain('class="dst-orientacao"');
+    expect(html).toContain("data-dst-breadcrumb");
+    expect(html).toContain(`id="${ID_DST_DESCOBERTA}"`);
+    expect(html.indexOf("data-dst-breadcrumb")).toBeLessThan(
+      html.indexOf(ID_DST_DESCOBERTA),
+    );
+    expect(html).toContain(">Início</a>");
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain(">Carros exclusivos</a>");
+    expect(html).toContain(">Motos exclusivas</a>");
+    expect(html).not.toContain("lug-migalhas");
+    expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
+  });
+});
+
 describe("htmlBarraDescobertaDestaques", () => {
-  it("renderiza Surpreenda-me com Me surpreenda e os três atalhos", () => {
+  it("renderiza Surpreenda-me com Me Surpreenda e os três atalhos", () => {
     const html = htmlBarraDescobertaDestaques({
       temSurpresa: true,
       temCidade: true,
@@ -335,7 +437,7 @@ describe("htmlBarraDescobertaDestaques", () => {
     );
   });
 
-  it("CSS moderno cobre foco, dark, mobile 360px, motion e print", () => {
+  it("CSS moderno cobre orientação, foco, dark, mobile 360px, motion e print", () => {
     const css = readFileSync(
       new URL("./destaques-ux-moderno.css", import.meta.url),
       "utf8",
@@ -344,12 +446,25 @@ describe("htmlBarraDescobertaDestaques", () => {
       new URL("./destaques-descoberta.ts", import.meta.url),
       "utf8",
     );
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
     expect(fonte).toContain('import "./destaques-ux-moderno.css"');
+    expect(fonte).toContain("htmlOrientacaoDestaques");
+    expect(fonte).toContain("htmlBreadcrumbDestaques");
+    expect(pagina).toContain("htmlOrientacaoDestaques");
+    expect(css).toContain(".dst-orientacao");
+    expect(css).toContain(".dst-breadcrumb");
+    expect(css).toContain(".dst-descoberta-nav");
+    expect(css).toContain(".dst-descoberta-atalho");
+    expect(css).toContain("max-width: min(64rem, 100%)");
     expect(css).toContain(".dst-descoberta-btn");
     expect(css).toContain(":focus-visible");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(/@media print[\s\S]*?\.dst-descoberta-nav/);
     expect(css).toMatch(/@media print[\s\S]*?\.dst-descoberta/);
     expect(css).toMatch(/min-height:\s*44px/);
     expect(css).toContain("font-variant-numeric: tabular-nums");

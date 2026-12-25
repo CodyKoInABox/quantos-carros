@@ -9,7 +9,14 @@ import {
   SLUG_SEM_MODELO_INFORMADO,
 } from "./dados-mm";
 import {
+  ARIA_BREADCRUMB_DESTAQUES,
+  ARIA_DESCOBERTA_DESTAQUES,
+  HASH_DESTAQUES_EXCLUSIVOS_CARROS,
+  HASH_DESTAQUES_EXCLUSIVOS_MOTOS,
   htmlBarraDescobertaDestaques,
+  htmlBreadcrumbDestaques,
+  htmlDescobertaDestaques,
+  htmlOrientacaoDestaques,
   listarModelosExclusivosParaSorteio,
   sortearExclusivoDestaques,
   type ModeloExclusivoParaSorteio,
@@ -51,6 +58,11 @@ describe("destaques-ux-moderno.css (isolamento)", () => {
 
   it("cobre cartões/descoberta: tabular-nums, foco, dark, mobile, motion e print", () => {
     expect(css).toContain(".dst-cartao");
+    expect(css).toContain(".dst-orientacao");
+    expect(css).toContain(".dst-breadcrumb");
+    expect(css).toContain(".dst-descoberta-nav");
+    expect(css).toContain(".dst-descoberta-atalho");
+    expect(css).toContain("max-width: min(64rem, 100%)");
     expect(css).toContain(".dst-descoberta");
     expect(css).toContain(".dst-descoberta-btn");
     expect(css).toContain(".dst-badge");
@@ -60,6 +72,7 @@ describe("destaques-ux-moderno.css (isolamento)", () => {
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(/@media print[\s\S]*?\.dst-descoberta-nav/);
     expect(css).toMatch(/@media print[\s\S]*?\.dst-descoberta/);
     expect(css).toMatch(/@media print[\s\S]*?\.dst-acoes/);
     expect(css).toMatch(/@media print[\s\S]*?display:\s*none/);
@@ -93,6 +106,31 @@ describe("renderização e acessibilidade (badge / descoberta / contexto)", () =
     expect(recordes).toContain('data-dst-tema-badge="recordes"');
     expect(carros).not.toContain("Todos");
     expect(motos).not.toContain("Todos");
+  });
+
+  it("orientação: breadcrumb Início › Destaques com aria-current e atalhos separados", () => {
+    const bc = htmlBreadcrumbDestaques();
+    expect(bc).toContain(`aria-label="${ARIA_BREADCRUMB_DESTAQUES}"`);
+    expect(bc).toContain(">Início</a>");
+    expect(bc).toContain(">Destaques</a>");
+    expect(bc).toContain('aria-current="page"');
+    expect(bc.match(/aria-current="page"/g)?.length).toBe(1);
+
+    const atalhos = htmlDescobertaDestaques();
+    expect(atalhos).toContain(`aria-label="${ARIA_DESCOBERTA_DESTAQUES}"`);
+    expect(atalhos).toContain(">Carros exclusivos</a>");
+    expect(atalhos).toContain(">Motos exclusivas</a>");
+    expect(atalhos).toContain(`href="${HASH_DESTAQUES_EXCLUSIVOS_CARROS}"`);
+    expect(atalhos).toContain(`href="${HASH_DESTAQUES_EXCLUSIVOS_MOTOS}"`);
+    expect(HASH_DESTAQUES_EXCLUSIVOS_CARROS).not.toBe(
+      HASH_DESTAQUES_EXCLUSIVOS_MOTOS,
+    );
+
+    const topo = htmlOrientacaoDestaques();
+    expect(topo).toContain("dst-orientacao");
+    expect(topo).toContain("data-dst-breadcrumb");
+    expect(topo).toContain('aria-current="page"');
+    expect(topo).not.toContain(NOME_SEM_MODELO_INFORMADO);
   });
 
   it("barra Surpreenda-me separa carros/motos e usa labels acessíveis", () => {

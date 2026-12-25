@@ -1,6 +1,7 @@
 /**
- * Descoberta rápida em `#/destaques`: Surpreenda-me (cidade / carro exclusivo /
- * moto exclusiva) e filtro puro de recordes municipais por Grande Região.
+ * Descoberta rápida em `#/destaques`: orientação do topo (breadcrumb +
+ * atalhos enxutos), Surpreenda-me (cidade / carro exclusivo / moto exclusiva)
+ * e filtro puro de recordes municipais por Grande Região.
  *
  * Carros e motos exclusivos ficam estritamente separados; sorteios e listas
  * nunca incluem `"Sem modelo informado"`.
@@ -8,6 +9,7 @@
 
 import "./destaques-ux-moderno.css";
 
+import { hashComparar } from "./comparar";
 import { eModeloSemInformacao } from "./dados-mm";
 import type { RecordeMunicipio } from "./destaques";
 import { TITULO_ME_SURPREENDA } from "./destaques-acoes";
@@ -24,6 +26,125 @@ import {
 } from "./modelo-aleatorio";
 import { sortearMunicipioAleatorio } from "./municipio-aleatorio";
 import { REGIOES, regiaoPorSlug } from "./regiao-estado-base";
+import {
+  HASH_DESTAQUES,
+  HASH_EXCLUSIVOS,
+  HASH_PESQUISA,
+  hashRanking,
+} from "./rotas";
+
+/** Home / mapa (`#/`) — âncora do breadcrumb `Início`. */
+export const HASH_INICIO_DESTAQUES = "#/";
+
+/** Mapa do Brasil (atalho de descoberta). */
+export const HASH_MAPA_DESTAQUES = HASH_INICIO_DESTAQUES;
+
+/** Rankings (visão geral). */
+export const HASH_RANKING_DESTAQUES = hashRanking(null);
+
+/** Catálogo de carros exclusivos (sem misturar motos). */
+export const HASH_DESTAQUES_EXCLUSIVOS_CARROS = HASH_EXCLUSIVOS;
+
+/** Catálogo de motos exclusivas (estritamente separado dos carros). */
+export const HASH_DESTAQUES_EXCLUSIVOS_MOTOS = `${HASH_EXCLUSIVOS}?cat=motos-exclusivas`;
+
+/** Classe do breadcrumb em `#/destaques` (reusa tipografia `.mun-breadcrumb`). */
+export const CLASSE_BREADCRUMB_DESTAQUES = "mun-breadcrumb dst-breadcrumb";
+
+/** `aria-label` da trilha Início › Destaques. */
+export const ARIA_BREADCRUMB_DESTAQUES = "Você está em";
+
+/** Id estável da faixa de descoberta no topo de `#/destaques`. */
+export const ID_DST_DESCOBERTA = "dst-descoberta-atalhos";
+
+/** `aria-label` da faixa de caminhos de descoberta. */
+export const ARIA_DESCOBERTA_DESTAQUES =
+  "Explorar a partir dos destaques e recordes";
+
+/** Item da faixa de descoberta. */
+export interface AtalhoDescobertaDestaques {
+  href: string;
+  rotulo: string;
+}
+
+/**
+ * Caminhos principais a partir de `#/destaques` (Mapa, Rankings, exclusivos
+ * carros ≠ motos, Comparar, Pesquisar). Ordem fixa e escaneável.
+ */
+export function atalhosDescobertaDestaques(): readonly AtalhoDescobertaDestaques[] {
+  return [
+    { href: HASH_MAPA_DESTAQUES, rotulo: "Mapa" },
+    { href: HASH_RANKING_DESTAQUES, rotulo: "Rankings" },
+    { href: HASH_DESTAQUES_EXCLUSIVOS_CARROS, rotulo: "Carros exclusivos" },
+    { href: HASH_DESTAQUES_EXCLUSIVOS_MOTOS, rotulo: "Motos exclusivas" },
+    { href: hashComparar([]), rotulo: "Comparar" },
+    { href: HASH_PESQUISA, rotulo: "Pesquisar" },
+  ];
+}
+
+/** Item do breadcrumb (`<li><a>…</a></li>`). */
+function itemBreadcrumbDestaques(
+  href: string,
+  rotulo: string,
+  atual = false,
+): string {
+  const aria = atual ? ' aria-current="page"' : "";
+  return `<li><a href="${esc(href)}"${aria}>${esc(rotulo)}</a></li>`;
+}
+
+/**
+ * Trilha clara: Início › Destaques.
+ * Um clique em Início volta ao mapa; Destaques marca a página atual.
+ */
+export function htmlBreadcrumbDestaques(): string {
+  return (
+    `<nav class="${CLASSE_BREADCRUMB_DESTAQUES}" data-dst-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_DESTAQUES}">` +
+    `<ol>` +
+    itemBreadcrumbDestaques(HASH_INICIO_DESTAQUES, "Início") +
+    itemBreadcrumbDestaques(HASH_DESTAQUES, "Destaques", true) +
+    `</ol></nav>`
+  );
+}
+
+/**
+ * Faixa enxuta de descoberta no topo: links claros, divulgação progressiva
+ * (sem empilhar blocos). Carros exclusivos e Motos exclusivas sempre separados.
+ */
+export function htmlDescobertaDestaques(): string {
+  const itens = atalhosDescobertaDestaques();
+  const links = itens
+    .map((a, i) => {
+      const link =
+        `<a class="dst-descoberta-atalho" href="${esc(a.href)}">` +
+        `${esc(a.rotulo)}</a>`;
+      if (i >= itens.length - 1) return link;
+      return (
+        link + ` <span class="dst-descoberta-sep" aria-hidden="true">·</span> `
+      );
+    })
+    .join("");
+  return (
+    `<nav class="dst-descoberta-nav" id="${ID_DST_DESCOBERTA}" ` +
+    `aria-label="${ARIA_DESCOBERTA_DESTAQUES}">` +
+    `<span class="dst-descoberta-rotulo">Explorar</span>` +
+    `<span class="dst-descoberta-links">${links}</span>` +
+    `</nav>`
+  );
+}
+
+/**
+ * Orientação do topo: breadcrumb (Início › Destaques) + faixa de descoberta.
+ * Um bloco só — sem painéis pesados; cabem na coluna central de 64rem.
+ */
+export function htmlOrientacaoDestaques(): string {
+  return (
+    `<div class="dst-orientacao">` +
+    htmlBreadcrumbDestaques() +
+    htmlDescobertaDestaques() +
+    `</div>`
+  );
+}
 
 /** Slug de Grande Região ou `null` (= Brasil inteiro). */
 export type SlugRegiaoDestaques =
