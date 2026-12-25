@@ -87,12 +87,13 @@ describe("divulgação progressiva (renderização)", () => {
         nome: "São Paulo",
         uf: "SP",
         codigo: "3550308",
-        hrefMunicipio: "#/municipio/3550308",
+        hrefMunicipio: "#/municipio/3550308-sao-paulo/exclusivos",
         hrefMapa: "#/?municipio=3550308",
       },
     });
     expect(html).toContain("Unidades no Brasil");
     expect(html).toContain("Raríssimo (2–5)");
+    expect(html).toContain("#/municipio/3550308-sao-paulo/exclusivos");
     expect(html).toContain("exc-raridade-legenda");
     expect(html).toContain("exc-det-kpi-mais");
     expect(html.match(/<details/g)?.length).toBeGreaterThanOrEqual(2);

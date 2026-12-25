@@ -285,8 +285,9 @@ export function rotuloTerritorioExclusivos(
 }
 
 /**
- * Hash da página completa do território (`#/municipio/:cod`, `#/estado/:uf`
- * ou `#/regiao/:slug`). `null` no escopo nacional.
+ * Hash da página completa do território (`#/municipio/:cod/exclusivos`,
+ * `#/estado/:uf` ou `#/regiao/:slug`). `null` no escopo nacional.
+ * Município abre direto na seção de exclusivos da ficha.
  */
 export function hrefTerritorioExclusivos(
   estado: EstadoExclusivos,
@@ -298,7 +299,7 @@ export function hrefTerritorioExclusivos(
 ): string | null {
   const cidade = estado.cidade.trim();
   if (cidade && ehCodigoIbgeMunicipio(cidade)) {
-    return hashMunicipio(cidade, ctx.nomeCidade ?? undefined);
+    return hashMunicipio(cidade, ctx.nomeCidade ?? undefined, "exclusivos");
   }
   if (cidade) return null;
   const uf = estado.uf.trim().toUpperCase();

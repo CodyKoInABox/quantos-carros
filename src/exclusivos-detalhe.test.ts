@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Dados } from "./dados";
 import {
+  acoesRapidasDetalheExclusivo,
   badgesModeloExclusivo,
   contarOutrosExclusivosNoLocal,
   csvDistribuicaoModeloExclusivo,
@@ -300,7 +301,9 @@ describe("ficha-resumo de raridade", () => {
     expect(ficha.qtdEstados).toBe(2);
     expect(ficha.cidadeLider?.nome).toBe("São Paulo");
     expect(ficha.cidadeLider?.codigo).toBe("3550308");
-    expect(ficha.cidadeLider?.hrefMunicipio).toBe("#/municipio/3550308");
+    expect(ficha.cidadeLider?.hrefMunicipio).toBe(
+      "#/municipio/3550308-sao-paulo/exclusivos",
+    );
     expect(ficha.cidadeLider?.hrefMapa).toContain("municipio=3550308");
 
     const html = htmlFichaResumoExclusivo(ficha);
@@ -308,7 +311,8 @@ describe("ficha-resumo de raridade", () => {
     expect(html).toContain("Nível de raridade");
     expect(html).toContain("Cidades");
     expect(html).toContain("Estados");
-    expect(html).toContain("#/municipio/3550308");
+    expect(html).toContain("#/municipio/3550308-sao-paulo/exclusivos");
+    expect(html).not.toContain('href="#/municipio/3550308"');
     expect(html).toContain("Ver no mapa");
     expect(html).toContain("exc-det-kpi");
     expect(html).toContain("exc-det-kpi-mais");
@@ -331,6 +335,21 @@ describe("ficha-resumo de raridade", () => {
     expect(ficha.nivelRaridade).toBe("Único no Brasil");
     expect(ficha.qtdCidades).toBe(1);
     expect(ficha.cidadeLider?.nome).toBe("São Paulo");
+  });
+
+  it("ações rápidas apontam município para #/municipio/:cod/exclusivos", () => {
+    const pegada = pegadaDoModelo(dados, arquivo, 10);
+    const acoes = acoesRapidasDetalheExclusivo({
+      marcaSlug: "ferrari",
+      modeloSlug: "488-gtb",
+      comModelo: true,
+      cidadeLider: pegada.cidadeLider,
+      ufLider: pegada.ufLider,
+    });
+    expect(acoes.municipio).toBe("#/municipio/3550308-sao-paulo/exclusivos");
+    expect(acoes.estado).toBe("#/estado/SP");
+    expect(acoes.municipio).not.toBe("#/municipio/3550308");
+    expect(acoes.municipio).not.toBe("#/municipio/3550308-sao-paulo");
   });
 });
 
@@ -633,7 +652,7 @@ describe("contexto geográfico e descoberta sob demanda", () => {
     expect(ctx!.populacao).toBe(100_000);
     expect(ctx!.regiaoNome).toBe("Sudeste");
     expect(ctx!.regiaoSlug).toBe("sudeste");
-    expect(ctx!.hrefMunicipio).toContain("#/municipio/3550308");
+    expect(ctx!.hrefMunicipio).toBe("#/municipio/3550308-sao-paulo/exclusivos");
     expect(ctx!.hrefEstado).toBe("#/estado/SP");
     expect(ctx!.hrefRegiao).toBe("#/regiao/sudeste");
     expect(ctx!.outrosNaCidade).toBe(1);
@@ -643,7 +662,8 @@ describe("contexto geográfico e descoberta sob demanda", () => {
     const html = htmlContextoRegistroExclusivo(ctx!);
     expect(html).toContain("exc-det-ctx");
     expect(html).toContain("Registrado em");
-    expect(html).toContain("#/municipio/3550308");
+    expect(html).toContain("#/municipio/3550308-sao-paulo/exclusivos");
+    expect(html).not.toContain('href="#/municipio/3550308-sao-paulo"');
     expect(html).toContain("#/estado/SP");
     expect(html).toContain("Sudeste");
     expect(html).toContain("Pop.");

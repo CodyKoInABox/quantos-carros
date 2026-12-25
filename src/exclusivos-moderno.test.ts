@@ -400,13 +400,18 @@ describe("escopo e descoberta de #/exclusivos", () => {
       expect(rotuloTerritorioExclusivos(estado, ctxCuritiba)).toBe(
         "Curitiba (PR)",
       );
-      expect(hrefTerritorioExclusivos(estado, ctxCuritiba)).toContain(
-        "#/municipio/4106902",
+      expect(hrefTerritorioExclusivos(estado, ctxCuritiba)).toBe(
+        "#/municipio/4106902-curitiba/exclusivos",
+      );
+      // Sem nome no ctx, ainda anexa /exclusivos (só o código IBGE).
+      expect(hrefTerritorioExclusivos(estado, ctxVazio)).toBe(
+        "#/municipio/4106902/exclusivos",
       );
       const html = htmlEscopoExclusivos(estado, ctxCuritiba, nomesUf);
       expect(html).toContain("exc-escopo--territorio");
       expect(html).toContain("Curitiba (PR)");
-      expect(html).toContain('href="#/municipio/4106902');
+      expect(html).toContain('href="#/municipio/4106902-curitiba/exclusivos"');
+      expect(html).not.toContain('href="#/municipio/4106902-curitiba"');
       expect(html).toContain("Abrir página");
       expect(html).toContain("data-exc-brasil");
       expect(html).toContain("Brasil inteiro");

@@ -301,6 +301,16 @@ describe("renderização — painel com tabular-nums e divulgação progressiva"
     expect(motos).toContain('data-exc-tipo="motos"');
     expect(motos).toContain("Moto exclusiva");
     expect(motos).not.toContain("Carro exclusivo");
+
+    // Links de município no painel abrem a sub-rota temática de exclusivos.
+    for (const html of [carros, motos]) {
+      expect(html).toContain('href="#/municipio/3550308-sao-paulo/exclusivos"');
+      expect(html).toContain(
+        'href="#/municipio/3500105-adamantina/exclusivos"',
+      );
+      expect(html).not.toContain('href="#/municipio/3550308-sao-paulo"');
+      expect(html).not.toContain('href="#/municipio/3500105-adamantina"');
+    }
   });
 
   it("concentração minúscula positiva vira < 0,1% (zero real permanece 0,0%)", () => {
