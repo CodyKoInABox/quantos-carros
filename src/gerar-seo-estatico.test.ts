@@ -20,12 +20,19 @@ import {
   MARCAS_MARCA_ESTADO,
   MARCAS_MARCA_REGIAO,
   MARCAS_MOTOS_EXCLUSIVAS,
+  MODELOS_ICONICOS_ESTADO,
   NOME_SEM_MODELO_INFORMADO,
   REGIOES,
+  SLUG_SEM_MODELO_INFORMADO,
   SLUGS_UF,
   TOP_CIDADES,
   TOP_CIDADES_EXCLUSIVOS,
   TOP_CIDADES_POR_MARCA,
+  TOP_ESTADOS_POR_MODELO,
+  TOP_ESTADOS_POR_MODELO_ICONICO,
+  TOP_ESTADOS_POR_MODELO_LUXO,
+  TOP_MODELOS_ESTADO_POR_LUXO,
+  TOP_MODELOS_ESTADO_VOLUME,
   URL_BASE,
   agregarCidadesDoBlocoMarca,
   agregarEstadosDaMarca,
@@ -51,6 +58,7 @@ import {
   hashExclusivosMotosRegiao,
   hashExclusivosMotosUf,
   hashPesquisaMarcaRegiao,
+  hashPesquisaModeloEstado,
   incluirTodosEstadosDaMarca,
   lastmodDeMeta,
   linksMarcaCidadeDeExclusivos,
@@ -65,10 +73,12 @@ import {
   montarBreadcrumbList,
   montarH1MarcaEstado,
   montarH1MarcaRegiao,
+  montarH1ModeloEstado,
   montarHtmlPagina,
   montarSitemap,
   montarTituloMarcaEstado,
   montarTituloMarcaRegiao,
+  montarTituloModeloEstado,
   porMil,
   rotuloMes,
   secaoExclusivosCidade,
@@ -79,8 +89,11 @@ import {
   selecionarMarcasParaMarcaEstado,
   selecionarMarcasParaMarcaRegiao,
   selecionarModelos,
+  selecionarModelosParaEstado,
+  selecionarParesModeloEstado,
   slugNome,
   topCidadesDaMarca,
+  topCidadesDoModeloNaUf,
   topCidadesExclusivos,
   topEstadosDaMarca,
   topEstadosDoModelo,
@@ -664,7 +677,298 @@ describe("eModeloSemInformacao / topModelos / exclusivos", () => {
       { uf: "RJ", nome: "Rio de Janeiro", total: 50 },
     ]);
   });
+});
 
+describe("Modelo × Estado (helpers)", () => {
+  it("catálogo icônico cobre buscas naturais sem Sem modelo informado", () => {
+    expect(MODELOS_ICONICOS_ESTADO).toContain("porsche/911");
+    expect(MODELOS_ICONICOS_ESTADO).toContain("ferrari/488");
+    expect(MODELOS_ICONICOS_ESTADO).toContain("fiat/strada");
+    expect(MODELOS_ICONICOS_ESTADO).toContain("honda/cg");
+    expect(MODELOS_ICONICOS_ESTADO).toContain("ducati/monster");
+    expect(
+      MODELOS_ICONICOS_ESTADO.every(
+        (k) => !k.includes(SLUG_SEM_MODELO_INFORMADO),
+      ),
+    ).toBe(true);
+    expect(TOP_MODELOS_ESTADO_VOLUME).toBeGreaterThanOrEqual(20);
+    expect(TOP_MODELOS_ESTADO_POR_LUXO).toBeGreaterThanOrEqual(1);
+    expect(TOP_ESTADOS_POR_MODELO).toBeGreaterThanOrEqual(2);
+    expect(TOP_ESTADOS_POR_MODELO_LUXO).toBeGreaterThanOrEqual(4);
+    expect(TOP_ESTADOS_POR_MODELO_ICONICO).toBeGreaterThanOrEqual(4);
+  });
+
+  it("selecionarModelosParaEstado une icônicos + luxo + volume e omite genéricos", () => {
+    const modelosSel = [
+      {
+        id: 1,
+        nome: "CG",
+        slug: "cg",
+        total: 1000,
+        marcaId: 0,
+        marcaSlug: "honda",
+        marcaNome: "Honda",
+        marcaTotal: 2000,
+      },
+      {
+        id: 2,
+        nome: NOME_SEM_MODELO_INFORMADO,
+        slug: "sem-modelo-informado",
+        total: 9999,
+        marcaId: 0,
+        marcaSlug: "honda",
+        marcaNome: "Honda",
+        marcaTotal: 2000,
+      },
+      {
+        id: 3,
+        nome: "911",
+        slug: "911",
+        total: 80,
+        marcaId: 1,
+        marcaSlug: "porsche",
+        marcaNome: "Porsche",
+        marcaTotal: 200,
+      },
+      {
+        id: 4,
+        nome: "488",
+        slug: "488",
+        total: 40,
+        marcaId: 2,
+        marcaSlug: "ferrari",
+        marcaNome: "Ferrari",
+        marcaTotal: 100,
+      },
+      {
+        id: 5,
+        nome: "Gol",
+        slug: "gol",
+        total: 900,
+        marcaId: 3,
+        marcaSlug: "volkswagen",
+        marcaNome: "Volkswagen",
+        marcaTotal: 1500,
+      },
+      {
+        id: 6,
+        nome: "Cayenne",
+        slug: "cayenne",
+        total: 120,
+        marcaId: 1,
+        marcaSlug: "porsche",
+        marcaNome: "Porsche",
+        marcaTotal: 200,
+      },
+    ];
+    const sel = selecionarModelosParaEstado(modelosSel, {
+      topVolume: 2,
+      topPorLuxo: 1,
+    });
+    const chaves = sel.map((m) => `${m.marcaSlug}/${m.slug}`);
+    expect(chaves).toContain("honda/cg");
+    expect(chaves).toContain("porsche/911");
+    expect(chaves).toContain("ferrari/488");
+    expect(chaves).toContain("volkswagen/gol");
+    expect(chaves).toContain("porsche/cayenne"); // top luxo por marca
+    expect(chaves).not.toContain("honda/sem-modelo-informado");
+    expect(
+      sel.every(
+        (m) => !eModeloSemInformacao(m) && m.slug !== "sem-modelo-informado",
+      ),
+    ).toBe(true);
+  });
+
+  it("selecionarParesModeloEstado só emite UFs com qtd > 0", () => {
+    const modelos = [
+      {
+        id: 1,
+        nome: "CG",
+        slug: "cg",
+        total: 100,
+        marcaId: 0,
+        marcaSlug: "honda",
+        marcaNome: "Honda",
+        marcaTotal: 200,
+      },
+      {
+        id: 2,
+        nome: "911",
+        slug: "911",
+        total: 50,
+        marcaId: 1,
+        marcaSlug: "porsche",
+        marcaNome: "Porsche",
+        marcaTotal: 80,
+      },
+    ];
+    const qtd = new Map([
+      [
+        1,
+        new Map([
+          ["SP", 40],
+          ["BA", 30],
+          ["MG", 20],
+          ["AC", 0],
+        ]),
+      ],
+      [
+        2,
+        new Map([
+          ["SP", 25],
+          ["RJ", 10],
+        ]),
+      ],
+    ]);
+    const pares = selecionarParesModeloEstado(modelos, qtd, {
+      nomesUf: {
+        SP: "São Paulo",
+        BA: "Bahia",
+        MG: "Minas Gerais",
+        RJ: "Rio de Janeiro",
+      },
+      topPorModelo: 2,
+      topPorLuxo: 5,
+      topPorIconico: 4,
+      iconicos: ["honda/cg", "porsche/911"],
+    });
+    expect(pares.every((p) => p.total > 0)).toBe(true);
+    expect(pares.some((p) => p.uf === "AC")).toBe(false);
+    expect(
+      pares.filter((p) => p.modelo.slug === "cg").map((p) => p.uf),
+    ).toEqual(["SP", "BA", "MG"]); // icônico volume → top 4, AC=0 omitido
+    expect(
+      pares.filter((p) => p.modelo.slug === "911").map((p) => p.uf),
+    ).toEqual(["SP", "RJ"]);
+  });
+
+  it("topCidadesDoModeloNaUf filtra UF e ordena por quantidade", () => {
+    const porPos = new Map([
+      [0, { qtd: 10, modelos: new Map([[7, 10]]) }],
+      [1, { qtd: 3, modelos: new Map([[7, 3]]) }],
+      [2, { qtd: 8, modelos: new Map([[7, 8]]) }],
+      [3, { qtd: 5, modelos: new Map([[9, 5]]) }],
+    ]);
+    const top = topCidadesDoModeloNaUf(porPos, 7, "SP", {
+      geoCodigos: ["3550308", "3304557", "3509502", "3550308"],
+      municipios: {
+        "3550308": { nome: "São Paulo", uf: "SP" },
+        "3304557": { nome: "Rio de Janeiro", uf: "RJ" },
+        "3509502": { nome: "Campinas", uf: "SP" },
+      },
+      limite: 5,
+    });
+    expect(top.map((c) => c.nome)).toEqual(["São Paulo", "Campinas"]);
+    expect(top[0]!.qtd).toBe(10);
+    expect(top.every((c) => c.uf === "SP")).toBe(true);
+  });
+
+  it("títulos e hash de pesquisa Modelo × Estado", () => {
+    expect(
+      montarH1ModeloEstado("Porsche", "911", "porsche", "São Paulo", "SP"),
+    ).toBe("Quantas Porsche 911 existem em São Paulo (SP)?");
+    expect(
+      montarTituloModeloEstado("Porsche", "911", "porsche", "São Paulo", "SP"),
+    ).toBe("Quantas Porsche 911 existem em São Paulo (SP)? — Quantos Carros");
+    expect(
+      montarH1ModeloEstado("Fiat", "Strada", "fiat", "Minas Gerais", "MG"),
+    ).toBe("Quantos Fiat Strada tem em Minas Gerais (MG)?");
+    expect(montarH1ModeloEstado("Honda", "CG", "honda", "Bahia", "BA")).toBe(
+      "Quantos Honda CG tem em Bahia (BA)?",
+    );
+    expect(
+      montarH1ModeloEstado("Ducati", "Monster", "ducati", "São Paulo", "SP"),
+    ).toBe("Quantas Ducati Monster tem em São Paulo (SP)?");
+    expect(hashPesquisaModeloEstado("porsche", "SP")).toBe(
+      "#/pesquisa?local=uf:sp&marca=porsche",
+    );
+    expect(hashPesquisaModeloEstado("ferrari", "rj")).toBe(
+      "#/pesquisa?local=uf:rj&marca=ferrari",
+    );
+    expect(hashPesquisaModeloEstado("fiat", "")).toBe("#/marca/fiat");
+  });
+
+  it("monta página Modelo × Estado com profundidade 4, JSON-LD e QUANTIDADE à direita", () => {
+    const html = montarHtmlPagina({
+      profundidade: 4,
+      titulo: montarTituloModeloEstado(
+        "Porsche",
+        "911",
+        "porsche",
+        "São Paulo",
+        "SP",
+      ),
+      descricao: "Há 4.291 unidades do Porsche 911 em São Paulo.",
+      canonical: `${URL_BASE}/modelo/porsche/911/sp/`,
+      h1: montarH1ModeloEstado("Porsche", "911", "porsche", "São Paulo", "SP"),
+      lead: "Frota oficial.",
+      total: 4291,
+      competenciaRotulo: "novembro de 2025",
+      fonteNome: "SENATRAN",
+      fonteUrl: "https://example.test",
+      ctas: [
+        {
+          href: "../../../../#/modelo/porsche/911",
+          rotulo: "Abrir painel do Porsche 911 →",
+        },
+        {
+          href: `../../../../${hashPesquisaModeloEstado("porsche", "SP")}`,
+          rotulo: "Pesquisar Porsche em São Paulo →",
+        },
+      ],
+      destaquesTitulo: "Cidades com mais Porsche 911 em São Paulo",
+      destaques: [{ rotulo: "São Paulo", total: 2000 }],
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Porsche", url: `${URL_BASE}/marca/porsche/` },
+        { nome: "911", url: `${URL_BASE}/modelo/porsche/911/` },
+        { nome: "São Paulo", url: `${URL_BASE}/modelo/porsche/911/sp/` },
+      ],
+      faq: [
+        {
+          pergunta: "Quantas Porsche 911 existem em São Paulo?",
+          resposta: "Há 4.291 unidades.",
+        },
+      ],
+      datasetNome: "Frota Porsche 911 em SP",
+      datasetDescricao: "Há 4.291 unidades.",
+      temporalCoverage: "2025-11",
+      links: [
+        { href: "../", rotulo: "Porsche 911 no Brasil" },
+        { href: "../../../../brasil/", rotulo: "Brasil" },
+      ],
+    });
+    expect(html).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/modelo/porsche/911/sp/"',
+    );
+    expect(html).toContain('property="og:title"');
+    expect(html).toContain(
+      '<link rel="icon" type="image/svg+xml" href="/quantos-carros/favicon.svg">',
+    );
+    expect(html).toContain(".destaques th:last-child{text-align:right}");
+    expect(html).toContain("<th>Quantidade</th>");
+    expect(html).toContain('href="../../../../#/modelo/porsche/911"');
+    expect(html).toContain(
+      'href="../../../../#/pesquisa?local=uf:sp&amp;marca=porsche"',
+    );
+    const m = html.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(m).not.toBeNull();
+    const ld = JSON.parse(m![1]!);
+    expect(
+      ld["@graph"].some((n: { "@type": string }) => n["@type"] === "Dataset"),
+    ).toBe(true);
+    expect(
+      ld["@graph"].some((n: { "@type": string }) => n["@type"] === "FAQPage"),
+    ).toBe(true);
+    const { ultimo } = lerBreadcrumbList(html);
+    expect(ultimo.item).toBe(`${URL_BASE}/modelo/porsche/911/sp/`);
+  });
+});
+
+describe("constantes SEO / links alta intenção", () => {
   it("REGIOES cobre as 5 regiões IBGE sem UF duplicada", () => {
     expect(REGIOES).toHaveLength(5);
     expect(REGIOES.map((r) => r.slug).sort()).toEqual([
@@ -1508,7 +1812,7 @@ describe("montarSitemap", () => {
 });
 
 describe("gerarSeoEstatico (integração leve)", () => {
-  it("grava brasil, estado, cidade, marca, marca×cidade, marca×estado, marca×região e sitemap com números reais", () => {
+  it("grava brasil, estado, cidade, marca, marca×cidade, marca×estado, marca×região, modelo×estado e sitemap com números reais", () => {
     const dirDist = mkdtempSync(join(tmpdir(), "qc-seo-"));
     dirsTemp.push(dirDist);
 
@@ -1530,6 +1834,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.marcas).toBeGreaterThanOrEqual(20);
     expect(stats.modelos).toBeGreaterThanOrEqual(40);
     expect(stats.modelos).toBeLessThanOrEqual(40 + 30 * 5);
+    // Modelo × Estado: orçamento controlado ~150–220
+    expect(stats.modeloEstados).toBeGreaterThanOrEqual(150);
+    expect(stats.modeloEstados).toBeLessThanOrEqual(220);
     // Cobertura Marca × Cidade com teto ampliado (25 cidades/marca)
     expect(stats.marcaCidades).toBeGreaterThanOrEqual(
       TOP_CIDADES_POR_MARCA * 10,
@@ -1824,15 +2131,29 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(gol).not.toMatch(/\bNaN\b/);
     expect(gol).not.toContain("undefined");
     expect(gol).not.toContain(NOME_SEM_MODELO_INFORMADO);
-    // Links internos para estados com unidades do modelo (páginas geradas)
+    // Links internos para estados: preferir Modelo × Estado quando existir
     expect(gol).toContain("Estados com Volkswagen Gol");
+    expect(gol).toContain("./sp/");
+    expect(
+      existsSync(join(dirDist, "modelo/volkswagen/gol/sp/index.html")),
+    ).toBe(true);
     const hrefsEstadoGol = [
-      ...gol.matchAll(/href="(\.\.\/\.\.\/\.\.\/estado\/[a-z]{2}\/)"/g),
+      ...gol.matchAll(
+        /href="(\.\/[a-z]{2}\/|\.\.\/\.\.\/\.\.\/estado\/[a-z]{2}\/)"/g,
+      ),
     ].map((m) => m[1]!);
     expect(hrefsEstadoGol.length).toBeGreaterThan(0);
     for (const href of hrefsEstadoGol) {
-      const rel = href.replace("../../../", "");
-      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      if (href.startsWith("./")) {
+        expect(
+          existsSync(
+            join(dirDist, "modelo/volkswagen/gol", href, "index.html"),
+          ),
+        ).toBe(true);
+      } else {
+        const rel = href.replace("../../../", "");
+        expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
     }
     // VW não é catálogo de exclusivos → sem seção dedicada de exclusivos
     expect(gol).not.toContain("<h2>Carros exclusivos</h2>");
@@ -1877,13 +2198,162 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(f488).not.toContain(NOME_SEM_MODELO_INFORMADO);
     expect(f488).not.toMatch(/\bNaN\b/);
     expect(f488).not.toContain("undefined");
-    // Estados com unidades do 488 → só links de páginas geradas
+    // Estados com unidades do 488 → Modelo × Estado ou /estado/
+    expect(f488).toContain("./sp/");
     const hrefsEstado488 = [
-      ...f488.matchAll(/href="(\.\.\/\.\.\/\.\.\/estado\/[a-z]{2}\/)"/g),
+      ...f488.matchAll(
+        /href="(\.\/[a-z]{2}\/|\.\.\/\.\.\/\.\.\/estado\/[a-z]{2}\/)"/g,
+      ),
     ].map((m) => m[1]!);
     for (const href of hrefsEstado488) {
-      const rel = href.replace("../../../", "");
+      if (href.startsWith("./")) {
+        expect(
+          existsSync(join(dirDist, "modelo/ferrari/488", href, "index.html")),
+        ).toBe(true);
+      } else {
+        const rel = href.replace("../../../", "");
+        expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
+    }
+
+    // ——— Modelo × Estado ———
+    expect(existsSync(join(dirDist, "modelo/porsche/911/sp/index.html"))).toBe(
+      true,
+    );
+    const me911Sp = readFileSync(
+      join(dirDist, "modelo/porsche/911/sp/index.html"),
+      "utf8",
+    );
+    expect(me911Sp).toContain("Quantas Porsche 911 existem em São Paulo (SP)?");
+    expect(me911Sp).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/modelo/porsche/911/sp/"',
+    );
+    expect(me911Sp).toContain('property="og:title"');
+    expect(me911Sp).toContain('property="og:description"');
+    expect(me911Sp).toContain('property="og:url"');
+    expect(me911Sp).toContain(
+      '<link rel="icon" type="image/svg+xml" href="/quantos-carros/favicon.svg">',
+    );
+    expect(me911Sp).toContain(".destaques th:last-child{text-align:right}");
+    expect(me911Sp).toContain("<th>Quantidade</th>");
+    expect(me911Sp).toContain('href="../../../../#/modelo/porsche/911"');
+    expect(me911Sp).toContain(
+      'href="../../../../#/pesquisa?local=uf:sp&amp;marca=porsche"',
+    );
+    expect(me911Sp).toContain('href="../"');
+    expect(me911Sp).toContain("../../../../cidade/");
+    expect(me911Sp).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(me911Sp).not.toMatch(/\bNaN\b/);
+    expect(me911Sp).not.toContain("undefined");
+    expect(me911Sp).not.toMatch(/http-equiv=["']refresh/i);
+    const me911Ld = me911Sp.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(me911Ld).not.toBeNull();
+    const ld911 = JSON.parse(me911Ld![1]!);
+    expect(
+      ld911["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    expect(
+      ld911["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    const { ultimo: ultimo911 } = lerBreadcrumbList(me911Sp);
+    expect(ultimo911.item).toBe(`${URL_BASE}/modelo/porsche/911/sp/`);
+    // Links internos estáticos existem
+    const hrefs911 = [
+      ...me911Sp.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g),
+    ].map((m) => m[1]!);
+    expect(hrefs911.length).toBeGreaterThan(0);
+    for (const href of hrefs911) {
+      if (href.includes("/#/")) continue;
+      let rel = href;
+      if (rel.startsWith("../../../../")) rel = rel.slice(12);
+      else if (rel.startsWith("../"))
+        rel = `modelo/porsche/911/${rel.slice(3)}`;
+      rel = rel.replace(/\/$/, "");
+      if (!rel) continue;
       expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
+    // Catálogo de exclusivos: Porsche → só carros
+    expect(me911Sp).toContain("<h2>Carros exclusivos</h2>");
+    expect(me911Sp).not.toContain("<h2>Motos exclusivas</h2>");
+
+    expect(existsSync(join(dirDist, "modelo/ferrari/488/rj/index.html"))).toBe(
+      true,
+    );
+    const me488Rj = readFileSync(
+      join(dirDist, "modelo/ferrari/488/rj/index.html"),
+      "utf8",
+    );
+    expect(me488Rj).toContain(
+      "Quantas Ferrari 488 existem em Rio de Janeiro (RJ)?",
+    );
+    expect(me488Rj).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(me488Rj).toContain("<h2>Carros exclusivos</h2>");
+    expect(me488Rj).not.toContain("<h2>Motos exclusivas</h2>");
+
+    expect(existsSync(join(dirDist, "modelo/fiat/strada/mg/index.html"))).toBe(
+      true,
+    );
+    const meStradaMg = readFileSync(
+      join(dirDist, "modelo/fiat/strada/mg/index.html"),
+      "utf8",
+    );
+    expect(meStradaMg).toContain(
+      "Quantos Fiat Strada tem em Minas Gerais (MG)?",
+    );
+    expect(meStradaMg).toContain(
+      'href="../../../../#/pesquisa?local=uf:mg&amp;marca=fiat"',
+    );
+    expect(meStradaMg).not.toContain(NOME_SEM_MODELO_INFORMADO);
+
+    expect(existsSync(join(dirDist, "modelo/honda/cg/ba/index.html"))).toBe(
+      true,
+    );
+    const meCgBa = readFileSync(
+      join(dirDist, "modelo/honda/cg/ba/index.html"),
+      "utf8",
+    );
+    expect(meCgBa).toContain("Quantos Honda CG tem em Bahia (BA)?");
+    expect(meCgBa).toContain(
+      'href="../../../../#/pesquisa?local=uf:ba&amp;marca=honda"',
+    );
+    expect(meCgBa).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(meCgBa).not.toContain("<h2>Motos exclusivas</h2>");
+    expect(meCgBa).not.toContain("<h2>Carros exclusivos</h2>");
+
+    // Nenhuma página Modelo × Estado com genérico RENAVAM
+    const listarModeloEstado = (dir: string, base = ""): string[] => {
+      const out: string[] = [];
+      if (!existsSync(dir)) return out;
+      for (const ent of readdirSync(dir, { withFileTypes: true })) {
+        const rel = base ? `${base}/${ent.name}` : ent.name;
+        if (ent.isDirectory()) {
+          out.push(...listarModeloEstado(join(dir, ent.name), rel));
+        } else if (
+          ent.name === "index.html" &&
+          /^[^/]+\/[^/]+\/[a-z]{2}$/.test(base)
+        ) {
+          out.push(base);
+        }
+      }
+      return out;
+    };
+    const pagesMe = listarModeloEstado(join(dirDist, "modelo"));
+    expect(pagesMe.length).toBe(stats.modeloEstados);
+    for (const rel of pagesMe) {
+      expect(rel).not.toContain("sem-modelo-informado");
+      const htmlMe = readFileSync(
+        join(dirDist, "modelo", rel, "index.html"),
+        "utf8",
+      );
+      expect(htmlMe).not.toContain(NOME_SEM_MODELO_INFORMADO);
+      expect(htmlMe).not.toMatch(/\bNaN\b/);
+      expect(htmlMe).not.toContain("undefined");
     }
 
     const mcPath = join(dirDist, "marca/ferrari/sao-paulo/index.html");
@@ -1928,10 +2398,25 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(meSp).toContain('href="../../../#/marca/ferrari"');
     expect(meSp).toContain('href="../../../estado/sp/"');
     expect(meSp).toContain('href="../"');
+    // Cross-links para Modelo × Estado da marca/UF
+    expect(meSp).toContain("Modelos Ferrari em São Paulo (páginas)");
+    expect(meSp).toMatch(
+      /href="\.\.\/\.\.\/\.\.\/modelo\/ferrari\/[^"]+\/sp\/"/,
+    );
     expect(meSp).not.toContain(NOME_SEM_MODELO_INFORMADO);
     expect(meSp).not.toMatch(/\bNaN\b/);
     expect(meSp).not.toContain("undefined");
     expect(meSp).not.toMatch(/http-equiv=["']refresh/i);
+    const hrefsMeSpModelo = [
+      ...meSp.matchAll(
+        /href="(\.\.\/\.\.\/\.\.\/modelo\/ferrari\/[^"]+\/sp\/)"/g,
+      ),
+    ].map((m) => m[1]!);
+    expect(hrefsMeSpModelo.length).toBeGreaterThan(0);
+    for (const href of hrefsMeSpModelo) {
+      const rel = href.replace("../../../", "");
+      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+    }
     const meSpLd = meSp.match(
       /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
     );
@@ -2150,6 +2635,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/regiao/centro-oeste/`);
     expect(sitemap).toContain(`${URL_BASE}/modelo/volkswagen/gol/`);
     expect(sitemap).toContain(`${URL_BASE}/modelo/ferrari/488/`);
+    expect(sitemap).toContain(`${URL_BASE}/modelo/porsche/911/sp/`);
+    expect(sitemap).toContain(`${URL_BASE}/modelo/ferrari/488/rj/`);
+    expect(sitemap).toContain(`${URL_BASE}/modelo/fiat/strada/mg/`);
+    expect(sitemap).toContain(`${URL_BASE}/modelo/honda/cg/ba/`);
     expect(sitemap).toContain(`${URL_BASE}/exclusivos/carros/`);
     expect(sitemap).toContain(`${URL_BASE}/exclusivos/motos/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/`);
@@ -2178,8 +2667,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
       locs.filter((l) => l?.includes("/exclusivos/motos/regiao/")).length,
     ).toBe(5);
     expect(locs.filter((l) => l?.includes("/modelo/")).length).toBe(
-      stats.modelos,
+      stats.modelos + stats.modeloEstados,
     );
+    const locsModeloEstado = locs.filter((loc) =>
+      /\/modelo\/[^/]+\/[^/]+\/[a-z]{2}\/$/.test(loc ?? ""),
+    );
+    expect(locsModeloEstado.length).toBe(stats.modeloEstados);
     expect(
       locs.filter((l) => /\/marca\/[^/]+\/[^/]+\/$/.test(l ?? "")).length,
     ).toBe(stats.marcaCidades + stats.marcaEstados);
@@ -2854,6 +3347,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
         canonical: `${URL_BASE}/marca/ferrari/regiao/sul/`,
       },
       { html: gol, canonical: `${URL_BASE}/modelo/volkswagen/gol/` },
+      {
+        html: me911Sp,
+        canonical: `${URL_BASE}/modelo/porsche/911/sp/`,
+      },
       { html: excCarros, canonical: `${URL_BASE}/exclusivos/carros/` },
       { html: excMotos, canonical: `${URL_BASE}/exclusivos/motos/` },
       {
