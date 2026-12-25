@@ -120,6 +120,35 @@ describe("resumoTextoBrasil", () => {
     expect(texto).toContain("30,2 carros");
     expect(texto).not.toContain("motos");
   });
+
+  it("com tema ativo: rótulo no título e URL com sub-rota #/brasil/<tema>", () => {
+    const texto = resumoTextoBrasil({
+      mes: "2026-10",
+      total: 1000,
+      municipios: 10,
+      tema: "Histórico",
+      url: "https://exemplo.test/#/brasil/historico",
+    });
+    expect(texto).toContain(
+      "Brasil · Histórico — Frota de veículos (outubro de 2026)",
+    );
+    expect(texto).not.toContain("Brasil — Frota de veículos");
+    expect(texto.endsWith("https://exemplo.test/#/brasil/historico")).toBe(
+      true,
+    );
+  });
+
+  it("tema vazio/só espaços não altera o título do hub", () => {
+    const texto = resumoTextoBrasil({
+      mes: "2026-01",
+      total: 1,
+      municipios: 1,
+      tema: "   ",
+      url: "https://exemplo.test/#/brasil",
+    });
+    expect(texto).toContain("Brasil — Frota de veículos (janeiro de 2026)");
+    expect(texto).not.toContain("Brasil ·");
+  });
 });
 
 describe("fecharResumoComFonte", () => {
@@ -202,6 +231,39 @@ describe("resumoTextoTerritorio", () => {
     );
     expect(texto).not.toContain("1 municípios");
   });
+
+  it("estado com tema: rótulo no título e URL #/estado/:uf/:tema", () => {
+    const texto = resumoTextoTerritorio({
+      tipo: "estado",
+      nome: "São Paulo",
+      uf: "SP",
+      mes: "2026-10",
+      total: 1000,
+      municipios: 645,
+      tema: "Cores",
+      url: "https://exemplo.test/#/estado/SP/cores",
+    });
+    expect(texto).toContain("São Paulo (SP) · Cores — 1.000 veículos");
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
+    expect(texto.endsWith("https://exemplo.test/#/estado/SP/cores")).toBe(true);
+  });
+
+  it("região com tema: rótulo no título e URL #/regiao/:slug/:tema", () => {
+    const texto = resumoTextoTerritorio({
+      tipo: "regiao",
+      nome: "Sudeste",
+      mes: "2026-10",
+      total: 5000,
+      municipios: 1668,
+      tema: "Exclusivos",
+      url: "https://exemplo.test/#/regiao/sudeste/exclusivos",
+    });
+    expect(texto).toContain("Região Sudeste · Exclusivos — 5.000 veículos");
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
+    expect(
+      texto.endsWith("https://exemplo.test/#/regiao/sudeste/exclusivos"),
+    ).toBe(true);
+  });
 });
 
 describe("resumoTextoMunicipio", () => {
@@ -247,6 +309,28 @@ describe("resumoTextoMunicipio", () => {
     );
     expect(texto).not.toContain("por 1.000");
     expect(texto).not.toContain("Tipo líder");
+  });
+
+  it("com tema ativo: rótulo no título e URL #/municipio/:cod/:tema", () => {
+    const texto = resumoTextoMunicipio({
+      nome: "Campinas",
+      uf: "SP",
+      mes: "2026-10",
+      total: 890123,
+      porMil: 712.4,
+      tipoLider: "Automóvel",
+      tema: "Combustível",
+      url: "https://exemplo.test/#/municipio/3509502-campinas/combustivel",
+    });
+    expect(texto).toContain(
+      "Campinas (SP) · Combustível — 890.123 veículos · 712 por 1.000 hab. · Tipo líder: Automóvel",
+    );
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
+    expect(
+      texto.endsWith(
+        "https://exemplo.test/#/municipio/3509502-campinas/combustivel",
+      ),
+    ).toBe(true);
   });
 });
 

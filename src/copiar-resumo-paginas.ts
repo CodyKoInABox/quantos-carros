@@ -35,7 +35,12 @@ export interface DadosResumoBrasil {
   autosPorMil?: number | null;
   /** Motocicletas por 1.000 hab.; null/omitido = omitir. */
   motosPorMil?: number | null;
-  /** URL completa da página (com hash). */
+  /**
+   * Rótulo legível do tema ativo (`#/brasil/<tema>`), ex.: `"Cores"`.
+   * Omitido/vazio = hub sem tema.
+   */
+  tema?: string | null;
+  /** URL completa da página (com hash; preserva `/<tema>` quando ativo). */
   url: string;
 }
 
@@ -44,7 +49,11 @@ export interface DadosResumoBrasil {
  */
 export function resumoTextoBrasil(d: DadosResumoBrasil): string {
   const linhas: string[] = [];
-  linhas.push(`Brasil — Frota de veículos (${formatarMes(d.mes)})`);
+  const tema = d.tema?.trim();
+  const nucleo = tema
+    ? `Brasil · ${tema} — Frota de veículos`
+    : "Brasil — Frota de veículos";
+  linhas.push(`${nucleo} (${formatarMes(d.mes)})`);
 
   const veiculos = `${formatarInteiro(d.total)} veículos`;
   if (d.porMil != null) {
@@ -88,6 +97,12 @@ export interface DadosResumoTerritorio {
   posicaoRanking?: { posicao: number; de: number } | null;
   populacao?: number;
   municipios: number;
+  /**
+   * Rótulo legível do tema ativo (`#/estado|regiao/.../<tema>`),
+   * ex.: `"Histórico"`. Omitido/vazio = hub sem tema.
+   */
+  tema?: string | null;
+  /** URL completa da página (com hash; preserva `/<tema>` quando ativo). */
   url: string;
 }
 
@@ -96,10 +111,12 @@ export interface DadosResumoTerritorio {
  * para colar em apps de mensagem.
  */
 export function resumoTextoTerritorio(d: DadosResumoTerritorio): string {
-  const titulo =
+  const base =
     d.tipo === "estado"
       ? `${d.nome}${d.uf ? ` (${d.uf})` : ""}`
       : `Região ${d.nome}`;
+  const tema = d.tema?.trim();
+  const titulo = tema ? `${base} · ${tema}` : base;
   const partes: string[] = [`${titulo} — ${formatarInteiro(d.total)} veículos`];
   if (d.porMil != null)
     partes.push(`${formatarPorMil(d.porMil)} por 1.000 hab.`);
@@ -124,6 +141,12 @@ export interface DadosResumoMunicipio {
   posicaoEstado?: { posicao: number; de: number } | null;
   /** População IBGE (ignorada no texto enxuto). */
   populacao?: number;
+  /**
+   * Rótulo legível do tema ativo (`#/municipio/:cod/<tema>`),
+   * ex.: `"Combustível"`. Omitido/vazio = hub sem tema.
+   */
+  tema?: string | null;
+  /** URL completa da página (com hash; preserva `/<tema>` quando ativo). */
   url: string;
 }
 
@@ -132,9 +155,9 @@ export interface DadosResumoMunicipio {
  * em apps de mensagem.
  */
 export function resumoTextoMunicipio(d: DadosResumoMunicipio): string {
-  const partes: string[] = [
-    `${d.nome} (${d.uf}) — ${formatarInteiro(d.total)} veículos`,
-  ];
+  const tema = d.tema?.trim();
+  const titulo = tema ? `${d.nome} (${d.uf}) · ${tema}` : `${d.nome} (${d.uf})`;
+  const partes: string[] = [`${titulo} — ${formatarInteiro(d.total)} veículos`];
   if (d.porMil != null)
     partes.push(`${formatarPorMil(d.porMil)} por 1.000 hab.`);
   const tipo = d.tipoLider?.trim();

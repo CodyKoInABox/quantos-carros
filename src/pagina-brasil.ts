@@ -30,6 +30,7 @@ import {
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoBrasil } from "./copiar-resumo-paginas";
+import { rotuloBreadcrumbBrasilTema } from "./seo-metadados";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import {
   botaoBaixarCartao,
@@ -2148,6 +2149,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   conectarCopiarResumo(container, () => {
     const pop = br.populacao;
     const pm = (n: number) => (pop > 0 ? (n / pop) * 1000 : null);
+    const tema = temaRotaBrasil(window.location.hash);
     return resumoTextoBrasil({
       mes: dados.frota.mes,
       total: br.total,
@@ -2156,6 +2158,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
       porMil: pm(br.total),
       autosPorMil: pm(coluna(dados.frota, br, "AUTOMOVEL")),
       motosPorMil: pm(coluna(dados.frota, br, "MOTOCICLETA")),
+      ...(tema ? { tema: rotuloBreadcrumbBrasilTema(tema) } : {}),
       url: window.location.href,
     });
   });
