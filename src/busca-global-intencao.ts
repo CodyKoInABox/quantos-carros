@@ -541,10 +541,11 @@ export function interpretarIntencaoBuscaGlobal(
     if (TOKENS_BRASIL.has(t)) continue;
     const singular = singularizarTermoMarca(t);
     tokensUteis.push(singular);
-    // Candidato a marca se não for só lixo numérico curto.
-    if (singular.length >= 2 && !/^\d+$/.test(singular)) {
-      marcasCandidatas.push(singular);
-    }
+    // Candidato a marca/modelo: ignora lixo numérico curto ("1", "20"),
+    // mas mantém códigos de modelo ("911", "488", "718").
+    if (singular.length < 2) continue;
+    if (/^\d+$/.test(singular) && singular.length < 3) continue;
+    marcasCandidatas.push(singular);
   }
 
   // Marcas = residual após casar local. Se o único token é o próprio local, limpa.

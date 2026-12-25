@@ -18,6 +18,7 @@ import {
   interpretarTeclaBuscaGlobal,
   itensPainelVazioLimpo,
   limparRecentesGlobal,
+  marcaOuModeloValidoParaBuscaGlobal,
   PLACEHOLDER_BUSCA_GLOBAL,
   preencherComDestaque,
   rotuloCategoriaBuscaGlobal,
@@ -257,7 +258,8 @@ export function criarBuscaGlobal(
     carregandoMarcas = opcoes
       .carregarMarcas()
       .then((m) => {
-        marcas = m.filter((x) => x.tipo === "marca");
+        // Aceita marcas e modelos válidos (nunca "Sem modelo informado").
+        marcas = m.filter(marcaOuModeloValidoParaBuscaGlobal);
       })
       .catch(() => {
         marcas = [];
