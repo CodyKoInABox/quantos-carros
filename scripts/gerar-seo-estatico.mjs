@@ -30,6 +30,7 @@
  *   /regiao/<slug>/combustivel/  (5 regiões; d_combustivel / dim/uf + dim/meta)
  *   /regiao/<slug>/cores/  (5 regiões; c_cor / dim/uf + dim/meta)
  *   /regiao/<slug>/ano-fabricacao/  (5 regiões; f_ano_fab_mod / dim/uf + dim/meta)
+ *   /regiao/<slug>/tipos-de-veiculos/  (5 regiões; frota por município e tipo + meta.json)
  *   /exclusivos/carros/regiao/<regiao>/  /exclusivos/motos/regiao/<regiao>/  (5 cada)
  *   /exclusivos/carros/<uf>/  /exclusivos/motos/<uf>/  (27 UFs cada)
  *   /exclusivos/carros/<slug-cidade>/  /exclusivos/motos/<slug-cidade>/
@@ -4486,6 +4487,13 @@ export function gerarSeoEstatico({
             ],
           },
           {
+            titulo: "Frota por tipo de veículo nas regiões",
+            links: REGIOES.map((r) => ({
+              href: `../../regiao/${r.slug}/tipos-de-veiculos/`,
+              rotulo: `Região ${r.nome}`,
+            })),
+          },
+          {
             titulo: "Frota por tipo de veículo nos estados",
             links: [...porUf.values()]
               .sort(
@@ -4502,6 +4510,10 @@ export function gerarSeoEstatico({
           { href: "../", rotulo: "Brasil" },
           { href: "../../#/brasil", rotulo: "Painel #/brasil" },
           { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ...REGIOES.map((r) => ({
+            href: `../../regiao/${r.slug}/tipos-de-veiculos/`,
+            rotulo: `Tipos de veículo no ${r.nome}`,
+          })),
           ...linksIrmaos("tipos-de-veiculos"),
         ],
         faq,
@@ -5370,6 +5382,10 @@ export function gerarSeoEstatico({
         {
           href: "ano-fabricacao/",
           rotulo: "Frota por ano de fabricação",
+        },
+        {
+          href: "tipos-de-veiculos/",
+          rotulo: "Frota por tipo de veículo",
         },
         { href: "../../#/ranking/estados", rotulo: "Ranking de estados" },
         {
@@ -6841,6 +6857,10 @@ export function gerarSeoEstatico({
               rotulo: `Frota por ano de fabricação no ${regiao.nome}`,
             },
             {
+              href: "../tipos-de-veiculos/",
+              rotulo: `Frota por tipo de veículo no ${regiao.nome}`,
+            },
+            {
               href: "../../../brasil/combustivel/",
               rotulo: "Frota por combustível no Brasil",
             },
@@ -6895,6 +6915,10 @@ export function gerarSeoEstatico({
           {
             href: "../ano-fabricacao/",
             rotulo: "Frota por ano de fabricação",
+          },
+          {
+            href: "../tipos-de-veiculos/",
+            rotulo: "Frota por tipo de veículo",
           },
           {
             href: "../../../brasil/combustivel/",
@@ -7030,6 +7054,10 @@ export function gerarSeoEstatico({
               rotulo: `Frota por ano de fabricação no ${regiao.nome}`,
             },
             {
+              href: "../tipos-de-veiculos/",
+              rotulo: `Frota por tipo de veículo no ${regiao.nome}`,
+            },
+            {
               href: "../../../brasil/cores/",
               rotulo: "Frota por cor no Brasil",
             },
@@ -7084,6 +7112,10 @@ export function gerarSeoEstatico({
           {
             href: "../ano-fabricacao/",
             rotulo: "Frota por ano de fabricação",
+          },
+          {
+            href: "../tipos-de-veiculos/",
+            rotulo: "Frota por tipo de veículo",
           },
           {
             href: "../../../brasil/cores/",
@@ -7235,6 +7267,10 @@ export function gerarSeoEstatico({
               rotulo: `Frota por cor no ${regiao.nome}`,
             },
             {
+              href: "../tipos-de-veiculos/",
+              rotulo: `Frota por tipo de veículo no ${regiao.nome}`,
+            },
+            {
               href: "../../../brasil/ano-fabricacao/",
               rotulo: "Frota por ano de fabricação no Brasil",
             },
@@ -7288,6 +7324,10 @@ export function gerarSeoEstatico({
           { href: "../combustivel/", rotulo: "Frota por combustível" },
           { href: "../cores/", rotulo: "Frota por cor" },
           {
+            href: "../tipos-de-veiculos/",
+            rotulo: "Frota por tipo de veículo",
+          },
+          {
             href: "../../../brasil/ano-fabricacao/",
             rotulo: "Ano de fabricação no Brasil",
           },
@@ -7310,6 +7350,192 @@ export function gerarSeoEstatico({
       pushUrl(canonical, "0.8");
       nRegiaoAnoFabricacao += 1;
     }
+  }
+
+  // ——— Regiões × tipos de veículo (5; frota por município e tipo + meta.json) ———
+  let nRegiaoTipos = 0;
+  for (const regiao of REGIOES) {
+    const estadosReg = [];
+    const vetor = new Array(colunas.length).fill(0);
+    for (const ufUpper of regiao.ufs) {
+      const agg = porUf.get(ufUpper);
+      if (!agg) continue;
+      estadosReg.push(agg);
+      for (let i = 0; i < colunas.length; i++) {
+        vetor[i] += agg.vetor[i] || 0;
+      }
+    }
+    estadosReg.sort(
+      (a, b) =>
+        b.total - a.total ||
+        a.uf.localeCompare(b.uf) ||
+        a.nome.localeCompare(b.nome, "pt-BR"),
+    );
+    const itensTiposReg = composicaoTipos(
+      vetor,
+      colunas,
+      rotulosPorColuna,
+      colunas.length,
+    );
+    if (!itensTiposReg.length) {
+      throw new Error(`tipos de veículo vazios na região ${regiao.slug}`);
+    }
+    // KPI "Total de veículos" = soma real das categorias de tipo na região
+    // (nunca a contagem do 1º colocado; líder vai em kpiLider).
+    const totalTiposReg = itensTiposReg.reduce((s, t) => s + t.total, 0);
+    const lider = itensTiposReg[0];
+    const qAuto =
+      itensTiposReg.find((t) => t.coluna === "AUTOMOVEL")?.total ?? 0;
+    const qMoto =
+      itensTiposReg.find((t) => t.coluna === "MOTOCICLETA")?.total ?? 0;
+    const qMotoneta =
+      itensTiposReg.find((t) => t.coluna === "MOTONETA")?.total ?? 0;
+    const qCaminhonete =
+      itensTiposReg.find((t) => t.coluna === "CAMINHONETE")?.total ?? 0;
+    const qCam = itensTiposReg.find((t) => t.coluna === "CAMINHAO")?.total ?? 0;
+    const qOnibus =
+      itensTiposReg.find((t) => t.coluna === "ONIBUS")?.total ?? 0;
+    const h1 = `Quantos carros, motos e caminhões existem no ${regiao.nome}`;
+    const lead = `Composição oficial da frota da região ${regiao.nome} por tipo de veículo em ${competenciaRotulo}, segundo a SENATRAN (frota por município e tipo agregada das UFs + rótulos de meta.json).`;
+    const descricao = lider
+      ? `Frota de veículos no ${regiao.nome} por tipo (${competenciaRotulo}, SENATRAN): ${lider.rotulo} lidera com ${formatarNumero(lider.total)}. Automóveis, motos, caminhões e demais tipos oficiais — números e % na frota da região.`
+      : `Frota de veículos no ${regiao.nome} por tipo (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/regiao/${regiao.slug}/tipos-de-veiculos/`;
+    const titulo = `${h1} — SENATRAN | ${NOME_SITE}`;
+    const faq = [
+      {
+        pergunta: `Quantos automóveis e motocicletas há no ${regiao.nome}?`,
+        resposta: `Segundo a SENATRAN (${competenciaRotulo}): automóveis ${formatarNumero(qAuto)}; motocicletas ${formatarNumero(qMoto)}; motonetas ${formatarNumero(qMotoneta)}. Totais da mesma planilha de frota por tipo das UFs da região — sem cruzar outras dimensões.`,
+      },
+      {
+        pergunta: `Quantos carros, motos e caminhões existem no ${regiao.nome}?`,
+        resposta: `Segundo a SENATRAN (${competenciaRotulo}): automóveis ${formatarNumero(qAuto)}; motocicletas ${formatarNumero(qMoto)}; motonetas ${formatarNumero(qMotoneta)}; caminhonetes ${formatarNumero(qCaminhonete)}; caminhões ${formatarNumero(qCam)}; ônibus ${formatarNumero(qOnibus)}. Totais da mesma planilha de frota por tipo das UFs da região — sem cruzar outras dimensões.`,
+      },
+      {
+        pergunta: `Qual o tipo de veículo mais comum na frota do ${regiao.nome}?`,
+        resposta: lider
+          ? `${lider.rotulo} lidera com ${formatarNumero(lider.total)} veículos registrados no ${regiao.nome} — ${formatarParticipacao(totalTiposReg > 0 ? (lider.total / totalTiposReg) * 100 : 0)}% da frota da região (${competenciaRotulo}, SENATRAN).`
+          : `Consulte a tabela oficial de tipos de veículo do ${regiao.nome} no Quantos Carros.`,
+      },
+      {
+        pergunta: `Quais estados formam a região ${regiao.nome}?`,
+        resposta: `A região ${regiao.nome} reúne ${estadosReg
+          .map((e) => `${e.nome} (${e.uf})`)
+          .join(
+            ", ",
+          )}. Cada estado tem a própria página de frota por tipo de veículo.`,
+      },
+    ];
+    const destaques = itensTiposReg.map((t) => {
+      const pct = totalTiposReg > 0 ? (t.total / totalTiposReg) * 100 : 0;
+      return {
+        rotulo: t.rotulo,
+        total: t.total,
+        quantidade: `${formatarNumero(t.total)} (${formatarParticipacao(pct)}%)`,
+      };
+    });
+    const secoesExtra = [
+      {
+        titulo: "Explorar frota da região",
+        links: [
+          { href: "../", rotulo: `Frota do ${regiao.nome}` },
+          {
+            href: "../marcas/",
+            rotulo: `Marcas mais registradas no ${regiao.nome}`,
+          },
+          {
+            href: "../modelos/",
+            rotulo: `Modelos mais registrados no ${regiao.nome}`,
+          },
+          {
+            href: "../combustivel/",
+            rotulo: `Frota por combustível no ${regiao.nome}`,
+          },
+          {
+            href: "../cores/",
+            rotulo: `Frota por cor no ${regiao.nome}`,
+          },
+          {
+            href: "../ano-fabricacao/",
+            rotulo: `Frota por ano de fabricação no ${regiao.nome}`,
+          },
+          {
+            href: "../../../brasil/tipos-de-veiculos/",
+            rotulo: "Frota por tipo de veículo no Brasil",
+          },
+          { href: "../../../brasil/", rotulo: "Frota nacional" },
+        ],
+      },
+      {
+        titulo: `Tipos de veículo por estado no ${regiao.nome}`,
+        links: estadosReg.map((e) => ({
+          href: `../../../estado/${e.uf.toLowerCase()}/tipos-de-veiculos/`,
+          rotulo: `${e.nome} (${e.uf})`,
+        })),
+      },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 3,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: totalTiposReg,
+      kpiLider: lider
+        ? {
+            rotulo: `${lider.rotulo} — líder na região`,
+            total: lider.total,
+          }
+        : undefined,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: `../../../#/regiao/${regiao.slug}`,
+      destaquesTitulo: `Frota por tipo de veículo no ${regiao.nome}`,
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Brasil", url: `${URL_BASE}/brasil/` },
+        {
+          nome: regiao.nome,
+          url: `${URL_BASE}/regiao/${regiao.slug}/`,
+        },
+        { nome: "Tipos de veículos", url: canonical },
+      ],
+      secoesExtra,
+      links: [
+        { href: "../", rotulo: regiao.nome },
+        { href: "../marcas/", rotulo: "Marcas mais registradas" },
+        { href: "../modelos/", rotulo: "Modelos mais registrados" },
+        { href: "../combustivel/", rotulo: "Frota por combustível" },
+        { href: "../cores/", rotulo: "Frota por cor" },
+        {
+          href: "../ano-fabricacao/",
+          rotulo: "Frota por ano de fabricação",
+        },
+        {
+          href: "../../../brasil/tipos-de-veiculos/",
+          rotulo: "Tipos de veículo no Brasil",
+        },
+        { href: "../../../brasil/", rotulo: "Brasil" },
+        {
+          href: `../../../#/regiao/${regiao.slug}`,
+          rotulo: `Painel #/regiao/${regiao.slug}`,
+        },
+        { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
+      ],
+      faq,
+      datasetNome: `Frota por tipo de veículo no ${regiao.nome} (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, `regiao/${regiao.slug}/tipos-de-veiculos/index.html`),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRegiaoTipos += 1;
   }
 
   // ——— Marca × Região (curadoria; só regiões com frota > 0) ———
@@ -10563,6 +10789,7 @@ export function gerarSeoEstatico({
     regiaoCombustivel: nRegiaoCombustivel,
     regiaoCores: nRegiaoCores,
     regiaoAnoFabricacao: nRegiaoAnoFabricacao,
+    regiaoTipos: nRegiaoTipos,
     cidades: nCidades,
     marcas: nMarcas,
     modelos: nModelos,
@@ -10597,7 +10824,7 @@ function main() {
   const stats = gerarSeoEstatico();
   const ms = Date.now() - inicio;
   console.log(
-    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoAnoFabricacao=${stats.estadoAnoFabricacao} estadoTipos=${stats.estadoTipos} estadoMarcas=${stats.estadoMarcas} estadoModelos=${stats.estadoModelos} regioes=${stats.regioes} regiaoMarcas=${stats.regiaoMarcas} regiaoModelos=${stats.regiaoModelos} regiaoCombustivel=${stats.regiaoCombustivel} regiaoCores=${stats.regiaoCores} regiaoAnoFabricacao=${stats.regiaoAnoFabricacao} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
+    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoAnoFabricacao=${stats.estadoAnoFabricacao} estadoTipos=${stats.estadoTipos} estadoMarcas=${stats.estadoMarcas} estadoModelos=${stats.estadoModelos} regioes=${stats.regioes} regiaoMarcas=${stats.regiaoMarcas} regiaoModelos=${stats.regiaoModelos} regiaoCombustivel=${stats.regiaoCombustivel} regiaoCores=${stats.regiaoCores} regiaoAnoFabricacao=${stats.regiaoAnoFabricacao} regiaoTipos=${stats.regiaoTipos} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
   );
 }
 
