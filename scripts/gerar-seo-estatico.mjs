@@ -11666,6 +11666,14 @@ export function gerarSeoEstatico({
       });
     }
     exemplosLinks.push({
+      href: "../brasil/historico/",
+      rotulo: "Evolução da frota no Brasil",
+    });
+    exemplosLinks.push({
+      href: "../estado/sp/historico/",
+      rotulo: "Evolução da frota em São Paulo",
+    });
+    exemplosLinks.push({
       href: `../#/pesquisa?q=${encodeURIComponent(qCidade)}`,
       rotulo: `Pesquisar: ${qCidade}`,
     });
@@ -11677,6 +11685,28 @@ export function gerarSeoEstatico({
       href: `../#/pesquisa?q=${encodeURIComponent(qMarcaCidade)}`,
       rotulo: `Pesquisar: ${qMarcaCidade}`,
     });
+    const secoesExtraPesquisa = [
+      {
+        titulo: "Perguntas naturais com páginas reais",
+        links: exemplosLinks,
+      },
+      {
+        titulo: "Distribuição da frota nacional",
+        // Histórico nacional já está nos exemplos naturais acima.
+        links: linksBrasilTematicos("raiz").filter(
+          (l) => !String(l.href).endsWith("historico/"),
+        ),
+      },
+      {
+        titulo: "Diretórios e navegação",
+        links: [
+          { href: "../marcas/", rotulo: "Diretório de marcas" },
+          { href: "../modelos/", rotulo: "Diretório de modelos" },
+          { href: "../brasil/", rotulo: "Frota nacional" },
+          { href: "../mapa-do-site/", rotulo: "Mapa do site" },
+        ],
+      },
+    ];
     const html = montarHtmlPagina({
       profundidade: 1,
       titulo,
@@ -11701,34 +11731,18 @@ export function gerarSeoEstatico({
       destaquesTitulo: "Exemplos de frota municipal",
       destaques,
       breadcrumb: [breadcrumbInicio(), { nome: "Pesquisa", url: canonical }],
-      secoesExtra: [
-        {
-          titulo: "Perguntas naturais com páginas reais",
-          links: exemplosLinks,
-        },
-        {
-          titulo: "Distribuição da frota nacional",
-          links: linksBrasilTematicos("raiz"),
-        },
-        {
-          titulo: "Diretórios e exclusivos",
-          links: [
-            { href: "../marcas/", rotulo: "Diretório de marcas" },
-            { href: "../modelos/", rotulo: "Diretório de modelos" },
-            { href: "../exclusivos/carros/", rotulo: "Carros exclusivos" },
-            { href: "../exclusivos/motos/", rotulo: "Motos exclusivas" },
-            { href: "../brasil/", rotulo: "Frota nacional" },
-          ],
-        },
-      ],
-      links: [
-        { href: "../brasil/", rotulo: "Brasil" },
-        ...linksBrasilTematicos("raiz"),
-        { href: "../marcas/", rotulo: "Marcas" },
-        { href: "../modelos/", rotulo: "Modelos" },
-        { href: "../rankings/", rotulo: "Rankings" },
-        { href: "../comparar/", rotulo: "Comparar frotas" },
-      ],
+      secoesExtra: secoesExtraPesquisa,
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../brasil/", rotulo: "Brasil" },
+          ...linksBrasilTematicos("raiz"),
+          { href: "../marcas/", rotulo: "Marcas" },
+          { href: "../modelos/", rotulo: "Modelos" },
+          { href: "../rankings/", rotulo: "Rankings" },
+          { href: "../comparar/", rotulo: "Comparar frotas" },
+        ],
+        linksDeSecoesExtra(secoesExtraPesquisa),
+      ),
       faq,
       datasetNome: `Pesquisa de frota no Brasil (${competenciaRotulo})`,
       datasetDescricao: descricao,
@@ -11799,10 +11813,15 @@ export function gerarSeoEstatico({
     const linksMapaInterativo = [
       { href: "../", rotulo: "Abrir mapa interativo" },
     ];
+    const linksDiretoriosMapa = linksDiretoriosSeoTopoFunil(1);
     const secoesExtraMapa = [
       {
         titulo: "Brasil e temas nacionais",
         links: linksBrasilNacional,
+      },
+      {
+        titulo: "Marcas, modelos e pesquisa",
+        links: linksDiretoriosMapa,
       },
       {
         titulo: "Exclusivos",
@@ -11822,15 +11841,15 @@ export function gerarSeoEstatico({
       },
     ];
     const h1 = "Mapa do site";
-    const lead = `Índice das páginas estáticas do Quantos Carros com dados SENATRAN (${competenciaRotulo}) — Brasil, regiões, estados, exclusivos e o mapa interativo.`;
-    const descricao = `Mapa do site do Quantos Carros: navegue pelas páginas estáticas de Brasil, regiões, estados, carros exclusivos, motos exclusivas, rankings e o mapa interativo (SENATRAN, ${competenciaRotulo}).`;
+    const lead = `Índice das páginas estáticas do Quantos Carros com dados SENATRAN (${competenciaRotulo}) — Brasil, diretórios de marcas e modelos, pesquisa, regiões, estados, exclusivos e o mapa interativo.`;
+    const descricao = `Mapa do site do Quantos Carros: navegue pelas páginas estáticas de Brasil, marcas, modelos, pesquisa, regiões, estados, carros exclusivos, motos exclusivas, rankings e o mapa interativo (SENATRAN, ${competenciaRotulo}).`;
     const canonical = `${URL_BASE}/mapa-do-site/`;
     const titulo = `Mapa do site — ${NOME_SITE}`;
     const faq = [
       {
         pergunta: "O que há neste mapa do site?",
         resposta:
-          "Links para as páginas estáticas principais: frota nacional e temas, exclusivos (carros e motos em páginas separadas), as 5 regiões IBGE, os 27 estados e o mapa interativo.",
+          "Links para as páginas estáticas principais: frota nacional e temas, diretório de marcas, diretório de modelos, pesquisar frota, exclusivos (carros e motos em páginas separadas), as 5 regiões IBGE, os 27 estados e o mapa interativo.",
       },
       {
         pergunta: "Carros exclusivos e motos exclusivas ficam misturados?",
