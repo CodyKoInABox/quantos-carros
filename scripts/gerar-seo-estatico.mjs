@@ -3158,7 +3158,9 @@ main{max-width:52rem;margin:0 auto;padding:1.5rem 1.25rem 3rem}
 .brand a{color:var(--accent);text-decoration:none}
 h1{font-size:clamp(1.45rem,3.2vw,2rem);line-height:1.2;margin:0 0 .75rem}
 .lead{color:var(--muted);margin:0 0 1rem}
-.numero{font-size:clamp(2rem,6vw,3rem);font-weight:800;color:var(--num);margin:0 0 .35rem;letter-spacing:-.02em}
+.numero{margin:0 0 .35rem}
+.numero-rotulo{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;font-weight:600;color:var(--muted);margin:0 0 .15rem}
+.numero-valor{display:block;font-size:clamp(2rem,6vw,3rem);font-weight:800;color:var(--num);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .kpi-lider{margin:0 0 1rem;color:var(--muted);font-size:1rem}
 .kpi-lider-rotulo{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;font-weight:600;margin:0 0 .15rem}
 .kpi-lider-valor{font-size:clamp(1.15rem,2.8vw,1.45rem);font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums}
@@ -3254,8 +3256,9 @@ function linksNav(itens) {
  * Monta HTML estático completo (sem redirect).
  * `profundidade`: níveis de `../` até a raiz do site (1 = brasil, 4 = exclusivos/…/regiao/…).
  *
- * `total` alimenta o KPI com `aria-label="Total de veículos"` — deve ser sempre o
- * total real da frota do recorte (Brasil/UF/…), nunca a contagem do 1º colocado.
+ * `total` alimenta o KPI "Total de veículos" (legenda visível + aria-label) — deve
+ * ser sempre o total real da frota do recorte (Brasil/UF/região/…), nunca a contagem
+ * do 1º colocado nem a soma parcial de uma dimensão incompleta.
  * Para destacar o líder, use `kpiLider: { rotulo, total }` (rótulo explícito).
  */
 export function montarHtmlPagina(pagina) {
@@ -3375,7 +3378,7 @@ ${breadcrumbHtml}
 <p class="brand"><a href="${escapeHtml(homeHref)}">${escapeHtml(NOME_SITE)}</a></p>
 <h1>${escapeHtml(h1)}</h1>
 <p class="lead">${escapeHtml(lead)}</p>
-<p class="numero" aria-label="Total de veículos">${escapeHtml(formatarNumero(total))}</p>
+<p class="numero" aria-label="Total de veículos"><span class="numero-rotulo">Total de veículos</span><span class="numero-valor">${escapeHtml(formatarNumero(total))}</span></p>
 ${kpiLiderHtml}<p class="fonte">Referência: ${escapeHtml(competenciaRotulo)} · Fonte: <a href="${escapeHtml(fonteUrl)}">${escapeHtml(fonteNome)}</a></p>
 ${tabelaDestaques(destaquesTitulo, destaques)}
 ${ctasHtml}
@@ -6773,6 +6776,11 @@ export function gerarSeoEstatico({
         (s, c) => s + c.total,
         0,
       );
+      // KPI = frota total oficial da região (soma das UFs); % da tabela = soma da dimensão.
+      const totalFrotaRegiao = estadosReg.reduce(
+        (s, e) => s + (Number(e.total) || 0),
+        0,
+      );
       const lider = itensCombustivel[0];
       const qFlex = qtdSlugDim(itensCombustivel, "alcool-gasolina");
       const qGasolina = qtdSlugDim(itensCombustivel, "gasolina");
@@ -6882,9 +6890,9 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        // KPI "Total de veículos" = soma real de d_combustivel na região
-        // (nunca a contagem do 1º colocado; líder vai em kpiLider).
-        total: totalCombustivelReg,
+        // KPI "Total de veículos" = frota oficial da região (hub /regiao/<slug>/);
+        // percentuais da tabela usam totalCombustivelReg (soma da dimensão).
+        total: totalFrotaRegiao,
         kpiLider: lider
           ? {
               rotulo: `${lider.rotulo} — líder na região`,
@@ -6984,6 +6992,11 @@ export function gerarSeoEstatico({
         throw new Error(`cores vazias na região ${regiao.slug}`);
       }
       const totalCoresReg = itensCores.reduce((s, c) => s + c.total, 0);
+      // KPI = frota total oficial da região (soma das UFs); % da tabela = soma da dimensão.
+      const totalFrotaRegiao = estadosReg.reduce(
+        (s, e) => s + (Number(e.total) || 0),
+        0,
+      );
       const lider = itensCores[0];
       const qBranca = qtdSlugDim(itensCores, "branca");
       const qPreta = qtdSlugDim(itensCores, "preta");
@@ -7079,9 +7092,9 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        // KPI "Total de veículos" = soma real de c_cor na região
-        // (nunca a contagem do 1º colocado; líder vai em kpiLider).
-        total: totalCoresReg,
+        // KPI "Total de veículos" = frota oficial da região (hub /regiao/<slug>/);
+        // percentuais da tabela usam totalCoresReg (soma da dimensão).
+        total: totalFrotaRegiao,
         kpiLider: lider
           ? {
               rotulo: `${lider.rotulo} — líder na região`,
@@ -7190,6 +7203,11 @@ export function gerarSeoEstatico({
         throw new Error(`ano de fabricação vazio na região ${regiao.slug}`);
       }
       const totalAnosReg = itensAnosReg.reduce((s, a) => s + a.total, 0);
+      // KPI = frota total oficial da região (soma das UFs); % da tabela = soma da dimensão.
+      const totalFrotaRegiao = estadosReg.reduce(
+        (s, e) => s + (Number(e.total) || 0),
+        0,
+      );
       const comAno = itensAnosReg.filter((a) => a.ano > 0);
       const lider = [...comAno].sort(
         (a, b) => b.total - a.total || b.ano - a.ano,
@@ -7292,9 +7310,9 @@ export function gerarSeoEstatico({
         canonical,
         h1,
         lead,
-        // KPI "Total de veículos" = soma real das faixas/anos na região
-        // (nunca a contagem do 1º colocado; líder vai em kpiLider).
-        total: totalAnosReg,
+        // KPI "Total de veículos" = frota oficial da região (hub /regiao/<slug>/);
+        // percentuais da tabela usam totalAnosReg (soma da dimensão).
+        total: totalFrotaRegiao,
         kpiLider: lider
           ? {
               rotulo: `Ano ${lider.rotulo} — líder na região`,
