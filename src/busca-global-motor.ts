@@ -14,7 +14,12 @@ import {
   type ItemBusca,
 } from "./busca";
 import {
+  ehHrefBrasilTematicoIntencao,
   ehHrefRankingIntencao,
+  HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
+  HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+  HASH_BRASIL_CORES_INTENCAO,
+  HASH_BRASIL_TIPOS_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   interpretarIntencaoBuscaGlobal,
@@ -311,6 +316,53 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     detalhe: "página",
     href: HASH_BRASIL,
     aliases: ["brasil", "pais", "nacional"],
+  },
+  {
+    titulo: "Combustível no Brasil",
+    detalhe: "elétricos, híbridos, flex…",
+    href: HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+    aliases: [
+      "combustivel",
+      "frota por combustivel",
+      "carros eletricos",
+      "carros hibridos",
+      "eletricos no brasil",
+      "hibridos no brasil",
+    ],
+  },
+  {
+    titulo: "Cores no Brasil",
+    detalhe: "cores mais comuns da frota",
+    href: HASH_BRASIL_CORES_INTENCAO,
+    aliases: [
+      "cores",
+      "cores de carros",
+      "frota por cor",
+      "cor mais comum",
+      "carros brancos",
+    ],
+  },
+  {
+    titulo: "Ano de fabricação no Brasil",
+    detalhe: "idade da frota nacional",
+    href: HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
+    aliases: [
+      "ano de fabricacao",
+      "idade da frota",
+      "carros por ano de fabricacao",
+      "ano fabricacao",
+    ],
+  },
+  {
+    titulo: "Tipos de veículos no Brasil",
+    detalhe: "automóveis, caminhões, ônibus…",
+    href: HASH_BRASIL_TIPOS_INTENCAO,
+    aliases: [
+      "tipos de veiculos",
+      "frota por tipo",
+      "quantos caminhoes",
+      "tipos de veiculo",
+    ],
   },
   {
     titulo: "Rankings",
@@ -691,6 +743,26 @@ function temFiltroExtraAlemDeMarcaModeloLocal(f: FiltrosParser): boolean {
  */
 export function filtrosSaoMarcaComLocalidade(f: FiltrosParser): boolean {
   return !!(f.marca || f.modelo) && !!f.local && f.local.tipo !== "brasil";
+}
+
+/**
+ * Dimensão SENATRAN real (cor/combustível/ano/…) + cidade/UF/região (não Brasil)
+ * — “carros brancos em curitiba” / “elétricos em SP” abrem `#/pesquisa?…`
+ * no topo (em vez da página temática nacional ou só o município).
+ * Não usa `tipo` sozinho: o parser infere `automóvel` de “carros em X”.
+ */
+export function filtrosSaoDimensaoComLocalidade(f: FiltrosParser): boolean {
+  if (!f.local || f.local.tipo === "brasil") return false;
+  return !!(
+    f.cor ||
+    f.combustivel ||
+    f.potencia ||
+    f.especie ||
+    f.eixos ||
+    f.restricao ||
+    f.anoFab !== undefined ||
+    f.anoMod !== undefined
+  );
 }
 
 /**
@@ -1309,14 +1381,16 @@ export function buscarGlobal(
     (h) =>
       h === "#/comparar" ||
       ehHrefRankingIntencao(h) ||
+      ehHrefBrasilTematicoIntencao(h) ||
       h === HASH_EXCLUSIVOS ||
       h.startsWith(HASH_EXCLUSIVOS + "?"),
   );
   const marcaComLocal = filtrosSaoMarcaComLocalidade(filtros);
+  const dimensaoComLocal = filtrosSaoDimensaoComLocalidade(filtros);
   const soModelo = filtrosSaoSoModelo(filtros);
   const itemModelo = soModelo ? itemModeloDeFiltros(filtros, ctx) : null;
   const soMarca = filtrosSaoSoMarca(filtros);
-  if (consultaPronta && marcaComLocal) {
+  if (consultaPronta && (marcaComLocal || dimensaoComLocal)) {
     out.push(consultaPronta);
     out.push(...prioritarios);
   } else if (itemModelo) {

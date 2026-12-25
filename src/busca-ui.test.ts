@@ -13,6 +13,10 @@ import {
   criarIndiceVeiculos,
 } from "./busca";
 import {
+  HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
+  HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+  HASH_BRASIL_CORES_INTENCAO,
+  HASH_BRASIL_TIPOS_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
@@ -747,10 +751,23 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     ["estados com mais carros", HASH_RANKING_ESTADOS_INTENCAO],
     ["ranking de estados", HASH_RANKING_ESTADOS_INTENCAO],
     ["ranking de cidades", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    ["carros eletricos no brasil", HASH_BRASIL_COMBUSTIVEL_INTENCAO],
+    ["quantos carros eletricos no brasil", HASH_BRASIL_COMBUSTIVEL_INTENCAO],
+    ["Carros Híbridos no Brasil", HASH_BRASIL_COMBUSTIVEL_INTENCAO],
+    ["frota por combustivel", HASH_BRASIL_COMBUSTIVEL_INTENCAO],
+    ["cores de carros no brasil", HASH_BRASIL_CORES_INTENCAO],
+    ["cor mais comum de carro", HASH_BRASIL_CORES_INTENCAO],
+    ["carros brancos no brasil", HASH_BRASIL_CORES_INTENCAO],
+    ["idade da frota", HASH_BRASIL_ANO_FABRICACAO_INTENCAO],
+    ["ano de fabricacao no brasil", HASH_BRASIL_ANO_FABRICACAO_INTENCAO],
+    ["tipos de veiculos no brasil", HASH_BRASIL_TIPOS_INTENCAO],
+    ["quantos caminhoes no brasil", HASH_BRASIL_TIPOS_INTENCAO],
+    ["frota por tipo", HASH_BRASIL_TIPOS_INTENCAO],
   ])("sugestões: “%s” → %s", (q, href) => {
     const sugs = sugestoesFrotaRankingHome(q);
     expect(sugs.length).toBeGreaterThanOrEqual(1);
     expect(sugs[0]?.href).toBe(href);
+    expect(sugs[0]?.nome.length).toBeGreaterThan(0);
     const { sugestoes } = resultadosBuscaHome(q, indice, {
       comFrotaRanking: true,
     });

@@ -103,8 +103,16 @@ export function lerRota(
   const es = /^#\/estado\/([a-z]{2})\/?$/i.exec(hash.split("?")[0]!);
   if (es) return { pagina: "estado", uf: es[1]!.toUpperCase() };
   // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em brasil.ts /
-  // pagina-brasil.ts.
-  if (/^#\/brasil\/?$/i.test(hash.split("?")[0]!)) return { pagina: "brasil" };
+  // pagina-brasil.ts. Slugs temáticos (`/combustivel`, `/cores`,
+  // `/ano-fabricacao`, `/tipos-de-veiculos`) espelham o SEO estático e
+  // abrem a mesma página Brasil na SPA.
+  if (
+    /^#\/brasil(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos))?\/?$/i.test(
+      hash.split("?")[0]!,
+    )
+  ) {
+    return { pagina: "brasil" };
+  }
   // Aceita query (`?uf=`, `?regiao=`, `?tema=`, `?q=`); a lógica do filtro fica em destaques.ts.
   if (/^#\/destaques\/?$/i.test(hash.split("?")[0]!))
     return { pagina: "destaques" };

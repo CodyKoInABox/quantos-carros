@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   classificarLocalIntencao,
+  detectarDimensaoBrasilIntencao,
   detectarPaginasIntencao,
+  HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
+  HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+  HASH_BRASIL_CORES_INTENCAO,
+  HASH_BRASIL_TIPOS_INTENCAO,
   HASH_COMPARAR_INTENCAO,
   HASH_MOTOS_EXCLUSIVAS_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
@@ -132,6 +137,48 @@ describe("detectarPaginasIntencao", () => {
     expect(detectarPaginasIntencao(["ranking"])).toEqual([
       HASH_RANKING_INTENCAO,
     ]);
+  });
+
+  it("dimensões temáticas nacionais (combustível / cores / ano / tipos)", () => {
+    expect(detectarPaginasIntencao(["frota", "por", "combustivel"])).toEqual([
+      HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["carros", "eletricos"])).toEqual([
+      HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["cores", "de", "carros"])).toEqual([
+      HASH_BRASIL_CORES_INTENCAO,
+    ]);
+    expect(
+      detectarPaginasIntencao(["cor", "mais", "comum", "de", "carro"]),
+    ).toEqual([HASH_BRASIL_CORES_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["carros", "por", "ano", "de", "fabricacao"]),
+    ).toEqual([HASH_BRASIL_ANO_FABRICACAO_INTENCAO]);
+    expect(detectarPaginasIntencao(["idade", "da", "frota"])).toEqual([
+      HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["tipos", "de", "veiculos"])).toEqual([
+      HASH_BRASIL_TIPOS_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["quantos", "caminhoes"])).toEqual([
+      HASH_BRASIL_TIPOS_INTENCAO,
+    ]);
+    // Exclusivos / ranking ganham da dimensão.
+    expect(detectarPaginasIntencao(["eletricos", "exclusivos"])).toEqual([
+      HASH_EXCLUSIVOS,
+    ]);
+    expect(
+      detectarPaginasIntencao(["cidades", "com", "mais", "carros"]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+  });
+});
+
+describe("detectarDimensaoBrasilIntencao", () => {
+  it("prioriza combustível sobre cores quando ambos aparecem", () => {
+    expect(
+      detectarDimensaoBrasilIntencao(["carros", "brancos", "eletricos"]),
+    ).toBe(HASH_BRASIL_COMBUSTIVEL_INTENCAO);
   });
 });
 
@@ -492,6 +539,74 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     expect(motosCid.paginasPrioritarias).not.toContain(
       HASH_MOTOS_EXCLUSIVAS_INTENCAO,
     );
+  });
+});
+
+describe("interpretarIntencaoBuscaGlobal — dimensões temáticas nacionais", () => {
+  it.each([
+    ["carros eletricos no brasil", HASH_BRASIL_COMBUSTIVEL_INTENCAO],
+    ["quantos carros eletricos no brasil", HASH_BRASIL_COMBUSTIVEL_INTENCAO],
+    ["Carros Elétricos no Brasil", HASH_BRASIL_COMBUSTIVEL_INTENCAO],
+    ["carros hibridos no brasil", HASH_BRASIL_COMBUSTIVEL_INTENCAO],
+    ["frota por combustivel", HASH_BRASIL_COMBUSTIVEL_INTENCAO],
+    ["combustivel dos carros", HASH_BRASIL_COMBUSTIVEL_INTENCAO],
+    ["cores de carros no brasil", HASH_BRASIL_CORES_INTENCAO],
+    ["cor mais comum de carro", HASH_BRASIL_CORES_INTENCAO],
+    ["carros brancos no brasil", HASH_BRASIL_CORES_INTENCAO],
+    ["frota por cor", HASH_BRASIL_CORES_INTENCAO],
+    ["carros por ano de fabricacao", HASH_BRASIL_ANO_FABRICACAO_INTENCAO],
+    ["idade da frota", HASH_BRASIL_ANO_FABRICACAO_INTENCAO],
+    ["ano de fabricacao no brasil", HASH_BRASIL_ANO_FABRICACAO_INTENCAO],
+    ["Ano de fabricação no Brasil", HASH_BRASIL_ANO_FABRICACAO_INTENCAO],
+    ["tipos de veiculos no brasil", HASH_BRASIL_TIPOS_INTENCAO],
+    ["quantos caminhoes no brasil", HASH_BRASIL_TIPOS_INTENCAO],
+    ["frota por tipo", HASH_BRASIL_TIPOS_INTENCAO],
+  ])("“%s” → %s (sem #/brasil genérico)", (q, href) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([href]);
+    expect(i.querBrasil).toBe(false);
+    expect(i.paginasPrioritarias).not.toContain(HASH_BRASIL);
+    expect(i.grupoExclusivos).toBeNull();
+    expect(i.marcasCandidatas).not.toContain("eletrico");
+    expect(i.marcasCandidatas).not.toContain("branco");
+    expect(i.marcasCandidatas).not.toContain("caminhao");
+  });
+
+  it("cor/combustível + cidade/UF cede à pesquisa (sem página temática)", () => {
+    const corCid = interpretarIntencaoBuscaGlobal(
+      "carros brancos em curitiba",
+      ctx,
+    );
+    expect(corCid.localCandidato).toBe("curitiba");
+    expect(corCid.paginasPrioritarias).not.toContain(
+      HASH_BRASIL_CORES_INTENCAO,
+    );
+    expect(corCid.paginasPrioritarias).not.toContain(HASH_BRASIL);
+
+    const eleUf = interpretarIntencaoBuscaGlobal("eletricos em sp", ctx);
+    expect(eleUf.localCandidato).toBe("sp");
+    expect(eleUf.paginasPrioritarias).not.toContain(
+      HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+    );
+  });
+
+  it("não confunde dimensão com exclusivos, ranking ou cidade/marca", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal("eletricos exclusivos", ctx)
+        .paginasPrioritarias,
+    ).toContain(HASH_EXCLUSIVOS);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com mais carros", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("quantos carros no brasil", ctx)
+        .paginasPrioritarias,
+    ).toContain(HASH_BRASIL);
+    expect(
+      interpretarIntencaoBuscaGlobal("quantos carros no brasil", ctx)
+        .paginasPrioritarias,
+    ).not.toContain(HASH_BRASIL_COMBUSTIVEL_INTENCAO);
   });
 });
 
