@@ -3,6 +3,7 @@ import {
   classificarLocalIntencao,
   detectarDimensaoBrasilIntencao,
   detectarPaginasIntencao,
+  detectarSlugDimensaoIntencao,
   HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
   HASH_BRASIL_COMBUSTIVEL_INTENCAO,
   HASH_BRASIL_CORES_INTENCAO,
@@ -14,11 +15,15 @@ import {
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+  hashTemaEstadoIntencao,
+  hashTemaRegiaoIntencao,
   interpretarIntencaoBuscaGlobal,
   montarSubtituloExclusivos,
   normalizarConsultaNatural,
   PLURAIS_MARCA_PT,
   singularizarTermoMarca,
+  slugRegiaoDoLocalTematicoIntencao,
+  ufDoLocalTematicoIntencao,
 } from "./busca-global-intencao";
 import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
 
@@ -174,11 +179,44 @@ describe("detectarPaginasIntencao", () => {
   });
 });
 
-describe("detectarDimensaoBrasilIntencao", () => {
+describe("detectarDimensaoBrasilIntencao / detectarSlugDimensaoIntencao", () => {
   it("prioriza combustível sobre cores quando ambos aparecem", () => {
     expect(
       detectarDimensaoBrasilIntencao(["carros", "brancos", "eletricos"]),
     ).toBe(HASH_BRASIL_COMBUSTIVEL_INTENCAO);
+    expect(
+      detectarSlugDimensaoIntencao(["carros", "brancos", "eletricos"]),
+    ).toBe("combustivel");
+  });
+
+  it("detecta marcas/modelos como slug (sem página #/brasil)", () => {
+    expect(detectarSlugDimensaoIntencao(["marcas", "mais", "comuns"])).toBe(
+      "marcas",
+    );
+    expect(detectarSlugDimensaoIntencao(["modelos", "mais", "comuns"])).toBe(
+      "modelos",
+    );
+    expect(detectarDimensaoBrasilIntencao(["marcas", "mais", "comuns"])).toBe(
+      null,
+    );
+  });
+});
+
+describe("ufDoLocalTematicoIntencao / slugRegiaoDoLocalTematicoIntencao", () => {
+  it("homônimos cidade+UF preferem o estado na página temática", () => {
+    expect(ufDoLocalTematicoIntencao("sao paulo", ctx)).toBe("SP");
+    expect(ufDoLocalTematicoIntencao("rio de janeiro", ctx)).toBe("RJ");
+    expect(ufDoLocalTematicoIntencao("sp", ctx)).toBe("SP");
+    expect(ufDoLocalTematicoIntencao("minas gerais", ctx)).toBe("MG");
+    expect(ufDoLocalTematicoIntencao("curitiba", ctx)).toBeNull();
+  });
+
+  it("resolve slugs de região", () => {
+    expect(slugRegiaoDoLocalTematicoIntencao("nordeste")).toBe("nordeste");
+    expect(slugRegiaoDoLocalTematicoIntencao("centro oeste")).toBe(
+      "centro-oeste",
+    );
+    expect(slugRegiaoDoLocalTematicoIntencao("sul")).toBe("sul");
   });
 });
 
@@ -572,7 +610,7 @@ describe("interpretarIntencaoBuscaGlobal — dimensões temáticas nacionais", (
     expect(i.marcasCandidatas).not.toContain("caminhao");
   });
 
-  it("cor/combustível + cidade/UF cede à pesquisa (sem página temática)", () => {
+  it("cor/combustível + cidade cede à pesquisa (sem página temática)", () => {
     const corCid = interpretarIntencaoBuscaGlobal(
       "carros brancos em curitiba",
       ctx,
@@ -582,12 +620,28 @@ describe("interpretarIntencaoBuscaGlobal — dimensões temáticas nacionais", (
       HASH_BRASIL_CORES_INTENCAO,
     );
     expect(corCid.paginasPrioritarias).not.toContain(HASH_BRASIL);
+    expect(corCid.paginasPrioritarias).not.toContain(
+      hashTemaEstadoIntencao("PR", "cores"),
+    );
+  });
 
+  it("cor/combustível específico + UF/região → sub-rota temática (pesquisa no motor)", () => {
     const eleUf = interpretarIntencaoBuscaGlobal("eletricos em sp", ctx);
     expect(eleUf.localCandidato).toBe("sp");
     expect(eleUf.paginasPrioritarias).not.toContain(
       HASH_BRASIL_COMBUSTIVEL_INTENCAO,
     );
+    expect(eleUf.paginasPrioritarias).toEqual([
+      hashTemaEstadoIntencao("SP", "combustivel"),
+    ]);
+
+    const hibPr = interpretarIntencaoBuscaGlobal(
+      "carros hibridos no parana",
+      ctx,
+    );
+    expect(hibPr.paginasPrioritarias).toEqual([
+      hashTemaEstadoIntencao("PR", "combustivel"),
+    ]);
   });
 
   it("não confunde dimensão com exclusivos, ranking ou cidade/marca", () => {
@@ -607,6 +661,52 @@ describe("interpretarIntencaoBuscaGlobal — dimensões temáticas nacionais", (
       interpretarIntencaoBuscaGlobal("quantos carros no brasil", ctx)
         .paginasPrioritarias,
     ).not.toContain(HASH_BRASIL_COMBUSTIVEL_INTENCAO);
+  });
+});
+
+describe("interpretarIntencaoBuscaGlobal — dimensões + estado/região", () => {
+  it.each([
+    ["combustivel em sp", hashTemaEstadoIntencao("SP", "combustivel")],
+    [
+      "carros eletricos em sao paulo",
+      hashTemaEstadoIntencao("SP", "combustivel"),
+    ],
+    ["carros hibridos no parana", hashTemaEstadoIntencao("PR", "combustivel")],
+    ["cores de carros em minas gerais", hashTemaEstadoIntencao("MG", "cores")],
+    ["cores no nordeste", hashTemaRegiaoIntencao("nordeste", "cores")],
+    ["ano de fabricacao em sc", hashTemaEstadoIntencao("SC", "ano-fabricacao")],
+    ["idade da frota no sul", hashTemaRegiaoIntencao("sul", "ano-fabricacao")],
+    [
+      "tipos de veiculos no rio de janeiro",
+      hashTemaEstadoIntencao("RJ", "tipos-de-veiculos"),
+    ],
+    [
+      "tipos de veiculos no centro-oeste",
+      hashTemaRegiaoIntencao("centro-oeste", "tipos-de-veiculos"),
+    ],
+    ["marcas mais comuns em sp", hashTemaEstadoIntencao("SP", "marcas")],
+    ["marcas no nordeste", hashTemaRegiaoIntencao("nordeste", "marcas")],
+    ["modelos mais comuns em sp", hashTemaEstadoIntencao("SP", "modelos")],
+    ["modelos no sudeste", hashTemaRegiaoIntencao("sudeste", "modelos")],
+  ])("“%s” → %s", (q, href) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([href]);
+    expect(i.paginasPrioritarias).not.toContain(HASH_BRASIL);
+    expect(i.grupoExclusivos).toBeNull();
+  });
+
+  it("marca/modelo específico + lugar não vira página de marcas/modelos", () => {
+    const ferrari = interpretarIntencaoBuscaGlobal("ferrari em sp", ctx);
+    expect(ferrari.marcasCandidatas).toContain("ferrari");
+    expect(ferrari.paginasPrioritarias).not.toContain(
+      hashTemaEstadoIntencao("SP", "marcas"),
+    );
+
+    const corolla = interpretarIntencaoBuscaGlobal("corolla em curitiba", ctx);
+    expect(corolla.marcasCandidatas).toContain("corolla");
+    expect(corolla.paginasPrioritarias).not.toContain(
+      hashTemaEstadoIntencao("PR", "modelos"),
+    );
   });
 });
 

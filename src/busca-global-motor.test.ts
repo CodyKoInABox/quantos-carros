@@ -1280,12 +1280,64 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("quantos caminhoes no brasil", ctxNl)[0]?.href).toBe(
       "#/brasil/tipos-de-veiculos",
     );
-    // Recorte específico + lugar → pesquisa avançada no topo.
+    // Recorte específico + cidade → pesquisa avançada no topo.
     expect(
       buscarGlobal("carros brancos em curitiba", ctxNl)[0]?.categoria,
     ).toBe("consulta");
-    expect(buscarGlobal("eletricos em sp", ctxNl)[0]?.categoria).toBe(
-      "consulta",
+    // Recorte específico + UF → pesquisa no topo + sub-rota temática.
+    const eleSp = buscarGlobal("eletricos em sp", ctxNl);
+    expect(eleSp[0]?.categoria).toBe("consulta");
+    expect(eleSp.some((i) => i.href === "#/estado/SP/combustivel")).toBe(true);
+  });
+
+  it("dimensões temáticas por estado e região", () => {
+    expect(buscarGlobal("combustivel em sp", ctxNl)[0]?.href).toBe(
+      "#/estado/SP/combustivel",
+    );
+    expect(buscarGlobal("combustivel em sp", ctxNl)[0]?.titulo).toMatch(
+      /combustível/i,
+    );
+    expect(
+      buscarGlobal("carros eletricos em sao paulo", ctxNl).some(
+        (i) => i.href === "#/estado/SP/combustivel",
+      ),
+    ).toBe(true);
+    expect(buscarGlobal("cores no nordeste", ctxNl)[0]?.href).toBe(
+      "#/regiao/nordeste/cores",
+    );
+    expect(buscarGlobal("cores no nordeste", ctxNl)[0]?.titulo).toMatch(
+      /cores no nordeste/i,
+    );
+    expect(buscarGlobal("idade da frota no sul", ctxNl)[0]?.href).toBe(
+      "#/regiao/sul/ano-fabricacao",
+    );
+    expect(buscarGlobal("ano de fabricacao em sc", ctxNl)[0]?.href).toBe(
+      "#/estado/SC/ano-fabricacao",
+    );
+    expect(
+      buscarGlobal("tipos de veiculos no rio de janeiro", ctxNl)[0]?.href,
+    ).toBe("#/estado/RJ/tipos-de-veiculos");
+    expect(
+      buscarGlobal("tipos de veiculos no centro-oeste", ctxNl)[0]?.href,
+    ).toBe("#/regiao/centro-oeste/tipos-de-veiculos");
+    expect(buscarGlobal("marcas mais comuns em sp", ctxNl)[0]?.href).toBe(
+      "#/estado/SP/marcas",
+    );
+    expect(buscarGlobal("marcas no nordeste", ctxNl)[0]?.href).toBe(
+      "#/regiao/nordeste/marcas",
+    );
+    expect(buscarGlobal("modelos mais comuns em sp", ctxNl)[0]?.href).toBe(
+      "#/estado/SP/modelos",
+    );
+    expect(buscarGlobal("modelos no sudeste", ctxNl)[0]?.href).toBe(
+      "#/regiao/sudeste/modelos",
+    );
+    // Preposições pt-BR: SP → em, PR → no, BA → na.
+    expect(buscarGlobal("cores em minas gerais", ctxNl)[0]?.titulo).toMatch(
+      /em minas gerais/i,
+    );
+    expect(buscarGlobal("combustivel no parana", ctxNl)[0]?.titulo).toMatch(
+      /no paran/i,
     );
   });
 

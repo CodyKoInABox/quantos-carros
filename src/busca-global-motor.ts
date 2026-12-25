@@ -14,8 +14,9 @@ import {
   type ItemBusca,
 } from "./busca";
 import {
-  ehHrefBrasilTematicoIntencao,
+  ehHrefEstadoRegiaoTematicoIntencao,
   ehHrefRankingIntencao,
+  ehHrefTematicoIntencao,
   HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
   HASH_BRASIL_COMBUSTIVEL_INTENCAO,
   HASH_BRASIL_CORES_INTENCAO,
@@ -24,6 +25,7 @@ import {
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   interpretarIntencaoBuscaGlobal,
   type IntencaoBuscaGlobal,
+  type SlugTemaIntencao,
 } from "./busca-global-intencao";
 import type { Municipios } from "./dados";
 import { listarFavoritos, type Favorito } from "./favoritos";
@@ -45,6 +47,12 @@ import {
   hashMunicipio,
 } from "./rotas";
 import { slugTipo } from "./selecao";
+import {
+  locativoEstadoSeo,
+  locativoRegiaoSeo,
+  nomeRegiaoSeo,
+  nomeUfSeo,
+} from "./seo-metadados";
 
 const HASH_MAPA = "#/";
 /** Página nacional de motos exclusivas (mesmo href indexado em `PAGINAS_BUSCA_GLOBAL`). */
@@ -765,6 +773,76 @@ export function filtrosSaoDimensaoComLocalidade(f: FiltrosParser): boolean {
   );
 }
 
+const ROTULO_TEMA_TERRITORIO: Readonly<
+  Record<SlugTemaIntencao, { titulo: string; detalhe: string }>
+> = {
+  combustivel: {
+    titulo: "Combustível",
+    detalhe: "elétricos, híbridos, flex…",
+  },
+  cores: { titulo: "Cores", detalhe: "cores mais comuns da frota" },
+  "ano-fabricacao": {
+    titulo: "Ano de fabricação",
+    detalhe: "idade da frota",
+  },
+  "tipos-de-veiculos": {
+    titulo: "Tipos de veículos",
+    detalhe: "automóveis, caminhões, ônibus…",
+  },
+  marcas: { titulo: "Marcas", detalhe: "marcas mais registradas" },
+  modelos: { titulo: "Modelos", detalhe: "modelos mais registrados" },
+};
+
+const RE_TEMA_ESTADO =
+  /^#\/estado\/([a-z]{2})\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos)$/i;
+const RE_TEMA_REGIAO =
+  /^#\/regiao\/([a-z-]+)\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos)$/i;
+
+/**
+ * Item de página temática `#/estado/<UF>/<tema>` ou `#/regiao/<slug>/<tema>`
+ * com preposição pt-BR correta (`em São Paulo`, `no Paraná`, `na Bahia`,
+ * `no Nordeste`).
+ */
+export function itemTemaEstadoRegiao(
+  href: string,
+  ctx: ContextoBuscaGlobal,
+): ItemBuscaGlobal | null {
+  if (!ehHrefEstadoRegiaoTematicoIntencao(href)) return null;
+  const mEst = RE_TEMA_ESTADO.exec(href);
+  if (mEst) {
+    const uf = mEst[1]!.toUpperCase();
+    const tema = mEst[2]!.toLowerCase() as SlugTemaIntencao;
+    const rotulo = ROTULO_TEMA_TERRITORIO[tema];
+    if (!rotulo) return null;
+    const nome = ctx.ufs?.[uf] || nomeUfSeo(uf) || uf;
+    const locativo = locativoEstadoSeo(nome, uf);
+    return {
+      id: "pagina:" + href,
+      categoria: "pagina",
+      titulo: `${rotulo.titulo} ${locativo}`,
+      detalhe: rotulo.detalhe,
+      href,
+    };
+  }
+  const mReg = RE_TEMA_REGIAO.exec(href);
+  if (mReg) {
+    const slug = mReg[1]!.toLowerCase();
+    const tema = mReg[2]!.toLowerCase() as SlugTemaIntencao;
+    const rotulo = ROTULO_TEMA_TERRITORIO[tema];
+    if (!rotulo) return null;
+    const nome = nomeRegiaoSeo(slug) || slug;
+    const locativo = locativoRegiaoSeo(nome);
+    return {
+      id: "pagina:" + href,
+      categoria: "pagina",
+      titulo: `${rotulo.titulo} ${locativo}`,
+      detalhe: rotulo.detalhe,
+      href,
+    };
+  }
+  return null;
+}
+
 /**
  * Só marca+modelo (Brasil ou sem local) — página `#/modelo/…` no topo.
  * Nunca aceita slugs de “Sem modelo informado”.
@@ -1220,6 +1298,11 @@ export function itensPrioritariosDaIntencao(
       });
       return;
     }
+    const temaTerritorio = itemTemaEstadoRegiao(href, ctx);
+    if (temaTerritorio) {
+      add(temaTerritorio);
+      return;
+    }
     // Rankings com query real (`?indicador=`, `?tipo=`): usa o título da base.
     const base = href.split("?")[0] ?? href;
     if (
@@ -1381,7 +1464,7 @@ export function buscarGlobal(
     (h) =>
       h === "#/comparar" ||
       ehHrefRankingIntencao(h) ||
-      ehHrefBrasilTematicoIntencao(h) ||
+      ehHrefTematicoIntencao(h) ||
       h === HASH_EXCLUSIVOS ||
       h.startsWith(HASH_EXCLUSIVOS + "?"),
   );
