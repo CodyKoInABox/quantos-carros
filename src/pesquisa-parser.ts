@@ -270,6 +270,8 @@ export function catalogoPadraoParser(): CatalogoParser {
       ["toyota/hilux", ["hilux", "toyota hilux"]],
       ["chevrolet/onix", ["onix", "chevrolet onix"]],
       ["volkswagen/gol", ["gol", "vw gol", "volkswagen gol"]],
+      ["volkswagen/fusca", ["fusca", "vw fusca", "volkswagen fusca"]],
+      ["volkswagen/golf", ["golf", "vw golf", "volkswagen golf"]],
       ["fiat/uno", ["uno", "fiat uno"]],
       ["fiat/strada", ["strada", "fiat strada"]],
       ["volkswagen/polo", ["polo", "vw polo", "volkswagen polo"]],
