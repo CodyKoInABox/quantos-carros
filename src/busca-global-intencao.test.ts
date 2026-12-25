@@ -6,6 +6,7 @@ import {
   detectarPaginasIntencao,
   detectarSlugDimensaoIntencao,
   detectarSlugDimensaoMunicipioIntencao,
+  ehHrefEstadoRegiaoTematicoIntencao,
   ehHrefMunicipioTematicoIntencao,
   HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
   HASH_BRASIL_COMBUSTIVEL_INTENCAO,
@@ -263,7 +264,7 @@ describe("codigoMunicipioDoLocalTematicoIntencao / detectarSlugDimensaoMunicipio
     );
   });
 
-  it("detecta histórico só no slug municipal", () => {
+  it("detecta histórico / evolução / crescimento (UF, região ou município)", () => {
     expect(
       detectarSlugDimensaoMunicipioIntencao(["historico", "da", "frota"]),
     ).toBe("historico");
@@ -271,7 +272,13 @@ describe("codigoMunicipioDoLocalTematicoIntencao / detectarSlugDimensaoMunicipio
       detectarSlugDimensaoMunicipioIntencao(["evolucao", "da", "frota"]),
     ).toBe("historico");
     expect(detectarSlugDimensaoIntencao(["historico", "da", "frota"])).toBe(
-      null,
+      "historico",
+    );
+    expect(detectarSlugDimensaoIntencao(["evolucao", "da", "frota"])).toBe(
+      "historico",
+    );
+    expect(detectarSlugDimensaoIntencao(["crescimento", "da", "frota"])).toBe(
+      "historico",
     );
   });
 });
@@ -444,16 +451,17 @@ describe("interpretarIntencaoBuscaGlobal — exclusivos locais (cidade/UF/regiã
     "Carros Exclusivos em Curitiba",
     "carros exclusivos em cúritiba",
     "exclusivos em curitiba",
-    "quais carros exclusivos tem no rio de janeiro",
-    "exclusivos em sao paulo",
-  ])("cidade: “%s” → local + carros exclusivos + subtítulo", (q) => {
+  ])("cidade: “%s” → #/exclusivos + subtítulo da cidade", (q) => {
     const i = interpretarIntencaoBuscaGlobal(q, ctx);
     expect(i.paginasPrioritarias).toContain(HASH_EXCLUSIVOS);
     expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
-    expect(i.localCandidato).toMatch(/curitiba|rio de janeiro|sao paulo/);
+    expect(i.paginasPrioritarias.some(ehHrefEstadoRegiaoTematicoIntencao)).toBe(
+      false,
+    );
+    expect(i.localCandidato).toBe("curitiba");
     expect(i.grupoExclusivos).toBe("carros");
     expect(i.subtituloExclusivos).toBe("seção de carros exclusivos da cidade");
-    expect(i.consultaBusca).toMatch(/curitiba|rio de janeiro|sao paulo/);
+    expect(i.consultaBusca).toBe("curitiba");
   });
 
   it.each([
@@ -465,6 +473,9 @@ describe("interpretarIntencaoBuscaGlobal — exclusivos locais (cidade/UF/regiã
     const i = interpretarIntencaoBuscaGlobal(q, ctx);
     expect(i.paginasPrioritarias).toEqual([HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
     expect(i.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
+    expect(i.paginasPrioritarias.some(ehHrefEstadoRegiaoTematicoIntencao)).toBe(
+      false,
+    );
     expect(i.localCandidato).toMatch(/curitiba|sp|floripa/);
     expect(i.grupoExclusivos).toBe("motos");
     expect(i.subtituloExclusivos).toMatch(/motos exclusivas/);
@@ -472,32 +483,80 @@ describe("interpretarIntencaoBuscaGlobal — exclusivos locais (cidade/UF/regiã
   });
 
   it.each([
-    ["carros exclusivos em sc", "sc", "estado"],
-    ["carros exclusivos em SC", "sc", "estado"],
-    ["carros exclusivos em santa catarina", "santa catarina", "estado"],
-    ["carros exclusivos no sul", "sul", "regiao"],
-    ["carros exclusivos na região sul", "sul", "regiao"],
-    ["carros exclusivos no centro-oeste", "centro oeste", "regiao"],
-  ])("UF/região: “%s” → local=%s (%s) + carros", (q, local, tipo) => {
+    [
+      "carros exclusivos em sc",
+      "sc",
+      hashTemaEstadoIntencao("SC", "exclusivos"),
+    ],
+    [
+      "carros exclusivos em SC",
+      "sc",
+      hashTemaEstadoIntencao("SC", "exclusivos"),
+    ],
+    [
+      "carros exclusivos em santa catarina",
+      "santa catarina",
+      hashTemaEstadoIntencao("SC", "exclusivos"),
+    ],
+    ["exclusivos em sp", "sp", hashTemaEstadoIntencao("SP", "exclusivos")],
+    [
+      "exclusivos em sao paulo",
+      "sao paulo",
+      hashTemaEstadoIntencao("SP", "exclusivos"),
+    ],
+    [
+      "quais carros exclusivos tem no rio de janeiro",
+      "rio de janeiro",
+      hashTemaEstadoIntencao("RJ", "exclusivos"),
+    ],
+    [
+      "carros exclusivos no sul",
+      "sul",
+      hashTemaRegiaoIntencao("sul", "exclusivos"),
+    ],
+    [
+      "carros exclusivos na região sul",
+      "sul",
+      hashTemaRegiaoIntencao("sul", "exclusivos"),
+    ],
+    [
+      "carros exclusivos no centro-oeste",
+      "centro oeste",
+      hashTemaRegiaoIntencao("centro-oeste", "exclusivos"),
+    ],
+    ["exclusivos no sul", "sul", hashTemaRegiaoIntencao("sul", "exclusivos")],
+    ["motos raras no sudeste", "sudeste", HASH_MOTOS_EXCLUSIVAS_INTENCAO],
+  ])("UF/região: “%s” → %s", (q, local, href) => {
     const i = interpretarIntencaoBuscaGlobal(q, ctx);
-    expect(i.paginasPrioritarias).toContain(HASH_EXCLUSIVOS);
-    expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
+    expect(i.paginasPrioritarias).toEqual([href]);
     expect(i.localCandidato).toBe(local);
-    expect(i.grupoExclusivos).toBe("carros");
-    expect(classificarLocalIntencao(i.localCandidato, ctx)).toBe(tipo);
-    expect(i.subtituloExclusivos).toBe(
-      tipo === "estado"
-        ? "seção de carros exclusivos do estado"
-        : "seção de carros exclusivos da região",
-    );
+    if (href === HASH_MOTOS_EXCLUSIVAS_INTENCAO) {
+      expect(i.grupoExclusivos).toBe("motos");
+      expect(i.subtituloExclusivos).toBe("seção de motos exclusivas da região");
+    } else {
+      expect(i.grupoExclusivos).toBe("carros");
+      expect(i.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
+      expect(i.paginasPrioritarias).not.toContain(
+        HASH_MOTOS_EXCLUSIVAS_INTENCAO,
+      );
+      const tipo = href.startsWith("#/regiao/") ? "regiao" : "estado";
+      expect(i.subtituloExclusivos).toBe(
+        tipo === "estado"
+          ? "seção de carros exclusivos do estado"
+          : "seção de carros exclusivos da região",
+      );
+    }
   });
 
-  it("motos exclusivas em sp → estado, sem misturar carros", () => {
+  it("motos exclusivas em sp → #/exclusivos?cat=… (nunca /estado/…/exclusivos)", () => {
     const i = interpretarIntencaoBuscaGlobal("motos exclusivas em sp", ctx);
     expect(i.localCandidato).toBe("sp");
     expect(i.grupoExclusivos).toBe("motos");
     expect(i.subtituloExclusivos).toBe("seção de motos exclusivas do estado");
     expect(i.paginasPrioritarias).toEqual([HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
+    expect(i.paginasPrioritarias).not.toContain(
+      hashTemaEstadoIntencao("SP", "exclusivos"),
+    );
   });
 
   it("rio grande do sul não colapsa em região “sul”", () => {
@@ -506,7 +565,9 @@ describe("interpretarIntencaoBuscaGlobal — exclusivos locais (cidade/UF/regiã
       ctx,
     );
     expect(i.localCandidato).toBe("rio grande do sul");
-    expect(classificarLocalIntencao(i.localCandidato, ctx)).toBe("estado");
+    expect(i.paginasPrioritarias).toEqual([
+      hashTemaEstadoIntencao("RS", "exclusivos"),
+    ]);
     expect(i.subtituloExclusivos).toBe("seção de carros exclusivos do estado");
   });
 });
@@ -747,6 +808,23 @@ describe("interpretarIntencaoBuscaGlobal — dimensões + estado/região", () =>
     ["marcas no nordeste", hashTemaRegiaoIntencao("nordeste", "marcas")],
     ["modelos mais comuns em sp", hashTemaEstadoIntencao("SP", "modelos")],
     ["modelos no sudeste", hashTemaRegiaoIntencao("sudeste", "modelos")],
+    ["evolucao da frota em sp", hashTemaEstadoIntencao("SP", "historico")],
+    [
+      "historico de carros em minas gerais",
+      hashTemaEstadoIntencao("MG", "historico"),
+    ],
+    [
+      "evolucao da frota no sudeste",
+      hashTemaRegiaoIntencao("sudeste", "historico"),
+    ],
+    [
+      "historico de veiculos no sul",
+      hashTemaRegiaoIntencao("sul", "historico"),
+    ],
+    [
+      "crescimento da frota no nordeste",
+      hashTemaRegiaoIntencao("nordeste", "historico"),
+    ],
   ])("“%s” → %s", (q, href) => {
     const i = interpretarIntencaoBuscaGlobal(q, ctx);
     expect(i.paginasPrioritarias).toEqual([href]);
@@ -849,7 +927,9 @@ describe("interpretarIntencaoBuscaGlobal — dimensões + município", () => {
       "carros exclusivos em sao paulo",
       ctx,
     );
-    expect(carros.paginasPrioritarias).toContain(HASH_EXCLUSIVOS);
+    expect(carros.paginasPrioritarias).toEqual([
+      hashTemaEstadoIntencao("SP", "exclusivos"),
+    ]);
     expect(
       carros.paginasPrioritarias.some(ehHrefMunicipioTematicoIntencao),
     ).toBe(false);

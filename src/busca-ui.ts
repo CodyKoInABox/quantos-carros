@@ -417,9 +417,10 @@ const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
 
 /**
  * Sugestões de frota nacional, rankings e dimensões temáticas (Brasil /
- * estado / região / município) para a barra da Home, reusando
- * `interpretarIntencaoBuscaGlobal` (mesmo destino que o Ctrl+K).
- * Exclusivos / marca+local / modelo ficam em `buscar()`.
+ * estado / região / município — inclui histórico e exclusivos de UF/região)
+ * para a barra da Home, reusando `interpretarIntencaoBuscaGlobal`
+ * (mesmo destino que o Ctrl+K).
+ * Exclusivos de município / motos / marca+local / modelo ficam em `buscar()`.
  * Municípios precisam de `ctx.municipios` (UFs caem no fallback IBGE).
  */
 export function sugestoesFrotaRankingHome(
