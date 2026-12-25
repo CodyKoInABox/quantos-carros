@@ -201,10 +201,61 @@ describe("página sobre", () => {
     expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
     expect(html).toContain("meta.json");
     expect(html).toContain("dim/meta.json");
+    expect(html).toContain("mm/indice.json");
     expect(html).toContain("sem inventar a interseção entre dimensões");
     expect(html).toContain("perfil local SENATRAN");
     expect(html).toContain("cartograma de 27 UFs");
     expect(html).toContain("filtros sincronizados na URL");
+  });
+
+  it("documenta rotas principais e o gerador de SEO estático", () => {
+    expect(html).toContain("Rotas principais:");
+    expect(html).toContain("#/ranking*");
+    expect(html).toContain("#/comparar*");
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    expect(html).toContain("sempre separados");
+    expect(html).toContain("Páginas estáticas de SEO");
+    expect(html).toContain("scripts/gerar-seo-estatico.mjs");
+    expect(html).toContain("/brasil/*");
+    expect(html).toContain("/regiao/*");
+    expect(html).toContain("/estado/&lt;uf&gt;/*");
+    expect(html).toContain("/cidade/*");
+    expect(html).toContain("/marca/*");
+    expect(html).toContain("/modelo/*");
+    expect(html).toContain("/exclusivos/{carros,motos}/*");
+    expect(html).toContain("/rankings/*");
+    expect(html).toContain("/marcas/");
+    expect(html).toContain("/modelos/");
+    expect(html).toContain("/pesquisa/");
+    expect(html).toContain("/comparar/");
+
+    const readme = readFileSync(
+      new URL("../README.md", import.meta.url),
+      "utf8",
+    );
+    expect(readme).toContain("## Páginas estáticas de SEO");
+    expect(readme).toContain("scripts/gerar-seo-estatico.mjs");
+    expect(readme).toContain("/brasil/");
+    expect(readme).toContain("/regiao/<slug>/");
+    expect(readme).toContain("/estado/<uf>/");
+    expect(readme).toContain("/cidade/<slug>/");
+    expect(readme).toContain("/exclusivos/carros/");
+    expect(readme).toContain("/exclusivos/motos/");
+    expect(readme).toContain("/rankings/");
+    expect(readme).toContain("/marcas/");
+    expect(readme).toContain("/modelos/");
+    expect(readme).toContain("/pesquisa/");
+    expect(readme).toContain("/comparar/");
+    expect(readme).toContain("outubro de 2026");
+    expect(readme).toContain(
+      "**Carros exclusivos** e **Motos exclusivas** sempre separados",
+    );
+    expect(readme).toContain("**Regiões** (`#/regiao/<slug>`)");
+    expect(readme).toContain("**Estados** (`#/estado/<UF>`)");
+    expect(readme).toContain("**Municípios** (`#/municipio/<codigo>-<slug>`)");
+    expect(readme).toContain("**Rankings** (`#/ranking*`)");
+    expect(readme).toContain("**Comparativos** (`#/comparar*`)");
   });
 
   it("documenta Pesquisa avançada (NL, chips, cartograma, Ver no mapa) e UX recente (#524–#545)", () => {

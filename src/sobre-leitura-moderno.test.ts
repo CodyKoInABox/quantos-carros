@@ -121,6 +121,8 @@ describe("HTML de leitura em #/sobre (fontes / metodologia)", () => {
   it("mantém divulgação progressiva fechada no bloco metodológico", () => {
     expect(html).toContain("Dicionário de fontes oficiais");
     expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
+    expect(html).toContain("Páginas estáticas de SEO");
+    expect(html).toContain("scripts/gerar-seo-estatico.mjs");
     expect(html).toContain("Limitações e particularidades");
     expect(html).not.toMatch(/<details class="sobre-ui-detalhe" open/);
     const abertos = html.match(/<details\b[^>]*\bopen\b/g) ?? [];
