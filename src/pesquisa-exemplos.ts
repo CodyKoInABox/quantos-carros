@@ -1,7 +1,8 @@
 /**
  * Galeria compacta de exemplos clicáveis em `#/pesquisa`.
  * Cada exemplo é texto real da busca rápida, verificado contra o parser.
- * Atalhos diretos levam a páginas irmãs (Brasil, rankings, comparar, exclusivos).
+ * Atalhos diretos levam a páginas irmãs (Brasil, rankings NL, comparar NL,
+ * evolução histórica, exclusivos) — frases iguais às da busca global.
  */
 
 import "./pesquisa-ux-moderno.css";
@@ -20,6 +21,11 @@ import {
   type LocalPesquisa,
 } from "./pesquisa";
 import {
+  HASH_BRASIL_HISTORICO_INTENCAO,
+  HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_MARCAS_INTENCAO,
+} from "./busca-global-intencao";
+import {
   catalogoPadraoParser,
   filtrosParserTemConteudo,
   hrefExclusivosDoParser,
@@ -27,7 +33,7 @@ import {
   type CatalogoParser,
   type FiltrosParser,
 } from "./pesquisa-parser";
-import { HASH_BRASIL, HASH_EXCLUSIVOS, hashRanking } from "./rotas";
+import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
 
 /**
  * Categoria didática por intenção de quem chega na Pesquisa
@@ -87,8 +93,9 @@ export const ORDEM_CATEGORIAS_EXEMPLO: readonly CategoriaExemploPesquisa[] = [
 ];
 
 /**
- * Atalhos diretos do estado inicial: Brasil, rankings, comparar e
+ * Atalhos do estado inicial: frases naturais reais (Ctrl+K / Home) +
  * exclusivos com carros ≠ motos em chips separados.
+ * Hrefs canônicos das intenções NL (#976–#999) — um toque abre o destino.
  */
 export const ATALHOS_DESTINO_PESQUISA: readonly AtalhoDestinoPesquisa[] = [
   {
@@ -98,16 +105,40 @@ export const ATALHOS_DESTINO_PESQUISA: readonly AtalhoDestinoPesquisa[] = [
     detalhe: "panorama nacional e por estado",
   },
   {
-    id: "dest-rankings",
-    rotulo: "Rankings",
-    href: hashRanking(null),
-    detalhe: "maiores frotas, marcas e modelos",
+    id: "dest-ranking-estados",
+    rotulo: "estados com mais carros",
+    href: HASH_RANKING_ESTADOS_INTENCAO,
+    detalhe: "ranking de estados por frota",
   },
   {
-    id: "dest-comparar",
-    rotulo: "Comparar",
-    href: "#/comparar",
-    detalhe: "cidades, estados ou modelos lado a lado",
+    id: "dest-ranking-marcas",
+    rotulo: "marcas mais populares",
+    href: HASH_RANKING_MARCAS_INTENCAO,
+    detalhe: "ranking nacional de marcas",
+  },
+  {
+    id: "dest-cmp-cidades",
+    rotulo: "comparar campinas e curitiba",
+    href: "#/comparar?cidades=3509502,4106902",
+    detalhe: "comparar municípios lado a lado",
+  },
+  {
+    id: "dest-cmp-estados",
+    rotulo: "comparar sp e rj",
+    href: "#/comparar/estados?itens=SP,RJ",
+    detalhe: "comparar estados lado a lado",
+  },
+  {
+    id: "dest-duelo-marcas",
+    rotulo: "ferrari vs porsche",
+    href: "#/comparar/marcas?itens=ferrari,porsche",
+    detalhe: "duelo de marcas",
+  },
+  {
+    id: "dest-historico",
+    rotulo: "evolução da frota no brasil",
+    href: HASH_BRASIL_HISTORICO_INTENCAO,
+    detalhe: "série histórica nacional",
   },
   {
     id: "dest-carros-exc",
@@ -578,7 +609,7 @@ export function htmlGaleriaExemplosPesquisa(
     '<div id="pq-exemplos-corpo" class="pq-exemplos-corpo"' +
     (aberto ? "" : " hidden") +
     ' aria-labelledby="pq-exemplos-titulo">' +
-    '<p class="pq-exemplos-dica">Perguntas naturais e atalhos — toque para preencher e executar a pesquisa (carros e motos exclusivos ficam separados).</p>' +
+    '<p class="pq-exemplos-dica">Perguntas naturais, comparações e rankings — toque para ir direto (carros e motos exclusivos ficam separados).</p>' +
     '<div class="pq-exemplos-grupos">' +
     htmlAtalhosDestinoPesquisa() +
     grupos +

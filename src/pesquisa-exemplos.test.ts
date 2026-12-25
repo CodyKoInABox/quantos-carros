@@ -88,17 +88,35 @@ describe("EXEMPLOS_PESQUISA (lista curada)", () => {
 });
 
 describe("ATALHOS_DESTINO_PESQUISA", () => {
-  it("expõe atalhos claros com carros e motos exclusivos separados", () => {
-    expect(ATALHOS_DESTINO_PESQUISA.length).toBe(5);
+  it("expõe frases NL reais + carros e motos exclusivos separados", () => {
+    expect(ATALHOS_DESTINO_PESQUISA.length).toBe(9);
     const porId = Object.fromEntries(
       ATALHOS_DESTINO_PESQUISA.map((a) => [a.id, a]),
     );
     expect(porId["dest-brasil"]?.rotulo).toBe("Brasil inteiro");
     expect(porId["dest-brasil"]?.href).toBe("#/brasil");
-    expect(porId["dest-rankings"]?.rotulo).toBe("Rankings");
-    expect(porId["dest-rankings"]?.href).toBe("#/ranking");
-    expect(porId["dest-comparar"]?.rotulo).toBe("Comparar");
-    expect(porId["dest-comparar"]?.href).toBe("#/comparar");
+    expect(porId["dest-ranking-estados"]?.rotulo).toBe(
+      "estados com mais carros",
+    );
+    expect(porId["dest-ranking-estados"]?.href).toBe("#/ranking/estados");
+    expect(porId["dest-ranking-marcas"]?.rotulo).toBe("marcas mais populares");
+    expect(porId["dest-ranking-marcas"]?.href).toBe("#/ranking?tipo=marcas");
+    expect(porId["dest-cmp-cidades"]?.rotulo).toBe(
+      "comparar campinas e curitiba",
+    );
+    expect(porId["dest-cmp-cidades"]?.href).toBe(
+      "#/comparar?cidades=3509502,4106902",
+    );
+    expect(porId["dest-cmp-estados"]?.rotulo).toBe("comparar sp e rj");
+    expect(porId["dest-cmp-estados"]?.href).toBe(
+      "#/comparar/estados?itens=SP,RJ",
+    );
+    expect(porId["dest-duelo-marcas"]?.rotulo).toBe("ferrari vs porsche");
+    expect(porId["dest-duelo-marcas"]?.href).toBe(
+      "#/comparar/marcas?itens=ferrari,porsche",
+    );
+    expect(porId["dest-historico"]?.rotulo).toBe("evolução da frota no brasil");
+    expect(porId["dest-historico"]?.href).toBe("#/brasil/historico");
     expect(porId["dest-carros-exc"]?.rotulo).toBe("Carros exclusivos");
     expect(porId["dest-carros-exc"]?.href).toBe("#/exclusivos");
     expect(porId["dest-motos-exc"]?.rotulo).toBe("Motos exclusivas");
@@ -108,6 +126,11 @@ describe("ATALHOS_DESTINO_PESQUISA", () => {
     expect(porId["dest-carros-exc"]?.href).not.toBe(
       porId["dest-motos-exc"]?.href,
     );
+    for (const a of ATALHOS_DESTINO_PESQUISA) {
+      expect(a.rotulo.toLowerCase()).not.toContain("sem modelo informado");
+      expect(a.href.toLowerCase()).not.toContain("sem-modelo");
+      expect(a.href.startsWith("#/")).toBe(true);
+    }
   });
 
   it("htmlAtalhosDestinoPesquisa marca Ir direto para e data-pq-atalho-destino", () => {
@@ -296,10 +319,21 @@ describe("htmlGaleriaExemplosPesquisa", () => {
     expect(html).toContain("Perguntas naturais");
     expect(html).toContain("Ir direto para");
     expect(html).toContain("Brasil inteiro");
-    expect(html).toContain("Rankings");
-    expect(html).toContain("Comparar");
+    expect(html).toContain("estados com mais carros");
+    expect(html).toContain("marcas mais populares");
+    expect(html).toContain("comparar campinas e curitiba");
+    expect(html).toContain("comparar sp e rj");
+    expect(html).toContain("ferrari vs porsche");
+    expect(html).toContain("evolução da frota no brasil");
     expect(html).toContain("Carros exclusivos");
     expect(html).toContain("Motos exclusivas");
+    expect(html).toContain('href="#/ranking/estados"');
+    expect(html).toContain('href="#/ranking?tipo=marcas"');
+    expect(html).toContain('href="#/comparar?cidades=3509502,4106902"');
+    expect(html).toContain('href="#/comparar/estados?itens=SP,RJ"');
+    expect(html).toContain('href="#/comparar/marcas?itens=ferrari,porsche"');
+    expect(html).toContain('href="#/brasil/historico"');
+    expect(html).not.toContain("Sem modelo informado");
     expect(html).toContain('class="pq-exemplos-grupos"');
     expect(html).toContain('class="pq-exemplos-grupo"');
     expect(html).toContain('class="pq-exemplos-cat"');
