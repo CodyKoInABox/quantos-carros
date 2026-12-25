@@ -179,14 +179,31 @@ export function hashMunicipio(codigo: string, nome?: string): string {
   return `#/municipio/${codigo}${slug ? `-${slug}` : ""}`;
 }
 
-/** Página do estado: "sp" vira "#/estado/SP". */
-export function hashEstado(uf: string): string {
-  return "#/estado/" + uf.toUpperCase();
+/**
+ * Slugs temáticos de `#/estado/<uf>/<tema>` e `#/regiao/<slug>/<tema>`
+ * (espelham as páginas estáticas de SEO e o scroll da SPA).
+ */
+export type TemaEstadoRegiao =
+  | "combustivel"
+  | "cores"
+  | "ano-fabricacao"
+  | "tipos-de-veiculos"
+  | "marcas"
+  | "modelos";
+
+/** Página do estado: "sp" vira "#/estado/SP"; com tema, "#/estado/SP/cores". */
+export function hashEstado(uf: string, tema?: TemaEstadoRegiao | null): string {
+  const base = "#/estado/" + uf.toUpperCase();
+  return tema ? `${base}/${tema}` : base;
 }
 
-/** Página da região: "nordeste", "centro-oeste"… */
-export function hashRegiao(slug: string): string {
-  return "#/regiao/" + slug.toLowerCase();
+/** Página da região: "nordeste", "centro-oeste"…; com tema, anexa `/<tema>`. */
+export function hashRegiao(
+  slug: string,
+  tema?: TemaEstadoRegiao | null,
+): string {
+  const base = "#/regiao/" + slug.toLowerCase();
+  return tema ? `${base}/${tema}` : base;
 }
 
 /** Página de visão geral do Brasil. */
