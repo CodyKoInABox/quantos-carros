@@ -21,6 +21,7 @@
  *   /brasil/tipos-de-veiculos/  (distribuições oficiais SENATRAN)
  *   /estado/<uf>/combustivel/  (27 UFs; d_combustivel / dim/uf + dim/nacional.ufs)
  *   /estado/<uf>/cores/  (27 UFs; c_cor / dim/uf + dim/nacional.ufs)
+ *   /estado/<uf>/ano-fabricacao/  (27 UFs; f_ano_fab_mod / dim/uf + dim/nacional.ufs)
  *   /estado/<uf>/tipos-de-veiculos/  (27 UFs; frota por município e tipo + meta.json)
  *   /exclusivos/carros/regiao/<regiao>/  /exclusivos/motos/regiao/<regiao>/  (5 cada)
  *   /exclusivos/carros/<uf>/  /exclusivos/motos/<uf>/  (27 UFs cada)
@@ -3744,6 +3745,18 @@ export function gerarSeoEstatico({
               { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
             ],
           },
+          {
+            titulo: "Frota por ano de fabricação nos estados",
+            links: [...porUf.values()]
+              .sort(
+                (a, b) =>
+                  b.total - a.total || a.uf.localeCompare(b.uf, "pt-BR"),
+              )
+              .map((e) => ({
+                href: `../../estado/${e.uf.toLowerCase()}/ano-fabricacao/`,
+                rotulo: `${e.nome} (${e.uf})`,
+              })),
+          },
         ],
         links: [
           { href: "../", rotulo: "Brasil" },
@@ -3980,6 +3993,10 @@ export function gerarSeoEstatico({
         {
           href: "cores/",
           rotulo: "Frota por cor",
+        },
+        {
+          href: "ano-fabricacao/",
+          rotulo: "Frota por ano de fabricação",
         },
         {
           href: "tipos-de-veiculos/",
@@ -4245,6 +4262,124 @@ export function gerarSeoEstatico({
       escreverArquivo(join(dirDist, `estado/${uf}/cores/index.html`), html);
       pushUrl(canonical, "0.75");
       nEstadoCores += 1;
+    }
+  }
+
+  // ——— Estados × ano de fabricação (27 UFs; f_ano_fab_mod / dim/nacional.ufs ≡ dim/uf) ———
+  let nEstadoAnoFabricacao = 0;
+  {
+    const ufsDim = dimNacional?.ufs ?? {};
+    for (const agg of porUf.values()) {
+      const uf = agg.uf.toLowerCase();
+      const nome = agg.nome;
+      const dimUf = ufsDim[agg.uf];
+      if (!dimUf?.ano_fabricacao) {
+        throw new Error(
+          `dim/nacional.json sem ano_fabricacao (f_ano_fab_mod) para UF ${agg.uf}`,
+        );
+      }
+      const itensAnosUf = itensAnoFabricacao(dimUf.ano_fabricacao);
+      if (!itensAnosUf.length) {
+        throw new Error(`ano de fabricação vazio para UF ${agg.uf}`);
+      }
+      const totalAnosUf = itensAnosUf.reduce((s, a) => s + a.total, 0);
+      const comAno = itensAnosUf.filter((a) => a.ano > 0);
+      const lider = [...comAno].sort(
+        (a, b) => b.total - a.total || b.ano - a.ano,
+      )[0];
+      const maisRecente = comAno[0];
+      const semAno = itensAnosUf.find((a) => a.ano === 0);
+      const h1 = `Qual a idade da frota de veículos em ${nome} (${agg.uf})`;
+      const lead = `Distribuição oficial da frota de ${nome} (${agg.uf}) por ano de fabricação em ${competenciaRotulo}, segundo dados abertos da SENATRAN (ano_fabricacao / f_ano_fab_mod em dim/uf).`;
+      const descricao = lider
+        ? `Idade da frota em ${nome} (${agg.uf}) por ano de fabricação (${competenciaRotulo}, SENATRAN): o ano ${lider.rotulo} concentra ${formatarNumero(lider.total)} veículos (${formatarParticipacao(totalAnosUf > 0 ? (lider.total / totalAnosUf) * 100 : 0)}% da frota da UF).`
+        : `Distribuição oficial por ano de fabricação em ${nome} (${agg.uf}, ${competenciaRotulo}, SENATRAN).`;
+      const canonical = `${URL_BASE}/estado/${uf}/ano-fabricacao/`;
+      const titulo = `${h1} — SENATRAN | ${NOME_SITE}`;
+      const faq = [
+        {
+          pergunta: `Qual a idade da frota de veículos em ${nome} (${agg.uf})?`,
+          resposta: lider
+            ? `Pelos anos de fabricação SENATRAN (${competenciaRotulo}), o ano com mais veículos em ${nome} (${agg.uf}) é ${lider.rotulo} (${formatarNumero(lider.total)} — ${formatarParticipacao(totalAnosUf > 0 ? (lider.total / totalAnosUf) * 100 : 0)}% da frota da UF)${
+                maisRecente
+                  ? `; o ano mais recente com registros é ${maisRecente.rotulo} (${formatarNumero(maisRecente.total)})`
+                  : ""
+              }.`
+            : `Consulte a tabela oficial de ano de fabricação de ${nome} no Quantos Carros.`,
+        },
+        {
+          pergunta: `O que significa “Sem ano informado” na frota de ${nome}?`,
+          resposta: semAno
+            ? `Há ${formatarNumero(semAno.total)} veículos sem ano de fabricação válido em ${nome} (${agg.uf}) nos dados SENATRAN (ano 0 na sequência oficial).`
+            : "Quando existe, o ano 0 na sequência oficial agrupa veículos sem ano informado ou inválido.",
+        },
+        {
+          pergunta: `Como a frota por ano de fabricação de ${nome} se compara ao Brasil?`,
+          resposta: `Os números de ${nome} vêm da dimensão ano_fabricacao da UF (mesma fonte SENATRAN / f_ano_fab_mod). Compare com a distribuição nacional em /brasil/ano-fabricacao/.`,
+        },
+      ];
+      const destaques = itensAnosUf.map((a) => {
+        const pct = totalAnosUf > 0 ? (a.total / totalAnosUf) * 100 : 0;
+        return {
+          rotulo: a.rotulo,
+          total: a.total,
+          quantidade: `${formatarNumero(a.total)} (${formatarParticipacao(pct)}%)`,
+        };
+      });
+      const html = montarHtmlPagina({
+        profundidade: 3,
+        titulo,
+        descricao,
+        canonical,
+        h1,
+        lead,
+        total: lider?.total ?? totalAnosUf,
+        competenciaRotulo,
+        fonteNome,
+        fonteUrl,
+        ctaHref: `../../../#/estado/${uf}`,
+        destaquesTitulo: `Frota por ano de fabricação em ${nome}`,
+        destaques,
+        breadcrumb: [
+          breadcrumbInicio(),
+          { nome: "Brasil", url: `${URL_BASE}/brasil/` },
+          { nome, url: `${URL_BASE}/estado/${uf}/` },
+          { nome: "Ano de fabricação", url: canonical },
+        ],
+        secoesExtra: [
+          {
+            titulo: "Comparar com o Brasil",
+            links: [
+              {
+                href: "../../../brasil/ano-fabricacao/",
+                rotulo: "Frota por ano de fabricação no Brasil",
+              },
+              { href: "../", rotulo: `Frota de ${nome}` },
+              { href: "../../../brasil/", rotulo: "Frota nacional" },
+            ],
+          },
+        ],
+        links: [
+          { href: "../", rotulo: nome },
+          {
+            href: "../../../brasil/ano-fabricacao/",
+            rotulo: "Ano de fabricação no Brasil",
+          },
+          { href: "../../../brasil/", rotulo: "Brasil" },
+          { href: `../../../#/estado/${uf}`, rotulo: `Painel #/estado/${uf}` },
+          { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
+        ],
+        faq,
+        datasetNome: `Frota por ano de fabricação em ${nome} (${competenciaRotulo})`,
+        datasetDescricao: descricao,
+        temporalCoverage: mes,
+      });
+      escreverArquivo(
+        join(dirDist, `estado/${uf}/ano-fabricacao/index.html`),
+        html,
+      );
+      pushUrl(canonical, "0.75");
+      nEstadoAnoFabricacao += 1;
     }
   }
 
@@ -8326,6 +8461,7 @@ export function gerarSeoEstatico({
     estados: nEstados,
     estadoCombustivel: nEstadoCombustivel,
     estadoCores: nEstadoCores,
+    estadoAnoFabricacao: nEstadoAnoFabricacao,
     estadoTipos: nEstadoTipos,
     regioes: nRegioes,
     cidades: nCidades,
@@ -8362,7 +8498,7 @@ function main() {
   const stats = gerarSeoEstatico();
   const ms = Date.now() - inicio;
   console.log(
-    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoTipos=${stats.estadoTipos} regioes=${stats.regioes} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
+    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoAnoFabricacao=${stats.estadoAnoFabricacao} estadoTipos=${stats.estadoTipos} regioes=${stats.regioes} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
   );
 }
 
