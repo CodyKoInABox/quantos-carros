@@ -161,19 +161,19 @@ describe("normalização e ranqueamento", () => {
       (i) => i.categoria === "municipio",
     );
     expect(r[0]?.titulo).toBe("Curitiba");
-    expect(r[0]?.detalhe).toBe("PR");
+    expect(r[0]?.detalhe).toBe("município · PR");
   });
 
-  it("acha UF pela sigla e pelo nome, no topo com rótulo limpo", () => {
+  it("acha UF pela sigla e pelo nome, no topo com rótulo de estado", () => {
     for (const sigla of ["SP", "RJ", "MG"] as const) {
       const r = buscarGlobal(sigla, ctxBase);
       expect(r[0]?.categoria).toBe("lugar");
       expect(r[0]?.href).toBe(`#/estado/${sigla}`);
-      expect(r[0]?.detalhe).toBe(sigla);
+      expect(r[0]?.detalhe).toBe(`estado · ${sigla}`);
     }
     const porNome = buscarGlobal("paraná", ctxBase);
     expect(porNome[0]?.href).toBe("#/estado/PR");
-    expect(porNome[0]?.detalhe).toBe("PR");
+    expect(porNome[0]?.detalhe).toBe("estado · PR");
   });
 
   it("acha região Sul, Nordeste e Centro-Oeste no topo", () => {
@@ -224,7 +224,7 @@ describe("normalização e ranqueamento", () => {
   it('busca "Cidade UF", apelidos e tolerância a acentos', () => {
     const campinas = buscarGlobal("Campinas SP", ctxBase);
     expect(campinas[0]?.titulo).toBe("Campinas");
-    expect(campinas[0]?.detalhe).toBe("SP");
+    expect(campinas[0]?.detalhe).toBe("município · SP");
     expect(campinas[0]?.href).toContain("3509502");
 
     const saoPaulo = buscarGlobal("Sao Paulo", ctxBase);
@@ -232,7 +232,7 @@ describe("normalização e ranqueamento", () => {
 
     const bh = buscarGlobal("BH", ctxBase);
     expect(bh[0]?.titulo).toBe("Belo Horizonte");
-    expect(bh[0]?.detalhe).toBe("MG");
+    expect(bh[0]?.detalhe).toBe("município · MG");
 
     const floripa = buscarGlobal("floripa", ctxBase);
     expect(floripa[0]?.titulo).toBe("Florianópolis");
@@ -242,7 +242,24 @@ describe("normalização e ranqueamento", () => {
 
     const cwb = buscarGlobal("curitiba pr", ctxBase);
     expect(cwb[0]?.titulo).toBe("Curitiba");
-    expect(cwb[0]?.detalhe).toBe("PR");
+    expect(cwb[0]?.detalhe).toBe("município · PR");
+  });
+
+  it("diferencia São Paulo / Rio de Janeiro estado vs município nos rótulos", () => {
+    for (const [q, codigo, uf, nome] of [
+      ["sao paulo", "3550308", "SP", "São Paulo"],
+      ["rio de janeiro", "3304557", "RJ", "Rio de Janeiro"],
+    ] as const) {
+      const r = buscarGlobal(q, ctxBase);
+      const mun = r.find((i) => i.categoria === "municipio");
+      const est = r.find((i) => i.href === `#/estado/${uf}`);
+      expect(mun?.titulo, q).toBe(nome);
+      expect(mun?.detalhe, q).toBe(`município · ${uf}`);
+      expect(mun?.href, q).toContain(codigo);
+      expect(est?.titulo, q).toBe(nome);
+      expect(est?.detalhe, q).toBe(`estado · ${uf}`);
+      expect(mun?.detalhe, q).not.toBe(est?.detalhe);
+    }
   });
 
   it("enriquece índice com chave2 nome+uf e apelidos", () => {
@@ -1053,6 +1070,13 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(a[0]?.href).toContain("marca=ferrari");
     expect(a[0]?.href).toMatch(/local=uf%3Asp|local=municipio%3A3550308/);
     expect(a.some((i) => i.href === "#/marca/ferrari")).toBe(true);
+    // Homônimos na mesma lista: rótulos distintos, ranking da consulta intacto.
+    expect(a.find((i) => i.href.includes("3550308"))?.detalhe).toBe(
+      "município · SP",
+    );
+    expect(a.find((i) => i.href === "#/estado/SP")?.detalhe).toBe(
+      "estado · SP",
+    );
 
     const b = buscarGlobal("porsche em balneario camboriu", ctxNl);
     expect(b[0]?.categoria).toBe("consulta");

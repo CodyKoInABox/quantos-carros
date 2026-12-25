@@ -1023,7 +1023,8 @@ export function criarIndice(municipios: Municipios): ItemBusca[] {
       codigo,
       nome: m.nome,
       uf: m.uf,
-      detalhe: m.uf,
+      // Homônimos (São Paulo / Rio de Janeiro): deixa explícito município vs estado.
+      detalhe: `município · ${m.uf}`,
       hash: hashMunicipio(codigo, m.nome),
       chave,
       // "curitiba pr" / "campinas sp" — mesmo espírito da Busca Global.
