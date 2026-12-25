@@ -9,12 +9,20 @@ import {
   DESCRICAO_HOME_BUSCA,
   frasesSeoPorRota,
   nomeModeloSeoSeguro,
+  nomeRegiaoSeo,
+  nomeUfSeo,
   rotuloBreadcrumbBrasilTema,
+  rotuloBreadcrumbEstadoRegiaoTema,
   temaBrasilDoHash,
+  temaEstadoDoHash,
+  temaRegiaoDoHash,
   urlCanonicoBrasilTema,
+  urlCanonicoEstadoTema,
+  urlCanonicoRegiaoTema,
   type ContextoSeoMetadados,
   type GrupoExclusivoSeo,
   type TemaBrasilSeo,
+  type TemaEstadoRegiaoSeo,
 } from "./seo-metadados";
 import { NOME_SITE } from "./titulos";
 
@@ -141,6 +149,13 @@ export type ExtrasSeoRota = {
    * Sem valor: deriva de `hash` / `location.hash` quando houver.
    */
   temaBrasil?: TemaBrasilSeo;
+  /**
+   * Slug temático de `#/estado/<uf>/<tema>` ou `#/regiao/<slug>/<tema>`.
+   * Sem valor: deriva de `hash` / `location.hash` quando houver.
+   */
+  temaEstadoRegiao?: TemaEstadoRegiaoSeo;
+  /** Nome de exibição do estado (opcional; senão usa o mapa IBGE da UF). */
+  nomeEstado?: string;
 };
 
 /**
@@ -442,7 +457,9 @@ export function metaPorRota(
  * Hierarquias (pt-BR):
  * - Município: Início › Estados › [UF] › [Município]
  * - Estado: Início › Estados › [UF]
+ * - Estado temático: Início › Brasil › [Estado] › Combustível | Cores | …
  * - Região: Início › Brasil › Região [Nome]
+ * - Região temática: Início › Brasil › [Região] › Combustível | Cores | …
  * - Brasil temático: Início › Brasil › Combustível | Cores | …
  * - Marca: Início › Marcas › [Marca]
  * - Modelo: Início › Marcas › [Marca] › [Modelo]
@@ -485,22 +502,62 @@ export function breadcrumbPorRota(
       }
       return [inicio, brasil];
     }
-    case "estado":
-      return [
-        inicio,
-        estados,
-        { nome: rota.uf.toUpperCase(), url: urlHash("#/estado/" + rota.uf) },
-      ];
+    case "estado": {
+      const uf = rota.uf.toUpperCase();
+      const hubEstado: ItemBreadcrumb = {
+        nome: uf,
+        url: urlHash("#/estado/" + uf),
+      };
+      const tema =
+        extras?.temaEstadoRegiao ??
+        (extras?.hash ? temaEstadoDoHash(extras.hash) : null);
+      if (tema) {
+        const nomeEstado = extras?.nomeEstado?.trim() || nomeUfSeo(uf) || uf;
+        return [
+          inicio,
+          { nome: "Brasil", url: urlHash("#/brasil") },
+          {
+            nome: nomeEstado,
+            url: urlHash("#/estado/" + uf),
+          },
+          {
+            nome: rotuloBreadcrumbEstadoRegiaoTema(tema),
+            url: urlCanonicoEstadoTema(uf, tema),
+          },
+        ];
+      }
+      return [inicio, estados, hubEstado];
+    }
     case "regiao": {
       const nome = NOMES_REGIAO[rota.slug] ?? rotuloSlug(rota.slug);
-      return [
-        inicio,
-        { nome: "Brasil", url: urlHash("#/brasil") },
-        {
-          nome: `Região ${nome}`,
-          url: urlHash("#/regiao/" + rota.slug),
-        },
-      ];
+      const brasil: ItemBreadcrumb = {
+        nome: "Brasil",
+        url: urlHash("#/brasil"),
+      };
+      const hubRegiao: ItemBreadcrumb = {
+        nome: `Região ${nome}`,
+        url: urlHash("#/regiao/" + rota.slug),
+      };
+      const tema =
+        extras?.temaEstadoRegiao ??
+        (extras?.hash ? temaRegiaoDoHash(extras.hash) : null);
+      if (tema) {
+        // Espelha o BreadcrumbList estático: Início › Brasil › Sudeste › Tema
+        // (nome sem o prefixo "Região ").
+        return [
+          inicio,
+          brasil,
+          {
+            nome: nomeRegiaoSeo(rota.slug) || nome,
+            url: urlHash("#/regiao/" + rota.slug),
+          },
+          {
+            nome: rotuloBreadcrumbEstadoRegiaoTema(tema),
+            url: urlCanonicoRegiaoTema(rota.slug, tema),
+          },
+        ];
+      }
+      return [inicio, brasil, hubRegiao];
     }
     case "municipio": {
       const rotulo = extras?.rotuloMunicipio?.trim() || "";
@@ -1079,10 +1136,28 @@ function hashEfetivoSeo(extras?: Pick<ExtrasSeoRota, "hash">): string {
   return "";
 }
 
+/** Aceita só os 6 slugs temáticos de estado/região. */
+function temaEstadoRegiaoValido(
+  v: string | undefined,
+): TemaEstadoRegiaoSeo | null {
+  if (
+    v === "combustivel" ||
+    v === "cores" ||
+    v === "ano-fabricacao" ||
+    v === "tipos-de-veiculos" ||
+    v === "marcas" ||
+    v === "modelos"
+  ) {
+    return v;
+  }
+  return null;
+}
+
 /**
  * Monta o contexto de frases SEO a partir da rota + extras/hash.
- * Em `#/exclusivos`, `#/pesquisa` e `#/brasil/<tema>`, deriva filtros de
- * `extras.hash` (ou `location.hash`) para título/description/OG do recorte.
+ * Em `#/exclusivos`, `#/pesquisa`, `#/brasil/<tema>`, `#/estado/<uf>/<tema>`
+ * e `#/regiao/<slug>/<tema>`, deriva filtros de `extras.hash` (ou
+ * `location.hash`) para título/description/OG do recorte.
  */
 export function contextoSeoDeExtras(
   rota: Rota,
@@ -1103,6 +1178,30 @@ export function contextoSeoDeExtras(
     } else {
       const tema = temaBrasilDoHash(hashEfetivoSeo(extras));
       if (tema) ctx.temaBrasil = tema;
+    }
+  }
+
+  if (rota.pagina === "estado") {
+    const temaExtra = temaEstadoRegiaoValido(extras?.temaEstadoRegiao);
+    if (temaExtra) {
+      ctx.temaEstadoRegiao = temaExtra;
+    } else {
+      const tema = temaEstadoDoHash(hashEfetivoSeo(extras));
+      if (tema) ctx.temaEstadoRegiao = tema;
+    }
+    const nomeEstado = extras?.nomeEstado?.trim();
+    if (nomeEstado) ctx.nomeEstado = nomeEstado;
+    const ufExtra = extras?.uf?.trim().toUpperCase();
+    if (ufExtra) ctx.uf = ufExtra;
+  }
+
+  if (rota.pagina === "regiao") {
+    const temaExtra = temaEstadoRegiaoValido(extras?.temaEstadoRegiao);
+    if (temaExtra) {
+      ctx.temaEstadoRegiao = temaExtra;
+    } else {
+      const tema = temaRegiaoDoHash(hashEfetivoSeo(extras));
+      if (tema) ctx.temaEstadoRegiao = tema;
     }
   }
 
@@ -1161,6 +1260,8 @@ export function atualizarMetaPorRota(
       ...extras,
       grupoExclusivo: grupo ?? extras?.grupoExclusivo,
       temaBrasil: ctx.temaBrasil ?? extras?.temaBrasil,
+      temaEstadoRegiao: ctx.temaEstadoRegiao ?? extras?.temaEstadoRegiao,
+      nomeEstado: ctx.nomeEstado ?? extras?.nomeEstado,
     }),
     doc,
   );

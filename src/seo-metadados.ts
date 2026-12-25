@@ -126,6 +126,14 @@ export type ContextoSeoMetadados = {
    * Sem valor: painel genérico `#/brasil`.
    */
   temaBrasil?: TemaBrasilSeo;
+  /**
+   * Slug temático de `#/estado/<uf>/<tema>` ou `#/regiao/<slug>/<tema>`
+   * (espelha `/estado/<uf>/<tema>/` e `/regiao/<slug>/<tema>/` estáticos).
+   * Sem valor: painel genérico do estado/região.
+   */
+  temaEstadoRegiao?: TemaEstadoRegiaoSeo;
+  /** Nome de exibição do estado (opcional; senão usa o mapa IBGE da UF). */
+  nomeEstado?: string;
 };
 
 export type FrasesSeo = {
@@ -151,6 +159,13 @@ export type FrasesSeo = {
  */
 export type TemaBrasilSeo =
   "combustivel" | "cores" | "ano-fabricacao" | "tipos-de-veiculos";
+
+/**
+ * Slugs temáticos de estado/região ↔ paths estáticos
+ * `/estado/<uf>/<tema>/` e `/regiao/<slug>/<tema>/`.
+ * Inclui os 4 temas nacionais + `marcas` e `modelos`.
+ */
+export type TemaEstadoRegiaoSeo = TemaBrasilSeo | "marcas" | "modelos";
 
 /** Ordem estável dos 4 temas nacionais (sitemap / testes). */
 export const TEMAS_BRASIL_SEO: readonly TemaBrasilSeo[] = [
@@ -221,6 +236,285 @@ export function hashBrasilTema(tema?: TemaBrasilSeo | null): string {
  */
 export function urlCanonicoBrasilTema(tema: TemaBrasilSeo): string {
   return `${URL_SITE}brasil/${tema}/`;
+}
+
+/** Ordem estável dos 6 temas de estado/região (testes / cobertura). */
+export const TEMAS_ESTADO_REGIAO_SEO: readonly TemaEstadoRegiaoSeo[] = [
+  "combustivel",
+  "cores",
+  "ano-fabricacao",
+  "tipos-de-veiculos",
+  "marcas",
+  "modelos",
+] as const;
+
+const RE_TEMA_ESTADO_REGIAO =
+  "combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos";
+
+/**
+ * Nomes oficiais das 27 UFs (IBGE) — para títulos locativos naturais
+ * (`em São Paulo`, `no Rio de Janeiro`, `na Bahia`).
+ */
+const NOMES_UF: Record<string, string> = {
+  AC: "Acre",
+  AL: "Alagoas",
+  AM: "Amazonas",
+  AP: "Amapá",
+  BA: "Bahia",
+  CE: "Ceará",
+  DF: "Distrito Federal",
+  ES: "Espírito Santo",
+  GO: "Goiás",
+  MA: "Maranhão",
+  MG: "Minas Gerais",
+  MS: "Mato Grosso do Sul",
+  MT: "Mato Grosso",
+  PA: "Pará",
+  PB: "Paraíba",
+  PE: "Pernambuco",
+  PI: "Piauí",
+  PR: "Paraná",
+  RJ: "Rio de Janeiro",
+  RN: "Rio Grande do Norte",
+  RO: "Rondônia",
+  RR: "Roraima",
+  RS: "Rio Grande do Sul",
+  SC: "Santa Catarina",
+  SE: "Sergipe",
+  SP: "São Paulo",
+  TO: "Tocantins",
+};
+
+/**
+ * UFs com artigo feminino em pt-BR locativo (`na BA`, `na Bahia`).
+ * Espelho de `preposicaoEmUf` em `scripts/gerar-seo-estatico.mjs`.
+ */
+const UFS_LOCATIVO_NA = new Set(["BA", "PB"]);
+
+/**
+ * UFs com artigo masculino em pt-BR locativo (`no RJ`, `no Paraná`).
+ * Espelho de `preposicaoEmUf` em `scripts/gerar-seo-estatico.mjs`.
+ */
+const UFS_LOCATIVO_NO = new Set([
+  "AC",
+  "AP",
+  "AM",
+  "CE",
+  "DF",
+  "ES",
+  "MA",
+  "MT",
+  "MS",
+  "PA",
+  "PR",
+  "PI",
+  "RJ",
+  "RN",
+  "RS",
+  "TO",
+]);
+
+/**
+ * Preposição locativa da UF: `"em"` | `"no"` | `"na"`.
+ * Ex.: SP → `"em"`, RJ → `"no"`, BA → `"na"`. Desconhecida → `"em"`.
+ * Espelho de `preposicaoEmUf` em `scripts/gerar-seo-estatico.mjs`.
+ */
+export function preposicaoEmUfSeo(uf: string): "em" | "no" | "na" {
+  const u = String(uf ?? "")
+    .trim()
+    .toUpperCase();
+  if (UFS_LOCATIVO_NA.has(u)) return "na";
+  if (UFS_LOCATIVO_NO.has(u)) return "no";
+  return "em";
+}
+
+/**
+ * Frase locativa com sigla da UF: `"em SP"`, `"no RJ"`, `"na BA"`.
+ * UF vazia → `"no Brasil"`.
+ * Espelho de `locativoUf` em `scripts/gerar-seo-estatico.mjs`.
+ */
+export function locativoUfSeo(uf: string): string {
+  const u = String(uf ?? "")
+    .trim()
+    .toUpperCase();
+  if (!u) return "no Brasil";
+  return `${preposicaoEmUfSeo(u)} ${u}`;
+}
+
+/**
+ * Frase locativa com nome do estado: `"em São Paulo"`, `"no Rio de Janeiro"`,
+ * `"na Bahia"`. Sem nome → {@link locativoUfSeo}.
+ * Espelho de `locativoEstado` em `scripts/gerar-seo-estatico.mjs`.
+ */
+export function locativoEstadoSeo(nome: string, uf: string): string {
+  const n = String(nome ?? "").trim();
+  if (!n) return locativoUfSeo(uf);
+  return `${preposicaoEmUfSeo(uf)} ${n}`;
+}
+
+/** Frase locativa da região IBGE: `"no Sudeste"`, `"no Nordeste"`, …. */
+export function locativoRegiaoSeo(nomeOuSlug: string): string {
+  const bruto = String(nomeOuSlug ?? "").trim();
+  if (!bruto) return "no Brasil";
+  const slug = bruto.toLowerCase();
+  const nome = NOMES_REGIAO[slug] ?? bruto;
+  return `no ${nome}`;
+}
+
+/** Nome de exibição da UF (mapa IBGE); vazio se desconhecida. */
+export function nomeUfSeo(uf: string): string {
+  return NOMES_UF[uf.trim().toUpperCase()] ?? "";
+}
+
+/** Nome de exibição da região IBGE a partir do slug. */
+export function nomeRegiaoSeo(slug: string): string {
+  const s = slug.trim().toLowerCase();
+  return NOMES_REGIAO[s] ?? rotuloSlugSeo(s);
+}
+
+/**
+ * Copy SEO dos temas de estado/região — sem inventar totais.
+ * `locativo` já vem com preposição (`em São Paulo`, `no Sudeste`).
+ */
+function metaTemaEstadoRegiao(
+  tema: TemaEstadoRegiaoSeo,
+  locativo: string,
+): { breadcrumb: string; titulos: string[]; descricao: string } {
+  switch (tema) {
+    case "combustivel":
+      return {
+        breadcrumb: "Combustível",
+        titulos: [
+          `Frota por combustível ${locativo}`,
+          `Combustível ${locativo}`,
+        ],
+        descricao:
+          `Frota por combustível ${locativo}: elétricos, híbridos, flex, gasolina e diesel ` +
+          `com distribuição oficial da SENATRAN — sem cruzar outras dimensões.`,
+      };
+    case "cores":
+      return {
+        breadcrumb: "Cores",
+        titulos: [
+          `Qual a cor de carro mais comum ${locativo}`,
+          `Cores da frota ${locativo}`,
+        ],
+        descricao:
+          `Qual a cor de carro mais comum ${locativo}? Distribuição oficial da frota por cor ` +
+          `segundo dados abertos da SENATRAN (dimensão cor / c_cor).`,
+      };
+    case "ano-fabricacao":
+      return {
+        breadcrumb: "Ano de fabricação",
+        titulos: [
+          `Idade da frota por ano de fabricação ${locativo}`,
+          `Ano de fabricação ${locativo}`,
+          `Idade da frota ${locativo}`,
+        ],
+        descricao:
+          `Idade da frota ${locativo} por ano de fabricação: distribuição oficial SENATRAN ` +
+          `(ano_fabricacao / f_ano_fab_mod), sem cruzar outras planilhas.`,
+      };
+    case "tipos-de-veiculos":
+      return {
+        breadcrumb: "Tipos de veículo",
+        titulos: [
+          `Frota por tipo de veículo ${locativo}`,
+          `Tipos de veículo ${locativo}`,
+        ],
+        descricao:
+          `Frota por tipo de veículo ${locativo}: automóveis, motos, caminhões e demais tipos ` +
+          `oficiais SENATRAN — composição sem cruzamentos inventados.`,
+      };
+    case "marcas":
+      return {
+        breadcrumb: "Marcas",
+        titulos: [`Marcas mais registradas ${locativo}`, `Marcas ${locativo}`],
+        descricao:
+          `Marcas de veículos mais registradas ${locativo}: ranking oficial SENATRAN ` +
+          `(marca/modelo RENAVAM), sem inventar totais nem cruzar outras dimensões.`,
+      };
+    case "modelos":
+      return {
+        breadcrumb: "Modelos",
+        titulos: [
+          `Modelos mais registrados ${locativo}`,
+          `Modelos ${locativo}`,
+        ],
+        descricao:
+          `Modelos de veículos mais registrados ${locativo}: ranking oficial SENATRAN ` +
+          `(marca/modelo RENAVAM), sem entradas genéricas nem cruzamentos inventados.`,
+      };
+  }
+}
+
+/** Rótulo da migalha do tema de estado/região. */
+export function rotuloBreadcrumbEstadoRegiaoTema(
+  tema: TemaEstadoRegiaoSeo,
+): string {
+  return metaTemaEstadoRegiao(tema, "no Brasil").breadcrumb;
+}
+
+/** Extrai o slug temático de `#/estado/<uf>/<tema>` (ignora query; null se hub). */
+export function temaEstadoDoHash(hash: string): TemaEstadoRegiaoSeo | null {
+  const path = (hash.split("?")[0] ?? "").trim();
+  const m = new RegExp(
+    `^#\\/estado\\/[a-z]{2}\\/(${RE_TEMA_ESTADO_REGIAO})\\/?$`,
+    "i",
+  ).exec(path);
+  if (!m) return null;
+  return m[1]!.toLowerCase() as TemaEstadoRegiaoSeo;
+}
+
+/** Extrai o slug temático de `#/regiao/<slug>/<tema>` (ignora query; null se hub). */
+export function temaRegiaoDoHash(hash: string): TemaEstadoRegiaoSeo | null {
+  const path = (hash.split("?")[0] ?? "").trim();
+  const m = new RegExp(
+    `^#\\/regiao\\/[a-z0-9-]+\\/(${RE_TEMA_ESTADO_REGIAO})\\/?$`,
+    "i",
+  ).exec(path);
+  if (!m) return null;
+  return m[1]!.toLowerCase() as TemaEstadoRegiaoSeo;
+}
+
+/** Hash canônico SPA: `#/estado/<UF>` ou `#/estado/<UF>/<tema>`. */
+export function hashEstadoTema(
+  uf: string,
+  tema?: TemaEstadoRegiaoSeo | null,
+): string {
+  const u = uf.trim().toUpperCase();
+  return tema ? `#/estado/${u}/${tema}` : `#/estado/${u}`;
+}
+
+/** Hash canônico SPA: `#/regiao/<slug>` ou `#/regiao/<slug>/<tema>`. */
+export function hashRegiaoTema(
+  slug: string,
+  tema?: TemaEstadoRegiaoSeo | null,
+): string {
+  const s = slug.trim().toLowerCase();
+  return tema ? `#/regiao/${s}/${tema}` : `#/regiao/${s}`;
+}
+
+/**
+ * URL canônica path do tema de estado (UF em minúsculas).
+ * Ex.: `https://…/quantos-carros/estado/sp/combustivel/`.
+ */
+export function urlCanonicoEstadoTema(
+  uf: string,
+  tema: TemaEstadoRegiaoSeo,
+): string {
+  return `${URL_SITE}estado/${uf.trim().toLowerCase()}/${tema}/`;
+}
+
+/**
+ * URL canônica path do tema de região.
+ * Ex.: `https://…/quantos-carros/regiao/sudeste/combustivel/`.
+ */
+export function urlCanonicoRegiaoTema(
+  slug: string,
+  tema: TemaEstadoRegiaoSeo,
+): string {
+  return `${URL_SITE}regiao/${slug.trim().toLowerCase()}/${tema}/`;
 }
 
 /** "fiat" → "Fiat"; "centro-oeste" → "Centro Oeste". */
@@ -736,6 +1030,18 @@ export function frasesSeoPorRota(
     }
     case "estado": {
       const uf = (ctx.uf ?? rota.uf).toUpperCase();
+      const tema = ctx.temaEstadoRegiao;
+      if (tema) {
+        const nome = ctx.nomeEstado?.trim() || nomeUfSeo(uf);
+        const locativo = locativoEstadoSeo(nome, uf);
+        const m = metaTemaEstadoRegiao(tema, locativo);
+        return pack(
+          tituloDentroDoLimite(...m.titulos),
+          m.descricao,
+          hashEstadoTema(uf, tema),
+          urlCanonicoEstadoTema(uf, tema),
+        );
+      }
       const pergunta = `Quantos carros tem em ${uf}?`;
       return pack(
         tituloDentroDoLimite(`${pergunta} Frota por município`, pergunta),
@@ -745,6 +1051,17 @@ export function frasesSeoPorRota(
     }
     case "regiao": {
       const nome = NOMES_REGIAO[rota.slug] ?? rotuloSlugSeo(rota.slug);
+      const tema = ctx.temaEstadoRegiao;
+      if (tema) {
+        const locativo = locativoRegiaoSeo(nome);
+        const m = metaTemaEstadoRegiao(tema, locativo);
+        return pack(
+          tituloDentroDoLimite(...m.titulos),
+          m.descricao,
+          hashRegiaoTema(rota.slug, tema),
+          urlCanonicoRegiaoTema(rota.slug, tema),
+        );
+      }
       const pergunta = `Quantos carros tem na Região ${nome}?`;
       return pack(
         tituloDentroDoLimite(
