@@ -9,17 +9,21 @@ import {
   ROTULO_NAV_EXCLUSIVOS_ESTADO,
   TOP_EXCLUSIVOS_ESTADO,
   abrirBlocoPaiExclusivosEstado,
+  atualizarAtalhoCatalogoExclusivosEstado,
   comPosicaoExclusivosEstado,
   compararExclusivosEstado,
   filtrarExclusivosEstado,
   hashExclusivosEstadoTipo,
+  htmlAtalhoCatalogoExclusivosEstado,
   htmlCampoFiltroExclusivosEstado,
   htmlExclusivosEstado,
   htmlResultadoFiltroExclusivosEstado,
   htmlVazioFiltroExclusivosEstado,
+  ligarExclusivosEstado,
   mostrarFiltroExclusivosEstado,
   ordenarExclusivosEstado,
   rankingExclusivosEstado,
+  rotuloAtalhoCatalogoExclusivosEstado,
   secaoExclusivosEstado,
   type ItemExclusivoEstado,
 } from "./estado-exclusivos";
@@ -234,7 +238,7 @@ describe("htmlExclusivosEstado", () => {
       { modelo: 5, qtd: 1 },
       { modelo: 7, qtd: 1 },
     ]);
-    const html = htmlExclusivosEstado(ranking, "SP");
+    const html = htmlExclusivosEstado(ranking, "SP", "São Paulo");
     expect(html).toContain("Exclusivos do estado");
     expect(html).toContain(CRITERIO_RANKING_EXCLUSIVOS_ESTADO);
     expect(html).toContain(`id="${ID_EXCLUSIVOS_ESTADO}"`);
@@ -249,20 +253,35 @@ describe("htmlExclusivosEstado", () => {
     expect(html).toContain("Monster");
     expect(html).toContain('href="#/modelo/bugatti/chiron"');
     expect(html).toContain('href="#/marca/bugatti"');
-    expect(html).toContain("uf=sp");
-    expect(html).toContain("cat=motos-exclusivas");
+    expect(html).toContain('data-est-exc-uf="SP"');
+    expect(html).toContain('data-est-exc-nome="São Paulo"');
+    // Aba inicial = carros: atalho único sem cat=motos.
+    expect(html).toContain(
+      `href="${hashExclusivosEstadoTipo("SP", "carros")}"`,
+    );
+    expect(html).toContain(
+      rotuloAtalhoCatalogoExclusivosEstado("carros", "São Paulo"),
+    );
+    expect(html).not.toContain("cat=motos-exclusivas");
+    expect(html).toContain("data-est-exc-catalogo");
     expect(html).toContain("neste estado");
   });
 
   it("com um só tipo: rótulo claro sem aba vazia", () => {
     const indice = indiceFake();
     const ranking = rankingExclusivosEstado(indice, [{ modelo: 5, qtd: 1 }]);
-    const html = htmlExclusivosEstado(ranking, "PR");
+    const html = htmlExclusivosEstado(ranking, "PR", "Paraná");
     expect(html).toContain("Carros exclusivos");
     expect(html).toContain(`id="${ID_EXCLUSIVOS_ESTADO}"`);
     expect(html).not.toContain('role="tablist"');
     expect(html).not.toContain('data-est-exc-painel="motos"');
     expect(html).toContain("Só neste estado");
+    expect(html).toContain(
+      `href="${hashExclusivosEstadoTipo("PR", "carros")}"`,
+    );
+    expect(html).toContain(
+      rotuloAtalhoCatalogoExclusivosEstado("carros", "Paraná"),
+    );
   });
 
   it("divulgação progressiva com Ver todos (N) acima do top", () => {
@@ -522,14 +541,257 @@ describe("filtrarExclusivosEstado — marca / modelo / categoria / posição", (
   });
 });
 
-describe("hashExclusivosEstadoTipo", () => {
+describe("hashExclusivosEstadoTipo / atalho catálogo", () => {
   it("mantém carros e motos em hashes separados", () => {
     const carros = hashExclusivosEstadoTipo("SP", "carros");
     const motos = hashExclusivosEstadoTipo("SP", "motos");
-    expect(carros).toContain("uf=sp");
+    expect(carros).toBe("#/exclusivos?uf=sp");
+    expect(motos).toBe("#/exclusivos?cat=motos-exclusivas&uf=sp");
+  });
+
+  it("rótulos pt-BR com e sem nome do estado", () => {
+    expect(rotuloAtalhoCatalogoExclusivosEstado("carros", "São Paulo")).toBe(
+      "Ver carros exclusivos de São Paulo no catálogo",
+    );
+    expect(rotuloAtalhoCatalogoExclusivosEstado("motos", "São Paulo")).toBe(
+      "Ver motos exclusivas de São Paulo no catálogo",
+    );
+    expect(rotuloAtalhoCatalogoExclusivosEstado("carros")).toBe(
+      "Ver carros exclusivos no catálogo",
+    );
+    expect(rotuloAtalhoCatalogoExclusivosEstado("motos", "  ")).toBe(
+      "Ver motos exclusivas no catálogo",
+    );
+  });
+
+  it("htmlAtalho: href e rótulo exatos por tipo", () => {
+    const carros = htmlAtalhoCatalogoExclusivosEstado(
+      "SP",
+      "carros",
+      "São Paulo",
+    );
+    expect(carros).toContain("data-est-exc-catalogo");
+    expect(carros).toContain('href="#/exclusivos?uf=sp"');
+    expect(carros).toContain("Ver carros exclusivos de São Paulo no catálogo");
     expect(carros).not.toContain("motos-exclusivas");
-    expect(motos).toContain("uf=sp");
-    expect(motos).toContain("cat=motos-exclusivas");
+
+    const motos = htmlAtalhoCatalogoExclusivosEstado(
+      "SP",
+      "motos",
+      "São Paulo",
+    );
+    expect(motos).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;uf=sp"',
+    );
+    expect(motos).toContain("Ver motos exclusivas de São Paulo no catálogo");
+  });
+
+  it("ao montar com ambos: atalho inicial = carros; só-motos = motos", () => {
+    const ambos = htmlExclusivosEstado(
+      {
+        carros: [
+          item({
+            marcaNome: "Bugatti",
+            modeloNome: "Chiron",
+            qtdEstado: 1,
+            totalBrasil: 1,
+            tipo: "carros",
+          }),
+        ],
+        motos: [
+          item({
+            marcaNome: "Ducati",
+            modeloNome: "Monster",
+            qtdEstado: 1,
+            totalBrasil: 2,
+            tipo: "motos",
+            categoria: "motos-exclusivas",
+            rotuloCategoria: "Motos exclusivas",
+          }),
+        ],
+      },
+      "SP",
+      "São Paulo",
+    );
+    expect(ambos).toContain('href="#/exclusivos?uf=sp"');
+    expect(ambos).toContain("Ver carros exclusivos de São Paulo no catálogo");
+    expect(ambos).not.toContain("cat=motos-exclusivas");
+    expect(ambos).not.toContain("Ver motos exclusivas");
+
+    const soMotos = htmlExclusivosEstado(
+      {
+        carros: [],
+        motos: [
+          item({
+            marcaNome: "Ducati",
+            modeloNome: "Monster",
+            qtdEstado: 1,
+            totalBrasil: 2,
+            tipo: "motos",
+            categoria: "motos-exclusivas",
+            rotuloCategoria: "Motos exclusivas",
+          }),
+        ],
+      },
+      "SP",
+      "São Paulo",
+    );
+    expect(soMotos).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;uf=sp"',
+    );
+    expect(soMotos).toContain("Ver motos exclusivas de São Paulo no catálogo");
+    expect(soMotos).not.toContain("Ver carros exclusivos");
+  });
+
+  it("trocar abas atualiza href e rótulo do atalho (sem misturar)", () => {
+    const uf = "SP";
+    const nome = "São Paulo";
+    const hrefCarros = hashExclusivosEstadoTipo(uf, "carros");
+    const hrefMotos = hashExclusivosEstadoTipo(uf, "motos");
+    const rotuloCarros = rotuloAtalhoCatalogoExclusivosEstado("carros", nome);
+    const rotuloMotos = rotuloAtalhoCatalogoExclusivosEstado("motos", nome);
+
+    const link = {
+      href: hrefCarros,
+      textContent: rotuloCarros,
+      setAttribute(nomeAttr: string, valor: string) {
+        if (nomeAttr === "href") this.href = valor;
+      },
+      getAttribute(nomeAttr: string) {
+        return nomeAttr === "href" ? this.href : null;
+      },
+    };
+
+    const abaCarros = {
+      dataset: { estExcAba: "carros" },
+      attrs: { "aria-selected": "true" } as Record<string, string>,
+      classes: new Set(["est-exc-aba", "est-exc-aba-ativa"]),
+      setAttribute(n: string, v: string) {
+        this.attrs[n] = v;
+      },
+      classList: {
+        toggle: (c: string, on?: boolean) => {
+          if (on) abaCarros.classes.add(c);
+          else abaCarros.classes.delete(c);
+        },
+      },
+      listeners: {} as Record<string, EventListener>,
+      addEventListener(tipo: string, fn: EventListener) {
+        this.listeners[tipo] = fn;
+      },
+      focus() {
+        /* no-op */
+      },
+    };
+    const abaMotos = {
+      dataset: { estExcAba: "motos" },
+      attrs: { "aria-selected": "false" } as Record<string, string>,
+      classes: new Set(["est-exc-aba"]),
+      setAttribute(n: string, v: string) {
+        this.attrs[n] = v;
+      },
+      classList: {
+        toggle: (c: string, on?: boolean) => {
+          if (on) abaMotos.classes.add(c);
+          else abaMotos.classes.delete(c);
+        },
+      },
+      listeners: {} as Record<string, EventListener>,
+      addEventListener(tipo: string, fn: EventListener) {
+        this.listeners[tipo] = fn;
+      },
+      focus() {
+        /* no-op */
+      },
+    };
+
+    const painelCarros = {
+      dataset: { estExcPainel: "carros" },
+      hidden: null as string | null,
+      setAttribute(n: string, v: string) {
+        if (n === "hidden") this.hidden = v;
+      },
+      removeAttribute(n: string) {
+        if (n === "hidden") this.hidden = null;
+      },
+    };
+    const painelMotos = {
+      dataset: { estExcPainel: "motos" },
+      hidden: "until-found" as string | null,
+      setAttribute(n: string, v: string) {
+        if (n === "hidden") this.hidden = v;
+      },
+      removeAttribute(n: string) {
+        if (n === "hidden") this.hidden = null;
+      },
+    };
+
+    const secao = {
+      dataset: { estExcUf: uf, estExcNome: nome },
+      querySelector(sel: string) {
+        if (sel === "[data-est-exc-catalogo]") return link;
+        if (sel === '[data-est-exc-painel="carros"]') return painelCarros;
+        if (sel === '[data-est-exc-painel="motos"]') return painelMotos;
+        return null;
+      },
+      querySelectorAll(sel: string) {
+        if (sel === "[data-est-exc-aba]") return [abaCarros, abaMotos];
+        if (sel === "[data-est-exc-painel]") return [painelCarros, painelMotos];
+        return [];
+      },
+      addEventListener() {
+        /* beforematch — não exercitado aqui */
+      },
+    };
+
+    const raiz = {
+      querySelector(sel: string) {
+        return sel === "[data-est-exc]" ? secao : null;
+      },
+    };
+
+    ligarExclusivosEstado(raiz as unknown as HTMLElement);
+
+    expect(link.href).toBe(hrefCarros);
+    expect(link.textContent).toBe(rotuloCarros);
+
+    abaMotos.listeners.click?.(new Event("click"));
+    expect(link.href).toBe(hrefMotos);
+    expect(link.textContent).toBe(rotuloMotos);
+    expect(link.href).not.toBe(hrefCarros);
+    expect(abaMotos.attrs["aria-selected"]).toBe("true");
+    expect(abaCarros.attrs["aria-selected"]).toBe("false");
+    expect(painelMotos.hidden).toBeNull();
+    expect(painelCarros.hidden).toBe("until-found");
+
+    abaCarros.listeners.click?.(new Event("click"));
+    expect(link.href).toBe(hrefCarros);
+    expect(link.textContent).toBe(rotuloCarros);
+    expect(link.href).not.toContain("motos-exclusivas");
+  });
+
+  it("atualizarAtalhoCatalogoExclusivosEstado é idempotente por tipo", () => {
+    const link = {
+      href: "",
+      textContent: "",
+      setAttribute(n: string, v: string) {
+        if (n === "href") this.href = v;
+      },
+    };
+    const secao = {
+      dataset: { estExcUf: "PR", estExcNome: "Paraná" },
+      querySelector(sel: string) {
+        return sel === "[data-est-exc-catalogo]" ? link : null;
+      },
+    };
+    atualizarAtalhoCatalogoExclusivosEstado(
+      secao as unknown as HTMLElement,
+      "motos",
+    );
+    expect(link.href).toBe(hashExclusivosEstadoTipo("PR", "motos"));
+    expect(link.textContent).toBe(
+      rotuloAtalhoCatalogoExclusivosEstado("motos", "Paraná"),
+    );
   });
 });
 
@@ -603,11 +865,23 @@ describe("CSS dedicado estado-exclusivos", () => {
     expect(css).toContain("min-height: 44px");
   });
 
+  it("CSS do atalho catálogo: centralizado e oculto na impressão", () => {
+    const css = ler("estado-exclusivos.css");
+    expect(css).toContain(".est-exc-acoes");
+    expect(css).toMatch(/\.est-exc-acoes\s*\{[^}]*text-align:\s*center/s);
+    expect(css).toMatch(
+      /@media print[\s\S]*\.est-exc-acoes\s*\{\s*display:\s*none\s*!important/,
+    );
+  });
+
   it("integração mínima em pagina-regiao-estado (só #/estado)", () => {
     const pag = ler("pagina-regiao-estado.ts");
     expect(pag).toContain("htmlExclusivosEstado");
     expect(pag).toContain("rankingExclusivosEstado");
     expect(pag).toContain("ligarExclusivosEstado");
     expect(pag).toContain('from "./estado-exclusivos"');
+    expect(pag).toContain(
+      "htmlExclusivosEstado(rankingExcEstado, lugar.chave, lugar.nome)",
+    );
   });
 });

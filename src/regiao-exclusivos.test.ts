@@ -9,17 +9,21 @@ import {
   ROTULO_NAV_EXCLUSIVOS_REGIAO,
   TOP_EXCLUSIVOS_REGIAO,
   abrirBlocoPaiExclusivosRegiao,
+  atualizarAtalhoCatalogoExclusivosRegiao,
   comPosicaoExclusivosRegiao,
   compararExclusivosRegiao,
   filtrarExclusivosRegiao,
   hashExclusivosRegiaoTipo,
+  htmlAtalhoCatalogoExclusivosRegiao,
   htmlCampoFiltroExclusivosRegiao,
   htmlExclusivosRegiao,
   htmlResultadoFiltroExclusivosRegiao,
   htmlVazioFiltroExclusivosRegiao,
+  ligarExclusivosRegiao,
   mostrarFiltroExclusivosRegiao,
   ordenarExclusivosRegiao,
   rankingExclusivosRegiao,
+  rotuloAtalhoCatalogoExclusivosRegiao,
   secaoExclusivosRegiao,
   type ItemExclusivoRegiao,
 } from "./regiao-exclusivos";
@@ -265,7 +269,7 @@ describe("htmlExclusivosRegiao", () => {
       ],
       [{ uf: "PR", modelos: [{ modelo: 5, qtd: 1 }] }],
     );
-    const html = htmlExclusivosRegiao(ranking, "sul");
+    const html = htmlExclusivosRegiao(ranking, "sul", "Sul");
     expect(html).toContain("Exclusivos da região");
     expect(html).toContain(CRITERIO_RANKING_EXCLUSIVOS_REGIAO);
     expect(html).toContain(`id="${ID_EXCLUSIVOS_REGIAO}"`);
@@ -280,8 +284,17 @@ describe("htmlExclusivosRegiao", () => {
     expect(html).toContain("Monster");
     expect(html).toContain('href="#/modelo/bugatti/chiron"');
     expect(html).toContain('href="#/marca/bugatti"');
-    expect(html).toContain("regiao=sul");
-    expect(html).toContain("cat=motos-exclusivas");
+    expect(html).toContain('data-reg-exc-slug="sul"');
+    expect(html).toContain('data-reg-exc-nome="Sul"');
+    // Aba inicial = carros: atalho único sem cat=motos.
+    expect(html).toContain(
+      `href="${hashExclusivosRegiaoTipo("sul", "carros")}"`,
+    );
+    expect(html).toContain(
+      rotuloAtalhoCatalogoExclusivosRegiao("carros", "Sul"),
+    );
+    expect(html).not.toContain("cat=motos-exclusivas");
+    expect(html).toContain("data-reg-exc-catalogo");
     expect(html).toContain("nesta região");
     expect(html).toContain("PR");
   });
@@ -289,12 +302,18 @@ describe("htmlExclusivosRegiao", () => {
   it("com um só tipo: rótulo claro sem aba vazia", () => {
     const indice = indiceFake();
     const ranking = rankingExclusivosRegiao(indice, [{ modelo: 5, qtd: 1 }]);
-    const html = htmlExclusivosRegiao(ranking, "sudeste");
+    const html = htmlExclusivosRegiao(ranking, "sudeste", "Sudeste");
     expect(html).toContain("Carros exclusivos");
     expect(html).toContain(`id="${ID_EXCLUSIVOS_REGIAO}"`);
     expect(html).not.toContain('role="tablist"');
     expect(html).not.toContain('data-reg-exc-painel="motos"');
     expect(html).toContain("Só nesta região");
+    expect(html).toContain(
+      `href="${hashExclusivosRegiaoTipo("sudeste", "carros")}"`,
+    );
+    expect(html).toContain(
+      rotuloAtalhoCatalogoExclusivosRegiao("carros", "Sudeste"),
+    );
   });
 
   it("divulgação progressiva com Ver todos (N) acima do top", () => {
@@ -554,14 +573,249 @@ describe("filtrarExclusivosRegiao — marca / modelo / categoria / posição", (
   });
 });
 
-describe("hashExclusivosRegiaoTipo", () => {
+describe("hashExclusivosRegiaoTipo / atalho catálogo", () => {
   it("mantém carros e motos em hashes separados", () => {
     const carros = hashExclusivosRegiaoTipo("Sul", "carros");
     const motos = hashExclusivosRegiaoTipo("sul", "motos");
-    expect(carros).toContain("regiao=sul");
+    expect(carros).toBe("#/exclusivos?regiao=sul");
+    expect(motos).toBe("#/exclusivos?cat=motos-exclusivas&regiao=sul");
+  });
+
+  it("rótulos pt-BR com e sem nome da região", () => {
+    expect(rotuloAtalhoCatalogoExclusivosRegiao("carros", "Sul")).toBe(
+      "Ver carros exclusivos da Região Sul no catálogo",
+    );
+    expect(rotuloAtalhoCatalogoExclusivosRegiao("motos", "Sul")).toBe(
+      "Ver motos exclusivas da Região Sul no catálogo",
+    );
+    expect(rotuloAtalhoCatalogoExclusivosRegiao("carros")).toBe(
+      "Ver carros exclusivos no catálogo",
+    );
+    expect(rotuloAtalhoCatalogoExclusivosRegiao("motos", "  ")).toBe(
+      "Ver motos exclusivas no catálogo",
+    );
+  });
+
+  it("htmlAtalho: href e rótulo exatos por tipo", () => {
+    const carros = htmlAtalhoCatalogoExclusivosRegiao("sul", "carros", "Sul");
+    expect(carros).toContain("data-reg-exc-catalogo");
+    expect(carros).toContain('href="#/exclusivos?regiao=sul"');
+    expect(carros).toContain("Ver carros exclusivos da Região Sul no catálogo");
     expect(carros).not.toContain("motos-exclusivas");
-    expect(motos).toContain("regiao=sul");
-    expect(motos).toContain("cat=motos-exclusivas");
+
+    const motos = htmlAtalhoCatalogoExclusivosRegiao("sul", "motos", "Sul");
+    expect(motos).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;regiao=sul"',
+    );
+    expect(motos).toContain("Ver motos exclusivas da Região Sul no catálogo");
+  });
+
+  it("ao montar com ambos: atalho inicial = carros; só-motos = motos", () => {
+    const ambos = htmlExclusivosRegiao(
+      {
+        carros: [
+          item({
+            marcaNome: "Bugatti",
+            modeloNome: "Chiron",
+            qtdRegiao: 1,
+            totalBrasil: 1,
+            tipo: "carros",
+          }),
+        ],
+        motos: [
+          item({
+            marcaNome: "Ducati",
+            modeloNome: "Monster",
+            qtdRegiao: 1,
+            totalBrasil: 2,
+            tipo: "motos",
+            categoria: "motos-exclusivas",
+            rotuloCategoria: "Motos exclusivas",
+          }),
+        ],
+      },
+      "sul",
+      "Sul",
+    );
+    expect(ambos).toContain('href="#/exclusivos?regiao=sul"');
+    expect(ambos).toContain("Ver carros exclusivos da Região Sul no catálogo");
+    expect(ambos).not.toContain("cat=motos-exclusivas");
+    expect(ambos).not.toContain("Ver motos exclusivas");
+
+    const soMotos = htmlExclusivosRegiao(
+      {
+        carros: [],
+        motos: [
+          item({
+            marcaNome: "Ducati",
+            modeloNome: "Monster",
+            qtdRegiao: 1,
+            totalBrasil: 2,
+            tipo: "motos",
+            categoria: "motos-exclusivas",
+            rotuloCategoria: "Motos exclusivas",
+          }),
+        ],
+      },
+      "sul",
+      "Sul",
+    );
+    expect(soMotos).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;regiao=sul"',
+    );
+    expect(soMotos).toContain("Ver motos exclusivas da Região Sul no catálogo");
+    expect(soMotos).not.toContain("Ver carros exclusivos");
+  });
+
+  it("trocar abas atualiza href e rótulo do atalho (sem misturar)", () => {
+    const slug = "sul";
+    const nome = "Sul";
+    const hrefCarros = hashExclusivosRegiaoTipo(slug, "carros");
+    const hrefMotos = hashExclusivosRegiaoTipo(slug, "motos");
+    const rotuloCarros = rotuloAtalhoCatalogoExclusivosRegiao("carros", nome);
+    const rotuloMotos = rotuloAtalhoCatalogoExclusivosRegiao("motos", nome);
+
+    const link = {
+      href: hrefCarros,
+      textContent: rotuloCarros,
+      setAttribute(nomeAttr: string, valor: string) {
+        if (nomeAttr === "href") this.href = valor;
+      },
+      getAttribute(nomeAttr: string) {
+        return nomeAttr === "href" ? this.href : null;
+      },
+    };
+
+    const abaCarros = {
+      dataset: { regExcAba: "carros" },
+      attrs: { "aria-selected": "true" } as Record<string, string>,
+      classes: new Set(["reg-exc-aba", "reg-exc-aba-ativa"]),
+      setAttribute(n: string, v: string) {
+        this.attrs[n] = v;
+      },
+      classList: {
+        toggle: (c: string, on?: boolean) => {
+          if (on) abaCarros.classes.add(c);
+          else abaCarros.classes.delete(c);
+        },
+      },
+      listeners: {} as Record<string, EventListener>,
+      addEventListener(tipo: string, fn: EventListener) {
+        this.listeners[tipo] = fn;
+      },
+      focus() {
+        /* no-op */
+      },
+    };
+    const abaMotos = {
+      dataset: { regExcAba: "motos" },
+      attrs: { "aria-selected": "false" } as Record<string, string>,
+      classes: new Set(["reg-exc-aba"]),
+      setAttribute(n: string, v: string) {
+        this.attrs[n] = v;
+      },
+      classList: {
+        toggle: (c: string, on?: boolean) => {
+          if (on) abaMotos.classes.add(c);
+          else abaMotos.classes.delete(c);
+        },
+      },
+      listeners: {} as Record<string, EventListener>,
+      addEventListener(tipo: string, fn: EventListener) {
+        this.listeners[tipo] = fn;
+      },
+      focus() {
+        /* no-op */
+      },
+    };
+
+    const painelCarros = {
+      dataset: { regExcPainel: "carros" },
+      hidden: null as string | null,
+      setAttribute(n: string, v: string) {
+        if (n === "hidden") this.hidden = v;
+      },
+      removeAttribute(n: string) {
+        if (n === "hidden") this.hidden = null;
+      },
+    };
+    const painelMotos = {
+      dataset: { regExcPainel: "motos" },
+      hidden: "until-found" as string | null,
+      setAttribute(n: string, v: string) {
+        if (n === "hidden") this.hidden = v;
+      },
+      removeAttribute(n: string) {
+        if (n === "hidden") this.hidden = null;
+      },
+    };
+
+    const secao = {
+      dataset: { regExcSlug: slug, regExcNome: nome },
+      querySelector(sel: string) {
+        if (sel === "[data-reg-exc-catalogo]") return link;
+        if (sel === '[data-reg-exc-painel="carros"]') return painelCarros;
+        if (sel === '[data-reg-exc-painel="motos"]') return painelMotos;
+        return null;
+      },
+      querySelectorAll(sel: string) {
+        if (sel === "[data-reg-exc-aba]") return [abaCarros, abaMotos];
+        if (sel === "[data-reg-exc-painel]") return [painelCarros, painelMotos];
+        return [];
+      },
+      addEventListener() {
+        /* beforematch — não exercitado aqui */
+      },
+    };
+
+    const raiz = {
+      querySelector(sel: string) {
+        return sel === "[data-reg-exc]" ? secao : null;
+      },
+    };
+
+    ligarExclusivosRegiao(raiz as unknown as HTMLElement);
+
+    expect(link.href).toBe(hrefCarros);
+    expect(link.textContent).toBe(rotuloCarros);
+
+    abaMotos.listeners.click?.(new Event("click"));
+    expect(link.href).toBe(hrefMotos);
+    expect(link.textContent).toBe(rotuloMotos);
+    expect(link.href).not.toBe(hrefCarros);
+    expect(abaMotos.attrs["aria-selected"]).toBe("true");
+    expect(abaCarros.attrs["aria-selected"]).toBe("false");
+    expect(painelMotos.hidden).toBeNull();
+    expect(painelCarros.hidden).toBe("until-found");
+
+    abaCarros.listeners.click?.(new Event("click"));
+    expect(link.href).toBe(hrefCarros);
+    expect(link.textContent).toBe(rotuloCarros);
+    expect(link.href).not.toContain("motos-exclusivas");
+  });
+
+  it("atualizarAtalhoCatalogoExclusivosRegiao é idempotente por tipo", () => {
+    const link = {
+      href: "",
+      textContent: "",
+      setAttribute(n: string, v: string) {
+        if (n === "href") this.href = v;
+      },
+    };
+    const secao = {
+      dataset: { regExcSlug: "sudeste", regExcNome: "Sudeste" },
+      querySelector(sel: string) {
+        return sel === "[data-reg-exc-catalogo]" ? link : null;
+      },
+    };
+    atualizarAtalhoCatalogoExclusivosRegiao(
+      secao as unknown as HTMLElement,
+      "motos",
+    );
+    expect(link.href).toBe(hashExclusivosRegiaoTipo("sudeste", "motos"));
+    expect(link.textContent).toBe(
+      rotuloAtalhoCatalogoExclusivosRegiao("motos", "Sudeste"),
+    );
   });
 });
 
@@ -635,11 +889,23 @@ describe("CSS dedicado regiao-exclusivos", () => {
     expect(css).toContain("min-height: 44px");
   });
 
+  it("CSS do atalho catálogo: centralizado e oculto na impressão", () => {
+    const css = ler("regiao-exclusivos.css");
+    expect(css).toContain(".reg-exc-acoes");
+    expect(css).toMatch(/\.reg-exc-acoes\s*\{[^}]*text-align:\s*center/s);
+    expect(css).toMatch(
+      /@media print[\s\S]*\.reg-exc-acoes\s*\{\s*display:\s*none\s*!important/,
+    );
+  });
+
   it("integração mínima em pagina-regiao-estado (#/regiao)", () => {
     const pag = ler("pagina-regiao-estado.ts");
     expect(pag).toContain("htmlExclusivosRegiao");
     expect(pag).toContain("rankingExclusivosRegiao");
     expect(pag).toContain("ligarExclusivosRegiao");
     expect(pag).toContain('from "./regiao-exclusivos"');
+    expect(pag).toContain(
+      "htmlExclusivosRegiao(rankingExcRegiao, lugar.chave, lugar.nome)",
+    );
   });
 });
