@@ -229,7 +229,7 @@ export function htmlPainelModeloExclusivo(
   const linhasCid = cidades
     .map((c) => {
       const pct = formatarPctConcentracao(c.pct);
-      const hrefMun = hashMunicipio(c.codigo);
+      const hrefMun = hashMunicipio(c.codigo, c.nome, "exclusivos");
       const hrefPesq = hashPesquisaExclusivoLocal({
         marcaSlug: d.marcaSlug,
         modeloSlug: d.modeloSlug,

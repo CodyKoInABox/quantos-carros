@@ -173,10 +173,32 @@ export function hashModelo(marcaSlug: string, modeloSlug: string): string {
   return "#/modelo/" + marcaSlug + "/" + modeloSlug;
 }
 
-/** Hash da página do município, com slug legível quando o nome é conhecido. */
-export function hashMunicipio(codigo: string, nome?: string): string {
+/**
+ * Slugs temáticos de `#/municipio/<cod>/<tema>` (espelham o scroll da SPA
+ * e os metadados SEO; ver `temaRotaMunicipio` em municipio.ts).
+ */
+export type TemaHashMunicipio =
+  | "exclusivos"
+  | "marcas"
+  | "modelos"
+  | "combustivel"
+  | "cores"
+  | "ano-fabricacao"
+  | "tipos-de-veiculos"
+  | "historico";
+
+/**
+ * Hash da página do município, com slug legível quando o nome é conhecido.
+ * Com `tema`, anexa `/<tema>` (ex.: `#/municipio/3550308-sao-paulo/exclusivos`).
+ */
+export function hashMunicipio(
+  codigo: string,
+  nome?: string,
+  tema?: TemaHashMunicipio | null,
+): string {
   const slug = nome ? slugNome(nome) : "";
-  return `#/municipio/${codigo}${slug ? `-${slug}` : ""}`;
+  const base = `#/municipio/${codigo}${slug ? `-${slug}` : ""}`;
+  return tema ? `${base}/${tema}` : base;
 }
 
 /** Página do estado: "sp" vira "#/estado/SP". */

@@ -69,10 +69,34 @@ describe("hashMunicipio", () => {
     expect(hashMunicipio("3550308")).toBe("#/municipio/3550308");
   });
 
+  it("com tema anexa a sub-rota; sem tema (null/undefined) mantém o hub", () => {
+    expect(hashMunicipio("3550308", "São Paulo", "exclusivos")).toBe(
+      "#/municipio/3550308-sao-paulo/exclusivos",
+    );
+    expect(hashMunicipio("3550308", undefined, "exclusivos")).toBe(
+      "#/municipio/3550308/exclusivos",
+    );
+    expect(hashMunicipio("4106902", "Curitiba", "marcas")).toBe(
+      "#/municipio/4106902-curitiba/marcas",
+    );
+    expect(hashMunicipio("3550308", "São Paulo", null)).toBe(
+      "#/municipio/3550308-sao-paulo",
+    );
+    expect(hashMunicipio("3550308", "São Paulo", undefined)).toBe(
+      "#/municipio/3550308-sao-paulo",
+    );
+  });
+
   it("ida e volta", () => {
     expect(lerRota(hashMunicipio("1300144", "Apuí"))).toEqual({
       pagina: "municipio",
       codigo: "1300144",
+    });
+    expect(
+      lerRota(hashMunicipio("3550308", "São Paulo", "exclusivos")),
+    ).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
     });
   });
 

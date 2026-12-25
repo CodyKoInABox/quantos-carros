@@ -440,7 +440,7 @@ export function montarFichaResumoExclusivo(opts: {
           nome: lider.nome,
           uf: lider.uf,
           codigo: lider.codigo,
-          hrefMunicipio: hashMunicipio(lider.codigo),
+          hrefMunicipio: hashMunicipio(lider.codigo, lider.nome, "exclusivos"),
           hrefMapa: escreverFoco({ tipo: "municipio", codigo: lider.codigo }),
         }
       : null;
@@ -721,7 +721,13 @@ export function acoesRapidasDetalheExclusivo(opts: {
   return {
     marca: hashMarca(opts.marcaSlug, { comModelo: opts.comModelo }),
     modelo: hashModelo(opts.marcaSlug, opts.modeloSlug),
-    municipio: opts.cidadeLider ? hashMunicipio(opts.cidadeLider.codigo) : null,
+    municipio: opts.cidadeLider
+      ? hashMunicipio(
+          opts.cidadeLider.codigo,
+          opts.cidadeLider.nome,
+          "exclusivos",
+        )
+      : null,
     estado: opts.ufLider ? hashEstado(opts.ufLider.uf) : null,
     pesquisaCidade: opts.cidadeLider
       ? hashPesquisaExclusivoLocal({
@@ -1054,7 +1060,7 @@ export function montarContextoRegistroExclusivo(opts: {
     populacao,
     regiaoNome: reg?.nome ?? null,
     regiaoSlug: reg?.slug ?? null,
-    hrefMunicipio: hashMunicipio(lider.codigo, lider.nome),
+    hrefMunicipio: hashMunicipio(lider.codigo, lider.nome, "exclusivos"),
     hrefEstado: hashEstado(lider.uf),
     hrefRegiao: reg ? hashRegiao(reg.slug) : null,
     hrefMapa: escreverFoco({ tipo: "municipio", codigo: lider.codigo }),
