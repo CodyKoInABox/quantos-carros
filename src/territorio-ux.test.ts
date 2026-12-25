@@ -114,6 +114,49 @@ describe("breadcrumbs territoriais", () => {
     );
     expect(html).toMatch(/href="#\/brasil"(?![^>]*aria-current)/);
     expect(html).toMatch(/href="#\/regiao\/sudeste"(?![^>]*aria-current)/);
+    // Sem tema: estado é a página atual (sem segmento temático).
+    expect(html).toMatch(
+      /href="#\/estado\/SP"[^>]*aria-current="page"[^>]*>São Paulo \(SP\)<\/a>/,
+    );
+    expect(html).not.toContain(">Marcas</a>");
+    expect(html).not.toContain(">Combustível</a>");
+  });
+
+  it("estado com tema: Estado vira link e tema fecha com aria-current", () => {
+    const html = htmlBreadcrumbEstado("SP", "São Paulo", "marcas");
+    expect(html).toContain('href="#/estado/SP"');
+    expect(html).toContain(">São Paulo (SP)</a>");
+    expect(html).toMatch(/href="#\/estado\/SP"(?![^>]*aria-current)/);
+    expect(html).toContain('href="#/estado/SP/marcas"');
+    expect(html).toContain(">Marcas</a>");
+    expect(html).toMatch(
+      /href="#\/estado\/SP\/marcas"[^>]*aria-current="page"[^>]*>Marcas<\/a>/,
+    );
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html.indexOf("(SP)")).toBeLessThan(html.indexOf(">Marcas</a>"));
+  });
+
+  it("estado com tema: rótulos pt-BR alinhados ao SEO para todos os temas", () => {
+    const casos = [
+      ["combustivel", "Combustível"],
+      ["cores", "Cores"],
+      ["ano-fabricacao", "Ano de fabricação"],
+      ["tipos-de-veiculos", "Tipos de veículo"],
+      ["marcas", "Marcas"],
+      ["modelos", "Modelos"],
+    ] as const;
+    for (const [tema, rotulo] of casos) {
+      const html = htmlBreadcrumbEstado("RJ", "Rio de Janeiro", tema);
+      expect(html).toContain(`href="#/estado/RJ/${tema}"`);
+      expect(html).toContain(`>${rotulo}</a>`);
+      expect(html).toMatch(
+        new RegExp(
+          `href="#/estado/RJ/${tema}"[^>]*aria-current="page"[^>]*>${rotulo}</a>`,
+        ),
+      );
+      expect(html).toMatch(/href="#\/estado\/RJ"(?![^>]*aria-current)/);
+      expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    }
   });
 
   it("região: Início › Brasil › Região", () => {
@@ -129,6 +172,49 @@ describe("breadcrumbs territoriais", () => {
     expect(html).not.toContain("(SP)");
     expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Brasil"));
     expect(html.indexOf("Brasil")).toBeLessThan(html.indexOf("Nordeste"));
+    expect(html).toMatch(
+      /href="#\/regiao\/nordeste"[^>]*aria-current="page"[^>]*>Nordeste<\/a>/,
+    );
+    expect(html).not.toContain(">Modelos</a>");
+  });
+
+  it("região com tema: Região vira link e tema fecha com aria-current", () => {
+    const html = htmlBreadcrumbRegiao("sudeste", "Sudeste", "combustivel");
+    expect(html).toContain('href="#/regiao/sudeste"');
+    expect(html).toContain(">Sudeste</a>");
+    expect(html).toMatch(/href="#\/regiao\/sudeste"(?![^>]*aria-current)/);
+    expect(html).toContain('href="#/regiao/sudeste/combustivel"');
+    expect(html).toContain(">Combustível</a>");
+    expect(html).toMatch(
+      /href="#\/regiao\/sudeste\/combustivel"[^>]*aria-current="page"[^>]*>Combustível<\/a>/,
+    );
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html.indexOf(">Sudeste</a>")).toBeLessThan(
+      html.indexOf(">Combustível</a>"),
+    );
+  });
+
+  it("região com tema: rótulos pt-BR alinhados ao SEO para todos os temas", () => {
+    const casos = [
+      ["combustivel", "Combustível"],
+      ["cores", "Cores"],
+      ["ano-fabricacao", "Ano de fabricação"],
+      ["tipos-de-veiculos", "Tipos de veículo"],
+      ["marcas", "Marcas"],
+      ["modelos", "Modelos"],
+    ] as const;
+    for (const [tema, rotulo] of casos) {
+      const html = htmlBreadcrumbRegiao("sul", "Sul", tema);
+      expect(html).toContain(`href="#/regiao/sul/${tema}"`);
+      expect(html).toContain(`>${rotulo}</a>`);
+      expect(html).toMatch(
+        new RegExp(
+          `href="#/regiao/sul/${tema}"[^>]*aria-current="page"[^>]*>${rotulo}</a>`,
+        ),
+      );
+      expect(html).toMatch(/href="#\/regiao\/sul"(?![^>]*aria-current)/);
+      expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    }
   });
 
   it("Brasil: painel nacional com SENATRAN e municípios", () => {
@@ -256,6 +342,18 @@ describe("descoberta Explorar (estado / região)", () => {
     expect(reg).toContain(">Início</a>");
     expect(reg).toContain("#/exclusivos?regiao=sul");
     expect(reg).toContain("motos-exclusivas&amp;regiao=sul");
+  });
+
+  it("orientação com tema propaga o segmento temático no breadcrumb", () => {
+    const est = htmlOrientacaoEstado("PR", "Paraná", "cores");
+    expect(est).toContain(htmlBreadcrumbEstado("PR", "Paraná", "cores"));
+    expect(est).toContain('href="#/estado/PR/cores"');
+    expect(est).toContain(">Cores</a>");
+
+    const reg = htmlOrientacaoRegiao("sul", "Sul", "modelos");
+    expect(reg).toContain(htmlBreadcrumbRegiao("sul", "Sul", "modelos"));
+    expect(reg).toContain('href="#/regiao/sul/modelos"');
+    expect(reg).toContain(">Modelos</a>");
   });
 });
 

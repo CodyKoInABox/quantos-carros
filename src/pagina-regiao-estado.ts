@@ -428,10 +428,11 @@ function secaoHeroLugar(
 ): string {
   const { dados, lugar, agregado, brasil } = c;
   const tipos = ordenarTipos(dados.meta.tipos);
+  const temaAtivo = temaRotaLugar(window.location.hash);
   const orientacao =
     lugar.tipo === "estado"
-      ? htmlOrientacaoEstado(lugar.chave, lugar.nome)
-      : htmlOrientacaoRegiao(lugar.chave, lugar.nome);
+      ? htmlOrientacaoEstado(lugar.chave, lugar.nome, temaAtivo)
+      : htmlOrientacaoRegiao(lugar.chave, lugar.nome, temaAtivo);
   const acoes =
     lugar.tipo === "estado"
       ? htmlAcoesRapidasEstado(lugar.chave, lugar.nome, extrasAcoes)
@@ -469,7 +470,7 @@ function secaoHeroLugar(
       ? htmlNavPillsTerritorio(
           { tipo: lugar.tipo, chave: lugar.chave },
           dados.meta.ufs,
-          temaRotaLugar(window.location.hash),
+          temaAtivo,
         )
       : "") +
     `</header>` +
