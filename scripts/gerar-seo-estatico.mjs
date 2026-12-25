@@ -17,6 +17,7 @@
  *   /rankings/estados-mais-carros/  /rankings/cidades-mais-motos/
  *   /rankings/marcas-mais-registradas/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
+ *   /mapa-do-site/  (índice enxuto das páginas SEO estáticas)
  *   /brasil/combustivel/  /brasil/cores/  /brasil/ano-fabricacao/
  *   /brasil/tipos-de-veiculos/  /brasil/historico/
  *     (distribuições oficiais SENATRAN + série histórica)
@@ -4260,6 +4261,7 @@ export function gerarSeoEstatico({
           },
           ...linksDiretoriosSeoTopoFunil(1),
           ...linksPaginasSeoAltaIntencao(1),
+          { href: "../mapa-do-site/", rotulo: "Mapa do site" },
         ],
         linksDeSecoesExtra(secoesExtraBrasil),
       ),
@@ -11736,6 +11738,146 @@ export function gerarSeoEstatico({
     pushUrl(canonical, "0.85");
   }
 
+  // ——— Hub /mapa-do-site/ (índice enxuto — sem milhares de cidades) ———
+  {
+    const estadosOrdenados = [...porUf.values()].sort(
+      (a, b) =>
+        a.nome.localeCompare(b.nome, "pt-BR") || a.uf.localeCompare(b.uf),
+    );
+    const linksBrasilNacional = [
+      { href: "../brasil/", rotulo: "Frota nacional (Brasil)" },
+      { href: "../brasil/historico/", rotulo: "Histórico / evolução da frota" },
+      { href: "../brasil/cores/", rotulo: "Cores mais comuns" },
+      {
+        href: "../brasil/combustivel/",
+        rotulo: "Combustível (elétricos, flex, gasolina…)",
+      },
+      {
+        href: "../brasil/ano-fabricacao/",
+        rotulo: "Ano de fabricação / idade da frota",
+      },
+      {
+        href: "../brasil/tipos-de-veiculos/",
+        rotulo: "Tipos de veículo",
+      },
+      { href: "../rankings/", rotulo: "Rankings de cidades e estados" },
+      { href: "../comparar/", rotulo: "Comparar frotas" },
+    ];
+    const linksExclusivos = [
+      {
+        href: "../exclusivos/carros/",
+        rotulo: "Carros exclusivos",
+      },
+      {
+        href: "../exclusivos/motos/",
+        rotulo: "Motos exclusivas",
+      },
+    ];
+    const linksRegioes = REGIOES.flatMap((r) => [
+      {
+        href: `../regiao/${r.slug}/`,
+        rotulo: `Região ${r.nome}`,
+      },
+      {
+        href: `../regiao/${r.slug}/historico/`,
+        rotulo: `Histórico — ${r.nome}`,
+      },
+    ]);
+    const linksEstados = estadosOrdenados.flatMap((e) => {
+      const uf = e.uf.toLowerCase();
+      return [
+        {
+          href: `../estado/${uf}/`,
+          rotulo: `${e.nome} (${e.uf})`,
+        },
+        {
+          href: `../estado/${uf}/historico/`,
+          rotulo: `Histórico — ${e.nome}`,
+        },
+      ];
+    });
+    const linksMapaInterativo = [
+      { href: "../", rotulo: "Abrir mapa interativo" },
+    ];
+    const secoesExtraMapa = [
+      {
+        titulo: "Brasil e temas nacionais",
+        links: linksBrasilNacional,
+      },
+      {
+        titulo: "Exclusivos",
+        links: linksExclusivos,
+      },
+      {
+        titulo: "Regiões",
+        links: linksRegioes,
+      },
+      {
+        titulo: "Estados",
+        links: linksEstados,
+      },
+      {
+        titulo: "Acesso ao mapa interativo",
+        links: linksMapaInterativo,
+      },
+    ];
+    const h1 = "Mapa do site";
+    const lead = `Índice das páginas estáticas do Quantos Carros com dados SENATRAN (${competenciaRotulo}) — Brasil, regiões, estados, exclusivos e o mapa interativo.`;
+    const descricao = `Mapa do site do Quantos Carros: navegue pelas páginas estáticas de Brasil, regiões, estados, carros exclusivos, motos exclusivas, rankings e o mapa interativo (SENATRAN, ${competenciaRotulo}).`;
+    const canonical = `${URL_BASE}/mapa-do-site/`;
+    const titulo = `Mapa do site — ${NOME_SITE}`;
+    const faq = [
+      {
+        pergunta: "O que há neste mapa do site?",
+        resposta:
+          "Links para as páginas estáticas principais: frota nacional e temas, exclusivos (carros e motos em páginas separadas), as 5 regiões IBGE, os 27 estados e o mapa interativo.",
+      },
+      {
+        pergunta: "Carros exclusivos e motos exclusivas ficam misturados?",
+        resposta:
+          "Não. Carros exclusivos e motos exclusivas têm hubs separados — nunca na mesma lista de marcas.",
+      },
+      {
+        pergunta: "Como abrir o mapa interativo?",
+        resposta:
+          "Use o link Abrir mapa interativo neste índice ou o botão Abrir painel interativo completo para a home do Quantos Carros.",
+      },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 1,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: totalNacional,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [],
+      destaquesTitulo: "Destaques",
+      destaques: [],
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Mapa do site", url: canonical },
+      ],
+      secoesExtra: secoesExtraMapa,
+      links: linksRodapeSemDuplicarSecao(
+        [
+          ...linksDiretoriosSeoTopoFunil(1),
+          { href: "../#/pesquisa", rotulo: "Pesquisa avançada" },
+        ],
+        linksDeSecoesExtra(secoesExtraMapa),
+      ),
+      faq,
+      datasetNome: `Mapa do site — páginas SEO do Quantos Carros (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(join(dirDist, "mapa-do-site/index.html"), html);
+    pushUrl(canonical, "0.7");
+  }
+
   const sitemap = montarSitemap(urls, lastmod);
   escreverArquivo(join(dirDist, "sitemap.xml"), sitemap);
 
@@ -11781,6 +11923,7 @@ export function gerarSeoEstatico({
     hubMarcas: 1,
     hubModelos: 1,
     hubPesquisa: 1,
+    mapaDoSite: 1,
     urls: urls.length,
     lastmod,
     mes,
@@ -11792,7 +11935,7 @@ function main() {
   const stats = gerarSeoEstatico();
   const ms = Date.now() - inicio;
   console.log(
-    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoAnoFabricacao=${stats.estadoAnoFabricacao} estadoTipos=${stats.estadoTipos} estadoHistorico=${stats.estadoHistorico} estadoMarcas=${stats.estadoMarcas} estadoModelos=${stats.estadoModelos} regioes=${stats.regioes} regiaoMarcas=${stats.regiaoMarcas} regiaoModelos=${stats.regiaoModelos} regiaoCombustivel=${stats.regiaoCombustivel} regiaoCores=${stats.regiaoCores} regiaoAnoFabricacao=${stats.regiaoAnoFabricacao} regiaoTipos=${stats.regiaoTipos} regiaoHistorico=${stats.regiaoHistorico} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
+    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoAnoFabricacao=${stats.estadoAnoFabricacao} estadoTipos=${stats.estadoTipos} estadoHistorico=${stats.estadoHistorico} estadoMarcas=${stats.estadoMarcas} estadoModelos=${stats.estadoModelos} regioes=${stats.regioes} regiaoMarcas=${stats.regiaoMarcas} regiaoModelos=${stats.regiaoModelos} regiaoCombustivel=${stats.regiaoCombustivel} regiaoCores=${stats.regiaoCores} regiaoAnoFabricacao=${stats.regiaoAnoFabricacao} regiaoTipos=${stats.regiaoTipos} regiaoHistorico=${stats.regiaoHistorico} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} mapaDoSite=${stats.mapaDoSite} urls=${stats.urls} (${ms} ms)`,
   );
 }
 
