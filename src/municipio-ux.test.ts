@@ -631,11 +631,14 @@ describe("temas de #/municipio/<cod>/<tema>", () => {
     expect(pagina).toContain("temaRotaMunicipio");
     expect(pagina).toContain("idSecaoTemaMunicipio");
     expect(pagina).toContain("rolarParaTemaMunicipioSeHouver");
-    expect(pagina).toContain("rolarParaSecaoMunicipio(container, secaoId");
+    expect(pagina).toContain("ENTRADA_TEMA_SCROLL_INSTANTANEO");
+    expect(pagina).toMatch(
+      /rolarParaSecaoMunicipio\(\s*container,\s*secaoId,\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
     // /cores → #mun-cores; fallback para a seção pai se o sub-bloco ainda não existir.
     expect(dim).toContain('id="mun-cores"');
-    expect(pagina).toContain(
-      'rolarParaSecaoMunicipio(container, "mun-cor-combustivel"',
+    expect(pagina).toMatch(
+      /rolarParaSecaoMunicipio\(\s*container,\s*"mun-cor-combustivel",\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
     );
     // Re-scroll após preencherDimensoes (mesmo padrão de /exclusivos).
     expect(pagina).toContain("temaMunicipioAguardaDimensoes");
@@ -658,7 +661,11 @@ describe("temas de #/municipio/<cod>/<tema>", () => {
       search: "",
       hash: "#/municipio/3550308/cores",
     };
-    vi.stubGlobal("window", { location: loc });
+    // matchMedia sem reduce: entrada temática ainda deve ser instantânea.
+    vi.stubGlobal("window", {
+      location: loc,
+      matchMedia: () => ({ matches: false }),
+    });
 
     const scrollFallback = vi.fn();
     const scrollCores = vi.fn();
@@ -686,13 +693,16 @@ describe("temas de #/municipio/<cod>/<tema>", () => {
 
     // 1ª tentativa: #mun-cores ainda não existe → fallback na seção pai.
     rolarParaTemaMunicipioSeHouver(container, loc.hash);
-    expect(scrollFallback).toHaveBeenCalled();
+    expect(scrollFallback).toHaveBeenCalledWith(
+      opcoesScrollSecaoMunicipio(true),
+    );
     expect(scrollCores).not.toHaveBeenCalled();
 
     // 2ª tentativa após preencherDimensoes popular o DOM.
     temCores = true;
     await rolarTemaMunicipioAposPreenchimento(Promise.resolve(), container);
-    expect(scrollCores).toHaveBeenCalled();
+    expect(scrollCores).toHaveBeenCalledWith(opcoesScrollSecaoMunicipio(true));
+    expect(opcoesScrollSecaoMunicipio(true).behavior).toBe("auto");
 
     vi.unstubAllGlobals();
   });

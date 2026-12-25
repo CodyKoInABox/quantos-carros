@@ -49,7 +49,10 @@ import {
   htmlNavSecoesTerritorio,
   rolarParaSecaoTerritorio,
 } from "./territorio-ux";
-import { focarSecaoAposRolagemTema } from "./foco-secao-tema";
+import {
+  ENTRADA_TEMA_SCROLL_INSTANTANEO,
+  focarSecaoAposRolagemTema,
+} from "./foco-secao-tema";
 import {
   calcularKpisCatBrasil,
   htmlBreadcrumbBrasil,
@@ -1998,7 +2001,8 @@ async function preencherPerfil(
  * Rola até a seção de `#/brasil/<tema>` (Ctrl+K / busca da Home) depois do
  * DOM local. O `main` remonta a página no `hashchange` de tema; interações
  * internas (`?q=`, `?ord=`, `?cat=`) usam `replaceState` e não re-rolam.
- * Respeita `prefers-reduced-motion` via `rolarParaSecaoTerritorio`.
+ * Sempre instantâneo (`ENTRADA_TEMA_SCROLL_INSTANTANEO`): `smooth` perde
+ * o alvo quando painéis assíncronos acima ainda crescem a página.
  */
 function rolarParaTemaBrasilSeHouver(
   container: HTMLElement,
@@ -2010,7 +2014,13 @@ function rolarParaTemaBrasilSeHouver(
   const secaoId = idSecaoTemaBrasil(tema);
   const tentar = () => {
     if (idRender !== renderAtual || !container.isConnected) return;
-    if (rolarParaSecaoTerritorio(container, secaoId)) {
+    if (
+      rolarParaSecaoTerritorio(
+        container,
+        secaoId,
+        ENTRADA_TEMA_SCROLL_INSTANTANEO,
+      )
+    ) {
       focarSecaoAposRolagemTema(
         container.querySelector<HTMLElement>("#" + secaoId),
       );
@@ -2018,7 +2028,13 @@ function rolarParaTemaBrasilSeHouver(
     }
     // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
     if (tema === "cores") {
-      if (rolarParaSecaoTerritorio(container, "br-cor-combustivel")) {
+      if (
+        rolarParaSecaoTerritorio(
+          container,
+          "br-cor-combustivel",
+          ENTRADA_TEMA_SCROLL_INSTANTANEO,
+        )
+      ) {
         focarSecaoAposRolagemTema(
           container.querySelector<HTMLElement>("#br-cor-combustivel"),
         );

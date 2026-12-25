@@ -1,11 +1,29 @@
 /**
- * Foco acessível após auto-scroll de sub-rota temática
+ * Auto-scroll e foco acessível de sub-rota temática
  * (`#/brasil/:tema`, `#/estado|regiao|municipio/.../:tema`).
  *
- * Move o teclado/leitor de tela para o título da seção (ou o próprio alvo)
- * sem deslocar o scroll de novo (`preventScroll`) e sem roubar foco de
- * campos editáveis ou do modal de busca Ctrl+K.
+ * A abertura programática usa posicionamento imediato (`behavior: "auto"`):
+ * com `smooth`, blocos assíncronos acima da âncora ainda crescem a página
+ * e interrompem a animação longe do alvo. Depois do scroll, move o
+ * teclado/leitor de tela para o título da seção sem deslocar de novo
+ * (`preventScroll`) e sem roubar foco de campos editáveis ou do modal
+ * de busca Ctrl+K.
  */
+
+/**
+ * Flag para `rolarParaSecaoMunicipio` / `rolarParaSecaoTerritorio` na
+ * entrada temática e no re-scroll pós-preenchimento assíncrono.
+ * `true` → `behavior: "auto"` (instantâneo).
+ */
+export const ENTRADA_TEMA_SCROLL_INSTANTANEO = true;
+
+/**
+ * Opções de `scrollIntoView` para abertura / reposição de sub-rota
+ * temática: sempre instantâneo, topo da seção no início da viewport.
+ */
+export function opcoesScrollEntradaTema(): ScrollIntoViewOptions {
+  return { behavior: "auto", block: "start" };
+}
 
 /** Elemento com foco que pode ser um campo de digitação/seleção. */
 export type AlvoFocoEditavelSecao = {

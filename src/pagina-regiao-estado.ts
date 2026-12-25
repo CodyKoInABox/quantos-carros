@@ -64,7 +64,10 @@ import {
   ligarNavSecoesTerritorio,
   rolarParaSecaoTerritorio,
 } from "./territorio-ux";
-import { focarSecaoAposRolagemTema } from "./foco-secao-tema";
+import {
+  ENTRADA_TEMA_SCROLL_INSTANTANEO,
+  focarSecaoAposRolagemTema,
+} from "./foco-secao-tema";
 import {
   htmlNavPillsRegiao,
   htmlNavPillsTerritorio,
@@ -3249,8 +3252,9 @@ function naoEncontrado(
  * Rola até a seção de `#/estado/<uf>/<tema>` ou `#/regiao/<slug>/<tema>`
  * depois do DOM local. O `main` remonta a página no `hashchange` de tema;
  * interações internas (`?q=`, `?ord=`) usam `replaceState` e não re-rolam.
- * Respeita `prefers-reduced-motion` via `rolarParaSecaoTerritorio`. Seguro
- * em jsdom (sem `requestAnimationFrame` / `scrollIntoView`).
+ * Sempre instantâneo (`ENTRADA_TEMA_SCROLL_INSTANTANEO`): `smooth` perde
+ * o alvo quando a lista de municípios / painéis assíncronos ainda crescem
+ * a página. Seguro em jsdom (sem `requestAnimationFrame` / `scrollIntoView`).
  * Exclusivos e histórico podem precisar de uma 2ª tentativa após o
  * preenchimento assíncrono (`preencherMM` / `preencherHistorico`).
  */
@@ -3267,7 +3271,13 @@ export function rolarParaTemaLugarSeHouver(
   const secaoId = idSecaoTemaLugar(tema, escopo);
   const tentar = () => {
     if (idRender !== renderIdAtual() || !container.isConnected) return;
-    if (rolarParaSecaoTerritorio(container, secaoId)) {
+    if (
+      rolarParaSecaoTerritorio(
+        container,
+        secaoId,
+        ENTRADA_TEMA_SCROLL_INSTANTANEO,
+      )
+    ) {
       focarSecaoAposRolagemTema(
         container.querySelector<HTMLElement>("#" + secaoId),
       );
@@ -3275,7 +3285,13 @@ export function rolarParaTemaLugarSeHouver(
     }
     // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
     if (tema === "cores") {
-      if (rolarParaSecaoTerritorio(container, "lug-cor-combustivel")) {
+      if (
+        rolarParaSecaoTerritorio(
+          container,
+          "lug-cor-combustivel",
+          ENTRADA_TEMA_SCROLL_INSTANTANEO,
+        )
+      ) {
         focarSecaoAposRolagemTema(
           container.querySelector<HTMLElement>("#lug-cor-combustivel"),
         );
