@@ -88,6 +88,7 @@ html[data-tema="escuro"] .mapa-palco .info.info-selecao-ux,
 }
 
 .lug-moderno.lug-pagina-ux .mun-breadcrumb a:focus-visible,
+.lug-moderno.lug-pagina-ux .lug-descoberta-atalho:focus-visible,
 .lug-moderno.lug-pagina-ux .lug-hero .mun-acao:focus-visible,
 .lug-moderno.lug-pagina-ux .lug-hero .lug-mais-acoes-btn:focus-visible,
 .lug-moderno.lug-pagina-ux .lug-hero .mun-nav-pill:focus-visible,
@@ -409,6 +410,8 @@ html[data-tema="escuro"] .mapa-palco .info.info-selecao-ux,
 
 @media (max-width: 360px) {
   .lug-moderno.lug-pagina-ux,
+  .lug-moderno.lug-pagina-ux .lug-orientacao,
+  .lug-moderno.lug-pagina-ux .lug-descoberta,
   .lug-moderno.lug-pagina-ux .lug-hero,
   .lug-moderno.lug-pagina-ux .lug-painel,
   .lug-moderno.lug-pagina-ux .lug-secao-aberta,
@@ -481,6 +484,7 @@ html[data-tema="escuro"] .mapa-palco .info.info-selecao-ux,
 /* —— Print: layout limpo —— */
 
 @media print {
+  .lug-moderno.lug-pagina-ux .lug-descoberta,
   .lug-moderno.lug-pagina-ux .lug-hero .mun-acoes-rapidas,
   .lug-moderno.lug-pagina-ux .lug-hero .mun-nav-secoes,
   .lug-moderno.lug-pagina-ux .lug-nav-pills,
