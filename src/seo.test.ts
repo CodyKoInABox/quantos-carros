@@ -7,6 +7,7 @@ import {
   DESCRICAO_PADRAO,
   HASHES_SITEMAP,
   ID_JSONLD_BREADCRUMB,
+  ID_JSONLD_WEBPAGE,
   LIMITE_DESC_MAX,
   LIMITE_DESC_MAX_PADRAO,
   LIMITE_DESC_MIN,
@@ -20,6 +21,7 @@ import {
   breadcrumbPorRota,
   cortarNoLimiteSeo,
   jsonLdBreadcrumb,
+  jsonLdWebPage,
   limparFinalSeo,
   metaPorRota,
   metaSeoValida,
@@ -341,7 +343,7 @@ describe("seo-meta — metadados por rota", () => {
       },
       {
         hash: "#/destaques",
-        titulo: /Destaques da frota/,
+        titulo: /Destaques da frota de carros/,
         url: URL_CANONICA + "#/destaques",
         descricao: /Pesquisa avançada/,
       },
@@ -359,55 +361,55 @@ describe("seo-meta — metadados por rota", () => {
       },
       {
         hash: "#/favoritos",
-        titulo: /Favoritos da frota/,
+        titulo: /Favoritos da frota de carros/,
         url: URL_CANONICA + "#/favoritos",
         descricao: /favoritos|navegador/i,
       },
       {
         hash: "#/ranking",
-        titulo: /Ranking de marcas e modelos/i,
+        titulo: /Ranking de marcas e modelos de carros/i,
         url: URL_CANONICA + "#/ranking",
       },
       {
         hash: "#/rankings/municipios",
-        titulo: /Ranking de municípios/i,
+        titulo: /Ranking de cidades com mais carros/i,
         url: URL_CANONICA + "#/ranking/municipios",
       },
       {
         hash: "#/ranking/estados",
-        titulo: /Ranking de estados/i,
+        titulo: /Ranking de estados com mais carros/i,
         url: URL_CANONICA + "#/ranking/estados",
-        descricao: /densidade|participação/,
+        descricao: /densidade|participação|carros/,
       },
       {
         hash: "#/comparar",
-        titulo: /Comparar frota entre cidades/,
+        titulo: /Comparar frota de carros entre cidades/,
         url: URL_CANONICA + "#/comparar",
         descricao: /cidade.*duelo/i,
       },
       {
         hash: "#/comparar/estados",
-        titulo: /Comparar frota entre estados/,
+        titulo: /Comparar frota de carros entre estados/,
         url: URL_CANONICA + "#/comparar/estados",
         descricao: /estados/i,
       },
       {
         hash: "#/comparar/regioes",
-        titulo: /Comparar frota entre regiões/,
+        titulo: /Comparar frota de carros entre regiões/,
         url: URL_CANONICA + "#/comparar/regioes",
         descricao: /regiões/i,
       },
       {
         hash: "#/comparar/marcas",
-        titulo: /Comparar marcas da frota/,
+        titulo: /Comparar marcas e modelos de carros/,
         url: URL_CANONICA + "#/comparar/marcas",
         descricao: /marcas/i,
       },
       {
         hash: "#/comparar/modelos",
-        titulo: /Duelo de modelos/,
+        titulo: /Comparar modelos de carros/,
         url: URL_CANONICA + "#/comparar/modelos",
-        descricao: /Duelo de modelos/i,
+        descricao: /modelos de carros|duelo/i,
       },
       {
         hash: "#/marca/fiat",
@@ -423,7 +425,7 @@ describe("seo-meta — metadados por rota", () => {
       },
       {
         hash: "#/sobre",
-        titulo: /Sobre os dados SENATRAN/,
+        titulo: /Sobre a frota de carros|Sobre os dados SENATRAN/,
         url: URL_CANONICA + "#/sobre",
         descricao: /planilhas por dimensão/,
       },
@@ -546,6 +548,17 @@ describe("seo-meta — metadados por rota", () => {
       expect(attrs.get("og:url"), hash).toBe(meta.url);
       expect(attrs.get("canonical"), hash).toBe(meta.url);
 
+      expect(scripts.has(ID_JSONLD_WEBPAGE), hash + " WebPage").toBe(true);
+      const wp = JSON.parse(scripts.get(ID_JSONLD_WEBPAGE)!.textContent);
+      expect(wp["@type"]).toBe("WebPage");
+      expect(wp.name).toBe(meta.titulo);
+      expect(wp.description).toBe(meta.descricao);
+      expect(wp.url).toBe(meta.url);
+      expect(wp.inLanguage).toBe("pt-BR");
+      expect(String(wp.name + wp.description)).not.toMatch(
+        /Sem modelo informado/i,
+      );
+
       const bc = breadcrumbPorRota(rota);
       if (rota.pagina === "mapa") {
         expect(bc).toBeNull();
@@ -563,18 +576,21 @@ describe("seo-meta — metadados por rota", () => {
           expect(textoSeoLimpo(item.name)).toBe(true);
           expect(item.item.startsWith(URL_CANONICA)).toBe(true);
           expect(item.item).not.toMatch(/undefined|null/i);
+          expect(item.name).not.toMatch(/Sem modelo informado/i);
         }
       }
     }
   });
 
-  it("textoSeoLimpo rejeita vazios, undefined literais e U+FFFD", () => {
+  it("textoSeoLimpo rejeita vazios, undefined literais, U+FFFD e Sem modelo informado", () => {
     expect(textoSeoLimpo("Frota SENATRAN")).toBe(true);
     expect(textoSeoLimpo("")).toBe(false);
     expect(textoSeoLimpo("   ")).toBe(false);
     expect(textoSeoLimpo("Município undefined")).toBe(false);
     expect(textoSeoLimpo("valor null aqui")).toBe(false);
     expect(textoSeoLimpo("quebrado\uFFFD")).toBe(false);
+    expect(textoSeoLimpo("Ferrari Sem modelo informado")).toBe(false);
+    expect(textoSeoLimpo("Sem modelo informado – Quantos Carros")).toBe(false);
   });
 
   it("DESCRICAO_PADRAO menciona pesquisa, carros e motos exclusivos e cabe em 120–160 chars", () => {
@@ -587,8 +603,8 @@ describe("seo-meta — metadados por rota", () => {
   it("#/duelo não é rota própria; o canônico #/comparar/modelos gera meta de duelo", () => {
     expect(lerRota("#/duelo").pagina).toBe("mapa");
     const meta = metaPorRota(lerRota("#/comparar/modelos"));
-    expect(meta.titulo).toMatch(/Duelo de modelos/);
-    expect(meta.descricao).toMatch(/Duelo de modelos/i);
+    expect(meta.titulo).toMatch(/Comparar modelos de carros/);
+    expect(meta.descricao).toMatch(/modelos de carros|duelo/i);
     expect(meta.url).toBe(URL_CANONICA + "#/comparar/modelos");
   });
 
@@ -613,6 +629,40 @@ describe("seo-meta — metadados por rota", () => {
     expect(motos.descricao).toMatch(/sem misturar com carros/i);
     expect(motos.descricao).not.toMatch(/Carros exclusivos/i);
     expect(motos.url).toBe(URL_CANONICA + "#/exclusivos?cat=motos-exclusivas");
+  });
+
+  it("exclusivos com ?marca= e filtros territoriais não misturam segmentos", () => {
+    const carros = metaPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "carros",
+      marcaExclusivos: "ferrari",
+      nomeMarca: "Ferrari",
+      uf: "SP",
+    });
+    expect(carros.titulo).toMatch(/Carros exclusivos Ferrari em SP/);
+    expect(carros.titulo).not.toMatch(/Motos/i);
+    expect(carros.url).toBe(URL_CANONICA + "#/exclusivos?marca=ferrari&uf=sp");
+
+    const motos = metaPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "motos",
+      marcaExclusivos: "ducati",
+      regiaoExclusivos: "sul",
+    });
+    expect(motos.titulo).toMatch(/Motos exclusivas Ducati no Sul/);
+    expect(motos.titulo).not.toMatch(/Carros exclusivos/i);
+    expect(motos.url).toContain("cat=motos-exclusivas");
+    expect(motos.url).toContain("marca=ducati");
+  });
+
+  it("jsonLdWebPage espelha título, description e URL da meta", () => {
+    const meta = metaPorRota(lerRota("#/comparar"));
+    const ld = jsonLdWebPage(meta);
+    expect(ld["@type"]).toBe("WebPage");
+    expect(ld.name).toBe(meta.titulo);
+    expect(ld.description).toBe(meta.descricao);
+    expect(ld.url).toBe(meta.url);
+    expect(ld.inLanguage).toBe("pt-BR");
+    expect(ld.isPartOf["@type"]).toBe("WebSite");
+    expect(ld.name).toMatch(/Comparar frota de carros entre cidades/);
   });
 
   it("montarWebSiteJsonLd espelha SearchAction para #/pesquisa", () => {
@@ -1005,8 +1055,10 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     };
 
     atualizarMetaPorRota(lerRota("#/estado/SP"), doc);
-    expect(scripts.size).toBe(1);
-    expect(appends).toBe(1);
+    // WebPage + BreadcrumbList (2 scripts); upserts posteriores não duplicam.
+    expect(scripts.size).toBe(2);
+    expect(appends).toBe(2);
+    expect(scripts.has(ID_JSONLD_WEBPAGE)).toBe(true);
     const ld1 = JSON.parse(scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
     expect(ld1.itemListElement.map((i: { name: string }) => i.name)).toEqual([
       "Início",
@@ -1017,8 +1069,8 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     atualizarMetaPorRota(lerRota("#/exclusivos"), doc, {
       grupoExclusivo: "motos",
     });
-    expect(scripts.size).toBe(1);
-    expect(appends).toBe(1); // upsert no mesmo id — sem segundo <script>
+    expect(scripts.size).toBe(2);
+    expect(appends).toBe(2); // upsert nos mesmos ids — sem scripts extras
     const ld2 = JSON.parse(scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
     expect(ld2["@type"]).toBe("BreadcrumbList");
     expect(ld2.itemListElement.map((i: { name: string }) => i.name)).toEqual([
@@ -1027,10 +1079,14 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Motos exclusivas",
     ]);
     expect(ld2.itemListElement.at(-1).item).toContain("motos-exclusivas");
+    const wpMotos = JSON.parse(scripts.get(ID_JSONLD_WEBPAGE)!.textContent);
+    expect(wpMotos["@type"]).toBe("WebPage");
+    expect(wpMotos.name).toMatch(/Motos exclusivas/);
+    expect(wpMotos.name).not.toMatch(/Carros exclusivos/);
 
     atualizarMetaPorRota(lerRota("#/marca/ferrari"), doc);
-    expect(scripts.size).toBe(1);
-    expect(appends).toBe(1);
+    expect(scripts.size).toBe(2);
+    expect(appends).toBe(2);
     const ld3 = JSON.parse(scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
     expect(ld3.itemListElement.map((i: { name: string }) => i.name)).toEqual([
       "Início",
@@ -1040,7 +1096,24 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
 
     atualizarMetaPorRota(lerRota("#/"), doc);
     expect(scripts.has(ID_JSONLD_BREADCRUMB)).toBe(false);
-    expect(appends).toBe(1);
+    expect(scripts.has(ID_JSONLD_WEBPAGE)).toBe(true); // WebPage permanece na home
+    expect(appends).toBe(2);
+  });
+
+  it("breadcrumb de modelo nunca usa Sem modelo informado", () => {
+    const itens = breadcrumbPorRota(
+      lerRota("#/modelo/ferrari/sem-modelo-informado"),
+      { nomeMarca: "Ferrari", nomeModelo: "Sem modelo informado" },
+    );
+    expect(itens?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Marcas",
+      "Ferrari",
+      "Modelo",
+    ]);
+    expect(itens?.every((i) => !/Sem modelo informado/i.test(i.nome))).toBe(
+      true,
+    );
   });
 });
 

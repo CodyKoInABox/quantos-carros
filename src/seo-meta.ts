@@ -8,6 +8,7 @@ import type { Rota } from "./rotas";
 import {
   DESCRICAO_HOME_BUSCA,
   frasesSeoPorRota,
+  nomeModeloSeoSeguro,
   type ContextoSeoMetadados,
   type GrupoExclusivoSeo,
 } from "./seo-metadados";
@@ -24,6 +25,9 @@ export const ID_JSONLD_BREADCRUMB = "jsonld-breadcrumb";
 
 /** Id do `@graph` estático (WebApplication + Dataset) em `index.html`. */
 export const ID_JSONLD_GRAFO = "jsonld-grafo";
+
+/** Id do script JSON-LD de WebPage (dinâmico por rota). */
+export const ID_JSONLD_WEBPAGE = "jsonld-webpage";
 
 /** Id do script JSON-LD de FAQPage (só em `#/sobre`). */
 export const ID_JSONLD_FAQ = "jsonld-faq";
@@ -152,19 +156,22 @@ function queryDoHash(hash: string): string {
 }
 
 /**
- * Extrai filtros territoriais de `#/exclusivos?cidade=&uf=&regiao=` para o
+ * Extrai filtros de `#/exclusivos?cidade=&uf=&regiao=&marca=` para o
  * contexto de frases SEO (sem carregar o mapa de municípios).
  */
 export function filtrosExclusivosDoHash(
   hash: string,
-): Pick<ContextoSeoMetadados, "cidadeExclusivos" | "uf" | "regiaoExclusivos"> {
+): Pick<
+  ContextoSeoMetadados,
+  "cidadeExclusivos" | "uf" | "regiaoExclusivos" | "marcaExclusivos"
+> {
   const qs = queryDoHash(hash);
   if (!qs) return {};
   try {
     const p = new URLSearchParams(qs);
     const out: Pick<
       ContextoSeoMetadados,
-      "cidadeExclusivos" | "uf" | "regiaoExclusivos"
+      "cidadeExclusivos" | "uf" | "regiaoExclusivos" | "marcaExclusivos"
     > = {};
     const cidade = (p.get("cidade") ?? "").trim();
     if (cidade) out.cidadeExclusivos = cidade.slice(0, 80);
@@ -172,6 +179,8 @@ export function filtrosExclusivosDoHash(
     if (/^[A-Z]{2}$/.test(uf)) out.uf = uf;
     const regiao = (p.get("regiao") ?? "").trim().toLowerCase();
     if (regiao) out.regiaoExclusivos = regiao;
+    const marca = (p.get("marca") ?? "").trim().toLowerCase();
+    if (marca) out.marcaExclusivos = marca.slice(0, 60);
     return out;
   } catch {
     return {};
@@ -564,7 +573,10 @@ export function breadcrumbPorRota(
     }
     case "modelo": {
       const nomeMarca = extras?.nomeMarca?.trim() || rotuloSlug(rota.marca);
-      const nomeModelo = extras?.nomeModelo?.trim() || rotuloSlug(rota.modelo);
+      // Nunca expor "Sem modelo informado" na migalha.
+      const nomeModelo =
+        nomeModeloSeoSeguro(extras?.nomeModelo?.trim() || "", rota.modelo) ||
+        "Modelo";
       return [
         inicio,
         marcas,
@@ -815,6 +827,35 @@ export function jsonLdFaqSobre(): {
   };
 }
 
+/**
+ * WebPage Schema.org por rota (título/description/URL já sanitizados).
+ * Complementa o `@graph` estático (WebApplication + Dataset) e o
+ * BreadcrumbList dinâmico.
+ */
+export function jsonLdWebPage(meta: MetaSeo): {
+  "@context": "https://schema.org";
+  "@type": "WebPage";
+  name: string;
+  description: string;
+  url: string;
+  inLanguage: "pt-BR";
+  isPartOf: { "@type": "WebSite"; name: string; url: string };
+} {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: meta.titulo,
+    description: meta.descricao,
+    url: meta.url,
+    inLanguage: "pt-BR",
+    isPartOf: {
+      "@type": "WebSite",
+      name: NOME_SITE,
+      url: URL_CANONICA,
+    },
+  };
+}
+
 type ScriptJsonLd = {
   type: string;
   id: string;
@@ -846,6 +887,8 @@ export function textoSeoLimpo(valor: string): boolean {
   if (!t) return false;
   if (/\bundefined\b/i.test(t) || /\bnull\b/i.test(t)) return false;
   if (t.includes("\uFFFD")) return false;
+  // Entrada genérica RENAVAM — nunca em título/description/breadcrumb SEO.
+  if (/sem modelo informado/i.test(t)) return false;
   return true;
 }
 
@@ -982,6 +1025,16 @@ export function aplicarFaqJsonLd(
 }
 
 /**
+ * Injeta/atualiza o WebPage JSON-LD da rota ativa (sempre presente).
+ */
+export function aplicarWebPageJsonLd(
+  meta: MetaSeo,
+  doc: DocMeta = docPadrao(),
+): void {
+  upsertScriptJsonLd(doc, ID_JSONLD_WEBPAGE, jsonLdWebPage(meta));
+}
+
+/**
  * Monta o contexto de frases SEO a partir da rota + extras/hash.
  * Em `#/exclusivos` e `#/pesquisa`, deriva filtros de `extras.hash` (ou
  * `location.hash`) para título/description/OG específicos do recorte.
@@ -1012,6 +1065,8 @@ export function contextoSeoDeExtras(
       if (filtros.uf) ctx.uf = filtros.uf;
       if (filtros.regiaoExclusivos)
         ctx.regiaoExclusivos = filtros.regiaoExclusivos;
+      if (filtros.marcaExclusivos)
+        ctx.marcaExclusivos = filtros.marcaExclusivos;
     }
     const nomeMun = extras?.nomeMunicipioExclusivos?.trim();
     if (nomeMun) ctx.nomeMunicipio = nomeMun;
@@ -1020,6 +1075,8 @@ export function contextoSeoDeExtras(
     if (ufExtra) ctx.uf = ufExtra;
     const nomeReg = extras?.nomeRegiaoExclusivos?.trim();
     if (nomeReg) ctx.nomeRegiaoExclusivos = nomeReg;
+    const nomeMarca = extras?.nomeMarca?.trim();
+    if (nomeMarca) ctx.nomeMarca = nomeMarca;
   }
 
   if (rota.pagina === "pesquisa") {
@@ -1055,7 +1112,9 @@ export function atualizarMetaPorRota(
 ): void {
   const grupo = grupoExclusivoParaRota(rota, extras);
   const ctx = contextoSeoDeExtras(rota, extras);
-  aplicarMetaSeo(metaPorRota(rota, ctx), doc);
+  const meta = metaPorRota(rota, ctx);
+  aplicarMetaSeo(meta, doc);
+  aplicarWebPageJsonLd(meta, doc);
   aplicarBreadcrumbJsonLd(
     breadcrumbPorRota(rota, {
       ...extras,

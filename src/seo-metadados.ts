@@ -112,6 +112,11 @@ export type ContextoSeoMetadados = {
   /** Nome legível da região (ex.: `"Sul"`) quando já resolvido. */
   nomeRegiaoExclusivos?: string;
   /**
+   * Slug de `?marca=` em `#/exclusivos` (ex.: `"ferrari"`).
+   * O nome de exibição pode vir em `nomeMarca`.
+   */
+  marcaExclusivos?: string;
+  /**
    * Texto de `?q=` em `#/pesquisa` (já decodificado).
    * Vazio/ausente = página genérica de pesquisa.
    */
@@ -264,15 +269,59 @@ export function descricaoMarcaBusca(nome: string): string {
 }
 
 /**
+ * Detecta a entrada genérica RENAVAM `"Sem modelo informado"` (canônica ou
+ * composta `"Marca Sem modelo informado"`). Nunca deve vazar em títulos SEO.
+ */
+export function eNomeSemModeloInformadoSeo(nome: string): boolean {
+  const n = nome.trim();
+  if (!n) return false;
+  const low = n.toLowerCase();
+  if (low === "sem modelo informado") return true;
+  return low.endsWith(" sem modelo informado");
+}
+
+/**
+ * Nome de modelo seguro para título/description/breadcrumb.
+ * Se for `"Sem modelo informado"` (ou slug canônico), devolve o fallback do
+ * slug — ou string vazia quando o próprio slug também é genérico.
+ */
+export function nomeModeloSeoSeguro(
+  nomeOuVazio: string,
+  slugFallback = "",
+): string {
+  const bruto = nomeOuVazio.trim();
+  const slug = slugFallback.trim().toLowerCase();
+  const slugGenerico = !slug || slug === "sem-modelo-informado";
+  if (!bruto || eNomeSemModeloInformadoSeo(bruto)) {
+    if (slugGenerico) return "";
+    return rotuloSlugSeo(slugFallback);
+  }
+  if (slug === "sem-modelo-informado") return "";
+  return bruto;
+}
+
+/**
  * Título natural de modelo. Só inclui "Frota por cidade" se couber inteiro.
+ * Nunca inclui `"Sem modelo informado"` — cai para pergunta só da marca.
  */
 export function tituloModeloBusca(marca: string, modelo: string): string {
-  const pergunta = `Quantos ${marca.trim()} ${modelo.trim()} tem no Brasil?`;
+  const m = marca.trim();
+  const mod = nomeModeloSeoSeguro(modelo);
+  if (!mod) {
+    const pergunta = `Quantos ${m} existem no Brasil?`;
+    return tituloDentroDoLimite(`${pergunta} Frota por cidade`, pergunta);
+  }
+  const pergunta = `Quantos ${m} ${mod} tem no Brasil?`;
   return tituloDentroDoLimite(`${pergunta} Frota por cidade`, pergunta);
 }
 
 export function descricaoModeloBusca(marca: string, modelo: string): string {
-  return `Quantos ${marca.trim()} ${modelo.trim()} existem no Brasil? Distribuição por município e estado, raridade, exclusividade e perfil SENATRAN com dados oficiais.`;
+  const m = marca.trim();
+  const mod = nomeModeloSeoSeguro(modelo);
+  if (!mod) {
+    return `Quantos veículos ${m} existem no Brasil? Frota por município e estado, modelos e perfil local SENATRAN — dados oficiais da SENATRAN e do IBGE.`;
+  }
+  return `Quantos ${m} ${mod} existem no Brasil? Distribuição por município e estado, raridade, exclusividade e perfil SENATRAN com dados oficiais.`;
 }
 
 /** Código IBGE de município (7 dígitos) — espelha `exclusivos` sem importar o módulo. */
@@ -338,10 +387,21 @@ export function lugarExclusivosSeo(ctx: ContextoSeoMetadados): string {
   return "no Brasil";
 }
 
+/** Nome de exibição da marca em `#/exclusivos?marca=` (slug → rótulo). */
+export function marcaExclusivosSeo(ctx: ContextoSeoMetadados): string {
+  const nome = ctx.nomeMarca?.trim() ?? "";
+  if (nome) return nome;
+  const slug = (ctx.marcaExclusivos ?? "").trim();
+  if (!slug) return "";
+  return rotuloSlugSeo(slug);
+}
+
 /** Hash canônico de `#/exclusivos` com filtros SEO refletidos na query. */
 export function hashExclusivosSeo(ctx: ContextoSeoMetadados): string {
   const p = new URLSearchParams();
   if (ctx.grupoExclusivo === "motos") p.set("cat", "motos-exclusivas");
+  const marca = (ctx.marcaExclusivos ?? "").trim().toLowerCase();
+  if (marca) p.set("marca", marca);
   const cidade = ctx.cidadeExclusivos?.trim() ?? "";
   if (cidade) p.set("cidade", cidade);
   const uf = ctx.uf?.trim().toUpperCase() ?? "";
@@ -353,27 +413,32 @@ export function hashExclusivosSeo(ctx: ContextoSeoMetadados): string {
 }
 
 /**
- * Título natural de `#/exclusivos` com recorte territorial / aba.
- * Carros e motos ficam estritamente separados.
+ * Título natural de `#/exclusivos` com recorte territorial / marca / aba.
+ * Carros e motos ficam estritamente separados (nunca misturam no título).
  * Ex.: `"Carros exclusivos em Curitiba (PR) – Quantos Carros"`,
- * `"Motos exclusivas no Sul – Quantos Carros"`.
+ * `"Motos exclusivas Ferrari no Sul – Quantos Carros"`.
  */
 export function tituloExclusivosBusca(ctx: ContextoSeoMetadados = {}): string {
   const motos = ctx.grupoExclusivo === "motos";
   const base = motos ? "Motos exclusivas" : "Carros exclusivos";
+  const marca = marcaExclusivosSeo(ctx);
   const lugar = lugarExclusivosSeo(ctx);
   const temFiltroTerritorial =
     Boolean(ctx.cidadeExclusivos?.trim()) ||
     Boolean(ctx.nomeMunicipio?.trim()) ||
     Boolean(ctx.uf?.trim()) ||
     Boolean(ctx.regiaoExclusivos?.trim());
+  const temMarca = Boolean(marca);
 
-  // Motos (aba) ou qualquer recorte territorial: título enxuto do lugar.
-  // Ex.: "Carros exclusivos em Curitiba (PR)", "Motos exclusivas no Brasil".
-  if (temFiltroTerritorial || motos) {
-    return tituloDentroDoLimite(`${base} ${lugar}`, base);
+  // Com marca e/ou recorte territorial (ou aba motos): título enxuto.
+  // Ex.: "Carros exclusivos Ferrari em Curitiba (PR)",
+  // "Motos exclusivas no Brasil".
+  if (temFiltroTerritorial || temMarca || motos) {
+    const comMarca = marca ? `${base} ${marca} ${lugar}` : `${base} ${lugar}`;
+    const soMarca = marca ? `${base} ${marca}` : base;
+    return tituloDentroDoLimite(comMarca, soMarca, base);
   }
-  // Carros sem filtro territorial: frase de busca com intenção (home da aba).
+  // Carros sem filtro: frase de busca com intenção (home da aba).
   return tituloDentroDoLimite(
     `${base} no Brasil? Frota rara SENATRAN`,
     `${base} no Brasil?`,
@@ -387,11 +452,13 @@ export function descricaoExclusivosBusca(
 ): string {
   const motos = ctx.grupoExclusivo === "motos";
   const tipo = motos ? "Motos exclusivas" : "Carros exclusivos";
+  const marca = marcaExclusivosSeo(ctx);
   const lugar = lugarExclusivosSeo(ctx);
   const outro = motos ? "carros" : "motos";
+  const cabeca = marca ? `${tipo} ${marca} ${lugar}` : `${tipo} ${lugar}`;
   // Template curto o bastante para caber com lugares longos (cidade + UF).
   return (
-    `${tipo} ${lugar}: marcas e modelos raros com filtros por cidade, UF, região e raridade — ` +
+    `${cabeca}: marcas e modelos raros com filtros por cidade, UF, região e raridade — ` +
     `dados SENATRAN, sem misturar com ${outro}.`
   );
 }
@@ -606,10 +673,11 @@ export function frasesSeoPorRota(
     case "destaques":
       return pack(
         tituloDentroDoLimite(
+          "Destaques da frota de carros no Brasil",
           "Destaques da frota brasileira",
           "Destaques da frota SENATRAN",
         ),
-        "Destaques e curiosidades da frota brasileira: temas, busca nos cartões e atalhos para a Pesquisa avançada com dados oficiais da SENATRAN.",
+        "Destaques e recordes da frota de carros no Brasil: temas, busca nos cartões e atalhos para a Pesquisa avançada com dados oficiais da SENATRAN.",
         "#/destaques",
       );
     case "exclusivos": {
@@ -632,68 +700,87 @@ export function frasesSeoPorRota(
     }
     case "favoritos":
       return pack(
-        comSite("Favoritos da frota — salvos no navegador"),
-        "Gerencie municípios, estados, regiões, marcas, modelos e pesquisas favoritos — salvos só no navegador, com atalhos para comparar e duelar no mapa da frota.",
+        tituloDentroDoLimite(
+          "Favoritos da frota de carros no Brasil",
+          "Favoritos da frota — salvos no navegador",
+        ),
+        "Gerencie municípios, estados, regiões, marcas, modelos e pesquisas favoritos da frota de carros — salvos só no navegador, com atalhos para comparar e duelar.",
         "#/favoritos",
       );
     case "ranking": {
       const uf = rota.uf?.toUpperCase();
       const pergunta = uf
         ? `Ranking de marcas e modelos em ${uf}`
-        : "Ranking de marcas e modelos no Brasil";
+        : "Ranking de marcas e modelos de carros no Brasil";
       return pack(
-        tituloDentroDoLimite(pergunta, "Ranking de marcas e modelos"),
+        tituloDentroDoLimite(
+          pergunta,
+          uf
+            ? `Ranking de marcas e modelos em ${uf}`
+            : "Ranking de marcas e modelos no Brasil",
+          "Ranking de marcas e modelos",
+        ),
         uf
-          ? `Ranking de marcas e modelos em ${uf}: quantos veículos por marca e modelo, com filtros e exclusivos — dados oficiais da SENATRAN.`
-          : "Ranking de marcas e modelos no Brasil: quantos veículos por marca e modelo, com filtros por estado e exclusivos — dados oficiais da SENATRAN.",
+          ? `Ranking de marcas e modelos de carros em ${uf}: quantos veículos por marca e modelo, com filtros e exclusivos — dados oficiais da SENATRAN.`
+          : "Ranking de marcas e modelos de carros no Brasil: quantos veículos por marca e modelo, com filtros por estado e exclusivos — dados oficiais da SENATRAN.",
         rota.uf ? "#/ranking/" + rota.uf.toLowerCase() : "#/ranking",
       );
     }
     case "ranking-municipios":
       return pack(
         tituloDentroDoLimite(
-          "Ranking de municípios por frota de veículos",
+          "Ranking de cidades com mais carros no Brasil",
+          "Ranking de municípios por frota",
           "Ranking de municípios",
         ),
-        "Ranking de municípios brasileiros por frota de veículos, densidade e participação na frota, com dados oficiais da SENATRAN e do IBGE.",
+        "Ranking de cidades com mais carros no Brasil: frota por município, densidade e participação, com dados oficiais da SENATRAN e do IBGE.",
         "#/ranking/municipios",
       );
     case "ranking-estados":
       return pack(
         tituloDentroDoLimite(
-          "Ranking de estados por frota de veículos",
+          "Ranking de estados com mais carros no Brasil",
+          "Ranking de estados por frota",
           "Ranking de estados",
         ),
-        "Ranking dos estados brasileiros por frota de veículos registrados, densidade e participação — indicadores oficiais da SENATRAN e do IBGE.",
+        "Ranking de estados com mais carros no Brasil: frota registrada, densidade e participação — indicadores oficiais da SENATRAN e do IBGE.",
         "#/ranking/estados",
       );
     case "comparar": {
       const descricoesAba: Record<string, string> = {
         cidades:
-          "Compare quantos carros tem em cada cidade do Brasil: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
+          "Comparar frota de carros entre cidades do Brasil: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
         estados:
-          "Compare quantos carros tem entre estados: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
+          "Comparar frota de carros entre estados do Brasil: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
         regioes:
-          "Compare quantos carros tem entre regiões: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
+          "Comparar frota de carros entre regiões do Brasil: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
         marcas:
-          "Compare marcas da frota brasileira: quantos veículos cada marca tem no Brasil, perfil SENATRAN e placar lado a lado com dados oficiais.",
+          "Comparar marcas e modelos de carros no Brasil: quantos veículos cada marca tem, perfil SENATRAN e placar lado a lado com dados oficiais.",
         modelos:
-          "Duelo de modelos da frota brasileira: compare dois modelos lado a lado com totais, perfil SENATRAN e dados abertos oficiais.",
+          "Comparar modelos de carros no Brasil: duelo lado a lado com totais, perfil SENATRAN e dados abertos oficiais da frota brasileira.",
       };
       const tituloAba =
         rota.aba === "cidades"
-          ? "Comparar frota entre cidades do Brasil"
+          ? "Comparar frota de carros entre cidades do Brasil"
           : rota.aba === "modelos"
-            ? "Duelo de modelos da frota brasileira"
+            ? "Comparar modelos de carros no Brasil"
             : rota.aba === "estados"
-              ? "Comparar frota entre estados"
+              ? "Comparar frota de carros entre estados"
               : rota.aba === "regioes"
-                ? "Comparar frota entre regiões"
-                : "Comparar marcas da frota brasileira";
+                ? "Comparar frota de carros entre regiões"
+                : "Comparar marcas e modelos de carros no Brasil";
       return pack(
-        tituloDentroDoLimite(tituloAba, "Comparar frota brasileira"),
+        tituloDentroDoLimite(
+          tituloAba,
+          rota.aba === "marcas"
+            ? "Comparar marcas de carros no Brasil"
+            : rota.aba === "modelos"
+              ? "Comparar modelos no Brasil"
+              : "Comparar frota de carros no Brasil",
+          "Comparar frota brasileira",
+        ),
         descricoesAba[rota.aba] ??
-          "Compare a frota brasileira lado a lado com dados oficiais da SENATRAN.",
+          "Compare a frota de carros no Brasil lado a lado com dados oficiais da SENATRAN.",
         rota.aba === "cidades" ? "#/comparar" : "#/comparar/" + rota.aba,
       );
     }
@@ -707,7 +794,12 @@ export function frasesSeoPorRota(
     }
     case "modelo": {
       const marca = ctx.nomeMarca?.trim() || rotuloSlugSeo(rota.marca);
-      const modelo = ctx.nomeModelo?.trim() || rotuloSlugSeo(rota.modelo);
+      // Prefer nome real; se for "Sem modelo informado", tenta o slug
+      // (vazio se o slug também for genérico — título cai para só a marca).
+      const modelo = nomeModeloSeoSeguro(
+        ctx.nomeModelo?.trim() || "",
+        rota.modelo,
+      );
       return pack(
         tituloModeloBusca(marca, modelo),
         descricaoModeloBusca(marca, modelo),
@@ -716,7 +808,10 @@ export function frasesSeoPorRota(
     }
     case "sobre":
       return pack(
-        comSite("Sobre os dados SENATRAN e IBGE"),
+        tituloDentroDoLimite(
+          "Sobre a frota de carros: SENATRAN e IBGE",
+          "Sobre os dados SENATRAN e IBGE",
+        ),
         "Fontes, metodologia e licença do Quantos Carros: SENATRAN (Ministério dos Transportes), IBGE, planilhas por dimensão sem cruzamento individual e código aberto sob GPL-3.0.",
         "#/sobre",
       );
