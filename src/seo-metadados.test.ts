@@ -5,14 +5,17 @@ import {
   TITULO_HOME_BUSCA,
   descricaoExclusivosBusca,
   descricaoMarcaBusca,
+  descricaoModeloBusca,
   descricaoMunicipioBusca,
   descricaoPesquisaBusca,
+  eNomeSemModeloInformadoSeo,
   frasesSeoPorRota,
   hashExclusivosSeo,
   hashPesquisaSeo,
   jsonLdBreadcrumbBusca,
   jsonLdDatasetBusca,
   lugarExclusivosSeo,
+  nomeModeloSeoSeguro,
   pluralMarcaSeo,
   rotuloSlugSeo,
   sanitizarConsultaPesquisaSeo,
@@ -21,6 +24,7 @@ import {
   tituloModeloBusca,
   tituloMunicipioBusca,
   tituloPesquisaBusca,
+  type ContextoSeoMetadados,
 } from "./seo-metadados";
 import { LIMITE_DESC_MAX_PADRAO, LIMITE_TITULO_SEO } from "./seo-meta";
 import { NOME_SITE, TITULO_MAPA } from "./titulos";
@@ -126,6 +130,19 @@ describe("títulos naturais de município / marca / modelo", () => {
     expect(t).toMatch(/Quantos Volkswagen Gol tem no Brasil/i);
     expect(t).not.toMatch(/\sFrota de(\s|–|$)/u);
   });
+
+  it('nunca inclui "Sem modelo informado" em título/description de modelo', () => {
+    const t = tituloModeloBusca("Ferrari", "Sem modelo informado");
+    expect(t).not.toMatch(/Sem modelo informado/i);
+    expect(t).toMatch(/Quantos Ferrari existem no Brasil/i);
+    const d = descricaoModeloBusca("Ferrari", "Sem modelo informado");
+    expect(d).not.toMatch(/Sem modelo informado/i);
+    const composto = tituloModeloBusca(
+      "Bugatti",
+      "Bugatti Sem modelo informado",
+    );
+    expect(composto).not.toMatch(/Sem modelo informado/i);
+  });
 });
 
 describe("frasesSeoPorRota — rotas principais", () => {
@@ -157,18 +174,18 @@ describe("frasesSeoPorRota — rotas principais", () => {
     },
     {
       hash: "#/ranking/municipios",
-      titulo: /Ranking de municípios/i,
-      descricao: /frota de veículos/i,
+      titulo: /Ranking de cidades com mais carros/i,
+      descricao: /cidades com mais carros/i,
     },
     {
       hash: "#/ranking/estados",
-      titulo: /Ranking de estados/i,
-      descricao: /SENATRAN/,
+      titulo: /Ranking de estados com mais carros/i,
+      descricao: /estados com mais carros/i,
     },
     {
       hash: "#/ranking",
-      titulo: /Ranking de marcas e modelos/i,
-      descricao: /marcas e modelos/i,
+      titulo: /Ranking de marcas e modelos de carros/i,
+      descricao: /marcas e modelos de carros/i,
     },
     {
       hash: "#/regiao/sudeste",
@@ -177,13 +194,38 @@ describe("frasesSeoPorRota — rotas principais", () => {
     },
     {
       hash: "#/destaques",
-      titulo: /Destaques da frota/i,
+      titulo: /Destaques da frota de carros/i,
       descricao: /Pesquisa avançada/i,
     },
     {
       hash: "#/comparar",
-      titulo: /Comparar frota entre cidades/i,
+      titulo: /Comparar frota de carros entre cidades/i,
       descricao: /cidade/i,
+    },
+    {
+      hash: "#/comparar/estados",
+      titulo: /Comparar frota de carros entre estados/i,
+      descricao: /estados/i,
+    },
+    {
+      hash: "#/comparar/regioes",
+      titulo: /Comparar frota de carros entre regiões/i,
+      descricao: /regiões/i,
+    },
+    {
+      hash: "#/comparar/marcas",
+      titulo: /Comparar marcas e modelos de carros/i,
+      descricao: /marcas e modelos de carros/i,
+    },
+    {
+      hash: "#/comparar/modelos",
+      titulo: /Comparar modelos de carros/i,
+      descricao: /modelos de carros/i,
+    },
+    {
+      hash: "#/favoritos",
+      titulo: /Favoritos da frota de carros/i,
+      descricao: /favoritos/i,
     },
     {
       hash: "#/pesquisa",
@@ -192,7 +234,7 @@ describe("frasesSeoPorRota — rotas principais", () => {
     },
     {
       hash: "#/sobre",
-      titulo: /Sobre os dados SENATRAN/i,
+      titulo: /Sobre a frota de carros|Sobre os dados SENATRAN/i,
       descricao: /Ministério dos Transportes/,
     },
     {
@@ -365,6 +407,67 @@ describe("seo-metadados — exclusivos com filtros territoriais", () => {
       descricaoExclusivosBusca({ grupoExclusivo: "motos", uf: "RJ" }),
     ).not.toMatch(/Carros exclusivos/i);
   });
+
+  it("?marca= reflete no título/hash sem misturar carros e motos", () => {
+    const carros = frasesSeoPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "carros",
+      marcaExclusivos: "ferrari",
+      nomeMarca: "Ferrari",
+      uf: "SP",
+    });
+    expect(carros.titulo).toMatch(/Carros exclusivos Ferrari em SP/i);
+    expect(carros.titulo).not.toMatch(/Motos/i);
+    expect(carros.descricao).toMatch(/Carros exclusivos Ferrari em SP/i);
+    expect(carros.descricao).toMatch(/sem misturar com motos/i);
+    expect(carros.descricao).not.toMatch(/Motos exclusivas/i);
+    expect(carros.hash).toBe("#/exclusivos?marca=ferrari&uf=sp");
+
+    const motos = frasesSeoPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "motos",
+      marcaExclusivos: "ducati",
+      cidadeExclusivos: "4106902",
+      nomeMunicipio: "Curitiba",
+      uf: "PR",
+    });
+    expect(motos.titulo).toMatch(/Motos exclusivas Ducati em Curitiba \(PR\)/i);
+    expect(motos.titulo).not.toMatch(/Carros exclusivos/i);
+    expect(motos.descricao).toMatch(/sem misturar com carros/i);
+    expect(motos.descricao).not.toMatch(/Carros exclusivos/i);
+    expect(motos.hash).toBe(
+      "#/exclusivos?cat=motos-exclusivas&marca=ducati&cidade=4106902",
+    );
+
+    // Combinações de parâmetros: cat × cidade × uf × regiao × marca.
+    const combos: ContextoSeoMetadados[] = [
+      { grupoExclusivo: "carros", marcaExclusivos: "porsche" },
+      {
+        grupoExclusivo: "motos",
+        marcaExclusivos: "harley-davidson",
+        regiaoExclusivos: "sul",
+      },
+      {
+        grupoExclusivo: "carros",
+        marcaExclusivos: "lamborghini",
+        cidadeExclusivos: "Curitiba",
+        uf: "PR",
+      },
+      { grupoExclusivo: "motos", uf: "RJ", marcaExclusivos: "triumph" },
+    ];
+    for (const ctx of combos) {
+      const f = frasesSeoPorRota(lerRota("#/exclusivos"), ctx);
+      const t = f.titulo + " " + f.descricao + " " + f.hash;
+      if (ctx.grupoExclusivo === "motos") {
+        expect(t).toMatch(/Motos exclusivas/i);
+        expect(t).not.toMatch(/Carros exclusivos/i);
+        expect(f.hash).toContain("cat=motos-exclusivas");
+      } else {
+        expect(t).toMatch(/Carros exclusivos/i);
+        expect(t).not.toMatch(/Motos exclusivas/i);
+        expect(f.hash).not.toContain("motos-exclusivas");
+      }
+      expect(t).not.toMatch(/Sem modelo informado/i);
+    }
+  });
 });
 
 describe("seo-metadados — pesquisa com ?q=", () => {
@@ -409,6 +512,35 @@ describe("seo-metadados — pesquisa com ?q=", () => {
     expect(t.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
     expect(t).toContain(NOME_SITE);
     expect(t).toMatch(/^Pesquisa:/);
+  });
+});
+
+describe("seo-metadados — Sem modelo informado", () => {
+  it("detecta canônico e composto; nomeModeloSeoSeguro omite genéricos", () => {
+    expect(eNomeSemModeloInformadoSeo("Sem modelo informado")).toBe(true);
+    expect(eNomeSemModeloInformadoSeo("Bugatti Sem modelo informado")).toBe(
+      true,
+    );
+    expect(eNomeSemModeloInformadoSeo("Gol")).toBe(false);
+    expect(nomeModeloSeoSeguro("Sem modelo informado", "458")).toBe("458");
+    expect(
+      nomeModeloSeoSeguro("Sem modelo informado", "sem-modelo-informado"),
+    ).toBe("");
+    expect(nomeModeloSeoSeguro("", "gol")).toBe("Gol");
+  });
+
+  it("frasesSeoPorRota de #/modelo nunca vaza Sem modelo informado", () => {
+    const f = frasesSeoPorRota(
+      lerRota("#/modelo/ferrari/sem-modelo-informado"),
+      {
+        nomeMarca: "Ferrari",
+        nomeModelo: "Sem modelo informado",
+      },
+    );
+    expect(f.titulo).not.toMatch(/Sem modelo informado/i);
+    expect(f.descricao).not.toMatch(/Sem modelo informado/i);
+    expect(f.ogTitle).not.toMatch(/Sem modelo informado/i);
+    expect(f.ogDescription).not.toMatch(/Sem modelo informado/i);
   });
 });
 

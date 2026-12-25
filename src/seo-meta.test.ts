@@ -167,12 +167,20 @@ describe("grupoExclusivoDoHash", () => {
 });
 
 describe("filtrosExclusivosDoHash / consultaPesquisaDoHash", () => {
-  it("extrai cidade, UF e região de #/exclusivos", () => {
+  it("extrai cidade, UF, região e marca de #/exclusivos", () => {
     expect(
       filtrosExclusivosDoHash("#/exclusivos?cidade=4106902&uf=pr"),
     ).toEqual({ cidadeExclusivos: "4106902", uf: "PR" });
     expect(filtrosExclusivosDoHash("#/exclusivos?regiao=sul")).toEqual({
       regiaoExclusivos: "sul",
+    });
+    expect(
+      filtrosExclusivosDoHash(
+        "#/exclusivos?cat=motos-exclusivas&marca=ducati&uf=sp",
+      ),
+    ).toEqual({ marcaExclusivos: "ducati", uf: "SP" });
+    expect(filtrosExclusivosDoHash("#/exclusivos?marca=Ferrari")).toEqual({
+      marcaExclusivos: "ferrari",
     });
     expect(filtrosExclusivosDoHash("#/exclusivos")).toEqual({});
   });
@@ -202,6 +210,15 @@ describe("filtrosExclusivosDoHash / consultaPesquisaDoHash", () => {
     expect(comCidade.nomeMunicipio).toBe("Curitiba");
     expect(comCidade.uf).toBe("PR");
     expect(comCidade.grupoExclusivo).toBe("carros");
+
+    const comMarca = contextoSeoDeExtras(lerRota("#/exclusivos"), {
+      hash: "#/exclusivos?marca=ferrari&regiao=sul",
+      nomeMarca: "Ferrari",
+    });
+    expect(comMarca.marcaExclusivos).toBe("ferrari");
+    expect(comMarca.nomeMarca).toBe("Ferrari");
+    expect(comMarca.regiaoExclusivos).toBe("sul");
+    expect(comMarca.grupoExclusivo).toBe("carros");
 
     const pesq = contextoSeoDeExtras(lerRota("#/pesquisa"), {
       hash: "#/pesquisa?q=Ferrari%20em%20Curitiba",
