@@ -1019,6 +1019,292 @@ describe("seo-meta — metadados por rota", () => {
     ]);
     expect(ld.itemListElement[2].item).toBe(URL_CANONICA + "brasil/cores/");
   });
+
+  it("#/estado/SP/<tema> personaliza título, description, canonical e breadcrumb", () => {
+    const hub = metaPorRota(lerRota("#/estado/SP"));
+    expect(hub.url).toBe(URL_CANONICA + "#/estado/SP");
+    expect(hub.titulo).toMatch(/Quantos carros tem em SP/);
+    expect(
+      breadcrumbPorRota(lerRota("#/estado/SP"))?.map((i) => i.nome),
+    ).toEqual(["Início", "Estados", "SP"]);
+
+    const casos: {
+      tema:
+        | "combustivel"
+        | "cores"
+        | "ano-fabricacao"
+        | "tipos-de-veiculos"
+        | "marcas"
+        | "modelos";
+      titulo: RegExp;
+      descricao: RegExp;
+      breadcrumb: string;
+    }[] = [
+      {
+        tema: "combustivel",
+        titulo: /combustível.*em São Paulo/i,
+        descricao: /elétricos|híbridos|flex|gasolina|diesel/i,
+        breadcrumb: "Combustível",
+      },
+      {
+        tema: "cores",
+        titulo: /cor de carro mais comum em São Paulo/i,
+        descricao: /cor/i,
+        breadcrumb: "Cores",
+      },
+      {
+        tema: "ano-fabricacao",
+        titulo: /ano de fabricação|idade da frota/i,
+        descricao: /ano_fabricacao|fabricação/i,
+        breadcrumb: "Ano de fabricação",
+      },
+      {
+        tema: "tipos-de-veiculos",
+        titulo: /tipo de veículo.*em São Paulo/i,
+        descricao: /automóveis|motos|caminhões/i,
+        breadcrumb: "Tipos de veículo",
+      },
+      {
+        tema: "marcas",
+        titulo: /marcas mais registradas em São Paulo/i,
+        descricao: /marcas|SENATRAN/i,
+        breadcrumb: "Marcas",
+      },
+      {
+        tema: "modelos",
+        titulo: /modelos mais registrados em São Paulo/i,
+        descricao: /modelos|SENATRAN/i,
+        breadcrumb: "Modelos",
+      },
+    ];
+
+    const titulos = new Set<string>();
+    const descricoes = new Set<string>();
+    for (const c of casos) {
+      const hash = `#/estado/SP/${c.tema}`;
+      const meta = metaPorRota(lerRota("#/estado/SP"), {
+        temaEstadoRegiao: c.tema,
+      });
+      expect(meta.titulo, hash).toMatch(c.titulo);
+      expect(meta.titulo.length, hash).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+      expect(meta.descricao, hash).toMatch(c.descricao);
+      expect(meta.descricao.length, hash).toBeGreaterThanOrEqual(
+        LIMITE_DESC_MIN,
+      );
+      expect(meta.descricao.length, hash).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+      expect(meta.url, hash).toBe(URL_CANONICA + `estado/sp/${c.tema}/`);
+      expect(metaSeoValida(meta), hash).toBe(true);
+      expect(meta.titulo + meta.descricao, hash).not.toMatch(
+        /\d{1,3}(?:\.\d{3})+/,
+      );
+
+      const bc = breadcrumbPorRota(lerRota("#/estado/SP"), {
+        temaEstadoRegiao: c.tema,
+        hash,
+      });
+      expect(
+        bc?.map((i) => i.nome),
+        hash,
+      ).toEqual(["Início", "Brasil", "São Paulo", c.breadcrumb]);
+      expect(bc?.[0]?.url).toBe(URL_CANONICA + "#/");
+      expect(bc?.[1]?.url).toBe(URL_CANONICA + "#/brasil");
+      expect(bc?.[2]?.url).toBe(URL_CANONICA + "#/estado/SP");
+      expect(bc?.[3]?.url).toBe(URL_CANONICA + `estado/sp/${c.tema}/`);
+
+      titulos.add(meta.titulo);
+      descricoes.add(meta.descricao);
+      expect(meta.titulo, hash).not.toBe(hub.titulo);
+      expect(meta.descricao, hash).not.toBe(hub.descricao);
+      expect(meta.url, hash).not.toBe(hub.url);
+    }
+    expect(titulos.size).toBe(casos.length);
+    expect(descricoes.size).toBe(casos.length);
+
+    // Hub sem tema permanece idêntico.
+    const hubDeNovo = metaPorRota(lerRota("#/estado/SP"));
+    expect(hubDeNovo).toEqual(hub);
+  });
+
+  it("#/regiao/sudeste/<tema> personaliza título, description, canonical e breadcrumb", () => {
+    const hub = metaPorRota(lerRota("#/regiao/sudeste"));
+    expect(hub.url).toBe(URL_CANONICA + "#/regiao/sudeste");
+    expect(hub.titulo).toMatch(/Região Sudeste/);
+    expect(
+      breadcrumbPorRota(lerRota("#/regiao/sudeste"))?.map((i) => i.nome),
+    ).toEqual(["Início", "Brasil", "Região Sudeste"]);
+
+    const casos: {
+      tema:
+        | "combustivel"
+        | "cores"
+        | "ano-fabricacao"
+        | "tipos-de-veiculos"
+        | "marcas"
+        | "modelos";
+      titulo: RegExp;
+      descricao: RegExp;
+      breadcrumb: string;
+    }[] = [
+      {
+        tema: "combustivel",
+        titulo: /combustível.*no Sudeste/i,
+        descricao: /elétricos|híbridos|flex|gasolina|diesel/i,
+        breadcrumb: "Combustível",
+      },
+      {
+        tema: "cores",
+        titulo: /cor de carro mais comum no Sudeste/i,
+        descricao: /cor/i,
+        breadcrumb: "Cores",
+      },
+      {
+        tema: "ano-fabricacao",
+        titulo: /ano de fabricação|idade da frota/i,
+        descricao: /ano_fabricacao|fabricação/i,
+        breadcrumb: "Ano de fabricação",
+      },
+      {
+        tema: "tipos-de-veiculos",
+        titulo: /tipo de veículo.*no Sudeste/i,
+        descricao: /automóveis|motos|caminhões/i,
+        breadcrumb: "Tipos de veículo",
+      },
+      {
+        tema: "marcas",
+        titulo: /marcas mais registradas no Sudeste/i,
+        descricao: /marcas|SENATRAN/i,
+        breadcrumb: "Marcas",
+      },
+      {
+        tema: "modelos",
+        titulo: /modelos mais registrados no Sudeste/i,
+        descricao: /modelos|SENATRAN/i,
+        breadcrumb: "Modelos",
+      },
+    ];
+
+    const titulos = new Set<string>();
+    const descricoes = new Set<string>();
+    for (const c of casos) {
+      const hash = `#/regiao/sudeste/${c.tema}`;
+      const meta = metaPorRota(lerRota("#/regiao/sudeste"), {
+        temaEstadoRegiao: c.tema,
+      });
+      expect(meta.titulo, hash).toMatch(c.titulo);
+      expect(meta.titulo.length, hash).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+      expect(meta.descricao, hash).toMatch(c.descricao);
+      expect(meta.descricao.length, hash).toBeGreaterThanOrEqual(
+        LIMITE_DESC_MIN,
+      );
+      expect(meta.descricao.length, hash).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+      expect(meta.url, hash).toBe(URL_CANONICA + `regiao/sudeste/${c.tema}/`);
+      expect(metaSeoValida(meta), hash).toBe(true);
+      expect(meta.titulo + meta.descricao, hash).not.toMatch(
+        /\d{1,3}(?:\.\d{3})+/,
+      );
+
+      const bc = breadcrumbPorRota(lerRota("#/regiao/sudeste"), {
+        temaEstadoRegiao: c.tema,
+        hash,
+      });
+      expect(
+        bc?.map((i) => i.nome),
+        hash,
+      ).toEqual(["Início", "Brasil", "Sudeste", c.breadcrumb]);
+      expect(bc?.[0]?.url).toBe(URL_CANONICA + "#/");
+      expect(bc?.[1]?.url).toBe(URL_CANONICA + "#/brasil");
+      expect(bc?.[2]?.url).toBe(URL_CANONICA + "#/regiao/sudeste");
+      expect(bc?.[3]?.url).toBe(URL_CANONICA + `regiao/sudeste/${c.tema}/`);
+
+      titulos.add(meta.titulo);
+      descricoes.add(meta.descricao);
+      expect(meta.titulo, hash).not.toBe(hub.titulo);
+      expect(meta.descricao, hash).not.toBe(hub.descricao);
+      expect(meta.url, hash).not.toBe(hub.url);
+    }
+    expect(titulos.size).toBe(casos.length);
+    expect(descricoes.size).toBe(casos.length);
+
+    const hubDeNovo = metaPorRota(lerRota("#/regiao/sudeste"));
+    expect(hubDeNovo).toEqual(hub);
+  });
+
+  it("atualizarMetaPorRota deriva tema de extras.hash em #/estado e #/regiao", () => {
+    const attrs = new Map<string, string>();
+    const scripts = new Map<string, { textContent: string }>();
+    const doc = {
+      title: "",
+      querySelector: (sel: string) => {
+        const chaves: Record<string, string> = {
+          'meta[name="description"]': "description",
+          'meta[property="og:title"]': "og:title",
+          'meta[property="og:description"]': "og:description",
+          'meta[property="og:url"]': "og:url",
+          'meta[name="twitter:title"]': "twitter:title",
+          'meta[name="twitter:description"]': "twitter:description",
+          'link[rel="canonical"]': "canonical",
+        };
+        const chave = chaves[sel];
+        if (!chave) return null;
+        return {
+          setAttribute: (_n: string, v: string) => void attrs.set(chave, v),
+        };
+      },
+      getElementById: (id: string) => {
+        const s = scripts.get(id);
+        if (!s) return null;
+        return {
+          get textContent() {
+            return s.textContent;
+          },
+          set textContent(v: string) {
+            s.textContent = v;
+          },
+          remove: () => void scripts.delete(id),
+        };
+      },
+      createElement: () => ({ type: "", id: "", textContent: "" }),
+      head: {
+        appendChild: (el: { id: string; textContent: string }) => {
+          scripts.set(el.id, { textContent: el.textContent });
+        },
+      },
+    };
+
+    atualizarMetaPorRota(lerRota("#/estado/SP"), doc, {
+      hash: "#/estado/SP/cores",
+    });
+    expect(doc.title).toMatch(/cor de carro mais comum em São Paulo/i);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "estado/sp/cores/");
+    expect(attrs.get("og:url")).toBe(URL_CANONICA + "estado/sp/cores/");
+    let ld = JSON.parse(scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
+    expect(ld.itemListElement.map((i: { name: string }) => i.name)).toEqual([
+      "Início",
+      "Brasil",
+      "São Paulo",
+      "Cores",
+    ]);
+    expect(ld.itemListElement[3].item).toBe(URL_CANONICA + "estado/sp/cores/");
+
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/regiao/sudeste"), doc, {
+      hash: "#/regiao/sudeste/marcas",
+    });
+    expect(doc.title).toMatch(/marcas mais registradas no Sudeste/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "regiao/sudeste/marcas/",
+    );
+    ld = JSON.parse(scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
+    expect(ld.itemListElement.map((i: { name: string }) => i.name)).toEqual([
+      "Início",
+      "Brasil",
+      "Sudeste",
+      "Marcas",
+    ]);
+    expect(ld.itemListElement[3].item).toBe(
+      URL_CANONICA + "regiao/sudeste/marcas/",
+    );
+  });
 });
 
 describe("seo-meta — BreadcrumbList JSON-LD", () => {
