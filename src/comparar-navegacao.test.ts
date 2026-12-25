@@ -1,5 +1,5 @@
 /**
- * Orientação dos sub-comparadores: breadcrumb + faixa de 4 modos.
+ * Orientação do comparador: breadcrumb + faixa de 4 modos.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -27,6 +27,7 @@ const ler = (nome: string): string =>
 
 const css = ler("comparar-navegacao.css");
 const modulo = ler("comparar-navegacao.ts");
+const paginaComparar = ler("pagina-comparar.ts");
 const paginaEstados = ler("pagina-comparar-estados.ts");
 const paginaRegioes = ler("pagina-comparar-regioes.ts");
 const paginaMm = ler("pagina-comparar-mm.ts");
@@ -34,6 +35,10 @@ const paginaMm = ler("pagina-comparar-mm.ts");
 describe("comparar-navegacao (isolamento)", () => {
   it("módulo dedicado + CSS importado; páginas integram sem tocar style/SEO/busca", () => {
     expect(modulo).toContain('import "./comparar-navegacao.css"');
+    expect(paginaComparar).toContain('from "./comparar-navegacao"');
+    expect(paginaComparar).toContain("htmlOrientacaoComparar");
+    expect(paginaComparar).toContain('htmlOrientacaoComparar("cidades")');
+    expect(paginaComparar).not.toContain("abasComparar(");
     expect(paginaEstados).toContain('from "./comparar-navegacao"');
     expect(paginaEstados).toContain("htmlOrientacaoComparar");
     expect(paginaRegioes).toContain('from "./comparar-navegacao"');
@@ -47,6 +52,7 @@ describe("comparar-navegacao (isolamento)", () => {
     expect(modulo).not.toContain("seo-metadados");
     expect(modulo).not.toContain("gerar-seo-estatico");
     expect(modulo).not.toMatch(/from "\.\/busca/);
+    expect(modulo).not.toContain("ranking-chrome");
   });
 
   it("CSS cobre claro/escuro, 360px, focus-visible, motion e print", () => {
@@ -92,7 +98,26 @@ describe("modosComparar / modoCompararDeAba", () => {
   });
 });
 
-describe("breadcrumb dos sub-comparadores", () => {
+describe("breadcrumb nas 4 rotas", () => {
+  it("Hub #/comparar: Início › Comparar com aria-current em Comparar", () => {
+    const html = htmlBreadcrumbComparar("cidades");
+    expect(html).toContain(`class="${CLASSE_CMP_BC}"`);
+    expect(html).toContain(`aria-label="${ARIA_BREADCRUMB_COMPARAR}"`);
+    expect(html).toContain('aria-label="Você está em"');
+    expect(html).toContain(`href="${HASH_INICIO_COMPARAR}"`);
+    expect(html).toContain(">Início</a>");
+    expect(html).toContain(`href="${HASH_COMPARAR_CIDADES}"`);
+    expect(html).toContain(">Comparar</a>");
+    expect(html).toMatch(
+      /href="#\/comparar"[^>]*aria-current="page"[^>]*>Comparar<\/a>/,
+    );
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html).not.toContain(">Estados</a>");
+    expect(html).not.toContain(">Regiões</a>");
+    expect(html).not.toContain(">Marcas e modelos</a>");
+    expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Comparar"));
+  });
+
   it("Estados: Início › Comparar › Estados com aria-label e aria-current", () => {
     const html = htmlBreadcrumbComparar("estados");
     expect(html).toContain(`class="${CLASSE_CMP_BC}"`);
@@ -104,7 +129,9 @@ describe("breadcrumb dos sub-comparadores", () => {
     expect(html).toContain(">Comparar</a>");
     expect(html).toContain(`href="${HASH_COMPARAR_ESTADOS}"`);
     expect(html).toContain(">Estados</a>");
-    expect(html).toContain('aria-current="page"');
+    expect(html).toMatch(
+      /href="#\/comparar\/estados"[^>]*aria-current="page"[^>]*>Estados<\/a>/,
+    );
     expect(html.match(/aria-current="page"/g)?.length).toBe(1);
     expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Comparar"));
     expect(html.indexOf("Comparar")).toBeLessThan(html.indexOf("Estados"));
@@ -114,8 +141,13 @@ describe("breadcrumb dos sub-comparadores", () => {
     const html = htmlBreadcrumbComparar("regioes");
     expect(html).toContain(`href="${HASH_COMPARAR_REGIOES}"`);
     expect(html).toContain(">Regiões</a>");
-    expect(html).toContain('aria-current="page"');
+    expect(html).toMatch(
+      /href="#\/comparar\/regioes"[^>]*aria-current="page"[^>]*>Regiões<\/a>/,
+    );
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
     expect(html).toContain('aria-label="Você está em"');
+    expect(html).toContain(`href="${HASH_INICIO_COMPARAR}"`);
+    expect(html).toContain(`href="${HASH_COMPARAR_CIDADES}"`);
     expect(html.indexOf("Comparar")).toBeLessThan(html.indexOf("Regiões"));
   });
 
@@ -123,8 +155,13 @@ describe("breadcrumb dos sub-comparadores", () => {
     const html = htmlBreadcrumbComparar("mm");
     expect(html).toContain(`href="${HASH_COMPARAR_MM}"`);
     expect(html).toContain(">Marcas e modelos</a>");
-    expect(html).toContain('aria-current="page"');
+    expect(html).toMatch(
+      /href="#\/comparar\/marcas"[^>]*aria-current="page"[^>]*>Marcas e modelos<\/a>/,
+    );
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
     expect(html).toContain('aria-label="Você está em"');
+    expect(html).toContain(`href="${HASH_INICIO_COMPARAR}"`);
+    expect(html).toContain(`href="${HASH_COMPARAR_CIDADES}"`);
     expect(html.indexOf("Comparar")).toBeLessThan(
       html.indexOf("Marcas e modelos"),
     );
@@ -189,7 +226,22 @@ describe("orientação completa e integração", () => {
     expect(html).toContain(">Cidades</a>");
   });
 
-  it("cada sub-comparador usa orientação com o modo certo", () => {
+  it("hub #/comparar também junta breadcrumb Início › Comparar + modos", () => {
+    const html = htmlOrientacaoComparar("cidades");
+    expect(html).toContain("data-cmp-orientacao");
+    expect(html).toContain("data-cmp-breadcrumb");
+    expect(html).toContain("data-cmp-modos");
+    expect(html).toMatch(
+      /href="#\/comparar"[^>]*aria-current="page"[^>]*>Comparar<\/a>/,
+    );
+    expect(html).toMatch(
+      /class="cmp-navegacao-modo cmp-modo-ativo" href="#\/comparar" aria-current="page"/,
+    );
+    expect(html).not.toContain(">Estados</a></li>");
+  });
+
+  it("cada página Comparar usa orientação com o modo certo", () => {
+    expect(paginaComparar).toContain('htmlOrientacaoComparar("cidades")');
     expect(paginaEstados).toContain('htmlOrientacaoComparar("estados")');
     expect(paginaRegioes).toContain('htmlOrientacaoComparar("regioes")');
     expect(paginaMm).toContain('htmlOrientacaoComparar("mm")');
