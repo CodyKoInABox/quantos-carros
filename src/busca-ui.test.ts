@@ -763,6 +763,21 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     ["tipos de veiculos no brasil", HASH_BRASIL_TIPOS_INTENCAO],
     ["quantos caminhoes no brasil", HASH_BRASIL_TIPOS_INTENCAO],
     ["frota por tipo", HASH_BRASIL_TIPOS_INTENCAO],
+    ["combustivel em sp", "#/estado/SP/combustivel"],
+    ["carros eletricos em sao paulo", "#/estado/SP/combustivel"],
+    ["cores de carros em minas gerais", "#/estado/MG/cores"],
+    ["cores no nordeste", "#/regiao/nordeste/cores"],
+    ["ano de fabricacao em sc", "#/estado/SC/ano-fabricacao"],
+    ["idade da frota no sul", "#/regiao/sul/ano-fabricacao"],
+    ["tipos de veiculos no rio de janeiro", "#/estado/RJ/tipos-de-veiculos"],
+    [
+      "tipos de veiculos no centro-oeste",
+      "#/regiao/centro-oeste/tipos-de-veiculos",
+    ],
+    ["marcas mais comuns em sp", "#/estado/SP/marcas"],
+    ["marcas no nordeste", "#/regiao/nordeste/marcas"],
+    ["modelos mais comuns em sp", "#/estado/SP/modelos"],
+    ["modelos no sudeste", "#/regiao/sudeste/modelos"],
   ])("sugestões: “%s” → %s", (q, href) => {
     const sugs = sugestoesFrotaRankingHome(q);
     expect(sugs.length).toBeGreaterThanOrEqual(1);

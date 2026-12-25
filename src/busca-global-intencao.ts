@@ -7,6 +7,7 @@
 import { normalizar } from "./busca";
 import { REGIOES } from "./regiao-estado-base";
 import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
+import { nomeUfSeo } from "./seo-metadados";
 
 export const HASH_COMPARAR_INTENCAO = "#/comparar";
 export const HASH_RANKING_INTENCAO = "#/ranking";
@@ -39,6 +40,28 @@ export const HASH_BRASIL_ANO_FABRICACAO_INTENCAO =
   HASH_BRASIL + "/ano-fabricacao";
 export const HASH_BRASIL_TIPOS_INTENCAO = HASH_BRASIL + "/tipos-de-veiculos";
 
+/**
+ * Slugs temáticos de estado/região (espelham SEO estático).
+ * Brasil só tem os 4 primeiros; marcas/modelos existem em UF/região.
+ */
+export type SlugTemaIntencao =
+  | "combustivel"
+  | "cores"
+  | "ano-fabricacao"
+  | "tipos-de-veiculos"
+  | "marcas"
+  | "modelos";
+
+const RE_TEMA_TERRITORIO =
+  "combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos";
+
+const TEMAS_BRASIL: ReadonlySet<SlugTemaIntencao> = new Set([
+  "combustivel",
+  "cores",
+  "ano-fabricacao",
+  "tipos-de-veiculos",
+]);
+
 /** True se o href é alguma página de ranking (com ou sem query). */
 export function ehHrefRankingIntencao(href: string): boolean {
   return (
@@ -58,6 +81,38 @@ export function ehHrefBrasilTematicoIntencao(href: string): boolean {
     href === HASH_BRASIL_ANO_FABRICACAO_INTENCAO ||
     href === HASH_BRASIL_TIPOS_INTENCAO
   );
+}
+
+/** True se o href é `#/estado/<UF>/<tema>` ou `#/regiao/<slug>/<tema>`. */
+export function ehHrefEstadoRegiaoTematicoIntencao(href: string): boolean {
+  return new RegExp(
+    `^#\\/(estado\\/[a-z]{2}|regiao\\/[a-z-]+)\\/(${RE_TEMA_TERRITORIO})$`,
+    "i",
+  ).test(href);
+}
+
+/** True se o href é página temática (Brasil, estado ou região). */
+export function ehHrefTematicoIntencao(href: string): boolean {
+  return (
+    ehHrefBrasilTematicoIntencao(href) ||
+    ehHrefEstadoRegiaoTematicoIntencao(href)
+  );
+}
+
+/** Hash `#/estado/<UF>/<tema>` (UF em maiúsculas). */
+export function hashTemaEstadoIntencao(
+  uf: string,
+  tema: SlugTemaIntencao,
+): string {
+  return `#/estado/${uf.toUpperCase()}/${tema}`;
+}
+
+/** Hash `#/regiao/<slug>/<tema>`. */
+export function hashTemaRegiaoIntencao(
+  slug: string,
+  tema: SlugTemaIntencao,
+): string {
+  return `#/regiao/${slug.toLowerCase()}/${tema}`;
 }
 
 /** Recorte de exclusivos detectado na consulta (carros e motos são estritos). */
@@ -261,6 +316,11 @@ const TOKEN_PAGINA = new Set([
   "utilitarios",
   "motoneta",
   "motonetas",
+  // Marcas / modelos (visão geral por território — não viram marca/modelo).
+  "marca",
+  "marcas",
+  "modelo",
+  "modelos",
 ]);
 
 /** Visão geral da dimensão combustível (página temática). */
@@ -336,6 +396,12 @@ const TOKEN_TIPO_ESPECIFICO = new Set([
   "motoneta",
   "motonetas",
 ]);
+
+/** Visão geral de marcas (página temática de UF/região). */
+const TOKEN_DIM_MARCA = new Set(["marca", "marcas"]);
+
+/** Visão geral de modelos (página temática de UF/região). */
+const TOKEN_DIM_MODELO = new Set(["modelo", "modelos"]);
 
 /** Enchimento geográfico (“na região sul”) — não vira marca. */
 const RUIDO_GEO = new Set([
@@ -439,6 +505,21 @@ export function singularizarTermoMarca(token: string): string {
 
 type FraseLocal = { frase: string; tokens: string[] };
 
+/** Mapa UF → nome: contexto ou fallback IBGE (Home sem `ctx.ufs`). */
+function ufsParaFrases(
+  ctx?: ContextoIntencaoBuscaGlobal,
+): Readonly<Record<string, string>> {
+  if (ctx?.ufs && Object.keys(ctx.ufs).length > 0) return ctx.ufs;
+  const out: Record<string, string> = {};
+  for (const r of REGIOES) {
+    for (const uf of r.ufs) {
+      const nome = nomeUfSeo(uf);
+      if (nome) out[uf] = nome;
+    }
+  }
+  return out;
+}
+
 function montarFrasesLocal(ctx?: ContextoIntencaoBuscaGlobal): FraseLocal[] {
   const frases: FraseLocal[] = [];
   const push = (texto: string) => {
@@ -461,11 +542,10 @@ function montarFrasesLocal(ctx?: ContextoIntencaoBuscaGlobal): FraseLocal[] {
       push(apelido);
     }
   }
-  if (ctx?.ufs) {
-    for (const [uf, nome] of Object.entries(ctx.ufs)) {
-      push(uf);
-      push(nome);
-    }
+  const ufs = ufsParaFrases(ctx);
+  for (const [uf, nome] of Object.entries(ufs)) {
+    push(uf);
+    push(nome);
   }
   // Regiões IBGE (sul, nordeste, centro-oeste…).
   for (const r of REGIOES) {
@@ -604,23 +684,23 @@ export function temValorEspecificoDimensaoIntencao(
 }
 
 /**
- * Dimensão temática nacional a partir dos tokens.
- * Precedência: combustível → cores → ano → tipos. Null sem intenção clara.
- * Não compete com exclusivos/rankings (chamador decide).
+ * Slug da dimensão temática a partir dos tokens.
+ * Precedência: combustível → cores → ano → tipos → marcas → modelos.
+ * Null sem intenção clara. Não compete com exclusivos/rankings (chamador).
  */
-export function detectarDimensaoBrasilIntencao(
+export function detectarSlugDimensaoIntencao(
   tokens: readonly string[],
-): string | null {
+): SlugTemaIntencao | null {
   const set = new Set(tokens);
   const temComb =
     [...TOKEN_DIM_COMBUSTIVEL].some((t) => set.has(t)) ||
     [...TOKEN_COMB_ESPECIFICO].some((t) => set.has(t));
-  if (temComb) return HASH_BRASIL_COMBUSTIVEL_INTENCAO;
+  if (temComb) return "combustivel";
 
   const temCor =
     [...TOKEN_DIM_COR].some((t) => set.has(t)) ||
     [...TOKEN_COR_ESPECIFICA].some((t) => set.has(t));
-  if (temCor) return HASH_BRASIL_CORES_INTENCAO;
+  if (temCor) return "cores";
 
   // “ano de fabricação”, “idade da frota”, “ano de fabricacao no brasil”.
   const temAnoFab =
@@ -638,13 +718,62 @@ export function detectarDimensaoBrasilIntencao(
         set.has("fabricacoes") ||
         set.has("frota") ||
         set.has("frotas")));
-  if (temAnoFab) return HASH_BRASIL_ANO_FABRICACAO_INTENCAO;
+  if (temAnoFab) return "ano-fabricacao";
 
   const temTipo =
     [...TOKEN_DIM_TIPO].some((t) => set.has(t)) ||
     [...TOKEN_TIPO_ESPECIFICO].some((t) => set.has(t));
-  if (temTipo) return HASH_BRASIL_TIPOS_INTENCAO;
+  if (temTipo) return "tipos-de-veiculos";
 
+  // Só visão geral (“marcas mais comuns”) — não confunde com Ferrari/Corolla.
+  if ([...TOKEN_DIM_MARCA].some((t) => set.has(t))) return "marcas";
+  if ([...TOKEN_DIM_MODELO].some((t) => set.has(t))) return "modelos";
+
+  return null;
+}
+
+/**
+ * Dimensão temática nacional a partir dos tokens.
+ * Só os 4 temas com página `#/brasil/<slug>` (sem marcas/modelos).
+ * Não compete com exclusivos/rankings (chamador decide).
+ */
+export function detectarDimensaoBrasilIntencao(
+  tokens: readonly string[],
+): string | null {
+  const slug = detectarSlugDimensaoIntencao(tokens);
+  if (!slug || !TEMAS_BRASIL.has(slug)) return null;
+  return HASH_BRASIL + "/" + slug;
+}
+
+/**
+ * UF do local para página temática: prefere estado mesmo em homônimos
+ * cidade+UF (“são paulo”, “rio de janeiro”) → SP / RJ.
+ */
+export function ufDoLocalTematicoIntencao(
+  local: string | null,
+  ctx?: ContextoIntencaoBuscaGlobal,
+): string | null {
+  if (!local) return null;
+  const n = normalizar(local);
+  if (!n) return null;
+  const ufs = ufsParaFrases(ctx);
+  for (const [uf, nome] of Object.entries(ufs)) {
+    if (uf.toLowerCase() === n || normalizar(nome) === n)
+      return uf.toUpperCase();
+  }
+  return null;
+}
+
+/** Slug da região IBGE a partir do local casado (`nordeste`, `centro oeste`…). */
+export function slugRegiaoDoLocalTematicoIntencao(
+  local: string | null,
+): string | null {
+  if (!local) return null;
+  const n = normalizar(local);
+  if (!n) return null;
+  for (const r of REGIOES) {
+    if (normalizar(r.nome) === n || normalizar(r.slug) === n) return r.slug;
+  }
   return null;
 }
 
@@ -817,23 +946,45 @@ export function interpretarIntencaoBuscaGlobal(
     }
   }
 
-  // Cor/combustível/tipo + cidade/UF → deixa a pesquisa avançada no topo
-  // (`#/pesquisa?…`); remove a página temática nacional genérica.
-  if (
-    localCandidato &&
-    temValorEspecificoDimensaoIntencao(tokenSet) &&
-    paginasPrioritarias.some(ehHrefBrasilTematicoIntencao)
-  ) {
+  // Dimensão + estado/região → `#/estado/<UF>/<tema>` ou `#/regiao/<slug>/<tema>`.
+  // Homônimos cidade+UF (“são paulo”) preferem o estado na página temática.
+  // Valor específico + UF/região: mantém a sub-rota (pesquisa avançada no topo
+  // fica a cargo do motor, como no PR #949).
+  // Valor específico + só município: remove temática nacional (só `#/pesquisa`).
+  // Exclusivos / ranking / comparar têm precedência — não reescreve.
+  const slugTema = detectarSlugDimensaoIntencao(tokens);
+  const ufTematico = ufDoLocalTematicoIntencao(localCandidato, ctx);
+  const regiaoTematica = slugRegiaoDoLocalTematicoIntencao(localCandidato);
+  const temConcorrenteEstrutural =
+    temPaginaExclusivos ||
+    paginasPrioritarias.includes(HASH_COMPARAR_INTENCAO) ||
+    paginasPrioritarias.some(ehHrefRankingIntencao);
+  const removerBrasilTematico = () => {
     for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
       if (ehHrefBrasilTematicoIntencao(paginasPrioritarias[i]!)) {
         paginasPrioritarias.splice(i, 1);
       }
     }
+  };
+
+  if (!temConcorrenteEstrutural && slugTema && ufTematico) {
+    removerBrasilTematico();
+    const href = hashTemaEstadoIntencao(ufTematico, slugTema);
+    if (!paginasPrioritarias.includes(href)) paginasPrioritarias.push(href);
+  } else if (!temConcorrenteEstrutural && slugTema && regiaoTematica) {
+    removerBrasilTematico();
+    const href = hashTemaRegiaoIntencao(regiaoTematica, slugTema);
+    if (!paginasPrioritarias.includes(href)) paginasPrioritarias.push(href);
+  } else if (
+    !temConcorrenteEstrutural &&
+    localCandidato &&
+    paginasPrioritarias.some(ehHrefBrasilTematicoIntencao)
+  ) {
+    // Cidade (ou local sem UF/região) + dimensão: sem sub-rota municipal.
+    removerBrasilTematico();
   }
 
-  const temPaginaTematica = paginasPrioritarias.some(
-    ehHrefBrasilTematicoIntencao,
-  );
+  const temPaginaTematica = paginasPrioritarias.some(ehHrefTematicoIntencao);
 
   // “frota do brasil” / “quantos carros no brasil” → página nacional no topo.
   // Com exclusivos (“carros exclusivos no brasil”) a página é `#/exclusivos`.

@@ -12,9 +12,11 @@ import {
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   ehHrefBrasilTematicoIntencao,
+  ehHrefEstadoRegiaoTematicoIntencao,
   ehHrefRankingIntencao,
   interpretarIntencaoBuscaGlobal,
 } from "./busca-global-intencao";
+import { itemTemaEstadoRegiao } from "./busca-global-motor";
 import { hashComparar } from "./comparar";
 import { TEXTO_RESUMO_COPIADO, gerarResumoFavoritas } from "./copiar-resumo";
 import { TEXTO_FALHOU, copiarTexto, mostrarAviso } from "./copiar-link";
@@ -408,13 +410,15 @@ const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
 };
 
 /**
- * Sugestões de frota nacional, rankings e dimensões temáticas para a barra
- * da Home, reusando `interpretarIntencaoBuscaGlobal` (mesmo destino que o
- * Ctrl+K). Exclusivos / marca+local / modelo ficam em `buscar()`.
+ * Sugestões de frota nacional, rankings e dimensões temáticas (Brasil /
+ * estado / região) para a barra da Home, reusando
+ * `interpretarIntencaoBuscaGlobal` (mesmo destino que o Ctrl+K).
+ * Exclusivos / marca+local / modelo ficam em `buscar()`.
  */
 export function sugestoesFrotaRankingHome(
   consulta: string,
 ): ItemSugestaoBusca[] {
+  // UFs via fallback IBGE em `interpretarIntencaoBuscaGlobal` (sem ctx).
   const intencao = interpretarIntencaoBuscaGlobal(consulta);
   const out: ItemSugestaoBusca[] = [];
   const vistos = new Set<string>();
@@ -422,15 +426,27 @@ export function sugestoesFrotaRankingHome(
     if (
       href !== HASH_BRASIL &&
       !ehHrefRankingIntencao(href) &&
-      !ehHrefBrasilTematicoIntencao(href)
+      !ehHrefBrasilTematicoIntencao(href) &&
+      !ehHrefEstadoRegiaoTematicoIntencao(href)
     ) {
       continue;
     }
     if (vistos.has(href)) continue;
-    const rotulo = ROTULO_PAGINA_INTENCAO_HOME[href];
-    if (!rotulo) continue;
+    const rotuloFixo = ROTULO_PAGINA_INTENCAO_HOME[href];
+    if (rotuloFixo) {
+      vistos.add(href);
+      out.push({ ...rotuloFixo, href });
+      continue;
+    }
+    const tema = itemTemaEstadoRegiao(href, { municipios: {}, ufs: {} });
+    if (!tema) continue;
     vistos.add(href);
-    out.push({ ...rotulo, href });
+    out.push({
+      tipo: href.startsWith("#/regiao/") ? "regiao" : "estado",
+      nome: tema.titulo,
+      detalhe: tema.detalhe,
+      href,
+    });
   }
   return out;
 }
