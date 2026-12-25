@@ -112,8 +112,24 @@ describe("nav-mobile-ux-moderno.css (isolamento)", () => {
     expect(css).toMatch(
       /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*z-index:\s*40/,
     );
+    /* Mobile: círculo 40×40, só ↑, canto inferior direito (+ 12px). */
     expect(css).toMatch(
-      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*\+\s*1\.1rem/,
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*\+\s*12px/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*width:\s*40px/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*height:\s*40px/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*border-radius:\s*50%/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo-texto[\s\S]*display:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*body\.em-pagina \.pagina[\s\S]*padding-bottom/,
     );
     expect(css).toMatch(/\.qc-toast-regiao[\s\S]*padding-inline-end/);
     expect(css).toMatch(/\.voltar-topo:focus-visible/);

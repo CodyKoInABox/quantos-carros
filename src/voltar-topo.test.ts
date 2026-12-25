@@ -427,6 +427,12 @@ describe("voltar-topo / progresso no stylesheet", () => {
       /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*altura-nav-mobile/,
     );
     expect(ux).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*width:\s*40px/,
+    );
+    expect(ux).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo-texto[\s\S]*display:\s*none/,
+    );
+    expect(ux).toMatch(
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.voltar-topo/,
     );
   });
