@@ -3,21 +3,31 @@ import { describe, expect, it, vi } from "vitest";
 import { lerComModeloDoHash } from "./dados-mm";
 import type { Dados } from "./dados";
 import {
-  CHAVE_MINHA_CIDADE_MUNICIPIO,
-  SECOES_NAV_MUNICIPIO,
+  ARIA_BREADCRUMB_MUNICIPIO,
+  ARIA_DESCOBERTA_MUNICIPIO,
   atalhoCompararComMinhaCidade,
+  atalhosDescobertaMunicipio,
+  CHAVE_MINHA_CIDADE_MUNICIPIO,
+  CLASSE_ORIENTACAO_MUNICIPIO,
+  HASH_COMPARAR_CIDADE_DESCOBERTA,
+  HASH_INICIO_MUNICIPIO,
   hashPesquisaMunicipio,
   htmlAcoesRapidasMunicipio,
   htmlBlocoRecolhivelMunicipio,
   htmlBreadcrumbMunicipio,
   htmlCompararComMinhaCidade,
+  htmlDescobertaMunicipio,
   htmlKpisMunicipio,
   htmlMaisAcoesMunicipio,
   htmlNavSecoesMunicipio,
+  htmlOrientacaoMunicipio,
+  ID_MUN_DESCOBERTA,
   opcoesScrollSecaoMunicipio,
   rolarParaSecaoMunicipio,
+  SECOES_NAV_MUNICIPIO,
   tipoPredominanteMunicipio,
 } from "./municipio";
+import { hashExclusivosMunicipio } from "./municipio-exclusivos";
 import { CHAVE_MINHA_CIDADE } from "./minha-cidade";
 
 function armazem(inicial: Record<string, string> = {}) {
@@ -84,17 +94,104 @@ describe("hashPesquisaMunicipio", () => {
 });
 
 describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
-  it("breadcrumb Brasil → Região → Estado → Município", () => {
+  it("breadcrumb Início › Brasil › Região › Estado › Cidade com links reais", () => {
     const html = htmlBreadcrumbMunicipio(dados, "3550308");
-    expect(html).toContain('aria-label="Você está em"');
+    expect(html).toContain(`aria-label="${ARIA_BREADCRUMB_MUNICIPIO}"`);
+    expect(html).toContain("data-mun-breadcrumb");
+    expect(html).toContain(`href="${HASH_INICIO_MUNICIPIO}"`);
+    expect(html).toContain(">Início</a>");
     expect(html).toContain('href="#/brasil"');
-    expect(html).toContain(">Brasil<");
+    expect(html).toContain(">Brasil</a>");
     expect(html).toContain("Sudeste");
+    expect(html).toContain('href="#/regiao/sudeste"');
     expect(html).toContain("São Paulo (SP)");
+    expect(html).toContain('href="#/estado/SP"');
     expect(html).toContain('aria-current="page"');
     expect(html).toContain(">São Paulo</a>");
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Brasil"));
     expect(html.indexOf("Brasil")).toBeLessThan(html.indexOf("Sudeste"));
     expect(html.indexOf("Sudeste")).toBeLessThan(html.indexOf("(SP)"));
+    expect(html.indexOf("(SP)")).toBeLessThan(
+      html.indexOf('aria-current="page"'),
+    );
+    // Início / Brasil / Região / Estado sem aria-current (volta com 1 clique).
+    expect(html).toMatch(
+      new RegExp(`href="${HASH_INICIO_MUNICIPIO}"(?![^>]*aria-current)`),
+    );
+    expect(html).toMatch(/href="#\/brasil"(?![^>]*aria-current)/);
+    expect(html).toMatch(/href="#\/regiao\/sudeste"(?![^>]*aria-current)/);
+    expect(html).toMatch(/href="#\/estado\/SP"(?![^>]*aria-current)/);
+  });
+
+  it("descoberta Explorar: comparar, mapa e exclusivos (carros ≠ motos)", () => {
+    const atalhos = atalhosDescobertaMunicipio("3550308");
+    expect(atalhos.map((a) => a.rotulo)).toEqual([
+      "Comparar esta cidade",
+      "Ver no mapa",
+      "Carros exclusivos",
+      "Motos exclusivas",
+    ]);
+    expect(atalhos.map((a) => a.href)).toEqual([
+      HASH_COMPARAR_CIDADE_DESCOBERTA,
+      HASH_INICIO_MUNICIPIO,
+      "#/exclusivos?cidade=3550308",
+      "#/exclusivos?cat=motos-exclusivas&cidade=3550308",
+    ]);
+    expect(hashExclusivosMunicipio("3550308", "carros")).toBe(
+      "#/exclusivos?cidade=3550308",
+    );
+    expect(hashExclusivosMunicipio("3550308", "motos")).toBe(
+      "#/exclusivos?cat=motos-exclusivas&cidade=3550308",
+    );
+    expect(hashExclusivosMunicipio("3550308", "carros")).not.toContain(
+      "motos-exclusivas",
+    );
+    expect(hashExclusivosMunicipio("3550308", "motos")).toContain(
+      "motos-exclusivas",
+    );
+
+    const html = htmlDescobertaMunicipio("3550308");
+    expect(html).toContain(`id="${ID_MUN_DESCOBERTA}"`);
+    expect(html).toContain(`aria-label="${ARIA_DESCOBERTA_MUNICIPIO}"`);
+    expect(html).toContain(">Explorar</span>");
+    expect(html).toContain('href="#/comparar"');
+    expect(html).toContain(`href="${HASH_INICIO_MUNICIPIO}"`);
+    expect(html).toContain(">Comparar esta cidade</a>");
+    expect(html).toContain(">Ver no mapa</a>");
+    expect(html).toContain('href="#/exclusivos?cidade=3550308"');
+    expect(html).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;cidade=3550308"',
+    );
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    const iCarros = html.indexOf('href="#/exclusivos?cidade=3550308"');
+    const iMotos = html.indexOf(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;cidade=3550308"',
+    );
+    expect(iCarros).toBeGreaterThan(-1);
+    expect(iMotos).toBeGreaterThan(iCarros);
+    // Strict: link de carros nunca carrega cat=motos-exclusivas.
+    expect(html).toMatch(
+      /href="#\/exclusivos\?cidade=3550308"(?![^>]*motos-exclusivas)/,
+    );
+  });
+
+  it("orientação junta breadcrumb + descoberta sem misturar carros/motos", () => {
+    const html = htmlOrientacaoMunicipio(dados, "3550308");
+    expect(html).toContain(`class="${CLASSE_ORIENTACAO_MUNICIPIO}"`);
+    expect(html).toContain(htmlBreadcrumbMunicipio(dados, "3550308"));
+    expect(html).toContain(htmlDescobertaMunicipio("3550308"));
+    expect(html).toContain(">Início</a>");
+    expect(html).toContain('href="#/regiao/sudeste"');
+    expect(html).toContain('href="#/estado/SP"');
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    expect(html).toContain("#/exclusivos?cidade=3550308");
+    expect(html).toContain("motos-exclusivas&amp;cidade=3550308");
+    expect(html.indexOf("mun-breadcrumb")).toBeLessThan(
+      html.indexOf("mun-descoberta"),
+    );
   });
 
   it("KPIs: frota, por mil, posição Brasil/UF e principal tipo", () => {

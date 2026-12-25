@@ -66,6 +66,7 @@ import {
 } from "./municipio-historico";
 import { hashComparar } from "./comparar";
 import { hashExclusivosCidade } from "./exclusivos";
+import { hashExclusivosMunicipio } from "./municipio-exclusivos";
 import {
   calcularCidadesParecidas,
   htmlDeltaPorte,
@@ -94,6 +95,34 @@ import {
 } from "./rotas";
 import type { Dados, MunicipioFeature, Municipios } from "./dados";
 import type { Tipo } from "./selecao";
+
+/** Home / mapa (`#/`) — âncora do breadcrumb `Início` e atalho Ver no mapa. */
+export const HASH_INICIO_MUNICIPIO = "#/";
+
+/** Comparador de cidades (descoberta em `#/municipio/:cod`). */
+export const HASH_COMPARAR_CIDADE_DESCOBERTA = "#/comparar";
+
+/** Classe do wrapper breadcrumb + Explorar no topo do município. */
+export const CLASSE_ORIENTACAO_MUNICIPIO = "mun-orientacao";
+
+/** Classe do breadcrumb hierárquico (reusa tipografia `.mun-breadcrumb`). */
+export const CLASSE_BREADCRUMB_MUNICIPIO =
+  "mun-breadcrumb mun-breadcrumb--hierarquia";
+
+/** Id estável da faixa de descoberta no topo de `#/municipio/:cod`. */
+export const ID_MUN_DESCOBERTA = "mun-descoberta-atalhos";
+
+/** `aria-label` da trilha Início › Brasil › …. */
+export const ARIA_BREADCRUMB_MUNICIPIO = "Você está em";
+
+/** `aria-label` da faixa Explorar em `#/municipio/:cod`. */
+export const ARIA_DESCOBERTA_MUNICIPIO = "Explorar a partir desta cidade";
+
+/** Item da faixa de descoberta no município. */
+export interface AtalhoDescobertaMunicipio {
+  href: string;
+  rotulo: string;
+}
 
 const REGIOES: Record<string, string> = {
   "1": "Norte",
@@ -302,7 +331,20 @@ export function tipoPredominanteMunicipio(
   return melhor && melhor.qtd > 0 ? melhor : null;
 }
 
-/** Breadcrumb Brasil → Região → Estado → Município (página atual). */
+/** Item do breadcrumb (`<li><a>…</a></li>`). */
+function itemBreadcrumbMunicipio(
+  href: string,
+  rotulo: string,
+  atual = false,
+): string {
+  const aria = atual ? ' aria-current="page"' : "";
+  return `<li><a href="${esc(href)}"${aria}>${esc(rotulo)}</a></li>`;
+}
+
+/**
+ * Breadcrumb Início › Brasil › Região › Estado › Cidade (página atual).
+ * Links reais: `#/`, `#/brasil`, `#/regiao/<regiao>`, `#/estado/<uf>`.
+ */
 export function htmlBreadcrumbMunicipio(dados: Dados, codigo: string): string {
   const m = dados.municipios[codigo];
   if (!m) return "";
@@ -310,13 +352,84 @@ export function htmlBreadcrumbMunicipio(dados: Dados, codigo: string): string {
   const slugRegiao = slugNome(regiao);
   const nomeEstado = nomeUf(dados, codigo);
   return (
-    `<nav class="mun-breadcrumb" aria-label="Você está em">` +
+    `<nav class="${CLASSE_BREADCRUMB_MUNICIPIO}" data-mun-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_MUNICIPIO}">` +
     `<ol>` +
-    `<li><a href="${HASH_BRASIL}">Brasil</a></li>` +
-    `<li><a href="${esc(hashRegiao(slugRegiao))}">${esc(regiao)}</a></li>` +
-    `<li><a href="${esc(hashEstado(m.uf))}">${esc(nomeEstado)} (${esc(m.uf)})</a></li>` +
-    `<li><a href="${esc(hashMunicipio(codigo, m.nome))}" aria-current="page">${esc(m.nome)}</a></li>` +
+    itemBreadcrumbMunicipio(HASH_INICIO_MUNICIPIO, "Início") +
+    itemBreadcrumbMunicipio(HASH_BRASIL, "Brasil") +
+    (regiao ? itemBreadcrumbMunicipio(hashRegiao(slugRegiao), regiao) : "") +
+    itemBreadcrumbMunicipio(hashEstado(m.uf), `${nomeEstado} (${m.uf})`) +
+    itemBreadcrumbMunicipio(hashMunicipio(codigo, m.nome), m.nome, true) +
     `</ol></nav>`
+  );
+}
+
+/**
+ * Caminhos principais a partir de `#/municipio/:cod`: comparar, mapa e
+ * exclusivos (carros ≠ motos) filtrados pela cidade.
+ */
+export function atalhosDescobertaMunicipio(
+  codigo: string,
+): readonly AtalhoDescobertaMunicipio[] {
+  const ibge = codigo.trim();
+  return [
+    {
+      href: HASH_COMPARAR_CIDADE_DESCOBERTA,
+      rotulo: "Comparar esta cidade",
+    },
+    {
+      href: HASH_INICIO_MUNICIPIO,
+      rotulo: "Ver no mapa",
+    },
+    {
+      href: hashExclusivosMunicipio(ibge, "carros"),
+      rotulo: "Carros exclusivos",
+    },
+    {
+      href: hashExclusivosMunicipio(ibge, "motos"),
+      rotulo: "Motos exclusivas",
+    },
+  ];
+}
+
+/**
+ * Faixa enxuta de descoberta em `#/municipio/:cod`.
+ * Carros exclusivos e Motos exclusivas sempre separados (com `?cidade=`).
+ */
+export function htmlDescobertaMunicipio(codigo: string): string {
+  const itens = atalhosDescobertaMunicipio(codigo);
+  const links = itens
+    .map((a, i) => {
+      const link =
+        `<a class="mun-descoberta-atalho" href="${esc(a.href)}">` +
+        `${esc(a.rotulo)}</a>`;
+      if (i >= itens.length - 1) return link;
+      return (
+        link + ` <span class="mun-descoberta-sep" aria-hidden="true">·</span> `
+      );
+    })
+    .join("");
+  return (
+    `<nav class="mun-descoberta" id="${ID_MUN_DESCOBERTA}" ` +
+    `aria-label="${esc(ARIA_DESCOBERTA_MUNICIPIO)}">` +
+    `<span class="mun-descoberta-rotulo">Explorar</span>` +
+    `<span class="mun-descoberta-links">${links}</span>` +
+    `</nav>`
+  );
+}
+
+/**
+ * Orientação do topo em município: breadcrumb + Explorar.
+ * Um bloco só — divulgação progressiva, coluna central de 64rem.
+ */
+export function htmlOrientacaoMunicipio(dados: Dados, codigo: string): string {
+  const breadcrumb = htmlBreadcrumbMunicipio(dados, codigo);
+  if (!breadcrumb) return "";
+  return (
+    `<div class="${CLASSE_ORIENTACAO_MUNICIPIO}">` +
+    breadcrumb +
+    htmlDescobertaMunicipio(codigo) +
+    `</div>`
   );
 }
 
@@ -640,7 +753,7 @@ function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
   const ehMinhaCidade = lerMinhaCidadeSalva() === codigo;
   return (
     `<header class="municipio-cabecalho mun-hero mun-hero-kpis-moderno">` +
-    htmlBreadcrumbMunicipio(dados, codigo) +
+    htmlOrientacaoMunicipio(dados, codigo) +
     `<div class="mun-hero-topo">` +
     `<div class="mun-hero-identidade">` +
     `<h2 class="municipio-titulo">${esc(m.nome)} <span class="mun-hero-uf">${esc(m.uf)}</span>` +

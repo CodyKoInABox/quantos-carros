@@ -108,6 +108,22 @@ describe("municipio-hero-kpis-moderno.css (isolamento)", () => {
     expect(css).toContain("outline: 2px solid var(--mhk-anel)");
   });
 
+  it("orientação Explorar: 64rem, escuro, 360px e print escondem atalhos", () => {
+    expect(css).toContain(".mun-orientacao");
+    expect(css).toContain(".mun-descoberta");
+    expect(css).toContain(".mun-descoberta-atalho");
+    expect(css).toContain(".mun-descoberta-rotulo");
+    expect(css).toContain("max-width: min(64rem, 100%)");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*?\.mun-orientacao[\s\S]*?overflow-x:\s*clip/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.mun-descoberta[\s\S]*?display:\s*none\s*!important/,
+    );
+  });
+
   it("reduced-motion e print ocultam controles interativos", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
@@ -138,12 +154,19 @@ describe("markup do hero / KPIs / ações", () => {
     );
   });
 
-  it("mun-nav-secoes fica fora de municipio-cabecalho (sticky no .pagina)", () => {
+  it("orientação (breadcrumb + Explorar) vem antes do topo; nav fora do header", () => {
     const fn = modulo.indexOf("function secaoCabecalho(");
     expect(fn).toBeGreaterThan(-1);
-    const bloco = modulo.slice(fn, fn + 1400);
+    const bloco = modulo.slice(fn, fn + 1800);
+    expect(bloco).toContain("htmlOrientacaoMunicipio");
+    const orIdx = bloco.indexOf("htmlOrientacaoMunicipio");
+    const idIdx = bloco.indexOf("mun-hero-identidade");
+    const acoesIdx = bloco.indexOf("htmlAcoesRapidasMunicipio");
     const fechaHeader = bloco.indexOf("`</header>`");
     const navSecoes = bloco.indexOf("htmlNavSecoesMunicipio()");
+    expect(orIdx).toBeGreaterThan(-1);
+    expect(orIdx).toBeLessThan(idIdx);
+    expect(acoesIdx).toBeGreaterThan(idIdx);
     expect(fechaHeader).toBeGreaterThan(-1);
     expect(navSecoes).toBeGreaterThan(-1);
     expect(navSecoes).toBeGreaterThan(fechaHeader);
