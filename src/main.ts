@@ -24,6 +24,7 @@ import {
   agendarPrefetchOcioso,
   ligarPrefetchNavegacao,
 } from "./prefetch";
+import { desativarEstadoScrollSubrotaTema } from "./foco-secao-tema";
 import {
   formatarData,
   formatarInteiro,
@@ -1979,6 +1980,9 @@ async function iniciar(): Promise<void> {
       const chavePagina = chavePaginaRota(rota);
       const paginaMudou =
         chavePaginaAnterior === null || chavePagina !== chavePaginaAnterior;
+      // Saiu da página: libera content-visibility (sub-rota temática
+      // religa via prepararScrollSubrotaTema no auto-scroll).
+      if (paginaMudou) desativarEstadoScrollSubrotaTema();
       // Foco + anúncio só em troca de página (não em filtro/query); preserva
       // foco se o usuário estiver digitando em input/select.
       aoTrocarPaginaA11y({

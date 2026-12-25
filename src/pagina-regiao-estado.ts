@@ -65,8 +65,10 @@ import {
   rolarParaSecaoTerritorio,
 } from "./territorio-ux";
 import {
+  desativarEstadoScrollSubrotaTema,
   ENTRADA_TEMA_SCROLL_INSTANTANEO,
   focarSecaoAposRolagemTema,
+  prepararScrollSubrotaTema,
 } from "./foco-secao-tema";
 import {
   htmlNavPillsRegiao,
@@ -3265,12 +3267,17 @@ export function rolarParaTemaLugarSeHouver(
   renderIdAtual: () => number = () => renderAtual,
 ): void {
   const tema = temaRotaLugar(hash);
-  if (!tema) return;
+  if (!tema) {
+    desativarEstadoScrollSubrotaTema();
+    return;
+  }
   const caminho = hash.split("?")[0] ?? hash;
   const escopo = /^#\/regiao\//i.test(caminho) ? "regiao" : "estado";
   const secaoId = idSecaoTemaLugar(tema, escopo);
   const tentar = () => {
     if (idRender !== renderIdAtual() || !container.isConnected) return;
+    // Layout real dos blocos com content-visibility:auto antes do scroll.
+    prepararScrollSubrotaTema();
     if (
       rolarParaSecaoTerritorio(
         container,

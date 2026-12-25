@@ -3,12 +3,17 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  ATTR_SUBROTA_TEMA_SCROLL,
+  ativarEstadoScrollSubrotaTema,
   buscaGlobalAberta,
+  desativarEstadoScrollSubrotaTema,
   elementoJaFocavel,
   ENTRADA_TEMA_SCROLL_INSTANTANEO,
   focarSecaoAposRolagemTema,
   focoEmCampoEditavelSecao,
+  forcarRecalculoLayoutTema,
   opcoesScrollEntradaTema,
+  prepararScrollSubrotaTema,
   resolverAlvoFocoSecao,
   type AlvoFocoSecao,
 } from "./foco-secao-tema";
@@ -50,6 +55,64 @@ describe("opcoesScrollEntradaTema", () => {
       block: "start",
     });
     expect(opcoesScrollEntradaTema().behavior).not.toBe("smooth");
+  });
+});
+
+describe("prepararScrollSubrotaTema (content-visibility)", () => {
+  it("liga data-subrota-tema-scroll e força reflow antes do scroll", () => {
+    const attrs = new Map<string, string>();
+    const raiz = {
+      setAttribute: (n: string, v: string) => void attrs.set(n, v),
+      removeAttribute: (n: string) => void attrs.delete(n),
+      hasAttribute: (n: string) => attrs.has(n),
+    };
+    const body = { offsetHeight: 1200 };
+    const doc = { body, documentElement: { offsetHeight: 1200 } };
+
+    prepararScrollSubrotaTema({ raiz, doc });
+
+    expect(ATTR_SUBROTA_TEMA_SCROLL).toBe("data-subrota-tema-scroll");
+    expect(attrs.get(ATTR_SUBROTA_TEMA_SCROLL)).toBe("1");
+    // Leitura de offsetHeight força o layout real (contain-intrinsic-size
+    // deixa de ser a altura usada pelo scrollIntoView).
+    expect(body.offsetHeight).toBe(1200);
+  });
+
+  it("ativar / desativar ligam e removem o atributo na raiz", () => {
+    const attrs = new Map<string, string>();
+    const raiz = {
+      setAttribute: (n: string, v: string) => void attrs.set(n, v),
+      removeAttribute: (n: string) => void attrs.delete(n),
+      hasAttribute: (n: string) => attrs.has(n),
+    };
+    ativarEstadoScrollSubrotaTema(raiz);
+    expect(raiz.hasAttribute(ATTR_SUBROTA_TEMA_SCROLL)).toBe(true);
+    desativarEstadoScrollSubrotaTema(raiz);
+    expect(raiz.hasAttribute(ATTR_SUBROTA_TEMA_SCROLL)).toBe(false);
+  });
+
+  it("forcarRecalculoLayoutTema engole documento ausente", () => {
+    expect(() => forcarRecalculoLayoutTema(null)).not.toThrow();
+    expect(() => forcarRecalculoLayoutTema({})).not.toThrow();
+  });
+
+  it("é chamado antes de rolarParaSecao* nas páginas territoriais", () => {
+    for (const arq of [
+      "src/pagina-brasil.ts",
+      "src/pagina-regiao-estado.ts",
+      "src/municipio.ts",
+    ]) {
+      const fonte = readFileSync(join(raiz, arq), "utf8");
+      expect(fonte).toContain("prepararScrollSubrotaTema");
+      expect(fonte).toContain("desativarEstadoScrollSubrotaTema");
+      const preparar = fonte.indexOf("prepararScrollSubrotaTema()");
+      const rolar = fonte.search(
+        /rolarParaSecao(?:Municipio|Territorio)\(\s*container,\s*secaoId/,
+      );
+      expect(preparar).toBeGreaterThan(-1);
+      expect(rolar).toBeGreaterThan(-1);
+      expect(preparar).toBeLessThan(rolar);
+    }
   });
 });
 
@@ -196,6 +259,7 @@ describe("integração nas páginas territoriais", () => {
       const fonte = readFileSync(join(raiz, arq), "utf8");
       expect(fonte).toContain('from "./foco-secao-tema"');
       expect(fonte).toContain("focarSecaoAposRolagemTema");
+      expect(fonte).toContain("prepararScrollSubrotaTema");
       expect(fonte).toContain("ENTRADA_TEMA_SCROLL_INSTANTANEO");
     }
   });
