@@ -2689,6 +2689,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.regiaoModelos).toBe(5);
     expect(stats.regiaoCombustivel).toBe(5);
     expect(stats.regiaoCores).toBe(5);
+    expect(stats.regiaoAnoFabricacao).toBe(5);
     expect(stats.cidades).toBeGreaterThanOrEqual(27);
     expect(stats.marcas).toBeGreaterThanOrEqual(20);
     expect(stats.modelos).toBeGreaterThanOrEqual(40);
@@ -3712,6 +3713,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(sitemap).toContain(`${URL_BASE}/regiao/${r.slug}/modelos/`);
       expect(sitemap).toContain(`${URL_BASE}/regiao/${r.slug}/combustivel/`);
       expect(sitemap).toContain(`${URL_BASE}/regiao/${r.slug}/cores/`);
+      expect(sitemap).toContain(`${URL_BASE}/regiao/${r.slug}/ano-fabricacao/`);
     }
     expect(sitemap).toContain(`${URL_BASE}/modelo/volkswagen/gol/`);
     expect(sitemap).toContain(`${URL_BASE}/modelo/ferrari/488/`);
@@ -3769,10 +3771,16 @@ describe("gerarSeoEstatico (integração leve)", () => {
         /\/quantos-carros\/regiao\/[^/]+\/cores\/$/.test(l ?? ""),
       ).length,
     ).toBe(5);
+    expect(
+      locs.filter((l) =>
+        /\/quantos-carros\/regiao\/[^/]+\/ano-fabricacao\/$/.test(l ?? ""),
+      ).length,
+    ).toBe(5);
     expect(stats.regiaoMarcas).toBe(5);
     expect(stats.regiaoModelos).toBe(5);
     expect(stats.regiaoCombustivel).toBe(5);
     expect(stats.regiaoCores).toBe(5);
+    expect(stats.regiaoAnoFabricacao).toBe(5);
     expect(
       locs.filter((l) => l?.includes("/exclusivos/carros/regiao/")).length,
     ).toBe(5);
@@ -5125,6 +5133,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(htmlAnos).toMatch(/20\d{2}/);
     expect(htmlAnos).toContain("Frota por ano de fabricação nos estados");
+    expect(htmlAnos).toContain("Frota por ano de fabricação nas regiões");
+    for (const r of REGIOES) {
+      expect(htmlAnos).toContain(`../../regiao/${r.slug}/ano-fabricacao/`);
+    }
     for (const uf of ufsBrasil) {
       expect(htmlAnos).toContain(`../../estado/${uf}/ano-fabricacao/`);
     }
@@ -5713,6 +5725,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain('href="../marcas/"');
       expect(html).toContain('href="../modelos/"');
       expect(html).toContain('href="../cores/"');
+      expect(html).toContain('href="../ano-fabricacao/"');
       expect(html).toContain(`../../../#/regiao/${regiao.slug}`);
       expect(html).toContain("líder na região");
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
@@ -5766,6 +5779,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       );
       expect(hubRegiao).toContain('href="combustivel/"');
       expect(hubRegiao).toContain('href="cores/"');
+      expect(hubRegiao).toContain('href="ano-fabricacao/"');
 
       // KPI "Total de veículos" = soma d_combustivel (≠ 1º colocado)
       const totalKpi = numeroTotalVeiculos(html);
@@ -5829,6 +5843,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(html).toContain('href="../marcas/"');
       expect(html).toContain('href="../modelos/"');
       expect(html).toContain('href="../combustivel/"');
+      expect(html).toContain('href="../ano-fabricacao/"');
       expect(html).toContain(`../../../#/regiao/${regiao.slug}`);
       expect(html).toContain("líder na região");
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
@@ -5879,8 +5894,129 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "utf8",
       );
       expect(hubRegiao).toContain('href="cores/"');
+      expect(hubRegiao).toContain('href="ano-fabricacao/"');
 
       // KPI "Total de veículos" = soma c_cor (≠ 1º colocado)
+      const totalKpi = numeroTotalVeiculos(html);
+      const lider = numeroKpiLider(html);
+      expect(totalKpi).toMatch(/^\d{1,3}(\.\d{3})+$/);
+      expect(lider).not.toBeNull();
+      expect(lider).not.toBe(totalKpi);
+      expect(html).not.toMatch(
+        new RegExp(
+          `aria-label="Total de veículos">${lider!.replace(/\./g, "\\.")}<`,
+        ),
+      );
+
+      const hrefs = [...html.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g)].map(
+        (m) => m[1]!,
+      );
+      expect(hrefs.length).toBeGreaterThan(0);
+      for (const href of hrefs) {
+        if (href.includes("/#/")) continue;
+        let rel = href;
+        if (rel.startsWith("../../../")) rel = rel.slice(9);
+        else if (rel.startsWith("../../")) rel = `regiao/${rel.slice(6)}`;
+        else if (rel.startsWith("../")) {
+          rel =
+            rel === "../"
+              ? `regiao/${regiao.slug}`
+              : `regiao/${regiao.slug}/${rel.slice(3)}`;
+        }
+        rel = rel.replace(/\/$/, "");
+        if (!rel) continue;
+        expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
+    }
+
+    // ——— Páginas /regiao/<slug>/ano-fabricacao/ (5 regiões; f_ano_fab_mod / dim/uf) ———
+    for (const regiao of REGIOES) {
+      const relDir = `regiao/${regiao.slug}/ano-fabricacao`;
+      const pathAnos = join(dirDist, `${relDir}/index.html`);
+      expect(existsSync(pathAnos)).toBe(true);
+      const html = readFileSync(pathAnos, "utf8");
+      expect(html).toContain(
+        `Qual a idade da frota de veículos no ${regiao.nome} (por ano de fabricação)`,
+      );
+      expect(html).toContain(
+        `Qual o ano de fabricação mais comum na frota do ${regiao.nome}?`,
+      );
+      expect(html).toContain(
+        `Qual a idade da frota de veículos no ${regiao.nome}?`,
+      );
+      expect(html).toContain(`Quais estados formam a região ${regiao.nome}?`);
+      expect(html).toContain(`rel="canonical" href="${URL_BASE}/${relDir}/"`);
+      expect(html).toContain('rel="icon" type="image/svg+xml"');
+      expect(html).toContain('property="og:title"');
+      expect(html).toContain('name="description"');
+      expect(html).toContain("<th>Quantidade</th>");
+      expect(html).toContain(".destaques th:last-child{text-align:right}");
+      expect(html).toMatch(/\d{1,3}(\.\d{3})+\s*\(\d|&lt; 0,01%/);
+      // Percentuais positivos minúsculos (HTML escapa "<")
+      expect(html).toContain("&lt; 0,01%");
+      expect(html).toMatch(/20\d{2}/);
+      expect(html).toContain("../../../brasil/ano-fabricacao/");
+      expect(html).toContain('href="../"');
+      expect(html).toContain('href="../marcas/"');
+      expect(html).toContain('href="../modelos/"');
+      expect(html).toContain('href="../combustivel/"');
+      expect(html).toContain('href="../cores/"');
+      expect(html).toContain(`../../../#/regiao/${regiao.slug}`);
+      expect(html).toContain("líder na região");
+      expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
+      expect(html).not.toMatch(/\bNaN\b/);
+      expect(html).not.toContain("undefined");
+
+      for (const ufUpper of regiao.ufs) {
+        const uf = ufUpper.toLowerCase();
+        expect(html).toContain(`../../../estado/${uf}/ano-fabricacao/`);
+      }
+
+      const mLd = html.match(
+        /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+      );
+      expect(mLd).not.toBeNull();
+      const ld = JSON.parse(mLd![1]!);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "Dataset"),
+      ).toBe(true);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "FAQPage"),
+      ).toBe(true);
+      const faqNode = ld["@graph"].find(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ) as { mainEntity: { name: string }[] };
+      expect(
+        faqNode.mainEntity.some((q) =>
+          q.name.includes(
+            `Qual o ano de fabricação mais comum na frota do ${regiao.nome}?`,
+          ),
+        ),
+      ).toBe(true);
+      expect(
+        faqNode.mainEntity.some((q) =>
+          q.name.includes(
+            `Qual a idade da frota de veículos no ${regiao.nome}?`,
+          ),
+        ),
+      ).toBe(true);
+
+      const { ld: ldBc, ultimo } = lerBreadcrumbList(html);
+      expect(ultimo.item).toBe(`${URL_BASE}/${relDir}/`);
+      expect(ldBc.itemListElement.map((c: { name: string }) => c.name)).toEqual(
+        ["Início", "Brasil", regiao.nome, "Ano de fabricação"],
+      );
+      expect(ldBc.itemListElement[2]!.item).toBe(
+        `${URL_BASE}/regiao/${regiao.slug}/`,
+      );
+
+      const hubRegiao = readFileSync(
+        join(dirDist, `regiao/${regiao.slug}/index.html`),
+        "utf8",
+      );
+      expect(hubRegiao).toContain('href="ano-fabricacao/"');
+
+      // KPI "Total de veículos" = soma das faixas/anos (≠ 1º colocado)
       const totalKpi = numeroTotalVeiculos(html);
       const lider = numeroKpiLider(html);
       expect(totalKpi).toMatch(/^\d{1,3}(\.\d{3})+$/);
@@ -6085,6 +6221,20 @@ describe("gerarSeoEstatico (integração leve)", () => {
           "utf8",
         ),
         canonical: `${URL_BASE}/regiao/sul/cores/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "regiao/sudeste/ano-fabricacao/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/regiao/sudeste/ano-fabricacao/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "regiao/sul/ano-fabricacao/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/regiao/sul/ano-fabricacao/`,
       },
       { html: sp, canonical: `${URL_BASE}/estado/sp/` },
       {
