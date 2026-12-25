@@ -3,16 +3,24 @@ import { lerRota } from "./rotas";
 import {
   DESCRICAO_HOME_BUSCA,
   TITULO_HOME_BUSCA,
+  descricaoExclusivosBusca,
   descricaoMarcaBusca,
   descricaoMunicipioBusca,
+  descricaoPesquisaBusca,
   frasesSeoPorRota,
+  hashExclusivosSeo,
+  hashPesquisaSeo,
   jsonLdBreadcrumbBusca,
   jsonLdDatasetBusca,
+  lugarExclusivosSeo,
   pluralMarcaSeo,
   rotuloSlugSeo,
+  sanitizarConsultaPesquisaSeo,
+  tituloExclusivosBusca,
   tituloMarcaBusca,
   tituloModeloBusca,
   tituloMunicipioBusca,
+  tituloPesquisaBusca,
 } from "./seo-metadados";
 import { LIMITE_DESC_MAX_PADRAO, LIMITE_TITULO_SEO } from "./seo-meta";
 import { NOME_SITE, TITULO_MAPA } from "./titulos";
@@ -239,12 +247,168 @@ describe("frasesSeoPorRota — rotas principais", () => {
       grupoExclusivo: "motos",
     });
     expect(motos.titulo).toMatch(/Motos exclusivas/i);
-    expect(motos.titulo).not.toMatch(/Carros/i);
+    // "Quantos Carros" (sufixo do site) contém "Carros"; o segmento é a cabeça.
+    expect(motos.titulo).not.toMatch(/Carros exclusivos/i);
     expect(motos.descricao).toMatch(/sem misturar com carros/i);
     expect(motos.descricao).not.toMatch(/Carros exclusivos/i);
     expect(motos.hash).toBe("#/exclusivos?cat=motos-exclusivas");
     expect(motos.titulo).not.toBe(carros.titulo);
     expect(motos.descricao).not.toBe(carros.descricao);
+  });
+});
+
+describe("seo-metadados — exclusivos com filtros territoriais", () => {
+  it("lugarExclusivosSeo prioriza município › UF › região › Brasil", () => {
+    expect(
+      lugarExclusivosSeo({
+        nomeMunicipio: "Curitiba",
+        uf: "PR",
+        cidadeExclusivos: "4106902",
+      }),
+    ).toBe("em Curitiba (PR)");
+    expect(lugarExclusivosSeo({ uf: "SP" })).toBe("em SP");
+    expect(
+      lugarExclusivosSeo({
+        regiaoExclusivos: "sul",
+        nomeRegiaoExclusivos: "Sul",
+      }),
+    ).toBe("no Sul");
+    expect(lugarExclusivosSeo({ regiaoExclusivos: "centro-oeste" })).toBe(
+      "no Centro-Oeste",
+    );
+    expect(lugarExclusivosSeo({})).toBe("no Brasil");
+    // Código IBGE sem mapa: fallback limpo (UF se houver, senão Brasil).
+    expect(lugarExclusivosSeo({ cidadeExclusivos: "4106902" })).toBe(
+      "no Brasil",
+    );
+    expect(lugarExclusivosSeo({ cidadeExclusivos: "4106902", uf: "PR" })).toBe(
+      "em PR",
+    );
+    expect(lugarExclusivosSeo({ cidadeExclusivos: "Curitiba" })).toBe(
+      "em Curitiba",
+    );
+  });
+
+  it("títulos naturais refletem cidade, UF, região e separam carros/motos", () => {
+    const curitiba = frasesSeoPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "carros",
+      nomeMunicipio: "Curitiba",
+      uf: "PR",
+      cidadeExclusivos: "4106902",
+    });
+    expect(curitiba.titulo).toBe(
+      "Carros exclusivos em Curitiba (PR) – Quantos Carros",
+    );
+    expect(curitiba.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(curitiba.titulo).not.toMatch(/Motos/i);
+    expect(curitiba.descricao).toMatch(/Carros exclusivos em Curitiba \(PR\)/i);
+    expect(curitiba.descricao).toMatch(/sem misturar com motos/i);
+    expect(curitiba.descricao).not.toMatch(/Motos exclusivas/i);
+    expect(curitiba.ogTitle).toBe(curitiba.titulo);
+    expect(curitiba.ogDescription).toBe(curitiba.descricao);
+    expect(curitiba.hash).toBe("#/exclusivos?cidade=4106902");
+
+    const motosSp = frasesSeoPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "motos",
+      uf: "SP",
+    });
+    expect(motosSp.titulo).toBe("Motos exclusivas em SP – Quantos Carros");
+    expect(motosSp.titulo).not.toMatch(/Carros exclusivos/i);
+    expect(motosSp.descricao).toMatch(/Motos exclusivas em SP/i);
+    expect(motosSp.descricao).toMatch(/sem misturar com carros/i);
+    expect(motosSp.descricao).not.toMatch(/Carros exclusivos/i);
+    expect(motosSp.hash).toBe("#/exclusivos?cat=motos-exclusivas&uf=sp");
+
+    const carrosSul = frasesSeoPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "carros",
+      regiaoExclusivos: "sul",
+    });
+    expect(carrosSul.titulo).toBe("Carros exclusivos no Sul – Quantos Carros");
+    expect(carrosSul.titulo).not.toMatch(/Motos/i);
+    expect(carrosSul.hash).toBe("#/exclusivos?regiao=sul");
+
+    const motosBr = frasesSeoPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "motos",
+    });
+    expect(motosBr.titulo).toBe("Motos exclusivas no Brasil – Quantos Carros");
+    expect(motosBr.titulo).not.toMatch(/Carros exclusivos/i);
+    expect(motosBr.hash).toBe("#/exclusivos?cat=motos-exclusivas");
+  });
+
+  it("hashExclusivosSeo / tituloExclusivosBusca não misturam segmentos", () => {
+    expect(
+      hashExclusivosSeo({
+        grupoExclusivo: "carros",
+        cidadeExclusivos: "3550308",
+      }),
+    ).toBe("#/exclusivos?cidade=3550308");
+    expect(
+      hashExclusivosSeo({ grupoExclusivo: "motos", regiaoExclusivos: "norte" }),
+    ).toBe("#/exclusivos?cat=motos-exclusivas&regiao=norte");
+
+    const tCarros = tituloExclusivosBusca({
+      grupoExclusivo: "carros",
+      uf: "RJ",
+    });
+    const tMotos = tituloExclusivosBusca({
+      grupoExclusivo: "motos",
+      uf: "RJ",
+    });
+    expect(tCarros).toMatch(/^Carros exclusivos em RJ/);
+    expect(tCarros).not.toMatch(/Motos/i);
+    expect(tMotos).toMatch(/^Motos exclusivas em RJ/);
+    expect(tMotos).not.toMatch(/Carros exclusivos/i);
+    expect(
+      descricaoExclusivosBusca({ grupoExclusivo: "carros", uf: "RJ" }),
+    ).not.toMatch(/Motos exclusivas/i);
+    expect(
+      descricaoExclusivosBusca({ grupoExclusivo: "motos", uf: "RJ" }),
+    ).not.toMatch(/Carros exclusivos/i);
+  });
+});
+
+describe("seo-metadados — pesquisa com ?q=", () => {
+  it("sanitizarConsultaPesquisaSeo limpa controles e respeita o teto", () => {
+    expect(sanitizarConsultaPesquisaSeo("  Ferrari   em Curitiba ")).toBe(
+      "Ferrari em Curitiba",
+    );
+    expect(sanitizarConsultaPesquisaSeo("a\u0000b\nc")).toBe("abc");
+    expect(sanitizarConsultaPesquisaSeo("")).toBe("");
+    const longa = "palavra ".repeat(30).trim();
+    const s = sanitizarConsultaPesquisaSeo(longa, 40);
+    expect(s.length).toBeLessThanOrEqual(40);
+    expect(s).not.toMatch(/\s$/);
+  });
+
+  it("reflete a consulta no título, description, OG e hash", () => {
+    const f = frasesSeoPorRota(lerRota("#/pesquisa"), {
+      consultaPesquisa: "Ferrari em Curitiba",
+    });
+    expect(f.titulo).toBe("Pesquisa: Ferrari em Curitiba – Quantos Carros");
+    expect(f.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(f.descricao).toMatch(/Ferrari em Curitiba/);
+    expect(f.descricao).toMatch(/SENATRAN/);
+    expect(f.ogTitle).toBe(f.titulo);
+    expect(f.ogDescription).toBe(f.descricao);
+    expect(f.hash).toBe("#/pesquisa?q=Ferrari%20em%20Curitiba");
+  });
+
+  it("consulta vazia mantém a frase genérica de pesquisa", () => {
+    const f = frasesSeoPorRota(lerRota("#/pesquisa"), { consultaPesquisa: "" });
+    expect(f.titulo).toMatch(/Pesquisar quantos carros tem/i);
+    expect(f.hash).toBe("#/pesquisa");
+    expect(tituloPesquisaBusca("   ")).toMatch(/Pesquisar quantos carros tem/i);
+    expect(descricaoPesquisaBusca("")).toMatch(/sem cruzamentos/);
+    expect(hashPesquisaSeo("")).toBe("#/pesquisa");
+  });
+
+  it("consulta longa não estoura o limite SERP do título", () => {
+    const q =
+      "Ferrari vermelha turbo em Curitiba Paraná região Sul frota SENATRAN";
+    const t = tituloPesquisaBusca(q);
+    expect(t.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(t).toContain(NOME_SITE);
+    expect(t).toMatch(/^Pesquisa:/);
   });
 });
 

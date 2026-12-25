@@ -80,6 +80,9 @@ const NOMES_REGIAO: Record<string, string> = {
 /** Aba ativa em `#/exclusivos` — carros e motos nunca se misturam. */
 export type GrupoExclusivoSeo = "carros" | "motos";
 
+/** Máximo de caracteres da consulta `?q=` refletida no título/description. */
+const LIMITE_CONSULTA_PESQUISA_SEO = 80;
+
 export type ContextoSeoMetadados = {
   /** Nome do município (quando já carregado). */
   nomeMunicipio?: string;
@@ -96,6 +99,23 @@ export type ContextoSeoMetadados = {
    * Sem valor: assume carros (aba padrão). Motos só com `motos` explícito.
    */
   grupoExclusivo?: GrupoExclusivoSeo;
+  /**
+   * Valor bruto de `?cidade=` em `#/exclusivos` (código IBGE ou nome).
+   * O nome resolvido (mapa de municípios) vai em `nomeMunicipio` quando houver.
+   */
+  cidadeExclusivos?: string;
+  /**
+   * Slug de `?regiao=` em `#/exclusivos` (`sul`, `sudeste`, …).
+   * O nome de exibição pode vir em `nomeRegiaoExclusivos`.
+   */
+  regiaoExclusivos?: string;
+  /** Nome legível da região (ex.: `"Sul"`) quando já resolvido. */
+  nomeRegiaoExclusivos?: string;
+  /**
+   * Texto de `?q=` em `#/pesquisa` (já decodificado).
+   * Vazio/ausente = página genérica de pesquisa.
+   */
+  consultaPesquisa?: string;
 };
 
 export type FrasesSeo = {
@@ -253,6 +273,170 @@ export function tituloModeloBusca(marca: string, modelo: string): string {
 
 export function descricaoModeloBusca(marca: string, modelo: string): string {
   return `Quantos ${marca.trim()} ${modelo.trim()} existem no Brasil? Distribuição por município e estado, raridade, exclusividade e perfil SENATRAN com dados oficiais.`;
+}
+
+/** Código IBGE de município (7 dígitos) — espelha `exclusivos` sem importar o módulo. */
+function ehCodigoIbgeSeo(v: string): boolean {
+  return /^\d{7}$/.test(v.trim());
+}
+
+/**
+ * Sanitiza a consulta de `#/pesquisa?q=` para título/description:
+ * remove controles, colapsa espaços e limita tamanho (sem estourar SERP).
+ */
+export function sanitizarConsultaPesquisaSeo(
+  bruto: string,
+  max: number = LIMITE_CONSULTA_PESQUISA_SEO,
+): string {
+  // Remove controles C0 / DEL sem regex de control-chars (eslint no-control-regex).
+  const semControle = Array.from(String(bruto ?? ""), (ch) => {
+    const c = ch.codePointAt(0) ?? 0;
+    return c < 32 || c === 127 ? "" : ch;
+  }).join("");
+  const t = semControle.replace(/\s+/gu, " ").trim();
+  if (!t) return "";
+  if (t.length <= max) return t;
+  const janela = t.slice(0, max);
+  const espaco = janela.lastIndexOf(" ");
+  const minimoUtil = Math.max(12, Math.floor(max * 0.55));
+  const corte =
+    espaco >= minimoUtil ? janela.slice(0, espaco) : janela.slice(0, max);
+  return corte.trim();
+}
+
+/**
+ * Trecho locativo pt-BR do recorte de exclusivos.
+ * Prioridade: município resolvido › nome/`?cidade=` › UF › região › Brasil.
+ * Regiões usam "no Sul" / "no Centro-Oeste" (não "na região …").
+ */
+export function lugarExclusivosSeo(ctx: ContextoSeoMetadados): string {
+  const nomeMun = ctx.nomeMunicipio?.trim() ?? "";
+  const ufCtx = ctx.uf?.trim().toUpperCase() ?? "";
+  const cidadeBruta = ctx.cidadeExclusivos?.trim() ?? "";
+
+  if (nomeMun && ufCtx) return `em ${nomeMun} (${ufCtx})`;
+  if (nomeMun) return `em ${nomeMun}`;
+
+  if (cidadeBruta) {
+    if (!ehCodigoIbgeSeo(cidadeBruta)) {
+      return ufCtx ? `em ${cidadeBruta} (${ufCtx})` : `em ${cidadeBruta}`;
+    }
+    // Código IBGE sem mapa: fallback limpo para UF → região → Brasil.
+  }
+
+  if (ufCtx) return `em ${ufCtx}`;
+
+  const slugRegiao = (ctx.regiaoExclusivos ?? "").trim().toLowerCase();
+  if (slugRegiao) {
+    const nome =
+      ctx.nomeRegiaoExclusivos?.trim() ||
+      NOMES_REGIAO[slugRegiao] ||
+      rotuloSlugSeo(slugRegiao);
+    return `no ${nome}`;
+  }
+
+  return "no Brasil";
+}
+
+/** Hash canônico de `#/exclusivos` com filtros SEO refletidos na query. */
+export function hashExclusivosSeo(ctx: ContextoSeoMetadados): string {
+  const p = new URLSearchParams();
+  if (ctx.grupoExclusivo === "motos") p.set("cat", "motos-exclusivas");
+  const cidade = ctx.cidadeExclusivos?.trim() ?? "";
+  if (cidade) p.set("cidade", cidade);
+  const uf = ctx.uf?.trim().toUpperCase() ?? "";
+  if (uf && !cidade) p.set("uf", uf.toLowerCase());
+  const regiao = (ctx.regiaoExclusivos ?? "").trim().toLowerCase();
+  if (regiao && !cidade && !uf) p.set("regiao", regiao);
+  const qs = p.toString().replace(/\+/g, "%20");
+  return qs ? "#/exclusivos?" + qs : "#/exclusivos";
+}
+
+/**
+ * Título natural de `#/exclusivos` com recorte territorial / aba.
+ * Carros e motos ficam estritamente separados.
+ * Ex.: `"Carros exclusivos em Curitiba (PR) – Quantos Carros"`,
+ * `"Motos exclusivas no Sul – Quantos Carros"`.
+ */
+export function tituloExclusivosBusca(ctx: ContextoSeoMetadados = {}): string {
+  const motos = ctx.grupoExclusivo === "motos";
+  const base = motos ? "Motos exclusivas" : "Carros exclusivos";
+  const lugar = lugarExclusivosSeo(ctx);
+  const temFiltroTerritorial =
+    Boolean(ctx.cidadeExclusivos?.trim()) ||
+    Boolean(ctx.nomeMunicipio?.trim()) ||
+    Boolean(ctx.uf?.trim()) ||
+    Boolean(ctx.regiaoExclusivos?.trim());
+
+  // Motos (aba) ou qualquer recorte territorial: título enxuto do lugar.
+  // Ex.: "Carros exclusivos em Curitiba (PR)", "Motos exclusivas no Brasil".
+  if (temFiltroTerritorial || motos) {
+    return tituloDentroDoLimite(`${base} ${lugar}`, base);
+  }
+  // Carros sem filtro territorial: frase de busca com intenção (home da aba).
+  return tituloDentroDoLimite(
+    `${base} no Brasil? Frota rara SENATRAN`,
+    `${base} no Brasil?`,
+    `${base} no Brasil`,
+  );
+}
+
+/** Descrição natural do recorte de exclusivos (sem inventar totais; ≤155). */
+export function descricaoExclusivosBusca(
+  ctx: ContextoSeoMetadados = {},
+): string {
+  const motos = ctx.grupoExclusivo === "motos";
+  const tipo = motos ? "Motos exclusivas" : "Carros exclusivos";
+  const lugar = lugarExclusivosSeo(ctx);
+  const outro = motos ? "carros" : "motos";
+  // Template curto o bastante para caber com lugares longos (cidade + UF).
+  return (
+    `${tipo} ${lugar}: marcas e modelos raros com filtros por cidade, UF, região e raridade — ` +
+    `dados SENATRAN, sem misturar com ${outro}.`
+  );
+}
+
+/**
+ * Título natural de `#/pesquisa?q=…`.
+ * Ex.: `"Pesquisa: Ferrari em Curitiba – Quantos Carros"`.
+ */
+export function tituloPesquisaBusca(consulta: string): string {
+  const q = sanitizarConsultaPesquisaSeo(consulta);
+  if (!q) {
+    return comSite("Pesquisar quantos carros tem por cidade");
+  }
+  const cheio = `Pesquisa: ${q}`;
+  // Encurta a consulta palavra a palavra se a frase completa estourar o SERP.
+  const partes = q.split(/\s+/u).filter(Boolean);
+  const candidatos: string[] = [cheio];
+  for (let n = partes.length - 1; n >= 1; n--) {
+    const curto = nomeSemFinaisSoltos(partes.slice(0, n));
+    if (!curto || curto === q) continue;
+    candidatos.push(`Pesquisa: ${curto}`);
+  }
+  candidatos.push("Pesquisa avançada da frota");
+  return tituloDentroDoLimite(...candidatos);
+}
+
+/** Descrição de `#/pesquisa` com consulta sanitizada (ou genérica). */
+export function descricaoPesquisaBusca(consulta: string): string {
+  const q = sanitizarConsultaPesquisaSeo(consulta);
+  if (!q) {
+    return "Pesquisa avançada da frota: quantos carros tem por local, tipo, marca e dimensão SENATRAN — totais oficiais sem cruzamentos.";
+  }
+  return (
+    `Pesquisa na frota SENATRAN: “${q}”. Totais oficiais por local, tipo, marca e dimensão — ` +
+    `sem cruzamentos inventados entre planilhas.`
+  );
+}
+
+/** Hash canônico de `#/pesquisa` com `?q=` quando a consulta não é vazia. */
+export function hashPesquisaSeo(consulta: string): string {
+  const q = sanitizarConsultaPesquisaSeo(consulta);
+  if (!q) return "#/pesquisa";
+  const p = new URLSearchParams();
+  p.set("q", q);
+  return "#/pesquisa?" + p.toString().replace(/\+/g, "%20");
 }
 
 export type ItemBreadcrumbSeo = { nome: string; url: string };
@@ -430,31 +614,22 @@ export function frasesSeoPorRota(
       );
     case "exclusivos": {
       // Carros e motos ficam estritamente separados (abas / metadados / JSON-LD).
-      if (ctx.grupoExclusivo === "motos") {
-        return pack(
-          tituloDentroDoLimite(
-            "Motos exclusivas no Brasil? Frota rara SENATRAN",
-            "Motos exclusivas no Brasil?",
-          ),
-          "Motos exclusivas no Brasil: marcas e modelos raros com filtros por cidade, UF, região e raridade — dados oficiais da SENATRAN, sem misturar com carros.",
-          "#/exclusivos?cat=motos-exclusivas",
-        );
-      }
+      // Recortes com ?cidade= / ?uf= / ?regiao= / ?cat=motos-exclusivas geram
+      // título e description específicos do filtro territorial.
       return pack(
-        tituloDentroDoLimite(
-          "Carros exclusivos no Brasil? Frota rara SENATRAN",
-          "Carros exclusivos no Brasil?",
-        ),
-        "Carros exclusivos no Brasil: marcas e modelos raros com filtros por cidade, UF, região e raridade — dados oficiais da SENATRAN, sem misturar com motos.",
-        "#/exclusivos",
+        tituloExclusivosBusca(ctx),
+        descricaoExclusivosBusca(ctx),
+        hashExclusivosSeo(ctx),
       );
     }
-    case "pesquisa":
+    case "pesquisa": {
+      const consulta = ctx.consultaPesquisa ?? "";
       return pack(
-        comSite("Pesquisar quantos carros tem por cidade"),
-        "Pesquisa avançada da frota: quantos carros tem por local, tipo, marca e dimensão SENATRAN — totais oficiais sem cruzamentos.",
-        "#/pesquisa",
+        tituloPesquisaBusca(consulta),
+        descricaoPesquisaBusca(consulta),
+        hashPesquisaSeo(consulta),
       );
+    }
     case "favoritos":
       return pack(
         comSite("Favoritos da frota — salvos no navegador"),
