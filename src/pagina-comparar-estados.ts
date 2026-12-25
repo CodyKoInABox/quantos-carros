@@ -12,7 +12,6 @@ import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { hashEstado, hashMarca, hashModelo } from "./rotas";
 import { renderizarSecoesExclusivosComparacao } from "./exclusivos";
-import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoComparacaoTerritorial } from "./copiar-resumo-paginas";
@@ -103,7 +102,7 @@ import {
   nomeCsvPerfilComparacao,
 } from "./comparar-perfil";
 import type { FrotaLugarMM, IndiceMM } from "./mm";
-import { abasComparar } from "./pagina-comparar-mm";
+import { htmlOrientacaoComparar } from "./comparar-navegacao";
 
 /** Cores dos estados (azul, laranja, roxo), com traços diferentes. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
@@ -991,8 +990,8 @@ export function renderizarComparadorEstados(
             "Exportar CSV da tabela comparativa de estados (indicadores lado a lado)",
         })
       : "";
-  const voltar =
-    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoCsv + " · " + botaoBaixarCartao() : ""}${cols.length === 2 ? " · " + botaoCartaoImagem("copiar-link cartao-imagem") : ""} · ${botaoImprimir()}` +
+  const acoes =
+    `<p class="cmp-voltar cmp-voltar-acoes">${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoCsv + " · " + botaoBaixarCartao() : ""}${cols.length === 2 ? " · " + botaoCartaoImagem("copiar-link cartao-imagem") : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
     (botaoInverter ? ` · ${botaoInverter}` : "") +
     (atalhoRegioes ? ` · ${atalhoRegioes}` : "") +
@@ -1003,8 +1002,8 @@ export function renderizarComparadorEstados(
   // Resumo sem crescimento; preenche depois com a série histórica.
   const resumos = ufs.map((u) => resumoEstado(dados, u)!);
   let html =
-    voltar +
-    abasComparar("estados") +
+    htmlOrientacaoComparar("estados") +
+    acoes +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${
       cols.length >= 2 ? "Comparando: " : ""
     }${esc(titulo)}</h2>` +

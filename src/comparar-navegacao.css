@@ -1,0 +1,363 @@
+/**
+ * Orientação dos sub-comparadores: breadcrumb + faixa de 4 modos
+ * na coluna centralizada (máx. 64rem). Importado só por
+ * `comparar-navegacao.ts` — não edita style.css.
+ */
+
+.cmp-navegacao {
+  --cn-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento, #d9480f)));
+  --cn-texto: var(--cor-texto, #1f2328);
+  --cn-suave: var(--cor-texto-suave, #57606a);
+  --cn-apagado: color-mix(in oklab, var(--cn-suave) 72%, transparent);
+  --cn-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 82%, transparent);
+  --cn-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, #afb8c1) 70%,
+    var(--cor-borda, #d0d7de)
+  );
+  --cn-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 78%,
+    var(--cor-fundo, #fff)
+  );
+  --cn-raio: var(--raio-sm, 6px);
+  --cn-raio-lg: var(--raio-md, 10px);
+  --cn-transicao:
+    color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease,
+    box-shadow 0.14s ease;
+  box-sizing: border-box;
+  max-width: min(64rem, 100%);
+  min-width: 0;
+  margin: 0 0 0.85rem;
+  padding: 0;
+  overflow-x: clip;
+}
+
+/* —— Breadcrumb (complementa tipografia-interna `.mun-breadcrumb`) —— */
+
+.cmp-navegacao .cmp-navegacao-bc {
+  margin: 0 0 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--cn-suave);
+}
+
+.cmp-navegacao .cmp-navegacao-bc ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.05rem 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cmp-navegacao .cmp-navegacao-bc li {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cmp-navegacao .cmp-navegacao-bc li + li::before {
+  content: "›" / "";
+  margin: 0 0.42rem;
+  flex-shrink: 0;
+  color: var(--cn-apagado);
+  font-weight: 500;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.cmp-navegacao .cmp-navegacao-bc a,
+.cmp-navegacao .cmp-navegacao-bc a:visited {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.15rem 0.1rem;
+  border-radius: var(--cn-raio);
+  color: var(--cn-suave);
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: var(--cn-transicao);
+}
+
+.cmp-navegacao .cmp-navegacao-bc a:hover {
+  color: var(--cor-link, #0969da);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.cmp-navegacao .cmp-navegacao-bc a:focus-visible {
+  color: var(--cor-link, #0969da);
+  outline: 2px solid var(--cn-anel);
+  outline-offset: 2px;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  position: relative;
+  z-index: 1;
+}
+
+.cmp-navegacao .cmp-navegacao-bc a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.cmp-navegacao .cmp-navegacao-bc a[aria-current="page"] {
+  color: var(--cn-texto);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: default;
+}
+
+.cmp-navegacao .cmp-navegacao-bc a[aria-current="page"]:hover {
+  color: var(--cn-texto);
+  text-decoration: none;
+}
+
+/* —— Faixa de 4 modos —— */
+
+.cmp-navegacao .cmp-navegacao-modos {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.3rem;
+  border: 1px solid var(--cn-borda);
+  border-radius: var(--cn-raio-lg);
+  background: var(--cn-superficie);
+  overflow-x: clip;
+}
+
+.cmp-navegacao .cmp-navegacao-modo,
+.cmp-navegacao .cmp-navegacao-modo:visited {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.4rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: var(--cn-raio);
+  background: transparent;
+  color: var(--cn-suave);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  touch-action: manipulation;
+  transition: var(--cn-transicao);
+}
+
+.cmp-navegacao .cmp-navegacao-modo:hover {
+  color: var(--cn-texto);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 72%,
+    transparent
+  );
+  text-decoration: none;
+}
+
+.cmp-navegacao .cmp-navegacao-modo:focus-visible {
+  outline: 2px solid var(--cn-anel);
+  outline-offset: 2px;
+  color: var(--cor-link, #0969da);
+  position: relative;
+  z-index: 1;
+}
+
+.cmp-navegacao .cmp-navegacao-modo:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.cmp-navegacao .cmp-navegacao-modo.cmp-modo-ativo,
+.cmp-navegacao .cmp-navegacao-modo[aria-current="page"] {
+  color: var(--cn-texto);
+  font-weight: 750;
+  background: var(--cor-fundo, #fff);
+  border-color: var(--cn-borda-forte);
+  box-shadow: inset 0 -2.5px 0 var(--cor-acento, var(--cor-link, #0969da));
+  text-decoration: none;
+}
+
+.cmp-navegacao .cmp-navegacao-modo.cmp-modo-ativo:hover,
+.cmp-navegacao .cmp-navegacao-modo[aria-current="page"]:hover {
+  color: var(--cn-texto);
+  background: var(--cor-fundo, #fff);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 32%,
+    var(--cor-borda, #d0d7de)
+  );
+  text-decoration: none;
+}
+
+/* —— Tema escuro (contraste AA) —— */
+
+html[data-tema="escuro"] .cmp-navegacao,
+:root[data-tema="escuro"] .cmp-navegacao {
+  --cn-texto: var(--cor-texto, #e6edf3);
+  --cn-suave: var(--cor-texto-suave, #9da7b3);
+  --cn-apagado: color-mix(in oklab, var(--cn-suave) 68%, transparent);
+  --cn-borda: color-mix(in oklab, var(--cor-borda, #3d444d) 88%, transparent);
+  --cn-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, #656c76) 75%,
+    var(--cor-borda, #3d444d)
+  );
+  --cn-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #21262d) 82%,
+    var(--cor-fundo, #0d1117)
+  );
+}
+
+html[data-tema="escuro"] .cmp-navegacao .cmp-navegacao-bc a:hover,
+html[data-tema="escuro"] .cmp-navegacao .cmp-navegacao-bc a:focus-visible,
+html[data-tema="escuro"] .cmp-navegacao .cmp-navegacao-modo:focus-visible,
+:root[data-tema="escuro"] .cmp-navegacao .cmp-navegacao-bc a:hover,
+:root[data-tema="escuro"] .cmp-navegacao .cmp-navegacao-bc a:focus-visible,
+:root[data-tema="escuro"] .cmp-navegacao .cmp-navegacao-modo:focus-visible {
+  color: var(--cor-link-hover, var(--cor-link, #58a6ff));
+}
+
+html[data-tema="escuro"] .cmp-navegacao .cmp-navegacao-modo.cmp-modo-ativo,
+html[data-tema="escuro"]
+  .cmp-navegacao
+  .cmp-navegacao-modo[aria-current="page"],
+:root[data-tema="escuro"] .cmp-navegacao .cmp-navegacao-modo.cmp-modo-ativo,
+:root[data-tema="escuro"]
+  .cmp-navegacao
+  .cmp-navegacao-modo[aria-current="page"] {
+  background: var(--cor-fundo, #0d1117);
+}
+
+/* —— Desktop na coluna 64rem —— */
+
+@media (min-width: 64rem) {
+  .cmp-navegacao {
+    margin-bottom: 1rem;
+  }
+
+  .cmp-navegacao .cmp-navegacao-modo,
+  .cmp-navegacao .cmp-navegacao-modo:visited {
+    font-size: 0.88rem;
+    padding: 0.42rem 0.55rem;
+  }
+}
+
+/* —— Mobile estreito: 0 overflow —— */
+
+@media (max-width: 360px) {
+  .cmp-navegacao,
+  .cmp-navegacao .cmp-navegacao-bc,
+  .cmp-navegacao .cmp-navegacao-modos {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .cmp-navegacao .cmp-navegacao-bc a,
+  .cmp-navegacao .cmp-navegacao-bc a:visited {
+    min-height: 40px;
+    font-size: 0.8rem;
+  }
+
+  .cmp-navegacao .cmp-navegacao-modos {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .cmp-navegacao .cmp-navegacao-modo,
+  .cmp-navegacao .cmp-navegacao-modo:visited {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-height: 40px;
+    font-size: 0.78rem;
+    padding: 0.32rem 0.35rem;
+    white-space: normal;
+  }
+}
+
+/* —— Reduced motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-navegacao,
+  .cmp-navegacao .cmp-navegacao-bc a,
+  .cmp-navegacao .cmp-navegacao-modo {
+    transition: none;
+  }
+}
+
+/* —— Forced colors —— */
+
+@media (forced-colors: active) {
+  .cmp-navegacao .cmp-navegacao-bc a[aria-current="page"],
+  .cmp-navegacao .cmp-navegacao-modo[aria-current="page"] {
+    text-decoration: underline;
+    font-weight: 700;
+  }
+
+  .cmp-navegacao .cmp-navegacao-modos {
+    border: 1px solid ButtonText;
+  }
+
+  .cmp-navegacao .cmp-navegacao-modo.cmp-modo-ativo,
+  .cmp-navegacao .cmp-navegacao-modo[aria-current="page"] {
+    border: 1px solid ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .cmp-navegacao .cmp-navegacao-bc a:focus-visible,
+  .cmp-navegacao .cmp-navegacao-modo:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* —— Impressão: trilha útil, modos/atalhos fora —— */
+
+@media print {
+  .cmp-navegacao {
+    margin: 0 0 0.4rem;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .cmp-navegacao .cmp-navegacao-bc a,
+  .cmp-navegacao .cmp-navegacao-bc a:visited {
+    min-height: 0;
+    color: #000;
+    text-decoration: none;
+  }
+
+  .cmp-navegacao .cmp-navegacao-bc li + li::before {
+    color: #666;
+  }
+
+  .cmp-navegacao .cmp-navegacao-modos {
+    display: none !important;
+  }
+}
