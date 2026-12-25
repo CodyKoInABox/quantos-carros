@@ -1428,12 +1428,46 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("estados com mais carros", ctxNl)[0]?.href).toBe(
       "#/ranking/estados",
     );
+    expect(buscarGlobal("estados com mais veiculos", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados",
+    );
+    expect(buscarGlobal("estados com mais motos", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?tipo=motocicleta",
+    );
     expect(
       buscarGlobal("ranking de estados por habitante", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=automoveis-por-mil");
     expect(
       buscarGlobal("estados com mais carros por habitante", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=automoveis-por-mil");
+    expect(buscarGlobal("ranking de marcas", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=marcas",
+    );
+    expect(buscarGlobal("marcas mais populares", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=marcas",
+    );
+    expect(
+      buscarGlobal("marcas com mais carros no brasil", ctxNl)[0]?.href,
+    ).toBe("#/ranking?tipo=marcas");
+    expect(
+      buscarGlobal("modelos mais populares no brasil", ctxNl)[0]?.href,
+    ).toBe("#/ranking?tipo=modelos&com_modelo=1");
+    expect(buscarGlobal("carros mais comuns no brasil", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=modelos&com_modelo=1",
+    );
+    expect(buscarGlobal("motos mais comuns no brasil", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=modelos&exclusivas=motos&com_modelo=1",
+    );
+    expect(buscarGlobal("marcas com mais motos", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=marcas&exclusivas=motos",
+    );
+    // Temática territorial preservada (não vira ranking MM nacional).
+    expect(buscarGlobal("marcas mais comuns em sp", ctxNl)[0]?.href).toBe(
+      "#/estado/SP/marcas",
+    );
+    expect(buscarGlobal("marcas em campinas", ctxNl)[0]?.href).toBe(
+      "#/municipio/3509502/marcas",
+    );
   });
 
   it("comparar estados/regiões/cidades/marcas/modelos suprime ruído fuzzy dos pares", () => {

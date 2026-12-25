@@ -46,6 +46,34 @@ export const HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO =
  */
 export const HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO =
   HASH_RANKING_MUNICIPIOS_INTENCAO + "?tipo=motocicleta";
+/**
+ * Estados com mais motos — mesmo `?tipo=motocicleta` em `#/ranking/estados`
+ * (`ranking-estados.ts` / `hashRankingEstados`).
+ */
+export const HASH_RANKING_ESTADOS_MOTOS_INTENCAO =
+  HASH_RANKING_ESTADOS_INTENCAO + "?tipo=motocicleta";
+/**
+ * Ranking nacional de marcas (`#/ranking?tipo=marcas` em `ranking-mm.ts`).
+ */
+export const HASH_RANKING_MARCAS_INTENCAO =
+  HASH_RANKING_INTENCAO + "?tipo=marcas";
+/**
+ * Ranking nacional de modelos sem “Sem modelo informado”
+ * (`?tipo=modelos&com_modelo=1` — `aplicarComModeloEmParams` só na aba modelos).
+ */
+export const HASH_RANKING_MODELOS_INTENCAO =
+  HASH_RANKING_INTENCAO + "?tipo=modelos&com_modelo=1";
+/**
+ * Marcas de motos exclusivas no ranking MM (`?exclusivas=motos`).
+ * Carros × motos nunca se misturam (`marcas-filtros.ts` / `ranking-mm.ts`).
+ */
+export const HASH_RANKING_MARCAS_MOTOS_INTENCAO =
+  HASH_RANKING_INTENCAO + "?tipo=marcas&exclusivas=motos";
+/**
+ * Modelos de motos exclusivas, sem “Sem modelo informado”.
+ */
+export const HASH_RANKING_MODELOS_MOTOS_INTENCAO =
+  HASH_RANKING_INTENCAO + "?tipo=modelos&exclusivas=motos&com_modelo=1";
 export const HASH_MOTOS_EXCLUSIVAS_INTENCAO =
   HASH_EXCLUSIVOS + "?cat=motos-exclusivas";
 
@@ -120,13 +148,21 @@ const TEMAS_BRASIL: ReadonlySet<SlugTemaIntencao> = new Set([
 
 /** True se o href é alguma página de ranking (com ou sem query). */
 export function ehHrefRankingIntencao(href: string): boolean {
+  const base = href.split("?")[0] ?? href;
   return (
-    href === HASH_RANKING_INTENCAO ||
-    href === HASH_RANKING_MUNICIPIOS_INTENCAO ||
-    href === HASH_RANKING_ESTADOS_INTENCAO ||
-    href.startsWith(HASH_RANKING_MUNICIPIOS_INTENCAO + "?") ||
-    href.startsWith(HASH_RANKING_ESTADOS_INTENCAO + "?")
+    base === HASH_RANKING_INTENCAO ||
+    base === HASH_RANKING_MUNICIPIOS_INTENCAO ||
+    base === HASH_RANKING_ESTADOS_INTENCAO
   );
+}
+
+/** True se o href é ranking MM de marcas/modelos (`#/ranking?tipo=…`). */
+export function ehHrefRankingMmIntencao(href: string): boolean {
+  if (!href.startsWith(HASH_RANKING_INTENCAO + "?")) return false;
+  const tipo = new URLSearchParams(href.slice(href.indexOf("?") + 1)).get(
+    "tipo",
+  );
+  return tipo === "marcas" || tipo === "modelos";
 }
 
 /**
@@ -493,6 +529,17 @@ const TOKEN_PAGINA = new Set([
   "laranjas",
   "comum",
   "comuns",
+  "popular",
+  "populares",
+  "populare",
+  "vendida",
+  "vendidas",
+  "vendido",
+  "vendidos",
+  "emplacada",
+  "emplacadas",
+  "emplacado",
+  "emplacados",
   "fabricacao",
   "fabricacoes",
   "idade",
@@ -1470,6 +1517,77 @@ export function resolverHrefCompararIntencao(
 }
 
 /**
+ * Ranking nacional de marcas/modelos a partir dos tokens.
+ * Rotas reais de `hashRankingMM` (`ranking-mm.ts`): `?tipo=marcas|modelos`,
+ * `?com_modelo=1` na aba modelos, `?exclusivas=motos` para motos (nunca mistura
+ * com carros). Null sem intenção clara de ranking MM.
+ * O chamador só usa o resultado sem UF/região/município (lá a temática
+ * `#/estado|…/marcas` tem precedência).
+ */
+export function resolverHrefRankingMmIntencao(
+  tokens: readonly string[],
+): string | null {
+  const set = new Set(tokens);
+  if (temTokenExclusivo(set)) return null;
+  // “cor mais comum de carro” / combustível / ano / tipos → dimensão, não MM.
+  const slugDim = detectarSlugDimensaoIntencao(tokens);
+  if (slugDim && slugDim !== "marcas" && slugDim !== "modelos") return null;
+
+  const temMarcaTok = set.has("marca") || set.has("marcas");
+  const temModeloTok = set.has("modelo") || set.has("modelos");
+  const temMoto = temTokenMoto(set);
+  const temCarro = temTokenCarro(set);
+  const temPopular =
+    set.has("popular") ||
+    set.has("populares") ||
+    set.has("populare") ||
+    set.has("vendida") ||
+    set.has("vendidas") ||
+    set.has("vendido") ||
+    set.has("vendidos") ||
+    set.has("emplacada") ||
+    set.has("emplacadas") ||
+    set.has("emplacado") ||
+    set.has("emplacados");
+  const temMaisComum =
+    set.has("mais") && (set.has("comum") || set.has("comuns"));
+  const temTokenRanking =
+    set.has("ranking") ||
+    set.has("rankings") ||
+    set.has("top") ||
+    set.has("maiores");
+  const temMaisMarcaModelo = set.has("mais") && (temMarcaTok || temModeloTok);
+  // “carros/motos mais comuns” / “mais populares” sem dizer marca/modelo.
+  const carrosMotosComuns =
+    (temMaisComum || temPopular) &&
+    (temCarro || temMoto) &&
+    !temMarcaTok &&
+    !temModeloTok;
+
+  const sinal =
+    temTokenRanking ||
+    temMaisComum ||
+    temPopular ||
+    temMaisMarcaModelo ||
+    carrosMotosComuns;
+  if (!sinal) return null;
+  if (!temMarcaTok && !temModeloTok && !carrosMotosComuns) return null;
+
+  // Motos → recorte `exclusivas=motos` (separação estrita Carros × Motos).
+  const soMotos = temMoto && !temCarro;
+
+  if (temMarcaTok && !temModeloTok && !carrosMotosComuns) {
+    return soMotos
+      ? HASH_RANKING_MARCAS_MOTOS_INTENCAO
+      : HASH_RANKING_MARCAS_INTENCAO;
+  }
+  // Modelos, “carros/motos mais comuns”, ou marca+modelo → aba modelos.
+  return soMotos
+    ? HASH_RANKING_MODELOS_MOTOS_INTENCAO
+    : HASH_RANKING_MODELOS_INTENCAO;
+}
+
+/**
  * Detecta páginas a partir dos tokens (comparar, ranking, exclusivos/motos,
  * dimensões temáticas nacionais).
  * “ranking de carros/motos exclusivos” prioriza `#/exclusivos` (não ranking).
@@ -1478,6 +1596,7 @@ export function resolverHrefCompararIntencao(
  * Dimensões: `#/brasil/combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico`.
  * Comparar com pares (UFs/regiões) é resolvido em `interpretarIntencaoBuscaGlobal`
  * via `resolverHrefCompararIntencao` (precisa do contexto de nomes).
+ * Ranking MM (`?tipo=marcas|modelos`) via `resolverHrefRankingMmIntencao`.
  */
 export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const set = new Set(tokens);
@@ -1531,11 +1650,14 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     } else if (temCidade && temMoto && !temCarro) {
       // “cidades/municípios com mais motos”.
       out.push(HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO);
+    } else if (temEstadoTok && temMoto && !temCarro) {
+      // “estados com mais motos” — paralelo a municípios (`?tipo=motocicleta`).
+      out.push(HASH_RANKING_ESTADOS_MOTOS_INTENCAO);
     } else if (
       temEstadoTok &&
       (temTokenRanking || set.has("mais") || temCarro || temMoto)
     ) {
-      // “estados com mais carros” / “ranking de estados”.
+      // “estados com mais carros/veículos” / “ranking de estados”.
       out.push(HASH_RANKING_ESTADOS_INTENCAO);
     } else if (
       temCidade &&
@@ -1551,6 +1673,8 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
         (set.has("cidades") || set.has("frota") || set.has("frotas")))
     ) {
       // Ranking genérico (MM) — sem recorte município/estado.
+      // Marcas/modelos com `?tipo=` são resolvidos em
+      // `resolverHrefRankingMmIntencao` (precisa saber se há UF/cidade).
       out.push(HASH_RANKING_INTENCAO);
     }
   }
@@ -1680,6 +1804,26 @@ export function interpretarIntencaoBuscaGlobal(
     localCandidato,
     ctx,
   );
+  // Ranking MM nacional (marcas/modelos): só sem UF/região/município.
+  // Com território, `#/estado|regiao|municipio/…/marcas|modelos` vence.
+  const temLocalTerritorial = !!(
+    ufTematico ||
+    regiaoTematica ||
+    codigoMunTematico
+  );
+  if (!temLocalTerritorial) {
+    const hrefMm = resolverHrefRankingMmIntencao(tokens);
+    if (hrefMm) {
+      for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
+        if (paginasPrioritarias[i] === HASH_RANKING_INTENCAO) {
+          paginasPrioritarias.splice(i, 1);
+        }
+      }
+      if (!paginasPrioritarias.includes(hrefMm)) {
+        paginasPrioritarias.unshift(hrefMm);
+      }
+    }
+  }
   const temConcorrenteEstrutural =
     temPaginaExclusivos ||
     paginasPrioritarias.some(ehHrefCompararIntencao) ||
@@ -1791,11 +1935,12 @@ export function interpretarIntencaoBuscaGlobal(
     marcas = [];
   }
 
-  // Comparar com pares resolvidos: não vaza UFs/regiões para o fuzzy.
+  // Comparar com pares / ranking MM resolvido: não vaza residual para o fuzzy.
   let localFinal = localCandidato;
   let marcasFinais = marcas;
   let tokensUteisFinais = tokensUteis;
-  if (temCompararComItens) {
+  const temRankingMm = paginasPrioritarias.some(ehHrefRankingMmIntencao);
+  if (temCompararComItens || temRankingMm) {
     localFinal = null;
     marcasFinais = [];
     tokensUteisFinais = [];
