@@ -728,7 +728,7 @@ export function acoesRapidasDetalheExclusivo(opts: {
           "exclusivos",
         )
       : null,
-    estado: opts.ufLider ? hashEstado(opts.ufLider.uf) : null,
+    estado: opts.ufLider ? hashEstado(opts.ufLider.uf, "exclusivos") : null,
     pesquisaCidade: opts.cidadeLider
       ? hashPesquisaExclusivoLocal({
           marcaSlug: opts.marcaSlug,
@@ -1061,8 +1061,8 @@ export function montarContextoRegistroExclusivo(opts: {
     regiaoNome: reg?.nome ?? null,
     regiaoSlug: reg?.slug ?? null,
     hrefMunicipio: hashMunicipio(lider.codigo, lider.nome, "exclusivos"),
-    hrefEstado: hashEstado(lider.uf),
-    hrefRegiao: reg ? hashRegiao(reg.slug) : null,
+    hrefEstado: hashEstado(lider.uf, "exclusivos"),
+    hrefRegiao: reg ? hashRegiao(reg.slug, "exclusivos") : null,
     hrefMapa: escreverFoco({ tipo: "municipio", codigo: lider.codigo }),
     hrefExclusivosCidade: hashExclusivosGrupoLocal(opts.tipo, {
       tipo: "municipio",
