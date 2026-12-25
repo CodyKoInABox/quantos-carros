@@ -287,7 +287,9 @@ function controles(dados: Dados, e: EstadoRankingEstados): string {
     filtrosHtml: htmlPainelFiltrosRanking({
       ativos,
       corpo: corpoFiltros,
-      aberto: ativos > 0,
+      // Fechado por padrão: badge + chips/resumo fora do popover; URL com
+      // ?indicador=/tipo=/uf=/regiao= não deve abrir o painel sozinho.
+      aberto: false,
       idSufixo: "estados",
     }),
   });
