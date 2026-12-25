@@ -7,6 +7,7 @@ import {
   detectarPaginasIntencao,
   detectarSlugDimensaoIntencao,
   detectarSlugDimensaoMunicipioIntencao,
+  detectarSlugTipoRankingIntencao,
   ehHrefEstadoRegiaoTematicoIntencao,
   ehHrefMunicipioTematicoIntencao,
   HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
@@ -43,6 +44,8 @@ import {
   hashCompararMarcasIntencao,
   hashCompararModelosIntencao,
   hashCompararRegioesIntencao,
+  hashRankingEstadosTipoIntencao,
+  hashRankingMunicipiosTipoIntencao,
   hashTemaEstadoIntencao,
   hashTemaMunicipioIntencao,
   hashTemaRegiaoIntencao,
@@ -354,9 +357,49 @@ describe("detectarPaginasIntencao", () => {
     expect(
       detectarPaginasIntencao(["estados", "com", "mais", "veiculos"]),
     ).toEqual([HASH_RANKING_ESTADOS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["cidades", "com", "mais", "caminhoes"]),
+    ).toEqual([hashRankingMunicipiosTipoIntencao("caminhao")]);
+    expect(
+      detectarPaginasIntencao(["estados", "com", "mais", "onibus"]),
+    ).toEqual([hashRankingEstadosTipoIntencao("onibus")]);
+    expect(detectarPaginasIntencao(["ranking", "de", "caminhoes"])).toEqual([
+      hashRankingMunicipiosTipoIntencao("caminhao"),
+    ]);
     expect(detectarPaginasIntencao(["ranking"])).toEqual([
       HASH_RANKING_INTENCAO,
     ]);
+  });
+
+  it("detectarSlugTipoRankingIntencao — slugs SENATRAN reais", () => {
+    expect(detectarSlugTipoRankingIntencao(["caminhoes"])).toBe("caminhao");
+    expect(detectarSlugTipoRankingIntencao(["caminhonetes"])).toBe(
+      "caminhonete",
+    );
+    expect(detectarSlugTipoRankingIntencao(["camionetas"])).toBe("camioneta");
+    expect(detectarSlugTipoRankingIntencao(["onibus"])).toBe("onibus");
+    expect(detectarSlugTipoRankingIntencao(["micro", "onibus"])).toBe(
+      "micro-onibus",
+    );
+    expect(detectarSlugTipoRankingIntencao(["microonibus"])).toBe(
+      "micro-onibus",
+    );
+    expect(detectarSlugTipoRankingIntencao(["utilitarios"])).toBe("utilitario");
+    expect(detectarSlugTipoRankingIntencao(["motonetas"])).toBe("motoneta");
+    expect(detectarSlugTipoRankingIntencao(["reboques"])).toBe("reboque");
+    // Motocicleta não compete com o atalho de motos.
+    expect(detectarSlugTipoRankingIntencao(["motos"])).toBeNull();
+    expect(detectarSlugTipoRankingIntencao(["motocicletas"])).toBeNull();
+    expect(detectarSlugTipoRankingIntencao(["carros"])).toBeNull();
+    expect(hashRankingMunicipiosTipoIntencao("caminhao")).toBe(
+      "#/ranking/municipios?tipo=caminhao",
+    );
+    expect(hashRankingEstadosTipoIntencao("onibus")).toBe(
+      "#/ranking/estados?tipo=onibus",
+    );
+    expect(HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO).toBe(
+      hashRankingMunicipiosTipoIntencao("motocicleta"),
+    );
   });
 
   it("resolverHrefRankingMmIntencao — marcas/modelos com rotas reais", () => {
@@ -1146,6 +1189,44 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ["carros mais comuns no brasil", HASH_RANKING_MODELOS_INTENCAO],
     ["motos mais comuns no brasil", HASH_RANKING_MODELOS_MOTOS_INTENCAO],
     ["marcas com mais motos", HASH_RANKING_MARCAS_MOTOS_INTENCAO],
+    // Rankings por tipo SENATRAN real (`slugTipo` / meta.tipos).
+    [
+      "cidades com mais caminhões",
+      hashRankingMunicipiosTipoIntencao("caminhao"),
+    ],
+    [
+      "municipios com mais caminhoes",
+      hashRankingMunicipiosTipoIntencao("caminhao"),
+    ],
+    ["ranking de caminhoes", hashRankingMunicipiosTipoIntencao("caminhao")],
+    ["estados com mais caminhões", hashRankingEstadosTipoIntencao("caminhao")],
+    [
+      "ranking de estados com mais caminhoes",
+      hashRankingEstadosTipoIntencao("caminhao"),
+    ],
+    [
+      "cidades com mais caminhonetes",
+      hashRankingMunicipiosTipoIntencao("caminhonete"),
+    ],
+    ["estados com mais ônibus", hashRankingEstadosTipoIntencao("onibus")],
+    [
+      "cidades com mais utilitários",
+      hashRankingMunicipiosTipoIntencao("utilitario"),
+    ],
+    [
+      "cidades com mais camionetas",
+      hashRankingMunicipiosTipoIntencao("camioneta"),
+    ],
+    [
+      "cidades com mais micro-ônibus",
+      hashRankingMunicipiosTipoIntencao("micro-onibus"),
+    ],
+    [
+      "municipios com mais microonibus",
+      hashRankingMunicipiosTipoIntencao("micro-onibus"),
+    ],
+    ["estados com mais motonetas", hashRankingEstadosTipoIntencao("motoneta")],
+    ["cidades com mais reboques", hashRankingMunicipiosTipoIntencao("reboque")],
   ])("“%s” → %s", (q, href) => {
     const i = interpretarIntencaoBuscaGlobal(q, ctx);
     expect(i.paginasPrioritarias).toEqual([href]);
@@ -1154,6 +1235,60 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
     expect(i.consultaBusca).toBe("");
     expect(i.marcasCandidatas).toEqual([]);
+  });
+
+  it("tipo SENATRAN + território → temática local (não ranking nacional)", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal("caminhões em Campinas", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaMunicipioIntencao("3509502", "tipos-de-veiculos")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("ônibus em SP", ctx).paginasPrioritarias,
+    ).toEqual([hashTemaEstadoIntencao("SP", "tipos-de-veiculos")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("tipos de veículos no Paraná", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaEstadoIntencao("PR", "tipos-de-veiculos")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("caminhonetes no sul", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaRegiaoIntencao("sul", "tipos-de-veiculos")]);
+    // Sem ranking: frota por tipo no Brasil permanece temática nacional.
+    expect(
+      interpretarIntencaoBuscaGlobal("quantos caminhoes no brasil", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_BRASIL_TIPOS_INTENCAO]);
+  });
+
+  it("ranking por tipo SENATRAN não regressa motos / habitante / exclusivos", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com mais motos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com mais motos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_MOTOS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("carros por habitante", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com mais carros", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com mais carros", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("motos exclusivas", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("ranking de marcas", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MARCAS_INTENCAO]);
   });
 
   it("não confunde ranking de frota com exclusivos ou Brasil", () => {

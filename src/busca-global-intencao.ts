@@ -52,6 +52,22 @@ export const HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO =
  */
 export const HASH_RANKING_ESTADOS_MOTOS_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?tipo=motocicleta";
+
+/**
+ * Hash `#/ranking/municipios?tipo=<slug>` — slug de `slugTipo(coluna)` em
+ * `selecao.ts` / colunas reais de `meta.tipos` (nunca inventa).
+ */
+export function hashRankingMunicipiosTipoIntencao(slug: string): string {
+  return HASH_RANKING_MUNICIPIOS_INTENCAO + "?tipo=" + slug;
+}
+
+/**
+ * Hash `#/ranking/estados?tipo=<slug>` — mesmo contrato de
+ * `hashRankingEstados` / `resolverTipoColuna`.
+ */
+export function hashRankingEstadosTipoIntencao(slug: string): string {
+  return HASH_RANKING_ESTADOS_INTENCAO + "?tipo=" + slug;
+}
 /**
  * Ranking nacional de marcas (`#/ranking?tipo=marcas` em `ranking-mm.ts`).
  */
@@ -552,10 +568,17 @@ const TOKEN_PAGINA = new Set([
   "onibus",
   "caminhonete",
   "caminhonetes",
+  "camioneta",
+  "camionetas",
   "utilitario",
   "utilitarios",
   "motoneta",
   "motonetas",
+  "reboque",
+  "reboques",
+  // Prefixo de “micro-ônibus” (hífen vira espaço em `normalizar`).
+  "micro",
+  "microonibus",
   // Marcas / modelos (visão geral por território — não viram marca/modelo).
   "marca",
   "marcas",
@@ -638,10 +661,16 @@ const TOKEN_TIPO_ESPECIFICO = new Set([
   "onibus",
   "caminhonete",
   "caminhonetes",
+  "camioneta",
+  "camionetas",
   "utilitario",
   "utilitarios",
   "motoneta",
   "motonetas",
+  "reboque",
+  "reboques",
+  // “microonibus” colado; “micro”+“onibus” é composto (ver detector).
+  "microonibus",
 ]);
 
 /** Visão geral de marcas (página temática de UF/região/município). */
@@ -942,7 +971,34 @@ export function temValorEspecificoDimensaoIntencao(
     if (TOKEN_COR_ESPECIFICA.has(t)) return true;
     if (TOKEN_TIPO_ESPECIFICO.has(t)) return true;
   }
+  // “micro-ônibus” / “micro onibus” (hífen → espaço em `normalizar`).
+  if (set.has("micro") && set.has("onibus")) return true;
   return false;
+}
+
+/**
+ * Slug `?tipo=` de ranking SENATRAN a partir dos tokens (pt-BR).
+ * Espelha `slugTipo(coluna)` das colunas reais em `meta.tipos` /
+ * `selecao.ts` — nunca inventa. Motocicleta fica no atalho dedicado de
+ * motos (`HASH_RANKING_*_MOTOS_INTENCAO`). Null sem tipo concreto.
+ *
+ * Precedência: micro-ônibus antes de ônibus (evita roubar o composto).
+ */
+export function detectarSlugTipoRankingIntencao(
+  tokens: readonly string[],
+): string | null {
+  const set = new Set(tokens);
+  if (set.has("microonibus") || (set.has("micro") && set.has("onibus"))) {
+    return "micro-onibus";
+  }
+  if (set.has("caminhao") || set.has("caminhoes")) return "caminhao";
+  if (set.has("caminhonete") || set.has("caminhonetes")) return "caminhonete";
+  if (set.has("camioneta") || set.has("camionetas")) return "camioneta";
+  if (set.has("onibus")) return "onibus";
+  if (set.has("utilitario") || set.has("utilitarios")) return "utilitario";
+  if (set.has("motoneta") || set.has("motonetas")) return "motoneta";
+  if (set.has("reboque") || set.has("reboques")) return "reboque";
+  return null;
 }
 
 /**
@@ -1639,6 +1695,10 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
           temEstadoTok ||
           temCidade)));
 
+  // Tipo SENATRAN concreto (caminhão, ônibus…) — slugs reais de `slugTipo`.
+  // Motocicleta permanece no atalho dedicado de motos acima/abaixo.
+  const slugTipoRank = detectarSlugTipoRankingIntencao(tokens);
+
   // Ranking de exclusivos → página de exclusivos (não o ranking de frota).
   if (temRanking && !temExclusivo) {
     if (temHabitante && temEstadoTok) {
@@ -1653,6 +1713,15 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     } else if (temEstadoTok && temMoto && !temCarro) {
       // “estados com mais motos” — paralelo a municípios (`?tipo=motocicleta`).
       out.push(HASH_RANKING_ESTADOS_MOTOS_INTENCAO);
+    } else if (slugTipoRank && temEstadoTok) {
+      // “estados com mais caminhões/ônibus/…” → `?tipo=<slug>`.
+      out.push(hashRankingEstadosTipoIntencao(slugTipoRank));
+    } else if (slugTipoRank && temCidade) {
+      // “cidades/municípios com mais caminhonetes/…” → `?tipo=<slug>`.
+      out.push(hashRankingMunicipiosTipoIntencao(slugTipoRank));
+    } else if (slugTipoRank && temTokenRanking) {
+      // “ranking de caminhões” (sem dizer cidade/estado) → municípios.
+      out.push(hashRankingMunicipiosTipoIntencao(slugTipoRank));
     } else if (
       temEstadoTok &&
       (temTokenRanking || set.has("mais") || temCarro || temMoto)
