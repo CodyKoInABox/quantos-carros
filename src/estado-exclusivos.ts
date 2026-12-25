@@ -26,7 +26,7 @@ import {
   nivelRaridadeExclusivos,
   type NivelRaridadeExclusivos,
 } from "./exclusivos-raridade";
-import { formatarInteiro } from "./format";
+import { formatarInteiro, numeroFinito } from "./format";
 import { esc } from "./html";
 import type { IndiceMM } from "./mm";
 import { hashMarca, hashModelo } from "./rotas";
@@ -195,6 +195,156 @@ export function hashExclusivosEstadoTipo(
     categoria: tipo === "motos" ? "motos-exclusivas" : "todas",
     uf: u,
   });
+}
+
+/**
+ * Soma unidades exclusivas (qtd no estado) sem misturar tipos.
+ * Ignora valores ≤ 0 / não finitos — nunca devolve NaN.
+ */
+export function somarUnidadesExclusivosEstado(
+  itens: readonly Pick<ItemExclusivoEstado, "qtdEstado">[],
+): number {
+  let soma = 0;
+  for (const it of itens) {
+    const q = numeroFinito(it.qtdEstado);
+    if (q !== null && q > 0) soma += q;
+  }
+  return soma;
+}
+
+/** Estado no ranking nacional de exclusivos (carros OU motos). */
+export interface EstadoRankingExclusivos {
+  uf: string;
+  /** Soma de unidades exclusivas (só modelos nomeados). */
+  unidades: number;
+  /** Quantidade de modelos exclusivos distintos com ≥ 1 unidade. */
+  modelos: number;
+}
+
+/** Posições por aba (carros ≠ motos). `null` = não calculável. */
+export interface PosicoesRankingExclusivosEstado {
+  carros: number | null;
+  motos: number | null;
+}
+
+/**
+ * Compara dois estados: unidades desc, modelos desc, UF A–Z.
+ * Empates de unidades ficam adjacentes (desempate estável por modelos/UF).
+ */
+export function compararEstadosRankingExclusivos(
+  a: EstadoRankingExclusivos,
+  b: EstadoRankingExclusivos,
+): number {
+  return (
+    b.unidades - a.unidades ||
+    b.modelos - a.modelos ||
+    a.uf.localeCompare(b.uf, "pt-BR")
+  );
+}
+
+/** Ordena sem mutar a entrada. */
+export function ordenarEstadosRankingExclusivos(
+  estados: readonly EstadoRankingExclusivos[],
+): EstadoRankingExclusivos[] {
+  return [...estados].sort(compararEstadosRankingExclusivos);
+}
+
+/**
+ * Agrega o ranking de cidades (mesma fonte de `#/exclusivos`) por UF.
+ * Só inclui UFs com `unidades > 0`. Nunca mistura carros com motos —
+ * a lista de entrada já deve ser de uma só categoria.
+ */
+export function agregarEstadosRankingExclusivos(
+  cidades: readonly {
+    uf: string;
+    unidades: number;
+    modelos: number;
+  }[],
+): EstadoRankingExclusivos[] {
+  const porUf = new Map<string, { unidades: number; modelos: number }>();
+  for (const c of cidades) {
+    const uf = c.uf.trim().toUpperCase();
+    if (!uf) continue;
+    const un = numeroFinito(c.unidades);
+    const mod = numeroFinito(c.modelos);
+    if (un === null || !(un > 0)) continue;
+    const atual = porUf.get(uf) ?? { unidades: 0, modelos: 0 };
+    atual.unidades += un;
+    if (mod !== null && mod > 0) atual.modelos += mod;
+    porUf.set(uf, atual);
+  }
+  const out: EstadoRankingExclusivos[] = [];
+  for (const [uf, v] of porUf) {
+    if (!(v.unidades > 0)) continue;
+    out.push({ uf, unidades: v.unidades, modelos: v.modelos });
+  }
+  return ordenarEstadosRankingExclusivos(out);
+}
+
+/**
+ * Posição 1-based de `uf` no ranking nacional de estados com exclusivos
+ * (carros OU motos — nunca misturados). Empates de unidades recebem a
+ * mesma posição (ranking de competição: 1 + nº de estados com mais
+ * unidades). `null` se `unidadesEstado ≤ 0` ou a UF não estiver no
+ * ranking real — nunca estima.
+ */
+export function calcularPosicaoRankingExclusivosEstado(
+  rankingEstados: readonly Pick<EstadoRankingExclusivos, "uf" | "unidades">[],
+  uf: string,
+  unidadesEstado: number,
+): number | null {
+  const unidades = numeroFinito(unidadesEstado);
+  if (unidades === null || !(unidades > 0)) return null;
+  const u = uf.trim().toUpperCase();
+  if (!u) return null;
+
+  const encontrado = rankingEstados.find(
+    (e) => e.uf.trim().toUpperCase() === u,
+  );
+  const unEnc = numeroFinito(encontrado?.unidades);
+  if (!encontrado || unEnc === null || !(unEnc > 0)) return null;
+
+  let maiores = 0;
+  for (const e of rankingEstados) {
+    const un = numeroFinito(e.unidades);
+    if (un !== null && un > unEnc) maiores++;
+  }
+  return maiores + 1;
+}
+
+/**
+ * Texto enxuto pt-BR da posição nacional (aba ativa).
+ * Ex.: `"1º estado do Brasil em carros exclusivos"`,
+ * `"4º estado do Brasil em motos exclusivas"`.
+ * String vazia se a posição não for calculável.
+ */
+export function textoPosicaoRankingExclusivosEstado(
+  posicao: number | null | undefined,
+  tipo: TipoExclusivo,
+): string {
+  const n = numeroFinito(posicao);
+  if (n === null || !(n >= 1)) return "";
+  const ordinal = `${formatarInteiro(n)}º`;
+  return tipo === "motos"
+    ? `${ordinal} estado do Brasil em motos exclusivas`
+    : `${ordinal} estado do Brasil em carros exclusivos`;
+}
+
+/**
+ * HTML da linha de contexto nacional (posição no ranking da aba ativa).
+ * `""` sem posição real. Carros e motos nunca se misturam no texto.
+ */
+export function htmlContextoNacionalExclusivosEstado(
+  tipo: TipoExclusivo,
+  posicao: number | null,
+): string {
+  const txt = textoPosicaoRankingExclusivosEstado(posicao, tipo);
+  if (!txt) return "";
+  return (
+    `<p class="est-exc-contexto" data-est-exc-contexto>` +
+    `<span class="est-exc-ctx-rank" data-est-exc-rank>${esc(txt)}</span>` +
+    `</p>`
+  );
 }
 
 /**
@@ -426,16 +576,53 @@ function htmlPainel(
   );
 }
 
+/** Opções extras do bloco (posições nacionais já calculadas). */
+export interface OpcoesHtmlExclusivosEstado {
+  /**
+   * Posições reais no ranking nacional de UFs (carros ≠ motos), quando já
+   * calculadas a partir de `rankingCidadesExclusivos` agregado por UF.
+   * Opcionais — a linha de contexto também pode ser enriquecida depois via
+   * {@link aplicarPosicoesRankingExclusivosEstado}.
+   */
+  posicoesRanking?: PosicoesRankingExclusivosEstado;
+}
+
+/** Serializa posição opcional em `data-*` (omite se null/ausente). */
+function attrPosicaoRankingEstado(
+  chave: "carros" | "motos",
+  valor: number | null | undefined,
+): string {
+  const n = numeroFinito(valor);
+  if (n === null || !(n >= 1)) return "";
+  return ` data-est-exc-pos-${chave}="${esc(String(n))}"`;
+}
+
+/** Lê posição 1-based de `data-est-exc-pos-*` (null se ausente/inválida). */
+function lerPosicaoDataAttrEstado(
+  secao: HTMLElement,
+  tipo: TipoExclusivo,
+): number | null {
+  const bruto =
+    tipo === "motos"
+      ? secao.dataset.estExcPosMotos
+      : secao.dataset.estExcPosCarros;
+  if (bruto === undefined || bruto === "") return null;
+  const n = numeroFinito(Number(bruto));
+  return n !== null && n >= 1 ? n : null;
+}
+
 /**
  * HTML do bloco. `""` quando o estado não tem exclusivos (ou só genéricos).
  * Com os dois tipos: abas Carros exclusivos (N) | Motos exclusivas (Y).
  * Com um só: rótulo claro, sem aba vazia.
  * Atalho único para `#/exclusivos` (UF + aba ativa); atualiza ao trocar abas.
+ * Linha de contexto nacional (posição entre UFs) quando há dados reais.
  */
 export function htmlExclusivosEstado(
   ranking: RankingExclusivosEstado,
   uf: string,
   nomeEstado = "",
+  opcoes: OpcoesHtmlExclusivosEstado = {},
 ): string {
   const nCarros = ranking.carros.length;
   const nMotos = ranking.motos.length;
@@ -447,6 +634,17 @@ export function htmlExclusivosEstado(
   const ufNorm = uf.trim().toUpperCase();
   const nome = nomeEstado.trim();
   const nomeAttr = nome ? ` data-est-exc-nome="${esc(nome)}"` : "";
+
+  const posCarros = opcoes.posicoesRanking?.carros ?? null;
+  const posMotos = opcoes.posicoesRanking?.motos ?? null;
+  const posAttrs =
+    attrPosicaoRankingEstado("carros", posCarros) +
+    attrPosicaoRankingEstado("motos", posMotos);
+  const posInicial = inicial === "motos" ? posMotos : posCarros;
+  const contextoHtml = htmlContextoNacionalExclusivosEstado(
+    inicial,
+    posInicial,
+  );
 
   const abas = (() => {
     if (temAmbos) {
@@ -499,11 +697,12 @@ export function htmlExclusivosEstado(
 
   return (
     `<section class="secao est-exc mun-secao-alvo" id="${esc(ID_EXCLUSIVOS_ESTADO)}" ` +
-    `data-est-exc data-est-exc-uf="${esc(ufNorm)}"${nomeAttr} ` +
+    `data-est-exc data-est-exc-uf="${esc(ufNorm)}"${nomeAttr}${posAttrs} ` +
     `aria-labelledby="${idBase}-titulo">` +
     `<h3 id="${idBase}-titulo">Exclusivos do estado</h3>` +
     `<p class="est-exc-criterio">${esc(CRITERIO_RANKING_EXCLUSIVOS_ESTADO)}</p>` +
     abas +
+    contextoHtml +
     `<div class="est-exc-paineis">${paineis.join("")}</div>` +
     htmlAtalhoCatalogoExclusivosEstado(ufNorm, inicial, nome) +
     `</section>`
@@ -583,10 +782,78 @@ export function atualizarAtalhoCatalogoExclusivosEstado(
 }
 
 /**
+ * Atualiza a linha de contexto nacional (posição no ranking) para a aba.
+ * Lê `data-est-exc-pos-carros|motos`. Remove o nó se nada for calculável.
+ */
+export function atualizarContextoNacionalExclusivosEstado(
+  secao: HTMLElement,
+  tipo: TipoExclusivo,
+): void {
+  const posicao = lerPosicaoDataAttrEstado(secao, tipo);
+  const html = htmlContextoNacionalExclusivosEstado(tipo, posicao);
+  const atual = secao.querySelector<HTMLElement>("[data-est-exc-contexto]");
+  if (!html) {
+    atual?.remove();
+    return;
+  }
+  if (atual) {
+    atual.outerHTML = html;
+    return;
+  }
+  const paineis = secao.querySelector(".est-exc-paineis");
+  if (paineis) {
+    paineis.insertAdjacentHTML("beforebegin", html);
+    return;
+  }
+  const abas =
+    secao.querySelector(".est-exc-abas") ??
+    secao.querySelector(".est-exc-unico");
+  abas?.insertAdjacentHTML("afterend", html);
+}
+
+/**
+ * Grava posições reais no ranking nacional (data-attrs) e redesenha o
+ * contexto da aba ativa. No-op se a seção não existir. Carros ≠ motos.
+ */
+export function aplicarPosicoesRankingExclusivosEstado(
+  raiz: HTMLElement,
+  posicoes: PosicoesRankingExclusivosEstado,
+): void {
+  const secao = raiz.querySelector<HTMLElement>("[data-est-exc]");
+  if (!secao) return;
+
+  const gravar = (
+    chave: "estExcPosCarros" | "estExcPosMotos",
+    pos: number | null,
+  ) => {
+    const n = numeroFinito(pos);
+    if (n !== null && n >= 1) secao.dataset[chave] = String(n);
+    else delete secao.dataset[chave];
+  };
+
+  gravar("estExcPosCarros", posicoes.carros);
+  gravar("estExcPosMotos", posicoes.motos);
+
+  const abaAtiva = secao.querySelector<HTMLElement>(
+    ".est-exc-aba-ativa[data-est-exc-aba]",
+  );
+  const tipoAba = abaAtiva?.dataset.estExcAba;
+  let tipo: TipoExclusivo =
+    tipoAba === "motos" || tipoAba === "carros" ? tipoAba : "carros";
+  if (!abaAtiva) {
+    const unico = secao.querySelector<HTMLElement>("[data-est-exc-painel]");
+    const t = unico?.dataset.estExcPainel;
+    if (t === "motos" || t === "carros") tipo = t;
+  }
+  atualizarContextoNacionalExclusivosEstado(secao, tipo);
+}
+
+/**
  * Liga o alternador Carros exclusivos | Motos exclusivas
  * (seleção segue o foco / clique) e o filtro rápido por painel.
  * Abas: no-op se houver um só tipo. Filtro: só quando N > top.
- * Ao trocar abas, o atalho do catálogo aponta para a categoria certa.
+ * Ao trocar abas, o atalho do catálogo e o contexto nacional apontam
+ * para a categoria certa (nunca misturam carros com motos).
  */
 export function ligarExclusivosEstado(
   raiz: HTMLElement,
@@ -633,6 +900,7 @@ export function ligarExclusivosEstado(
       else painel.setAttribute("hidden", "until-found");
     }
     atualizarAtalhoCatalogoExclusivosEstado(secao, tipo);
+    atualizarContextoNacionalExclusivosEstado(secao, tipo);
   };
 
   for (const aba of abas) {
@@ -672,10 +940,12 @@ export function secaoExclusivosEstado(
   modelosEstado: readonly { modelo: number; qtd: number }[],
   uf: string,
   nomeEstado = "",
+  opcoes: OpcoesHtmlExclusivosEstado = {},
 ): string {
   return htmlExclusivosEstado(
     rankingExclusivosEstado(indice, modelosEstado),
     uf,
     nomeEstado,
+    opcoes,
   );
 }
