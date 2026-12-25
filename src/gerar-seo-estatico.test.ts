@@ -2725,6 +2725,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.estadoCores).toBe(27);
     expect(stats.estadoAnoFabricacao).toBe(27);
     expect(stats.estadoTipos).toBe(27);
+    expect(stats.estadoHistorico).toBe(27);
     expect(stats.estadoMarcas).toBe(27);
     expect(stats.estadoModelos).toBe(27);
     expect(stats.regioes).toBe(5);
@@ -3644,7 +3645,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sp).toContain(">Frota por ano de fabricação</a>");
     expect(sp).toContain('href="tipos-de-veiculos/"');
     expect(sp).toContain(">Frota por tipo de veículo</a>");
-    expect(sp).toContain('href="../../#/estado/sp/historico"');
+    expect(sp).toContain('href="historico/"');
     expect(sp).toContain(">Evolução histórica da frota</a>");
     expect(sp).toContain("../../exclusivos/carros/sp/");
     expect(sp).toContain("../../exclusivos/motos/sp/");
@@ -3667,6 +3668,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(
       existsSync(join(dirDist, "estado/sp/tipos-de-veiculos/index.html")),
     ).toBe(true);
+    expect(existsSync(join(dirDist, "estado/sp/historico/index.html"))).toBe(
+      true,
+    );
     // Todos os alvos internos estáticos existem no output gerado
     const hrefsEstadoSp = [
       ...sp.matchAll(/href="(\.\.\/\.\.\/[^"#][^"]*)"/g),
@@ -3734,6 +3738,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/estado/sp/tipos-de-veiculos/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/rj/tipos-de-veiculos/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/pr/tipos-de-veiculos/`);
+    expect(sitemap).toContain(`${URL_BASE}/estado/sp/historico/`);
+    expect(sitemap).toContain(`${URL_BASE}/estado/rj/historico/`);
+    expect(sitemap).toContain(`${URL_BASE}/estado/pr/historico/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/sp/marcas/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/rj/marcas/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/pr/marcas/`);
@@ -3745,6 +3752,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(sitemap).toContain(`${URL_BASE}/estado/${uf}/cores/`);
       expect(sitemap).toContain(`${URL_BASE}/estado/${uf}/ano-fabricacao/`);
       expect(sitemap).toContain(`${URL_BASE}/estado/${uf}/tipos-de-veiculos/`);
+      expect(sitemap).toContain(`${URL_BASE}/estado/${uf}/historico/`);
       expect(sitemap).toContain(`${URL_BASE}/estado/${uf}/marcas/`);
       expect(sitemap).toContain(`${URL_BASE}/estado/${uf}/modelos/`);
     }
@@ -5461,6 +5469,148 @@ describe("gerarSeoEstatico (integração leve)", () => {
       `${URL_BASE}/brasil/historico/`,
     );
 
+    // ——— Páginas /estado/<uf>/historico/ (27 UFs; série oficial SENATRAN) ———
+    const nomesUfHistorico: Record<string, string> = {
+      ac: "Acre",
+      al: "Alagoas",
+      ap: "Amapá",
+      am: "Amazonas",
+      ba: "Bahia",
+      ce: "Ceará",
+      df: "Distrito Federal",
+      es: "Espírito Santo",
+      go: "Goiás",
+      ma: "Maranhão",
+      mt: "Mato Grosso",
+      ms: "Mato Grosso do Sul",
+      mg: "Minas Gerais",
+      pa: "Pará",
+      pb: "Paraíba",
+      pr: "Paraná",
+      pe: "Pernambuco",
+      pi: "Piauí",
+      rj: "Rio de Janeiro",
+      rn: "Rio Grande do Norte",
+      rs: "Rio Grande do Sul",
+      ro: "Rondônia",
+      rr: "Roraima",
+      sc: "Santa Catarina",
+      sp: "São Paulo",
+      se: "Sergipe",
+      to: "Tocantins",
+    };
+    expect(Object.keys(nomesUfHistorico)).toHaveLength(27);
+    const historicoNacUfs = historicoNacional as {
+      meses: string[];
+      series: Record<string, { TOTAL: number[] }>;
+    };
+    const sitemapHistorico = readFileSync(join(dirDist, "sitemap.xml"), "utf8");
+    for (const uf of ufsBrasil) {
+      const relDir = `estado/${uf}/historico`;
+      const pathHist = join(dirDist, `${relDir}/index.html`);
+      expect(existsSync(pathHist)).toBe(true);
+      const html = readFileSync(pathHist, "utf8");
+      const nomeUf = nomesUfHistorico[uf]!;
+      const ufUpper = uf.toUpperCase();
+      const locativo = locativoEstado(nomeUf, ufUpper);
+      const serieUf = historicoNacUfs.series[ufUpper]!.TOTAL;
+      const marcosUf = marcosHistorico(historicoNacUfs.meses, serieUf);
+      expect(marcosUf.length).toBeGreaterThanOrEqual(2);
+      const varUf = variacaoHistorico(
+        marcosUf[0]!.total,
+        marcosUf[marcosUf.length - 1]!.total,
+      );
+      expect(varUf).not.toBeNull();
+
+      expect(html).toContain(`Evolução da frota de veículos ${locativo}`);
+      expect(html).toContain(`rel="canonical" href="${URL_BASE}/${relDir}/"`);
+      expect(html).toContain('rel="icon" type="image/svg+xml"');
+      expect(html).toContain('property="og:title"');
+      expect(html).toContain('name="description"');
+      expect(html).toMatch(
+        new RegExp(`hist[oó]rico de carros ${locativo}`, "i"),
+      );
+      expect(html).toMatch(/crescimento da frota/i);
+      expect(html).toContain(
+        `class="cta" href="../../../#/estado/${uf}/historico"`,
+      );
+      expect(html).toContain("Ver evolução interativa");
+      expect(html).not.toContain("Painel #/");
+      expect(html).not.toContain("public/data/");
+      expect(html).not.toContain(".json");
+      expect(html).toContain(formatarNumero(marcosUf[0]!.total));
+      expect(html).toContain(
+        formatarNumero(marcosUf[marcosUf.length - 1]!.total),
+      );
+      expect(html).toContain(formatarNumero(Math.abs(varUf!.absoluta)));
+      expect(html).toContain(marcosUf[0]!.rotulo);
+      expect(html).toContain(marcosUf[marcosUf.length - 1]!.rotulo);
+      expect(html).toContain(
+        "Evolução anual da frota (marcos oficiais SENATRAN)",
+      );
+      expect(html).toContain("../../../brasil/historico/");
+      expect(html).toContain('href="../"');
+      expect(html).not.toMatch(/\bNaN\b/);
+      expect(html).not.toContain("undefined");
+
+      const mLdHist = html.match(
+        /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+      );
+      expect(mLdHist).not.toBeNull();
+      const ldHist = JSON.parse(mLdHist![1]!);
+      expect(
+        ldHist["@graph"].some(
+          (n: { "@type": string }) => n["@type"] === "Dataset",
+        ),
+      ).toBe(true);
+      expect(
+        ldHist["@graph"].some(
+          (n: { "@type": string }) => n["@type"] === "FAQPage",
+        ),
+      ).toBe(true);
+
+      const { ld: ldBcHist, ultimo: ultimoBcHist } = lerBreadcrumbList(html);
+      expect(ultimoBcHist.item).toBe(`${URL_BASE}/${relDir}/`);
+      expect(
+        ldBcHist.itemListElement.map((c: { name: string }) => c.name),
+      ).toEqual(["Início", "Brasil", nomeUf, "Histórico"]);
+      expect(ldBcHist.itemListElement[2]!.item).toBe(
+        `${URL_BASE}/estado/${uf}/`,
+      );
+
+      const hubEstadoHist = readFileSync(
+        join(dirDist, `estado/${uf}/index.html`),
+        "utf8",
+      );
+      expect(hubEstadoHist).toContain('href="historico/"');
+      expect(hubEstadoHist).toContain(">Evolução histórica da frota</a>");
+
+      expect(sitemapHistorico).toContain(`${URL_BASE}/${relDir}/`);
+
+      // Arquivo de deltas municipais da UF existe (fonte municipal da série)
+      expect(
+        existsSync(
+          join(process.cwd(), `public/data/historico/uf/${ufUpper}.json`),
+        ),
+      ).toBe(true);
+
+      const hrefsHist = [
+        ...html.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g),
+      ].map((m) => m[1]!);
+      for (const href of hrefsHist) {
+        if (href.includes("/#/")) continue;
+        let rel = href;
+        if (rel.startsWith("../../../")) rel = rel.slice(9);
+        else if (rel.startsWith("../../")) rel = `estado/${rel.slice(6)}`;
+        else if (rel.startsWith("../")) {
+          rel = rel === "../" ? `estado/${uf}` : `estado/${uf}/${rel.slice(3)}`;
+        }
+        rel = rel.replace(/\/$/, "");
+        if (!rel) continue;
+        expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
+    }
+
     // ——— Páginas /estado/<uf>/tipos-de-veiculos/ (27 UFs; frota por tipo) ———
     const nomesUfTipos: Record<string, string> = {
       ac: "Acre",
@@ -6709,6 +6859,20 @@ describe("gerarSeoEstatico (integração leve)", () => {
           "utf8",
         ),
         canonical: `${URL_BASE}/estado/sp/tipos-de-veiculos/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "estado/sp/historico/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/estado/sp/historico/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "estado/pr/historico/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/estado/pr/historico/`,
       },
       {
         html: readFileSync(
