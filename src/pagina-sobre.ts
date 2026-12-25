@@ -513,7 +513,7 @@ export function htmlSobre(
   const seoEstatico =
     "<p>No build do site, <code>scripts/gerar-seo-estatico.mjs</code> gera HTML indexável e um <code>sitemap.xml</code> a partir de <code>meta.json</code>, <code>dim/meta.json</code> e <code>mm/indice.json</code> (competência " +
     esc(mes(meta.mes_referencia) || meta.mes_referencia) +
-    "). As famílias principais são <code>/brasil/*</code>, <code>/regiao/*</code>, <code>/estado/&lt;uf&gt;/*</code>, <code>/cidade/*</code>, <code>/marca/*</code>, <code>/modelo/*</code>, <code>/exclusivos/{carros,motos}/*</code> (sempre separados), <code>/rankings/*</code>, <code>/marcas/</code>, <code>/modelos/</code>, <code>/pesquisa/</code> e <code>/comparar/</code>. Cada URL estática aponta para a rota hash da SPA correspondente.</p>";
+    "). As famílias principais são <code>/brasil/*</code> (hub + 4 temáticas nacionais), <code>/regiao/*</code> (5 hubs + <strong>30</strong> temáticas regionais: marcas, modelos, combustível, cores, ano de fabricação e tipos de veículos), <code>/estado/&lt;uf&gt;/*</code> (27 hubs + <strong>162</strong> temáticas estaduais nas mesmas 6 dimensões), <code>/cidade/*</code>, <code>/marca/*</code>, <code>/modelo/*</code>, <code>/exclusivos/{carros,motos}/*</code> (sempre separados), <code>/rankings/*</code>, <code>/marcas/</code>, <code>/modelos/</code>, <code>/pesquisa/</code> e <code>/comparar/</code>. Cada URL estática aponta para a rota hash da SPA correspondente (<code>#/brasil/&lt;tema&gt;</code>, <code>#/regiao/&lt;slug&gt;/&lt;tema&gt;</code>, <code>#/estado/&lt;uf&gt;/&lt;tema&gt;</code>).</p>";
 
   const fontes =
     '<section id="sobre-fontes" class="secao sobre-secao sobre-ui-secao sobre-leitura-secao">' +
@@ -588,7 +588,7 @@ export function htmlSobre(
         '" data-voltar>Mapa</a> (<code>#/</code>), ' +
         '<a href="' +
         HASH_BRASIL +
-        '">Brasil</a>, regiões (<code>#/regiao/&lt;slug&gt;</code>), estados (<code>#/estado/&lt;UF&gt;</code>), municípios (<code>#/municipio/&lt;codigo&gt;</code>), ' +
+        '">Brasil</a> (<code>#/brasil</code> e <code>#/brasil/&lt;tema&gt;</code>), regiões (<code>#/regiao/&lt;slug&gt;</code> e <code>#/regiao/&lt;slug&gt;/&lt;tema&gt;</code>), estados (<code>#/estado/&lt;UF&gt;</code> e <code>#/estado/&lt;UF&gt;/&lt;tema&gt;</code>), municípios (<code>#/municipio/&lt;codigo&gt;</code>), ' +
         '<a href="' +
         hashRanking(null) +
         '">rankings</a> (<code>#/ranking*</code>: marcas/modelos, ' +

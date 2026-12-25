@@ -215,11 +215,18 @@ describe("página sobre", () => {
     expect(html).toContain("Carros exclusivos");
     expect(html).toContain("Motos exclusivas");
     expect(html).toContain("sempre separados");
+    expect(html).toContain("#/brasil/&lt;tema&gt;");
+    expect(html).toContain("#/regiao/&lt;slug&gt;/&lt;tema&gt;");
+    expect(html).toContain("#/estado/&lt;UF&gt;/&lt;tema&gt;");
     expect(html).toContain("Páginas estáticas de SEO");
     expect(html).toContain("scripts/gerar-seo-estatico.mjs");
     expect(html).toContain("/brasil/*");
     expect(html).toContain("/regiao/*");
     expect(html).toContain("/estado/&lt;uf&gt;/*");
+    expect(html).toContain("30");
+    expect(html).toContain("162");
+    expect(html).toContain("temáticas regionais");
+    expect(html).toContain("temáticas estaduais");
     expect(html).toContain("/cidade/*");
     expect(html).toContain("/marca/*");
     expect(html).toContain("/modelo/*");
@@ -239,6 +246,19 @@ describe("página sobre", () => {
     expect(readme).toContain("/brasil/");
     expect(readme).toContain("/regiao/<slug>/");
     expect(readme).toContain("/estado/<uf>/");
+    expect(readme).toContain(
+      "/regiao/<slug>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos}/",
+    );
+    expect(readme).toContain(
+      "/estado/<uf>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos}/",
+    );
+    expect(readme).toContain("**30** temáticas");
+    expect(readme).toContain("**162** temáticas");
+    expect(readme).toContain("3.332 URLs");
+    expect(readme).toContain("#/brasil/<tema>");
+    expect(readme).toContain("#/regiao/<slug>/<tema>");
+    expect(readme).toContain("#/estado/<UF>/<tema>");
+    expect(readme).toContain("chunk separado");
     expect(readme).toContain("/cidade/<slug>/");
     expect(readme).toContain("/exclusivos/carros/");
     expect(readme).toContain("/exclusivos/motos/");
@@ -251,8 +271,8 @@ describe("página sobre", () => {
     expect(readme).toContain(
       "**Carros exclusivos** e **Motos exclusivas** sempre separados",
     );
-    expect(readme).toContain("**Regiões** (`#/regiao/<slug>`)");
-    expect(readme).toContain("**Estados** (`#/estado/<UF>`)");
+    expect(readme).toContain("**Regiões** (`#/regiao/<slug>`");
+    expect(readme).toContain("**Estados** (`#/estado/<UF>`");
     expect(readme).toContain("**Municípios** (`#/municipio/<codigo>-<slug>`)");
     expect(readme).toContain("**Rankings** (`#/ranking*`)");
     expect(readme).toContain("**Comparativos** (`#/comparar*`)");
