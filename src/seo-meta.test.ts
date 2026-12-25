@@ -15,9 +15,13 @@ import {
   aplicarCompetenciaDataset,
   aplicarFaqJsonLd,
   atualizarMetaPorRota,
+  consultaPesquisaDoHash,
+  contextoSeoDeExtras,
+  filtrosExclusivosDoHash,
   grupoExclusivoDoHash,
   jsonLdFaqSobre,
   limparFinalTituloSeo,
+  metaPorRota,
   montarDatasetJsonLd,
   montarWebSiteJsonLd,
   perguntasFaqSobre,
@@ -159,6 +163,70 @@ describe("grupoExclusivoDoHash", () => {
     expect(
       grupoExclusivoDoHash("#/exclusivos?cat=motos-exclusivas&q=ducati"),
     ).toBe("motos");
+  });
+});
+
+describe("filtrosExclusivosDoHash / consultaPesquisaDoHash", () => {
+  it("extrai cidade, UF e região de #/exclusivos", () => {
+    expect(
+      filtrosExclusivosDoHash("#/exclusivos?cidade=4106902&uf=pr"),
+    ).toEqual({ cidadeExclusivos: "4106902", uf: "PR" });
+    expect(filtrosExclusivosDoHash("#/exclusivos?regiao=sul")).toEqual({
+      regiaoExclusivos: "sul",
+    });
+    expect(filtrosExclusivosDoHash("#/exclusivos")).toEqual({});
+  });
+
+  it("extrai ?q= de #/pesquisa", () => {
+    expect(consultaPesquisaDoHash("#/pesquisa?q=Ferrari%20em%20Curitiba")).toBe(
+      "Ferrari em Curitiba",
+    );
+    expect(consultaPesquisaDoHash("#/pesquisa")).toBe("");
+    expect(consultaPesquisaDoHash("#/pesquisa?q=")).toBe("");
+  });
+
+  it("contextoSeoDeExtras monta recorte de exclusivos e pesquisa a partir do hash", () => {
+    const exc = contextoSeoDeExtras(lerRota("#/exclusivos"), {
+      hash: "#/exclusivos?cat=motos-exclusivas&uf=sp",
+      nomeMunicipioExclusivos: undefined,
+    });
+    expect(exc.grupoExclusivo).toBe("motos");
+    expect(exc.uf).toBe("SP");
+
+    const comCidade = contextoSeoDeExtras(lerRota("#/exclusivos"), {
+      hash: "#/exclusivos?cidade=4106902",
+      nomeMunicipioExclusivos: "Curitiba",
+      uf: "PR",
+    });
+    expect(comCidade.cidadeExclusivos).toBe("4106902");
+    expect(comCidade.nomeMunicipio).toBe("Curitiba");
+    expect(comCidade.uf).toBe("PR");
+    expect(comCidade.grupoExclusivo).toBe("carros");
+
+    const pesq = contextoSeoDeExtras(lerRota("#/pesquisa"), {
+      hash: "#/pesquisa?q=Ferrari%20em%20Curitiba",
+    });
+    expect(pesq.consultaPesquisa).toBe("Ferrari em Curitiba");
+  });
+
+  it("metaPorRota reflete filtros do contexto em URL canônica e título", () => {
+    const meta = metaPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "carros",
+      nomeMunicipio: "Curitiba",
+      uf: "PR",
+      cidadeExclusivos: "4106902",
+    });
+    expect(meta.titulo).toMatch(/Carros exclusivos em Curitiba \(PR\)/);
+    expect(meta.titulo).not.toMatch(/Motos/i);
+    expect(meta.url).toBe(URL_CANONICA + "#/exclusivos?cidade=4106902");
+
+    const pesq = metaPorRota(lerRota("#/pesquisa"), {
+      consultaPesquisa: "Ferrari em Curitiba",
+    });
+    expect(pesq.titulo).toMatch(/Pesquisa: Ferrari em Curitiba/);
+    expect(pesq.url).toBe(
+      URL_CANONICA + "#/pesquisa?q=Ferrari%20em%20Curitiba",
+    );
   });
 });
 

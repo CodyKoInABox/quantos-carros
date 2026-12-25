@@ -607,6 +607,7 @@ describe("seo-meta — metadados por rota", () => {
       grupoExclusivo: "motos",
     });
     expect(motos.titulo).toMatch(/Motos exclusivas/i);
+    // Sufixo "Quantos Carros" é o nome do site; o segmento fica na cabeça.
     expect(motos.titulo).not.toMatch(/Carros exclusivos/i);
     expect(motos.descricao).toMatch(/Motos exclusivas/i);
     expect(motos.descricao).toMatch(/sem misturar com carros/i);

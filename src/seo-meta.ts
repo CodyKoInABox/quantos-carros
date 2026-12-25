@@ -119,6 +119,15 @@ export type ExtrasSeoRota = {
   grupoExclusivo?: GrupoExclusivoSeo;
   /** Hash completo (com query) para derivar a aba de exclusivos. */
   hash?: string;
+  /**
+   * Nome resolvido do município do filtro `?cidade=` em `#/exclusivos`
+   * (mapa de municípios). Sem valor, o SEO usa UF/região/Brasil.
+   */
+  nomeMunicipioExclusivos?: string;
+  /** Nome legível da região do filtro `?regiao=` em `#/exclusivos`. */
+  nomeRegiaoExclusivos?: string;
+  /** Consulta textual já resolvida de `#/pesquisa?q=` (opcional). */
+  consultaPesquisa?: string;
 };
 
 /**
@@ -133,6 +142,50 @@ export function grupoExclusivoDoHash(hash: string): GrupoExclusivoSeo {
     return cat === "motos-exclusivas" ? "motos" : "carros";
   } catch {
     return "carros";
+  }
+}
+
+/** Query string de um hash (`#/rota?a=1` → `a=1`); vazia se não houver `?`. */
+function queryDoHash(hash: string): string {
+  const q = hash.indexOf("?");
+  return q < 0 ? "" : hash.slice(q + 1);
+}
+
+/**
+ * Extrai filtros territoriais de `#/exclusivos?cidade=&uf=&regiao=` para o
+ * contexto de frases SEO (sem carregar o mapa de municípios).
+ */
+export function filtrosExclusivosDoHash(
+  hash: string,
+): Pick<ContextoSeoMetadados, "cidadeExclusivos" | "uf" | "regiaoExclusivos"> {
+  const qs = queryDoHash(hash);
+  if (!qs) return {};
+  try {
+    const p = new URLSearchParams(qs);
+    const out: Pick<
+      ContextoSeoMetadados,
+      "cidadeExclusivos" | "uf" | "regiaoExclusivos"
+    > = {};
+    const cidade = (p.get("cidade") ?? "").trim();
+    if (cidade) out.cidadeExclusivos = cidade.slice(0, 80);
+    const uf = (p.get("uf") ?? "").trim().toUpperCase();
+    if (/^[A-Z]{2}$/.test(uf)) out.uf = uf;
+    const regiao = (p.get("regiao") ?? "").trim().toLowerCase();
+    if (regiao) out.regiaoExclusivos = regiao;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Extrai `?q=` de `#/pesquisa` (já trimado; vazio se ausente). */
+export function consultaPesquisaDoHash(hash: string): string {
+  const qs = queryDoHash(hash);
+  if (!qs) return "";
+  try {
+    return (new URLSearchParams(qs).get("q") ?? "").trim();
+  } catch {
+    return "";
   }
 }
 
@@ -928,6 +981,72 @@ export function aplicarFaqJsonLd(
   upsertScriptJsonLd(doc, ID_JSONLD_FAQ, jsonLdFaqSobre());
 }
 
+/**
+ * Monta o contexto de frases SEO a partir da rota + extras/hash.
+ * Em `#/exclusivos` e `#/pesquisa`, deriva filtros de `extras.hash` (ou
+ * `location.hash`) para título/description/OG específicos do recorte.
+ */
+export function contextoSeoDeExtras(
+  rota: Rota,
+  extras?: ExtrasSeoRota,
+): ContextoSeoMetadados {
+  const grupo = grupoExclusivoParaRota(rota, extras);
+  const ctx: ContextoSeoMetadados = {};
+  if (grupo !== undefined) ctx.grupoExclusivo = grupo;
+
+  if (rota.pagina === "exclusivos") {
+    let hash = extras?.hash?.trim() ?? "";
+    if (!hash) {
+      try {
+        if (typeof location !== "undefined" && location.hash) {
+          hash = location.hash;
+        }
+      } catch {
+        /* ambiente sem `location` (testes Node) */
+      }
+    }
+    if (hash) {
+      const filtros = filtrosExclusivosDoHash(hash);
+      if (filtros.cidadeExclusivos)
+        ctx.cidadeExclusivos = filtros.cidadeExclusivos;
+      if (filtros.uf) ctx.uf = filtros.uf;
+      if (filtros.regiaoExclusivos)
+        ctx.regiaoExclusivos = filtros.regiaoExclusivos;
+    }
+    const nomeMun = extras?.nomeMunicipioExclusivos?.trim();
+    if (nomeMun) ctx.nomeMunicipio = nomeMun;
+    // UF explícita dos extras (mapa) prevalece sobre a da query.
+    const ufExtra = extras?.uf?.trim().toUpperCase();
+    if (ufExtra) ctx.uf = ufExtra;
+    const nomeReg = extras?.nomeRegiaoExclusivos?.trim();
+    if (nomeReg) ctx.nomeRegiaoExclusivos = nomeReg;
+  }
+
+  if (rota.pagina === "pesquisa") {
+    const consultaExtra = extras?.consultaPesquisa?.trim();
+    if (consultaExtra) {
+      ctx.consultaPesquisa = consultaExtra;
+    } else {
+      let hash = extras?.hash?.trim() ?? "";
+      if (!hash) {
+        try {
+          if (typeof location !== "undefined" && location.hash) {
+            hash = location.hash;
+          }
+        } catch {
+          /* ambiente sem `location` */
+        }
+      }
+      if (hash) {
+        const q = consultaPesquisaDoHash(hash);
+        if (q) ctx.consultaPesquisa = q;
+      }
+    }
+  }
+
+  return ctx;
+}
+
 /** Aplica os metadados e o JSON-LD derivados da rota ativa. */
 export function atualizarMetaPorRota(
   rota: Rota,
@@ -935,8 +1054,7 @@ export function atualizarMetaPorRota(
   extras?: ExtrasSeoRota,
 ): void {
   const grupo = grupoExclusivoParaRota(rota, extras);
-  const ctx: ContextoSeoMetadados =
-    grupo !== undefined ? { grupoExclusivo: grupo } : {};
+  const ctx = contextoSeoDeExtras(rota, extras);
   aplicarMetaSeo(metaPorRota(rota, ctx), doc);
   aplicarBreadcrumbJsonLd(
     breadcrumbPorRota(rota, {
