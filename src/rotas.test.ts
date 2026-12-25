@@ -365,10 +365,16 @@ describe("rotas territoriais com ?q=", () => {
     expect(lerRota("#/brasil/tipos-de-veiculos")).toEqual({
       pagina: "brasil",
     });
+    expect(lerRota("#/brasil/historico")).toEqual({ pagina: "brasil" });
     expect(lerRota("#/brasil/combustivel?q=flex")).toEqual({
       pagina: "brasil",
     });
+    expect(lerRota("#/brasil/historico?q=frota")).toEqual({
+      pagina: "brasil",
+    });
+    expect(lerRota("#/BRASIL/HISTORICO/")).toEqual({ pagina: "brasil" });
     expect(lerRota("#/brasil/inexistente")).toEqual({ pagina: "mapa" });
+    expect(chavePaginaRota(lerRota("#/brasil/historico"))).toBe("brasil");
   });
 
   it("aceita páginas temáticas #/estado/<uf>/<slug> (SEO ↔ SPA)", () => {

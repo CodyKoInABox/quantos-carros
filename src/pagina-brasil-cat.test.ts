@@ -165,6 +165,7 @@ describe("breadcrumb Início › Brasil › Categoria", () => {
       ["cores", "Cores"],
       ["ano-fabricacao", "Ano de fabricação"],
       ["tipos-de-veiculos", "Tipos de veículo"],
+      ["historico", "Histórico"],
     ] as const;
     for (const [tema, rotulo] of casos) {
       const html = htmlBreadcrumbBrasil("TOTAL", tipos, tema);

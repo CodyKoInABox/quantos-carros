@@ -595,17 +595,19 @@ describe("filtrarEstadosBrasil / textoContagemEstadosBrasil", () => {
 });
 
 describe("temas de #/brasil/<tema>", () => {
-  it("mapeia os 4 slugs para o tema e a seção", () => {
+  it("mapeia os 5 slugs para o tema e a seção", () => {
     expect(temaRotaBrasil("#/brasil/combustivel")).toBe("combustivel");
     expect(temaRotaBrasil("#/brasil/cores")).toBe("cores");
     expect(temaRotaBrasil("#/brasil/ano-fabricacao")).toBe("ano-fabricacao");
     expect(temaRotaBrasil("#/brasil/tipos-de-veiculos")).toBe(
       "tipos-de-veiculos",
     );
+    expect(temaRotaBrasil("#/brasil/historico")).toBe("historico");
     expect(idSecaoTemaBrasil("combustivel")).toBe("br-cor-combustivel");
     expect(idSecaoTemaBrasil("cores")).toBe("br-cores");
     expect(idSecaoTemaBrasil("ano-fabricacao")).toBe("br-ano-potencia");
     expect(idSecaoTemaBrasil("tipos-de-veiculos")).toBe("br-tipos");
+    expect(idSecaoTemaBrasil("historico")).toBe("br-evolucao");
   });
 
   it("é case-insensitive e ignora barra final", () => {
@@ -615,6 +617,7 @@ describe("temas de #/brasil/<tema>", () => {
     expect(temaRotaBrasil("#/brasil/TIPOS-DE-VEICULOS")).toBe(
       "tipos-de-veiculos",
     );
+    expect(temaRotaBrasil("#/BRASIL/HISTORICO/")).toBe("historico");
   });
 
   it("preserva query params e devolve null sem tema", () => {
@@ -628,6 +631,7 @@ describe("temas de #/brasil/<tema>", () => {
     expect(temaRotaBrasil("#/brasil/tipos-de-veiculos?q=moto")).toBe(
       "tipos-de-veiculos",
     );
+    expect(temaRotaBrasil("#/brasil/historico?q=frota")).toBe("historico");
     expect(temaRotaBrasil("#/brasil")).toBeNull();
     expect(temaRotaBrasil("#/brasil/")).toBeNull();
     expect(temaRotaBrasil("#/brasil?q=sul")).toBeNull();
@@ -644,7 +648,11 @@ describe("temas de #/brasil/<tema>", () => {
     expect(hashBrasil("sul", "#/brasil/tipos-de-veiculos?com_modelo=1")).toBe(
       "#/brasil/tipos-de-veiculos?com_modelo=1&q=sul",
     );
+    expect(hashBrasil("frota", "#/brasil/historico")).toBe(
+      "#/brasil/historico?q=frota",
+    );
     expect(ehRotaBrasil("#/brasil/combustivel?q=flex")).toBe(true);
+    expect(ehRotaBrasil("#/brasil/historico")).toBe(true);
   });
 
   it("pagina-brasil rola para a seção do tema após montar o DOM", () => {
@@ -661,6 +669,8 @@ describe("temas de #/brasil/<tema>", () => {
     expect(pagina).toContain(
       'rolarParaSecaoTerritorio(container, "br-cor-combustivel")',
     );
+    // /historico → #br-evolucao; re-rola após preencherHistorico.
+    expect(pagina).toContain('temaAtivoScroll === "historico"');
   });
 });
 

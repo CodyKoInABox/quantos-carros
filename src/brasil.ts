@@ -40,21 +40,27 @@ function partesHash(hash: string): [string, string] {
 /**
  * Slugs temáticos de `#/brasil/<tema>` (espelham `/brasil/<slug>/` do SEO
  * estático e as intenções do Ctrl+K / busca da Home).
+ * `historico` é só SPA (seção `#br-evolucao`); canonical aponta para `/brasil/`.
  */
 export type TemaBrasil =
-  "combustivel" | "cores" | "ano-fabricacao" | "tipos-de-veiculos";
+  | "combustivel"
+  | "cores"
+  | "ano-fabricacao"
+  | "tipos-de-veiculos"
+  | "historico";
 
 const TEMAS_BRASIL = [
   "combustivel",
   "cores",
   "ano-fabricacao",
   "tipos-de-veiculos",
+  "historico",
 ] as const satisfies readonly TemaBrasil[];
 
 const TEMAS_BRASIL_SET: ReadonlySet<string> = new Set(TEMAS_BRASIL);
 
 const RE_ROTA_BRASIL =
-  /^#\/brasil(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos))?\/?$/i;
+  /^#\/brasil(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico))?\/?$/i;
 
 /** O hash é a página `#/brasil`? Ignora query (`?q=`, `?com_modelo=1`, …). */
 export function ehRotaBrasil(hash: string): boolean {
@@ -87,6 +93,8 @@ export function idSecaoTemaBrasil(tema: TemaBrasil): string {
       return "br-ano-potencia";
     case "tipos-de-veiculos":
       return "br-tipos";
+    case "historico":
+      return "br-evolucao";
   }
 }
 

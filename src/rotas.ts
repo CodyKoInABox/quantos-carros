@@ -114,10 +114,10 @@ export function lerRota(
   if (es) return { pagina: "estado", uf: es[1]!.toUpperCase() };
   // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em brasil.ts /
   // pagina-brasil.ts. Slugs temáticos (`/combustivel`, `/cores`,
-  // `/ano-fabricacao`, `/tipos-de-veiculos`) espelham o SEO estático e
-  // abrem a mesma página Brasil na SPA.
+  // `/ano-fabricacao`, `/tipos-de-veiculos`, `/historico`) espelham o SEO
+  // e abrem a mesma página Brasil na SPA (scroll para a seção).
   if (
-    /^#\/brasil(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos))?\/?$/i.test(
+    /^#\/brasil(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico))?\/?$/i.test(
       hash.split("?")[0]!,
     )
   ) {
