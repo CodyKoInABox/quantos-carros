@@ -2,11 +2,14 @@
  * Auto-scroll e foco acessível de sub-rota temática
  * (`#/brasil/:tema`, `#/estado|regiao|municipio/.../:tema`).
  *
- * A abertura programática usa posicionamento imediato (`behavior: "auto"`):
- * com `smooth`, blocos assíncronos acima da âncora ainda crescem a página
- * e interrompem a animação longe do alvo. Antes do scroll, força layout
- * real nos blocos com `content-visibility: auto` (via
- * `data-subrota-tema-scroll`) — senão o navegador usa
+ * A abertura programática usa posicionamento imediato
+ * (`behavior: "instant"`): com `smooth`, blocos assíncronos acima da
+ * âncora ainda crescem a página e interrompem a animação longe do alvo.
+ * `"auto"` herdaria o `scroll-behavior: smooth` de `html` — por isso
+ * preferimos `"instant"` (e o CSS em `data-subrota-tema-scroll` força
+ * `scroll-behavior: auto` enquanto o atributo estiver ligado). Antes do
+ * scroll, força layout real nos blocos com `content-visibility: auto`
+ * (via `data-subrota-tema-scroll`) — senão o navegador usa
  * `contain-intrinsic-size` e o alvo “salta” para fora da tela quando as
  * seções acima expandem. Depois do scroll, move o teclado/leitor de
  * tela para o título da seção sem deslocar de novo (`preventScroll`) e
@@ -16,16 +19,29 @@
 /**
  * Flag para `rolarParaSecaoMunicipio` / `rolarParaSecaoTerritorio` na
  * entrada temática e no re-scroll pós-preenchimento assíncrono.
- * `true` → `behavior: "auto"` (instantâneo).
+ * `true` → rolagem instantânea (não `smooth`).
  */
 export const ENTRADA_TEMA_SCROLL_INSTANTANEO = true;
 
 /**
  * Atributo em `document.documentElement` enquanto a sub-rota temática
  * está ativa: o CSS em `foco-acessivel-moderno.css` força
- * `content-visibility: visible` nos blocos acima do alvo.
+ * `content-visibility: visible` nos blocos acima do alvo e
+ * `scroll-behavior: auto` para o salto programático não animar.
  */
 export const ATTR_SUBROTA_TEMA_SCROLL = "data-subrota-tema-scroll";
+
+/**
+ * `scrollIntoView({ behavior: "instant" })` ignora o `scroll-behavior`
+ * do CSS. `"auto"` herdaria o `smooth` de `html`. Usa `"instant"` com
+ * cast seguro; se o ambiente rejeitar em runtime, o chamador ainda
+ * conta com `scroll-behavior: auto !important` em
+ * `html[data-subrota-tema-scroll]`.
+ */
+export function behaviorScrollEntradaTema(): ScrollBehavior {
+  // Cast: tipagens DOM antigas / stubs de teste podem omitir "instant".
+  return "instant" as ScrollBehavior;
+}
 
 /** Raiz mínima para ligar/desligar o estado de layout completo. */
 export type RaizScrollSubrotaTema = {
@@ -45,7 +61,7 @@ export type DocRecalculoLayoutTema = {
  * temática: sempre instantâneo, topo da seção no início da viewport.
  */
 export function opcoesScrollEntradaTema(): ScrollIntoViewOptions {
-  return { behavior: "auto", block: "start" };
+  return { behavior: behaviorScrollEntradaTema(), block: "start" };
 }
 
 /**

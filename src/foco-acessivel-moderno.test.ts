@@ -129,6 +129,17 @@ describe("anéis :focus-visible consistentes", () => {
       /\[data-subrota-tema-scroll\]\s*\.lug-todos-municipios\s*\.lug-tabela-municipios\s*tbody\s*tr/,
     );
   });
+
+  it("sub-rota temática cancela scroll-behavior smooth no salto de entrada", () => {
+    // html[data-subrota-tema-scroll] vence o smooth de style.css enquanto
+    // o auto-scroll temático roda — senão behavior:"auto" anima o salto.
+    expect(css).toMatch(
+      /html\[data-subrota-tema-scroll\][\s\S]*?scroll-behavior:\s*auto\s*!important/,
+    );
+    expect(css).toMatch(
+      /\[data-subrota-tema-scroll\]\s*\{[^}]*scroll-behavior:\s*auto\s*!important/s,
+    );
+  });
 });
 
 describe("constraints de viewport, motion e impressão", () => {

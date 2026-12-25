@@ -8,6 +8,7 @@ import {
   buscaGlobalAberta,
   desativarEstadoScrollSubrotaTema,
   elementoJaFocavel,
+  behaviorScrollEntradaTema,
   ENTRADA_TEMA_SCROLL_INSTANTANEO,
   focarSecaoAposRolagemTema,
   focoEmCampoEditavelSecao,
@@ -48,13 +49,16 @@ function alvoFalso(opcoes: {
 }
 
 describe("opcoesScrollEntradaTema", () => {
-  it("usa behavior auto e block start (nunca smooth)", () => {
+  it("usa behavior instant e block start (nunca smooth/auto)", () => {
     expect(ENTRADA_TEMA_SCROLL_INSTANTANEO).toBe(true);
+    expect(behaviorScrollEntradaTema()).toBe("instant");
     expect(opcoesScrollEntradaTema()).toEqual({
-      behavior: "auto",
+      behavior: "instant",
       block: "start",
     });
+    // "auto" herdaria scroll-behavior: smooth de html — instant não.
     expect(opcoesScrollEntradaTema().behavior).not.toBe("smooth");
+    expect(opcoesScrollEntradaTema().behavior).not.toBe("auto");
   });
 });
 
