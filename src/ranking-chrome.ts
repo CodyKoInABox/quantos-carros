@@ -61,8 +61,11 @@ export const ID_RM_DESCOBERTA = "rm-descoberta-atalhos";
 /** `aria-label` da faixa de caminhos de descoberta. */
 export const ARIA_DESCOBERTA_RANKING = "Explorar a partir dos rankings";
 
-/** Folha atual do breadcrumb nas páginas dedicadas. */
-export type FolhaRankingTerritorio = "estados" | "municipios";
+/** Folha atual do breadcrumb (hub ou abas territoriais). */
+export type FolhaRankingBreadcrumb = "hub" | "estados" | "municipios";
+
+/** Folha atual do breadcrumb nas páginas dedicadas territoriais. */
+export type FolhaRankingTerritorio = Exclude<FolhaRankingBreadcrumb, "hub">;
 
 /** Item da faixa de descoberta no topo. */
 export interface AtalhoDescobertaRankingTerritorio {
@@ -155,25 +158,43 @@ function itemBreadcrumbRanking(
 }
 
 /**
- * Trilha clara nas abas territoriais:
+ * Trilha clara nos rankings:
+ * - `#/ranking` → Início › Rankings
  * - `#/ranking/estados` → Início › Rankings › Estados
  * - `#/ranking/municipios` → Início › Rankings › Municípios
  */
-export function htmlBreadcrumbRankingTerritorio(
-  folha: FolhaRankingTerritorio,
-): string {
-  const atualHref =
-    folha === "estados" ? HASH_RANKING_ESTADOS : HASH_RANKING_MUNICIPIOS;
-  const atualRotulo = folha === "estados" ? "Estados" : "Municípios";
+export function htmlBreadcrumbRanking(folha: FolhaRankingBreadcrumb): string {
+  const itens: string[] = [
+    itemBreadcrumbRanking(HASH_INICIO_RANKING, "Início"),
+  ];
+  if (folha === "hub") {
+    itens.push(itemBreadcrumbRanking(HASH_RANKING_HUB, "Rankings", true));
+  } else {
+    itens.push(itemBreadcrumbRanking(HASH_RANKING_HUB, "Rankings"));
+    const atualHref =
+      folha === "estados" ? HASH_RANKING_ESTADOS : HASH_RANKING_MUNICIPIOS;
+    const atualRotulo = folha === "estados" ? "Estados" : "Municípios";
+    itens.push(itemBreadcrumbRanking(atualHref, atualRotulo, true));
+  }
   return (
     `<nav class="${CLASSE_BREADCRUMB_RANKING}" data-rm-breadcrumb ` +
     `aria-label="${ARIA_BREADCRUMB_RANKING}">` +
     `<ol>` +
-    itemBreadcrumbRanking(HASH_INICIO_RANKING, "Início") +
-    itemBreadcrumbRanking(HASH_RANKING_HUB, "Rankings") +
-    itemBreadcrumbRanking(atualHref, atualRotulo, true) +
+    itens.join("") +
     `</ol></nav>`
   );
+}
+
+/** Trilha nas abas territoriais (alias tipado de {@link htmlBreadcrumbRanking}). */
+export function htmlBreadcrumbRankingTerritorio(
+  folha: FolhaRankingTerritorio,
+): string {
+  return htmlBreadcrumbRanking(folha);
+}
+
+/** Trilha no hub `#/ranking`: Início › Rankings. */
+export function htmlBreadcrumbRankingHub(): string {
+  return htmlBreadcrumbRanking("hub");
 }
 
 /**
@@ -200,6 +221,14 @@ export function htmlDescobertaRankingTerritorio(): string {
     `<span class="rm-descoberta-links">${links}</span>` +
     `</nav>`
   );
+}
+
+/**
+ * Orientação do hub `#/ranking`: só breadcrumb (Início › Rankings).
+ * Sem faixa Explorar — evita auto-link "Rankings" e não empilha blocos.
+ */
+export function htmlOrientacaoRankingHub(): string {
+  return `<div class="rm-orientacao">` + htmlBreadcrumbRankingHub() + `</div>`;
 }
 
 /**
