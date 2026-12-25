@@ -1560,7 +1560,13 @@ function tabelaPerfil(
   titulo: string,
   linhas: LinhaPerfil[],
   nota = "",
-  op: { cores?: boolean; dim?: DimPesquisa; progressiva?: boolean } = {},
+  op: {
+    cores?: boolean;
+    dim?: DimPesquisa;
+    progressiva?: boolean;
+    /** Âncora do sub-bloco (ex.: `#br-cores` para a sub-rota `/cores`). */
+    id?: string;
+  } = {},
 ): string {
   const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
   const explorar = Boolean(op.dim);
@@ -1606,8 +1612,11 @@ function tabelaPerfil(
     op.progressiva === false
       ? { visiveis: linhas, resto: [] as LinhaPerfil[] }
       : partirDimVisivel(linhas);
+  const idAttr = op.id
+    ? ` id="${esc(op.id)}" class="subsecao mun-secao-alvo"`
+    : ` class="subsecao"`;
   return (
-    `<div class="subsecao"><h4>${esc(titulo)}</h4>` +
+    `<div${idAttr}><h4>${esc(titulo)}</h4>` +
     htmlComDimMais(
       montar(visiveis, true),
       resto.length > 0 ? montar(resto) : null,
@@ -1691,7 +1700,11 @@ export function secaoPerfil(
       linhasComb,
       `"Elétrico / híbrido" soma os combustíveis elétricos e híbridos.`,
     ) +
-    tabelaPerfil("Cor", cores, "", { cores: true, dim: "cor" }) +
+    tabelaPerfil("Cor", cores, "", {
+      cores: true,
+      dim: "cor",
+      id: "br-cores",
+    }) +
     `</div></section></div>` +
     `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>` +
     `<div class="pagina-colunas">` +
@@ -1991,7 +2004,11 @@ function rolarParaTemaBrasilSeHouver(
   const secaoId = idSecaoTemaBrasil(tema);
   const tentar = () => {
     if (idRender !== renderAtual || !container.isConnected) return;
-    rolarParaSecaoTerritorio(container, secaoId);
+    if (rolarParaSecaoTerritorio(container, secaoId)) return;
+    // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
+    if (tema === "cores") {
+      rolarParaSecaoTerritorio(container, "br-cor-combustivel");
+    }
   };
   if (typeof requestAnimationFrame === "function") {
     requestAnimationFrame(tentar);

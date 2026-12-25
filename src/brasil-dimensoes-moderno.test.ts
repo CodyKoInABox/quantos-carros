@@ -119,6 +119,17 @@ describe("secaoPerfil: divulgação progressiva das dimensões secundárias", ()
     ]);
   });
 
+  it("ancora o sub-bloco de Cores com id=br-cores e scroll-margin", () => {
+    expect(html).toContain('id="br-cores"');
+    expect(html).toMatch(/id="br-cores"[^>]*class="subsecao mun-secao-alvo"/);
+    expect(html.indexOf('id="br-cores"')).toBeGreaterThan(
+      html.indexOf('id="br-cor-combustivel"'),
+    );
+    expect(html.indexOf("<h4>Cor</h4>")).toBeGreaterThan(
+      html.indexOf('id="br-cores"'),
+    );
+  });
+
   it("não inventa cruzamento entre planilhas SENATRAN", () => {
     expect(pagina).toContain("sem cruzar planilhas");
     // Combustível vem de grupos da mesma dimensão; restrições usam frotaTotal

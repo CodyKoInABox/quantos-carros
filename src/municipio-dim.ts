@@ -337,7 +337,7 @@ function secaoCor(c: Ctx): string {
     ["sem-informacao", "nao-identificado"],
   );
   return (
-    `<section class="secao"><h3>Cor da frota</h3>` +
+    `<section id="mun-cores" class="secao mun-secao-alvo"><h3>Cor da frota</h3>` +
     (principal
       ? `<p>A cor mais comum aqui é <strong>${esc(principal.rotulo.toLowerCase())}</strong> (${pct(principal.qtd, c.total)}).` +
         (brTop && brTop.slug !== principal.slug

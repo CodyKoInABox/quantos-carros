@@ -1477,6 +1477,19 @@ describe("Perfil da frota: tabela Eixos (#/estado e #/regiao)", () => {
         ]);
       });
 
+      it("ancora o sub-bloco de Cores com id=lug-cores e scroll-margin", () => {
+        expect(html).toContain('id="lug-cores"');
+        expect(html).toMatch(
+          /id="lug-cores"[^>]*class="subsecao mun-secao-alvo"/,
+        );
+        expect(html.indexOf('id="lug-cores"')).toBeGreaterThan(
+          html.indexOf('id="lug-cor-combustivel"'),
+        );
+        expect(html.indexOf("<h4>Cor</h4>")).toBeGreaterThan(
+          html.indexOf('id="lug-cores"'),
+        );
+      });
+
       it("Eixos na ordem das categorias, com os valores reais e a comparação com o Brasil", () => {
         const cats = meta.dimensoes.eixos?.categorias ?? [];
         const vals = local!.categorias.eixos!;
@@ -2033,7 +2046,7 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     expect(temaRotaLugar("#/regiao/norte/marcas")).toBe("marcas");
     expect(temaRotaLugar("#/regiao/sul/modelos")).toBe("modelos");
     expect(idSecaoTemaLugar("combustivel")).toBe("lug-cor-combustivel");
-    expect(idSecaoTemaLugar("cores")).toBe("lug-cor-combustivel");
+    expect(idSecaoTemaLugar("cores")).toBe("lug-cores");
     expect(idSecaoTemaLugar("ano-fabricacao")).toBe("lug-ano-potencia");
     expect(idSecaoTemaLugar("tipos-de-veiculos")).toBe("lug-tipos");
     expect(idSecaoTemaLugar("marcas")).toBe("lug-marcas");
@@ -2075,6 +2088,11 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     expect(pagina).toContain("idSecaoTemaLugar");
     expect(pagina).toContain("rolarParaTemaLugarSeHouver");
     expect(pagina).toContain("rolarParaSecaoTerritorio(container, secaoId)");
+    // /cores → #lug-cores; fallback para a seção pai se o sub-bloco ainda não existir.
+    expect(pagina).toContain('id: "lug-cores"');
+    expect(pagina).toContain(
+      'rolarParaSecaoTerritorio(container, "lug-cor-combustivel")',
+    );
   });
 
   it("lerRota aceita os 6 slugs em estado e região sem mudar a chave da página", () => {
