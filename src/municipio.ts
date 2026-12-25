@@ -169,6 +169,72 @@ export const SECOES_NAV_MUNICIPIO = [
 export type IdSecaoNavMunicipio = (typeof SECOES_NAV_MUNICIPIO)[number]["id"];
 
 /**
+ * Slugs temáticos de `#/municipio/<cod>/<tema>` (Ctrl+K / SEO ↔ SPA).
+ * Inclui os 6 de estado/região + `exclusivos` e `historico`.
+ */
+export type TemaMunicipio =
+  | "exclusivos"
+  | "marcas"
+  | "modelos"
+  | "combustivel"
+  | "cores"
+  | "ano-fabricacao"
+  | "tipos-de-veiculos"
+  | "historico";
+
+const TEMAS_MUNICIPIO = [
+  "exclusivos",
+  "marcas",
+  "modelos",
+  "combustivel",
+  "cores",
+  "ano-fabricacao",
+  "tipos-de-veiculos",
+  "historico",
+] as const satisfies readonly TemaMunicipio[];
+
+const TEMAS_MUNICIPIO_SET: ReadonlySet<string> = new Set(TEMAS_MUNICIPIO);
+
+const RE_TEMA_MUNICIPIO =
+  /^#\/municipio\/\d{7}(?:-[a-z0-9-]*)?(?:\/(exclusivos|marcas|modelos|combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico))?\/?$/i;
+
+/**
+ * Tema da sub-rota `#/municipio/<cod>/<tema>`, ou `null` sem tema (e fora
+ * dessa página). Case-insensitive; query é ignorada no caminho.
+ */
+export function temaRotaMunicipio(hash: string): TemaMunicipio | null {
+  const caminho = hash.split("?")[0] ?? hash;
+  const m = RE_TEMA_MUNICIPIO.exec(caminho);
+  if (!m?.[1]) return null;
+  const slug = m[1].toLowerCase();
+  return TEMAS_MUNICIPIO_SET.has(slug) ? (slug as TemaMunicipio) : null;
+}
+
+/**
+ * Id da seção na página do município para o tema (alvo de `scrollIntoView`).
+ * Combustível e cores → `#mun-cor-combustivel`; marcas e modelos →
+ * `#mun-marcas`; exclusivos → `#exclusivos-cidade`; histórico → `#mun-evolucao`.
+ */
+export function idSecaoTemaMunicipio(tema: TemaMunicipio): string {
+  switch (tema) {
+    case "combustivel":
+    case "cores":
+      return "mun-cor-combustivel";
+    case "ano-fabricacao":
+      return "mun-ano-potencia";
+    case "tipos-de-veiculos":
+      return "mun-tipos";
+    case "marcas":
+    case "modelos":
+      return "mun-marcas";
+    case "exclusivos":
+      return "exclusivos-cidade";
+    case "historico":
+      return "mun-evolucao";
+  }
+}
+
+/**
  * Bloco recolhível (`<details>`) para análises secundárias.
  * Em impressão, o conteúdo é forçado a abrir (ver `ligarImpressaoBlocos`).
  */
@@ -608,6 +674,35 @@ export function rolarParaSecaoMunicipio(
   if (details && !details.open) details.open = true;
   alvo.scrollIntoView(opcoesScrollSecaoMunicipio(preferReducedMotion));
   return true;
+}
+
+/**
+ * Rola até a seção de `#/municipio/<cod>/<tema>` depois do DOM local.
+ * Respeita `prefers-reduced-motion`. Seguro em jsdom (sem
+ * `requestAnimationFrame` / `matchMedia` / `scrollIntoView`).
+ */
+export function rolarParaTemaMunicipioSeHouver(
+  container: HTMLElement,
+  hash: string,
+): void {
+  const tema = temaRotaMunicipio(hash);
+  if (!tema) return;
+  const secaoId = idSecaoTemaMunicipio(tema);
+  const tentar = () => {
+    if (!container.isConnected) return;
+    let reduzir = false;
+    try {
+      reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      /* ambiente sem matchMedia (jsdom / Node) */
+    }
+    rolarParaSecaoMunicipio(container, secaoId, reduzir);
+  };
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(tentar);
+  } else {
+    tentar();
+  }
 }
 
 function ligarNavSecoes(container: HTMLElement): void {
@@ -1364,6 +1459,8 @@ export function renderizarMunicipio(
     mesRef,
   );
   const rotuloMun = `${m.nome} (${m.uf})`;
+  const hashAtual = window.location.hash;
+  const temaMun = temaRotaMunicipio(hashAtual);
   const totalFrota = valoresPorCodigo(dados.frota, "TOTAL").get(codigo);
   const metaMun = metaPorRota(
     { pagina: "municipio", codigo },
@@ -1374,6 +1471,7 @@ export function renderizarMunicipio(
         typeof totalFrota === "number" && Number.isFinite(totalFrota)
           ? totalFrota
           : undefined,
+      ...(temaMun ? { temaMunicipio: temaMun } : {}),
     },
   );
   document.title = metaMun.titulo;
@@ -1381,7 +1479,12 @@ export function renderizarMunicipio(
   aplicarBreadcrumbJsonLd(
     breadcrumbPorRota(
       { pagina: "municipio", codigo },
-      { rotuloMunicipio: rotuloMun },
+      {
+        rotuloMunicipio: rotuloMun,
+        uf: m.uf,
+        hash: hashAtual,
+        ...(temaMun ? { temaMunicipio: temaMun } : {}),
+      },
     ),
   );
   container
@@ -1418,7 +1521,18 @@ export function renderizarMunicipio(
   ligarImpressaoBlocosMunicipio(container);
   ligarNavSecoes(container);
   ligarOrdenacaoTipos(container, dados, codigo, ctx.tipos);
-  void preencherMarcasModelos(container, dados, codigo);
+  // Ctrl+K / SEO: `#/municipio/.../<tema>` cai na seção (sync no DOM local;
+  // exclusivos só existe após o preenchimento assíncrono de marcas/modelos).
+  rolarParaTemaMunicipioSeHouver(container, hashAtual);
+  const mm = preencherMarcasModelos(container, dados, codigo);
+  if (temaMun === "exclusivos") {
+    void mm.then(() => {
+      if (!container.isConnected) return;
+      rolarParaTemaMunicipioSeHouver(container, window.location.hash);
+    });
+  } else {
+    void mm;
+  }
   void preencherDimensoes(container, dados, codigo);
   void preencherEvolucao(container, dados, codigo);
 }

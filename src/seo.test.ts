@@ -1305,6 +1305,198 @@ describe("seo-meta — metadados por rota", () => {
       URL_CANONICA + "regiao/sudeste/marcas/",
     );
   });
+
+  it("#/municipio/3550308/<tema> personaliza título, description, canonical da cidade e breadcrumb", () => {
+    const hub = metaPorRota(lerRota("#/municipio/3550308"), {
+      nomeMunicipio: "São Paulo",
+      uf: "SP",
+    });
+    expect(hub.url).toBe(URL_CANONICA + "#/municipio/3550308");
+    expect(hub.titulo).toMatch(/Quantos carros tem em São Paulo/);
+    expect(
+      breadcrumbPorRota(lerRota("#/municipio/3550308"), {
+        rotuloMunicipio: "São Paulo (SP)",
+      })?.map((i) => i.nome),
+    ).toEqual(["Início", "Estados", "SP", "São Paulo"]);
+
+    const casos: {
+      tema:
+        | "exclusivos"
+        | "marcas"
+        | "modelos"
+        | "combustivel"
+        | "cores"
+        | "ano-fabricacao"
+        | "tipos-de-veiculos"
+        | "historico";
+      titulo: RegExp;
+      descricao: RegExp;
+      breadcrumb: string;
+    }[] = [
+      {
+        tema: "exclusivos",
+        titulo: /exclusivos.*em São Paulo \(SP\)/i,
+        descricao: /exclusivos|raros|SENATRAN/i,
+        breadcrumb: "Exclusivos",
+      },
+      {
+        tema: "marcas",
+        titulo: /marcas mais registradas em São Paulo \(SP\)/i,
+        descricao: /marcas|SENATRAN/i,
+        breadcrumb: "Marcas",
+      },
+      {
+        tema: "modelos",
+        titulo: /modelos mais registrados em São Paulo \(SP\)/i,
+        descricao: /modelos|SENATRAN/i,
+        breadcrumb: "Modelos",
+      },
+      {
+        tema: "combustivel",
+        titulo: /combustível.*em São Paulo \(SP\)/i,
+        descricao: /elétricos|híbridos|flex|gasolina|diesel/i,
+        breadcrumb: "Combustível",
+      },
+      {
+        tema: "cores",
+        titulo: /cor de carro mais comum em São Paulo \(SP\)/i,
+        descricao: /cor/i,
+        breadcrumb: "Cores",
+      },
+      {
+        tema: "ano-fabricacao",
+        titulo: /ano de fabricação|idade da frota/i,
+        descricao: /ano_fabricacao|fabricação/i,
+        breadcrumb: "Ano de fabricação",
+      },
+      {
+        tema: "tipos-de-veiculos",
+        titulo: /tipo de veículo.*em São Paulo \(SP\)/i,
+        descricao: /automóveis|motos|caminhões/i,
+        breadcrumb: "Tipos de veículo",
+      },
+      {
+        tema: "historico",
+        titulo: /evolução da frota|histórico/i,
+        descricao: /evolução|histórico|SENATRAN/i,
+        breadcrumb: "Histórico",
+      },
+    ];
+
+    const titulos = new Set<string>();
+    const descricoes = new Set<string>();
+    for (const c of casos) {
+      const hash = `#/municipio/3550308/${c.tema}`;
+      const meta = metaPorRota(lerRota(hash), {
+        nomeMunicipio: "São Paulo",
+        uf: "SP",
+        temaMunicipio: c.tema,
+      });
+      expect(meta.titulo, hash).toMatch(c.titulo);
+      expect(meta.titulo.length, hash).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+      expect(meta.descricao, hash).toMatch(c.descricao);
+      expect(meta.descricao.length, hash).toBeGreaterThanOrEqual(
+        LIMITE_DESC_MIN,
+      );
+      expect(meta.descricao.length, hash).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+      // Sem página estática por tema: canonical da cidade.
+      expect(meta.url, hash).toBe(URL_CANONICA + "cidade/sao-paulo/");
+      expect(metaSeoValida(meta), hash).toBe(true);
+      expect(meta.titulo + meta.descricao, hash).not.toMatch(
+        /\d{1,3}(?:\.\d{3})+/,
+      );
+
+      const bc = breadcrumbPorRota(lerRota(hash), {
+        rotuloMunicipio: "São Paulo (SP)",
+        uf: "SP",
+        temaMunicipio: c.tema,
+        hash,
+      });
+      expect(
+        bc?.map((i) => i.nome),
+        hash,
+      ).toEqual(["Início", "SP", "São Paulo", c.breadcrumb]);
+      expect(bc?.[0]?.url).toBe(URL_CANONICA + "#/");
+      expect(bc?.[1]?.url).toBe(URL_CANONICA + "#/estado/SP");
+      expect(bc?.[2]?.url).toBe(URL_CANONICA + "cidade/sao-paulo/");
+      expect(bc?.[3]?.url).toBe(URL_CANONICA + "cidade/sao-paulo/");
+
+      titulos.add(meta.titulo);
+      descricoes.add(meta.descricao);
+      expect(meta.titulo, hash).not.toBe(hub.titulo);
+      expect(meta.descricao, hash).not.toBe(hub.descricao);
+      expect(meta.url, hash).not.toBe(hub.url);
+    }
+    expect(titulos.size).toBe(casos.length);
+    expect(descricoes.size).toBe(casos.length);
+
+    // Hub sem tema permanece idêntico.
+    const hubDeNovo = metaPorRota(lerRota("#/municipio/3550308"), {
+      nomeMunicipio: "São Paulo",
+      uf: "SP",
+    });
+    expect(hubDeNovo).toEqual(hub);
+  });
+
+  it("atualizarMetaPorRota deriva tema de extras.hash em #/municipio/<cod>/<tema>", () => {
+    const attrs = new Map<string, string>();
+    const scripts = new Map<string, { textContent: string }>();
+    const doc = {
+      title: "",
+      querySelector: (sel: string) => {
+        const chaves: Record<string, string> = {
+          'meta[name="description"]': "description",
+          'meta[property="og:title"]': "og:title",
+          'meta[property="og:description"]': "og:description",
+          'meta[property="og:url"]': "og:url",
+          'meta[name="twitter:title"]': "twitter:title",
+          'meta[name="twitter:description"]': "twitter:description",
+          'link[rel="canonical"]': "canonical",
+        };
+        const chave = chaves[sel];
+        if (!chave) return null;
+        return {
+          setAttribute: (_n: string, v: string) => void attrs.set(chave, v),
+        };
+      },
+      getElementById: (id: string) => {
+        const s = scripts.get(id);
+        if (!s) return null;
+        return {
+          get textContent() {
+            return s.textContent;
+          },
+          set textContent(v: string) {
+            s.textContent = v;
+          },
+          remove: () => void scripts.delete(id),
+        };
+      },
+      createElement: () => ({ type: "", id: "", textContent: "" }),
+      head: {
+        appendChild: (el: { id: string; textContent: string }) => {
+          scripts.set(el.id, { textContent: el.textContent });
+        },
+      },
+    };
+
+    atualizarMetaPorRota(lerRota("#/municipio/3550308"), doc, {
+      hash: "#/municipio/3550308/cores",
+      rotuloMunicipio: "São Paulo (SP)",
+      uf: "SP",
+    });
+    expect(doc.title).toMatch(/cor de carro mais comum em São Paulo \(SP\)/i);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "cidade/sao-paulo/");
+    expect(attrs.get("og:url")).toBe(URL_CANONICA + "cidade/sao-paulo/");
+    const ld = JSON.parse(scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
+    expect(ld.itemListElement.map((i: { name: string }) => i.name)).toEqual([
+      "Início",
+      "SP",
+      "São Paulo",
+      "Cores",
+    ]);
+    expect(ld.itemListElement[3].item).toBe(URL_CANONICA + "cidade/sao-paulo/");
+  });
 });
 
 describe("seo-meta — BreadcrumbList JSON-LD", () => {

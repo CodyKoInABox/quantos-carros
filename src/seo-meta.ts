@@ -13,16 +13,21 @@ import {
   nomeUfSeo,
   rotuloBreadcrumbBrasilTema,
   rotuloBreadcrumbEstadoRegiaoTema,
+  rotuloBreadcrumbMunicipioTema,
+  slugCidadeSeo,
   temaBrasilDoHash,
   temaEstadoDoHash,
+  temaMunicipioDoHash,
   temaRegiaoDoHash,
   urlCanonicoBrasilTema,
+  urlCanonicoCidade,
   urlCanonicoEstadoTema,
   urlCanonicoRegiaoTema,
   type ContextoSeoMetadados,
   type GrupoExclusivoSeo,
   type TemaBrasilSeo,
   type TemaEstadoRegiaoSeo,
+  type TemaMunicipioSeo,
 } from "./seo-metadados";
 import { NOME_SITE } from "./titulos";
 
@@ -156,6 +161,11 @@ export type ExtrasSeoRota = {
   temaEstadoRegiao?: TemaEstadoRegiaoSeo;
   /** Nome de exibição do estado (opcional; senão usa o mapa IBGE da UF). */
   nomeEstado?: string;
+  /**
+   * Slug temático de `#/municipio/<cod>/<tema>`.
+   * Sem valor: deriva de `hash` / `location.hash` quando houver.
+   */
+  temaMunicipio?: TemaMunicipioSeo;
 };
 
 /**
@@ -456,6 +466,7 @@ export function metaPorRota(
  *
  * Hierarquias (pt-BR):
  * - Município: Início › Estados › [UF] › [Município]
+ * - Município temático: Início › [UF] › [Cidade] › Combustível | Exclusivos | …
  * - Estado: Início › Estados › [UF]
  * - Estado temático: Início › Brasil › [Estado] › Combustível | Cores | …
  * - Região: Início › Brasil › Região [Nome]
@@ -567,6 +578,26 @@ export function breadcrumbPorRota(
       const nomeMun = rotulo
         ? nomeMunicipioDeRotulo(rotulo)
         : "Município " + rota.codigo;
+      const tema =
+        extras?.temaMunicipio ??
+        (extras?.hash ? temaMunicipioDoHash(extras.hash) : null);
+      if (tema && uf) {
+        // Início › <Estado> › <Cidade> › <Tema> — canonical da cidade
+        // (sem página estática por tema municipal).
+        const slug = slugCidadeSeo(nomeMun, uf);
+        const urlCidade = slug
+          ? urlCanonicoCidade(slug)
+          : urlHash("#/municipio/" + rota.codigo);
+        return [
+          inicio,
+          { nome: uf, url: urlHash("#/estado/" + uf) },
+          { nome: nomeMun, url: urlCidade },
+          {
+            nome: rotuloBreadcrumbMunicipioTema(tema),
+            url: urlCidade,
+          },
+        ];
+      }
       const itens: ItemBreadcrumb[] = [inicio, estados];
       if (uf) {
         itens.push({ nome: uf, url: urlHash("#/estado/" + uf) });
@@ -1153,11 +1184,28 @@ function temaEstadoRegiaoValido(
   return null;
 }
 
+/** Aceita só os 8 slugs temáticos de município. */
+function temaMunicipioValido(v: string | undefined): TemaMunicipioSeo | null {
+  if (
+    v === "combustivel" ||
+    v === "cores" ||
+    v === "ano-fabricacao" ||
+    v === "tipos-de-veiculos" ||
+    v === "marcas" ||
+    v === "modelos" ||
+    v === "exclusivos" ||
+    v === "historico"
+  ) {
+    return v;
+  }
+  return null;
+}
+
 /**
  * Monta o contexto de frases SEO a partir da rota + extras/hash.
- * Em `#/exclusivos`, `#/pesquisa`, `#/brasil/<tema>`, `#/estado/<uf>/<tema>`
- * e `#/regiao/<slug>/<tema>`, deriva filtros de `extras.hash` (ou
- * `location.hash`) para título/description/OG do recorte.
+ * Em `#/exclusivos`, `#/pesquisa`, `#/brasil/<tema>`, `#/estado/<uf>/<tema>`,
+ * `#/regiao/<slug>/<tema>` e `#/municipio/<cod>/<tema>`, deriva filtros de
+ * `extras.hash` (ou `location.hash`) para título/description/OG do recorte.
  */
 export function contextoSeoDeExtras(
   rota: Rota,
@@ -1202,6 +1250,28 @@ export function contextoSeoDeExtras(
     } else {
       const tema = temaRegiaoDoHash(hashEfetivoSeo(extras));
       if (tema) ctx.temaEstadoRegiao = tema;
+    }
+  }
+
+  if (rota.pagina === "municipio") {
+    const temaExtra = temaMunicipioValido(extras?.temaMunicipio);
+    if (temaExtra) {
+      ctx.temaMunicipio = temaExtra;
+    } else {
+      const tema = temaMunicipioDoHash(hashEfetivoSeo(extras));
+      if (tema) ctx.temaMunicipio = tema;
+    }
+    const rotulo = extras?.rotuloMunicipio?.trim();
+    if (rotulo) {
+      const nome = nomeMunicipioDeRotulo(rotulo);
+      if (nome) ctx.nomeMunicipio = nome;
+    }
+    const ufExtra = extras?.uf?.trim().toUpperCase();
+    if (ufExtra) {
+      ctx.uf = ufExtra;
+    } else if (rotulo) {
+      const ufRotulo = ufDeRotuloMunicipio(rotulo);
+      if (ufRotulo) ctx.uf = ufRotulo;
     }
   }
 
@@ -1262,6 +1332,7 @@ export function atualizarMetaPorRota(
       temaBrasil: ctx.temaBrasil ?? extras?.temaBrasil,
       temaEstadoRegiao: ctx.temaEstadoRegiao ?? extras?.temaEstadoRegiao,
       nomeEstado: ctx.nomeEstado ?? extras?.nomeEstado,
+      temaMunicipio: ctx.temaMunicipio ?? extras?.temaMunicipio,
     }),
     doc,
   );
