@@ -39,10 +39,12 @@ export const HASH_BRASIL_CORES_INTENCAO = HASH_BRASIL + "/cores";
 export const HASH_BRASIL_ANO_FABRICACAO_INTENCAO =
   HASH_BRASIL + "/ano-fabricacao";
 export const HASH_BRASIL_TIPOS_INTENCAO = HASH_BRASIL + "/tipos-de-veiculos";
+export const HASH_BRASIL_HISTORICO_INTENCAO = HASH_BRASIL + "/historico";
 
 /**
  * Slugs temáticos de estado/região (espelham SEO estático + SPA #972).
- * Brasil só tem os 4 primeiros; marcas/modelos/histórico/exclusivos em UF/região.
+ * Brasil tem combustível/cores/ano/tipos/histórico; marcas/modelos/exclusivos
+ * só em UF/região/município.
  */
 export type SlugTemaIntencao =
   | "combustivel"
@@ -72,6 +74,7 @@ const TEMAS_BRASIL: ReadonlySet<SlugTemaIntencao> = new Set([
   "cores",
   "ano-fabricacao",
   "tipos-de-veiculos",
+  "historico",
 ]);
 
 /** True se o href é alguma página de ranking (com ou sem query). */
@@ -85,13 +88,14 @@ export function ehHrefRankingIntencao(href: string): boolean {
   );
 }
 
-/** True se o href é página temática nacional (combustível/cores/ano/tipos). */
+/** True se o href é página temática nacional (combustível/cores/ano/tipos/histórico). */
 export function ehHrefBrasilTematicoIntencao(href: string): boolean {
   return (
     href === HASH_BRASIL_COMBUSTIVEL_INTENCAO ||
     href === HASH_BRASIL_CORES_INTENCAO ||
     href === HASH_BRASIL_ANO_FABRICACAO_INTENCAO ||
-    href === HASH_BRASIL_TIPOS_INTENCAO
+    href === HASH_BRASIL_TIPOS_INTENCAO ||
+    href === HASH_BRASIL_HISTORICO_INTENCAO
   );
 }
 
@@ -439,7 +443,7 @@ const TOKEN_DIM_MARCA = new Set(["marca", "marcas"]);
 /** Visão geral de modelos (página temática de UF/região/município). */
 const TOKEN_DIM_MODELO = new Set(["modelo", "modelos"]);
 
-/** Histórico / evolução / crescimento da frota (UF, região ou município). */
+/** Histórico / evolução / crescimento da frota (Brasil, UF, região ou município). */
 const TOKEN_DIM_HISTORICO = new Set([
   "historico",
   "historicos",
@@ -776,7 +780,7 @@ export function detectarSlugDimensaoIntencao(
   if ([...TOKEN_DIM_MARCA].some((t) => set.has(t))) return "marcas";
   if ([...TOKEN_DIM_MODELO].some((t) => set.has(t))) return "modelos";
 
-  // Histórico / evolução / crescimento — UF, região ou município.
+  // Histórico / evolução / crescimento — Brasil, UF, região ou município.
   if ([...TOKEN_DIM_HISTORICO].some((t) => set.has(t))) return "historico";
 
   return null;
@@ -794,7 +798,7 @@ export function detectarSlugDimensaoMunicipioIntencao(
 
 /**
  * Dimensão temática nacional a partir dos tokens.
- * Só os 4 temas com página `#/brasil/<slug>` (sem marcas/modelos).
+ * Temas com página `#/brasil/<slug>` (sem marcas/modelos/exclusivos).
  * Não compete com exclusivos/rankings (chamador decide).
  */
 export function detectarDimensaoBrasilIntencao(
@@ -874,7 +878,7 @@ export function codigoMunicipioDoLocalTematicoIntencao(
  * “ranking de carros/motos exclusivos” prioriza `#/exclusivos` (não ranking).
  * Rankings de frota apontam para rotas reais (`#/ranking/municipios|estados`)
  * e query params já suportados (`indicador=`, `tipo=`).
- * Dimensões: `#/brasil/combustivel|cores|ano-fabricacao|tipos-de-veiculos`.
+ * Dimensões: `#/brasil/combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico`.
  */
 export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const set = new Set(tokens);

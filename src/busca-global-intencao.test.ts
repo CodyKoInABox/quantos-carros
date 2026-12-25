@@ -11,6 +11,7 @@ import {
   HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
   HASH_BRASIL_COMBUSTIVEL_INTENCAO,
   HASH_BRASIL_CORES_INTENCAO,
+  HASH_BRASIL_HISTORICO_INTENCAO,
   HASH_BRASIL_TIPOS_INTENCAO,
   HASH_COMPARAR_INTENCAO,
   HASH_MOTOS_EXCLUSIVAS_INTENCAO,
@@ -164,7 +165,7 @@ describe("detectarPaginasIntencao", () => {
     ]);
   });
 
-  it("dimensões temáticas nacionais (combustível / cores / ano / tipos)", () => {
+  it("dimensões temáticas nacionais (combustível / cores / ano / tipos / histórico)", () => {
     expect(detectarPaginasIntencao(["frota", "por", "combustivel"])).toEqual([
       HASH_BRASIL_COMBUSTIVEL_INTENCAO,
     ]);
@@ -189,6 +190,15 @@ describe("detectarPaginasIntencao", () => {
     expect(detectarPaginasIntencao(["quantos", "caminhoes"])).toEqual([
       HASH_BRASIL_TIPOS_INTENCAO,
     ]);
+    expect(detectarPaginasIntencao(["evolucao", "da", "frota"])).toEqual([
+      HASH_BRASIL_HISTORICO_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["historico", "de", "carros"])).toEqual([
+      HASH_BRASIL_HISTORICO_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["crescimento", "da", "frota"])).toEqual([
+      HASH_BRASIL_HISTORICO_INTENCAO,
+    ]);
     // Exclusivos / ranking ganham da dimensão.
     expect(detectarPaginasIntencao(["eletricos", "exclusivos"])).toEqual([
       HASH_EXCLUSIVOS,
@@ -209,7 +219,13 @@ describe("detectarDimensaoBrasilIntencao / detectarSlugDimensaoIntencao", () => 
     ).toBe("combustivel");
   });
 
-  it("detecta marcas/modelos como slug (sem página #/brasil)", () => {
+  it("detecta histórico nacional e marcas/modelos sem página #/brasil", () => {
+    expect(detectarDimensaoBrasilIntencao(["evolucao", "da", "frota"])).toBe(
+      HASH_BRASIL_HISTORICO_INTENCAO,
+    );
+    expect(detectarDimensaoBrasilIntencao(["historico", "brasil"])).toBe(
+      HASH_BRASIL_HISTORICO_INTENCAO,
+    );
     expect(detectarSlugDimensaoIntencao(["marcas", "mais", "comuns"])).toBe(
       "marcas",
     );
@@ -264,7 +280,7 @@ describe("codigoMunicipioDoLocalTematicoIntencao / detectarSlugDimensaoMunicipio
     );
   });
 
-  it("detecta histórico / evolução / crescimento (UF, região ou município)", () => {
+  it("detecta histórico / evolução / crescimento (Brasil, UF, região ou município)", () => {
     expect(
       detectarSlugDimensaoMunicipioIntencao(["historico", "da", "frota"]),
     ).toBe("historico");
@@ -279,6 +295,9 @@ describe("codigoMunicipioDoLocalTematicoIntencao / detectarSlugDimensaoMunicipio
     );
     expect(detectarSlugDimensaoIntencao(["crescimento", "da", "frota"])).toBe(
       "historico",
+    );
+    expect(detectarDimensaoBrasilIntencao(["crescimento", "da", "frota"])).toBe(
+      HASH_BRASIL_HISTORICO_INTENCAO,
     );
   });
 });
@@ -716,6 +735,12 @@ describe("interpretarIntencaoBuscaGlobal — dimensões temáticas nacionais", (
     ["tipos de veiculos no brasil", HASH_BRASIL_TIPOS_INTENCAO],
     ["quantos caminhoes no brasil", HASH_BRASIL_TIPOS_INTENCAO],
     ["frota por tipo", HASH_BRASIL_TIPOS_INTENCAO],
+    ["evolucao da frota no brasil", HASH_BRASIL_HISTORICO_INTENCAO],
+    ["historico de carros no brasil", HASH_BRASIL_HISTORICO_INTENCAO],
+    ["crescimento da frota brasileira", HASH_BRASIL_HISTORICO_INTENCAO],
+    ["evolucao de veiculos no brasil", HASH_BRASIL_HISTORICO_INTENCAO],
+    ["historico da frota brasil", HASH_BRASIL_HISTORICO_INTENCAO],
+    ["historico da frota", HASH_BRASIL_HISTORICO_INTENCAO],
   ])("“%s” → %s (sem #/brasil genérico)", (q, href) => {
     const i = interpretarIntencaoBuscaGlobal(q, ctx);
     expect(i.paginasPrioritarias).toEqual([href]);

@@ -21,6 +21,7 @@ import {
   HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
   HASH_BRASIL_COMBUSTIVEL_INTENCAO,
   HASH_BRASIL_CORES_INTENCAO,
+  HASH_BRASIL_HISTORICO_INTENCAO,
   HASH_BRASIL_TIPOS_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
@@ -372,6 +373,20 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
       "frota por tipo",
       "quantos caminhoes",
       "tipos de veiculo",
+    ],
+  },
+  {
+    titulo: "Histórico no Brasil",
+    detalhe: "evolução da frota nacional",
+    href: HASH_BRASIL_HISTORICO_INTENCAO,
+    aliases: [
+      "historico",
+      "historico da frota",
+      "historico de carros",
+      "evolucao da frota",
+      "evolucao de veiculos",
+      "crescimento da frota",
+      "historico brasil",
     ],
   },
   {
