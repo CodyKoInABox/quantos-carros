@@ -86,6 +86,40 @@ html[data-tema="escuro"] .mun-exc {
   color: var(--mex-texto);
 }
 
+/* —— Contexto estadual (participação · link UF) —— */
+
+.mun-exc-contexto {
+  margin: 0 0 0.75rem;
+  padding: 0.1rem 0.25rem 0;
+  max-width: min(100%, 64rem);
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--mex-suave);
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.mun-exc-ctx-estado {
+  color: var(--cor-link, var(--mex-acento));
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 2px;
+}
+
+.mun-exc-ctx-estado:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.mun-exc-ctx-estado:focus-visible {
+  outline: 2px solid var(--mex-foco);
+  outline-offset: 2px;
+}
+
 /* —— Abas Carros | Motos —— */
 
 .mun-exc-abas {
@@ -543,10 +577,17 @@ html[data-tema="escuro"] .mun-exc {
   .mun-exc-painel,
   .mun-exc-painel-interno,
   .mun-exc-filtro,
-  .mun-exc-resultado {
+  .mun-exc-resultado,
+  .mun-exc-contexto,
+  .mun-exc-acoes {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
+  }
+
+  .mun-exc-contexto {
+    font-size: 0.82rem;
+    text-align: start;
   }
 
   .mun-exc-abas {
@@ -600,6 +641,14 @@ html[data-tema="escuro"] .mun-exc {
     display: none !important;
   }
 
+  /* Contexto: mantém o texto; link vira texto corrido (sem interação). */
+  .mun-exc-ctx-estado {
+    color: inherit !important;
+    text-decoration: none !important;
+    font-weight: inherit !important;
+    pointer-events: none;
+  }
+
   .mun-exc-painel,
   .mun-exc-painel[hidden] {
     display: block !important;
@@ -631,6 +680,7 @@ html[data-tema="escuro"] .mun-exc {
   .mun-exc-marca-link:focus-visible,
   .mun-exc-modelo:focus-visible,
   .mun-exc-ver:focus-visible,
+  .mun-exc-ctx-estado:focus-visible,
   .mun-exc-busca:focus-visible,
   .mun-exc-busca-limpar:focus-visible,
   .mun-exc-vazio-limpar:focus-visible,

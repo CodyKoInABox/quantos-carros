@@ -10,23 +10,30 @@ import {
   TOP_EXCLUSIVOS_MUNICIPIO,
   abrirBlocoPaiExclusivosMunicipio,
   atualizarAtalhoCatalogoExclusivosMunicipio,
+  atualizarContextoEstadualExclusivosMunicipio,
   comPosicaoExclusivosMunicipio,
   compararExclusivosMunicipio,
   filtrarExclusivosMunicipio,
   hashExclusivosMunicipio,
+  hashExclusivosUfMunicipio,
   htmlAtalhoCatalogoExclusivosMunicipio,
   htmlCampoFiltroExclusivosMunicipio,
+  htmlContextoEstadualExclusivosMunicipio,
   htmlExclusivosMunicipio,
   htmlResultadoFiltroExclusivosMunicipio,
   htmlVazioFiltroExclusivosMunicipio,
   ligarExclusivosMunicipio,
   mostrarFiltroExclusivosMunicipio,
   ordenarExclusivosMunicipio,
+  participacaoExclusivosNoEstado,
   rankingExclusivosMunicipio,
   rotuloAtalhoCatalogoExclusivosMunicipio,
   secaoExclusivosMunicipio,
+  somarUnidadesExclusivosMunicipio,
+  textoContextoEstadualExclusivosMunicipio,
   type ItemExclusivoMunicipio,
 } from "./municipio-exclusivos";
+import { formatarPercentual } from "./format";
 
 const ler = (nome: string): string =>
   readFileSync(new URL("./" + nome, import.meta.url), "utf8");
@@ -548,6 +555,224 @@ describe("filtrarExclusivosMunicipio — marca / modelo / categoria / posição"
   });
 });
 
+describe("contexto estadual — participação carros ≠ motos", () => {
+  it("soma unidades sem misturar tipos e ignora NaN/≤0", () => {
+    const carros = [
+      item({
+        marcaNome: "Ferrari",
+        modeloNome: "Roma",
+        qtdCidade: 3,
+        totalBrasil: 5,
+        tipo: "carros",
+      }),
+      item({
+        marcaNome: "Bugatti",
+        modeloNome: "Chiron",
+        qtdCidade: 1,
+        totalBrasil: 1,
+        tipo: "carros",
+      }),
+    ];
+    const motos = [
+      item({
+        marcaNome: "Ducati",
+        modeloNome: "Monster",
+        qtdCidade: 2,
+        totalBrasil: 2,
+        tipo: "motos",
+        categoria: "motos-exclusivas",
+        rotuloCategoria: "Motos exclusivas",
+      }),
+    ];
+    expect(somarUnidadesExclusivosMunicipio(carros)).toBe(4);
+    expect(somarUnidadesExclusivosMunicipio(motos)).toBe(2);
+    expect(
+      somarUnidadesExclusivosMunicipio([
+        item({
+          marcaNome: "X",
+          modeloNome: "Y",
+          qtdCidade: 0,
+          totalBrasil: 1,
+          tipo: "carros",
+        }),
+        item({
+          marcaNome: "X",
+          modeloNome: "Z",
+          qtdCidade: Number.NaN,
+          totalBrasil: 1,
+          tipo: "carros",
+        }),
+      ]),
+    ).toBe(0);
+  });
+
+  it("participação 0–100 sem NaN/undefined; null sem total estadual", () => {
+    expect(participacaoExclusivosNoEstado(25, 100)).toBe(25);
+    expect(participacaoExclusivosNoEstado(1, 3)).toBeCloseTo(100 / 3, 10);
+    expect(participacaoExclusivosNoEstado(0, 100)).toBe(0);
+    expect(participacaoExclusivosNoEstado(10, 0)).toBeNull();
+    expect(participacaoExclusivosNoEstado(Number.NaN, 100)).toBeNull();
+    expect(participacaoExclusivosNoEstado(10, Number.NaN)).toBeNull();
+    expect(participacaoExclusivosNoEstado(10, Number.POSITIVE_INFINITY)).toBe(
+      null,
+    );
+  });
+
+  it("texto e HTML: carros vs motos estritamente separados + formatação limpa", () => {
+    const pct = participacaoExclusivosNoEstado(12, 100)!;
+    const txtCarros = textoContextoEstadualExclusivosMunicipio(
+      "carros",
+      "SP",
+      pct,
+    );
+    const txtMotos = textoContextoEstadualExclusivosMunicipio(
+      "motos",
+      "PR",
+      pct,
+    );
+    expect(txtCarros).toBe(
+      `Representa ${formatarPercentual(pct)} dos carros exclusivos de SP`,
+    );
+    expect(txtMotos).toBe(
+      `Representa ${formatarPercentual(pct)} das motos exclusivas do PR`,
+    );
+    expect(txtCarros).not.toContain("motos");
+    expect(txtMotos).not.toContain("carros");
+    expect(txtCarros).not.toMatch(/NaN|undefined/);
+    expect(txtMotos).not.toMatch(/NaN|undefined/);
+
+    expect(textoContextoEstadualExclusivosMunicipio("carros", "", pct)).toBe(
+      "",
+    );
+    expect(textoContextoEstadualExclusivosMunicipio("carros", "SP", null)).toBe(
+      "",
+    );
+    expect(
+      textoContextoEstadualExclusivosMunicipio("carros", "SP", Number.NaN),
+    ).toBe("");
+
+    const htmlCarros = htmlContextoEstadualExclusivosMunicipio(
+      "carros",
+      "SP",
+      pct,
+    );
+    const htmlMotos = htmlContextoEstadualExclusivosMunicipio(
+      "motos",
+      "PR",
+      pct,
+    );
+    expect(htmlCarros).toContain("data-mun-exc-contexto");
+    expect(htmlCarros).toContain('href="#/exclusivos?uf=sp"');
+    expect(htmlCarros).toContain("carros exclusivos de SP");
+    expect(htmlCarros).not.toContain("motos-exclusivas");
+    expect(htmlCarros).not.toContain("motos exclusivas");
+
+    expect(htmlMotos).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;uf=pr"',
+    );
+    expect(htmlMotos).toContain("motos exclusivas do PR");
+    expect(htmlMotos).not.toContain("carros exclusivos");
+    expect(htmlMotos).not.toMatch(/NaN|undefined/);
+
+    expect(htmlContextoEstadualExclusivosMunicipio("carros", "SP", null)).toBe(
+      "",
+    );
+  });
+
+  it("hashExclusivosUfMunicipio separa carros e motos", () => {
+    expect(hashExclusivosUfMunicipio("SP", "carros")).toBe(
+      "#/exclusivos?uf=sp",
+    );
+    expect(hashExclusivosUfMunicipio("sp", "motos")).toBe(
+      "#/exclusivos?cat=motos-exclusivas&uf=sp",
+    );
+    expect(hashExclusivosUfMunicipio("PR", "carros")).not.toContain(
+      "motos-exclusivas",
+    );
+  });
+
+  it("htmlExclusivosMunicipio inclui contexto da aba ativa e data-attrs", () => {
+    const ranking = {
+      carros: [
+        item({
+          marcaNome: "Bugatti",
+          modeloNome: "Chiron",
+          qtdCidade: 10,
+          totalBrasil: 1,
+          tipo: "carros",
+        }),
+      ],
+      motos: [
+        item({
+          marcaNome: "Ducati",
+          modeloNome: "Monster",
+          qtdCidade: 5,
+          totalBrasil: 2,
+          tipo: "motos",
+          categoria: "motos-exclusivas",
+          rotuloCategoria: "Motos exclusivas",
+        }),
+      ],
+    };
+    const html = htmlExclusivosMunicipio(ranking, "3550308", "São Paulo", {
+      uf: "SP",
+      unidadesEstado: { carros: 100, motos: 50 },
+    });
+    expect(html).toContain('data-mun-exc-uf="SP"');
+    expect(html).toContain("data-mun-exc-pct-carros=");
+    expect(html).toContain("data-mun-exc-pct-motos=");
+    expect(html).toContain("data-mun-exc-contexto");
+    // Aba inicial = carros: contexto de carros + link UF carros.
+    expect(html).toContain("Representa");
+    expect(html).toContain("carros exclusivos de SP");
+    expect(html).toContain('href="#/exclusivos?uf=sp"');
+    expect(html).not.toContain("das motos exclusivas do SP");
+    // Atalho da cidade permanece (categoria da aba ativa).
+    expect(html).toContain('href="#/exclusivos?cidade=3550308"');
+    expect(html).toContain("data-mun-exc-catalogo");
+    expect(html).not.toMatch(/NaN|undefined/);
+
+    const soMotos = htmlExclusivosMunicipio(
+      { carros: [], motos: ranking.motos },
+      "4106902",
+      "Curitiba",
+      { uf: "PR", unidadesEstado: { carros: 0, motos: 20 } },
+    );
+    expect(soMotos).toContain("motos exclusivas do PR");
+    expect(soMotos).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;uf=pr"',
+    );
+    expect(soMotos).not.toContain("carros exclusivos");
+    expect(soMotos).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;cidade=4106902"',
+    );
+  });
+
+  it("sem UF ou sem total estadual: omite contexto (sem inventar)", () => {
+    const ranking = {
+      carros: [
+        item({
+          marcaNome: "Bugatti",
+          modeloNome: "Chiron",
+          qtdCidade: 1,
+          totalBrasil: 1,
+          tipo: "carros",
+        }),
+      ],
+      motos: [] as ItemExclusivoMunicipio[],
+    };
+    expect(
+      htmlExclusivosMunicipio(ranking, "3550308", "São Paulo"),
+    ).not.toContain("data-mun-exc-contexto");
+    expect(
+      htmlExclusivosMunicipio(ranking, "3550308", "São Paulo", {
+        uf: "SP",
+        unidadesEstado: { carros: 0, motos: 0 },
+      }),
+    ).not.toContain("data-mun-exc-contexto");
+  });
+});
+
 describe("hashExclusivosMunicipio / atalho catálogo", () => {
   it("mantém carros e motos em hashes separados", () => {
     const carros = hashExclusivosMunicipio("3550308", "carros");
@@ -736,12 +961,38 @@ describe("hashExclusivosMunicipio / atalho catálogo", () => {
       },
     };
 
+    let contextoHtml = htmlContextoEstadualExclusivosMunicipio(
+      "carros",
+      "SP",
+      10,
+    );
+    const contextoEl = {
+      get outerHTML() {
+        return contextoHtml;
+      },
+      set outerHTML(v: string) {
+        contextoHtml = v;
+      },
+      remove() {
+        contextoHtml = "";
+      },
+    };
+
     const secao = {
-      dataset: { munExcIbge: ibge, munExcNome: nome },
+      dataset: {
+        munExcIbge: ibge,
+        munExcNome: nome,
+        munExcUf: "SP",
+        munExcPctCarros: "10",
+        munExcPctMotos: "20",
+      },
       querySelector(sel: string) {
         if (sel === "[data-mun-exc-catalogo]") return link;
+        if (sel === "[data-mun-exc-contexto]")
+          return contextoHtml ? contextoEl : null;
         if (sel === '[data-mun-exc-painel="carros"]') return painelCarros;
         if (sel === '[data-mun-exc-painel="motos"]') return painelMotos;
+        if (sel === ".mun-exc-paineis") return null;
         return null;
       },
       querySelectorAll(sel: string) {
@@ -773,11 +1024,57 @@ describe("hashExclusivosMunicipio / atalho catálogo", () => {
     expect(abaCarros.attrs["aria-selected"]).toBe("false");
     expect(painelMotos.hidden).toBeNull();
     expect(painelCarros.hidden).toBe("until-found");
+    expect(contextoHtml).toContain("motos exclusivas do SP");
+    expect(contextoHtml).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;uf=sp"',
+    );
+    expect(contextoHtml).not.toContain("carros exclusivos");
 
     abaCarros.listeners.click?.(new Event("click"));
     expect(link.href).toBe(hrefCarros);
     expect(link.textContent).toBe(rotuloCarros);
     expect(link.href).not.toContain("motos-exclusivas");
+    expect(contextoHtml).toContain("carros exclusivos de SP");
+    expect(contextoHtml).toContain('href="#/exclusivos?uf=sp"');
+    expect(contextoHtml).not.toContain("motos-exclusivas");
+  });
+
+  it("atualizarContextoEstadualExclusivosMunicipio troca categoria sem misturar", () => {
+    let html = htmlContextoEstadualExclusivosMunicipio("carros", "SP", 12.5);
+    const el = {
+      get outerHTML() {
+        return html;
+      },
+      set outerHTML(v: string) {
+        html = v;
+      },
+      remove() {
+        html = "";
+      },
+    };
+    const secao = {
+      dataset: {
+        munExcUf: "SP",
+        munExcPctCarros: "12.5",
+        munExcPctMotos: "8",
+      },
+      querySelector(sel: string) {
+        return sel === "[data-mun-exc-contexto]" ? el : null;
+      },
+    };
+    atualizarContextoEstadualExclusivosMunicipio(
+      secao as unknown as HTMLElement,
+      "motos",
+    );
+    expect(html).toContain("motos exclusivas do SP");
+    expect(html).toContain("cat=motos-exclusivas");
+    expect(html).not.toContain("carros exclusivos");
+    atualizarContextoEstadualExclusivosMunicipio(
+      secao as unknown as HTMLElement,
+      "carros",
+    );
+    expect(html).toContain("carros exclusivos de SP");
+    expect(html).not.toContain("motos-exclusivas");
   });
 
   it("atualizarAtalhoCatalogoExclusivosMunicipio é idempotente por tipo", () => {
@@ -883,12 +1180,34 @@ describe("CSS dedicado municipio-exclusivos", () => {
     );
   });
 
+  it("CSS do contexto estadual: limpo, 64rem, escuro, print e 360px", () => {
+    const css = ler("municipio-exclusivos.css");
+    expect(css).toContain(".mun-exc-contexto");
+    expect(css).toContain(".mun-exc-ctx-estado");
+    expect(css).toMatch(
+      /\.mun-exc-contexto\s*\{[^}]*max-width:\s*min\(100%,\s*64rem\)/s,
+    );
+    expect(css).toMatch(/\.mun-exc-contexto\s*\{[^}]*text-align:\s*center/s);
+    expect(css).toContain('html[data-tema="escuro"]');
+    expect(css).toMatch(
+      /@media print[\s\S]*\.mun-exc-ctx-estado\s*\{[\s\S]*pointer-events:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*\.mun-exc-contexto/,
+    );
+  });
+
   it("integração mínima em municipio-mm", () => {
     const mm = ler("municipio-mm.ts");
     expect(mm).toContain("htmlExclusivosMunicipio");
     expect(mm).toContain("rankingExclusivosMunicipio");
     expect(mm).toContain("ligarExclusivosMunicipio");
+    expect(mm).toContain("somarUnidadesExclusivosMunicipio");
     expect(mm).toContain('from "./municipio-exclusivos"');
-    expect(mm).toContain("htmlExclusivosMunicipio(rankingExc, codigo, m.nome)");
+    expect(mm).toContain("unidadesEstado");
+    expect(mm).toContain("uf: m.uf");
+    expect(mm).toMatch(
+      /htmlExclusivosMunicipio\(\s*rankingExc,\s*codigo,\s*m\.nome/,
+    );
   });
 });
