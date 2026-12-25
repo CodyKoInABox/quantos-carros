@@ -197,6 +197,42 @@ export function hashExclusivosMunicipio(
   });
 }
 
+/**
+ * Rótulo pt-BR do atalho para o catálogo completo (aba ativa + cidade).
+ * Com nome: `"Ver carros exclusivos de São Paulo no catálogo"`.
+ * Sem nome: `"Ver carros exclusivos no catálogo"` (mesmo para motos).
+ */
+export function rotuloAtalhoCatalogoExclusivosMunicipio(
+  tipo: TipoExclusivo,
+  nomeCidade = "",
+): string {
+  const nome = nomeCidade.trim();
+  if (tipo === "motos") {
+    return nome
+      ? `Ver motos exclusivas de ${nome} no catálogo`
+      : "Ver motos exclusivas no catálogo";
+  }
+  return nome
+    ? `Ver carros exclusivos de ${nome} no catálogo`
+    : "Ver carros exclusivos no catálogo";
+}
+
+/** HTML do atalho único para `#/exclusivos` (atualizado ao trocar abas). */
+export function htmlAtalhoCatalogoExclusivosMunicipio(
+  codigoIbge: string,
+  tipo: TipoExclusivo,
+  nomeCidade = "",
+): string {
+  const href = hashExclusivosMunicipio(codigoIbge, tipo);
+  const rotulo = rotuloAtalhoCatalogoExclusivosMunicipio(tipo, nomeCidade);
+  return (
+    `<p class="mun-exc-acoes">` +
+    `<a class="mun-exc-ver" data-mun-exc-catalogo href="${esc(href)}">` +
+    `${esc(rotulo)}</a>` +
+    `</p>`
+  );
+}
+
 /** Âncora estável para a nav de seções do município (`#exclusivos-cidade`). */
 export const ID_EXCLUSIVOS_CIDADE = "exclusivos-cidade";
 
@@ -372,11 +408,8 @@ export function htmlResultadoFiltroExclusivosMunicipio(
 function htmlPainel(
   tipo: TipoExclusivo,
   itens: readonly ItemExclusivoMunicipio[],
-  codigoIbge: string,
   opcoes: { idTab: string; idPainel: string; oculto: boolean; busca?: string },
 ): string {
-  const href = hashExclusivosMunicipio(codigoIbge, tipo);
-  const rotulo = ROTULO_GRUPO_EXCLUSIVOS[tipo];
   const hiddenAttr = opcoes.oculto ? ` hidden="until-found"` : "";
   const busca = opcoes.busca ?? "";
   const comFiltro = mostrarFiltroExclusivosMunicipio(itens.length);
@@ -388,9 +421,6 @@ function htmlPainel(
     `<div class="mun-exc-resultado" data-mun-exc-resultado="${esc(tipo)}">` +
     htmlResultadoFiltroExclusivosMunicipio(itens, busca, tipo) +
     `</div>` +
-    `<p class="mun-exc-acoes">` +
-    `<a class="mun-exc-ver" href="${esc(href)}">Ver ${esc(rotulo.toLowerCase())} →</a>` +
-    `</p>` +
     `</div>` +
     `</div>`
   );
@@ -400,10 +430,12 @@ function htmlPainel(
  * HTML do bloco. `""` quando a cidade não tem exclusivos (ou só genéricos).
  * Com os dois tipos: abas Carros exclusivos (N) | Motos exclusivas (Y).
  * Com um só: rótulo claro, sem aba vazia.
+ * Atalho único para `#/exclusivos` (cidade + aba ativa); atualiza ao trocar abas.
  */
 export function htmlExclusivosMunicipio(
   ranking: RankingExclusivosMunicipio,
   codigoIbge: string,
+  nomeCidade = "",
 ): string {
   const nCarros = ranking.carros.length;
   const nMotos = ranking.motos.length;
@@ -412,6 +444,9 @@ export function htmlExclusivosMunicipio(
   const idBase = "mun-exc";
   const temAmbos = nCarros > 0 && nMotos > 0;
   const inicial: TipoExclusivo = nCarros > 0 ? "carros" : "motos";
+  const ibge = codigoIbge.trim();
+  const nome = nomeCidade.trim();
+  const nomeAttr = nome ? ` data-mun-exc-nome="${esc(nome)}"` : "";
 
   const abas = (() => {
     if (temAmbos) {
@@ -445,7 +480,7 @@ export function htmlExclusivosMunicipio(
   const paineis: string[] = [];
   if (nCarros > 0) {
     paineis.push(
-      htmlPainel("carros", ranking.carros, codigoIbge, {
+      htmlPainel("carros", ranking.carros, {
         idTab: `${idBase}-tab-carros`,
         idPainel: `${idBase}-painel-carros`,
         oculto: temAmbos && inicial !== "carros",
@@ -454,7 +489,7 @@ export function htmlExclusivosMunicipio(
   }
   if (nMotos > 0) {
     paineis.push(
-      htmlPainel("motos", ranking.motos, codigoIbge, {
+      htmlPainel("motos", ranking.motos, {
         idTab: `${idBase}-tab-motos`,
         idPainel: `${idBase}-painel-motos`,
         oculto: temAmbos && inicial !== "motos",
@@ -464,11 +499,13 @@ export function htmlExclusivosMunicipio(
 
   return (
     `<section class="secao mun-exc mun-secao-alvo" id="${esc(ID_EXCLUSIVOS_CIDADE)}" ` +
-    `data-mun-exc aria-labelledby="${idBase}-titulo">` +
+    `data-mun-exc data-mun-exc-ibge="${esc(ibge)}"${nomeAttr} ` +
+    `aria-labelledby="${idBase}-titulo">` +
     `<h3 id="${idBase}-titulo">Exclusivos da cidade</h3>` +
     `<p class="mun-exc-criterio">${esc(CRITERIO_RANKING_EXCLUSIVOS_MUNICIPIO)}</p>` +
     abas +
     `<div class="mun-exc-paineis">${paineis.join("")}</div>` +
+    htmlAtalhoCatalogoExclusivosMunicipio(ibge, inicial, nome) +
     `</section>`
   );
 }
@@ -527,9 +564,29 @@ export function ligarFiltroExclusivosMunicipio(
 }
 
 /**
+ * Atualiza o atalho `#/exclusivos` (href + rótulo) para a aba ativa.
+ * Usa `data-mun-exc-ibge` / `data-mun-exc-nome` da seção.
+ */
+export function atualizarAtalhoCatalogoExclusivosMunicipio(
+  secao: HTMLElement,
+  tipo: TipoExclusivo,
+): void {
+  const link = secao.querySelector<HTMLAnchorElement>(
+    "[data-mun-exc-catalogo]",
+  );
+  if (!link) return;
+  const ibge = (secao.dataset.munExcIbge ?? "").trim();
+  if (!ibge) return;
+  const nome = (secao.dataset.munExcNome ?? "").trim();
+  link.setAttribute("href", hashExclusivosMunicipio(ibge, tipo));
+  link.textContent = rotuloAtalhoCatalogoExclusivosMunicipio(tipo, nome);
+}
+
+/**
  * Liga o alternador Carros exclusivos | Motos exclusivas
  * (seleção segue o foco / clique) e o filtro rápido por painel.
  * Abas: no-op se houver um só tipo. Filtro: só quando N > top.
+ * Ao trocar abas, o atalho do catálogo aponta para a categoria certa.
  */
 export function ligarExclusivosMunicipio(
   raiz: HTMLElement,
@@ -577,6 +634,7 @@ export function ligarExclusivosMunicipio(
       if (on) painel.removeAttribute("hidden");
       else painel.setAttribute("hidden", "until-found");
     }
+    atualizarAtalhoCatalogoExclusivosMunicipio(secao, tipo);
   };
 
   for (const aba of abas) {
@@ -615,9 +673,11 @@ export function secaoExclusivosMunicipio(
   indice: Pick<IndiceMM, "marcas" | "modelos">,
   modelosCidade: readonly { modelo: number; qtd: number }[],
   codigoIbge: string,
+  nomeCidade = "",
 ): string {
   return htmlExclusivosMunicipio(
     rankingExclusivosMunicipio(indice, modelosCidade),
     codigoIbge,
+    nomeCidade,
   );
 }

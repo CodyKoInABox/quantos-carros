@@ -452,15 +452,24 @@ html[data-tema="escuro"] .mun-exc {
 }
 
 .mun-exc-acoes {
-  margin: 0.7rem 0 0;
+  margin: 0.85rem 0 0;
+  padding: 0.15rem 0.25rem 0;
   font-size: 0.9rem;
+  line-height: 1.4;
+  text-align: center;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .mun-exc-ver {
+  display: inline-block;
+  max-width: 100%;
   color: var(--cor-link, var(--mex-acento));
   text-decoration: none;
   font-weight: 600;
   border-radius: 2px;
+  overflow-wrap: anywhere;
 }
 
 .mun-exc-ver:hover {
@@ -584,6 +593,10 @@ html[data-tema="escuro"] .mun-exc {
   }
 
   .mun-exc-filtro {
+    display: none !important;
+  }
+
+  .mun-exc-acoes {
     display: none !important;
   }
 

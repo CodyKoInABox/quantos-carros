@@ -9,17 +9,21 @@ import {
   ROTULO_NAV_EXCLUSIVOS_MUNICIPIO,
   TOP_EXCLUSIVOS_MUNICIPIO,
   abrirBlocoPaiExclusivosMunicipio,
+  atualizarAtalhoCatalogoExclusivosMunicipio,
   comPosicaoExclusivosMunicipio,
   compararExclusivosMunicipio,
   filtrarExclusivosMunicipio,
   hashExclusivosMunicipio,
+  htmlAtalhoCatalogoExclusivosMunicipio,
   htmlCampoFiltroExclusivosMunicipio,
   htmlExclusivosMunicipio,
   htmlResultadoFiltroExclusivosMunicipio,
   htmlVazioFiltroExclusivosMunicipio,
+  ligarExclusivosMunicipio,
   mostrarFiltroExclusivosMunicipio,
   ordenarExclusivosMunicipio,
   rankingExclusivosMunicipio,
+  rotuloAtalhoCatalogoExclusivosMunicipio,
   secaoExclusivosMunicipio,
   type ItemExclusivoMunicipio,
 } from "./municipio-exclusivos";
@@ -233,7 +237,7 @@ describe("htmlExclusivosMunicipio", () => {
       { modelo: 5, qtd: 1 },
       { modelo: 7, qtd: 1 },
     ]);
-    const html = htmlExclusivosMunicipio(ranking, "3550308");
+    const html = htmlExclusivosMunicipio(ranking, "3550308", "São Paulo");
     expect(html).toContain("Exclusivos da cidade");
     expect(html).toContain(CRITERIO_RANKING_EXCLUSIVOS_MUNICIPIO);
     expect(html).toContain(`id="${ID_EXCLUSIVOS_CIDADE}"`);
@@ -248,19 +252,34 @@ describe("htmlExclusivosMunicipio", () => {
     expect(html).toContain("Monster");
     expect(html).toContain('href="#/modelo/bugatti/chiron"');
     expect(html).toContain('href="#/marca/bugatti"');
-    expect(html).toContain("cidade=3550308");
-    expect(html).toContain("cat=motos-exclusivas");
+    expect(html).toContain('data-mun-exc-ibge="3550308"');
+    expect(html).toContain('data-mun-exc-nome="São Paulo"');
+    // Aba inicial = carros: atalho único sem cat=motos.
+    expect(html).toContain(
+      `href="${hashExclusivosMunicipio("3550308", "carros")}"`,
+    );
+    expect(html).toContain(
+      rotuloAtalhoCatalogoExclusivosMunicipio("carros", "São Paulo"),
+    );
+    expect(html).not.toContain("cat=motos-exclusivas");
+    expect(html).toContain("data-mun-exc-catalogo");
   });
 
   it("com um só tipo: rótulo claro sem aba vazia", () => {
     const indice = indiceFake();
     const ranking = rankingExclusivosMunicipio(indice, [{ modelo: 5, qtd: 1 }]);
-    const html = htmlExclusivosMunicipio(ranking, "4106902");
+    const html = htmlExclusivosMunicipio(ranking, "4106902", "Curitiba");
     expect(html).toContain("Carros exclusivos");
     expect(html).toContain(`id="${ID_EXCLUSIVOS_CIDADE}"`);
     expect(html).not.toContain('role="tablist"');
     expect(html).not.toContain('data-mun-exc-painel="motos"');
     expect(html).toContain("Só nesta cidade");
+    expect(html).toContain(
+      `href="${hashExclusivosMunicipio("4106902", "carros")}"`,
+    );
+    expect(html).toContain(
+      rotuloAtalhoCatalogoExclusivosMunicipio("carros", "Curitiba"),
+    );
   });
 
   it("divulgação progressiva com Ver todos (N) acima do top", () => {
@@ -529,14 +548,260 @@ describe("filtrarExclusivosMunicipio — marca / modelo / categoria / posição"
   });
 });
 
-describe("hashExclusivosMunicipio", () => {
+describe("hashExclusivosMunicipio / atalho catálogo", () => {
   it("mantém carros e motos em hashes separados", () => {
     const carros = hashExclusivosMunicipio("3550308", "carros");
     const motos = hashExclusivosMunicipio("3550308", "motos");
-    expect(carros).toContain("cidade=3550308");
+    expect(carros).toBe("#/exclusivos?cidade=3550308");
+    expect(motos).toBe("#/exclusivos?cat=motos-exclusivas&cidade=3550308");
+  });
+
+  it("rótulos pt-BR com e sem nome da cidade", () => {
+    expect(rotuloAtalhoCatalogoExclusivosMunicipio("carros", "São Paulo")).toBe(
+      "Ver carros exclusivos de São Paulo no catálogo",
+    );
+    expect(rotuloAtalhoCatalogoExclusivosMunicipio("motos", "São Paulo")).toBe(
+      "Ver motos exclusivas de São Paulo no catálogo",
+    );
+    expect(rotuloAtalhoCatalogoExclusivosMunicipio("carros")).toBe(
+      "Ver carros exclusivos no catálogo",
+    );
+    expect(rotuloAtalhoCatalogoExclusivosMunicipio("motos", "  ")).toBe(
+      "Ver motos exclusivas no catálogo",
+    );
+  });
+
+  it("htmlAtalho: href e rótulo exatos por tipo", () => {
+    const carros = htmlAtalhoCatalogoExclusivosMunicipio(
+      "3550308",
+      "carros",
+      "São Paulo",
+    );
+    expect(carros).toContain("data-mun-exc-catalogo");
+    expect(carros).toContain('href="#/exclusivos?cidade=3550308"');
+    expect(carros).toContain("Ver carros exclusivos de São Paulo no catálogo");
     expect(carros).not.toContain("motos-exclusivas");
-    expect(motos).toContain("cidade=3550308");
-    expect(motos).toContain("cat=motos-exclusivas");
+
+    const motos = htmlAtalhoCatalogoExclusivosMunicipio(
+      "3550308",
+      "motos",
+      "São Paulo",
+    );
+    expect(motos).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;cidade=3550308"',
+    );
+    expect(motos).toContain("Ver motos exclusivas de São Paulo no catálogo");
+  });
+
+  it("ao montar com ambos: atalho inicial = carros; só-motos = motos", () => {
+    const ambos = htmlExclusivosMunicipio(
+      {
+        carros: [
+          item({
+            marcaNome: "Bugatti",
+            modeloNome: "Chiron",
+            qtdCidade: 1,
+            totalBrasil: 1,
+            tipo: "carros",
+          }),
+        ],
+        motos: [
+          item({
+            marcaNome: "Ducati",
+            modeloNome: "Monster",
+            qtdCidade: 1,
+            totalBrasil: 2,
+            tipo: "motos",
+            categoria: "motos-exclusivas",
+            rotuloCategoria: "Motos exclusivas",
+          }),
+        ],
+      },
+      "3550308",
+      "São Paulo",
+    );
+    expect(ambos).toContain('href="#/exclusivos?cidade=3550308"');
+    expect(ambos).toContain("Ver carros exclusivos de São Paulo no catálogo");
+    expect(ambos).not.toContain("cat=motos-exclusivas");
+    expect(ambos).not.toContain("Ver motos exclusivas");
+
+    const soMotos = htmlExclusivosMunicipio(
+      {
+        carros: [],
+        motos: [
+          item({
+            marcaNome: "Ducati",
+            modeloNome: "Monster",
+            qtdCidade: 1,
+            totalBrasil: 2,
+            tipo: "motos",
+            categoria: "motos-exclusivas",
+            rotuloCategoria: "Motos exclusivas",
+          }),
+        ],
+      },
+      "3550308",
+      "São Paulo",
+    );
+    expect(soMotos).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;cidade=3550308"',
+    );
+    expect(soMotos).toContain("Ver motos exclusivas de São Paulo no catálogo");
+    expect(soMotos).not.toContain("Ver carros exclusivos");
+  });
+
+  it("trocar abas atualiza href e rótulo do atalho (sem misturar)", () => {
+    const ibge = "3550308";
+    const nome = "São Paulo";
+    const hrefCarros = hashExclusivosMunicipio(ibge, "carros");
+    const hrefMotos = hashExclusivosMunicipio(ibge, "motos");
+    const rotuloCarros = rotuloAtalhoCatalogoExclusivosMunicipio(
+      "carros",
+      nome,
+    );
+    const rotuloMotos = rotuloAtalhoCatalogoExclusivosMunicipio("motos", nome);
+
+    const link = {
+      href: hrefCarros,
+      textContent: rotuloCarros,
+      setAttribute(nomeAttr: string, valor: string) {
+        if (nomeAttr === "href") this.href = valor;
+      },
+      getAttribute(nomeAttr: string) {
+        return nomeAttr === "href" ? this.href : null;
+      },
+    };
+
+    const abaCarros = {
+      dataset: { munExcAba: "carros" },
+      attrs: { "aria-selected": "true" } as Record<string, string>,
+      classes: new Set(["mun-exc-aba", "mun-exc-aba-ativa"]),
+      setAttribute(n: string, v: string) {
+        this.attrs[n] = v;
+      },
+      classList: {
+        toggle: (c: string, on?: boolean) => {
+          if (on) abaCarros.classes.add(c);
+          else abaCarros.classes.delete(c);
+        },
+      },
+      listeners: {} as Record<string, EventListener>,
+      addEventListener(tipo: string, fn: EventListener) {
+        this.listeners[tipo] = fn;
+      },
+      focus() {
+        /* no-op */
+      },
+    };
+    const abaMotos = {
+      dataset: { munExcAba: "motos" },
+      attrs: { "aria-selected": "false" } as Record<string, string>,
+      classes: new Set(["mun-exc-aba"]),
+      setAttribute(n: string, v: string) {
+        this.attrs[n] = v;
+      },
+      classList: {
+        toggle: (c: string, on?: boolean) => {
+          if (on) abaMotos.classes.add(c);
+          else abaMotos.classes.delete(c);
+        },
+      },
+      listeners: {} as Record<string, EventListener>,
+      addEventListener(tipo: string, fn: EventListener) {
+        this.listeners[tipo] = fn;
+      },
+      focus() {
+        /* no-op */
+      },
+    };
+
+    const painelCarros = {
+      dataset: { munExcPainel: "carros" },
+      hidden: null as string | null,
+      setAttribute(n: string, v: string) {
+        if (n === "hidden") this.hidden = v;
+      },
+      removeAttribute(n: string) {
+        if (n === "hidden") this.hidden = null;
+      },
+    };
+    const painelMotos = {
+      dataset: { munExcPainel: "motos" },
+      hidden: "until-found" as string | null,
+      setAttribute(n: string, v: string) {
+        if (n === "hidden") this.hidden = v;
+      },
+      removeAttribute(n: string) {
+        if (n === "hidden") this.hidden = null;
+      },
+    };
+
+    const secao = {
+      dataset: { munExcIbge: ibge, munExcNome: nome },
+      querySelector(sel: string) {
+        if (sel === "[data-mun-exc-catalogo]") return link;
+        if (sel === '[data-mun-exc-painel="carros"]') return painelCarros;
+        if (sel === '[data-mun-exc-painel="motos"]') return painelMotos;
+        return null;
+      },
+      querySelectorAll(sel: string) {
+        if (sel === "[data-mun-exc-aba]") return [abaCarros, abaMotos];
+        if (sel === "[data-mun-exc-painel]") return [painelCarros, painelMotos];
+        return [];
+      },
+      addEventListener() {
+        /* beforematch — não exercitado aqui */
+      },
+    };
+
+    const raiz = {
+      querySelector(sel: string) {
+        return sel === "[data-mun-exc]" ? secao : null;
+      },
+    };
+
+    ligarExclusivosMunicipio(raiz as unknown as HTMLElement);
+
+    expect(link.href).toBe(hrefCarros);
+    expect(link.textContent).toBe(rotuloCarros);
+
+    abaMotos.listeners.click?.(new Event("click"));
+    expect(link.href).toBe(hrefMotos);
+    expect(link.textContent).toBe(rotuloMotos);
+    expect(link.href).not.toBe(hrefCarros);
+    expect(abaMotos.attrs["aria-selected"]).toBe("true");
+    expect(abaCarros.attrs["aria-selected"]).toBe("false");
+    expect(painelMotos.hidden).toBeNull();
+    expect(painelCarros.hidden).toBe("until-found");
+
+    abaCarros.listeners.click?.(new Event("click"));
+    expect(link.href).toBe(hrefCarros);
+    expect(link.textContent).toBe(rotuloCarros);
+    expect(link.href).not.toContain("motos-exclusivas");
+  });
+
+  it("atualizarAtalhoCatalogoExclusivosMunicipio é idempotente por tipo", () => {
+    const link = {
+      href: "",
+      textContent: "",
+      setAttribute(n: string, v: string) {
+        if (n === "href") this.href = v;
+      },
+    };
+    const secao = {
+      dataset: { munExcIbge: "4106902", munExcNome: "Curitiba" },
+      querySelector(sel: string) {
+        return sel === "[data-mun-exc-catalogo]" ? link : null;
+      },
+    };
+    atualizarAtalhoCatalogoExclusivosMunicipio(
+      secao as unknown as HTMLElement,
+      "motos",
+    );
+    expect(link.href).toBe(hashExclusivosMunicipio("4106902", "motos"));
+    expect(link.textContent).toBe(
+      rotuloAtalhoCatalogoExclusivosMunicipio("motos", "Curitiba"),
+    );
   });
 });
 
@@ -609,11 +874,21 @@ describe("CSS dedicado municipio-exclusivos", () => {
     expect(css).toContain("min-height: 44px");
   });
 
+  it("CSS do atalho catálogo: centralizado e oculto na impressão", () => {
+    const css = ler("municipio-exclusivos.css");
+    expect(css).toContain(".mun-exc-acoes");
+    expect(css).toMatch(/\.mun-exc-acoes\s*\{[^}]*text-align:\s*center/s);
+    expect(css).toMatch(
+      /@media print[\s\S]*\.mun-exc-acoes\s*\{\s*display:\s*none\s*!important/,
+    );
+  });
+
   it("integração mínima em municipio-mm", () => {
     const mm = ler("municipio-mm.ts");
     expect(mm).toContain("htmlExclusivosMunicipio");
     expect(mm).toContain("rankingExclusivosMunicipio");
     expect(mm).toContain("ligarExclusivosMunicipio");
     expect(mm).toContain('from "./municipio-exclusivos"');
+    expect(mm).toContain("htmlExclusivosMunicipio(rankingExc, codigo, m.nome)");
   });
 });
