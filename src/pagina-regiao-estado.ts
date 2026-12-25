@@ -469,6 +469,7 @@ function secaoHeroLugar(
       ? htmlNavPillsTerritorio(
           { tipo: lugar.tipo, chave: lugar.chave },
           dados.meta.ufs,
+          temaRotaLugar(window.location.hash),
         )
       : "") +
     `</header>` +

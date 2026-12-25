@@ -2093,6 +2093,11 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     expect(pagina).toContain(
       'rolarParaSecaoTerritorio(container, "lug-cor-combustivel")',
     );
+    // Pills de navegação recebem o tema ativo para preservar a sub-rota.
+    expect(pagina).toContain("temaRotaLugar(window.location.hash)");
+    expect(pagina).toMatch(
+      /htmlNavPillsTerritorio\(\s*\{[^}]*\},\s*dados\.meta\.ufs,\s*temaRotaLugar\(window\.location\.hash\),\s*\)/,
+    );
   });
 
   it("lerRota aceita os 6 slugs em estado e região sem mudar a chave da página", () => {

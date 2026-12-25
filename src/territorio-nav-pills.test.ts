@@ -97,6 +97,26 @@ describe("htmlNavPillsRegiao", () => {
       'href="#/regiao/centro-oeste" aria-current="page">Centro-Oeste</a>',
     );
   });
+
+  it("com tema, preserva a sub-rota em todos os links de região", () => {
+    const html = htmlNavPillsRegiao("sudeste", "combustivel");
+    for (const r of REGIOES) {
+      expect(html).toContain(`href="#/regiao/${r.slug}/combustivel"`);
+    }
+    expect(html).toContain(
+      'href="#/regiao/sudeste/combustivel" aria-current="page">Sudeste</a>',
+    );
+    expect(html).not.toContain('href="#/regiao/sul"');
+    expect(html).not.toContain('href="#/regiao/norte"');
+  });
+
+  it("sem tema (undefined/null) mantém links do hub", () => {
+    expect(htmlNavPillsRegiao("sul")).toContain('href="#/regiao/norte"');
+    expect(htmlNavPillsRegiao("sul", null)).toContain('href="#/regiao/norte"');
+    expect(htmlNavPillsRegiao("sul", undefined)).toContain(
+      'href="#/regiao/norte"',
+    );
+  });
 });
 
 describe("htmlNavPillsEstado", () => {
@@ -155,6 +175,31 @@ describe("htmlNavPillsEstado", () => {
   it("UF desconhecida devolve string vazia", () => {
     expect(htmlNavPillsEstado("XX", NOMES_UF)).toBe("");
   });
+
+  it("com tema, preserva nos pills de UF e no link da região", () => {
+    const html = htmlNavPillsEstado("SP", NOMES_UF, "cores");
+    expect(html).toContain(
+      '<a class="lug-nav-pills-regiao" href="#/regiao/sudeste/cores">Sudeste</a>',
+    );
+    for (const uf of ["ES", "MG", "RJ", "SP"]) {
+      expect(html).toContain(`href="#/estado/${uf}/cores"`);
+    }
+    expect(html).toContain(
+      'href="#/estado/SP/cores" title="São Paulo" aria-current="page">SP</a>',
+    );
+    expect(html).not.toContain('href="#/estado/RJ"');
+    expect(html).not.toContain('href="#/regiao/sudeste"');
+  });
+
+  it("sem tema (undefined/null) mantém links do hub", () => {
+    expect(htmlNavPillsEstado("SP", NOMES_UF)).toContain('href="#/estado/RJ"');
+    expect(htmlNavPillsEstado("SP", NOMES_UF, null)).toContain(
+      'href="#/estado/RJ"',
+    );
+    expect(htmlNavPillsEstado("SP", NOMES_UF, undefined)).toContain(
+      'href="#/regiao/sudeste"',
+    );
+  });
 });
 
 describe("htmlNavPillsTerritorio", () => {
@@ -170,6 +215,24 @@ describe("htmlNavPillsTerritorio", () => {
     expect(estado).not.toContain('aria-label="Outras regiões do Brasil"');
     expect(estado).not.toContain('class="lug-pilula">Nordeste</a>');
     expect(estado).toContain('class="lug-nav-pills-regiao"');
+  });
+
+  it("repassa o tema ativo para região e estado", () => {
+    const regiao = htmlNavPillsTerritorio(
+      { tipo: "regiao", chave: "sudeste" },
+      {},
+      "combustivel",
+    );
+    const estado = htmlNavPillsTerritorio(
+      { tipo: "estado", chave: "SP" },
+      NOMES_UF,
+      "cores",
+    );
+    expect(regiao).toBe(htmlNavPillsRegiao("sudeste", "combustivel"));
+    expect(estado).toBe(htmlNavPillsEstado("SP", NOMES_UF, "cores"));
+    expect(regiao).toContain('href="#/regiao/sul/combustivel"');
+    expect(estado).toContain('href="#/estado/RJ/cores"');
+    expect(estado).toContain('href="#/regiao/sudeste/cores"');
   });
 });
 

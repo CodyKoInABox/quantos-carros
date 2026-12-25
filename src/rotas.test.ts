@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   chavePaginaRota,
+  hashEstado,
   hashMarca,
   hashModelo,
   hashMunicipio,
   hashRanking,
+  hashRegiao,
   lerRota,
   slugNome,
 } from "./rotas";
@@ -55,6 +57,34 @@ describe("lerRota", () => {
     expect(lerRota("#/outra")).toEqual({ pagina: "mapa" });
     expect(lerRota("#/municipio/123")).toEqual({ pagina: "mapa" });
     expect(lerRota("#/municipio/abcdefg")).toEqual({ pagina: "mapa" });
+  });
+});
+
+describe("hashEstado / hashRegiao", () => {
+  it("sem tema gera o hub; com tema anexa a sub-rota", () => {
+    expect(hashEstado("sp")).toBe("#/estado/SP");
+    expect(hashEstado("sp", null)).toBe("#/estado/SP");
+    expect(hashEstado("sp", undefined)).toBe("#/estado/SP");
+    expect(hashEstado("sp", "cores")).toBe("#/estado/SP/cores");
+    expect(hashEstado("rj", "combustivel")).toBe("#/estado/RJ/combustivel");
+
+    expect(hashRegiao("Sul")).toBe("#/regiao/sul");
+    expect(hashRegiao("Sul", null)).toBe("#/regiao/sul");
+    expect(hashRegiao("sudeste", "cores")).toBe("#/regiao/sudeste/cores");
+    expect(hashRegiao("centro-oeste", "marcas")).toBe(
+      "#/regiao/centro-oeste/marcas",
+    );
+  });
+
+  it("ida e volta com lerRota nas sub-rotas temáticas", () => {
+    expect(lerRota(hashEstado("DF", "modelos"))).toEqual({
+      pagina: "estado",
+      uf: "DF",
+    });
+    expect(lerRota(hashRegiao("norte", "tipos-de-veiculos"))).toEqual({
+      pagina: "regiao",
+      slug: "norte",
+    });
   });
 });
 
