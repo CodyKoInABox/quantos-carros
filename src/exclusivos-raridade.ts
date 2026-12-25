@@ -166,11 +166,18 @@ export function rotuloFaixaRaridadeExclusivos(
   );
 }
 
-/** Formata fração 0–1 como percentual pt-BR (1 casa). */
+/**
+ * Formata fração 0–1 como percentual pt-BR (1 casa).
+ * Participações positivas abaixo de 0,1% viram "< 0,1%" (evita "0,0%" falso);
+ * zero real permanece "0,0%". O texto já inclui "%".
+ */
 export function formatarPctConcentracao(pct: number): string {
   if (!(pct >= 0) || !Number.isFinite(pct)) return "";
+  const p = pct * 100;
+  if (p === 0) return "0,0%";
+  if (p > 0 && p < 0.1) return "< 0,1%";
   return (
-    (pct * 100).toLocaleString("pt-BR", {
+    p.toLocaleString("pt-BR", {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     }) + "%"

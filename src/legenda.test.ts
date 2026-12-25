@@ -137,6 +137,31 @@ describe("formatarPctDaFrota", () => {
     expect(formatarPctDaFrota(64.2)).toBe("64,2% da frota");
     expect(formatarPctDaFrota(45)).toBe("45% da frota");
   });
+
+  it("zero real permanece 0% da frota", () => {
+    expect(formatarPctDaFrota(0)).toBe("0% da frota");
+    expect(formatarPctDaFrota(-0)).toBe("0% da frota");
+  });
+
+  it("participações positivas < 0,01% viram < 0,01% da frota", () => {
+    expect(formatarPctDaFrota(0.0001)).toBe("< 0,01% da frota");
+    expect(formatarPctDaFrota(0.004)).toBe("< 0,01% da frota");
+    expect(formatarPctDaFrota(0.008)).toBe("< 0,01% da frota");
+    expect(formatarPctDaFrota(0.00999)).toBe("< 0,01% da frota");
+  });
+
+  it("limiar 0,01% e valores normais mantêm formatação existente", () => {
+    expect(formatarPctDaFrota(0.01)).toBe("0,01% da frota");
+    expect(formatarPctDaFrota(0.023)).toBe("0,023% da frota");
+    expect(formatarPctDaFrota(1.23)).toBe("1,2% da frota");
+    expect(formatarPctDaFrota(100)).toBe("100% da frota");
+  });
+
+  it("não duplica o símbolo %", () => {
+    expect(formatarPctDaFrota(0.004)).toBe("< 0,01% da frota");
+    expect(formatarPctDaFrota(0.004)).not.toContain("%%");
+    expect(formatarPctDaFrota(64.2)).not.toContain("%%");
+  });
 });
 
 describe("formatarRotuloFaixa", () => {
