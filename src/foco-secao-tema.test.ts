@@ -5,8 +5,10 @@ import { fileURLToPath } from "node:url";
 import {
   buscaGlobalAberta,
   elementoJaFocavel,
+  ENTRADA_TEMA_SCROLL_INSTANTANEO,
   focarSecaoAposRolagemTema,
   focoEmCampoEditavelSecao,
+  opcoesScrollEntradaTema,
   resolverAlvoFocoSecao,
   type AlvoFocoSecao,
 } from "./foco-secao-tema";
@@ -39,6 +41,17 @@ function alvoFalso(opcoes: {
     },
   };
 }
+
+describe("opcoesScrollEntradaTema", () => {
+  it("usa behavior auto e block start (nunca smooth)", () => {
+    expect(ENTRADA_TEMA_SCROLL_INSTANTANEO).toBe(true);
+    expect(opcoesScrollEntradaTema()).toEqual({
+      behavior: "auto",
+      block: "start",
+    });
+    expect(opcoesScrollEntradaTema().behavior).not.toBe("smooth");
+  });
+});
 
 describe("focoEmCampoEditavelSecao", () => {
   it("detecta input, textarea, select e contentEditable", () => {
@@ -183,7 +196,44 @@ describe("integração nas páginas territoriais", () => {
       const fonte = readFileSync(join(raiz, arq), "utf8");
       expect(fonte).toContain('from "./foco-secao-tema"');
       expect(fonte).toContain("focarSecaoAposRolagemTema");
+      expect(fonte).toContain("ENTRADA_TEMA_SCROLL_INSTANTANEO");
     }
+  });
+
+  it("entrada temática passa scroll instantâneo (não smooth via matchMedia)", () => {
+    const mun = readFileSync(join(raiz, "src/municipio.ts"), "utf8");
+    const corpoMun = mun.slice(
+      mun.indexOf("export function rolarParaTemaMunicipioSeHouver"),
+      mun.indexOf("function ligarNavSecoes"),
+    );
+    expect(corpoMun).toMatch(
+      /rolarParaSecaoMunicipio\(\s*container,\s*secaoId,\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
+    expect(corpoMun).not.toContain("matchMedia");
+    expect(corpoMun).not.toContain('"smooth"');
+
+    const brasil = readFileSync(join(raiz, "src/pagina-brasil.ts"), "utf8");
+    const corpoBr = brasil.slice(
+      brasil.indexOf("function rolarParaTemaBrasilSeHouver"),
+      brasil.indexOf("function fontes("),
+    );
+    expect(corpoBr).toMatch(
+      /rolarParaSecaoTerritorio\(\s*container,\s*secaoId,\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
+    expect(corpoBr).not.toContain("matchMedia");
+
+    const lugar = readFileSync(
+      join(raiz, "src/pagina-regiao-estado.ts"),
+      "utf8",
+    );
+    const corpoLugar = lugar.slice(
+      lugar.indexOf("export function rolarParaTemaLugarSeHouver"),
+      lugar.indexOf("export function agendarReScrollAposListaMunicipios"),
+    );
+    expect(corpoLugar).toMatch(
+      /rolarParaSecaoTerritorio\(\s*container,\s*secaoId,\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
+    expect(corpoLugar).not.toContain("matchMedia");
   });
 
   it("CSS remove outline feio em tabindex=-1 com foco programático de mouse", () => {

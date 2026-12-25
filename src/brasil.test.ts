@@ -663,11 +663,14 @@ describe("temas de #/brasil/<tema>", () => {
     expect(pagina).toContain("temaRotaBrasil");
     expect(pagina).toContain("idSecaoTemaBrasil");
     expect(pagina).toContain("rolarParaTemaBrasilSeHouver");
-    expect(pagina).toContain("rolarParaSecaoTerritorio(container, secaoId)");
+    expect(pagina).toContain("ENTRADA_TEMA_SCROLL_INSTANTANEO");
+    expect(pagina).toMatch(
+      /rolarParaSecaoTerritorio\(\s*container,\s*secaoId,\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
     // /cores → #br-cores; fallback para a seção pai se o sub-bloco ainda não existir.
     expect(pagina).toContain('id: "br-cores"');
-    expect(pagina).toContain(
-      'rolarParaSecaoTerritorio(container, "br-cor-combustivel")',
+    expect(pagina).toMatch(
+      /rolarParaSecaoTerritorio\(\s*container,\s*"br-cor-combustivel",\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
     );
     // /historico → #br-evolucao; re-rola após preencherHistorico.
     expect(pagina).toContain('temaAtivoScroll === "historico"');

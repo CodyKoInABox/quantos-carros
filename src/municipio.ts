@@ -64,7 +64,10 @@ import {
   preencherEvolucao,
   secaoEvolucaoPlaceholder,
 } from "./municipio-historico";
-import { focarSecaoAposRolagemTema } from "./foco-secao-tema";
+import {
+  ENTRADA_TEMA_SCROLL_INSTANTANEO,
+  focarSecaoAposRolagemTema,
+} from "./foco-secao-tema";
 import { hashComparar } from "./comparar";
 import { hashExclusivosCidade } from "./exclusivos";
 import { hashExclusivosMunicipio } from "./municipio-exclusivos";
@@ -732,8 +735,9 @@ export function rolarParaSecaoMunicipio(
 
 /**
  * Rola até a seção de `#/municipio/<cod>/<tema>` depois do DOM local.
- * Respeita `prefers-reduced-motion`. Seguro em jsdom (sem
- * `requestAnimationFrame` / `matchMedia` / `scrollIntoView`).
+ * Sempre instantâneo (`ENTRADA_TEMA_SCROLL_INSTANTANEO`): `smooth` perde
+ * o alvo quando `preencherDimensoes` / MM / histórico ainda crescem a
+ * página. Seguro em jsdom (sem `requestAnimationFrame` / `scrollIntoView`).
  */
 export function rolarParaTemaMunicipioSeHouver(
   container: HTMLElement,
@@ -744,13 +748,13 @@ export function rolarParaTemaMunicipioSeHouver(
   const secaoId = idSecaoTemaMunicipio(tema);
   const tentar = () => {
     if (!container.isConnected) return;
-    let reduzir = false;
-    try {
-      reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    } catch {
-      /* ambiente sem matchMedia (jsdom / Node) */
-    }
-    if (rolarParaSecaoMunicipio(container, secaoId, reduzir)) {
+    if (
+      rolarParaSecaoMunicipio(
+        container,
+        secaoId,
+        ENTRADA_TEMA_SCROLL_INSTANTANEO,
+      )
+    ) {
       focarSecaoAposRolagemTema(
         container.querySelector<HTMLElement>("#" + secaoId),
       );
@@ -758,7 +762,13 @@ export function rolarParaTemaMunicipioSeHouver(
     }
     // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
     if (tema === "cores") {
-      if (rolarParaSecaoMunicipio(container, "mun-cor-combustivel", reduzir)) {
+      if (
+        rolarParaSecaoMunicipio(
+          container,
+          "mun-cor-combustivel",
+          ENTRADA_TEMA_SCROLL_INSTANTANEO,
+        )
+      ) {
         focarSecaoAposRolagemTema(
           container.querySelector<HTMLElement>("#mun-cor-combustivel"),
         );

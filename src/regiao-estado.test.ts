@@ -2100,11 +2100,14 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     expect(pagina).toContain("temaRotaLugar");
     expect(pagina).toContain("idSecaoTemaLugar");
     expect(pagina).toContain("rolarParaTemaLugarSeHouver");
-    expect(pagina).toContain("rolarParaSecaoTerritorio(container, secaoId)");
+    expect(pagina).toContain("ENTRADA_TEMA_SCROLL_INSTANTANEO");
+    expect(pagina).toMatch(
+      /rolarParaSecaoTerritorio\(\s*container,\s*secaoId,\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
     // /cores → #lug-cores; fallback para a seção pai se o sub-bloco ainda não existir.
     expect(pagina).toContain('id: "lug-cores"');
-    expect(pagina).toContain(
-      'rolarParaSecaoTerritorio(container, "lug-cor-combustivel")',
+    expect(pagina).toMatch(
+      /rolarParaSecaoTerritorio\(\s*container,\s*"lug-cor-combustivel",\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
     );
     // Exclusivos/histórico: re-rola após preenchimento assíncrono.
     expect(pagina).toContain('temaAtivoScroll === "exclusivos"');
@@ -2167,11 +2170,12 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
 
     const loc = { hash: "#/estado/sp/historico" };
     vi.stubGlobal("requestAnimationFrame", requestAnimationFrame);
+    // Sem prefers-reduced-motion: re-scroll pós-lista ainda deve ser instantâneo.
     vi.stubGlobal("window", {
       addEventListener,
       removeEventListener,
       location: loc,
-      matchMedia: () => ({ matches: true }),
+      matchMedia: () => ({ matches: false }),
     });
 
     agendarReScrollAposListaMunicipios(container, 1, loc.hash, () => 1);
@@ -2201,7 +2205,10 @@ describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
     // Dois frames (lista → layout) + rAF interno de rolarParaTemaLugarSeHouver.
     expect(frames).toHaveLength(1);
     drenarFrames();
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      behavior: "auto",
+      block: "start",
+    });
     expect(removeEventListener).toHaveBeenCalled();
 
     // Cancelamento: wheel antes do 2º frame impede o re-scroll.
