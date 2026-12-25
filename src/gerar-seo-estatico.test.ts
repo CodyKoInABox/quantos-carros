@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   HASH_EXCLUSIVOS_CARROS,
   HASH_EXCLUSIVOS_MOTOS,
@@ -192,15 +192,6 @@ function lerBreadcrumbList(html: string) {
   const ultimo = ld.itemListElement[ld.itemListElement.length - 1];
   return { ld, ultimo };
 }
-
-const dirsTemp: string[] = [];
-
-afterEach(() => {
-  while (dirsTemp.length) {
-    const d = dirsTemp.pop();
-    if (d) rmSync(d, { recursive: true, force: true });
-  }
-});
 
 describe("slugNome", () => {
   it("normaliza acentos e espaços", () => {
@@ -2795,11 +2786,13 @@ describe("montarSitemap", () => {
 });
 
 describe("gerarSeoEstatico (integração leve)", () => {
-  it("grava brasil, estado, cidade, marca, marca×cidade, marca×estado, marca×região, modelo×estado, modelo×cidade e sitemap com números reais", () => {
-    const dirDist = mkdtempSync(join(tmpdir(), "qc-seo-"));
-    dirsTemp.push(dirDist);
+  /** Saída compartilhada: uma única geração das páginas SEO para todos os its. */
+  let dirDist: string;
+  let stats: ReturnType<typeof gerarSeoEstatico>;
 
-    const stats = gerarSeoEstatico({
+  beforeAll(() => {
+    dirDist = mkdtempSync(join(tmpdir(), "qc-seo-"));
+    stats = gerarSeoEstatico({
       dirDist,
       topCidades: 30,
       topMarcas: 20,
@@ -2809,7 +2802,13 @@ describe("gerarSeoEstatico (integração leve)", () => {
       topModelosPorIconica: 2,
       topModelosPorLuxo: 8,
     });
+  }, 60_000);
 
+  afterAll(() => {
+    rmSync(dirDist, { recursive: true, force: true });
+  });
+
+  it("cobertura de páginas (stats) dentro do orçamento SEO", () => {
     expect(stats.brasil).toBe(1);
     expect(stats.brasilTematicas).toBe(5);
     expect(stats.estados).toBe(27);
@@ -2848,7 +2847,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     // Marca × Região: ~100–150 páginas (marcas curadas × 5 regiões com frota > 0)
     expect(stats.marcaRegioes).toBeGreaterThanOrEqual(100);
     expect(stats.marcaRegioes).toBeLessThanOrEqual(150);
+  });
 
+  it("grava brasil, estado, cidade, marca, marca×cidade, marca×estado, marca×região, modelo×estado, modelo×cidade e sitemap com números reais", () => {
     const brasil = readFileSync(join(dirDist, "brasil/index.html"), "utf8");
     expect(brasil).toContain("Quantos carros tem no Brasil?");
     expect(brasil).toMatch(/\d{1,3}(\.\d{3})+/); // número formatado
