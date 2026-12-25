@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { lerRota, HASH_SOBRE } from "./rotas";
 import {
   ARIA_BREADCRUMB_SOBRE,
+  descGuiaMapaSobre,
   GUIA_POR_ONDE_COMECAR,
   HASH_DUELO_SOBRE,
   HASH_INICIO_SOBRE,
@@ -11,6 +12,7 @@ import {
   rotulosEletricos,
 } from "./pagina-sobre";
 import type { Dados } from "./dados";
+import { formatarInteiro } from "./format";
 import { tituloMunicipio, tituloPagina, TITULO_MAPA } from "./titulos";
 import { botaoCopiarLink, copiarTexto, TEXTO_COPIADO } from "./copiar-link";
 
@@ -25,6 +27,8 @@ const ler = (p: string) =>
 
 const meta = ler("meta.json");
 const municipios = ler("municipios.json");
+const totalMunicipios = Object.keys(municipios).length;
+const totalMunicipiosFmt = formatarInteiro(totalMunicipios);
 const dados = { meta, municipios } as unknown as Dados;
 const metas = {
   historico: ler("historico/meta.json"),
@@ -61,7 +65,7 @@ describe("breadcrumb Início › Sobre", () => {
   });
 
   it("htmlSobre inclui o breadcrumb no topo", () => {
-    const html = htmlSobre(dados, metas, Object.keys(municipios).length);
+    const html = htmlSobre(dados, metas, totalMunicipios);
     expect(html).toContain(htmlBreadcrumbSobre());
     expect(html.indexOf("data-sobre-breadcrumb")).toBeLessThan(
       html.indexOf("sobre-ui-titulo"),
@@ -70,7 +74,7 @@ describe("breadcrumb Início › Sobre", () => {
 });
 
 describe("página sobre", () => {
-  const html = htmlSobre(dados, metas, Object.keys(municipios).length);
+  const html = htmlSobre(dados, metas, totalMunicipios);
 
   it("mostra as datas lidas dos metadados", () => {
     expect(html).toContain("outubro de 2026");
@@ -93,17 +97,37 @@ describe("página sobre", () => {
       "Elétricos e híbridos",
       "GPL-3.0",
       "https://github.com/CodyKoInABox/quantos-carros",
-      "5.571",
+      totalMunicipiosFmt,
     ])
       expect(html).toContain(t);
     expect(html).toContain("data-copiar-link");
+  });
+
+  it("não expõe nomes de arquivo .json nem caminhos public/data/ no HTML", () => {
+    expect(html).not.toMatch(/\.json/i);
+    expect(html).not.toContain("public/data/");
+    expect(html).toContain("base principal de frota municipal");
+    expect(html).toContain("base de características da frota");
+    expect(html).toContain("índice de marcas e modelos");
+  });
+
+  it("alinha a contagem de municípios do KPI e do cartão do mapa", () => {
+    expect(totalMunicipios).toBe(5571);
+    expect(totalMunicipiosFmt).toBe("5.571");
+    expect(html).toContain(
+      `<span class="sobre-ui-metrica-valor">${totalMunicipiosFmt}</span>`,
+    );
+    expect(html).toContain("municípios cobertos");
+    expect(html).toContain(descGuiaMapaSobre(totalMunicipios));
+    expect(html).toContain(`Explore ${totalMunicipiosFmt} municípios`);
+    expect(html).not.toContain("5.570 municípios");
   });
 
   it("tem guia Por onde começar e atalhos para as áreas principais", () => {
     expect(html).toContain("Por onde começar");
     expect(html).toContain('aria-label="Por onde começar"');
     expect(html).toContain("Mapa interativo");
-    expect(html).toContain("5.570 municípios");
+    expect(html).toContain(`Explore ${totalMunicipiosFmt} municípios`);
     expect(html).toContain("Carros e motos exclusivos");
     expect(html).toContain("Comparar e Duelo");
     expect(html).toContain("Favoritos");
@@ -183,7 +207,9 @@ describe("página sobre", () => {
       }
       expect(html).toContain(`href="${cartao.href}"`);
       expect(html).toContain(cartao.titulo);
-      expect(html).toContain(cartao.desc);
+      const desc =
+        cartao.href === "#/" ? descGuiaMapaSobre(totalMunicipios) : cartao.desc;
+      expect(html).toContain(desc);
     }
     expect(HASH_DUELO_SOBRE).toBe("#/comparar/modelos");
     expect(lerRota("#/duelo").pagina).toBe("mapa");
@@ -201,9 +227,9 @@ describe("página sobre", () => {
 
   it("explica planilhas separadas da SENATRAN e metadados reais", () => {
     expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
-    expect(html).toContain("meta.json");
-    expect(html).toContain("dim/meta.json");
-    expect(html).toContain("mm/indice.json");
+    expect(html).toContain("base principal de frota municipal");
+    expect(html).toContain("base de características da frota");
+    expect(html).toContain("índice de marcas e modelos");
     expect(html).toContain("sem inventar a interseção entre dimensões");
     expect(html).toContain("perfil local SENATRAN");
     expect(html).toContain("cartograma de 27 UFs");
@@ -1187,7 +1213,9 @@ describe("página sobre", () => {
     expect(html).not.toContain("61 no total");
     expect(html).not.toContain("59 no total");
     expect(html).not.toContain("54 no total");
-    expect(html).toContain("validados contra dim/meta.json");
+    expect(html).toContain(
+      "validados contra a base de características da frota",
+    );
     expect(html).not.toContain("50 no total");
     expect(html).not.toContain("46 no total");
     expect(html).not.toContain("41 no total");
