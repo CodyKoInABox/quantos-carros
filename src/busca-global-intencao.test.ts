@@ -21,12 +21,18 @@ import {
   HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_MOTOS_EXCLUSIVAS_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
   HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_INTENCAO,
+  HASH_RANKING_MARCAS_INTENCAO,
+  HASH_RANKING_MARCAS_MOTOS_INTENCAO,
+  HASH_RANKING_MODELOS_INTENCAO,
+  HASH_RANKING_MODELOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   ehHrefCompararIntencao,
+  ehHrefRankingMmIntencao,
   extrairMarcasCompararIntencao,
   extrairModelosCompararIntencao,
   extrairMunicipiosCompararIntencao,
@@ -45,6 +51,7 @@ import {
   normalizarConsultaNatural,
   PLURAIS_MARCA_PT,
   resolverHrefCompararIntencao,
+  resolverHrefRankingMmIntencao,
   singularizarTermoMarca,
   slugRegiaoDoLocalTematicoIntencao,
   ufDoLocalTematicoIntencao,
@@ -341,9 +348,73 @@ describe("detectarPaginasIntencao", () => {
     expect(
       detectarPaginasIntencao(["cidades", "com", "mais", "motos"]),
     ).toEqual([HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["estados", "com", "mais", "motos"]),
+    ).toEqual([HASH_RANKING_ESTADOS_MOTOS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["estados", "com", "mais", "veiculos"]),
+    ).toEqual([HASH_RANKING_ESTADOS_INTENCAO]);
     expect(detectarPaginasIntencao(["ranking"])).toEqual([
       HASH_RANKING_INTENCAO,
     ]);
+  });
+
+  it("resolverHrefRankingMmIntencao — marcas/modelos com rotas reais", () => {
+    expect(resolverHrefRankingMmIntencao(["ranking", "de", "marcas"])).toBe(
+      HASH_RANKING_MARCAS_INTENCAO,
+    );
+    expect(resolverHrefRankingMmIntencao(["marcas", "mais", "populares"])).toBe(
+      HASH_RANKING_MARCAS_INTENCAO,
+    );
+    expect(
+      resolverHrefRankingMmIntencao([
+        "marcas",
+        "com",
+        "mais",
+        "carros",
+        "no",
+        "brasil",
+      ]),
+    ).toBe(HASH_RANKING_MARCAS_INTENCAO);
+    expect(resolverHrefRankingMmIntencao(["ranking", "de", "modelos"])).toBe(
+      HASH_RANKING_MODELOS_INTENCAO,
+    );
+    expect(
+      resolverHrefRankingMmIntencao([
+        "modelos",
+        "mais",
+        "populares",
+        "no",
+        "brasil",
+      ]),
+    ).toBe(HASH_RANKING_MODELOS_INTENCAO);
+    expect(
+      resolverHrefRankingMmIntencao([
+        "carros",
+        "mais",
+        "comuns",
+        "no",
+        "brasil",
+      ]),
+    ).toBe(HASH_RANKING_MODELOS_INTENCAO);
+    expect(
+      resolverHrefRankingMmIntencao([
+        "motos",
+        "mais",
+        "comuns",
+        "no",
+        "brasil",
+      ]),
+    ).toBe(HASH_RANKING_MODELOS_MOTOS_INTENCAO);
+    expect(
+      resolverHrefRankingMmIntencao(["marcas", "com", "mais", "motos"]),
+    ).toBe(HASH_RANKING_MARCAS_MOTOS_INTENCAO);
+    expect(resolverHrefRankingMmIntencao(["ranking"])).toBeNull();
+    expect(resolverHrefRankingMmIntencao(["marcas", "exclusivas"])).toBeNull();
+    expect(ehHrefRankingMmIntencao(HASH_RANKING_MARCAS_INTENCAO)).toBe(true);
+    expect(ehHrefRankingMmIntencao(HASH_RANKING_MODELOS_INTENCAO)).toBe(true);
+    expect(ehHrefRankingMmIntencao(HASH_RANKING_INTENCAO)).toBe(false);
+    expect(ehHrefRankingMmIntencao(HASH_RANKING_ESTADOS_INTENCAO)).toBe(false);
   });
 
   it("dimensões temáticas nacionais (combustível / cores / ano / tipos / histórico)", () => {
@@ -1054,7 +1125,9 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ["cidades com mais motos", HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO],
     ["municipios com mais motos", HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO],
     ["estados com mais carros", HASH_RANKING_ESTADOS_INTENCAO],
+    ["estados com mais veiculos", HASH_RANKING_ESTADOS_INTENCAO],
     ["ranking de estados", HASH_RANKING_ESTADOS_INTENCAO],
+    ["estados com mais motos", HASH_RANKING_ESTADOS_MOTOS_INTENCAO],
     [
       "ranking de estados por habitante",
       HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
@@ -1063,12 +1136,24 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       "estados com mais carros por habitante",
       HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
     ],
+    ["ranking de marcas", HASH_RANKING_MARCAS_INTENCAO],
+    ["marcas mais populares", HASH_RANKING_MARCAS_INTENCAO],
+    ["marcas com mais carros no brasil", HASH_RANKING_MARCAS_INTENCAO],
+    ["marcas mais comuns", HASH_RANKING_MARCAS_INTENCAO],
+    ["ranking de modelos", HASH_RANKING_MODELOS_INTENCAO],
+    ["modelos mais populares no brasil", HASH_RANKING_MODELOS_INTENCAO],
+    ["modelos mais comuns", HASH_RANKING_MODELOS_INTENCAO],
+    ["carros mais comuns no brasil", HASH_RANKING_MODELOS_INTENCAO],
+    ["motos mais comuns no brasil", HASH_RANKING_MODELOS_MOTOS_INTENCAO],
+    ["marcas com mais motos", HASH_RANKING_MARCAS_MOTOS_INTENCAO],
   ])("“%s” → %s", (q, href) => {
     const i = interpretarIntencaoBuscaGlobal(q, ctx);
     expect(i.paginasPrioritarias).toEqual([href]);
     expect(i.grupoExclusivos).toBeNull();
     expect(i.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
     expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
+    expect(i.consultaBusca).toBe("");
+    expect(i.marcasCandidatas).toEqual([]);
   });
 
   it("não confunde ranking de frota com exclusivos ou Brasil", () => {
@@ -1089,6 +1174,31 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     expect(motosCid.paginasPrioritarias).not.toContain(
       HASH_MOTOS_EXCLUSIVAS_INTENCAO,
     );
+
+    const marcasBr = interpretarIntencaoBuscaGlobal(
+      "marcas mais populares no brasil",
+      ctx,
+    );
+    expect(marcasBr.paginasPrioritarias).toEqual([
+      HASH_RANKING_MARCAS_INTENCAO,
+    ]);
+    expect(marcasBr.paginasPrioritarias).not.toContain(HASH_BRASIL);
+    expect(marcasBr.consultaBusca).toBe("");
+  });
+
+  it("ranking MM nacional não quebra marcas/modelos em UF/cidade", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal("marcas mais comuns em sp", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaEstadoIntencao("SP", "marcas")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("modelos mais comuns em sp", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaEstadoIntencao("SP", "modelos")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("marcas em campinas", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaMunicipioIntencao("3509502", "marcas")]);
   });
 
   it("não quebra intenções já existentes (marca, exclusivos, cores)", () => {

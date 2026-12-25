@@ -30,7 +30,12 @@ import {
   HASH_COMPARAR_MODELOS_INTENCAO,
   HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
   HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
+  HASH_RANKING_MARCAS_INTENCAO,
+  HASH_RANKING_MARCAS_MOTOS_INTENCAO,
+  HASH_RANKING_MODELOS_INTENCAO,
+  HASH_RANKING_MODELOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
@@ -422,6 +427,7 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     aliases: [
       "ranking de estados",
       "estados com mais carros",
+      "estados com mais veiculos",
       "ranking estados",
     ],
   },
@@ -453,6 +459,54 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
       "cidades com mais motos",
       "municipios com mais motos",
       "ranking de motos",
+    ],
+  },
+  {
+    titulo: "Estados com mais motos",
+    detalhe: "ranking · estados",
+    href: HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
+    aliases: [
+      "estados com mais motos",
+      "ranking de estados com mais motos",
+      "estados com mais motocicletas",
+    ],
+  },
+  {
+    titulo: "Ranking de marcas",
+    detalhe: "ranking · marcas",
+    href: HASH_RANKING_MARCAS_INTENCAO,
+    aliases: [
+      "ranking de marcas",
+      "marcas mais populares",
+      "marcas com mais carros",
+      "marcas mais comuns",
+    ],
+  },
+  {
+    titulo: "Ranking de modelos",
+    detalhe: "ranking · modelos",
+    href: HASH_RANKING_MODELOS_INTENCAO,
+    aliases: [
+      "ranking de modelos",
+      "modelos mais populares",
+      "modelos mais comuns",
+      "carros mais comuns",
+    ],
+  },
+  {
+    titulo: "Marcas de motos",
+    detalhe: "ranking · motos",
+    href: HASH_RANKING_MARCAS_MOTOS_INTENCAO,
+    aliases: ["marcas com mais motos", "marcas de motos"],
+  },
+  {
+    titulo: "Modelos de motos",
+    detalhe: "ranking · motos",
+    href: HASH_RANKING_MODELOS_MOTOS_INTENCAO,
+    aliases: [
+      "motos mais comuns",
+      "motos mais populares",
+      "modelos de motos mais comuns",
     ],
   },
   {
@@ -543,6 +597,26 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   [HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO]: {
     titulo: "Cidades com mais motos",
     detalhe: "ranking · municípios",
+  },
+  [HASH_RANKING_ESTADOS_MOTOS_INTENCAO]: {
+    titulo: "Estados com mais motos",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MARCAS_INTENCAO]: {
+    titulo: "Ranking de marcas",
+    detalhe: "ranking · marcas",
+  },
+  [HASH_RANKING_MODELOS_INTENCAO]: {
+    titulo: "Ranking de modelos",
+    detalhe: "ranking · modelos",
+  },
+  [HASH_RANKING_MARCAS_MOTOS_INTENCAO]: {
+    titulo: "Marcas de motos",
+    detalhe: "ranking · motos",
+  },
+  [HASH_RANKING_MODELOS_MOTOS_INTENCAO]: {
+    titulo: "Modelos de motos",
+    detalhe: "ranking · motos",
   },
 };
 
