@@ -14,7 +14,7 @@ import {
   ESTADO_PADRAO,
   hashRankingMunicipios,
 } from "./ranking-municipios-estado";
-import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
+import { HASH_BRASIL, HASH_EXCLUSIVOS, HASH_PESQUISA } from "./rotas";
 
 /** Classe do chrome com polimento tipográfico / divulgação progressiva. */
 export const CLASSE_CHROME_RANKING_MODERNO = "rm-chrome rmm-chrome";
@@ -33,6 +33,42 @@ export const HASH_RANKING_EXCLUSIVOS_CARROS = HASH_EXCLUSIVOS;
 
 /** Catálogo de motos exclusivas (estritamente separado dos carros). */
 export const HASH_RANKING_EXCLUSIVOS_MOTOS = `${HASH_EXCLUSIVOS}?cat=motos-exclusivas`;
+
+/** Hub de rankings (`#/ranking`) — âncora do breadcrumb e da descoberta. */
+export const HASH_RANKING_HUB = "#/ranking";
+
+/** Aba Estados (sem query). */
+export const HASH_RANKING_ESTADOS = "#/ranking/estados";
+
+/** Aba Municípios / Cidades (sem query). */
+export const HASH_RANKING_MUNICIPIOS = "#/ranking/municipios";
+
+/** Home / mapa (`#/`) — âncora do breadcrumb `Início`. */
+export const HASH_INICIO_RANKING = "#/";
+
+/** Comparador vazio (descoberta). */
+export const HASH_RANKING_COMPARAR = "#/comparar";
+
+/** Classe do breadcrumb nas abas territoriais (reusa tipografia `.mun-breadcrumb`). */
+export const CLASSE_BREADCRUMB_RANKING = "mun-breadcrumb rm-breadcrumb";
+
+/** `aria-label` da trilha Início › Rankings › … */
+export const ARIA_BREADCRUMB_RANKING = "Você está em";
+
+/** Id estável da faixa de descoberta no topo das abas territoriais. */
+export const ID_RM_DESCOBERTA = "rm-descoberta-atalhos";
+
+/** `aria-label` da faixa de caminhos de descoberta. */
+export const ARIA_DESCOBERTA_RANKING = "Explorar a partir dos rankings";
+
+/** Folha atual do breadcrumb nas páginas dedicadas. */
+export type FolhaRankingTerritorio = "estados" | "municipios";
+
+/** Item da faixa de descoberta no topo. */
+export interface AtalhoDescobertaRankingTerritorio {
+  href: string;
+  rotulo: string;
+}
 
 /** Aba ativa do seletor principal (ou `resumo` = visão geral MM). */
 export type AbaRankingAtiva =
@@ -90,6 +126,94 @@ export function htmlAtalhosDescobertaRanking(): string {
     ` <span class="rm-chrome-sep" aria-hidden="true">·</span> ` +
     `<a href="${esc(HASH_BRASIL)}">Regiões</a>` +
     `</p>`
+  );
+}
+
+/**
+ * Caminhos principais a partir das abas territoriais (hub Rankings,
+ * exclusivos carros ≠ motos, Comparar, Pesquisar). Ordem fixa e escaneável.
+ * Só links — nunca abre o popover Filtros.
+ */
+export function atalhosDescobertaRankingTerritorio(): readonly AtalhoDescobertaRankingTerritorio[] {
+  return [
+    { href: HASH_RANKING_HUB, rotulo: "Rankings" },
+    { href: HASH_RANKING_EXCLUSIVOS_CARROS, rotulo: "Carros exclusivos" },
+    { href: HASH_RANKING_EXCLUSIVOS_MOTOS, rotulo: "Motos exclusivas" },
+    { href: HASH_RANKING_COMPARAR, rotulo: "Comparar" },
+    { href: HASH_PESQUISA, rotulo: "Pesquisar" },
+  ];
+}
+
+/** Item do breadcrumb (`<li><a>…</a></li>`). */
+function itemBreadcrumbRanking(
+  href: string,
+  rotulo: string,
+  atual = false,
+): string {
+  const aria = atual ? ' aria-current="page"' : "";
+  return `<li><a href="${esc(href)}"${aria}>${esc(rotulo)}</a></li>`;
+}
+
+/**
+ * Trilha clara nas abas territoriais:
+ * - `#/ranking/estados` → Início › Rankings › Estados
+ * - `#/ranking/municipios` → Início › Rankings › Municípios
+ */
+export function htmlBreadcrumbRankingTerritorio(
+  folha: FolhaRankingTerritorio,
+): string {
+  const atualHref =
+    folha === "estados" ? HASH_RANKING_ESTADOS : HASH_RANKING_MUNICIPIOS;
+  const atualRotulo = folha === "estados" ? "Estados" : "Municípios";
+  return (
+    `<nav class="${CLASSE_BREADCRUMB_RANKING}" data-rm-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_RANKING}">` +
+    `<ol>` +
+    itemBreadcrumbRanking(HASH_INICIO_RANKING, "Início") +
+    itemBreadcrumbRanking(HASH_RANKING_HUB, "Rankings") +
+    itemBreadcrumbRanking(atualHref, atualRotulo, true) +
+    `</ol></nav>`
+  );
+}
+
+/**
+ * Faixa enxuta de descoberta no topo: links claros, divulgação progressiva
+ * (sem empilhar blocos nem abrir popovers). Carros e motos sempre separados.
+ */
+export function htmlDescobertaRankingTerritorio(): string {
+  const itens = atalhosDescobertaRankingTerritorio();
+  const links = itens
+    .map((a, i) => {
+      const link =
+        `<a class="rm-descoberta-atalho" href="${esc(a.href)}">` +
+        `${esc(a.rotulo)}</a>`;
+      if (i >= itens.length - 1) return link;
+      return (
+        link + ` <span class="rm-descoberta-sep" aria-hidden="true">·</span> `
+      );
+    })
+    .join("");
+  return (
+    `<nav class="rm-descoberta-nav" id="${ID_RM_DESCOBERTA}" ` +
+    `aria-label="${ARIA_DESCOBERTA_RANKING}">` +
+    `<span class="rm-descoberta-rotulo">Explorar</span>` +
+    `<span class="rm-descoberta-links">${links}</span>` +
+    `</nav>`
+  );
+}
+
+/**
+ * Orientação do topo nas abas territoriais: breadcrumb + faixa de descoberta.
+ * Um bloco só — cabe na coluna central de 64rem; não abre Filtros.
+ */
+export function htmlOrientacaoRankingTerritorio(
+  folha: FolhaRankingTerritorio,
+): string {
+  return (
+    `<div class="rm-orientacao">` +
+    htmlBreadcrumbRankingTerritorio(folha) +
+    htmlDescobertaRankingTerritorio() +
+    `</div>`
   );
 }
 
