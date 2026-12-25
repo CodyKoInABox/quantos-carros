@@ -1,7 +1,7 @@
 /**
- * Orientação dos sub-comparadores: breadcrumb + faixa de 4 modos
- * na coluna centralizada (máx. 64rem). Importado só por
- * `comparar-navegacao.ts` — não edita style.css.
+ * Orientação do comparador (`#/comparar` + sub-rotas): breadcrumb +
+ * faixa de 4 modos na coluna centralizada (máx. 64rem). Importado só
+ * por `comparar-navegacao.ts` — não edita style.css.
  */
 
 .cmp-navegacao {

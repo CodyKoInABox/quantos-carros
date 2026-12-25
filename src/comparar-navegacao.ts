@@ -1,7 +1,8 @@
 /**
- * Orientação dos sub-comparadores (`#/comparar/estados`, `#/comparar/regioes`,
- * `#/comparar/marcas`, `#/comparar/modelos`): breadcrumb acessível + faixa
- * enxuta dos 4 modos (Cidades | Estados | Regiões | Marcas e modelos).
+ * Orientação do comparador (`#/comparar` e sub-rotas `#/comparar/estados`,
+ * `#/comparar/regioes`, `#/comparar/marcas`, `#/comparar/modelos`):
+ * breadcrumb acessível + faixa enxuta dos 4 modos
+ * (Cidades | Estados | Regiões | Marcas e modelos).
  * CSS isolado em `comparar-navegacao.css` — não editar style.css / SEO / busca.
  */
 
@@ -106,21 +107,23 @@ function itemBc(href: string, rotulo: string, atual = false): string {
 }
 
 /**
- * Breadcrumb acessível nos sub-comparadores:
- * Início › Comparar › Estados | Regiões | Marcas e modelos.
+ * Breadcrumb acessível:
+ * - Hub `#/comparar`: Início › Comparar
+ * - Sub-rotas: Início › Comparar › Estados | Regiões | Marcas e modelos
  */
-export function htmlBreadcrumbComparar(
-  modo: Exclude<ModoCompararNav, "cidades">,
-): string {
-  const rotulo = ROTULO_BREADCRUMB_MODO[modo];
-  const hrefAtual = HASH_BREADCRUMB_MODO[modo];
+export function htmlBreadcrumbComparar(modo: ModoCompararNav): string {
+  const degraus =
+    modo === "cidades"
+      ? itemBc(HASH_INICIO_COMPARAR, "Início") +
+        itemBc(HASH_COMPARAR_CIDADES, "Comparar", true)
+      : itemBc(HASH_INICIO_COMPARAR, "Início") +
+        itemBc(HASH_COMPARAR_CIDADES, "Comparar") +
+        itemBc(HASH_BREADCRUMB_MODO[modo], ROTULO_BREADCRUMB_MODO[modo], true);
   return (
     `<nav class="${CLASSE_CMP_BC}" data-cmp-breadcrumb ` +
     `aria-label="${ARIA_BREADCRUMB_COMPARAR}">` +
     `<ol>` +
-    itemBc(HASH_INICIO_COMPARAR, "Início") +
-    itemBc(HASH_COMPARAR_CIDADES, "Comparar") +
-    itemBc(hrefAtual, rotulo, true) +
+    degraus +
     `</ol></nav>`
   );
 }
@@ -150,12 +153,10 @@ export function htmlModosComparar(ativo: ModoCompararNav): string {
 }
 
 /**
- * Orientação do topo nos sub-comparadores: breadcrumb + faixa de modos.
+ * Orientação do topo: breadcrumb + faixa de modos.
  * Um bloco só — sem painéis pesados; cabe na coluna central de 64rem.
  */
-export function htmlOrientacaoComparar(
-  modo: Exclude<ModoCompararNav, "cidades">,
-): string {
+export function htmlOrientacaoComparar(modo: ModoCompararNav): string {
   return (
     `<div class="${CLASSE_CMP_NAV}" data-cmp-orientacao>` +
     htmlBreadcrumbComparar(modo) +

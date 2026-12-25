@@ -102,8 +102,9 @@ import {
   htmlPerfilComparacaoLugares,
   nomeCsvPerfilComparacao,
 } from "./comparar-perfil";
-import { abasComparar, renderizarComparadorMM } from "./pagina-comparar-mm";
+import { htmlOrientacaoComparar } from "./comparar-navegacao";
 import type { AbaComparar } from "./comparar-mm-rotas";
+import { renderizarComparadorMM } from "./pagina-comparar-mm";
 import {
   calcularPlacarTerritorial,
   hashPesquisaDaComparacaoMunicipios,
@@ -1189,7 +1190,7 @@ export function renderizarComparador(
     cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar municípios";
   let html =
     topo +
-    abasComparar("cidades") +
+    htmlOrientacaoComparar("cidades") +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${
       cs.length >= 2 ? "Comparando: " : ""
     }${esc(titulo)}</h2>` +
