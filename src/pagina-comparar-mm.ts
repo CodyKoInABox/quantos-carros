@@ -13,7 +13,6 @@ import {
   hashModelo,
   hashMunicipio,
 } from "./rotas";
-import { linkMapa } from "./link-mapa";
 import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoCopiarLink } from "./copiar-link";
@@ -26,7 +25,6 @@ import {
   envolverDetalheComparar,
   fichasComInverterEntre,
   htmlMaisAcoes,
-  htmlTopoComparar,
   ligarDetalhesImpressao,
   ligarMaisAcoes,
 } from "./comparar-ui";
@@ -91,6 +89,7 @@ import {
 } from "./comparar-ranking-ux";
 import { htmlExemplosDueloVazio } from "./comparar-exemplos-moderno";
 import { listarElegiveisDuelo, sortearDueloAleatorio } from "./duelo-sugestoes";
+import { htmlOrientacaoComparar } from "./comparar-navegacao";
 
 /** Escopo do CSS `duelo-modelos-moderno.css` (só `#/comparar/modelos`). */
 export const CLASSE_DUELO_MODELOS_MODERNO = "duelo-modelos-moderno";
@@ -895,14 +894,14 @@ export async function renderizarComparadorMM(
 ): Promise<void> {
   const id = ++renderAtual;
   const comModelo = comModeloAtual(aba);
-  const barraVoltar = (
+  // Marcas e Modelos compartilham o mesmo modo na faixa de navegação.
+  const orientacao = htmlOrientacaoComparar("mm");
+  const barraAcoes = (
     comAcoes: boolean,
     atalhos = "",
     comCartaoImagem = false,
   ) =>
-    '<p class="cmp-voltar"><a href="' +
-    esc(linkMapa()) +
-    '" data-voltar>← Voltar ao mapa</a> · ' +
+    '<p class="cmp-voltar cmp-voltar-acoes">' +
     botaoCopiarLink() +
     (comAcoes
       ? " · " +
@@ -921,10 +920,10 @@ export async function renderizarComparadorMM(
     botaoImprimir() +
     (atalhos ? " · " + atalhos : "") +
     "</p>";
-  const voltar = barraVoltar(false);
+  const acoesSimples = barraAcoes(false);
   container.innerHTML =
-    voltar +
-    abasComparar(aba) +
+    orientacao +
+    acoesSimples +
     '<p class="carregando-mm" aria-busy="true">Carregando ' +
     rotuloPlural(aba) +
     "…</p>";
@@ -1037,15 +1036,13 @@ export async function renderizarComparadorMM(
     // No Duelo, Trocar fica no menu; o sorteio permanece no hero.
     if (botaoInverter) itensMaisAcoesDuelo.push(botaoInverter);
     if (atalhoMarcas) itensMaisAcoesDuelo.push(atalhoMarcas);
+    // Duelo: só "Mais ações" no topo — Início fica no breadcrumb da orientação.
     const topoDuelo = paginaDuelo
-      ? htmlTopoComparar({
-          hrefVoltar: linkMapa(),
-          maisAcoes: htmlMaisAcoes(itensMaisAcoesDuelo, "cmp-duelo-mais-acoes"),
-        })
-      : barraVoltar(cols.length >= 2, atalhosCmp, cartaoDuelo);
+      ? `<div class="cmp-topo cmp-fluxo-ux"><div class="cmp-topo-acoes">${htmlMaisAcoes(itensMaisAcoesDuelo, "cmp-duelo-mais-acoes")}</div></div>`
+      : barraAcoes(cols.length >= 2, atalhosCmp, cartaoDuelo);
     const html =
+      orientacao +
       topoDuelo +
-      abasComparar(aba) +
       '<header class="municipio-cabecalho mun-hero' +
       (paginaDuelo ? " cmp-duelo-hero" : "") +
       '">' +
@@ -1259,7 +1256,7 @@ export async function renderizarComparadorMM(
     mostrarErroRede(
       container,
       () => void renderizarComparadorMM(container, dados, aba, pedidos),
-      { prefixoHtml: voltar + abasComparar(aba) },
+      { prefixoHtml: orientacao + acoesSimples },
     );
   }
 }
