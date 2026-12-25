@@ -21,7 +21,9 @@ import {
   MARCAS_MOTOS_EXCLUSIVAS,
   NOME_SEM_MODELO_INFORMADO,
   REGIOES,
+  SLUGS_UF,
   TOP_CIDADES,
+  TOP_CIDADES_EXCLUSIVOS,
   TOP_CIDADES_POR_MARCA,
   URL_BASE,
   agregarCidadesDoBlocoMarca,
@@ -32,21 +34,26 @@ import {
   desfazerDelta,
   ehMarcaCarroExclusivo,
   ehMarcaMotoExclusiva,
+  ehSlugUf,
   eModeloSemInformacao,
   escapeHtml,
   formatarNumero,
   formatarParticipacao,
   formatarPorMil,
   gerarSeoEstatico,
+  hashExclusivosCarrosCidade,
   hashExclusivosCarrosUf,
+  hashExclusivosMotosCidade,
   hashExclusivosMotosUf,
   incluirTodosEstadosDaMarca,
   lastmodDeMeta,
   linksMarcaCidadeDeExclusivos,
+  linksMarcaCidadeDeExclusivosNoMunicipio,
   linksMarcaEstadoDeExclusivos,
   linksPaginasSeoAltaIntencao,
   listarExclusivosNaCidade,
   listarExclusivosNoEstado,
+  listarExclusivosNoMunicipio,
   montarBreadcrumbList,
   montarH1MarcaEstado,
   montarHtmlPagina,
@@ -63,6 +70,7 @@ import {
   selecionarModelos,
   slugNome,
   topCidadesDaMarca,
+  topCidadesExclusivos,
   topEstadosDaMarca,
   topEstadosDoModelo,
   topModelosDaMarca,
@@ -387,6 +395,20 @@ describe("eModeloSemInformacao / topModelos / exclusivos", () => {
     expect(hashExclusivosMotosUf("sc")).toBe(
       "#/exclusivos?cat=motos-exclusivas&uf=sc",
     );
+    expect(hashExclusivosCarrosCidade("3550308")).toBe(
+      "#/exclusivos?cidade=3550308",
+    );
+    expect(hashExclusivosMotosCidade("3550308")).toBe(
+      "#/exclusivos?cat=motos-exclusivas&cidade=3550308",
+    );
+    expect(hashExclusivosCarrosCidade("abc")).toBe(HASH_EXCLUSIVOS_CARROS);
+    expect(hashExclusivosMotosCidade("")).toBe(HASH_EXCLUSIVOS_MOTOS);
+    expect(SLUGS_UF).toHaveLength(27);
+    expect(ehSlugUf("sp")).toBe(true);
+    expect(ehSlugUf("SP")).toBe(true);
+    expect(ehSlugUf("sao-paulo")).toBe(false);
+    expect(ehSlugUf("curitiba")).toBe(false);
+    expect(TOP_CIDADES_EXCLUSIVOS).toBe(50);
     expect(ehMarcaCarroExclusivo("ferrari")).toBe(true);
     expect(ehMarcaCarroExclusivo("ducati")).toBe(false);
     expect(ehMarcaMotoExclusiva("ducati")).toBe(true);
@@ -518,6 +540,10 @@ describe("eModeloSemInformacao / topModelos / exclusivos", () => {
 
   it("TOP_CIDADES cobre 1000 municípios no build padrão", () => {
     expect(TOP_CIDADES).toBe(1000);
+  });
+
+  it("TOP_CIDADES_EXCLUSIVOS limita páginas por município a 50", () => {
+    expect(TOP_CIDADES_EXCLUSIVOS).toBe(50);
   });
 
   it("TOP_CIDADES_POR_MARCA amplia cobertura Marca × Cidade", () => {
@@ -757,6 +783,114 @@ describe("montarBreadcrumbList / exclusivos na cidade", () => {
         rotulo: "Ferrari em São Paulo",
       },
     ]);
+  });
+
+  it("listarExclusivosNoMunicipio agrega por cidade e omite Sem modelo informado", () => {
+    const porPosFerrari = new Map([
+      [
+        5,
+        {
+          qtd: 40,
+          modelos: new Map([
+            [1, 30],
+            [2, 10],
+          ]),
+        },
+      ],
+    ]);
+    const porPosDucati = new Map([
+      [
+        5,
+        {
+          qtd: 12,
+          modelos: new Map([[3, 12]]),
+        },
+      ],
+    ]);
+    const carros = listarExclusivosNoMunicipio({
+      marcas: [
+        { slug: "ferrari", nome: "Ferrari" },
+        { slug: "porsche", nome: "Porsche" },
+      ],
+      porPosPorSlug: new Map([
+        ["ferrari", porPosFerrari],
+        ["ducati", porPosDucati],
+      ]),
+      posicaoGeo: 5,
+      nomesModelos: {
+        1: "458",
+        2: NOME_SEM_MODELO_INFORMADO,
+        3: "Monster",
+      },
+    });
+    expect(carros.total).toBe(40);
+    expect(carros.marcas.map((m) => m.slug)).toEqual(["ferrari"]);
+    expect(carros.modelos.map((m) => m.rotulo)).toEqual(["Ferrari 458"]);
+    expect(
+      carros.modelos.every(
+        (m) => !m.rotulo.includes(NOME_SEM_MODELO_INFORMADO),
+      ),
+    ).toBe(true);
+    expect(carros.marcas.some((m) => m.slug === "ducati")).toBe(false);
+  });
+
+  it("topCidadesExclusivos ranqueia por qtd e ignora slug de UF", () => {
+    const geoCodigos = ["3550308", "4106902", "3304557"];
+    const municipios = {
+      "3550308": { nome: "São Paulo", uf: "SP" },
+      "4106902": { nome: "Curitiba", uf: "PR" },
+      "3304557": { nome: "Rio de Janeiro", uf: "RJ" },
+    };
+    const slugPorCodigo = new Map([
+      ["3550308", "sao-paulo"],
+      ["4106902", "curitiba"],
+      ["3304557", "rj"], // colisão forçada com UF — deve ser filtrada
+    ]);
+    const porPos = new Map([
+      [0, { qtd: 100, modelos: new Map([[1, 100]]) }],
+      [1, { qtd: 50, modelos: new Map([[1, 50]]) }],
+      [2, { qtd: 200, modelos: new Map([[1, 200]]) }],
+    ]);
+    const top = topCidadesExclusivos({
+      marcas: [{ slug: "ferrari", nome: "Ferrari" }],
+      porPosPorSlug: new Map([["ferrari", porPos]]),
+      geoCodigos,
+      municipios,
+      slugPorCodigo,
+      codigosComPaginaCidade: new Set(["3550308", "4106902", "3304557"]),
+      topN: 50,
+    });
+    expect(top.map((c) => c.slug)).toEqual(["sao-paulo", "curitiba"]);
+    expect(top.every((c) => !ehSlugUf(c.slug))).toBe(true);
+    expect(top[0]!.qtd).toBe(100);
+  });
+
+  it("linksMarcaCidadeDeExclusivosNoMunicipio só aponta páginas existentes", () => {
+    const links = linksMarcaCidadeDeExclusivosNoMunicipio({
+      marcas: [
+        { slug: "ferrari", nome: "Ferrari" },
+        { slug: "ducati", nome: "Ducati" },
+        { slug: "porsche", nome: "Porsche" },
+      ],
+      slugCidade: "sao-paulo",
+      nomeCidade: "São Paulo",
+      paginasExistentes: new Set(["ferrari/sao-paulo", "porsche/curitiba"]),
+      prefixo: "../../../",
+    });
+    expect(links).toEqual([
+      {
+        href: "../../../marca/ferrari/sao-paulo/",
+        rotulo: "Ferrari em São Paulo",
+      },
+    ]);
+    expect(
+      linksMarcaCidadeDeExclusivosNoMunicipio({
+        marcas: [{ slug: "ferrari", nome: "Ferrari" }],
+        slugCidade: "sp",
+        nomeCidade: "São Paulo",
+        paginasExistentes: new Set(["ferrari/sp"]),
+      }),
+    ).toEqual([]);
   });
 
   it("secaoExclusivosCidade separa carros e motos sem misturar", () => {
@@ -1204,6 +1338,17 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(cidade).toContain("Ferrari");
     expect(cidade).toContain("Ducati");
     expect(cidade).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    // Páginas estáticas de exclusivos por cidade (mesmo slug de /cidade/)
+    expect(cidade).toContain('href="../../exclusivos/carros/sao-paulo/"');
+    expect(cidade).toContain(">Carros exclusivos em São Paulo</a>");
+    expect(cidade).toContain('href="../../exclusivos/motos/sao-paulo/"');
+    expect(cidade).toContain(">Motos exclusivas em São Paulo</a>");
+    expect(
+      existsSync(join(dirDist, "exclusivos/carros/sao-paulo/index.html")),
+    ).toBe(true);
+    expect(
+      existsSync(join(dirDist, "exclusivos/motos/sao-paulo/index.html")),
+    ).toBe(true);
     // Seções estritamente separadas (títulos distintos; sem total misturado)
     const idxCarrosExc = cidade.indexOf("<h3>Carros exclusivos</h3>");
     const idxMotosExc = cidade.indexOf("<h3>Motos exclusivas</h3>");
@@ -1593,11 +1738,19 @@ describe("gerarSeoEstatico (integração leve)", () => {
     const locsPaginas = locs.filter((l) => l !== `${URL_BASE}/`);
     expect(new Set(urlsHtml)).toEqual(new Set(locsPaginas));
 
-    // ——— Alta intenção: hubs + 54 páginas por UF ———
+    // ——— Alta intenção: hubs + 54 UFs + top cidades (≤50) ———
     expect(stats.exclusivosCarrosUf).toBe(27);
     expect(stats.exclusivosMotosUf).toBe(27);
-    expect(stats.exclusivosCarros).toBe(28);
-    expect(stats.exclusivosMotos).toBe(28);
+    expect(stats.exclusivosCarrosCid).toBeGreaterThan(0);
+    expect(stats.exclusivosCarrosCid).toBeLessThanOrEqual(
+      TOP_CIDADES_EXCLUSIVOS,
+    );
+    expect(stats.exclusivosMotosCid).toBeGreaterThan(0);
+    expect(stats.exclusivosMotosCid).toBeLessThanOrEqual(
+      TOP_CIDADES_EXCLUSIVOS,
+    );
+    expect(stats.exclusivosCarros).toBe(1 + 27 + stats.exclusivosCarrosCid);
+    expect(stats.exclusivosMotos).toBe(1 + 27 + stats.exclusivosMotosCid);
     expect(stats.rankings).toBe(1);
     expect(stats.comparar).toBe(1);
 
@@ -1619,7 +1772,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(excCarros).toContain("Ferrari");
     expect(excCarros).toContain("Carros exclusivos por estado");
-    expect(excCarros).toContain("Carros exclusivos por cidade");
+    expect(excCarros).toContain("Principais cidades com carros exclusivos");
+    expect(excCarros).toContain("Carros exclusivos por marca e cidade");
+    expect(excCarros).toContain('href="./sao-paulo/"');
     expect(excCarros).toContain('href="../../marca/ferrari/sao-paulo/"');
     expect(excCarros).toContain('href="../../marca/porsche/sao-paulo/"');
     expect(excCarros).not.toContain('href="../../marca/ducati/');
@@ -1634,6 +1789,24 @@ describe("gerarSeoEstatico (integração leve)", () => {
         existsSync(join(dirDist, `exclusivos/carros/${uf}/index.html`)),
       ).toBe(true);
       expect(sitemap).toContain(`${URL_BASE}/exclusivos/carros/${uf}/`);
+    }
+    // Links do hub para páginas de cidade existem e não colidem com UF
+    const blocoCidCarros = excCarros.match(
+      /<h2>Principais cidades com carros exclusivos<\/h2>\s*<nav class="links"[^>]*>([\s\S]*?)<\/nav>/,
+    );
+    expect(blocoCidCarros).not.toBeNull();
+    const slugsCidCarros = [
+      ...blocoCidCarros![1]!.matchAll(/href="\.\/([^"]+)\/"/g),
+    ].map((m) => m[1]!);
+    expect(slugsCidCarros.length).toBe(stats.exclusivosCarrosCid);
+    expect(slugsCidCarros).toContain("sao-paulo");
+    for (const slug of slugsCidCarros) {
+      expect(ehSlugUf(slug)).toBe(false);
+      expect(ufsBrasil.includes(slug)).toBe(false);
+      expect(
+        existsSync(join(dirDist, `exclusivos/carros/${slug}/index.html`)),
+      ).toBe(true);
+      expect(sitemap).toContain(`${URL_BASE}/exclusivos/carros/${slug}/`);
     }
     const hrefsMcCarros = [
       ...excCarros.matchAll(/href="(\.\.\/\.\.\/marca\/[^"]+\/)"/g),
@@ -1679,7 +1852,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(excMotos).toContain("Ducati");
     expect(excMotos).toContain("Harley-Davidson");
     expect(excMotos).toContain("Motos exclusivas por estado");
-    expect(excMotos).toContain("Motos exclusivas por cidade");
+    expect(excMotos).toContain("Principais cidades com motos exclusivas");
+    expect(excMotos).toContain("Motos exclusivas por marca e cidade");
+    expect(excMotos).toContain('href="./sao-paulo/"');
     expect(excMotos).toContain('href="../../marca/ducati/sao-paulo/"');
     expect(excMotos).toContain('href="../../marca/harley-davidson/sao-paulo/"');
     expect(excMotos).not.toContain('href="../../marca/ferrari/');
@@ -1852,6 +2027,149 @@ describe("gerarSeoEstatico (integração leve)", () => {
       }
     }
 
+    // ——— Top 50 /exclusivos/{carros|motos}/<slug-cidade>/ ———
+    const excCarrosSpCid = readFileSync(
+      join(dirDist, "exclusivos/carros/sao-paulo/index.html"),
+      "utf8",
+    );
+    expect(excCarrosSpCid).toContain(
+      "Carros exclusivos em São Paulo: frota por marca – Quantos Carros",
+    );
+    expect(excCarrosSpCid).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/exclusivos/carros/sao-paulo/"',
+    );
+    expect(excCarrosSpCid).toContain(
+      `class="cta" href="../../../${hashExclusivosCarrosCidade("3550308")}"`,
+    );
+    expect(excCarrosSpCid).toContain('href="../"');
+    expect(excCarrosSpCid).toContain('href="../sp/"');
+    expect(excCarrosSpCid).toContain('href="../../../cidade/sao-paulo/"');
+    expect(excCarrosSpCid).toContain("Ferrari");
+    expect(excCarrosSpCid).not.toMatch(/<td>Ducati<\/td>/);
+    expect(excCarrosSpCid).not.toMatch(/<td>Harley-Davidson<\/td>/);
+    expect(excCarrosSpCid).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(excCarrosSpCid).not.toMatch(/\bNaN\b/);
+    expect(excCarrosSpCid).not.toContain("undefined");
+    expect(excCarrosSpCid).toContain('rel="icon"');
+    // UF SP linka para a página da cidade
+    expect(excCarrosSp).toContain('href="../sao-paulo/"');
+    expect(excCarrosSp).toContain("Cidades com carros exclusivos em São Paulo");
+
+    const hrefsMcCarrosSpCid = [
+      ...excCarrosSpCid.matchAll(/href="(\.\.\/\.\.\/\.\.\/marca\/[^"]+\/)"/g),
+    ].map((m) => m[1]!);
+    for (const href of hrefsMcCarrosSpCid) {
+      const rel = href.replace("../../../", "");
+      expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      const partes = rel.split("/");
+      expect(partes[2]).toBe("sao-paulo");
+      expect(ehMarcaCarroExclusivo(partes[1]!)).toBe(true);
+      expect(ehMarcaMotoExclusiva(partes[1]!)).toBe(false);
+    }
+    const mCarrosSpCid = excCarrosSpCid.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mCarrosSpCid).not.toBeNull();
+    const ldCarrosSpCid = JSON.parse(mCarrosSpCid![1]!);
+    expect(
+      ldCarrosSpCid["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    expect(
+      ldCarrosSpCid["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+
+    const excMotosSpCid = readFileSync(
+      join(dirDist, "exclusivos/motos/sao-paulo/index.html"),
+      "utf8",
+    );
+    expect(excMotosSpCid).toContain(
+      "Motos exclusivas em São Paulo: frota por marca – Quantos Carros",
+    );
+    expect(excMotosSpCid).toContain(
+      'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/exclusivos/motos/sao-paulo/"',
+    );
+    expect(excMotosSpCid).toContain(
+      `class="cta" href="../../../${escapeHtml(hashExclusivosMotosCidade("3550308"))}"`,
+    );
+    expect(excMotosSpCid).toContain('href="../"');
+    expect(excMotosSpCid).toContain('href="../sp/"');
+    expect(excMotosSpCid).toContain('href="../../../cidade/sao-paulo/"');
+    expect(excMotosSpCid).not.toMatch(/<td>Ferrari<\/td>/);
+    expect(excMotosSpCid).not.toMatch(/<td>Porsche<\/td>/);
+    expect(excMotosSpCid).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(excMotosSpCid).not.toMatch(/\bNaN\b/);
+    expect(excMotosSpCid).not.toContain("undefined");
+    expect(excMotosSpCid).toContain('rel="icon"');
+
+    // Separação estrita + zero colisão com slugs de UF em todas as páginas cidade
+    for (const tipo of ["carros", "motos"] as const) {
+      const dirTipo = join(dirDist, `exclusivos/${tipo}`);
+      const entradas = readdirSync(dirTipo, { withFileTypes: true }).filter(
+        (e) => e.isDirectory(),
+      );
+      const slugsCid = entradas
+        .map((e) => e.name)
+        .filter((nome) => !ufsBrasil.includes(nome));
+      const nEsperado =
+        tipo === "carros"
+          ? stats.exclusivosCarrosCid
+          : stats.exclusivosMotosCid;
+      expect(slugsCid.length).toBe(nEsperado);
+      expect(slugsCid).toContain("sao-paulo");
+      for (const slug of slugsCid) {
+        expect(ehSlugUf(slug)).toBe(false);
+        expect(ufsBrasil.includes(slug)).toBe(false);
+        const htmlCid = readFileSync(join(dirTipo, slug, "index.html"), "utf8");
+        expect(htmlCid).not.toMatch(/\bNaN\b/);
+        expect(htmlCid).not.toContain("undefined");
+        expect(htmlCid).not.toContain(NOME_SEM_MODELO_INFORMADO);
+        expect(htmlCid).toContain(
+          `rel="canonical" href="${URL_BASE}/exclusivos/${tipo}/${slug}/"`,
+        );
+        expect(htmlCid).toContain('href="../"');
+        expect(htmlCid).toContain(`href="../../../cidade/${slug}/"`);
+        expect(existsSync(join(dirDist, `cidade/${slug}/index.html`))).toBe(
+          true,
+        );
+        const { ultimo } = lerBreadcrumbList(htmlCid);
+        expect(ultimo.item).toBe(`${URL_BASE}/exclusivos/${tipo}/${slug}/`);
+        // Links internos estáticos devem existir
+        const hrefsCid = [
+          ...htmlCid.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g),
+        ].map((m) => m[1]!);
+        for (const href of hrefsCid) {
+          if (href.includes("/#/")) continue;
+          let rel = href;
+          if (rel.startsWith("../../../")) rel = rel.slice(9);
+          else if (rel.startsWith("../../")) rel = rel.slice(6);
+          else if (rel.startsWith("../")) {
+            rel = `exclusivos/${tipo}/${rel.slice(3)}`;
+          }
+          rel = rel.replace(/\/$/, "");
+          if (!rel) continue;
+          expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+        }
+        if (tipo === "carros") {
+          expect(htmlCid).not.toMatch(/<td>Ducati<\/td>/);
+          expect(htmlCid).not.toMatch(/<td>Harley-Davidson<\/td>/);
+          expect(htmlCid).toMatch(
+            /class="cta" href="\.\.\/\.\.\/\.\.\/#\/exclusivos\?cidade=\d{7}"/,
+          );
+        } else {
+          expect(htmlCid).not.toMatch(/<td>Ferrari<\/td>/);
+          expect(htmlCid).not.toMatch(/<td>Lamborghini<\/td>/);
+          expect(htmlCid).not.toMatch(/<td>Porsche<\/td>/);
+          expect(htmlCid).toMatch(
+            /class="cta" href="\.\.\/\.\.\/\.\.\/#\/exclusivos\?cat=motos-exclusivas&amp;cidade=\d{7}"/,
+          );
+        }
+      }
+    }
+
     const rankings = readFileSync(join(dirDist, "rankings/index.html"), "utf8");
     expect(rankings).toContain(
       "Ranking de cidades e estados com mais carros no Brasil — SENATRAN | Quantos Carros",
@@ -1927,6 +2245,14 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: excMotosSc,
         canonical: `${URL_BASE}/exclusivos/motos/sc/`,
+      },
+      {
+        html: excCarrosSpCid,
+        canonical: `${URL_BASE}/exclusivos/carros/sao-paulo/`,
+      },
+      {
+        html: excMotosSpCid,
+        canonical: `${URL_BASE}/exclusivos/motos/sao-paulo/`,
       },
       { html: rankings, canonical: `${URL_BASE}/rankings/` },
       { html: comparar, canonical: `${URL_BASE}/comparar/` },
