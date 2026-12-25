@@ -10,11 +10,19 @@ import {
   hashRegiao,
   HASH_BRASIL,
   HASH_EXCLUSIVOS,
+  HASH_PESQUISA,
 } from "./rotas";
 import { REGIOES } from "./regiao-estado-base";
 
 export type TipoBusca =
-  "cidade" | "marca" | "modelo" | "estado" | "regiao" | "brasil" | "exclusivos";
+  | "cidade"
+  | "marca"
+  | "modelo"
+  | "estado"
+  | "regiao"
+  | "brasil"
+  | "exclusivos"
+  | "pesquisa";
 
 export interface ItemBusca {
   tipo: TipoBusca;
@@ -489,6 +497,146 @@ export function resolverLocalExclusivosBusca(
 }
 
 /**
+ * Singularização leve de token de marca (pt-BR), sem importar o parser
+ * (bundle inicial). Cobre ferraris→ferrari, porsches→porsche, bmws→bmw.
+ */
+export function singularizarTokenMarcaBusca(token: string): string {
+  const n = normalizar(token);
+  if (!n || n.length <= 2) return n;
+  if (n.endsWith("ches") && n.length > 5) return n.slice(0, -1);
+  if (n.endsWith("is") && n.length > 3 && !n.endsWith("ais")) {
+    return n.slice(0, -1);
+  }
+  if (n.endsWith("es") && n.length > 3) return n.slice(0, -2);
+  if (n.endsWith("s") && !n.endsWith("ss") && n.length > 3) {
+    return n.slice(0, -1);
+  }
+  return n;
+}
+
+/** Formas candidatas de um token de marca (original + singular). */
+function formasTokenMarcaBusca(token: string): string[] {
+  const t = normalizar(token);
+  if (!t) return [];
+  const s = singularizarTokenMarcaBusca(t);
+  return s && s !== t ? [t, s] : [t];
+}
+
+/**
+ * Hash `#/pesquisa?marca=…&local=…` alinhado a `hashPesquisaDeFiltros`
+ * (sem importar o motor global — bundle inicial).
+ */
+export function hashPesquisaMarcaLocalDaBusca(
+  marcaSlug: string,
+  local: LocalExclusivosBusca,
+  consulta = "",
+): string {
+  const p = new URLSearchParams();
+  if (local.tipo === "municipio") p.set("local", "municipio:" + local.valor);
+  else if (local.tipo === "uf")
+    p.set("local", "uf:" + local.valor.toLowerCase());
+  else if (local.tipo === "regiao") p.set("local", "regiao:" + local.valor);
+  p.set("marca", marcaSlug);
+  const qq = consulta.trim().slice(0, 120);
+  if (qq) p.set("q", qq);
+  const qs = p.toString().replace(/\+/g, "%20");
+  return HASH_PESQUISA + (qs ? "?" + qs : "");
+}
+
+/**
+ * Resolve marca no índice da Home a partir dos tokens (com plural leve).
+ * Prefere acerto exato da chave; desempate por peso (frota).
+ */
+export function resolverMarcaDaBusca(
+  tokens: readonly string[],
+  indice: readonly ItemBusca[],
+): ItemBusca | null {
+  const marcas = indice.filter((i) => i.tipo === "marca" && !i.secundario);
+  if (!marcas.length) return null;
+  let melhor: { item: ItemBusca; nota: number } | null = null;
+  for (const tok of tokens) {
+    if (ehRuidoTokenExclusivosBusca(tok)) continue;
+    if (TOKEN_BRASIL_BUSCA.has(tok)) continue;
+    for (const forma of formasTokenMarcaBusca(tok)) {
+      for (const m of marcas) {
+        let nota = 9;
+        if (m.chave === forma) nota = 0;
+        else if (m.chave.startsWith(forma) && forma.length >= 3) nota = 1;
+        else if (forma.length >= 4 && m.chave.includes(forma)) nota = 2;
+        if (nota === 9) continue;
+        if (
+          !melhor ||
+          nota < melhor.nota ||
+          (nota === melhor.nota && m.peso > melhor.item.peso)
+        ) {
+          melhor = { item: m, nota };
+        }
+      }
+    }
+  }
+  return melhor && melhor.nota <= 1 ? melhor.item : null;
+}
+
+/**
+ * Sugestão composta marca + local → `#/pesquisa?…` na busca da Home.
+ * Só quando a consulta cita as duas intenções (cidade, UF ou região).
+ * Brasil sozinho não gera composto (fica `#/marca/…` / frota nacional).
+ */
+export function itemMarcaLocalDaBusca(
+  consulta: string,
+  indice: readonly ItemBusca[],
+): ItemBusca | null {
+  const n = normalizarConsultaBusca(consulta);
+  if (!n) return null;
+  const tokens = n.split(" ").filter(Boolean);
+  // Exclusivos têm atalho próprio — não misturar com marca+local.
+  if (detectarExclusivosBusca(tokens)) return null;
+
+  const local = resolverLocalExclusivosBusca(tokens, indice);
+  if (!local || local.tipo === "brasil") return null;
+
+  const marca = resolverMarcaDaBusca(tokens, indice);
+  if (!marca) return null;
+
+  // Exige intenção geográfica explícita (em/no/na… ou consulta com 2+ tokens
+  // além da marca) — “ferrari” sozinha não vira pesquisa composta.
+  const temPrepGeo = tokens.some((t) =>
+    ["em", "no", "na", "nos", "nas", "do", "da", "dos", "das"].includes(t),
+  );
+  if (!temPrepGeo && tokens.length < 2) return null;
+  // Sem preposição: só se sobrar token de local além da marca
+  // (“ferrari sp”, “porsche sul”).
+  if (!temPrepGeo) {
+    const formasMarca = new Set(formasTokenMarcaBusca(marca.chave));
+    const outros = tokens.filter((t) => {
+      for (const f of formasTokenMarcaBusca(t)) {
+        if (formasMarca.has(f) || marca.chave === f) return false;
+      }
+      return !ehRuidoTokenExclusivosBusca(t);
+    });
+    if (!outros.length) return null;
+  }
+
+  const slug = marca.hash.startsWith("#/marca/")
+    ? marca.hash.slice("#/marca/".length)
+    : marca.chave;
+  const hash = hashPesquisaMarcaLocalDaBusca(slug, local, consulta.trim());
+  const nome =
+    local.tipo === "regiao"
+      ? `${marca.nome} no ${local.rotulo}`
+      : `${marca.nome} em ${local.rotulo}`;
+
+  return {
+    tipo: "pesquisa",
+    nome,
+    detalhe: "pesquisa avançada",
+    hash,
+    chave: normalizar(nome),
+    peso: 6,
+  };
+}
+
+/**
  * Sugestão de `#/exclusivos` para a busca da Home (dropdown).
  * Rótulos claros em pt-BR; carros e motos estritamente separados.
  * Sem cidade/UF/região, não engole categorias/países com match exato
@@ -744,6 +892,8 @@ function notaChave(chave: string, q: string): number {
  * Aceita perguntas naturais em pt-BR (“quantos carros em…”, “frota de…”).
  * Com exclusivos (“carros exclusivos em curitiba”), o 1º resultado é o
  * atalho `#/exclusivos?…` (alinhado a Ctrl+K / `#/pesquisa`).
+ * Com marca + local (“quantas ferraris em são paulo”), o 1º é o atalho
+ * `#/pesquisa?marca=…&local=…`.
  */
 export function buscar(
   indice: ItemBusca[],
@@ -751,8 +901,17 @@ export function buscar(
   limite = 8,
 ): ItemBusca[] {
   const sugestaoExc = itemExclusivosDaBusca(consulta, indice);
-  const q = limparConsultaBusca(consulta);
-  if (!q && !sugestaoExc) return [];
+  const sugestaoMarcaLocal = sugestaoExc
+    ? null
+    : itemMarcaLocalDaBusca(consulta, indice);
+  let q = limparConsultaBusca(consulta);
+  // Composto marca+local: residual fuzzy = marca singular (ex.: “ferrari”),
+  // para `#/marca/ferrari` aparecer como 2º sem perder o atalho composto.
+  if (sugestaoMarcaLocal) {
+    const slug = sugestaoMarcaLocal.hash.match(/[?&]marca=([^&]+)/)?.[1];
+    if (slug) q = decodeURIComponent(slug);
+  }
+  if (!q && !sugestaoExc && !sugestaoMarcaLocal) return [];
   const achados: { item: ItemBusca; nota: number }[] = [];
   if (q) {
     for (const item of indice) {
@@ -807,6 +966,9 @@ export function buscar(
       return true;
     });
     itens = [sugestaoExc, ...itens];
+  } else if (sugestaoMarcaLocal) {
+    itens = itens.filter((it) => it.hash !== sugestaoMarcaLocal.hash);
+    itens = [sugestaoMarcaLocal, ...itens];
   }
   return itens.slice(0, limite);
 }

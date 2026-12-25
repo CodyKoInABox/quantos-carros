@@ -990,18 +990,46 @@ describe("intenção em linguagem natural (pt-BR)", () => {
 
   it("marca + cidade: ferrari em são paulo / porsche em balneário", () => {
     const a = buscarGlobal("quantas ferraris em sao paulo", ctxNl);
+    expect(a[0]?.categoria).toBe("consulta");
+    expect(a[0]?.titulo).toMatch(/^Pesquisar:/);
+    expect(a[0]?.href).toContain("#/pesquisa?");
+    expect(a[0]?.href).toContain("marca=ferrari");
+    expect(a[0]?.href).toMatch(/local=uf%3Asp|local=municipio%3A3550308/);
     expect(a.some((i) => i.href === "#/marca/ferrari")).toBe(true);
-    expect(a.some((i) => i.href.includes("3550308"))).toBe(true);
-    expect(
-      Math.min(
-        a.findIndex((i) => i.href === "#/marca/ferrari"),
-        a.findIndex((i) => i.href.includes("3550308")),
-      ),
-    ).toBeLessThanOrEqual(1);
 
     const b = buscarGlobal("porsche em balneario camboriu", ctxNl);
+    expect(b[0]?.categoria).toBe("consulta");
+    expect(b[0]?.href).toContain("marca=porsche");
+    expect(b[0]?.href).toContain("4202008");
     expect(b.some((i) => i.href === "#/marca/porsche")).toBe(true);
-    expect(b.some((i) => i.href.includes("4202008"))).toBe(true);
+  });
+
+  it("marca + local no topo (Enter): ferraris/porsches/sp/sul", () => {
+    const casos: [string, string, RegExp][] = [
+      [
+        "quantas ferraris em sao paulo",
+        "marca=ferrari",
+        /local=uf%3Asp|local=municipio%3A3550308/,
+      ],
+      [
+        "quantos porsches em curitiba",
+        "marca=porsche",
+        /local=municipio%3A4106902/,
+      ],
+      ["ferrari em sp", "marca=ferrari", /local=uf%3Asp/],
+      ["porsche no sul", "marca=porsche", /local=regiao%3Asul/],
+    ];
+    for (const [q, marca, local] of casos) {
+      const r = buscarGlobal(q, ctxNl);
+      expect(r[0]?.categoria, q).toBe("consulta");
+      expect(r[0]?.titulo, q).toMatch(/^Pesquisar:/);
+      expect(r[0]?.href, q).toContain(marca);
+      expect(r[0]?.href, q).toMatch(local);
+    }
+  });
+
+  it("ferrari sozinha → #/marca/ferrari em 1º (não Pesquisar)", () => {
+    expect(buscarGlobal("ferrari", ctxNl)[0]?.href).toBe("#/marca/ferrari");
   });
 
   it("exclusivos / raros / motos exclusivas separados", () => {
