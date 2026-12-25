@@ -1,0 +1,132 @@
+/**
+ * Foco acessível após auto-scroll de sub-rota temática
+ * (`#/brasil/:tema`, `#/estado|regiao|municipio/.../:tema`).
+ *
+ * Move o teclado/leitor de tela para o título da seção (ou o próprio alvo)
+ * sem deslocar o scroll de novo (`preventScroll`) e sem roubar foco de
+ * campos editáveis ou do modal de busca Ctrl+K.
+ */
+
+/** Elemento com foco que pode ser um campo de digitação/seleção. */
+export type AlvoFocoEditavelSecao = {
+  tagName?: string;
+  isContentEditable?: boolean;
+};
+
+/** Alvo mínimo para foco programático. */
+export type AlvoFocoSecao = {
+  tagName?: string;
+  hasAttribute(nome: string): boolean;
+  getAttribute(nome: string): string | null;
+  setAttribute(nome: string, valor: string): void;
+  querySelector(sel: string): AlvoFocoSecao | null;
+  focus(opcoes?: { preventScroll?: boolean }): void;
+};
+
+/** Aceita mocks incompletos (testes de scroll) além do contrato completo. */
+type AlvoFocoSecaoFrouxo = {
+  tagName?: string;
+  hasAttribute?(nome: string): boolean;
+  getAttribute?(nome: string): string | null;
+  setAttribute?(nome: string, valor: string): void;
+  querySelector?(sel: string): AlvoFocoSecaoFrouxo | null;
+  focus?(opcoes?: { preventScroll?: boolean }): void;
+};
+
+type DocBuscaAberta = {
+  activeElement?: AlvoFocoEditavelSecao | null;
+  querySelector(sel: string): { open?: boolean } | null;
+};
+
+const TAGS_FOCAVEIS = new Set([
+  "A",
+  "BUTTON",
+  "INPUT",
+  "SELECT",
+  "TEXTAREA",
+  "SUMMARY",
+]);
+
+/**
+ * Verdadeiro se o foco está em `<input>`, `<textarea>`, `<select>` ou
+ * conteúdo editável — não devemos roubar o foco ao filtrar/digitar.
+ */
+export function focoEmCampoEditavelSecao(
+  ativo: AlvoFocoEditavelSecao | null | undefined,
+): boolean {
+  if (!ativo) return false;
+  if (ativo.isContentEditable) return true;
+  const tag = (ativo.tagName ?? "").toUpperCase();
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
+
+/**
+ * Modal de busca global (Ctrl+K) aberto — preservar o foco dentro dele.
+ */
+export function buscaGlobalAberta(doc: DocBuscaAberta = document): boolean {
+  try {
+    const dialog = doc.querySelector("dialog.busca-global");
+    return !!dialog?.open;
+  } catch {
+    return false;
+  }
+}
+
+/** Já recebe foco nativo ou via `tabindex` (inclui `-1` programático). */
+export function elementoJaFocavel(el: AlvoFocoSecaoFrouxo): boolean {
+  if (typeof el.hasAttribute === "function" && el.hasAttribute("tabindex")) {
+    return true;
+  }
+  const tag = (el.tagName ?? "").toUpperCase();
+  return TAGS_FOCAVEIS.has(tag);
+}
+
+/**
+ * Prefere o título (`h2`/`h3`) da seção; senão o próprio elemento alvo.
+ */
+export function resolverAlvoFocoSecao(
+  secao: AlvoFocoSecaoFrouxo,
+): AlvoFocoSecaoFrouxo {
+  if (typeof secao.querySelector !== "function") return secao;
+  try {
+    return secao.querySelector("h2, h3") ?? secao;
+  } catch {
+    return secao;
+  }
+}
+
+/**
+ * Após o auto-scroll temático posicionar a seção na viewport: foca o
+ * título/alvo com `tabindex="-1"` se preciso e `focus({ preventScroll })`.
+ * Devolve `true` se o foco foi movido.
+ */
+export function focarSecaoAposRolagemTema(
+  secao: AlvoFocoSecaoFrouxo | null | undefined,
+  opcoes: {
+    ativo?: AlvoFocoEditavelSecao | null;
+    doc?: DocBuscaAberta;
+  } = {},
+): boolean {
+  if (!secao) return false;
+
+  const doc = opcoes.doc ?? (typeof document !== "undefined" ? document : null);
+  const ativo =
+    opcoes.ativo !== undefined
+      ? opcoes.ativo
+      : (doc?.activeElement ?? undefined);
+
+  if (focoEmCampoEditavelSecao(ativo)) return false;
+  if (doc && buscaGlobalAberta(doc)) return false;
+
+  const alvo = resolverAlvoFocoSecao(secao);
+  try {
+    if (!elementoJaFocavel(alvo) && typeof alvo.setAttribute === "function") {
+      alvo.setAttribute("tabindex", "-1");
+    }
+    if (typeof alvo.focus !== "function") return false;
+    alvo.focus({ preventScroll: true });
+    return true;
+  } catch {
+    return false;
+  }
+}

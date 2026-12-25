@@ -49,6 +49,7 @@ import {
   htmlNavSecoesTerritorio,
   rolarParaSecaoTerritorio,
 } from "./territorio-ux";
+import { focarSecaoAposRolagemTema } from "./foco-secao-tema";
 import {
   calcularKpisCatBrasil,
   htmlBreadcrumbBrasil,
@@ -2009,10 +2010,19 @@ function rolarParaTemaBrasilSeHouver(
   const secaoId = idSecaoTemaBrasil(tema);
   const tentar = () => {
     if (idRender !== renderAtual || !container.isConnected) return;
-    if (rolarParaSecaoTerritorio(container, secaoId)) return;
+    if (rolarParaSecaoTerritorio(container, secaoId)) {
+      focarSecaoAposRolagemTema(
+        container.querySelector<HTMLElement>("#" + secaoId),
+      );
+      return;
+    }
     // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
     if (tema === "cores") {
-      rolarParaSecaoTerritorio(container, "br-cor-combustivel");
+      if (rolarParaSecaoTerritorio(container, "br-cor-combustivel")) {
+        focarSecaoAposRolagemTema(
+          container.querySelector<HTMLElement>("#br-cor-combustivel"),
+        );
+      }
     }
   };
   if (typeof requestAnimationFrame === "function") {

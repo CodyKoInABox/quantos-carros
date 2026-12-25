@@ -64,6 +64,7 @@ import {
   ligarNavSecoesTerritorio,
   rolarParaSecaoTerritorio,
 } from "./territorio-ux";
+import { focarSecaoAposRolagemTema } from "./foco-secao-tema";
 import {
   htmlNavPillsRegiao,
   htmlNavPillsTerritorio,
@@ -3266,10 +3267,19 @@ export function rolarParaTemaLugarSeHouver(
   const secaoId = idSecaoTemaLugar(tema, escopo);
   const tentar = () => {
     if (idRender !== renderIdAtual() || !container.isConnected) return;
-    if (rolarParaSecaoTerritorio(container, secaoId)) return;
+    if (rolarParaSecaoTerritorio(container, secaoId)) {
+      focarSecaoAposRolagemTema(
+        container.querySelector<HTMLElement>("#" + secaoId),
+      );
+      return;
+    }
     // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
     if (tema === "cores") {
-      rolarParaSecaoTerritorio(container, "lug-cor-combustivel");
+      if (rolarParaSecaoTerritorio(container, "lug-cor-combustivel")) {
+        focarSecaoAposRolagemTema(
+          container.querySelector<HTMLElement>("#lug-cor-combustivel"),
+        );
+      }
     }
   };
   if (typeof requestAnimationFrame === "function") {

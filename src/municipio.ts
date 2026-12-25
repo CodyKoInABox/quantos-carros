@@ -64,6 +64,7 @@ import {
   preencherEvolucao,
   secaoEvolucaoPlaceholder,
 } from "./municipio-historico";
+import { focarSecaoAposRolagemTema } from "./foco-secao-tema";
 import { hashComparar } from "./comparar";
 import { hashExclusivosCidade } from "./exclusivos";
 import { hashExclusivosMunicipio } from "./municipio-exclusivos";
@@ -749,10 +750,19 @@ export function rolarParaTemaMunicipioSeHouver(
     } catch {
       /* ambiente sem matchMedia (jsdom / Node) */
     }
-    if (rolarParaSecaoMunicipio(container, secaoId, reduzir)) return;
+    if (rolarParaSecaoMunicipio(container, secaoId, reduzir)) {
+      focarSecaoAposRolagemTema(
+        container.querySelector<HTMLElement>("#" + secaoId),
+      );
+      return;
+    }
     // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
     if (tema === "cores") {
-      rolarParaSecaoMunicipio(container, "mun-cor-combustivel", reduzir);
+      if (rolarParaSecaoMunicipio(container, "mun-cor-combustivel", reduzir)) {
+        focarSecaoAposRolagemTema(
+          container.querySelector<HTMLElement>("#mun-cor-combustivel"),
+        );
+      }
     }
   };
   if (typeof requestAnimationFrame === "function") {

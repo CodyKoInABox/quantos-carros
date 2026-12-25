@@ -113,6 +113,10 @@ describe("anéis :focus-visible consistentes", () => {
       /\[data-tema="escuro"\][\s\S]*#conteudo-principal:focus-visible/,
     );
   });
+
+  it("tabindex=-1 com foco programático não mostra outline no mouse", () => {
+    expect(css).toContain('[tabindex="-1"]:focus:not(:focus-visible)');
+  });
 });
 
 describe("constraints de viewport, motion e impressão", () => {
