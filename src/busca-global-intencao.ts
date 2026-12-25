@@ -29,6 +29,16 @@ export const HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO =
 export const HASH_MOTOS_EXCLUSIVAS_INTENCAO =
   HASH_EXCLUSIVOS + "?cat=motos-exclusivas";
 
+/**
+ * Páginas temáticas nacionais (espelham `/brasil/<slug>/` do SEO estático).
+ * Hashes reconhecidos em `lerRota` / `ehRotaBrasil` como página Brasil.
+ */
+export const HASH_BRASIL_COMBUSTIVEL_INTENCAO = HASH_BRASIL + "/combustivel";
+export const HASH_BRASIL_CORES_INTENCAO = HASH_BRASIL + "/cores";
+export const HASH_BRASIL_ANO_FABRICACAO_INTENCAO =
+  HASH_BRASIL + "/ano-fabricacao";
+export const HASH_BRASIL_TIPOS_INTENCAO = HASH_BRASIL + "/tipos-de-veiculos";
+
 /** True se o href é alguma página de ranking (com ou sem query). */
 export function ehHrefRankingIntencao(href: string): boolean {
   return (
@@ -37,6 +47,16 @@ export function ehHrefRankingIntencao(href: string): boolean {
     href === HASH_RANKING_ESTADOS_INTENCAO ||
     href.startsWith(HASH_RANKING_MUNICIPIOS_INTENCAO + "?") ||
     href.startsWith(HASH_RANKING_ESTADOS_INTENCAO + "?")
+  );
+}
+
+/** True se o href é página temática nacional (combustível/cores/ano/tipos). */
+export function ehHrefBrasilTematicoIntencao(href: string): boolean {
+  return (
+    href === HASH_BRASIL_COMBUSTIVEL_INTENCAO ||
+    href === HASH_BRASIL_CORES_INTENCAO ||
+    href === HASH_BRASIL_ANO_FABRICACAO_INTENCAO ||
+    href === HASH_BRASIL_TIPOS_INTENCAO
   );
 }
 
@@ -174,6 +194,147 @@ const TOKEN_PAGINA = new Set([
   "top",
   "habitante",
   "habitantes",
+  // Dimensões temáticas nacionais (não viram marca/modelo).
+  "combustivel",
+  "combustiveis",
+  "eletrico",
+  "eletricos",
+  "eletrica",
+  "eletricas",
+  "hibrido",
+  "hibridos",
+  "hibrida",
+  "hibridas",
+  "flex",
+  "gasolina",
+  "diesel",
+  "etanol",
+  "alcool",
+  "gnv",
+  "cor",
+  "cores",
+  "branco",
+  "branca",
+  "brancos",
+  "brancas",
+  "preto",
+  "preta",
+  "pretos",
+  "pretas",
+  "prata",
+  "pratas",
+  "vermelho",
+  "vermelha",
+  "vermelhos",
+  "vermelhas",
+  "cinza",
+  "cinzas",
+  "azul",
+  "azuis",
+  "amarelo",
+  "amarela",
+  "amarelos",
+  "amarelas",
+  "verde",
+  "verdes",
+  "bege",
+  "beges",
+  "marrom",
+  "marrons",
+  "laranja",
+  "laranjas",
+  "comum",
+  "comuns",
+  "fabricacao",
+  "fabricacoes",
+  "idade",
+  "ano",
+  "anos",
+  "tipo",
+  "tipos",
+  "caminhao",
+  "caminhoes",
+  "onibus",
+  "caminhonete",
+  "caminhonetes",
+  "utilitario",
+  "utilitarios",
+  "motoneta",
+  "motonetas",
+]);
+
+/** Visão geral da dimensão combustível (página temática). */
+const TOKEN_DIM_COMBUSTIVEL = new Set(["combustivel", "combustiveis"]);
+
+/** Valores específicos de combustível (elétrico/híbrido/flex…). */
+const TOKEN_COMB_ESPECIFICO = new Set([
+  "eletrico",
+  "eletricos",
+  "eletrica",
+  "eletricas",
+  "hibrido",
+  "hibridos",
+  "hibrida",
+  "hibridas",
+  "flex",
+  "gasolina",
+  "diesel",
+  "etanol",
+  "alcool",
+  "gnv",
+]);
+
+/** Visão geral de cores. */
+const TOKEN_DIM_COR = new Set(["cor", "cores"]);
+
+/** Cores concretas (branco, preto…). */
+const TOKEN_COR_ESPECIFICA = new Set([
+  "branco",
+  "branca",
+  "brancos",
+  "brancas",
+  "preto",
+  "preta",
+  "pretos",
+  "pretas",
+  "prata",
+  "pratas",
+  "vermelho",
+  "vermelha",
+  "vermelhos",
+  "vermelhas",
+  "cinza",
+  "cinzas",
+  "azul",
+  "azuis",
+  "amarelo",
+  "amarela",
+  "amarelos",
+  "amarelas",
+  "verde",
+  "verdes",
+  "bege",
+  "beges",
+  "marrom",
+  "marrons",
+  "laranja",
+  "laranjas",
+]);
+
+/** Visão geral de tipos de veículo. */
+const TOKEN_DIM_TIPO = new Set(["tipo", "tipos"]);
+
+/** Tipos SENATRAN concretos citados em perguntas naturais. */
+const TOKEN_TIPO_ESPECIFICO = new Set([
+  "caminhao",
+  "caminhoes",
+  "onibus",
+  "caminhonete",
+  "caminhonetes",
+  "utilitario",
+  "utilitarios",
+  "motoneta",
+  "motonetas",
 ]);
 
 /** Enchimento geográfico (“na região sul”) — não vira marca. */
@@ -430,11 +591,70 @@ function ehPaginaExclusivos(href: string): boolean {
   return href === HASH_EXCLUSIVOS || href.startsWith(HASH_EXCLUSIVOS + "?");
 }
 
+/** True se o set cita um valor concreto de combustível/cor/tipo. */
+export function temValorEspecificoDimensaoIntencao(
+  set: ReadonlySet<string>,
+): boolean {
+  for (const t of set) {
+    if (TOKEN_COMB_ESPECIFICO.has(t)) return true;
+    if (TOKEN_COR_ESPECIFICA.has(t)) return true;
+    if (TOKEN_TIPO_ESPECIFICO.has(t)) return true;
+  }
+  return false;
+}
+
 /**
- * Detecta páginas a partir dos tokens (comparar, ranking, exclusivos/motos).
+ * Dimensão temática nacional a partir dos tokens.
+ * Precedência: combustível → cores → ano → tipos. Null sem intenção clara.
+ * Não compete com exclusivos/rankings (chamador decide).
+ */
+export function detectarDimensaoBrasilIntencao(
+  tokens: readonly string[],
+): string | null {
+  const set = new Set(tokens);
+  const temComb =
+    [...TOKEN_DIM_COMBUSTIVEL].some((t) => set.has(t)) ||
+    [...TOKEN_COMB_ESPECIFICO].some((t) => set.has(t));
+  if (temComb) return HASH_BRASIL_COMBUSTIVEL_INTENCAO;
+
+  const temCor =
+    [...TOKEN_DIM_COR].some((t) => set.has(t)) ||
+    [...TOKEN_COR_ESPECIFICA].some((t) => set.has(t));
+  if (temCor) return HASH_BRASIL_CORES_INTENCAO;
+
+  // “ano de fabricação”, “idade da frota”, “ano de fabricacao no brasil”.
+  const temAnoFab =
+    set.has("fabricacao") ||
+    set.has("fabricacoes") ||
+    (set.has("idade") &&
+      (set.has("frota") ||
+        set.has("frotas") ||
+        set.has("carro") ||
+        set.has("carros") ||
+        set.has("veiculo") ||
+        set.has("veiculos"))) ||
+    ((set.has("ano") || set.has("anos")) &&
+      (set.has("fabricacao") ||
+        set.has("fabricacoes") ||
+        set.has("frota") ||
+        set.has("frotas")));
+  if (temAnoFab) return HASH_BRASIL_ANO_FABRICACAO_INTENCAO;
+
+  const temTipo =
+    [...TOKEN_DIM_TIPO].some((t) => set.has(t)) ||
+    [...TOKEN_TIPO_ESPECIFICO].some((t) => set.has(t));
+  if (temTipo) return HASH_BRASIL_TIPOS_INTENCAO;
+
+  return null;
+}
+
+/**
+ * Detecta páginas a partir dos tokens (comparar, ranking, exclusivos/motos,
+ * dimensões temáticas nacionais).
  * “ranking de carros/motos exclusivos” prioriza `#/exclusivos` (não ranking).
  * Rankings de frota apontam para rotas reais (`#/ranking/municipios|estados`)
  * e query params já suportados (`indicador=`, `tipo=`).
+ * Dimensões: `#/brasil/combustivel|cores|ano-fabricacao|tipos-de-veiculos`.
  */
 export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const set = new Set(tokens);
@@ -462,10 +682,14 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temMaisFrota =
     set.has("mais") &&
     (temCarro || temMoto || set.has("veiculos") || temCidade || temEstadoTok);
+  // “cor mais comum” / “mais comum de carro” não é ranking de frota.
+  const temMaisComum =
+    set.has("mais") && (set.has("comum") || set.has("comuns"));
   const temRanking =
-    temTokenRanking ||
-    temMaisFrota ||
-    (temHabitante && (temCarro || temMoto || set.has("veiculos")));
+    !temMaisComum &&
+    (temTokenRanking ||
+      temMaisFrota ||
+      (temHabitante && (temCarro || temMoto || set.has("veiculos"))));
 
   // Ranking de exclusivos → página de exclusivos (não o ranking de frota).
   if (temRanking && !temExclusivo) {
@@ -509,6 +733,12 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       // Sem “motos” → aba de carros (padrão de `#/exclusivos`).
       out.push(HASH_EXCLUSIVOS);
     }
+  }
+
+  // Dimensões temáticas: só quando não há comparar/ranking/exclusivos.
+  if (!out.length) {
+    const dim = detectarDimensaoBrasilIntencao(tokens);
+    if (dim) out.push(dim);
   }
 
   const vistos = new Set<string>();
@@ -559,20 +789,6 @@ export function interpretarIntencaoBuscaGlobal(
   const mencionouBrasil = tokens.some((t) => TOKENS_BRASIL.has(t));
   const temPaginaExclusivos = paginasPrioritarias.some(ehPaginaExclusivos);
 
-  // “frota do brasil” / “quantos carros no brasil” → página nacional no topo.
-  // Com exclusivos (“carros exclusivos no brasil”) a página é `#/exclusivos`.
-  // Com marca (“ferraris no brasil”) o motor ainda sobe #/brasil via querBrasil.
-  // Ranking de municípios/estados absorve “brasil” (não compete com `#/brasil`).
-  if (
-    mencionouBrasil &&
-    !temPaginaExclusivos &&
-    !paginasPrioritarias.includes(HASH_BRASIL) &&
-    !paginasPrioritarias.includes(HASH_COMPARAR_INTENCAO) &&
-    !paginasPrioritarias.some(ehHrefRankingIntencao)
-  ) {
-    paginasPrioritarias.push(HASH_BRASIL);
-  }
-
   const frasesLocal = montarFrasesLocal(ctx);
   const usados = new Array(tokens.length).fill(false);
   let localCandidato: string | null = null;
@@ -599,6 +815,39 @@ export function interpretarIntencaoBuscaGlobal(
       }
       i += casou.tokens.length - 1;
     }
+  }
+
+  // Cor/combustível/tipo + cidade/UF → deixa a pesquisa avançada no topo
+  // (`#/pesquisa?…`); remove a página temática nacional genérica.
+  if (
+    localCandidato &&
+    temValorEspecificoDimensaoIntencao(tokenSet) &&
+    paginasPrioritarias.some(ehHrefBrasilTematicoIntencao)
+  ) {
+    for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
+      if (ehHrefBrasilTematicoIntencao(paginasPrioritarias[i]!)) {
+        paginasPrioritarias.splice(i, 1);
+      }
+    }
+  }
+
+  const temPaginaTematica = paginasPrioritarias.some(
+    ehHrefBrasilTematicoIntencao,
+  );
+
+  // “frota do brasil” / “quantos carros no brasil” → página nacional no topo.
+  // Com exclusivos (“carros exclusivos no brasil”) a página é `#/exclusivos`.
+  // Com marca (“ferraris no brasil”) o motor ainda sobe #/brasil via querBrasil.
+  // Ranking / dimensão temática absorve “brasil” (não compete com `#/brasil`).
+  if (
+    mencionouBrasil &&
+    !temPaginaExclusivos &&
+    !temPaginaTematica &&
+    !paginasPrioritarias.includes(HASH_BRASIL) &&
+    !paginasPrioritarias.includes(HASH_COMPARAR_INTENCAO) &&
+    !paginasPrioritarias.some(ehHrefRankingIntencao)
+  ) {
+    paginasPrioritarias.push(HASH_BRASIL);
   }
 
   // 2) Tokens restantes → marcas ou residual (após tirar ruído).
@@ -690,8 +939,9 @@ export function interpretarIntencaoBuscaGlobal(
     }
   }
 
-  // Exclusivos nacionais absorvem “brasil”: motor não deve priorizar `#/brasil`.
-  const querBrasil = mencionouBrasil && !temPaginaExclusivos;
+  // Exclusivos / dimensões temáticas absorvem “brasil”: não priorizar `#/brasil`.
+  const querBrasil =
+    mencionouBrasil && !temPaginaExclusivos && !temPaginaTematica;
 
   return {
     normalizada,

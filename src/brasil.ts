@@ -39,7 +39,9 @@ function partesHash(hash: string): [string, string] {
 
 /** O hash é a página `#/brasil`? Ignora query (`?q=`, `?com_modelo=1`, …). */
 export function ehRotaBrasil(hash: string): boolean {
-  return /^#\/brasil\/?$/i.test(partesHash(hash)[0]);
+  return /^#\/brasil(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos))?\/?$/i.test(
+    partesHash(hash)[0],
+  );
 }
 
 /**

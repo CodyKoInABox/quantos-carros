@@ -2,11 +2,16 @@
 
 import { buscar, limitarPorTipo, moverAtivo } from "./busca";
 import {
+  HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
+  HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+  HASH_BRASIL_CORES_INTENCAO,
+  HASH_BRASIL_TIPOS_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+  ehHrefBrasilTematicoIntencao,
   ehHrefRankingIntencao,
   interpretarIntencaoBuscaGlobal,
 } from "./busca-global-intencao";
@@ -344,8 +349,8 @@ function deBusca(item: ItemBusca): ItemLista {
 }
 
 /**
- * Rótulos das páginas de frota nacional / rankings (paridade Ctrl+K / PR #934).
- * Só hrefs reais — sem params inventados.
+ * Rótulos das páginas de frota nacional / rankings / dimensões temáticas
+ * (paridade Ctrl+K / PRs #934–#938). Só hrefs reais — sem params inventados.
  */
 const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
   Record<string, Pick<ItemSugestaoBusca, "tipo" | "nome" | "detalhe">>
@@ -354,6 +359,26 @@ const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
     tipo: "brasil",
     nome: "Brasil",
     detalhe: "visão geral do país",
+  },
+  [HASH_BRASIL_COMBUSTIVEL_INTENCAO]: {
+    tipo: "brasil",
+    nome: "Combustível no Brasil",
+    detalhe: "elétricos, híbridos, flex…",
+  },
+  [HASH_BRASIL_CORES_INTENCAO]: {
+    tipo: "brasil",
+    nome: "Cores no Brasil",
+    detalhe: "cores mais comuns da frota",
+  },
+  [HASH_BRASIL_ANO_FABRICACAO_INTENCAO]: {
+    tipo: "brasil",
+    nome: "Ano de fabricação no Brasil",
+    detalhe: "idade da frota nacional",
+  },
+  [HASH_BRASIL_TIPOS_INTENCAO]: {
+    tipo: "brasil",
+    nome: "Tipos de veículos no Brasil",
+    detalhe: "automóveis, caminhões, ônibus…",
   },
   [HASH_RANKING_INTENCAO]: {
     tipo: "ranking",
@@ -383,10 +408,9 @@ const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
 };
 
 /**
- * Sugestões de frota nacional e rankings para a barra da Home, reusando
- * `interpretarIntencaoBuscaGlobal` (mesmo destino que o Ctrl+K).
- * Exclusivos / marca+local / modelo ficam em `buscar()` — aqui só Brasil e
- * rankings.
+ * Sugestões de frota nacional, rankings e dimensões temáticas para a barra
+ * da Home, reusando `interpretarIntencaoBuscaGlobal` (mesmo destino que o
+ * Ctrl+K). Exclusivos / marca+local / modelo ficam em `buscar()`.
  */
 export function sugestoesFrotaRankingHome(
   consulta: string,
@@ -395,7 +419,13 @@ export function sugestoesFrotaRankingHome(
   const out: ItemSugestaoBusca[] = [];
   const vistos = new Set<string>();
   for (const href of intencao.paginasPrioritarias) {
-    if (href !== HASH_BRASIL && !ehHrefRankingIntencao(href)) continue;
+    if (
+      href !== HASH_BRASIL &&
+      !ehHrefRankingIntencao(href) &&
+      !ehHrefBrasilTematicoIntencao(href)
+    ) {
+      continue;
+    }
     if (vistos.has(href)) continue;
     const rotulo = ROTULO_PAGINA_INTENCAO_HOME[href];
     if (!rotulo) continue;

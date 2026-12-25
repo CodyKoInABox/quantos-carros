@@ -1249,6 +1249,46 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     );
   });
 
+  it("dimensões temáticas nacionais (combustível / cores / ano / tipos)", () => {
+    expect(buscarGlobal("carros eletricos no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/combustivel",
+    );
+    expect(
+      buscarGlobal("carros eletricos no brasil", ctxNl)[0]?.titulo,
+    ).toMatch(/combustível/i);
+    expect(buscarGlobal("frota por combustivel", ctxNl)[0]?.href).toBe(
+      "#/brasil/combustivel",
+    );
+    expect(buscarGlobal("carros hibridos no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/combustivel",
+    );
+    expect(buscarGlobal("cores de carros no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/cores",
+    );
+    expect(buscarGlobal("cor mais comum de carro", ctxNl)[0]?.href).toBe(
+      "#/brasil/cores",
+    );
+    expect(buscarGlobal("idade da frota", ctxNl)[0]?.href).toBe(
+      "#/brasil/ano-fabricacao",
+    );
+    expect(buscarGlobal("ano de fabricacao no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/ano-fabricacao",
+    );
+    expect(buscarGlobal("tipos de veiculos no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/tipos-de-veiculos",
+    );
+    expect(buscarGlobal("quantos caminhoes no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/tipos-de-veiculos",
+    );
+    // Recorte específico + lugar → pesquisa avançada no topo.
+    expect(
+      buscarGlobal("carros brancos em curitiba", ctxNl)[0]?.categoria,
+    ).toBe("consulta");
+    expect(buscarGlobal("eletricos em sp", ctxNl)[0]?.categoria).toBe(
+      "consulta",
+    );
+  });
+
   it("não regressa busca exata/prefixo (curitiba, SP, volkswagen)", () => {
     expect(buscarGlobal("curitiba", ctxNl)[0]?.titulo).toBe("Curitiba");
     expect(buscarGlobal("SP", ctxNl)[0]?.href).toBe("#/estado/SP");

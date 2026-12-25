@@ -295,6 +295,19 @@ describe("rota #/destaques", () => {
 });
 
 describe("rotas territoriais com ?q=", () => {
+  it("aceita páginas temáticas #/brasil/<slug> (SEO ↔ SPA)", () => {
+    expect(lerRota("#/brasil/combustivel")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/brasil/cores")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/brasil/ano-fabricacao")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/brasil/tipos-de-veiculos")).toEqual({
+      pagina: "brasil",
+    });
+    expect(lerRota("#/brasil/combustivel?q=flex")).toEqual({
+      pagina: "brasil",
+    });
+    expect(lerRota("#/brasil/inexistente")).toEqual({ pagina: "mapa" });
+  });
+
   it("aceita ?q= em #/brasil, #/estado e #/regiao", () => {
     expect(lerRota("#/brasil?q=nordeste")).toEqual({ pagina: "brasil" });
     expect(lerRota("#/brasil?com_modelo=1&q=nordeste")).toEqual({
