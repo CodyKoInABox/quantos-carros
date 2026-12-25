@@ -350,6 +350,17 @@ export function idSecaoTemaLugar(
   }
 }
 
+/**
+ * Temas cuja âncora fica abaixo da lista completa de municípios.
+ * No mobile, essa lista vira cartões e cresce ~2kpx após o 1º paint —
+ * o auto-scroll inicial precisa de uma 2ª passagem.
+ */
+export function temaComAncoraAbaixoDaListaMunicipios(
+  tema: TemaLugar | null,
+): boolean {
+  return tema === "historico";
+}
+
 const umaCasa = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
@@ -3241,10 +3252,11 @@ function naoEncontrado(
  * Exclusivos e histórico podem precisar de uma 2ª tentativa após o
  * preenchimento assíncrono (`preencherMM` / `preencherHistorico`).
  */
-function rolarParaTemaLugarSeHouver(
+export function rolarParaTemaLugarSeHouver(
   container: HTMLElement,
   idRender: number,
   hash: string,
+  renderIdAtual: () => number = () => renderAtual,
 ): void {
   const tema = temaRotaLugar(hash);
   if (!tema) return;
@@ -3252,7 +3264,7 @@ function rolarParaTemaLugarSeHouver(
   const escopo = /^#\/regiao\//i.test(caminho) ? "regiao" : "estado";
   const secaoId = idSecaoTemaLugar(tema, escopo);
   const tentar = () => {
-    if (idRender !== renderAtual || !container.isConnected) return;
+    if (idRender !== renderIdAtual() || !container.isConnected) return;
     if (rolarParaSecaoTerritorio(container, secaoId)) return;
     // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
     if (tema === "cores") {
@@ -3261,6 +3273,81 @@ function rolarParaTemaLugarSeHouver(
   };
   if (typeof requestAnimationFrame === "function") {
     requestAnimationFrame(tentar);
+  } else {
+    tentar();
+  }
+}
+
+const TECLAS_ROLAGEM_MANUAL = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  " ",
+]);
+
+/**
+ * Re-rola para o tema ativo depois que a lista de municípios entrou no DOM
+ * (e o layout dos cartões mobile estabilizou). Dois `requestAnimationFrame`
+ * cobrem o crescimento pós-paint; cancela se o render ficou obsoleto, a rota
+ * mudou ou o usuário já rolou (wheel / touchmove / teclas de página).
+ */
+export function agendarReScrollAposListaMunicipios(
+  container: HTMLElement,
+  idRender: number,
+  hash: string,
+  renderIdAtual: () => number = () => renderAtual,
+): void {
+  const tema = temaRotaLugar(hash);
+  if (!temaComAncoraAbaixoDaListaMunicipios(tema)) return;
+
+  let cancelado = false;
+  const marcarManual = () => {
+    cancelado = true;
+  };
+  const onKey = (ev: KeyboardEvent) => {
+    if (TECLAS_ROLAGEM_MANUAL.has(ev.key)) cancelado = true;
+  };
+
+  if (
+    typeof window !== "undefined" &&
+    typeof window.addEventListener === "function"
+  ) {
+    window.addEventListener("wheel", marcarManual, { passive: true });
+    window.addEventListener("touchmove", marcarManual, { passive: true });
+    window.addEventListener("keydown", onKey);
+  }
+
+  const limpar = () => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.removeEventListener !== "function"
+    )
+      return;
+    window.removeEventListener("wheel", marcarManual);
+    window.removeEventListener("touchmove", marcarManual);
+    window.removeEventListener("keydown", onKey);
+  };
+
+  const tentar = () => {
+    limpar();
+    if (cancelado) return;
+    if (idRender !== renderIdAtual() || !container.isConnected) return;
+    const hashAgora =
+      typeof window !== "undefined" && window.location
+        ? window.location.hash
+        : hash;
+    if (temaRotaLugar(hashAgora) !== tema) return;
+    rolarParaTemaLugarSeHouver(container, idRender, hashAgora, renderIdAtual);
+  };
+
+  // Frame 1: DOM da lista; frame 2: layout dos cartões (~360px).
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(tentar);
+    });
   } else {
     tentar();
   }
@@ -3447,6 +3534,9 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     return api.gerarECompartilharCartao(payload);
   });
 
+  const hashAtual = window.location.hash;
+  const temaAtivoScroll = temaRotaLugar(hashAtual);
+
   const listaEl = container.querySelector<HTMLElement>(
     "[data-lista-municipios]",
   );
@@ -3461,6 +3551,9 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
             ufs: lugar.ufs,
           };
     montarTabelaMunicipiosEstado(listaEl, c.agregado.lista, escopo);
+    // Histórico (e futuros temas abaixo da lista): re-rola após os cartões
+    // mobile expandirem o layout — cancela se o usuário já rolou.
+    agendarReScrollAposListaMunicipios(container, id, hashAtual);
   }
   ligarOrdenacaoTipos(container, c);
   if (lugar.tipo === "regiao") {
@@ -3497,14 +3590,12 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       redesenharEstadosRegiao(container, c, estado);
     });
   }
-  const hashAtual = window.location.hash;
-  const temaAtivoScroll = temaRotaLugar(hashAtual);
   const hist = preencherHistorico(container, c, id, estado);
   const mm = preencherMM(container, lugar, id, dados);
   void preencherPerfil(container, c, id);
 
   // Ctrl+K / SEO: `#/estado|regiao/.../<tema>` cai na seção (sync no DOM
-  // local; exclusivos só após MM; histórico pode re-rolar após a série).
+  // local; exclusivos só após MM; histórico re-rola após lista + série).
   rolarParaTemaLugarSeHouver(container, id, hashAtual);
   if (temaAtivoScroll === "exclusivos") {
     void mm.then(() => {

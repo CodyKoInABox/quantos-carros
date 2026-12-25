@@ -41,6 +41,15 @@
   margin-inline: auto;
 }
 
+/*
+ * `#/regiao/:slug/exclusivos`: folga sob a nav sticky de seções (pills podem
+ * empilhar no desktop). Evita parágrafo da seção anterior cortado no topo.
+ */
+.reg-exc.mun-secao-alvo,
+#exclusivos-regiao.mun-secao-alvo {
+  scroll-margin-top: 6.75rem;
+}
+
 :root[data-tema="escuro"] .reg-exc,
 html[data-tema="escuro"] .reg-exc {
   --rex-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
