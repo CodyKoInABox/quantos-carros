@@ -46,9 +46,11 @@ import {
   agregarEstadosDaMarca,
   agregarMarcasDaRegiao,
   agregarMarcasDoArquivoUf,
+  agregarModelosDaRegiao,
   agregarModelosDoArquivoUf,
   hrefMarcaNaRegiao,
   hrefMarcaNoEstado,
+  hrefModelo,
   hrefModeloNoEstado,
   locativoEstado,
   locativoUf,
@@ -1737,6 +1739,120 @@ describe("rankings específicos (helpers)", () => {
     expect(hrefModeloNoEstado("", "gol", "sp")).toBeUndefined();
   });
 
+  it("agregarModelosDaRegiao soma UFs, omite Sem modelo e ordena por total", () => {
+    const sp = {
+      uf: "SP",
+      total: 330,
+      modelos: [
+        {
+          id: 2,
+          nome: "Gol",
+          slug: "gol",
+          marcaId: 1,
+          marcaNome: "Volkswagen",
+          marcaSlug: "volkswagen",
+          total: 200,
+        },
+        {
+          id: 0,
+          nome: "CG",
+          slug: "cg",
+          marcaId: 0,
+          marcaNome: "Honda",
+          marcaSlug: "honda",
+          total: 100,
+        },
+        {
+          id: 3,
+          nome: "Fox",
+          slug: "fox",
+          marcaId: 1,
+          marcaNome: "Volkswagen",
+          marcaSlug: "volkswagen",
+          total: 30,
+        },
+      ],
+    };
+    const rj = {
+      uf: "RJ",
+      total: 180,
+      modelos: [
+        {
+          id: 2,
+          nome: "Gol",
+          slug: "gol",
+          marcaId: 1,
+          marcaNome: "Volkswagen",
+          marcaSlug: "volkswagen",
+          total: 80,
+        },
+        {
+          id: 4,
+          nome: "Uno",
+          slug: "uno",
+          marcaId: 2,
+          marcaNome: "Fiat",
+          marcaSlug: "fiat",
+          total: 70,
+        },
+        {
+          id: 99,
+          nome: NOME_SEM_MODELO_INFORMADO,
+          slug: SLUG_SEM_MODELO_INFORMADO,
+          marcaId: 0,
+          marcaNome: "Honda",
+          marcaSlug: "honda",
+          total: 999,
+        },
+      ],
+    };
+    const agg = agregarModelosDaRegiao([sp, rj]);
+    expect(agg.total).toBe(510);
+    expect(agg.modelos.map((m) => m.slug)).toEqual(["gol", "cg", "uno", "fox"]);
+    expect(agg.modelos[0]!.total).toBe(280);
+    expect(agg.modelos[0]!.marcaSlug).toBe("volkswagen");
+    expect(agg.modelos[1]!.total).toBe(100);
+    expect(agg.modelos[2]!.total).toBe(70);
+    expect(agg.modelos[3]!.total).toBe(30);
+    expect(
+      agg.modelos.every(
+        (m) => !String(m.nome).includes(NOME_SEM_MODELO_INFORMADO),
+      ),
+    ).toBe(true);
+    const top2 = agregarModelosDaRegiao([sp, rj], { limite: 2 });
+    expect(top2.modelos).toHaveLength(2);
+    expect(top2.modelos.map((m) => m.slug)).toEqual(["gol", "cg"]);
+  });
+
+  it("hrefModelo prefere /modelo/<marca>/<modelo>/ e cai para #/modelo", () => {
+    const nacionais = new Set(["volkswagen/gol", "honda/cg"]);
+    expect(
+      hrefModelo("volkswagen", "gol", {
+        chavesModeloNacional: nacionais,
+        profundidade: 3,
+      }),
+    ).toBe("../../../modelo/volkswagen/gol/");
+    expect(
+      hrefModelo("honda", "cg", {
+        chavesModeloNacional: nacionais,
+        profundidade: 3,
+      }),
+    ).toBe("../../../modelo/honda/cg/");
+    expect(
+      hrefModelo("fiat", "uno", {
+        chavesModeloNacional: nacionais,
+        profundidade: 3,
+      }),
+    ).toBe("../../../#/modelo/fiat/uno");
+    expect(
+      hrefModelo("fiat", "", {
+        chavesModeloNacional: nacionais,
+        profundidade: 3,
+      }),
+    ).toBe("../../../#/marca/fiat");
+    expect(hrefModelo("", "gol")).toBeUndefined();
+  });
+
   it("linksRankingsEspecificos cobre as 5 URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
@@ -2570,6 +2686,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.estadoModelos).toBe(27);
     expect(stats.regioes).toBe(5);
     expect(stats.regiaoMarcas).toBe(5);
+    expect(stats.regiaoModelos).toBe(5);
     expect(stats.cidades).toBeGreaterThanOrEqual(27);
     expect(stats.marcas).toBeGreaterThanOrEqual(20);
     expect(stats.modelos).toBeGreaterThanOrEqual(40);
@@ -2673,6 +2790,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const htmlReg = readFileSync(pathReg, "utf8");
       expect(htmlReg).toContain(`../../#/regiao/${slug}`);
       expect(htmlReg).toContain('href="marcas/"');
+      expect(htmlReg).toContain('href="modelos/"');
       expect(htmlReg).toContain(
         `rel="canonical" href="https://codykoinabox.github.io/quantos-carros/regiao/${slug}/"`,
       );
@@ -3587,6 +3705,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/regiao/centro-oeste/`);
     for (const r of REGIOES) {
       expect(sitemap).toContain(`${URL_BASE}/regiao/${r.slug}/marcas/`);
+      expect(sitemap).toContain(`${URL_BASE}/regiao/${r.slug}/modelos/`);
     }
     expect(sitemap).toContain(`${URL_BASE}/modelo/volkswagen/gol/`);
     expect(sitemap).toContain(`${URL_BASE}/modelo/ferrari/488/`);
@@ -3629,7 +3748,13 @@ describe("gerarSeoEstatico (integração leve)", () => {
         /\/quantos-carros\/regiao\/[^/]+\/marcas\/$/.test(l ?? ""),
       ).length,
     ).toBe(5);
+    expect(
+      locs.filter((l) =>
+        /\/quantos-carros\/regiao\/[^/]+\/modelos\/$/.test(l ?? ""),
+      ).length,
+    ).toBe(5);
     expect(stats.regiaoMarcas).toBe(5);
+    expect(stats.regiaoModelos).toBe(5);
     expect(
       locs.filter((l) => l?.includes("/exclusivos/carros/regiao/")).length,
     ).toBe(5);
@@ -4753,6 +4878,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         readFileSync(join(dirDist, `regiao/${r.slug}/index.html`), "utf8"),
       );
       assertTotalFrotaNaoEhLider(`regiao/${r.slug}/marcas`, totalRegFmt);
+      assertTotalFrotaNaoEhLider(`regiao/${r.slug}/modelos`, totalRegFmt);
     }
 
     // ——— Páginas /estado/<uf>/combustivel/ (27 UFs; d_combustivel) ———
@@ -5381,6 +5507,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "utf8",
       );
       expect(hubRegiao).toContain('href="marcas/"');
+      expect(hubRegiao).toContain('href="modelos/"');
+      expect(html).toContain('href="../modelos/"');
 
       const totalHub = numeroTotalVeiculos(hubRegiao);
       expect(numeroTotalVeiculos(html)).toBe(totalHub);
@@ -5405,6 +5533,123 @@ describe("gerarSeoEstatico (integração leve)", () => {
         }
         rel = rel.replace(/\/$/, "");
         if (!rel) continue;
+        expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
+    }
+
+    // ——— Páginas /regiao/<slug>/modelos/ (5 regiões; mm/uf agregados) ———
+    for (const regiao of REGIOES) {
+      const relDir = `regiao/${regiao.slug}/modelos`;
+      const pathModelos = join(dirDist, `${relDir}/index.html`);
+      expect(existsSync(pathModelos)).toBe(true);
+      const html = readFileSync(pathModelos, "utf8");
+      expect(html).toContain(
+        `Modelos de carros e veículos mais registrados no ${regiao.nome}`,
+      );
+      expect(html).toContain(`Quais os carros mais comuns no ${regiao.nome}?`);
+      expect(html).toContain(
+        `Quais os modelos mais registrados no ${regiao.nome}?`,
+      );
+      expect(html).toContain(`Quais estados formam a região ${regiao.nome}?`);
+      expect(html).toContain(`rel="canonical" href="${URL_BASE}/${relDir}/"`);
+      expect(html).toContain('rel="icon" type="image/svg+xml"');
+      expect(html).toContain('property="og:title"');
+      expect(html).toContain('name="description"');
+      expect(html).toContain("<th>Quantidade</th>");
+      expect(html).toContain(".destaques th:last-child{text-align:right}");
+      expect(html).toMatch(/\d{1,3}(\.\d{3})+\s*\(\d|< 0,01%/);
+      expect(html).toContain("../../../modelos/");
+      expect(html).toContain('href="../"');
+      expect(html).toContain('href="../marcas/"');
+      expect(html).toContain(`../../../#/regiao/${regiao.slug}`);
+      expect(html).toContain(
+        `../../../exclusivos/carros/regiao/${regiao.slug}/`,
+      );
+      expect(html).toContain(
+        `../../../exclusivos/motos/regiao/${regiao.slug}/`,
+      );
+      expect(html).toContain("líder na região");
+      expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
+      expect(html).not.toContain("sem-modelo-informado");
+      expect(html).not.toMatch(/\bNaN\b/);
+      expect(html).not.toContain("undefined");
+
+      for (const ufUpper of regiao.ufs) {
+        const uf = ufUpper.toLowerCase();
+        expect(html).toContain(`../../../estado/${uf}/modelos/`);
+      }
+
+      const mLd = html.match(
+        /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+      );
+      expect(mLd).not.toBeNull();
+      const ld = JSON.parse(mLd![1]!);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "Dataset"),
+      ).toBe(true);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "FAQPage"),
+      ).toBe(true);
+
+      const { ld: ldBc, ultimo } = lerBreadcrumbList(html);
+      expect(ultimo.item).toBe(`${URL_BASE}/${relDir}/`);
+      expect(ldBc.itemListElement.map((c: { name: string }) => c.name)).toEqual(
+        ["Início", "Brasil", regiao.nome, "Modelos mais registrados"],
+      );
+      expect(ldBc.itemListElement[2]!.item).toBe(
+        `${URL_BASE}/regiao/${regiao.slug}/`,
+      );
+
+      const hubRegiao = readFileSync(
+        join(dirDist, `regiao/${regiao.slug}/index.html`),
+        "utf8",
+      );
+      expect(hubRegiao).toContain('href="modelos/"');
+      const hubMarcasReg = readFileSync(
+        join(dirDist, `regiao/${regiao.slug}/marcas/index.html`),
+        "utf8",
+      );
+      expect(hubMarcasReg).toContain('href="../modelos/"');
+
+      const totalHub = numeroTotalVeiculos(hubRegiao);
+      expect(numeroTotalVeiculos(html)).toBe(totalHub);
+      const lider = numeroKpiLider(html);
+      expect(lider).not.toBeNull();
+      expect(lider).not.toBe(totalHub);
+
+      const hrefs = [...html.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g)].map(
+        (m) => m[1]!,
+      );
+      expect(hrefs.length).toBeGreaterThan(0);
+      for (const href of hrefs) {
+        if (href.includes("/#/")) continue;
+        let rel = href;
+        if (rel.startsWith("../../../")) rel = rel.slice(9);
+        else if (rel.startsWith("../../")) rel = `regiao/${rel.slice(6)}`;
+        else if (rel.startsWith("../")) {
+          rel =
+            rel === "../"
+              ? `regiao/${regiao.slug}`
+              : `regiao/${regiao.slug}/${rel.slice(3)}`;
+        }
+        rel = rel.replace(/\/$/, "");
+        if (!rel) continue;
+        expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
+
+      // Destaques: href estático existente ou fallback #/modelo|#/marca
+      const hrefsDestaque = [
+        ...html.matchAll(/<td><a href="([^"]+)">[^<]+<\/a><\/td><td>\d/g),
+      ].map((m) => m[1]!);
+      expect(hrefsDestaque.length).toBeGreaterThan(0);
+      for (const href of hrefsDestaque) {
+        if (href.includes("/#/modelo/") || href.includes("/#/marca/")) {
+          continue;
+        }
+        expect(href).toMatch(/^(?:\.\.\/)+modelo\//);
+        let rel = href;
+        if (rel.startsWith("../../../")) rel = rel.slice(9);
+        rel = rel.replace(/\/$/, "");
         expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
       }
     }
@@ -5539,6 +5784,20 @@ describe("gerarSeoEstatico (integração leve)", () => {
           "utf8",
         ),
         canonical: `${URL_BASE}/regiao/sul/marcas/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "regiao/sudeste/modelos/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/regiao/sudeste/modelos/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "regiao/sul/modelos/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/regiao/sul/modelos/`,
       },
       { html: sp, canonical: `${URL_BASE}/estado/sp/` },
       {

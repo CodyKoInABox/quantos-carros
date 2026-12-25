@@ -26,6 +26,7 @@
  *   /estado/<uf>/marcas/  (27 UFs; ranking de marcas via mm/uf + indice.json)
  *   /estado/<uf>/modelos/  (27 UFs; ranking de modelos via mm/uf + indice.json)
  *   /regiao/<slug>/marcas/  (5 regiões; agregação mm/uf das UFs da região)
+ *   /regiao/<slug>/modelos/  (5 regiões; agregação mm/uf das UFs da região)
  *   /exclusivos/carros/regiao/<regiao>/  /exclusivos/motos/regiao/<regiao>/  (5 cada)
  *   /exclusivos/carros/<uf>/  /exclusivos/motos/<uf>/  (27 UFs cada)
  *   /exclusivos/carros/<slug-cidade>/  /exclusivos/motos/<slug-cidade>/
@@ -1552,6 +1553,133 @@ export function hrefModeloNoEstado(
   if (modelo && opcoes.paginasModeloEstado?.has(`${marca}/${modelo}/${uf}`)) {
     return `${prefix}modelo/${marca}/${modelo}/${uf}/`;
   }
+  if (modelo && opcoes.chavesModeloNacional?.has(`${marca}/${modelo}`)) {
+    return `${prefix}modelo/${marca}/${modelo}/`;
+  }
+  if (modelo) {
+    return `${prefix}#/modelo/${marca}/${modelo}`;
+  }
+  return `${prefix}#/marca/${marca}`;
+}
+
+/**
+ * Agrega frota por modelo a partir de vários resultados de
+ * {@link agregarModelosDoArquivoUf} (UFs de uma região IBGE). Soma por id de
+ * modelo; entradas `"Sem modelo informado"` já foram omitidas em cada UF.
+ * Nunca inventa totais nem cruza planilhas SENATRAN separadas.
+ *
+ * @param {Iterable<{
+ *   total?: number,
+ *   modelos?: {
+ *     id: number,
+ *     nome: string,
+ *     slug: string,
+ *     marcaId: number,
+ *     marcaNome: string,
+ *     marcaSlug: string,
+ *     total: number,
+ *   }[],
+ * }>} aggsPorUf
+ * @param {{ limite?: number }} [opcoes]
+ * @returns {{
+ *   total: number,
+ *   modelos: {
+ *     id: number,
+ *     nome: string,
+ *     slug: string,
+ *     marcaId: number,
+ *     marcaNome: string,
+ *     marcaSlug: string,
+ *     total: number,
+ *   }[],
+ * }}
+ */
+export function agregarModelosDaRegiao(aggsPorUf, { limite = Infinity } = {}) {
+  /** @type {Map<number, {
+   *   id: number,
+   *   nome: string,
+   *   slug: string,
+   *   marcaId: number,
+   *   marcaNome: string,
+   *   marcaSlug: string,
+   *   total: number,
+   * }>} */
+  const porId = new Map();
+  let total = 0;
+  for (const agg of aggsPorUf ?? []) {
+    total += Number(agg?.total) || 0;
+    for (const m of agg?.modelos ?? []) {
+      if (
+        !m?.slug ||
+        !m?.marcaSlug ||
+        !(Number(m.total) > 0) ||
+        eModeloSemInformacao(m) ||
+        eModeloSemInformacao({ nome: m.marcaNome, slug: m.marcaSlug })
+      ) {
+        continue;
+      }
+      const id = Number(m.id);
+      if (!Number.isFinite(id) || id < 0) continue;
+      const qtd = Number(m.total) || 0;
+      const prev = porId.get(id);
+      if (prev) {
+        prev.total += qtd;
+      } else {
+        porId.set(id, {
+          id,
+          nome: String(m.nome ?? "").trim() || String(id),
+          slug: String(m.slug).trim(),
+          marcaId: Number(m.marcaId),
+          marcaNome: String(m.marcaNome ?? "").trim(),
+          marcaSlug: String(m.marcaSlug).trim(),
+          total: qtd,
+        });
+      }
+    }
+  }
+  const modelos = [...porId.values()]
+    .filter(
+      (m) =>
+        m.slug &&
+        m.marcaSlug &&
+        m.total > 0 &&
+        !eModeloSemInformacao(m) &&
+        !eModeloSemInformacao({ nome: m.marcaNome, slug: m.marcaSlug }),
+    )
+    .sort(
+      (a, b) =>
+        b.total - a.total ||
+        a.slug.localeCompare(b.slug) ||
+        a.nome.localeCompare(b.nome, "pt-BR"),
+    );
+  const lim = Number.isFinite(limite)
+    ? Math.max(0, Number(limite) || 0)
+    : Infinity;
+  return {
+    total,
+    modelos: Number.isFinite(lim) ? modelos.slice(0, lim) : modelos,
+  };
+}
+
+/**
+ * Resolve href de modelo (páginas de região / hub): `/modelo/<marca>/<modelo>/`
+ * se a página nacional existir; fallback seguro para `#/modelo/<marca>/<modelo>`
+ * (ou `#/marca/<marca>`) — nunca link estático quebrado.
+ *
+ * @param {string} slugMarca
+ * @param {string} slugModelo
+ * @param {{
+ *   chavesModeloNacional?: Set<string>,
+ *   profundidade?: number,
+ * }} [opcoes]
+ * @returns {string | undefined}
+ */
+export function hrefModelo(slugMarca, slugModelo, opcoes = {}) {
+  const marca = String(slugMarca ?? "").trim();
+  const modelo = String(slugModelo ?? "").trim();
+  if (!marca) return undefined;
+  const profundidade = Math.max(1, Number(opcoes.profundidade) || 3);
+  const prefix = "../".repeat(profundidade);
   if (modelo && opcoes.chavesModeloNacional?.has(`${marca}/${modelo}`)) {
     return `${prefix}modelo/${marca}/${modelo}/`;
   }
@@ -5191,6 +5319,10 @@ export function gerarSeoEstatico({
           href: "marcas/",
           rotulo: "Marcas mais registradas",
         },
+        {
+          href: "modelos/",
+          rotulo: "Modelos mais registrados",
+        },
         { href: "../../#/ranking/estados", rotulo: "Ranking de estados" },
         {
           href: `../../exclusivos/carros/regiao/${regiao.slug}/`,
@@ -6073,6 +6205,10 @@ export function gerarSeoEstatico({
           links: [
             { href: "../", rotulo: `Frota do ${regiao.nome}` },
             {
+              href: "../modelos/",
+              rotulo: `Modelos mais registrados no ${regiao.nome}`,
+            },
+            {
               href: "../../../marcas/",
               rotulo: "Diretório de marcas no Brasil",
             },
@@ -6183,6 +6319,7 @@ export function gerarSeoEstatico({
         secoesExtra,
         links: [
           { href: "../", rotulo: regiao.nome },
+          { href: "../modelos/", rotulo: "Modelos mais registrados" },
           { href: "../../../marcas/", rotulo: "Diretório de marcas" },
           {
             href: "../../../rankings/marcas-mais-registradas/",
@@ -6355,6 +6492,178 @@ export function gerarSeoEstatico({
       escreverArquivo(join(dirDist, `estado/${uf}/modelos/index.html`), html);
       pushUrl(canonical, "0.75");
       nEstadoModelos += 1;
+    }
+  }
+
+  // ——— Regiões × modelos (5; agregação mm/uf das UFs da região + indice.json) ———
+  let nRegiaoModelos = 0;
+  {
+    const chavesModeloNacional = new Set(
+      modelosSel.map((m) => `${m.marcaSlug}/${m.slug}`),
+    );
+    const dirUfMm = join(dirMm, "uf");
+    for (const regiao of REGIOES) {
+      /** @type {ReturnType<typeof agregarModelosDoArquivoUf>[]} */
+      const aggsUf = [];
+      let totalFrotaRegiao = 0;
+      const estadosReg = [];
+      for (const ufUpper of regiao.ufs) {
+        const agg = porUf.get(ufUpper);
+        if (!agg) continue;
+        totalFrotaRegiao += Number(agg.total) || 0;
+        estadosReg.push(agg);
+        const pathUf = join(dirUfMm, `${ufUpper}.json`);
+        if (!existsSync(pathUf)) {
+          throw new Error(
+            `mm/uf/${ufUpper}.json ausente para página /regiao/${regiao.slug}/modelos/`,
+          );
+        }
+        const cruUf = JSON.parse(readFileSync(pathUf, "utf8"));
+        aggsUf.push(agregarModelosDoArquivoUf(cruUf, indice));
+      }
+      estadosReg.sort(
+        (a, b) =>
+          b.total - a.total ||
+          a.uf.localeCompare(b.uf) ||
+          a.nome.localeCompare(b.nome, "pt-BR"),
+      );
+      const aggModelos = agregarModelosDaRegiao(aggsUf);
+      if (!aggModelos.modelos.length) {
+        throw new Error(`modelos vazios na região ${regiao.slug}`);
+      }
+      const totalModelosReg = aggModelos.total;
+      const listaPrincipal = aggModelos.modelos.slice(
+        0,
+        TOP_RANKINGS_ESPECIFICOS,
+      );
+      const lider = listaPrincipal[0] ?? aggModelos.modelos[0];
+      const h1 = `Modelos de carros e veículos mais registrados no ${regiao.nome}`;
+      const lead = `Ranking oficial dos modelos com mais veículos registrados na região ${regiao.nome} em ${competenciaRotulo}, segundo a SENATRAN (marca/modelo RENAVAM agregado por UF em mm/uf). Entradas genéricas do RENAVAM ficam de fora.`;
+      const descricao = lider
+        ? `Carros e modelos mais comuns no ${regiao.nome} (${competenciaRotulo}, SENATRAN): ${lider.marcaNome} ${lider.nome} lidera com ${formatarNumero(lider.total)} unidades (${formatarParticipacao(totalModelosReg > 0 ? (lider.total / totalModelosReg) * 100 : 0)}% da frota da região por modelo).`
+        : `Modelos de veículos mais registrados no ${regiao.nome} (${competenciaRotulo}, SENATRAN).`;
+      const canonical = `${URL_BASE}/regiao/${regiao.slug}/modelos/`;
+      const titulo = `${h1} — SENATRAN | ${NOME_SITE}`;
+      const faq = [
+        {
+          pergunta: `Quais os carros mais comuns no ${regiao.nome}?`,
+          resposta: lider
+            ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.marcaNome} ${lider.nome} lidera na região ${regiao.nome} com ${formatarNumero(lider.total)} veículos — ${formatarParticipacao(totalModelosReg > 0 ? (lider.total / totalModelosReg) * 100 : 0)}% da frota da região por modelo (sem entradas genéricas do RENAVAM).`
+            : `Consulte o ranking de modelos do ${regiao.nome} no Quantos Carros.`,
+        },
+        {
+          pergunta: `Quais os modelos mais registrados no ${regiao.nome}?`,
+          resposta:
+            listaPrincipal.length >= 3
+              ? `Os três primeiros no ${regiao.nome} são ${listaPrincipal[0].marcaNome} ${listaPrincipal[0].nome} (${formatarNumero(listaPrincipal[0].total)}), ${listaPrincipal[1].marcaNome} ${listaPrincipal[1].nome} (${formatarNumero(listaPrincipal[1].total)}) e ${listaPrincipal[2].marcaNome} ${listaPrincipal[2].nome} (${formatarNumero(listaPrincipal[2].total)}). A tabela lista os principais modelos com quantidade e participação percentual.`
+              : `A tabela desta página lista os principais modelos registrados no ${regiao.nome} com quantidade e participação percentual.`,
+        },
+        {
+          pergunta: `Quais estados formam a região ${regiao.nome}?`,
+          resposta: `A região ${regiao.nome} reúne ${estadosReg
+            .map((e) => `${e.nome} (${e.uf})`)
+            .join(
+              ", ",
+            )}. Cada estado tem a própria página de modelos mais registrados.`,
+        },
+      ];
+      const destaques = listaPrincipal.map((m) => {
+        const pct = totalModelosReg > 0 ? (m.total / totalModelosReg) * 100 : 0;
+        const href = hrefModelo(m.marcaSlug, m.slug, {
+          chavesModeloNacional,
+          profundidade: 3,
+        });
+        return {
+          rotulo: `${m.marcaNome} ${m.nome}`,
+          total: m.total,
+          quantidade: `${formatarNumero(m.total)} (${formatarParticipacao(pct)}%)`,
+          ...(href ? { href } : {}),
+        };
+      });
+      const secoesExtra = [
+        {
+          titulo: "Explorar frota da região",
+          links: [
+            { href: "../", rotulo: `Frota do ${regiao.nome}` },
+            {
+              href: "../marcas/",
+              rotulo: `Marcas mais registradas no ${regiao.nome}`,
+            },
+            {
+              href: "../../../modelos/",
+              rotulo: "Diretório de modelos no Brasil",
+            },
+            { href: "../../../brasil/", rotulo: "Frota nacional" },
+          ],
+        },
+        {
+          titulo: `Modelos por estado no ${regiao.nome}`,
+          links: estadosReg.map((e) => ({
+            href: `../../../estado/${e.uf.toLowerCase()}/modelos/`,
+            rotulo: `${e.nome} (${e.uf})`,
+          })),
+        },
+      ];
+      const html = montarHtmlPagina({
+        profundidade: 3,
+        titulo,
+        descricao,
+        canonical,
+        h1,
+        lead,
+        total: totalFrotaRegiao,
+        kpiLider: lider
+          ? {
+              rotulo: `${lider.marcaNome} ${lider.nome} — líder na região`,
+              total: lider.total,
+            }
+          : undefined,
+        competenciaRotulo,
+        fonteNome,
+        fonteUrl,
+        ctaHref: `../../../#/regiao/${regiao.slug}`,
+        destaquesTitulo: `Principais modelos no ${regiao.nome}`,
+        destaques,
+        breadcrumb: [
+          breadcrumbInicio(),
+          { nome: "Brasil", url: `${URL_BASE}/brasil/` },
+          {
+            nome: regiao.nome,
+            url: `${URL_BASE}/regiao/${regiao.slug}/`,
+          },
+          { nome: "Modelos mais registrados", url: canonical },
+        ],
+        secoesExtra,
+        links: [
+          { href: "../", rotulo: regiao.nome },
+          { href: "../marcas/", rotulo: "Marcas mais registradas" },
+          { href: "../../../modelos/", rotulo: "Diretório de modelos" },
+          {
+            href: `../../../exclusivos/carros/regiao/${regiao.slug}/`,
+            rotulo: "Carros exclusivos",
+          },
+          {
+            href: `../../../exclusivos/motos/regiao/${regiao.slug}/`,
+            rotulo: "Motos exclusivas",
+          },
+          { href: "../../../brasil/", rotulo: "Brasil" },
+          {
+            href: `../../../#/regiao/${regiao.slug}`,
+            rotulo: `Painel #/regiao/${regiao.slug}`,
+          },
+          { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
+        ],
+        faq,
+        datasetNome: `Modelos de veículos no ${regiao.nome} (${competenciaRotulo})`,
+        datasetDescricao: descricao,
+        temporalCoverage: mes,
+      });
+      escreverArquivo(
+        join(dirDist, `regiao/${regiao.slug}/modelos/index.html`),
+        html,
+      );
+      pushUrl(canonical, "0.8");
+      nRegiaoModelos += 1;
     }
   }
 
@@ -9605,6 +9914,7 @@ export function gerarSeoEstatico({
     estadoModelos: nEstadoModelos,
     regioes: nRegioes,
     regiaoMarcas: nRegiaoMarcas,
+    regiaoModelos: nRegiaoModelos,
     cidades: nCidades,
     marcas: nMarcas,
     modelos: nModelos,
@@ -9639,7 +9949,7 @@ function main() {
   const stats = gerarSeoEstatico();
   const ms = Date.now() - inicio;
   console.log(
-    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoAnoFabricacao=${stats.estadoAnoFabricacao} estadoTipos=${stats.estadoTipos} estadoMarcas=${stats.estadoMarcas} estadoModelos=${stats.estadoModelos} regioes=${stats.regioes} regiaoMarcas=${stats.regiaoMarcas} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
+    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} estadoCombustivel=${stats.estadoCombustivel} estadoCores=${stats.estadoCores} estadoAnoFabricacao=${stats.estadoAnoFabricacao} estadoTipos=${stats.estadoTipos} estadoMarcas=${stats.estadoMarcas} estadoModelos=${stats.estadoModelos} regioes=${stats.regioes} regiaoMarcas=${stats.regiaoMarcas} regiaoModelos=${stats.regiaoModelos} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
   );
 }
 
