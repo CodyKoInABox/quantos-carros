@@ -9,7 +9,12 @@ import {
 import type { Dados } from "./dados";
 import { carregarMetaDim } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPct,
+  formatarPorMil,
+} from "./format";
 import { carregarNacionalHistorico, mesCurto } from "./historico";
 import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
@@ -104,18 +109,11 @@ import type { Tipo } from "./selecao";
 let consultaLocal = "";
 let renderAtual = 0;
 
-const pct2 = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-const pct1 = new Intl.NumberFormat("pt-BR", {
+/** Variação com sinal tipográfico (+/−); não aplica piso de participação. */
+const pctVariacao = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
   signDisplay: "exceptZero",
-});
-const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
 });
 
 /** Plural minúsculo do tipo para a faixa de resumo (ex.: "motocicletas"). */
@@ -129,7 +127,8 @@ function nomeTipoResumo(tipo: string, tipos: readonly Tipo[]): string {
   return base + "s";
 }
 
-function formatarValor(
+/** Formata o valor do indicador (participação via `formatarPct`; variação com sinal). */
+export function formatarValor(
   l: LinhaRankingEstado,
   e: EstadoRankingEstados,
   tipos: readonly Tipo[] = [],
@@ -141,9 +140,9 @@ function formatarValor(
     case "por-mil":
       return formatarPorMil(v);
     case "pct":
-      return pct2.format(v) + "%";
+      return formatarPct(v, 2);
     case "pct-variacao":
-      return pct1.format(v) + "%";
+      return pctVariacao.format(v) + "%";
   }
 }
 
@@ -370,11 +369,13 @@ function itensResumoEstados(
     const valorIndicador = formatarValor(l, e, tipos);
     let valor = valorIndicador;
     let extra: string | null =
-      l.pctBrasil === null ? null : pct2.format(l.pctBrasil) + "% do Brasil";
+      l.pctBrasil === null ? null : formatarPct(l.pctBrasil, 2) + " do Brasil";
     switch (e.ordenarPor) {
       case "pctBrasil":
         valor =
-          l.pctBrasil === null ? "–" : pct2.format(l.pctBrasil) + "% do Brasil";
+          l.pctBrasil === null
+            ? "–"
+            : formatarPct(l.pctBrasil, 2) + " do Brasil";
         extra = valorIndicador;
         break;
       case "populacao":
@@ -462,7 +463,7 @@ function linhaHtml(
     "</span></th>" +
     htmlCelulaValorComBarra(esc(formatarValor(l, e, tipos)), largura) +
     '<td class="num" data-rotulo="% do Brasil">' +
-    (l.pctBrasil === null ? "–" : pct2.format(l.pctBrasil) + "%") +
+    (l.pctBrasil === null ? "–" : formatarPct(l.pctBrasil, 2)) +
     "</td>" +
     '<td class="num" data-rotulo="População">' +
     formatarInteiro(l.populacao) +
@@ -540,13 +541,13 @@ function faixaResumoRecorte(
     const nome = nomeTipoResumo(e.tipo, tipos);
     let frota = formatarInteiro(r.frotaTipo) + " " + nome;
     if (r.pctFrota !== null)
-      frota += " (" + pctUmaCasa.format(r.pctFrota) + "% da frota)";
+      frota += " (" + formatarPct(r.pctFrota, 1) + " da frota)";
     partes.push(frota);
   }
   if (r.porMil !== null)
     partes.push(formatarPorMil(r.porMil) + " por 1.000 hab.");
   if (r.pctFrotaBrasil !== null)
-    partes.push(pctUmaCasa.format(r.pctFrotaBrasil) + "% da frota do Brasil");
+    partes.push(formatarPct(r.pctFrotaBrasil, 1) + " da frota do Brasil");
   return (
     '<p class="rm-resumo-recorte" aria-live="polite">' +
     esc(partes.join(" • ")) +

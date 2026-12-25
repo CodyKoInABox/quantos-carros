@@ -176,11 +176,17 @@ import {
   type EstadoOrdemEstadosExclusivos,
   type RegiaoExclusivosGeo,
 } from "./exclusivos-geo";
+import { formatarPctConcentracao } from "./exclusivos-raridade";
 import {
   ligarFiltroRankingCidadesExclusivos,
   montarSecaoRankingCidadesExclusivos,
 } from "./exclusivos-cidades-ranking";
-import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
+import {
+  formatarDecimal,
+  formatarInteiro,
+  formatarMes,
+  formatarPct,
+} from "./format";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
@@ -401,19 +407,9 @@ type ModoGeo = "total" | "por100mil";
 type ModoComposicaoExc = "categoria" | "pais";
 let modoComposicaoExc: ModoComposicaoExc = "categoria";
 
-const pct1 = new Intl.NumberFormat("pt-BR", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
-const pctComp = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
-function formatarPctComp(p: number): string {
-  return `${pctComp.format(p)}%`;
+/** Participação 0–100 na barra de composição (reusa `formatarPct`). */
+export function formatarPctComp(p: number): string {
+  return formatarPct(p, 1);
 }
 
 const IDS_CATEGORIA_EXC = new Set<string>(CATALOGO_EXCLUSIVOS.map((c) => c.id));
@@ -1060,7 +1056,7 @@ function linhaMarcaExclusiva(
     `</th>` +
     `<td data-rotulo="País">${renderizarOrigemClicavel(marca.origem)}</td>` +
     `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(marca.total))}</td>` +
-    `<td class="num" data-rotulo="% do segmento">${pctSeg === null ? "–" : `${formatarDecimal(pctSeg)}%`}</td>` +
+    `<td class="num" data-rotulo="% do segmento">${pctSeg === null ? "–" : esc(formatarPct(pctSeg, 2))}</td>` +
     `<td class="num" data-rotulo="Modelos">${esc(formatarInteiro(marca.qtdModelos))}</td>` +
     `<td class="num" data-rotulo="Raridade">${marca.raridade ? "sim" : "não"}</td>` +
     `<td class="num" data-rotulo="Cidades">${marca.qtdCidades != null ? esc(formatarInteiro(marca.qtdCidades)) : "–"}</td>` +
@@ -1574,7 +1570,7 @@ function linhasTbodyCidadesGeo(
         `<td class="num" data-rotulo="Por 100 mil hab.">${
           taxa === null ? "–" : esc(formatarDecimal(taxa))
         }</td>` +
-        `<td class="num" data-rotulo="% do recorte">${esc(pct1.format(c.pct))}</td>` +
+        `<td class="num" data-rotulo="% do recorte">${esc(formatarPctConcentracao(c.pct))}</td>` +
         `<td class="barra-celula"><span class="barra" style="width:${pctBarra.toFixed(1)}%"></span></td>` +
         `</tr>`
       );
@@ -1716,7 +1712,7 @@ function listaEstadosGeo(
           `</th>` +
           `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(e.total))}</td>` +
           `<td class="num" data-rotulo="Por 100 mil hab.">${esc(formatarDecimal(e.por100Mil))}</td>` +
-          `<td class="num" data-rotulo="% do recorte">${esc(pct1.format(e.pct))}</td>` +
+          `<td class="num" data-rotulo="% do recorte">${esc(formatarPctConcentracao(e.pct))}</td>` +
           `<td class="num" data-rotulo="População">${esc(formatarInteiro(e.populacao))}</td>` +
           `<td class="barra-celula"><span class="barra" style="width:${pctBarra.toFixed(1)}%"></span></td>` +
           `</tr>`
@@ -1746,7 +1742,7 @@ function listaRegioesGeo(regioes: readonly RegiaoExclusivosGeo[]): string {
           `<span class="exc-geo-nums">` +
           `${esc(formatarInteiro(r.total))}` +
           ` · ${esc(formatarDecimal(r.por100Mil))}/100&nbsp;mil` +
-          ` · ${esc(pct1.format(r.pct))}` +
+          ` · ${esc(formatarPctConcentracao(r.pct))}` +
           `</span></li>`
         );
       })
