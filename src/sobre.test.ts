@@ -272,11 +272,18 @@ describe("página sobre", () => {
     expect(html).toContain("/modelos/");
     expect(html).toContain("/pesquisa/");
     expect(html).toContain("/comparar/");
+    expect(html).toContain("/mapa-do-site/");
+    expect(html).toContain(
+      "índice navegável das seções, regiões, estados e temas",
+    );
     expect(html).toContain("comparar sp e rj");
+    expect(html).toContain("comparar campinas e curitiba");
     expect(html).toContain("norte vs nordeste");
     expect(html).toContain("ferrari vs porsche");
     expect(html).toContain("toyota x honda");
     expect(html).toContain("cidades com mais carros por habitante");
+    expect(html).toContain("estados com mais carros");
+    expect(html).toContain("marcas mais populares");
 
     const readme = readFileSync(
       new URL("../README.md", import.meta.url),
@@ -295,7 +302,7 @@ describe("página sobre", () => {
     );
     expect(readme).toContain("**35** temáticas");
     expect(readme).toContain("**189** temáticas");
-    expect(readme).toContain("3.365 URLs");
+    expect(readme).toContain("3.366 URLs");
     expect(readme).toContain("/brasil/historico/");
     expect(readme).toContain("/regiao/<slug>/historico/");
     expect(readme).toContain("/estado/<uf>/historico/");
@@ -308,10 +315,13 @@ describe("página sobre", () => {
     expect(readme).toContain("Ctrl+K` / `⌘K` e Home");
     expect(readme).toContain("evolução histórica");
     expect(readme).toContain('"comparar sp e rj"');
+    expect(readme).toContain('"comparar campinas e curitiba"');
     expect(readme).toContain('"norte vs nordeste"');
     expect(readme).toContain('"ferrari vs porsche"');
     expect(readme).toContain('"toyota x honda"');
     expect(readme).toContain('"cidades com mais carros por habitante"');
+    expect(readme).toContain('"estados com mais carros"');
+    expect(readme).toContain('"marcas mais populares"');
     expect(readme).toContain("chunk separado");
     expect(readme).toContain("/cidade/<slug>/");
     expect(readme).toContain("/exclusivos/carros/");
@@ -321,6 +331,10 @@ describe("página sobre", () => {
     expect(readme).toContain("/modelos/");
     expect(readme).toContain("/pesquisa/");
     expect(readme).toContain("/comparar/");
+    expect(readme).toContain("/mapa-do-site/");
+    expect(readme).toContain(
+      "índice navegável das seções, regiões, estados e temas",
+    );
     expect(readme).toContain("outubro de 2026");
     expect(readme).toContain(
       "**Carros exclusivos** e **Motos exclusivas** sempre separados",
