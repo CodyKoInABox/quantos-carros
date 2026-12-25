@@ -103,8 +103,9 @@ describe("alternador e cards — carros vs motos estritos", () => {
     expect(pagina).toContain("Carros exclusivos");
     expect(pagina).toContain("Motos exclusivas");
     expect(pagina).toContain('aria-label="Tipo de exclusivos"');
-    expect(pagina).toContain('hashExclusivos("todas")');
-    expect(pagina).toContain('hashExclusivos("motos-exclusivas")');
+    expect(pagina).toContain('categoria: "todas"');
+    expect(pagina).toContain('categoria: "motos-exclusivas"');
+    expect(pagina).toContain("hashExclusivosEstado");
     expect(hashExclusivos("todas")).toContain("#/exclusivos");
     expect(hashExclusivos("motos-exclusivas")).toContain(
       "cat=motos-exclusivas",

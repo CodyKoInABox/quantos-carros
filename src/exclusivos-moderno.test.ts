@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  ESTADO_EXCLUSIVOS_PADRAO,
   LIMIAR_RARIDADE,
   montarExclusivos,
   type ExclusivosMontados,
@@ -12,9 +13,19 @@ import {
 import { decodificarIndice } from "./mm";
 import type { IndiceMM } from "./mm";
 import {
+  ARIA_ESCOPO_EXCLUSIVOS,
+  HASH_INICIO_EXCLUSIVOS,
+  hashExclusivosBrasilPreservandoCategoria,
   htmlBarraSecundariaExclusivos,
   htmlComparativosRecolhidosExclusivos,
+  htmlEscopoExclusivos,
   htmlFaixaResumoExclusivos,
+  hrefTerritorioExclusivos,
+  limparTerritorioExclusivosPreservandoCategoria,
+  rotuloCategoriaExclusivos,
+  rotuloTerritorioExclusivos,
+  temRecorteTerritorialExclusivos,
+  type CtxLugarExclusivos,
 } from "./pagina-exclusivos";
 
 (globalThis as { window?: unknown }).window ??= {
@@ -307,10 +318,164 @@ describe("htmlComparativosRecolhidosExclusivos / barra secundária", () => {
 });
 
 describe("migalhas e hierarquia acima da dobra", () => {
-  it("navegação usa exc-migalhas e abas separam carros/motos", () => {
-    expect(pagina).toContain('class="lug-migalhas exc-migalhas"');
+  it("navegação usa exc-escopo/exc-migalhas e abas separam carros/motos", () => {
+    expect(pagina).toContain("htmlEscopoExclusivos");
+    expect(pagina).toContain("exc-escopo");
+    expect(pagina).toContain('class="lug-migalhas exc-migalhas');
     expect(pagina).toContain("Carros exclusivos");
     expect(pagina).toContain("Motos exclusivas");
     expect(pagina).toContain("abas-exclusivos");
+    expect(pagina).toContain("data-exc-brasil");
+    expect(pagina).toContain("limparTerritorioExclusivosPreservandoCategoria");
+    expect(painel).toContain("htmlDescobertaExclusivo");
+    expect(painel).toContain("tipo: d.tipo");
+    expect(css).toContain(".exc-escopo");
+    expect(css).toContain(".exc-escopo-brasil");
+    expect(css).toMatch(
+      /@media print[\s\S]*\.exc-escopo-brasil[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*\.exc-escopo[\s\S]*max-width:\s*100%/,
+    );
+    expect(css).toMatch(/\.exc-escopo--territorio[\s\S]*64rem/);
+    expect(css).toMatch(/html\[data-tema="escuro"\][\s\S]*\.exc-escopo-brasil/);
+  });
+});
+
+const ctxVazio: CtxLugarExclusivos = {
+  nomeCidade: null,
+  ufCidade: null,
+  nomeRegiao: null,
+};
+
+const ctxCuritiba: CtxLugarExclusivos = {
+  nomeCidade: "Curitiba",
+  ufCidade: "PR",
+  nomeRegiao: null,
+};
+
+const ctxSul: CtxLugarExclusivos = {
+  nomeCidade: null,
+  ufCidade: null,
+  nomeRegiao: "Sul",
+};
+
+const nomesUf = { SP: "São Paulo", PR: "Paraná" };
+
+describe("escopo e descoberta de #/exclusivos", () => {
+  it("Brasil (carros e motos): trilha Início › categoria, sem faixa territorial", () => {
+    for (const cat of ["todas", "motos-exclusivas"] as const) {
+      const estado = { ...ESTADO_EXCLUSIVOS_PADRAO, categoria: cat };
+      expect(temRecorteTerritorialExclusivos(estado)).toBe(false);
+      expect(rotuloTerritorioExclusivos(estado, ctxVazio)).toBeNull();
+      expect(hrefTerritorioExclusivos(estado)).toBeNull();
+      const html = htmlEscopoExclusivos(estado, ctxVazio);
+      expect(html).toContain(`aria-label="${ARIA_ESCOPO_EXCLUSIVOS}"`);
+      expect(html).toContain(`href="${HASH_INICIO_EXCLUSIVOS}"`);
+      expect(html).toContain(">Início<");
+      expect(html).toContain(rotuloCategoriaExclusivos(cat));
+      expect(html).toContain('aria-current="page"');
+      expect(html).not.toContain("exc-escopo--territorio");
+      expect(html).not.toContain("data-exc-brasil");
+      expect(html).not.toContain("Brasil inteiro");
+      if (cat === "motos-exclusivas") {
+        expect(html).toContain("Motos exclusivas");
+        expect(html).not.toContain("Carros exclusivos");
+      } else {
+        expect(html).toContain("Carros exclusivos");
+        expect(html).not.toContain("Motos exclusivas");
+      }
+    }
+  });
+
+  it("Cidade (carros e motos): rótulo, link município e Brasil preservando categoria", () => {
+    for (const cat of ["todas", "motos-exclusivas"] as const) {
+      const estado = {
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria: cat,
+        cidade: "4106902",
+        busca: "ferrari",
+      };
+      expect(temRecorteTerritorialExclusivos(estado)).toBe(true);
+      expect(rotuloTerritorioExclusivos(estado, ctxCuritiba)).toBe(
+        "Curitiba (PR)",
+      );
+      expect(hrefTerritorioExclusivos(estado, ctxCuritiba)).toContain(
+        "#/municipio/4106902",
+      );
+      const html = htmlEscopoExclusivos(estado, ctxCuritiba, nomesUf);
+      expect(html).toContain("exc-escopo--territorio");
+      expect(html).toContain("Curitiba (PR)");
+      expect(html).toContain('href="#/municipio/4106902');
+      expect(html).toContain("Abrir página");
+      expect(html).toContain("data-exc-brasil");
+      expect(html).toContain("Brasil inteiro");
+      expect(html).toContain(
+        `Vendo <strong>${rotuloCategoriaExclusivos(cat)}</strong>`,
+      );
+      const limpo = limparTerritorioExclusivosPreservandoCategoria(estado);
+      expect(limpo.cidade).toBe("");
+      expect(limpo.categoria).toBe(cat);
+      expect(limpo.busca).toBe("ferrari");
+      const hrefBr = hashExclusivosBrasilPreservandoCategoria(estado);
+      expect(hrefBr).not.toContain("cidade=");
+      if (cat === "motos-exclusivas") {
+        expect(hrefBr).toContain("cat=motos-exclusivas");
+        expect(html).toContain("Motos exclusivas");
+        expect(html).not.toMatch(/Vendo <strong>Carros exclusivos<\/strong>/);
+      } else {
+        expect(hrefBr).not.toContain("cat=");
+        expect(html).toContain("Carros exclusivos");
+        expect(html).not.toMatch(/Vendo <strong>Motos exclusivas<\/strong>/);
+      }
+      expect(hrefBr).toContain("q=ferrari");
+    }
+  });
+
+  it("Estado (carros e motos): São Paulo (SP) e link #/estado/SP", () => {
+    for (const cat of ["todas", "motos-exclusivas"] as const) {
+      const estado = {
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria: cat,
+        uf: "SP",
+      };
+      expect(rotuloTerritorioExclusivos(estado, ctxVazio, nomesUf)).toBe(
+        "São Paulo (SP)",
+      );
+      expect(hrefTerritorioExclusivos(estado)).toBe("#/estado/SP");
+      const html = htmlEscopoExclusivos(estado, ctxVazio, nomesUf);
+      expect(html).toContain("São Paulo (SP)");
+      expect(html).toContain('href="#/estado/SP"');
+      expect(html).toContain(rotuloCategoriaExclusivos(cat));
+      const hrefBr = hashExclusivosBrasilPreservandoCategoria(estado);
+      expect(hrefBr).not.toContain("uf=");
+      expect(hrefBr).toBe(
+        cat === "motos-exclusivas"
+          ? "#/exclusivos?cat=motos-exclusivas"
+          : "#/exclusivos",
+      );
+    }
+  });
+
+  it("Região (carros e motos): Região Sul e link #/regiao/sul", () => {
+    for (const cat of ["todas", "motos-exclusivas"] as const) {
+      const estado = {
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria: cat,
+        regiao: "sul",
+      };
+      expect(rotuloTerritorioExclusivos(estado, ctxSul)).toBe("Região Sul");
+      expect(hrefTerritorioExclusivos(estado)).toBe("#/regiao/sul");
+      const html = htmlEscopoExclusivos(estado, ctxSul);
+      expect(html).toContain("Região Sul");
+      expect(html).toContain('href="#/regiao/sul"');
+      expect(html).toContain("data-exc-brasil");
+      expect(html).toContain(rotuloCategoriaExclusivos(cat));
+      if (cat === "motos-exclusivas") {
+        expect(html).not.toMatch(/Vendo <strong>Carros exclusivos<\/strong>/);
+      } else {
+        expect(html).not.toMatch(/Vendo <strong>Motos exclusivas<\/strong>/);
+      }
+    }
   });
 });

@@ -338,6 +338,7 @@ export function htmlPainelModeloExclusivo(
     mesmaCidade,
     nomeCidade: ctxRegistro?.nome,
     codigoCidade: ctxRegistro?.codigo,
+    tipo: d.tipo,
   });
 
   const blocoCidades =

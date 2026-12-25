@@ -1179,18 +1179,27 @@ export function htmlListaSugestoesExclusivo(
 /**
  * Blocos `<details>` de descoberta (mesma marca / mesma cidade).
  * Só renderiza seções com pelo menos 1 item. Recolhidos por padrão.
+ * Rótulos deixam explícito carros exclusivos ≠ motos exclusivas.
  */
 export function htmlDescobertaExclusivo(opts: {
   mesmaMarca: readonly SugestaoExclusivo[];
   mesmaCidade: readonly SugestaoExclusivo[];
   nomeCidade?: string;
   codigoCidade?: string;
+  /** `"carros"` ou `"motos"` — nunca misturar nas sugestões. */
+  tipo?: TipoExclusivo;
 }): string {
+  const prefixo =
+    opts.tipo === "motos"
+      ? "Outras motos exclusivas"
+      : "Outros carros exclusivos";
   const partes: string[] = [];
   if (opts.mesmaMarca.length) {
     partes.push(
       `<details class="exc-bloco-recolhivel exc-det-descoberta">` +
-        `<summary class="exc-bloco-recolhivel-resumo">Outros exclusivos da mesma marca</summary>` +
+        `<summary class="exc-bloco-recolhivel-resumo">` +
+        `${esc(prefixo)} da mesma marca` +
+        `</summary>` +
         htmlListaSugestoesExclusivo(opts.mesmaMarca) +
         `</details>`,
     );
@@ -1199,7 +1208,7 @@ export function htmlDescobertaExclusivo(opts: {
     partes.push(
       `<details class="exc-bloco-recolhivel exc-det-descoberta">` +
         `<summary class="exc-bloco-recolhivel-resumo">` +
-        `Outros exclusivos em ${esc(opts.nomeCidade)}` +
+        `${esc(prefixo)} em ${esc(opts.nomeCidade)}` +
         `</summary>` +
         htmlListaSugestoesExclusivo(opts.mesmaCidade, {
           codigoCidade: opts.codigoCidade,
