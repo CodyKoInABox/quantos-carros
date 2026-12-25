@@ -112,15 +112,21 @@ describe("nav-mobile-ux-moderno.css (isolamento)", () => {
     expect(css).toMatch(
       /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*z-index:\s*40/,
     );
-    /* Mobile: círculo 40×40, só ↑, canto inferior direito (+ 12px). */
+    /* Mobile: círculo 36×36, só ↑, canto inferior direito (+ 0.75rem). */
     expect(css).toMatch(
-      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*\+\s*12px/,
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*\+\s*0\.75rem/,
     );
     expect(css).toMatch(
-      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*width:\s*40px/,
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*right:\s*max\(\s*0\.75rem/,
     );
     expect(css).toMatch(
-      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*height:\s*40px/,
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*width:\s*36px/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*height:\s*36px/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*opacity:\s*0\.82/,
     );
     expect(css).toMatch(
       /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*border-radius:\s*50%/,
@@ -129,10 +135,19 @@ describe("nav-mobile-ux-moderno.css (isolamento)", () => {
       /@media \(max-width: 768px\)[\s\S]*\.voltar-topo-texto[\s\S]*display:\s*none/,
     );
     expect(css).toMatch(
-      /@media \(max-width: 768px\)[\s\S]*body\.em-pagina \.pagina[\s\S]*padding-bottom/,
+      /@media \(max-width: 768px\)[\s\S]*html body\.em-pagina \.pagina[\s\S]*padding-bottom[\s\S]*36px/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*\.voltar-topo[\s\S]*width:\s*36px/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*html body\.em-pagina \.pagina[\s\S]*padding-bottom[\s\S]*36px/,
     );
     expect(css).toMatch(/\.qc-toast-regiao[\s\S]*padding-inline-end/);
     expect(css).toMatch(/\.voltar-topo:focus-visible/);
+    expect(css).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo:focus-visible[\s\S]*opacity:\s*1/,
+    );
     expect(css).toMatch(/:root\[data-tema="escuro"\][\s\S]*\.voltar-topo/);
     expect(css).toMatch(
       /@media print[\s\S]*\.voltar-topo[\s\S]*display:\s*none\s*!important/,

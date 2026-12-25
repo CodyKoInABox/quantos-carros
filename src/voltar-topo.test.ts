@@ -427,7 +427,7 @@ describe("voltar-topo / progresso no stylesheet", () => {
       /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*altura-nav-mobile/,
     );
     expect(ux).toMatch(
-      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*width:\s*40px/,
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*width:\s*36px/,
     );
     expect(ux).toMatch(
       /@media \(max-width: 768px\)[\s\S]*\.voltar-topo-texto[\s\S]*display:\s*none/,
