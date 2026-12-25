@@ -1560,6 +1560,7 @@ export function renderizarMunicipio(
     const totalMap = valoresPorCodigo(dados.frota, "TOTAL");
     const total = totalMap.get(codigo) ?? 0;
     const pred = tipoPredominanteMunicipio(dados, codigo, ctx.tipos);
+    const tema = temaRotaMunicipio(window.location.hash);
     return resumoTextoMunicipio({
       nome: m.nome,
       uf: m.uf,
@@ -1567,6 +1568,7 @@ export function renderizarMunicipio(
       total,
       porMil: porMilHabitantes(total, m.populacao),
       tipoLider: pred?.rotulo ?? null,
+      ...(tema ? { tema: rotuloBreadcrumbMunicipioTema(tema) } : {}),
       url: window.location.href,
     });
   });

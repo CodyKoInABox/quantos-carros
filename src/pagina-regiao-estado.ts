@@ -43,6 +43,7 @@ import { CLASSE_LINK_MAPA_UX, linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoTerritorio } from "./copiar-resumo-paginas";
+import { rotuloBreadcrumbEstadoRegiaoTema } from "./seo-metadados";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { ligarCartaoImagem } from "./cartao-imagem-botao";
@@ -3514,6 +3515,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
             ),
             lugar.chave,
           );
+    const tema = temaRotaLugar(window.location.hash);
     return resumoTextoTerritorio({
       tipo: lugar.tipo === "estado" ? "estado" : "regiao",
       nome: lugar.nome,
@@ -3525,6 +3527,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       posicaoRanking,
       populacao: a.populacao,
       municipios: a.municipios,
+      ...(tema ? { tema: rotuloBreadcrumbEstadoRegiaoTema(tema) } : {}),
       url: window.location.href,
     });
   });
