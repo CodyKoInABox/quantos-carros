@@ -2268,6 +2268,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.brasilTematicas).toBe(4);
     expect(stats.estados).toBe(27);
     expect(stats.estadoCombustivel).toBe(27);
+    expect(stats.estadoTipos).toBe(27);
     expect(stats.regioes).toBe(5);
     expect(stats.cidades).toBeGreaterThanOrEqual(27);
     expect(stats.marcas).toBeGreaterThanOrEqual(20);
@@ -3152,7 +3153,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(mrDucatiNe).not.toContain(NOME_SEM_MODELO_INFORMADO);
     expect(mrDucatiNe).not.toMatch(/\bNaN\b/);
 
-    // Cross-links em /estado/sp/: Marca×Estado, municípios, região, combustível e exclusivos
+    // Cross-links em /estado/sp/: Marca×Estado, municípios, região, combustível, tipos e exclusivos
     expect(sp).toContain("../../marca/ferrari/sp/");
     expect(sp).toMatch(/Marcas em destaque/);
     expect(sp).toContain("Principais municípios em São Paulo");
@@ -3160,6 +3161,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sp).toContain("../../regiao/sudeste/");
     expect(sp).toContain('href="combustivel/"');
     expect(sp).toContain(">Frota por combustível</a>");
+    expect(sp).toContain('href="tipos-de-veiculos/"');
+    expect(sp).toContain(">Frota por tipo de veículo</a>");
     expect(sp).toContain("../../exclusivos/carros/sp/");
     expect(sp).toContain("../../exclusivos/motos/sp/");
     expect(sp).toContain(">Carros exclusivos</a>");
@@ -3170,6 +3173,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(existsSync(join(dirDist, "estado/sp/combustivel/index.html"))).toBe(
       true,
     );
+    expect(
+      existsSync(join(dirDist, "estado/sp/tipos-de-veiculos/index.html")),
+    ).toBe(true);
     // Todos os alvos internos estáticos existem no output gerado
     const hrefsEstadoSp = [
       ...sp.matchAll(/href="(\.\.\/\.\.\/[^"#][^"]*)"/g),
@@ -3227,8 +3233,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/estado/sp/combustivel/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/rj/combustivel/`);
     expect(sitemap).toContain(`${URL_BASE}/estado/pr/combustivel/`);
+    expect(sitemap).toContain(`${URL_BASE}/estado/sp/tipos-de-veiculos/`);
+    expect(sitemap).toContain(`${URL_BASE}/estado/rj/tipos-de-veiculos/`);
+    expect(sitemap).toContain(`${URL_BASE}/estado/pr/tipos-de-veiculos/`);
     for (const uf of ufsBrasil) {
       expect(sitemap).toContain(`${URL_BASE}/estado/${uf}/combustivel/`);
+      expect(sitemap).toContain(`${URL_BASE}/estado/${uf}/tipos-de-veiculos/`);
     }
     expect(sitemap).toContain(`${URL_BASE}/cidade/sao-paulo/`);
     expect(sitemap).toContain(`${URL_BASE}/marca/ferrari/`);
@@ -4435,6 +4445,112 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(htmlTipos).toContain("Automóvel");
     expect(htmlTipos).toContain("Motocicleta");
     expect(htmlTipos).toContain("Caminhão");
+    expect(htmlTipos).toContain("Frota por tipo de veículo nos estados");
+    for (const uf of ufsBrasil) {
+      expect(htmlTipos).toContain(`../../estado/${uf}/tipos-de-veiculos/`);
+    }
+
+    // ——— Páginas /estado/<uf>/tipos-de-veiculos/ (27 UFs; frota por tipo) ———
+    const nomesUfTipos: Record<string, string> = {
+      ac: "Acre",
+      al: "Alagoas",
+      ap: "Amapá",
+      am: "Amazonas",
+      ba: "Bahia",
+      ce: "Ceará",
+      df: "Distrito Federal",
+      es: "Espírito Santo",
+      go: "Goiás",
+      ma: "Maranhão",
+      mt: "Mato Grosso",
+      ms: "Mato Grosso do Sul",
+      mg: "Minas Gerais",
+      pa: "Pará",
+      pb: "Paraíba",
+      pr: "Paraná",
+      pe: "Pernambuco",
+      pi: "Piauí",
+      rj: "Rio de Janeiro",
+      rn: "Rio Grande do Norte",
+      rs: "Rio Grande do Sul",
+      ro: "Rondônia",
+      rr: "Roraima",
+      sc: "Santa Catarina",
+      sp: "São Paulo",
+      se: "Sergipe",
+      to: "Tocantins",
+    };
+    expect(Object.keys(nomesUfTipos)).toHaveLength(27);
+    for (const uf of ufsBrasil) {
+      const relDir = `estado/${uf}/tipos-de-veiculos`;
+      const pathTipos = join(dirDist, `${relDir}/index.html`);
+      expect(existsSync(pathTipos)).toBe(true);
+      const html = readFileSync(pathTipos, "utf8");
+      const nomeUf = nomesUfTipos[uf]!;
+      const ufUpper = uf.toUpperCase();
+      expect(html).toContain(
+        `Quantos carros, motos e caminhões existem em ${nomeUf} (${ufUpper})`,
+      );
+      expect(html).toContain(`rel="canonical" href="${URL_BASE}/${relDir}/"`);
+      expect(html).toContain('rel="icon" type="image/svg+xml"');
+      expect(html).toContain('property="og:title"');
+      expect(html).toContain('name="description"');
+      expect(html).toContain("<th>Quantidade</th>");
+      expect(html).toContain(".destaques th:last-child{text-align:right}");
+      expect(html).toMatch(/\d{1,3}(\.\d{3})+\s*\(\d/); // quantidade + %
+      expect(html).toContain("Automóvel");
+      expect(html).toContain("Motocicleta");
+      expect(html).toContain("Caminhão");
+      expect(html).toContain("../../../brasil/tipos-de-veiculos/");
+      expect(html).toContain('href="../"');
+      expect(html).toContain(`../../../#/estado/${uf}`);
+      expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
+      expect(html).not.toMatch(/\bNaN\b/);
+      expect(html).not.toContain("undefined");
+
+      const mLd = html.match(
+        /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+      );
+      expect(mLd).not.toBeNull();
+      const ld = JSON.parse(mLd![1]!);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "Dataset"),
+      ).toBe(true);
+      expect(
+        ld["@graph"].some((n: { "@type": string }) => n["@type"] === "FAQPage"),
+      ).toBe(true);
+
+      const { ld: ldBc, ultimo } = lerBreadcrumbList(html);
+      expect(ultimo.item).toBe(`${URL_BASE}/${relDir}/`);
+      expect(ldBc.itemListElement.map((c: { name: string }) => c.name)).toEqual(
+        ["Início", "Brasil", nomeUf, "Tipos de veículos"],
+      );
+      expect(ldBc.itemListElement[2]!.item).toBe(`${URL_BASE}/estado/${uf}/`);
+
+      // Hub do estado aponta para esta página
+      const hubEstado = readFileSync(
+        join(dirDist, `estado/${uf}/index.html`),
+        "utf8",
+      );
+      expect(hubEstado).toContain('href="tipos-de-veiculos/"');
+
+      // Links internos estáticos (exceto hash SPA) devem existir
+      const hrefs = [...html.matchAll(/href="((?:\.\.\/)+[^"#.][^"]*)"/g)].map(
+        (m) => m[1]!,
+      );
+      for (const href of hrefs) {
+        if (href.includes("/#/")) continue;
+        let rel = href;
+        if (rel.startsWith("../../../")) rel = rel.slice(9);
+        else if (rel.startsWith("../../")) rel = `estado/${rel.slice(6)}`;
+        else if (rel.startsWith("../")) {
+          rel = rel === "../" ? `estado/${uf}` : `estado/${uf}/${rel.slice(3)}`;
+        }
+        rel = rel.replace(/\/$/, "");
+        if (!rel) continue;
+        expect(existsSync(join(dirDist, rel, "index.html"))).toBe(true);
+      }
+    }
 
     // BreadcrumbList JSON-LD em cada categoria de página estática
     const paginasBreadcrumb: { html: string; canonical: string }[] = [
@@ -4467,6 +4583,20 @@ describe("gerarSeoEstatico (integração leve)", () => {
           "utf8",
         ),
         canonical: `${URL_BASE}/estado/pr/combustivel/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "estado/sp/tipos-de-veiculos/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/estado/sp/tipos-de-veiculos/`,
+      },
+      {
+        html: readFileSync(
+          join(dirDist, "estado/pr/tipos-de-veiculos/index.html"),
+          "utf8",
+        ),
+        canonical: `${URL_BASE}/estado/pr/tipos-de-veiculos/`,
       },
       { html: cidade, canonical: `${URL_BASE}/cidade/sao-paulo/` },
       { html: ferrari, canonical: `${URL_BASE}/marca/ferrari/` },
