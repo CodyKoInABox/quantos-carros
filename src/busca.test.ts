@@ -152,6 +152,39 @@ describe("buscar", () => {
       "Rio de Janeiro",
     );
   });
+
+  it("rótulo de município deixa a UF explícita (município · UF)", () => {
+    expect(buscar(indice, "sao paulo")[0]?.detalhe).toBe("município · SP");
+    expect(buscar(indice, "rio de janeiro")[0]?.detalhe).toBe("município · RJ");
+    expect(buscar(indice, "curitiba")[0]?.detalhe).toBe("município · PR");
+  });
+});
+
+describe("homônimos estado vs município na Home", () => {
+  const lugares = criarIndiceLugares({
+    SP: "São Paulo",
+    RJ: "Rio de Janeiro",
+    PR: "Paraná",
+  });
+  const tudo = [...indice, ...lugares];
+
+  it("diferencia São Paulo e Rio de Janeiro estado vs município", () => {
+    for (const [q, codigo, uf, nome] of [
+      ["sao paulo", "3550308", "SP", "São Paulo"],
+      ["rio de janeiro", "3304557", "RJ", "Rio de Janeiro"],
+    ] as const) {
+      const r = buscar(tudo, q);
+      const mun = r.find((i) => i.tipo === "cidade" && i.codigo === codigo);
+      const est = r.find(
+        (i) => i.tipo === "estado" && i.hash === `#/estado/${uf}`,
+      );
+      expect(mun?.nome, q).toBe(nome);
+      expect(mun?.detalhe, q).toBe(`município · ${uf}`);
+      expect(est?.nome, q).toBe(nome);
+      expect(est?.detalhe, q).toBe(`estado · ${uf}`);
+      expect(mun?.detalhe, q).not.toBe(est?.detalhe);
+    }
+  });
 });
 
 describe("moverAtivo", () => {

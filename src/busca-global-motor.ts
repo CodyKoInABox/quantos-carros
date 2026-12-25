@@ -894,10 +894,17 @@ export function consultaProntaDeTexto(
   };
 }
 
-/** Rótulo limpo para estados/regiões/Brasil na palette. */
+/**
+ * Rótulo de estados/regiões/Brasil na palette.
+ * Estados usam `estado · UF` (não só a sigla) para não confundir com
+ * municípios homônimos como São Paulo e Rio de Janeiro.
+ */
 function detalheLugar(item: ItemBusca): string {
   if (item.tipo === "estado") {
-    return (item.chave2 ?? item.detalhe).toUpperCase();
+    const uf = (item.chave2 ?? "").toUpperCase();
+    if (uf) return `estado · ${uf}`;
+    // Fallback: detalhe do índice já vem como "estado · UF".
+    return item.detalhe;
   }
   if (item.tipo === "regiao") return "região";
   if (item.tipo === "brasil") return "país";
