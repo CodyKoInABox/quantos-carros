@@ -17,6 +17,8 @@
  *   /rankings/estados-mais-carros/  /rankings/cidades-mais-motos/
  *   /rankings/marcas-mais-registradas/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
+ *   /brasil/combustivel/  /brasil/cores/  /brasil/ano-fabricacao/
+ *   /brasil/tipos-de-veiculos/  (distribuições oficiais SENATRAN)
  *   /exclusivos/carros/regiao/<regiao>/  /exclusivos/motos/regiao/<regiao>/  (5 cada)
  *   /exclusivos/carros/<uf>/  /exclusivos/motos/<uf>/  (27 UFs cada)
  *   /exclusivos/carros/<slug-cidade>/  /exclusivos/motos/<slug-cidade>/
@@ -974,6 +976,137 @@ export function linksRankingsEspecificos(profundidade = 1) {
       rotulo: "Marcas mais registradas",
     },
   ];
+}
+
+/**
+ * Metadados das 4 páginas temáticas sob `/brasil/` (só dados oficiais
+ * de `dim/nacional.json` + `dim/meta.json` / frota + `meta.json`).
+ * Chaves densas reais: `combustivel`, `cor`; anos: `ano_fabricacao`
+ * (planilhas SENATRAN também referidas como d_combustivel / c_cor /
+ * f_ano_fab_mod nos comentários do app).
+ */
+export const PAGINAS_BRASIL_TEMATICAS = Object.freeze([
+  {
+    slug: "combustivel",
+    rotulo: "Combustível (elétricos, flex, gasolina…)",
+    breadcrumb: "Combustível",
+  },
+  {
+    slug: "cores",
+    rotulo: "Cores mais comuns",
+    breadcrumb: "Cores",
+  },
+  {
+    slug: "ano-fabricacao",
+    rotulo: "Ano de fabricação / idade da frota",
+    breadcrumb: "Ano de fabricação",
+  },
+  {
+    slug: "tipos-de-veiculos",
+    rotulo: "Tipos de veículo",
+    breadcrumb: "Tipos de veículo",
+  },
+]);
+
+/**
+ * Links das 4 páginas temáticas sob `/brasil/`.
+ * `modo`:
+ *   - `"hub"` — relativo a `/brasil/` (`combustivel/`)
+ *   - `"irmao"` — relativo a `/brasil/<slug>/` (`../combustivel/`)
+ *   - `"raiz"` — relativo à raiz do site (`brasil/combustivel/`)
+ */
+export function linksBrasilTematicos(modo = "hub") {
+  const prefix = modo === "irmao" ? "../" : modo === "raiz" ? "brasil/" : "";
+  return PAGINAS_BRASIL_TEMATICAS.map((p) => ({
+    href: `${prefix}${p.slug}/`,
+    rotulo: p.rotulo,
+  }));
+}
+
+/**
+ * Decodifica sequência compacta de anos `[início, tamanho, qtd…]`
+ * (mesmo contrato de `lerSequencias` em `src/dim.ts`).
+ * @returns {Map<number, number>}
+ */
+export function lerSequenciasAnos(seq) {
+  const out = new Map();
+  if (!Array.isArray(seq)) return out;
+  let i = 0;
+  while (i < seq.length) {
+    const ini = seq[i];
+    const tam = seq[i + 1];
+    if (tam === undefined || tam <= 0 || i + 2 + tam > seq.length) {
+      throw new Error("sequência de anos malformada");
+    }
+    for (let k = 0; k < tam; k++) {
+      out.set(ini + k, Number(seq[i + 2 + k]) || 0);
+    }
+    i += 2 + tam;
+  }
+  return out;
+}
+
+/**
+ * Pares categoria/quantidade de uma dimensão densa (cor, combustível…),
+ * só entradas com quantidade > 0, ordenadas por frota.
+ * @returns {{ slug: string, rotulo: string, total: number }[]}
+ */
+export function itensDimDensa(valores, categorias) {
+  if (!Array.isArray(valores) || !Array.isArray(categorias)) return [];
+  if (valores.length !== categorias.length) {
+    throw new Error(
+      `${valores.length} valores para ${categorias.length} categorias`,
+    );
+  }
+  return categorias
+    .map((c, i) => ({
+      slug: String(c?.slug ?? ""),
+      rotulo: String(c?.rotulo ?? c?.slug ?? ""),
+      total: Number(valores[i]) || 0,
+    }))
+    .filter((x) => x.rotulo && x.total > 0)
+    .sort(
+      (a, b) => b.total - a.total || a.rotulo.localeCompare(b.rotulo, "pt-BR"),
+    );
+}
+
+/**
+ * Distribuição por ano de fabricação a partir da sequência oficial.
+ * Ano `0` = sem ano informado (nota em `dim/meta.json`).
+ * Ordenação: anos mais recentes primeiro; sem informação no fim.
+ * @returns {{ ano: number, rotulo: string, total: number }[]}
+ */
+export function itensAnoFabricacao(seq) {
+  const mapa = lerSequenciasAnos(seq);
+  const itens = [];
+  for (const [ano, qtd] of mapa) {
+    const total = Number(qtd) || 0;
+    if (total <= 0) continue;
+    itens.push({
+      ano,
+      rotulo: ano === 0 ? "Sem ano informado" : String(ano),
+      total,
+    });
+  }
+  itens.sort((a, b) => {
+    if (a.ano === 0) return 1;
+    if (b.ano === 0) return -1;
+    return b.ano - a.ano;
+  });
+  return itens;
+}
+
+/** Quantidade de um slug em lista densa (0 se ausente). */
+export function qtdSlugDim(itens, slug) {
+  const hit = itens.find((x) => x.slug === slug);
+  return hit ? hit.total : 0;
+}
+
+/** Soma de slugs oficiais da mesma dimensão (nunca cruza planilhas). */
+export function somaSlugsDim(itens, slugs) {
+  let s = 0;
+  for (const slug of slugs) s += qtdSlugDim(itens, slug);
+  return s;
 }
 
 /**
@@ -2739,6 +2872,8 @@ export function gerarSeoEstatico({
   const meta = lerJson(join(dirDados, "meta.json"));
   const municipios = lerJson(join(dirDados, "municipios.json"));
   const indice = lerJson(join(dirDados, "mm/indice.json"));
+  const dimNacional = lerJson(join(dirDados, "dim/nacional.json"));
+  const dimMeta = lerJson(join(dirDados, "dim/meta.json"));
   const mes = meta.mes_referencia || indice.mes;
   const frotaPath = join(dirDados, "frota", `${mes}.json`);
   if (!existsSync(frotaPath)) {
@@ -3289,6 +3424,10 @@ export function gerarSeoEstatico({
           ],
         },
         {
+          titulo: "Distribuição da frota nacional",
+          links: linksBrasilTematicos("hub"),
+        },
+        {
           titulo: "Marcas, modelos e pesquisa",
           links: linksDiretoriosSeoTopoFunil(1),
         },
@@ -3298,6 +3437,7 @@ export function gerarSeoEstatico({
         { href: "../#/ranking/estados", rotulo: "Ranking de estados" },
         { href: "../#/ranking", rotulo: "Marcas e modelos" },
         { href: "../estado/sp/", rotulo: "São Paulo (estado)" },
+        ...linksBrasilTematicos("hub"),
         ...linksDiretoriosSeoTopoFunil(1),
         ...linksPaginasSeoAltaIntencao(1),
       ],
@@ -3308,6 +3448,376 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(join(dirDist, "brasil/index.html"), html);
     pushUrl(canonical, "0.9");
+  }
+
+  // ——— Páginas temáticas /brasil/{combustivel|cores|ano-fabricacao|tipos-de-veiculos}/ ———
+  let nBrasilTematicas = 0;
+  {
+    const brasilDim = dimNacional?.brasil ?? {};
+    const dimsMeta = dimMeta?.dimensoes ?? {};
+    const itensCombustivel = itensDimDensa(
+      brasilDim.combustivel,
+      dimsMeta.combustivel?.categorias ?? [],
+    );
+    const itensCores = itensDimDensa(
+      brasilDim.cor,
+      dimsMeta.cor?.categorias ?? [],
+    );
+    const itensAnos = itensAnoFabricacao(brasilDim.ano_fabricacao);
+    const itensTipos = composicaoTipos(
+      somaNacional,
+      colunas,
+      rotulosPorColuna,
+      colunas.length,
+    );
+    const linksIrmaos = (slugAtual) =>
+      linksBrasilTematicos("irmao").filter(
+        (l) => !l.href.includes(`${slugAtual}/`),
+      );
+
+    // /brasil/combustivel/
+    {
+      const lider = itensCombustivel[0];
+      const qFlex = qtdSlugDim(itensCombustivel, "alcool-gasolina");
+      const qGasolina = qtdSlugDim(itensCombustivel, "gasolina");
+      const qDiesel = qtdSlugDim(itensCombustivel, "diesel");
+      const qEletricos = somaSlugsDim(itensCombustivel, [
+        "eletrico",
+        "eletrico-fonte-externa",
+        "eletrico-fonte-interna",
+      ]);
+      const qHibridos = somaSlugsDim(itensCombustivel, [
+        "gasolina-eletrico",
+        "gasolina-alcool-eletrico",
+        "hibrido",
+        "hibrido-plug-in",
+        "diesel-eletrico",
+        "etanol-eletrico",
+        "hibrido-gas-natural-veicular",
+      ]);
+      const h1 =
+        "Quantos carros elétricos, híbridos, flex e a gasolina existem no Brasil";
+      const lead = `Distribuição oficial da frota nacional por combustível em ${competenciaRotulo}, segundo dados abertos da SENATRAN (dimensão combustível / d_combustivel).`;
+      const descricao = lider
+        ? `Frota por combustível no Brasil (${competenciaRotulo}, SENATRAN): ${lider.rotulo} lidera com ${formatarNumero(lider.total)}. Elétricos, híbridos, flex, gasolina e diesel com números oficiais.`
+        : `Distribuição oficial da frota por combustível no Brasil (${competenciaRotulo}, SENATRAN).`;
+      const canonical = `${URL_BASE}/brasil/combustivel/`;
+      const titulo = `${h1} — SENATRAN | ${NOME_SITE}`;
+      const faq = [
+        {
+          pergunta:
+            "Quantos carros elétricos, híbridos, flex e a gasolina existem no Brasil?",
+          resposta: `Segundo a SENATRAN (${competenciaRotulo}): flex (álcool/gasolina) ${formatarNumero(qFlex)}; gasolina ${formatarNumero(qGasolina)}; diesel ${formatarNumero(qDiesel)}; elétricos (categorias elétricas oficiais) ${formatarNumero(qEletricos)}; híbridos (categorias híbridas oficiais) ${formatarNumero(qHibridos)}. Totais da mesma planilha de combustível — sem cruzar outras dimensões.`,
+        },
+        {
+          pergunta: "Qual o combustível mais comum na frota brasileira?",
+          resposta: lider
+            ? `${lider.rotulo} lidera com ${formatarNumero(lider.total)} veículos registrados (${competenciaRotulo}, SENATRAN).`
+            : "Consulte a tabela oficial de combustível no Quantos Carros.",
+        },
+        {
+          pergunta: "De onde vêm esses números?",
+          resposta:
+            "Da dimensão de combustível dos dados abertos SENATRAN processados em dim/nacional.json (categorias oficiais de dim/meta.json).",
+        },
+      ];
+      const html = montarHtmlPagina({
+        profundidade: 2,
+        titulo,
+        descricao,
+        canonical,
+        h1,
+        lead,
+        total: lider?.total ?? totalNacional,
+        competenciaRotulo,
+        fonteNome,
+        fonteUrl,
+        ctaHref: "../../#/brasil",
+        destaquesTitulo: "Frota nacional por combustível",
+        destaques: itensCombustivel.map((c) => ({
+          rotulo: c.rotulo,
+          total: c.total,
+        })),
+        breadcrumb: [
+          breadcrumbInicio(),
+          { nome: "Brasil", url: `${URL_BASE}/brasil/` },
+          { nome: "Combustível", url: canonical },
+        ],
+        secoesExtra: [
+          {
+            titulo: "Outras distribuições nacionais",
+            links: [
+              { href: "../", rotulo: "Frota nacional" },
+              ...linksIrmaos("combustivel"),
+              { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+            ],
+          },
+        ],
+        links: [
+          { href: "../", rotulo: "Brasil" },
+          { href: "../../#/brasil", rotulo: "Painel #/brasil" },
+          { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ...linksIrmaos("combustivel"),
+        ],
+        faq,
+        datasetNome: `Frota por combustível no Brasil (${competenciaRotulo})`,
+        datasetDescricao: descricao,
+        temporalCoverage: mes,
+      });
+      escreverArquivo(join(dirDist, "brasil/combustivel/index.html"), html);
+      pushUrl(canonical, "0.85");
+      nBrasilTematicas += 1;
+    }
+
+    // /brasil/cores/
+    {
+      const lider = itensCores[0];
+      const h1 = "Qual a cor de carro mais comum no Brasil";
+      const lead = `Distribuição oficial da frota nacional por cor em ${competenciaRotulo}, segundo dados abertos da SENATRAN (dimensão cor / c_cor).`;
+      const descricao = lider
+        ? `Cor de carro mais comum no Brasil (${competenciaRotulo}, SENATRAN): ${lider.rotulo} com ${formatarNumero(lider.total)} veículos.`
+        : `Distribuição oficial das cores da frota no Brasil (${competenciaRotulo}, SENATRAN).`;
+      const canonical = `${URL_BASE}/brasil/cores/`;
+      const titulo = `${h1} — SENATRAN | ${NOME_SITE}`;
+      const faq = [
+        {
+          pergunta: "Qual a cor de carro mais comum no Brasil?",
+          resposta: lider
+            ? `Segundo a SENATRAN (${competenciaRotulo}), a cor mais registrada é ${lider.rotulo}, com ${formatarNumero(lider.total)} veículos.`
+            : "Consulte a distribuição oficial de cores no Quantos Carros.",
+        },
+        {
+          pergunta: "Quais são as cores seguintes no ranking?",
+          resposta:
+            itensCores.length >= 3
+              ? `Após ${itensCores[0].rotulo}, vêm ${itensCores[1].rotulo} (${formatarNumero(itensCores[1].total)}) e ${itensCores[2].rotulo} (${formatarNumero(itensCores[2].total)}).`
+              : "A tabela desta página lista todas as cores oficiais com frota positiva.",
+        },
+        {
+          pergunta: "De onde vêm esses números?",
+          resposta:
+            "Da dimensão de cor dos dados abertos SENATRAN em dim/nacional.json (categorias oficiais de dim/meta.json).",
+        },
+      ];
+      const html = montarHtmlPagina({
+        profundidade: 2,
+        titulo,
+        descricao,
+        canonical,
+        h1,
+        lead,
+        total: lider?.total ?? totalNacional,
+        competenciaRotulo,
+        fonteNome,
+        fonteUrl,
+        ctaHref: "../../#/brasil",
+        destaquesTitulo: "Frota nacional por cor",
+        destaques: itensCores.map((c) => ({
+          rotulo: c.rotulo,
+          total: c.total,
+        })),
+        breadcrumb: [
+          breadcrumbInicio(),
+          { nome: "Brasil", url: `${URL_BASE}/brasil/` },
+          { nome: "Cores", url: canonical },
+        ],
+        secoesExtra: [
+          {
+            titulo: "Outras distribuições nacionais",
+            links: [
+              { href: "../", rotulo: "Frota nacional" },
+              ...linksIrmaos("cores"),
+              { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+            ],
+          },
+        ],
+        links: [
+          { href: "../", rotulo: "Brasil" },
+          { href: "../../#/brasil", rotulo: "Painel #/brasil" },
+          { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ...linksIrmaos("cores"),
+        ],
+        faq,
+        datasetNome: `Frota por cor no Brasil (${competenciaRotulo})`,
+        datasetDescricao: descricao,
+        temporalCoverage: mes,
+      });
+      escreverArquivo(join(dirDist, "brasil/cores/index.html"), html);
+      pushUrl(canonical, "0.85");
+      nBrasilTematicas += 1;
+    }
+
+    // /brasil/ano-fabricacao/
+    {
+      const comAno = itensAnos.filter((a) => a.ano > 0);
+      const lider = [...comAno].sort(
+        (a, b) => b.total - a.total || b.ano - a.ano,
+      )[0];
+      const maisRecente = comAno[0];
+      const semAno = itensAnos.find((a) => a.ano === 0);
+      const h1 =
+        "Qual a idade da frota de veículos no Brasil (por ano de fabricação)";
+      const lead = `Distribuição oficial da frota nacional por ano de fabricação em ${competenciaRotulo}, segundo dados abertos da SENATRAN (ano_fabricacao / f_ano_fab_mod).`;
+      const descricao = lider
+        ? `Idade da frota no Brasil por ano de fabricação (${competenciaRotulo}, SENATRAN): o ano ${lider.rotulo} concentra ${formatarNumero(lider.total)} veículos.`
+        : `Distribuição oficial por ano de fabricação no Brasil (${competenciaRotulo}, SENATRAN).`;
+      const canonical = `${URL_BASE}/brasil/ano-fabricacao/`;
+      const titulo = `${h1} — SENATRAN | ${NOME_SITE}`;
+      const faq = [
+        {
+          pergunta: "Qual a idade da frota de veículos no Brasil?",
+          resposta: lider
+            ? `Pelos anos de fabricação SENATRAN (${competenciaRotulo}), o ano com mais veículos é ${lider.rotulo} (${formatarNumero(lider.total)})${
+                maisRecente
+                  ? `; o ano mais recente com registros é ${maisRecente.rotulo} (${formatarNumero(maisRecente.total)})`
+                  : ""
+              }.`
+            : "Consulte a tabela oficial de ano de fabricação no Quantos Carros.",
+        },
+        {
+          pergunta: "O que significa “Sem ano informado”?",
+          resposta: semAno
+            ? `Há ${formatarNumero(semAno.total)} veículos sem ano de fabricação válido nos dados SENATRAN (ano 0 na sequência oficial).`
+            : "Quando existe, o ano 0 na sequência oficial agrupa veículos sem ano informado ou inválido.",
+        },
+        {
+          pergunta: "De onde vêm esses números?",
+          resposta:
+            "Da dimensão ano_fabricacao em dim/nacional.json (codificação sequencial oficial de dim/meta.json) — sem cruzar outras planilhas.",
+        },
+      ];
+      const html = montarHtmlPagina({
+        profundidade: 2,
+        titulo,
+        descricao,
+        canonical,
+        h1,
+        lead,
+        total: lider?.total ?? totalNacional,
+        competenciaRotulo,
+        fonteNome,
+        fonteUrl,
+        ctaHref: "../../#/brasil",
+        destaquesTitulo: "Frota nacional por ano de fabricação",
+        destaques: itensAnos.map((a) => ({
+          rotulo: a.rotulo,
+          total: a.total,
+        })),
+        breadcrumb: [
+          breadcrumbInicio(),
+          { nome: "Brasil", url: `${URL_BASE}/brasil/` },
+          { nome: "Ano de fabricação", url: canonical },
+        ],
+        secoesExtra: [
+          {
+            titulo: "Outras distribuições nacionais",
+            links: [
+              { href: "../", rotulo: "Frota nacional" },
+              ...linksIrmaos("ano-fabricacao"),
+              { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+            ],
+          },
+        ],
+        links: [
+          { href: "../", rotulo: "Brasil" },
+          { href: "../../#/brasil", rotulo: "Painel #/brasil" },
+          { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ...linksIrmaos("ano-fabricacao"),
+        ],
+        faq,
+        datasetNome: `Frota por ano de fabricação no Brasil (${competenciaRotulo})`,
+        datasetDescricao: descricao,
+        temporalCoverage: mes,
+      });
+      escreverArquivo(join(dirDist, "brasil/ano-fabricacao/index.html"), html);
+      pushUrl(canonical, "0.85");
+      nBrasilTematicas += 1;
+    }
+
+    // /brasil/tipos-de-veiculos/
+    {
+      const lider = itensTipos[0];
+      const qAuto =
+        itensTipos.find((t) => t.coluna === "AUTOMOVEL")?.total ?? 0;
+      const qMoto =
+        itensTipos.find((t) => t.coluna === "MOTOCICLETA")?.total ?? 0;
+      const qCam = itensTipos.find((t) => t.coluna === "CAMINHAO")?.total ?? 0;
+      const h1 =
+        "Frota do Brasil por tipo de veículo (automóveis, motos, caminhões e mais)";
+      const lead = `Composição oficial da frota nacional por tipo de veículo em ${competenciaRotulo}, segundo a SENATRAN (frota por município e tipo + rótulos de meta.json).`;
+      const descricao = lider
+        ? `Frota do Brasil por tipo (${competenciaRotulo}, SENATRAN): ${lider.rotulo} lidera com ${formatarNumero(lider.total)}. Automóveis, motos, caminhões e demais tipos oficiais.`
+        : `Frota do Brasil por tipo de veículo (${competenciaRotulo}, SENATRAN).`;
+      const canonical = `${URL_BASE}/brasil/tipos-de-veiculos/`;
+      const titulo = `${h1} — SENATRAN | ${NOME_SITE}`;
+      const faq = [
+        {
+          pergunta: "Como se divide a frota do Brasil por tipo de veículo?",
+          resposta: lider
+            ? `Segundo a SENATRAN (${competenciaRotulo}): automóveis ${formatarNumero(qAuto)}; motocicletas ${formatarNumero(qMoto)}; caminhões ${formatarNumero(qCam)}. O tipo com maior frota é ${lider.rotulo} (${formatarNumero(lider.total)}).`
+            : "Consulte a composição oficial por tipo no Quantos Carros.",
+        },
+        {
+          pergunta: "A página usa a frota total ou só automóveis?",
+          resposta:
+            "Lista todos os tipos oficiais da SENATRAN com quantidade positiva (exceto a coluna TOTAL), com rótulos de meta.json.",
+        },
+        {
+          pergunta: "De onde vêm esses números?",
+          resposta:
+            "Da agregação nacional da frota por município e tipo (SENATRAN) já presente em public/data/frota/, com rótulos em meta.json — sem inventar cruzamentos.",
+        },
+      ];
+      const html = montarHtmlPagina({
+        profundidade: 2,
+        titulo,
+        descricao,
+        canonical,
+        h1,
+        lead,
+        total: lider?.total ?? totalNacional,
+        competenciaRotulo,
+        fonteNome,
+        fonteUrl,
+        ctaHref: "../../#/brasil",
+        destaquesTitulo: "Frota nacional por tipo de veículo",
+        destaques: itensTipos.map((t) => ({
+          rotulo: t.rotulo,
+          total: t.total,
+        })),
+        breadcrumb: [
+          breadcrumbInicio(),
+          { nome: "Brasil", url: `${URL_BASE}/brasil/` },
+          { nome: "Tipos de veículo", url: canonical },
+        ],
+        secoesExtra: [
+          {
+            titulo: "Outras distribuições nacionais",
+            links: [
+              { href: "../", rotulo: "Frota nacional" },
+              ...linksIrmaos("tipos-de-veiculos"),
+              { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+            ],
+          },
+        ],
+        links: [
+          { href: "../", rotulo: "Brasil" },
+          { href: "../../#/brasil", rotulo: "Painel #/brasil" },
+          { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ...linksIrmaos("tipos-de-veiculos"),
+        ],
+        faq,
+        datasetNome: `Frota por tipo de veículo no Brasil (${competenciaRotulo})`,
+        datasetDescricao: descricao,
+        temporalCoverage: mes,
+      });
+      escreverArquivo(
+        join(dirDist, "brasil/tipos-de-veiculos/index.html"),
+        html,
+      );
+      pushUrl(canonical, "0.85");
+      nBrasilTematicas += 1;
+    }
   }
 
   // ——— Estados ———
@@ -7372,6 +7882,10 @@ export function gerarSeoEstatico({
           links: exemplosLinks,
         },
         {
+          titulo: "Distribuição da frota nacional",
+          links: linksBrasilTematicos("raiz"),
+        },
+        {
           titulo: "Diretórios e exclusivos",
           links: [
             { href: "../marcas/", rotulo: "Diretório de marcas" },
@@ -7384,6 +7898,7 @@ export function gerarSeoEstatico({
       ],
       links: [
         { href: "../brasil/", rotulo: "Brasil" },
+        ...linksBrasilTematicos("raiz"),
         { href: "../marcas/", rotulo: "Marcas" },
         { href: "../modelos/", rotulo: "Modelos" },
         { href: "../rankings/", rotulo: "Rankings" },
@@ -7403,6 +7918,7 @@ export function gerarSeoEstatico({
 
   return {
     brasil: 1,
+    brasilTematicas: nBrasilTematicas,
     estados: nEstados,
     regioes: nRegioes,
     cidades: nCidades,
@@ -7439,7 +7955,7 @@ function main() {
   const stats = gerarSeoEstatico();
   const ms = Date.now() - inicio;
   console.log(
-    `SEO estático: brasil=${stats.brasil} estados=${stats.estados} regioes=${stats.regioes} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
+    `SEO estático: brasil=${stats.brasil} brasilTematicas=${stats.brasilTematicas} estados=${stats.estados} regioes=${stats.regioes} cidades=${stats.cidades} marcas=${stats.marcas} modelos=${stats.modelos} modelo×estado=${stats.modeloEstados} modelo×cidade=${stats.modeloCidades} marca×cidade=${stats.marcaCidades} marca×estado=${stats.marcaEstados} marca×regiao=${stats.marcaRegioes} exclusivos=${stats.exclusivosCarros + stats.exclusivosMotos} exclusivosRegiao=${stats.exclusivosCarrosRegiao + stats.exclusivosMotosRegiao} exclusivosUf=${stats.exclusivosCarrosUf + stats.exclusivosMotosUf} exclusivosCid=${stats.exclusivosCarrosCid + stats.exclusivosMotosCid} rankings=${stats.rankings} comparar=${stats.comparar} hubMarcas=${stats.hubMarcas} hubModelos=${stats.hubModelos} hubPesquisa=${stats.hubPesquisa} urls=${stats.urls} (${ms} ms)`,
   );
 }
 
