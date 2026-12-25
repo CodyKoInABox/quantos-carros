@@ -89,6 +89,8 @@ import {
   linksDiretoriosSeoTopoFunil,
   linksPaginasSeoAltaIntencao,
   linksRankingsEspecificos,
+  linksRodapeSemDuplicarSecao,
+  linksTemasIrmaosTerritorio,
   indicesMarcosAnuaisHistorico,
   itensAnoFabricacao,
   itensDimDensa,
@@ -1905,6 +1907,45 @@ describe("rankings específicos (helpers)", () => {
       "../brasil/ano-fabricacao/",
       "../brasil/tipos-de-veiculos/",
       "../brasil/historico/",
+    ]);
+  });
+
+  it("linksTemasIrmaosTerritorio omite o tema atual e usa locativo", () => {
+    const irmaos = linksTemasIrmaosTerritorio("combustivel", "em São Paulo");
+    expect(irmaos.map((l) => l.href)).toEqual([
+      "../marcas/",
+      "../modelos/",
+      "../cores/",
+      "../ano-fabricacao/",
+      "../tipos-de-veiculos/",
+      "../historico/",
+    ]);
+    expect(irmaos.every((l) => l.rotulo.includes("em São Paulo"))).toBe(true);
+    expect(irmaos.some((l) => l.href.includes("combustivel"))).toBe(false);
+  });
+
+  it("linksRodapeSemDuplicarSecao remove só hrefs já listados na seção", () => {
+    const secao = [
+      { href: "../", rotulo: "Frota" },
+      { href: "../cores/", rotulo: "Cores" },
+      { href: "../../../brasil/", rotulo: "Brasil" },
+    ];
+    const rodape = linksRodapeSemDuplicarSecao(
+      [
+        { href: "../", rotulo: "SP" },
+        { href: "../cores/", rotulo: "Cores" },
+        { href: "../../../brasil/", rotulo: "Brasil" },
+        {
+          href: "../../../#/estado/sp",
+          rotulo: "Abrir painel interativo",
+        },
+        { href: "../../../pesquisa/", rotulo: "Pesquisar frota" },
+      ],
+      secao,
+    );
+    expect(rodape.map((l) => l.href)).toEqual([
+      "../../../#/estado/sp",
+      "../../../pesquisa/",
     ]);
   });
 
@@ -4062,6 +4103,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(excCarros).toContain("Carros exclusivos por estado");
     expect(excCarros).toContain("Principais cidades com carros exclusivos");
     expect(excCarros).toContain("Carros exclusivos por marca e cidade");
+    expect(excCarros).toContain("../../brasil/historico/");
+    expect(excCarros).toContain(">Evolução histórica no Brasil</a>");
+    expect(excCarros).toContain('href="../motos/"');
+    expect(excCarros).not.toContain("Painel #/");
+    expect(excCarros).not.toContain("public/data/");
+    expect(excCarros).not.toContain(".json");
     for (const r of REGIOES) {
       expect(excCarros).toContain(`href="./regiao/${r.slug}/"`);
       expect(
@@ -4154,6 +4201,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(excMotos).toContain("Motos exclusivas por estado");
     expect(excMotos).toContain("Principais cidades com motos exclusivas");
     expect(excMotos).toContain("Motos exclusivas por marca e cidade");
+    expect(excMotos).toContain("../../brasil/historico/");
+    expect(excMotos).toContain(">Evolução histórica no Brasil</a>");
+    expect(excMotos).toContain('href="../carros/"');
+    expect(excMotos).not.toContain("Painel #/");
+    expect(excMotos).not.toContain("public/data/");
+    expect(excMotos).not.toContain(".json");
     for (const r of REGIOES) {
       expect(excMotos).toContain(`href="./regiao/${r.slug}/"`);
       expect(
@@ -4650,10 +4703,14 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("../#/ranking/municipios");
     expect(rankings).toContain("../#/ranking/estados");
     expect(rankings).toContain("../#/ranking?tipo=marcas");
+    expect(rankings).toContain("../brasil/historico/");
+    expect(rankings).toContain(">Evolução histórica no Brasil</a>");
     expect(rankings).toContain("<th>Quantidade</th>");
     expect(rankings).toContain(".destaques th:last-child{text-align:right}");
     expect(rankings).not.toMatch(/\bNaN\b/);
     expect(rankings).not.toContain("undefined");
+    expect(rankings).not.toContain("Painel #/");
+    expect(rankings).not.toContain("public/data/");
     expect(rankings).not.toContain(NOME_SEM_MODELO_INFORMADO);
     const mRank = rankings.match(
       /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
@@ -4789,6 +4846,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(comparar).toContain("../marcas/");
     expect(comparar).toContain("../modelos/");
     expect(comparar).toContain("../pesquisa/");
+    expect(comparar).toContain("../brasil/historico/");
+    expect(comparar).toContain(">Evolução histórica no Brasil</a>");
+    expect(comparar).toContain("../exclusivos/carros/");
+    expect(comparar).toContain("../exclusivos/motos/");
+    expect(comparar).not.toContain("Painel #/");
+    expect(comparar).not.toContain("public/data/");
     const mCmp = comparar.match(
       /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
     );
@@ -5639,6 +5702,79 @@ describe("gerarSeoEstatico (integração leve)", () => {
       }
       expect(rodape).not.toContain("Painel #/");
       expect(htmlBr).not.toContain(".json");
+    }
+
+    // ——— Auditoria: rodapé estado/região sem repetir "Outras distribuições" ———
+    const temasTerritorio = [
+      "combustivel",
+      "cores",
+      "ano-fabricacao",
+      "tipos-de-veiculos",
+      "historico",
+      "marcas",
+      "modelos",
+    ] as const;
+    const assertRodapeSemDuplicarOutras = (
+      relDir: string,
+      tituloOutras: string,
+    ) => {
+      const html = readFileSync(join(dirDist, `${relDir}/index.html`), "utf8");
+      const idxOutras = html.indexOf(tituloOutras);
+      expect(
+        idxOutras,
+        `${relDir} deve ter ${tituloOutras}`,
+      ).toBeGreaterThanOrEqual(0);
+      const aposOutras = html.slice(idxOutras);
+      const navs = [
+        ...aposOutras.matchAll(
+          /<nav class="links" aria-label="Links relacionados">([\s\S]*?)<\/nav>/g,
+        ),
+      ];
+      expect(navs.length).toBeGreaterThanOrEqual(2);
+      const secaoOutras = navs[0]![1]!;
+      const rodape = navs[navs.length - 1]![1]!;
+      const hrefsSecao = [...secaoOutras.matchAll(/href="([^"]+)"/g)].map(
+        (m) => m[1]!,
+      );
+      const hrefsRodape = [...rodape.matchAll(/href="([^"]+)"/g)].map(
+        (m) => m[1]!,
+      );
+      for (const href of hrefsSecao) {
+        expect(
+          hrefsRodape,
+          `rodapé de /${relDir}/ não deve repetir ${href}`,
+        ).not.toContain(href);
+      }
+      expect(html).not.toContain("Painel #/");
+      expect(html).not.toContain("public/data/");
+      expect(html).not.toContain(".json");
+    };
+    for (const tema of temasTerritorio) {
+      assertRodapeSemDuplicarOutras(
+        `estado/sp/${tema}`,
+        "Outras distribuições no estado",
+      );
+      assertRodapeSemDuplicarOutras(
+        `regiao/sudeste/${tema}`,
+        "Outras distribuições na região",
+      );
+      const htmlEstado = readFileSync(
+        join(dirDist, `estado/sp/${tema}/index.html`),
+        "utf8",
+      );
+      const htmlRegiao = readFileSync(
+        join(dirDist, `regiao/sudeste/${tema}/index.html`),
+        "utf8",
+      );
+      if (tema === "historico") {
+        expect(htmlEstado).toContain("../combustivel/");
+        expect(htmlRegiao).toContain("../combustivel/");
+        expect(htmlEstado).toContain("../../../brasil/historico/");
+        expect(htmlRegiao).toContain("../../../brasil/historico/");
+      } else {
+        expect(htmlEstado).toContain("../historico/");
+        expect(htmlRegiao).toContain("../historico/");
+      }
     }
 
     // ——— Páginas /estado/<uf>/historico/ (27 UFs; série oficial SENATRAN) ———
