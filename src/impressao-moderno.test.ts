@@ -87,6 +87,11 @@ describe("impressao-moderno.css", () => {
       ".cmp-mais-acoes",
       ".br-mais-acoes",
       ".mun-mais-menu",
+      ".mun-breadcrumb",
+      ".lug-migalhas",
+      ".exc-migalhas",
+      ".pq-breadcrumb",
+      ".breadcrumb",
       ".fav-controles",
       ".fav-copiar-lista",
       "[data-fav-busca]",
@@ -101,6 +106,9 @@ describe("impressao-moderno.css", () => {
 
     expect(impressao).toMatch(
       /\.cabecalho[\s\S]*?\.nav-mobile-inferior[\s\S]*?display:\s*none\s*!important/,
+    );
+    expect(impressao).toMatch(
+      /\.mun-breadcrumb[\s\S]*?\.lug-migalhas[\s\S]*?display:\s*none\s*!important/,
     );
   });
 
