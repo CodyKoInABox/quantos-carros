@@ -37,6 +37,7 @@ import {
   preencherComDestaque,
   resumoFiltrosParser,
   rotuloCategoriaBuscaGlobal,
+  rotuloEstadoIdadeMediaIntencao,
   rotuloRankingIdadeMediaEstadosIntencao,
   rotuloRankingTerritorialAscIntencao,
   rotuloRankingTerritorialQueryIntencao,
@@ -1720,6 +1721,44 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("idade da frota no brasil", ctxNl)[0]?.href).toBe(
       "#/brasil/ano-fabricacao",
     );
+    // Idade média nas cidades de um estado (padrão municipal = valor desc).
+    expect(
+      buscarGlobal("cidades de SP com frota mais nova", ctxNl)[0]?.href,
+    ).toBe("#/estado/SP?indicador=idade-media&ord=valor-asc");
+    expect(
+      buscarGlobal("cidades de SP com frota mais nova", ctxNl)[0]?.titulo,
+    ).toBe("Cidades de São Paulo · frota mais nova");
+    expect(
+      buscarGlobal("municípios de MG com carros mais antigos", ctxNl)[0]?.href,
+    ).toBe("#/estado/MG?indicador=idade-media");
+    expect(
+      buscarGlobal("municípios de MG com carros mais antigos", ctxNl)[0]
+        ?.titulo,
+    ).toBe("Cidades de Minas Gerais · frota mais antiga");
+    expect(
+      buscarGlobal("cidades com carros mais velhos no paraná", ctxNl)[0]?.href,
+    ).toBe("#/estado/PR?indicador=idade-media");
+    expect(
+      buscarGlobal("cidades com carros mais velhos no paraná", ctxNl)[0]
+        ?.titulo,
+    ).toBe("Cidades de Paraná · frota mais antiga");
+    expect(
+      buscarGlobal("idade média da frota das cidades de SC", ctxNl)[0]?.href,
+    ).toBe("#/estado/SC?indicador=idade-media");
+    expect(
+      buscarGlobal("idade média da frota das cidades de SC", ctxNl)[0]?.titulo,
+    ).toBe("Cidades de Santa Catarina · idade média da frota");
+    expect(buscarGlobal("frota mais velha cidades do RS", ctxNl)[0]?.href).toBe(
+      "#/estado/RS?indicador=idade-media",
+    );
+    // Não-regressão: elétricos / eletricos-pct / marcas / modelos / temática.
+    expect(
+      buscarGlobal("cidades de SP com mais eletricos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos&uf=sp");
+    expect(
+      buscarGlobal("cidades de SP com maior proporção de elétricos", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct&uf=sp");
     expect(buscarGlobal("cidades que mais cresceram", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=crescimento",
     );
@@ -2081,6 +2120,36 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     ).toEqual({
       titulo: "Estados · frota mais antiga",
       detalhe: "ranking · estados · sudeste",
+    });
+    expect(
+      rotuloEstadoIdadeMediaIntencao(
+        "#/estado/SP?indicador=idade-media&ord=valor-asc",
+        "cidades de SP com frota mais nova",
+        ctxNl,
+      ),
+    ).toEqual({
+      titulo: "Cidades de São Paulo · frota mais nova",
+      detalhe: "estado · SP",
+    });
+    expect(
+      rotuloEstadoIdadeMediaIntencao(
+        "#/estado/MG?indicador=idade-media",
+        "municipios de MG com carros mais antigos",
+        ctxNl,
+      ),
+    ).toEqual({
+      titulo: "Cidades de Minas Gerais · frota mais antiga",
+      detalhe: "estado · MG",
+    });
+    expect(
+      rotuloEstadoIdadeMediaIntencao(
+        "#/estado/SC?indicador=idade-media",
+        "idade media da frota das cidades de SC",
+        ctxNl,
+      ),
+    ).toEqual({
+      titulo: "Cidades de Santa Catarina · idade média da frota",
+      detalhe: "estado · SC",
     });
     // Não-regressão: padrão decrescente sem ord.
     expect(buscarGlobal("cidades com mais carros", ctxNl)[0]?.href).toBe(
