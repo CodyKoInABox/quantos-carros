@@ -1259,7 +1259,10 @@ export async function renderizarComparadorMM(
       {
         prefixoHtml:
           orientacao +
-          htmlAcoesSecundariasTopoComparar([botaoCopiarLink(), botaoImprimir()]),
+          htmlAcoesSecundariasTopoComparar([
+            botaoCopiarLink(),
+            botaoImprimir(),
+          ]),
       },
     );
   }
