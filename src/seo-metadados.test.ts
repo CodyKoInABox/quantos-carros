@@ -34,6 +34,7 @@ import {
   tituloMunicipioBusca,
   tituloPesquisaBusca,
   rankingFiltroExtraDoHash,
+  rankingOrdemAscDoHash,
   urlCanonicoBrasil,
   urlCanonicoBrasilTema,
   urlCanonicoCompararSeo,
@@ -1058,6 +1059,30 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-motos/",
     );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "caminhao",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-caminhoes/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "caminhao",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-caminhoes/",
+    );
+    // Frota total crescente (`ord=valor-asc`) → cidades-menos-carros.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-menos-carros/",
+    );
 
     expect(urlCanonicoRankingMmSeo(null)).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/marcas-mais-registradas/",
@@ -1119,6 +1144,52 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "motos-pct",
         rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "caminhao",
+        indicadorRanking: "tipo-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "caminhao",
+        indicadorRanking: "tipo-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    // tipo-pct de outros tipos ainda sem página estática.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBeUndefined();
+    // Ordem crescente com filtro extra / tipo / indicador → SPA.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+        tipoRanking: "caminhao",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+        indicadorRanking: "crescimento",
+      }),
+    ).toBeUndefined();
+    // Estados + ord=valor-asc: sem página estática de “menos”.
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        rankingOrdemAsc: true,
       }),
     ).toBeUndefined();
     expect(
@@ -1216,6 +1287,48 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/estados?indicador=motos-pct&regiao=sudeste",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?tipo=caminhao&indicador=tipo-pct",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?tipo=caminhao&indicador=tipo-pct&regiao=sul",
+        "territorio",
+      ),
+    ).toBe(true);
+    // `ord=valor-asc` / `ordem=asc` sozinhos não bloqueiam (cidades-menos-carros).
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?ord=valor-asc",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash("#/ranking/municipios?ordem=asc", "territorio"),
+    ).toBe(false);
+    expect(rankingOrdemAscDoHash("#/ranking/municipios?ord=valor-asc")).toBe(
+      true,
+    );
+    expect(rankingOrdemAscDoHash("#/ranking/municipios?ordem=asc")).toBe(true);
+    expect(rankingOrdemAscDoHash("#/ranking/municipios")).toBe(false);
+    expect(rankingOrdemAscDoHash("#/ranking/municipios?ord=valor-desc")).toBe(
+      false,
+    );
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?ord=valor-asc&uf=sp",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?ord=valor-desc",
         "territorio",
       ),
     ).toBe(true);
