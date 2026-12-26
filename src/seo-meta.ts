@@ -49,6 +49,7 @@ import {
   urlCanonicoBrasilTema,
   urlCanonicoCidade,
   urlCanonicoEstadoTema,
+  urlCanonicoExclusivosSeo,
   urlCanonicoRankingMmSeo,
   urlCanonicoRankingTerritorioSeo,
   urlCanonicoRegiaoTema,
@@ -1109,27 +1110,32 @@ export function breadcrumbPorRota(
       return [inicio, { nome: "Destaques", url: urlHash("#/destaques") }];
     case "exclusivos": {
       const grupo = grupoExclusivoParaRota(rota, extras) ?? "carros";
+      const ctx = contextoSeoDeExtras(rota, extras);
+      const urlEstatica = urlCanonicoExclusivosSeo(ctx);
+      // Hub estático do grupo (carros ≠ motos) — sempre existe em dist/.
+      const urlHubGrupo =
+        urlCanonicoExclusivosSeo({
+          grupoExclusivo: grupo === "motos" ? "motos" : "carros",
+        }) ??
+        urlHash(
+          grupo === "motos"
+            ? "#/exclusivos?cat=motos-exclusivas"
+            : "#/exclusivos",
+        );
       const folha =
         grupo === "motos"
-          ? {
-              nome: "Motos exclusivas",
-              url: urlHash("#/exclusivos?cat=motos-exclusivas"),
-            }
-          : {
-              nome: "Carros exclusivos",
-              url: urlHash("#/exclusivos"),
-            };
+          ? { nome: "Motos exclusivas", url: urlHubGrupo }
+          : { nome: "Carros exclusivos", url: urlHubGrupo };
       const itens: ItemBreadcrumb[] = [
         inicio,
         { nome: "Exclusivos", url: urlHash("#/exclusivos") },
         folha,
       ];
-      const ctx = contextoSeoDeExtras(rota, extras);
       const rotuloRecorte = rotuloBreadcrumbExclusivosRecorte(ctx);
       if (rotuloRecorte) {
         itens.push({
           nome: rotuloRecorte,
-          url: urlHash(hashExclusivosSeo(ctx)),
+          url: urlEstatica ?? urlHash(hashExclusivosSeo(ctx)),
         });
       }
       return itens;

@@ -1011,6 +1011,44 @@ export function hashExclusivosSeo(ctx: ContextoSeoMetadados): string {
 }
 
 /**
+ * URL canônica path de `#/exclusivos` quando há página estática
+ * `/exclusivos/{carros|motos}/…` correspondente.
+ * Carros e motos ficam estritamente separados (nunca misturam o path).
+ *
+ * Mapeamentos (sem `?cidade=` / `?marca=` — esses mantêm o hash SPA):
+ * - hub carros → `/exclusivos/carros/`
+ * - hub motos → `/exclusivos/motos/`
+ * - `?uf=<UF>` → `/exclusivos/{carros|motos}/<uf>/`
+ * - `?regiao=<slug>` → `/exclusivos/{carros|motos}/regiao/<slug>/`
+ *
+ * Sem match → `undefined` (canonical permanece hash SPA).
+ */
+export function urlCanonicoExclusivosSeo(
+  ctx: ContextoSeoMetadados = {},
+): string | undefined {
+  // Cidade / marca: páginas estáticas não cobrem todos os valores.
+  if ((ctx.cidadeExclusivos ?? "").trim()) return undefined;
+  if ((ctx.marcaExclusivos ?? "").trim()) return undefined;
+
+  const motos = ctx.grupoExclusivo === "motos";
+  const base = motos ? "exclusivos/motos" : "exclusivos/carros";
+
+  const uf = (ctx.uf ?? "").trim().toUpperCase();
+  if (uf) {
+    if (!NOMES_UF[uf]) return undefined;
+    return `${URL_SITE}${base}/${uf.toLowerCase()}/`;
+  }
+
+  const regiao = (ctx.regiaoExclusivos ?? "").trim().toLowerCase();
+  if (regiao) {
+    if (!NOMES_REGIAO[regiao]) return undefined;
+    return `${URL_SITE}${base}/regiao/${regiao}/`;
+  }
+
+  return `${URL_SITE}${base}/`;
+}
+
+/**
  * Título natural de `#/exclusivos` com recorte territorial / marca / aba.
  * Carros e motos ficam estritamente separados (nunca misturam no título).
  * Ex.: `"Carros exclusivos em Curitiba (PR) – Quantos Carros"`,
@@ -1531,7 +1569,10 @@ export function rankingFiltroExtraDoHash(
  * - `indicador=motocicletas-por-mil` → `motos-por-habitante`
  * - `tipo=caminhao|caminhonete|onibus` → `cidades-mais-{caminhoes,caminhonetes,onibus}`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
+ * - `indicador=crescimento` (só estados) → `estados-crescimento-frota`
  * - estados: espelhos em `estados-mais-*` / `estados-*-por-habitante`
+ *
+ * Fora de escopo (PR paralelo): `cidades-crescimento-frota`.
  */
 export function urlCanonicoRankingTerritorioSeo(
   escopo: "municipios" | "estados",
@@ -1543,10 +1584,16 @@ export function urlCanonicoRankingTerritorioSeo(
   if (
     indicador === "por-mil" ||
     indicador === "motos-pct" ||
-    indicador === "crescimento" ||
     indicador === "tipo-pct"
   ) {
     return undefined;
+  }
+
+  if (indicador === "crescimento") {
+    // Municípios: página estática ainda não mapeada aqui (PR paralelo).
+    return escopo === "estados"
+      ? `${URL_SITE}rankings/estados-crescimento-frota/`
+      : undefined;
   }
 
   if (indicador === "eletricos") {
@@ -2476,10 +2523,12 @@ export function frasesSeoPorRota(
       // Carros e motos ficam estritamente separados (abas / metadados / JSON-LD).
       // Recortes com ?cidade= / ?uf= / ?regiao= / ?cat=motos-exclusivas geram
       // título e description específicos do filtro territorial.
+      // Canonical path estático quando há página `/exclusivos/{carros|motos}/…`.
       return pack(
         tituloExclusivosBusca(ctx),
         descricaoExclusivosBusca(ctx),
         hashExclusivosSeo(ctx),
+        urlCanonicoExclusivosSeo(ctx),
       );
     }
     case "pesquisa": {

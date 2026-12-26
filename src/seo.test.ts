@@ -361,7 +361,7 @@ describe("seo-meta — metadados por rota", () => {
       {
         hash: "#/exclusivos",
         titulo: /Carros exclusivos no Brasil/,
-        url: URL_CANONICA + "#/exclusivos",
+        url: URL_CANONICA + "exclusivos/carros/",
         descricao: /cidade|UF|região|raridade|exclusivas/i,
       },
       {
@@ -628,7 +628,7 @@ describe("seo-meta — metadados por rota", () => {
     expect(carros.descricao).toMatch(/Carros exclusivos/i);
     expect(carros.descricao).toMatch(/sem misturar com motos/i);
     expect(carros.descricao).not.toMatch(/Motos exclusivas/i);
-    expect(carros.url).toBe(URL_CANONICA + "#/exclusivos");
+    expect(carros.url).toBe(URL_CANONICA + "exclusivos/carros/");
 
     const motos = metaPorRota(lerRota("#/exclusivos"), {
       grupoExclusivo: "motos",
@@ -639,7 +639,7 @@ describe("seo-meta — metadados por rota", () => {
     expect(motos.descricao).toMatch(/Motos exclusivas/i);
     expect(motos.descricao).toMatch(/sem misturar com carros/i);
     expect(motos.descricao).not.toMatch(/Carros exclusivos/i);
-    expect(motos.url).toBe(URL_CANONICA + "#/exclusivos?cat=motos-exclusivas");
+    expect(motos.url).toBe(URL_CANONICA + "exclusivos/motos/");
   });
 
   it("exclusivos com ?marca= e filtros territoriais não misturam segmentos", () => {
@@ -651,6 +651,7 @@ describe("seo-meta — metadados por rota", () => {
     });
     expect(carros.titulo).toMatch(/Carros exclusivos Ferrari em SP/);
     expect(carros.titulo).not.toMatch(/Motos/i);
+    // Com marca: canonical permanece hash SPA (sem página estática garantida).
     expect(carros.url).toBe(URL_CANONICA + "#/exclusivos?marca=ferrari&uf=sp");
 
     const motos = metaPorRota(lerRota("#/exclusivos"), {
@@ -662,6 +663,32 @@ describe("seo-meta — metadados por rota", () => {
     expect(motos.titulo).not.toMatch(/Carros exclusivos/i);
     expect(motos.url).toContain("cat=motos-exclusivas");
     expect(motos.url).toContain("marca=ducati");
+
+    // UF / região sem marca/cidade → páginas estáticas (carros ≠ motos).
+    expect(
+      metaPorRota(lerRota("#/exclusivos"), {
+        grupoExclusivo: "carros",
+        uf: "SP",
+      }).url,
+    ).toBe(URL_CANONICA + "exclusivos/carros/sp/");
+    expect(
+      metaPorRota(lerRota("#/exclusivos"), {
+        grupoExclusivo: "motos",
+        uf: "SC",
+      }).url,
+    ).toBe(URL_CANONICA + "exclusivos/motos/sc/");
+    expect(
+      metaPorRota(lerRota("#/exclusivos"), {
+        grupoExclusivo: "carros",
+        regiaoExclusivos: "sudeste",
+      }).url,
+    ).toBe(URL_CANONICA + "exclusivos/carros/regiao/sudeste/");
+    expect(
+      metaPorRota(lerRota("#/exclusivos"), {
+        grupoExclusivo: "motos",
+        regiaoExclusivos: "norte",
+      }).url,
+    ).toBe(URL_CANONICA + "exclusivos/motos/regiao/norte/");
   });
 
   it("jsonLdWebPage espelha título, description e URL da meta", () => {
@@ -1704,6 +1731,12 @@ describe("seo-meta — metadados por rota", () => {
         descricao: /elétricos e híbridos/i,
         url: URL_CANONICA + "rankings/estados-veiculos-eletricos/",
       },
+      {
+        hash: "#/ranking/estados?indicador=crescimento",
+        titulo: /crescimento da frota/i,
+        descricao: /crescimento da frota/i,
+        url: URL_CANONICA + "rankings/estados-crescimento-frota/",
+      },
     ];
 
     const titulos = new Set<string>();
@@ -2068,6 +2101,33 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/elétricos e híbridos/i);
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "#/ranking/estados?indicador=eletricos",
+    );
+
+    // Crescimento (estados) sem filtro → página estática; com região → hash SPA.
+    // Municípios · crescimento permanece hash (página estática em PR paralelo).
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=crescimento",
+    });
+    expect(doc.title).toMatch(/crescimento da frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-crescimento-frota/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=crescimento&regiao=sudeste",
+    });
+    expect(doc.title).toMatch(/crescimento da frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?indicador=crescimento",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=crescimento",
+    });
+    expect(doc.title).toMatch(/crescimento da frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?indicador=crescimento",
     );
 
     attrs.clear();
@@ -2765,7 +2825,7 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Exclusivos",
       "Carros exclusivos",
     ]);
-    expect(carros?.at(-1)?.url).toBe(URL_CANONICA + "#/exclusivos");
+    expect(carros?.at(-1)?.url).toBe(URL_CANONICA + "exclusivos/carros/");
 
     const motos = breadcrumbPorRota(lerRota("#/exclusivos"), {
       grupoExclusivo: "motos",
@@ -2775,9 +2835,7 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Exclusivos",
       "Motos exclusivas",
     ]);
-    expect(motos?.at(-1)?.url).toBe(
-      URL_CANONICA + "#/exclusivos?cat=motos-exclusivas",
-    );
+    expect(motos?.at(-1)?.url).toBe(URL_CANONICA + "exclusivos/motos/");
     expect(motos?.at(-1)?.nome).not.toBe(carros?.at(-1)?.nome);
   });
 
@@ -2895,7 +2953,9 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Exclusivos",
       "Motos exclusivas",
     ]);
-    expect(ld2.itemListElement.at(-1).item).toContain("motos-exclusivas");
+    expect(ld2.itemListElement.at(-1).item).toBe(
+      URL_CANONICA + "exclusivos/motos/",
+    );
     const wpMotos = JSON.parse(scripts.get(ID_JSONLD_WEBPAGE)!.textContent);
     expect(wpMotos["@type"]).toBe("WebPage");
     expect(wpMotos.name).toMatch(/Motos exclusivas/);
@@ -2940,7 +3000,38 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Exclusivos",
       "Carros exclusivos",
     ]);
+    expect(sem?.at(-1)?.url).toBe(URL_CANONICA + "exclusivos/carros/");
 
+    // UF / região sem marca/cidade → folha aponta para página estática.
+    const ufHash = "#/exclusivos?uf=sp";
+    const uf = breadcrumbPorRota(lerRota(ufHash), { hash: ufHash, uf: "SP" });
+    expect(uf?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Exclusivos",
+      "Carros exclusivos",
+      "SP",
+    ]);
+    expect(uf?.[2]?.url).toBe(URL_CANONICA + "exclusivos/carros/");
+    expect(uf?.at(-1)?.url).toBe(URL_CANONICA + "exclusivos/carros/sp/");
+
+    const regMotosHash = "#/exclusivos?cat=motos-exclusivas&regiao=sul";
+    const regMotos = breadcrumbPorRota(lerRota(regMotosHash), {
+      hash: regMotosHash,
+      grupoExclusivo: "motos",
+      nomeRegiaoExclusivos: "Sul",
+    });
+    expect(regMotos?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Exclusivos",
+      "Motos exclusivas",
+      "Sul",
+    ]);
+    expect(regMotos?.[2]?.url).toBe(URL_CANONICA + "exclusivos/motos/");
+    expect(regMotos?.at(-1)?.url).toBe(
+      URL_CANONICA + "exclusivos/motos/regiao/sul/",
+    );
+
+    // Marca / cidade → canonical permanece hash SPA.
     const hash = "#/exclusivos?marca=ferrari&cidade=4106902";
     const com = breadcrumbPorRota(lerRota(hash), {
       hash,
@@ -2954,6 +3045,7 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Carros exclusivos",
       "Ferrari em Curitiba (PR)",
     ]);
+    expect(com?.[2]?.url).toBe(URL_CANONICA + "exclusivos/carros/");
     expect(com?.at(-1)?.url).toBe(
       URL_CANONICA + "#/exclusivos?marca=ferrari&cidade=4106902",
     );
@@ -2972,6 +3064,7 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Motos exclusivas",
       "Ducati no Sul",
     ]);
+    expect(motos?.[2]?.url).toBe(URL_CANONICA + "exclusivos/motos/");
     expect(motos?.at(-1)?.url).toContain("cat=motos-exclusivas");
     expect(motos?.at(-1)?.url).toContain("marca=ducati");
   });
@@ -3140,6 +3233,20 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     ]);
     expect(eletricosEst?.at(-1)?.url).toBe(
       URL_CANONICA + "rankings/estados-veiculos-eletricos/",
+    );
+
+    const crescimentoEst = breadcrumbPorRota(
+      lerRota("#/ranking/estados?indicador=crescimento"),
+      { hash: "#/ranking/estados?indicador=crescimento" },
+    );
+    expect(crescimentoEst?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Estados",
+      "Crescimento",
+    ]);
+    expect(crescimentoEst?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/estados-crescimento-frota/",
     );
   });
 
