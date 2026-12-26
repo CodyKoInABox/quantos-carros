@@ -30,7 +30,7 @@ import {
   montarDadosCartaoRankingEstados,
 } from "./cartao-ranking-dados";
 import { renderizarSkeletonPagina } from "./skeleton";
-import { tituloPagina } from "./titulos";
+import { tituloDocumentRankingTerritorio } from "./seo-meta";
 import { hashEstado, hashRegiao } from "./rotas";
 import { linkMapaFoco } from "./foco-mapa";
 import {
@@ -934,7 +934,10 @@ export async function renderizarRankingEstados(
         campoBusca?.focus({ preventScroll: true });
       });
 
-    document.title = tituloPagina("Ranking de estados", lugar);
+    document.title = tituloDocumentRankingTerritorio("ranking-estados", {
+      hash: window.location.hash,
+      lugar,
+    });
     if (mesmaAba) {
       window.scrollTo(0, rolagem);
       if (focoId) container.querySelector<HTMLElement>("#" + focoId)?.focus();

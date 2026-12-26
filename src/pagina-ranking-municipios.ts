@@ -48,7 +48,7 @@ import {
   montarDadosCartaoRankingMunicipios,
 } from "./cartao-ranking-dados";
 import { renderizarSkeletonPagina } from "./skeleton";
-import { tituloPagina } from "./titulos";
+import { tituloDocumentRankingTerritorio } from "./seo-meta";
 import { hashEstado, hashMunicipio } from "./rotas";
 import { regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
 import { lerEstadoRankingMunicipios } from "./ranking-municipios";
@@ -1201,7 +1201,10 @@ export async function renderizarRankingMunicipios(
         desenharTabela();
       });
 
-    document.title = tituloPagina("Ranking de municípios", lugar);
+    document.title = tituloDocumentRankingTerritorio("ranking-municipios", {
+      hash: window.location.hash,
+      lugar,
+    });
     if (mesmaAba) {
       window.scrollTo(0, rolagem);
       if (focoId) container.querySelector<HTMLElement>("#" + focoId)?.focus();
