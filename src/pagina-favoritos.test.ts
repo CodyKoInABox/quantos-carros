@@ -593,6 +593,20 @@ describe("CSS da página favoritos", () => {
     expect(moderno).not.toMatch(
       /\.df-ui \.fav-filtros \.mun-nav-secoes-rolagem\s*\{[^}]*flex-wrap:\s*nowrap/,
     );
+    /*
+     * #/favoritos reusa #pagina-municipio. Seletores com ID + .fav-filtros
+     * vencem `#pagina-municipio .mun-nav-secoes-rolagem { flex-wrap: nowrap }`
+     * do mobile-polish (auditoria Playwright v26 pós-PR #1029).
+     */
+    expect(moderno).toContain(
+      "#pagina-municipio .df-ui .fav-filtros .mun-nav-secoes-rolagem",
+    );
+    expect(moderno).toMatch(
+      /#pagina-municipio \.df-ui \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(moderno).toMatch(
+      /#pagina-municipio \.df-ui \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?overflow-x:\s*visible/,
+    );
     expect(fav).toMatch(/@media \(max-width:\s*360px\)/);
     expect(fav).toMatch(/prefers-reduced-motion:\s*reduce/);
     expect(fav).toMatch(/@media print[\s\S]*\.fav-comparar-rapido/);
@@ -620,6 +634,37 @@ describe("CSS da página favoritos", () => {
     expect(favCards).toContain(".fav-item--cards");
     expect(favCards).toContain(".fav-comparar-rapido--discreto");
     expect(favCards).toMatch(/@media \(min-width:\s*1440px\)/);
+  });
+
+  it("mobile-polish exclui .fav-filtros do trilho #pagina-municipio e força wrap", () => {
+    const polish = readFileSync(
+      new URL("./mobile-polish.css", import.meta.url),
+      "utf8",
+    );
+    const bloco640 = polish.match(
+      /@media \(max-width:\s*640px\)\s*\{[\s\S]*?(?=@media|$)/,
+    )?.[0];
+    expect(bloco640).toBeTruthy();
+    // Trilho nowrap do host #pagina-municipio não aplica a nav.fav-filtros.
+    expect(bloco640).toMatch(
+      /#pagina-municipio\s+\.mun-nav-secoes:not\(\.fav-filtros\)\s*>\s*\.mun-nav-secoes-rolagem/,
+    );
+    expect(bloco640).not.toMatch(
+      /#pagina-municipio\s+\.mun-nav-secoes-rolagem\s*,/,
+    );
+    expect(bloco640).not.toMatch(
+      /#pagina-municipio\s+\.mun-nav-secoes-rolagem\s*\{/,
+    );
+    // Wrap com ID vence qualquer trilho residual no mesmo host (360/390).
+    expect(bloco640).toContain(
+      "#pagina-municipio .fav-filtros .mun-nav-secoes-rolagem",
+    );
+    expect(bloco640).toMatch(
+      /#pagina-municipio \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(bloco640).toMatch(
+      /#pagina-municipio \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?overflow-x:\s*visible/,
+    );
   });
 
   it("HTML enxuto: busca + Mais ações + atalho Comparar discreto", () => {
