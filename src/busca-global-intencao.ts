@@ -168,13 +168,29 @@ export const HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO =
  */
 export const HASH_RANKING_ESTADOS_CRESCIMENTO_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=crescimento";
+/**
+ * Idade média da frota por estado — `?indicador=idade-media` em
+ * `#/ranking/estados` (`ranking-estados.ts`). Padrão SPA = frota mais nova
+ * (`ord` omitido ≡ `valor` asc); frota mais antiga usa `ord=valor-desc`.
+ * Indicador só de estados (municípios caem para `total`).
+ */
+export const HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO =
+  HASH_RANKING_ESTADOS_INTENCAO + "?indicador=idade-media";
 
 /**
  * Valor canônico de `?ord=` para indicador crescente (menor → maior).
  * Contrato real de `formatarOrdUrl` / `serializarOrdemMunicipios` /
- * `hashRankingMunicipios` / `hashRankingEstados` (padrão omitido = `valor` desc).
+ * `hashRankingMunicipios` / `hashRankingEstados` (padrão omitido = `valor` desc,
+ * exceto `idade-media` nos estados, cujo padrão omitido já é asc).
  */
 export const ORD_RANKING_TERRITORIAL_ASC_INTENCAO = "valor-asc";
+
+/**
+ * Valor canônico de `?ord=` para indicador decrescente quando o padrão do
+ * indicador é asc — hoje só `idade-media` em `#/ranking/estados`
+ * (`ordPadraoRankingEstados` / `hashRankingEstados`).
+ */
+export const ORD_RANKING_TERRITORIAL_DESC_INTENCAO = "valor-desc";
 
 /**
  * Hash `#/ranking/municipios?tipo=<slug>` — slug de `slugTipo(coluna)` em
@@ -338,6 +354,32 @@ export function hashRankingTerritorialComOrdAscIntencao(
   return hrefBase.includes("?")
     ? hrefBase + "&ord=" + ORD_RANKING_TERRITORIAL_ASC_INTENCAO
     : hrefBase + "?ord=" + ORD_RANKING_TERRITORIAL_ASC_INTENCAO;
+}
+
+/**
+ * Acrescenta `ord=valor-desc` a um ranking territorial — usado quando o
+ * padrão do indicador é asc (`idade-media` nos estados → frota mais antiga).
+ * Null se não for ranking territorial ou já tiver `ord`.
+ */
+export function hashRankingTerritorialComOrdDescIntencao(
+  hrefBase: string,
+): string | null {
+  if (
+    !ehHrefRankingMunicipiosIntencao(hrefBase) &&
+    !ehHrefRankingEstadosIntencao(hrefBase)
+  ) {
+    return null;
+  }
+  if (/[?&]ord=/i.test(hrefBase)) return null;
+  return hrefBase.includes("?")
+    ? hrefBase + "&ord=" + ORD_RANKING_TERRITORIAL_DESC_INTENCAO
+    : hrefBase + "?ord=" + ORD_RANKING_TERRITORIAL_DESC_INTENCAO;
+}
+
+/** True se o href é `#/ranking/estados?indicador=idade-media` (com filtros). */
+export function ehHrefRankingEstadosIdadeMediaIntencao(href: string): boolean {
+  if (!ehHrefRankingEstadosIntencao(href)) return false;
+  return /[?&]indicador=idade-media(?:&|$)/i.test(href);
 }
 
 /**
@@ -942,6 +984,19 @@ const TOKEN_PAGINA = new Set([
   "metropoles",
   "ate",
   "acima",
+  // Idade média / frota mais nova ou antiga (`?indicador=idade-media`).
+  "nova",
+  "novo",
+  "novas",
+  "novos",
+  "antiga",
+  "antigo",
+  "antigas",
+  "antigos",
+  "velha",
+  "velho",
+  "velhas",
+  "velhos",
   // Participação / proporção (`?indicador=motos-pct` / `eletricos-pct` / `tipo-pct`).
   "proporcao",
   "proporcoes",
@@ -1302,6 +1357,85 @@ export function temIntencaoEletricosPctTokens(
   if (!temTokenEletricoHibrido(new Set(tokens))) return false;
   if (temIntencaoPorHabitanteTokens(tokens)) return false;
   return temLexPctFrotaTokens(tokens);
+}
+
+/** Lexemas de frota/carros “mais nova” (idade média menor). */
+export function temIntencaoFrotaMaisNovaTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  return (
+    set.has("nova") || set.has("novo") || set.has("novas") || set.has("novos")
+  );
+}
+
+/**
+ * Lexemas de frota/carros “mais antiga/velha” (idade média maior) —
+ * nos estados vira `ord=valor-desc` em `indicador=idade-media`.
+ */
+export function temIntencaoFrotaMaisAntigaTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  return (
+    set.has("antiga") ||
+    set.has("antigo") ||
+    set.has("antigas") ||
+    set.has("antigos") ||
+    set.has("velha") ||
+    set.has("velho") ||
+    set.has("velhas") ||
+    set.has("velhos")
+  );
+}
+
+/**
+ * True se a consulta pede ranking de estados por idade média da frota
+ * (`?indicador=idade-media`). Exige menção a estado(s) e sinal de idade /
+ * frota nova|antiga. Não compete com marcas/modelos (“marcas com frota
+ * mais nova”) nem com páginas temáticas sem “estado”
+ * (“idade da frota em SP” / “idade da frota no brasil”).
+ */
+export function temIntencaoIdadeMediaEstadosTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  const temEstado =
+    set.has("estados") || set.has("estado") || set.has("ufs") || set.has("uf");
+  if (!temEstado) return false;
+  // Destaques / ranking MM de marcas e modelos — não compete.
+  if (
+    set.has("marca") ||
+    set.has("marcas") ||
+    set.has("modelo") ||
+    set.has("modelos")
+  ) {
+    return false;
+  }
+
+  const temIdade = set.has("idade");
+  const temMedia = set.has("media") || set.has("medias");
+  const temFrota =
+    set.has("frota") ||
+    set.has("frotas") ||
+    set.has("carro") ||
+    set.has("carros") ||
+    set.has("veiculo") ||
+    set.has("veiculos");
+
+  // “idade média da frota por estado” / “idade da frota por estado”.
+  if (temIdade && (temMedia || temFrota)) return true;
+
+  // “estados com frota/carros mais nova(s)/antiga(s)/velha(s)”.
+  if (
+    (temIntencaoFrotaMaisNovaTokens(tokens) ||
+      temIntencaoFrotaMaisAntigaTokens(tokens)) &&
+    temFrota
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 /**
@@ -2383,6 +2517,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temCrescimentoRank = temIntencaoCrescimentoRankingTokens(tokens);
   const temMotosPct = temIntencaoMotosPctTokens(tokens);
   const temEletricosPct = temIntencaoEletricosPctTokens(tokens);
+  const temIdadeMediaEstados = temIntencaoIdadeMediaEstadosTokens(tokens);
   const temTipoPct = temIntencaoTipoPctTokens(tokens);
   const temTipoPorMil = temIntencaoTipoPorMilTokens(tokens);
   const temFrotaPorMil = temIntencaoFrotaPorMilTokens(tokens);
@@ -2428,6 +2563,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       temCrescimentoRank ||
       temMotosPct ||
       temEletricosPct ||
+      temIdadeMediaEstados ||
       temTipoPct ||
       temTipoPorMil ||
       temFrotaPorMil ||
@@ -2502,6 +2638,10 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     } else if (temTipoPct && slugTipoPct) {
       // “cidades com maior percentual de ônibus/…” → municípios · tipo-pct.
       out.push(hashRankingMunicipiosTipoPctIntencao(slugTipoPct));
+    } else if (temIdadeMediaEstados) {
+      // “estados com frota mais nova/antiga” / “idade média da frota por estado”.
+      // Direção antiga → `ord=valor-desc` em `interpretarIntencaoBuscaGlobal`.
+      out.push(HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO);
     } else if (temCidade && temMoto && !temCarro) {
       // “cidades/municípios com mais motos”.
       out.push(HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO);
@@ -2756,13 +2896,30 @@ export function interpretarIntencaoBuscaGlobal(
       }
     }
   }
+  // Idade média dos estados: padrão SPA = frota mais nova (`ord` omitido).
+  // “frota mais antiga/velha” → `ord=valor-desc` (não o `valor-asc` genérico).
+  if (
+    temIntencaoIdadeMediaEstadosTokens(tokens) &&
+    temIntencaoFrotaMaisAntigaTokens(tokens)
+  ) {
+    for (let i = 0; i < paginasPrioritarias.length; i++) {
+      const href = paginasPrioritarias[i]!;
+      if (!ehHrefRankingEstadosIdadeMediaIntencao(href)) continue;
+      const comOrd = hashRankingTerritorialComOrdDescIntencao(href);
+      if (comOrd) {
+        paginasPrioritarias[i] = comOrd;
+        reescreveuRankingTerritorial = true;
+      }
+    }
+  }
   // Ordenação crescente (`?ord=valor-asc`) — último param útil antes de `q`
   // (contrato de `hashRankingMunicipios` / `hashRankingEstados`).
+  // Não aplica a `idade-media` (padrão já é asc / frota mais nova).
   if (temIntencaoOrdemCrescenteTokens(tokens)) {
     for (let i = 0; i < paginasPrioritarias.length; i++) {
-      const comOrd = hashRankingTerritorialComOrdAscIntencao(
-        paginasPrioritarias[i]!,
-      );
+      const href = paginasPrioritarias[i]!;
+      if (ehHrefRankingEstadosIdadeMediaIntencao(href)) continue;
+      const comOrd = hashRankingTerritorialComOrdAscIntencao(href);
       if (comOrd) {
         paginasPrioritarias[i] = comOrd;
         reescreveuRankingTerritorial = true;

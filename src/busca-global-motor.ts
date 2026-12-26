@@ -33,6 +33,7 @@ import {
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
+  HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO,
@@ -51,11 +52,14 @@ import {
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   ORD_RANKING_TERRITORIAL_ASC_INTENCAO,
+  ORD_RANKING_TERRITORIAL_DESC_INTENCAO,
   hashRankingEstadosTipoPctIntencao,
   hashRankingEstadosTipoPorMilIntencao,
   hashRankingMunicipiosTipoPctIntencao,
   hashRankingMunicipiosTipoPorMilIntencao,
   interpretarIntencaoBuscaGlobal,
+  temIntencaoFrotaMaisAntigaTokens,
+  temIntencaoFrotaMaisNovaTokens,
   type IntencaoBuscaGlobal,
   type SlugTemaIntencao,
   type SlugTemaMunicipioIntencao,
@@ -584,6 +588,35 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Estados · idade média da frota",
+    detalhe: "ranking · estados",
+    href: HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
+    aliases: [
+      "estados com a frota mais nova",
+      "estados com frota mais nova",
+      "estados com carros mais novos",
+      "idade media da frota por estado",
+      "idade media da frota por estados",
+      "idade media por estado",
+      "ranking idade media estados",
+    ],
+  },
+  {
+    titulo: "Estados · frota mais antiga",
+    detalhe: "ranking · estados",
+    href:
+      HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO +
+      "&ord=" +
+      ORD_RANKING_TERRITORIAL_DESC_INTENCAO,
+    aliases: [
+      "estados com a frota mais antiga",
+      "estados com frota mais antiga",
+      "estados com carros mais velhos",
+      "estados com frota mais velha",
+      "estados com a frota mais velha",
+    ],
+  },
+  {
     titulo: "Maior % de caminhões",
     detalhe: "ranking · municípios",
     href: hashRankingMunicipiosTipoPctIntencao("caminhao"),
@@ -897,6 +930,16 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   },
   [HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO]: {
     titulo: "Estados · % de elétricos",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO]: {
+    titulo: "Estados · idade média da frota",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO +
+  "&ord=" +
+  ORD_RANKING_TERRITORIAL_DESC_INTENCAO]: {
+    titulo: "Estados · frota mais antiga",
     detalhe: "ranking · estados",
   },
   [hashRankingMunicipiosTipoPctIntencao("caminhao")]: {
@@ -1357,6 +1400,41 @@ const ROTULO_PORTE_RANKING: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Rótulo Ctrl+K para `#/ranking/estados?indicador=idade-media`.
+ * Distingue frota mais nova / mais antiga / idade média conforme `ord=` e
+ * a consulta normalizada (mesma URL canônica para nova e neutra).
+ */
+export function rotuloRankingIdadeMediaEstadosIntencao(
+  href: string,
+  consultaNormalizada = "",
+): { titulo: string; detalhe: string } | null {
+  const q = href.indexOf("?");
+  if (q < 0) return null;
+  const base = href.slice(0, q);
+  if (base !== HASH_RANKING_ESTADOS_INTENCAO) return null;
+  const params = new URLSearchParams(href.slice(q + 1));
+  if (params.get("indicador") !== "idade-media") return null;
+
+  const regiao = params.get("regiao");
+  const ord = params.get("ord");
+  let detalhe = "ranking · estados";
+  if (regiao) detalhe += " · " + regiao;
+
+  const tokensConsulta = consultaNormalizada.split(/\s+/).filter(Boolean);
+  let titulo: string;
+  if (ord === ORD_RANKING_TERRITORIAL_DESC_INTENCAO) {
+    titulo = "Estados · frota mais antiga";
+  } else if (temIntencaoFrotaMaisAntigaTokens(tokensConsulta)) {
+    titulo = "Estados · frota mais antiga";
+  } else if (temIntencaoFrotaMaisNovaTokens(tokensConsulta)) {
+    titulo = "Estados · frota mais nova";
+  } else {
+    titulo = "Estados · idade média da frota";
+  }
+  return { titulo, detalhe };
+}
+
+/**
  * Rótulo Ctrl+K para `#/ranking/municipios|estados` com query conhecida
  * (`?indicador=`, `?tipo=`…). Aceita o href canônico ou o mesmo com
  * `uf` / `regiao` / `porte` / `ord` — o título vem do indicador/tipo;
@@ -1364,7 +1442,14 @@ const ROTULO_PORTE_RANKING: Readonly<Record<string, string>> = {
  */
 export function rotuloRankingTerritorialQueryIntencao(
   href: string,
+  consultaNormalizada = "",
 ): { titulo: string; detalhe: string } | null {
+  const idadeMedia = rotuloRankingIdadeMediaEstadosIntencao(
+    href,
+    consultaNormalizada,
+  );
+  if (idadeMedia) return idadeMedia;
+
   const exact = ROTULO_HREF_INTENCAO_QUERY[href];
   if (exact) return exact;
 
@@ -2046,6 +2131,21 @@ export function itensPrioritariosDaIntencao(
     PAGINAS_BUSCA_GLOBAL.map((p) => [p.href, p] as const),
   );
   const addPagina = (href: string) => {
+    // Idade média: mesmo href canônico muda o título (nova / neutra / antiga).
+    const rotuloIdadeMedia = rotuloRankingIdadeMediaEstadosIntencao(
+      href,
+      intencao.normalizada,
+    );
+    if (rotuloIdadeMedia) {
+      add({
+        id: "pagina:" + href,
+        categoria: "pagina",
+        titulo: rotuloIdadeMedia.titulo,
+        detalhe: rotuloIdadeMedia.detalhe,
+        href,
+      });
+      return;
+    }
     const p = paginaPorHref.get(href);
     if (p) {
       add({
@@ -2095,7 +2195,10 @@ export function itensPrioritariosDaIntencao(
       });
       return;
     }
-    const rotuloQuery = rotuloRankingTerritorialQueryIntencao(href);
+    const rotuloQuery = rotuloRankingTerritorialQueryIntencao(
+      href,
+      intencao.normalizada,
+    );
     if (rotuloQuery) {
       add({
         id: "pagina:" + href,
