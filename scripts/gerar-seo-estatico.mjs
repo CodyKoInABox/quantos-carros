@@ -34,7 +34,7 @@
  *   /rankings/cidades-mais-onibus/  /rankings/estados-mais-onibus/
  *   /rankings/cidades-veiculos-eletricos/  /rankings/estados-veiculos-eletricos/
  *   /rankings/estados-proporcao-eletricos/  /rankings/cidades-proporcao-eletricos/
- *   /rankings/estados-proporcao-diesel/
+ *   /rankings/estados-proporcao-diesel/  /rankings/cidades-proporcao-diesel/
  *   /rankings/cidades-crescimento-frota/  /rankings/estados-crescimento-frota/
  *   /rankings/estados-frota-mais-nova/  /rankings/estados-frota-mais-antiga/
  *   /rankings/cidades-frota-mais-nova/  /rankings/cidades-frota-mais-antiga/
@@ -171,6 +171,13 @@ export const POP_MINIMA_RANKING_POR_MIL = 5_000;
  * idade média.
  */
 export const MIN_VEICULOS_ANO_FAB_RANKING_CIDADES = 10_000;
+/**
+ * Frota mínima (total da planilha de combustível) para
+ * `/rankings/cidades-proporcao-diesel/` — mesmo corte de 10.000 veículos
+ * usado em `cidades-frota-mais-nova` / `cidades-frota-mais-antiga`, para
+ * que municípios minúsculos não distorçam o ranking nacional por %.
+ */
+export const MIN_VEICULOS_PROPORCAO_DIESEL_CIDADES = 10_000;
 /** Top municípios com unidades da marca (páginas Marca × Cidade). */
 export const TOP_CIDADES_POR_MARCA = 25;
 /**
@@ -2116,6 +2123,99 @@ export function topEstadosPorProporcaoDiesel(
 }
 
 /**
+ * Top N municípios pela proporção (%) de veículos a diesel na frota
+ * (planilha de combustível / `dim/mapa/combustivel.json`).
+ * - `diesel`: soma dos slugs em {@link SLUGS_DIESEL} (só `diesel` / DIESEL)
+ * - `totalCombustivel`: soma de todas as categorias da mesma planilha do município
+ * - `participacaoPct`: diesel / totalCombustivel * 100
+ * Misturas diesel/elétrico e diesel/GNV não entram no numerador — o mesmo
+ * recorte de {@link topEstadosPorProporcaoDiesel}, do cartão de Destaques e
+ * do grupo Diesel do comparador.
+ * Só entram municípios com `totalCombustivel >= {@link MIN_VEICULOS_PROPORCAO_DIESEL_CIDADES}`
+ * (10.000), no mesmo espírito do corte de `cidades-frota-mais-nova`.
+ * Ordenação por % decrescente (desempate estável: nome A–Z, depois código
+ * IBGE — igual a {@link topMunicipiosPorVeiculosEletricos}).
+ *
+ * @param {{ municipios?: (string|number)[], v?: number[][] }} mapaCombustivel
+ * @param {{ slug?: string }[] | string[]} categoriasCombustivel
+ * @param {Record<string, { nome?: string, uf?: string }>} [municipiosInfo]
+ * @param {number} [topN]
+ * @param {number} [minTotal]
+ */
+export function topMunicipiosPorProporcaoDiesel(
+  mapaCombustivel,
+  categoriasCombustivel,
+  municipiosInfo = {},
+  topN = TOP_RANKINGS_ESPECIFICOS,
+  minTotal = MIN_VEICULOS_PROPORCAO_DIESEL_CIDADES,
+) {
+  const cats = Array.isArray(categoriasCombustivel)
+    ? categoriasCombustivel.map((c) =>
+        typeof c === "string" ? c : String(c?.slug ?? ""),
+      )
+    : [];
+  const indices = SLUGS_DIESEL.map((s) => cats.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0) {
+    throw new Error(
+      "Nenhuma categoria diesel em dim/meta (SLUGS_DIESEL / slug diesel)",
+    );
+  }
+  const codigos = mapaCombustivel?.municipios;
+  const valores = mapaCombustivel?.v;
+  if (!Array.isArray(codigos) || !Array.isArray(valores)) {
+    throw new Error(
+      "dim/mapa/combustivel.json inválido (faltam municipios ou v)",
+    );
+  }
+  if (codigos.length !== valores.length) {
+    throw new Error(
+      `dim/mapa/combustivel: ${codigos.length} municípios vs ${valores.length} linhas`,
+    );
+  }
+  const minimo = Math.max(0, Number(minTotal) || 0);
+  const lista = [];
+  for (let i = 0; i < codigos.length; i += 1) {
+    const codigo = String(codigos[i] ?? "");
+    if (!codigo) continue;
+    const linha = valores[i];
+    if (!Array.isArray(linha)) {
+      throw new Error(
+        `dim/mapa/combustivel sem vetor de combustível para município ${codigo}`,
+      );
+    }
+    if (linha.length !== cats.length) {
+      throw new Error(
+        `combustível de ${codigo}: ${linha.length} valores para ${cats.length} categorias`,
+      );
+    }
+    const diesel = indices.reduce((a, j) => a + (Number(linha[j]) || 0), 0);
+    const totalCombustivel = linha.reduce((a, v) => a + (Number(v) || 0), 0);
+    if (totalCombustivel < minimo) continue;
+    if (totalCombustivel <= 0) continue;
+    const participacaoPct = (diesel / totalCombustivel) * 100;
+    const info = municipiosInfo[codigo] ?? {};
+    lista.push({
+      codigo,
+      nome: info.nome || codigo,
+      uf: String(info.uf || "").toUpperCase(),
+      diesel,
+      totalCombustivel,
+      participacaoPct,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.participacaoPct - a.participacaoPct ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo, "pt-BR"),
+  );
+  const n = Math.max(0, Number(topN) || 0);
+  return n > 0 ? lista.slice(0, n) : lista;
+}
+
+/**
  * Top N municípios pela participação (%) de veículos elétricos e híbridos
  * na frota (planilha de combustível / `dim/mapa/combustivel.json`).
  * - `eletrificados`: soma dos slugs em {@link SLUGS_ELETRICOS}
@@ -2359,6 +2459,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
       rotulo: "Estados: proporção de veículos a diesel",
     },
     {
+      href: `${prefix}cidades-proporcao-diesel/`,
+      rotulo: "Cidades: proporção de veículos a diesel",
+    },
+    {
       href: `${prefix}cidades-crescimento-frota/`,
       rotulo: "Cidades onde a frota mais cresceu",
     },
@@ -2496,6 +2600,7 @@ export function secoesRankingsEspecificos(profundidade = 1) {
         "estados-proporcao-eletricos",
         "cidades-proporcao-eletricos",
         "estados-proporcao-diesel",
+        "cidades-proporcao-diesel",
         "cidades-crescimento-frota",
         "estados-crescimento-frota",
       ),
@@ -5502,6 +5607,11 @@ export function gerarSeoEstatico({
     catsCombustivel,
     nomesUf,
   );
+  const rankingCidadesProporcaoDiesel = topMunicipiosPorProporcaoDiesel(
+    dimMapaCombustivel,
+    catsCombustivel,
+    municipios,
+  );
   // Período oficial da série: preferir historico/meta.json (mesmo vetor de
   // meses indexado em historico/nacional.json).
   const mesesHistoricoCrescimento = Array.isArray(historicoMeta?.meses)
@@ -5544,6 +5654,7 @@ export function gerarSeoEstatico({
         ...rankingCidadesCaminhonetes,
         ...rankingCidadesOnibus,
         ...rankingCidadesEletricos,
+        ...rankingCidadesProporcaoDiesel,
         ...rankingCidadesPorHab,
         ...rankingCidadesMotosPorHab,
       ].map((c) => c.codigo),
@@ -6148,6 +6259,10 @@ export function gerarSeoEstatico({
             {
               href: "../../rankings/estados-proporcao-diesel/",
               rotulo: "Estados: proporção de veículos a diesel",
+            },
+            {
+              href: "../../rankings/cidades-proporcao-diesel/",
+              rotulo: "Cidades: proporção de veículos a diesel",
             },
             {
               href: "../../rankings/estados-veiculos-eletricos/",
@@ -16144,12 +16259,17 @@ export function gerarSeoEstatico({
         href: "../cidades-proporcao-motos/",
         rotulo: "Cidades: proporção de motos na frota",
       },
+      {
+        href: "../cidades-proporcao-diesel/",
+        rotulo: "Cidades: proporção de veículos a diesel",
+      },
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("cidades-proporcao-caminhoes") &&
           !l.href.includes("estados-proporcao-caminhoes") &&
           !l.href.includes("cidades-mais-caminhoes") &&
-          !l.href.includes("cidades-proporcao-motos"),
+          !l.href.includes("cidades-proporcao-motos") &&
+          !l.href.includes("cidades-proporcao-diesel"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
@@ -16817,6 +16937,10 @@ export function gerarSeoEstatico({
       { href: "../", rotulo: "Hub de rankings" },
       { href: "../../brasil/combustivel/", rotulo: "Frota por combustível" },
       {
+        href: "../cidades-proporcao-diesel/",
+        rotulo: "Cidades: proporção de veículos a diesel",
+      },
+      {
         href: "../estados-proporcao-eletricos/",
         rotulo: "Estados: proporção de elétricos e híbridos",
       },
@@ -16831,6 +16955,7 @@ export function gerarSeoEstatico({
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("estados-proporcao-diesel") &&
+          !l.href.includes("cidades-proporcao-diesel") &&
           !l.href.includes("estados-proporcao-eletricos") &&
           !l.href.includes("estados-proporcao-caminhoes") &&
           !l.href.includes("estados-mais-caminhoes"),
@@ -16897,6 +17022,170 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-proporcao-diesel/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-proporcao-diesel/ ———
+  {
+    // Top 50 entra em codigosRankingCidades → páginas `/cidade/<slug>/`.
+    // Fallback `#/municipio/<cod>/combustivel` só se o slug/página faltar.
+    const minFrotaFmt = formatarNumero(MIN_VEICULOS_PROPORCAO_DIESEL_CIDADES);
+    const lista = rankingCidadesProporcaoDiesel.map((c) => {
+      const slug = slugPorCodigo.get(c.codigo);
+      const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        slug: slug ?? null,
+        href: temPagina
+          ? `../../cidade/${slug}/`
+          : `../../#/municipio/${c.codigo}/combustivel`,
+      };
+    });
+    const lider = lista[0];
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 = "Cidades com maior proporção de veículos a diesel no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios com pelo menos ${minFrotaFmt} veículos ordenados pela proporção (%) de veículos a diesel na frota em ${competenciaRotulo}, com base nos dados oficiais de combustíveis da SENATRAN — o ranking das cidades com mais carros a diesel em participação relativa. Contamos só a categoria oficial Diesel (slug diesel / DIESEL) e dividimos pelo total de combustível do próprio município — misturas como diesel/elétrico e diesel/GNV ficam de fora, no mesmo critério do ranking de estados e do cartão de Destaques. O corte de ${minFrotaFmt} veículos evita que bases minúsculas distorçam o percentual nacional.`;
+    const descricao = lider
+      ? `Cidades com maior proporção de veículos a diesel (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
+      : `Cidades com maior proporção de veículos a diesel no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-proporcao-diesel/`;
+    const titulo =
+      "Cidades com maior proporção de veículos a diesel no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c, i) => {
+      const diesel = Number(c.diesel) || 0;
+      const total = Number(c.totalCombustivel) || 0;
+      const pctFmt = formatarParticipacao(Number(c.participacaoPct) || 0);
+      return {
+        rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+        total: diesel,
+        quantidade: `${pctFmt}% · ${formatarNumero(diesel)} a diesel · ${formatarNumero(total)} frota`,
+        href: c.href,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual cidade tem a maior proporção de veículos a diesel no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}, dados oficiais de combustíveis), entre os municípios com pelo menos ${minFrotaFmt} veículos, ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% da frota a diesel (${formatarNumero(lider.diesel)} veículos na categoria Diesel em ${formatarNumero(lider.totalCombustivel)} registros de combustível).`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros calcula a proporção de veículos a diesel por município?",
+        resposta: `Os números vêm dos dados oficiais de combustíveis da SENATRAN, competência ${competenciaRotulo}. Contamos só a categoria oficial Diesel (slug diesel, bruto DIESEL) — a mesma do ranking de estados e do cartão “Mais veículos a diesel (%)” em Destaques. Misturas diesel/elétrico, diesel/GNV e diesel/gás natural não entram no numerador. A proporção (%) é diesel dividido pelo total de combustível do próprio município × 100. A ordenação usa essa %, não a quantidade absoluta.`,
+      },
+      {
+        pergunta: `Por que só entram cidades com pelo menos ${minFrotaFmt} veículos?`,
+        resposta: `É o mesmo corte de frota mínima dos rankings de idade da frota: municípios com poucas unidades podem ter percentuais atípicos e distorcer a lista nacional. Com pelo menos ${minFrotaFmt} veículos na planilha de combustível, a ordenação reflete melhor as cidades com frota relevante — as cidades com mais carros a diesel em participação relativa entre bases comparáveis.`,
+      },
+      {
+        pergunta:
+          "O ranking inclui híbridos diesel/elétrico ou diesel com GNV?",
+        resposta:
+          "Não. Só a categoria Diesel pura. Diesel/elétrico, diesel/GNV e diesel/gás natural ficam de fora — e o ranking de elétricos também não soma diesel/elétrico no grupo elétrico.",
+      },
+      {
+        pergunta: "A tabela mostra quantidade ou proporção na frota?",
+        resposta:
+          "As três: a coluna começa pela proporção (%) — critério de ordenação — depois a quantidade absoluta a diesel e a frota total de combustível do município segundo os mesmos dados oficiais.",
+      },
+      {
+        pergunta: "Posso abrir o mapa interativo de proporção de diesel?",
+        resposta:
+          "Sim. Use o botão Abrir mapa de proporção de veículos a diesel.",
+      },
+    ];
+    const linksOutrosRankCidadesProporcaoDiesel = [
+      { href: "../", rotulo: "Hub de rankings" },
+      { href: "../../brasil/combustivel/", rotulo: "Frota por combustível" },
+      {
+        href: "../estados-proporcao-diesel/",
+        rotulo: "Estados: proporção de veículos a diesel",
+      },
+      {
+        href: "../cidades-proporcao-eletricos/",
+        rotulo: "Cidades: proporção de elétricos e híbridos",
+      },
+      {
+        href: "../cidades-proporcao-caminhoes/",
+        rotulo: "Cidades: proporção de caminhões na frota",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-proporcao-diesel") &&
+          !l.href.includes("estados-proporcao-diesel") &&
+          !l.href.includes("cidades-proporcao-eletricos") &&
+          !l.href.includes("cidades-proporcao-caminhoes"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.diesel ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% a diesel")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/?metrica=pct&dim=combustivel&valor=diesel",
+          rotulo: "Abrir mapa de proporção de veículos a diesel →",
+        },
+      ],
+      destaquesTitulo:
+        "Top municípios por proporção de veículos a diesel na frota",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        {
+          nome: "Cidades: proporção de diesel",
+          url: canonical,
+        },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesProporcaoDiesel,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/combustivel/", rotulo: "Combustível" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/?metrica=pct&dim=combustivel&valor=diesel",
+            rotulo: "Mapa (proporção de diesel)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesProporcaoDiesel,
+      ),
+      faq,
+      datasetNome: `Cidades com maior proporção de veículos a diesel no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-proporcao-diesel/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -16990,11 +17279,16 @@ export function gerarSeoEstatico({
         href: "../cidades-veiculos-eletricos/",
         rotulo: "Cidades com maior participação de elétricos",
       },
+      {
+        href: "../cidades-proporcao-diesel/",
+        rotulo: "Cidades: proporção de veículos a diesel",
+      },
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("cidades-proporcao-eletricos") &&
           !l.href.includes("estados-proporcao-eletricos") &&
-          !l.href.includes("cidades-veiculos-eletricos"),
+          !l.href.includes("cidades-veiculos-eletricos") &&
+          !l.href.includes("cidades-proporcao-diesel"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
@@ -20221,6 +20515,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-proporcao-diesel/",
         rotulo: "Estados: proporção de veículos a diesel",
+      },
+      {
+        href: "../rankings/cidades-proporcao-diesel/",
+        rotulo: "Cidades: proporção de veículos a diesel",
       },
       {
         href: "../rankings/cidades-crescimento-frota/",
