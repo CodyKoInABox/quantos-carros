@@ -1422,6 +1422,21 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("cidades com mais motos", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?tipo=motocicleta",
     );
+    expect(
+      buscarGlobal("cidades com maior proporção de motos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=motos-pct");
+    expect(
+      buscarGlobal("cidades com maior percentual de motos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=motos-pct");
+    expect(
+      buscarGlobal("participação de motos por cidade", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=motos-pct");
+    expect(
+      buscarGlobal("porcentagem de motos por município", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=motos-pct");
+    expect(buscarGlobal("onde tem mais moto que carro", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=motos-pct",
+    );
     expect(buscarGlobal("motos por habitante", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=motocicletas-por-mil",
     );
@@ -1455,6 +1470,18 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("estados com mais motos", ctxNl)[0]?.href).toBe(
       "#/ranking/estados?tipo=motocicleta",
     );
+    expect(
+      buscarGlobal("estados com maior proporção de motos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=motos-pct");
+    expect(
+      buscarGlobal("estados com maior percentual de motos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=motos-pct");
+    expect(
+      buscarGlobal("participação de motos por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=motos-pct");
+    expect(
+      buscarGlobal("porcentagem de motos por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=motos-pct");
     expect(
       buscarGlobal("ranking de estados por habitante", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=automoveis-por-mil");
@@ -1526,8 +1553,22 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       buscarGlobal("cidades do nordeste com mais motos", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?tipo=motocicleta&regiao=nordeste");
     expect(
+      buscarGlobal("cidades do pi com maior proporção de motos", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=motos-pct&uf=pi");
+    expect(
+      buscarGlobal(
+        "cidades do nordeste com maior percentual de motos",
+        ctxNl,
+      )[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=motos-pct&regiao=nordeste");
+    expect(
       buscarGlobal("estados do nordeste com mais motos", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?tipo=motocicleta&regiao=nordeste");
+    expect(
+      buscarGlobal("estados do nordeste com maior proporção de motos", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/estados?indicador=motos-pct&regiao=nordeste");
     expect(
       buscarGlobal("estados do sul com mais carros por habitante", ctxNl)[0]
         ?.href,

@@ -32,6 +32,7 @@ import {
   HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
+  HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MARCAS_INTENCAO,
@@ -40,6 +41,7 @@ import {
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   interpretarIntencaoBuscaGlobal,
@@ -497,6 +499,29 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Maior % de motos",
+    detalhe: "ranking · municípios",
+    href: HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
+    aliases: [
+      "cidades com maior proporcao de motos",
+      "cidades com maior percentual de motos",
+      "participacao de motos por cidade",
+      "porcentagem de motos por municipio",
+      "onde tem mais moto que carro",
+    ],
+  },
+  {
+    titulo: "Estados · % de motos",
+    detalhe: "ranking · estados",
+    href: HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
+    aliases: [
+      "estados com maior proporcao de motos",
+      "estados com maior percentual de motos",
+      "participacao de motos por estado",
+      "porcentagem de motos por estado",
+    ],
+  },
+  {
     titulo: "Ranking de marcas",
     detalhe: "ranking · marcas",
     href: HASH_RANKING_MARCAS_INTENCAO,
@@ -633,6 +658,14 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   },
   [HASH_RANKING_ESTADOS_MOTOS_INTENCAO]: {
     titulo: "Estados com mais motos",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO]: {
+    titulo: "Maior % de motos",
+    detalhe: "ranking · municípios",
+  },
+  [HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO]: {
+    titulo: "Estados · % de motos",
     detalhe: "ranking · estados",
   },
   [HASH_RANKING_MARCAS_INTENCAO]: {
