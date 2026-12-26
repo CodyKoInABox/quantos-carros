@@ -18,6 +18,7 @@
  *   /rankings/cidades-mais-motos/  /rankings/motos-por-habitante/
  *   /rankings/estados-mais-motos/  /rankings/estados-motos-por-habitante/
  *   /rankings/cidades-mais-caminhoes/  /rankings/estados-mais-caminhoes/
+ *   /rankings/cidades-mais-caminhonetes/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
@@ -846,8 +847,9 @@ export function formatarPorMil(valor) {
 }
 
 /**
- * Lista municípios com frota TOTAL, automóveis, motocicletas e caminhões
- * (dados reais SENATRAN). Ignora códigos sem cadastro IBGE ou sem frota positiva.
+ * Lista municípios com frota TOTAL, automóveis, motocicletas, caminhões e
+ * caminhonetes (dados reais SENATRAN). Ignora códigos sem cadastro IBGE ou
+ * sem frota positiva.
  */
 export function listarMunicipiosComFrota({
   municipios,
@@ -858,6 +860,7 @@ export function listarMunicipiosComFrota({
   const iAutomovel = colunas.indexOf("AUTOMOVEL");
   const iMotocicleta = colunas.indexOf("MOTOCICLETA");
   const iCaminhao = colunas.indexOf("CAMINHAO");
+  const iCaminhonete = colunas.indexOf("CAMINHONETE");
   const out = [];
   for (const [codigo, vals] of Object.entries(frotaMunicipios || {})) {
     const info = municipios?.[codigo];
@@ -873,6 +876,7 @@ export function listarMunicipiosComFrota({
       automoveis: iAutomovel >= 0 ? Number(vals[iAutomovel]) || 0 : 0,
       motocicletas: iMotocicleta >= 0 ? Number(vals[iMotocicleta]) || 0 : 0,
       caminhoes: iCaminhao >= 0 ? Number(vals[iCaminhao]) || 0 : 0,
+      caminhonetes: iCaminhonete >= 0 ? Number(vals[iCaminhonete]) || 0 : 0,
     });
   }
   return out;
@@ -920,6 +924,22 @@ export function topMunicipiosPorCaminhoes(
     .sort(
       (a, b) =>
         b.caminhoes - a.caminhoes ||
+        a.codigo.localeCompare(b.codigo) ||
+        a.nome.localeCompare(b.nome, "pt-BR"),
+    )
+    .slice(0, topN);
+}
+
+/** Top N municípios por caminhonetes (coluna CAMINHONETE). */
+export function topMunicipiosPorCaminhonetes(
+  lista,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  return [...lista]
+    .filter((c) => (Number(c.caminhonetes) || 0) > 0)
+    .sort(
+      (a, b) =>
+        b.caminhonetes - a.caminhonetes ||
         a.codigo.localeCompare(b.codigo) ||
         a.nome.localeCompare(b.nome, "pt-BR"),
     )
@@ -1201,6 +1221,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-mais-caminhoes/`,
       rotulo: "Estados com mais caminhões",
+    },
+    {
+      href: `${prefix}cidades-mais-caminhonetes/`,
+      rotulo: "Cidades com mais caminhonetes",
     },
     {
       href: `${prefix}marcas-mais-registradas/`,
@@ -3997,6 +4021,8 @@ export function gerarSeoEstatico({
   const rankingCidadesAutos = topMunicipiosPorAutomoveis(municipiosFrota);
   const rankingCidadesMotos = topMunicipiosPorMotocicletas(municipiosFrota);
   const rankingCidadesCaminhoes = topMunicipiosPorCaminhoes(municipiosFrota);
+  const rankingCidadesCaminhonetes =
+    topMunicipiosPorCaminhonetes(municipiosFrota);
   const rankingCidadesPorHab =
     topMunicipiosPorAutomoveisPorHabitante(municipiosFrota);
   const rankingCidadesMotosPorHab =
@@ -4018,6 +4044,7 @@ export function gerarSeoEstatico({
         ...rankingCidadesAutos,
         ...rankingCidadesMotos,
         ...rankingCidadesCaminhoes,
+        ...rankingCidadesCaminhonetes,
         ...rankingCidadesPorHab,
         ...rankingCidadesMotosPorHab,
       ].map((c) => c.codigo),
@@ -11628,6 +11655,108 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/cidades-mais-caminhonetes/ ———
+  {
+    const lista = rankingCidadesCaminhonetes
+      .map((c) => {
+        const slug = slugPorCodigo.get(c.codigo);
+        if (!slug) return null;
+        return { ...c, slug };
+      })
+      .filter(Boolean);
+    const lider = lista[0];
+    const h1 = "Cidades com mais caminhonetes no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios por caminhonetes registradas em ${competenciaRotulo} (SENATRAN).`;
+    const descricao = lider
+      ? `Cidades com mais caminhonetes no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.caminhonetes)} caminhonetes.`
+      : `Cidades com mais caminhonetes no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-mais-caminhonetes/`;
+    const titulo =
+      "Cidades com mais caminhonetes no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c) => ({
+      rotulo: `${c.nome} (${c.uf})`,
+      total: c.caminhonetes,
+      href: `../../cidade/${c.slug}/`,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual cidade tem mais caminhonetes no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.caminhonetes)} caminhonetes registradas.`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta: "O ranking usa caminhonete, camioneta ou utilitário?",
+        resposta:
+          "Esta página ordena municípios pela coluna CAMINHONETE da SENATRAN — caminhonetes (picapes), não camioneta, utilitário nem a frota total.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de municípios por caminhonete?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios?tipo=caminhonete`.",
+      },
+    ];
+    const linksOutrosRankCidadesCaminhonetes = [
+      { href: "../", rotulo: "Hub de rankings" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) => !l.href.includes("cidades-mais-caminhonetes"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.caminhonetes ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../../#/ranking/municipios?tipo=caminhonete",
+      destaquesTitulo: "Top municípios por caminhonetes",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Cidades com mais caminhonetes", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesCaminhonetes,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios?tipo=caminhonete",
+            rotulo: "Painel de municípios (caminhonetes)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesCaminhonetes,
+      ),
+      faq,
+      datasetNome: `Cidades com mais caminhonetes no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-mais-caminhonetes/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/estados-mais-motos/ ———
   {
     const lista = rankingEstadosMotos;
@@ -12907,6 +13036,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-mais-caminhoes/",
         rotulo: "Estados com mais caminhões",
+      },
+      {
+        href: "../rankings/cidades-mais-caminhonetes/",
+        rotulo: "Cidades com mais caminhonetes",
       },
       {
         href: "../rankings/modelos-mais-registrados/",
