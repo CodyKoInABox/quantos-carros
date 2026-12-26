@@ -98,7 +98,16 @@ describe("comparar-fluxo-ux-moderno.css (isolamento)", () => {
     expect(mobile).toContain(".cmp-exc-chip");
     expect(mobile).toContain(".exc-selo-mm");
     expect(mobile).toMatch(
-      /\.cmp-fluxo-ux \.cmp-ficha-acoes\s*\{[\s\S]*?flex-wrap:\s*wrap/,
+      /\.cmp-fluxo-ux \.cmp-ficha-acoes\s*\{[^}]*flex-direction:\s*row/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-fluxo-ux \.cmp-ficha-acoes\s*\{[^}]*flex-wrap:\s*nowrap/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-fluxo-ux \.cmp-ficha-acoes\s*\{[^}]*width:\s*max-content/,
+    );
+    expect(mobile).not.toMatch(
+      /\.cmp-fluxo-ux \.cmp-ficha-acoes\s*\{[^}]*flex-wrap:\s*wrap(?:\s|;|})/,
     );
     expect(mobile).not.toMatch(/text-overflow:\s*ellipsis/);
   });
