@@ -21,6 +21,8 @@ import {
   HASH_COMPARAR_MODELOS_INTENCAO,
   HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_MOTOS_EXCLUSIVAS_INTENCAO,
+  HASH_RANKING_ESTADOS_CRESCIMENTO_INTENCAO,
+  HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
@@ -30,11 +32,16 @@ import {
   HASH_RANKING_MARCAS_MOTOS_INTENCAO,
   HASH_RANKING_MODELOS_INTENCAO,
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+  hashRankingMunicipiosIndicadorComUfIntencao,
+  temIntencaoCrescimentoRankingTokens,
   temIntencaoPorHabitanteTokens,
+  temTokenEletricoHibrido,
   ehHrefCompararIntencao,
   ehHrefRankingMmIntencao,
   extrairMarcasCompararIntencao,
@@ -396,6 +403,96 @@ describe("detectarPaginasIntencao", () => {
     expect(detectarPaginasIntencao(["ranking"])).toEqual([
       HASH_RANKING_INTENCAO,
     ]);
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "mais",
+        "carros",
+        "eletricos",
+      ]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO]);
+    expect(detectarPaginasIntencao(["ranking", "de", "hibridos"])).toEqual([
+      HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
+    ]);
+    expect(
+      detectarPaginasIntencao(["estados", "com", "mais", "eletricos"]),
+    ).toEqual([HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["cidades", "que", "mais", "cresceram"]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO]);
+    expect(
+      detectarPaginasIntencao([
+        "municipios",
+        "com",
+        "maior",
+        "crescimento",
+        "da",
+        "frota",
+      ]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["ranking", "de", "crescimento", "da", "frota"]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["estados", "que", "mais", "cresceram"]),
+    ).toEqual([HASH_RANKING_ESTADOS_CRESCIMENTO_INTENCAO]);
+    // Sem sinal de ranking: elétricos / crescimento continuam temáticos.
+    expect(detectarPaginasIntencao(["carros", "eletricos"])).toEqual([
+      HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["crescimento", "da", "frota"])).toEqual([
+      HASH_BRASIL_HISTORICO_INTENCAO,
+    ]);
+  });
+
+  it("temTokenEletricoHibrido / temIntencaoCrescimentoRankingTokens", () => {
+    expect(temTokenEletricoHibrido(new Set(["eletricos"]))).toBe(true);
+    expect(temTokenEletricoHibrido(new Set(["hibridos"]))).toBe(true);
+    expect(temTokenEletricoHibrido(new Set(["flex"]))).toBe(false);
+    expect(
+      temIntencaoCrescimentoRankingTokens([
+        "cidades",
+        "que",
+        "mais",
+        "cresceram",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoCrescimentoRankingTokens([
+        "maior",
+        "crescimento",
+        "da",
+        "frota",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoCrescimentoRankingTokens(["ranking", "de", "crescimento"]),
+    ).toBe(true);
+    expect(
+      temIntencaoCrescimentoRankingTokens(["crescimento", "da", "frota"]),
+    ).toBe(false);
+    expect(
+      temIntencaoCrescimentoRankingTokens(["evolucao", "da", "frota"]),
+    ).toBe(false);
+    expect(
+      hashRankingMunicipiosIndicadorComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
+        "SP",
+      ),
+    ).toBe("#/ranking/municipios?indicador=eletricos&uf=sp");
+    expect(
+      hashRankingMunicipiosIndicadorComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
+        "sc",
+      ),
+    ).toBe("#/ranking/municipios?indicador=crescimento&uf=sc");
+    expect(
+      hashRankingMunicipiosIndicadorComUfIntencao(
+        HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
+        "SP",
+      ),
+    ).toBeNull();
   });
 
   it("detectarSlugTipoRankingIntencao — slugs SENATRAN reais", () => {
@@ -1333,6 +1430,44 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ],
     ["estados com mais motonetas", hashRankingEstadosTipoIntencao("motoneta")],
     ["cidades com mais reboques", hashRankingMunicipiosTipoIntencao("reboque")],
+    // Elétricos / híbridos e crescimento da frota (`?indicador=` real).
+    [
+      "cidades com mais carros elétricos",
+      HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
+    ],
+    [
+      "municípios com mais veículos elétricos",
+      HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
+    ],
+    ["ranking de carros elétricos", HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO],
+    ["ranking de híbridos", HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO],
+    ["cidades com mais híbridos", HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO],
+    [
+      "estados com mais carros elétricos",
+      HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
+    ],
+    [
+      "ranking de estados com mais elétricos",
+      HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
+    ],
+    ["estados com mais híbridos", HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO],
+    [
+      "cidades que mais cresceram",
+      HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
+    ],
+    [
+      "municípios com maior crescimento da frota",
+      HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
+    ],
+    [
+      "ranking de crescimento da frota",
+      HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
+    ],
+    ["estados que mais cresceram", HASH_RANKING_ESTADOS_CRESCIMENTO_INTENCAO],
+    [
+      "ranking de estados que mais cresceram",
+      HASH_RANKING_ESTADOS_CRESCIMENTO_INTENCAO,
+    ],
   ])("“%s” → %s", (q, href) => {
     const i = interpretarIntencaoBuscaGlobal(q, ctx);
     expect(i.paginasPrioritarias).toEqual([href]);
@@ -1341,6 +1476,62 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
     expect(i.consultaBusca).toBe("");
     expect(i.marcasCandidatas).toEqual([]);
+  });
+
+  it("ranking elétricos/crescimento + UF → ?indicador=&uf= (hashRankingMunicipios)", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades de sp com mais carros elétricos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosIndicadorComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
+        "SP",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades de sc que mais cresceram", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosIndicadorComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
+        "SC",
+      ),
+    ]);
+    // Temáticos sem pedido de ranking continuam combustível / histórico.
+    expect(
+      interpretarIntencaoBuscaGlobal("carros elétricos no brasil", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_BRASIL_COMBUSTIVEL_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("combustível no brasil", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_BRASIL_COMBUSTIVEL_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("carros elétricos em sp", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaEstadoIntencao("SP", "combustivel")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("híbridos em minas gerais", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaEstadoIntencao("MG", "combustivel")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("carros elétricos em curitiba", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaMunicipioIntencao("4106902", "combustivel")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("evolução da frota", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_BRASIL_HISTORICO_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("histórico da frota", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_BRASIL_HISTORICO_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("crescimento da frota no brasil", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_BRASIL_HISTORICO_INTENCAO]);
   });
 
   it("tipo SENATRAN + território → temática local (não ranking nacional)", () => {

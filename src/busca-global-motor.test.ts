@@ -1470,6 +1470,38 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("estados motos per capita", ctxNl)[0]?.href).toBe(
       "#/ranking/estados?indicador=motocicletas-por-mil",
     );
+    // Elétricos / híbridos e crescimento (`?indicador=` real).
+    expect(
+      buscarGlobal("cidades com mais carros elétricos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos");
+    expect(buscarGlobal("ranking de híbridos", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=eletricos",
+    );
+    expect(
+      buscarGlobal("estados com mais carros elétricos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=eletricos");
+    expect(
+      buscarGlobal("cidades de sp com mais carros elétricos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos&uf=sp");
+    expect(buscarGlobal("cidades que mais cresceram", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=crescimento",
+    );
+    expect(
+      buscarGlobal("municípios com maior crescimento da frota", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=crescimento");
+    expect(buscarGlobal("estados que mais cresceram", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=crescimento",
+    );
+    expect(
+      buscarGlobal("cidades de sc que mais cresceram", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=crescimento&uf=sc");
+    // Sem ranking: elétricos / crescimento seguem temáticos.
+    expect(buscarGlobal("carros eletricos no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/combustivel",
+    );
+    expect(buscarGlobal("crescimento da frota no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/historico",
+    );
     expect(buscarGlobal("ranking de marcas", ctxNl)[0]?.href).toBe(
       "#/ranking?tipo=marcas",
     );
