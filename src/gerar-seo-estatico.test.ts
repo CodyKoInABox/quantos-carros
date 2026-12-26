@@ -3696,6 +3696,17 @@ describe("cssPagina", () => {
     expect(css).toContain(".kpi-lider-rotulo{");
     expect(css).toContain(".kpi-lider-valor{");
   });
+
+  it("a.cta no modo escuro usa fundo mais escuro para contraste WCAG AA ≥ 4,5:1", () => {
+    const css = cssPagina();
+    // Links mantêm --accent claro (#3b82f6) no dark; só o botão .cta escurece
+    // (#2563eb + #fff ≈ 5,17:1; o antigo #3b82f6 + #fff ≈ 3,68:1 falhava AA).
+    expect(css).toContain(
+      "@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--fg:#e2e8f0;--muted:#94a3b8;--card:#111827;--line:#1f2937;--accent:#3b82f6;--accent-fg:#fff;--num:#93c5fd}.cta{background:#2563eb;color:#fff}}",
+    );
+    expect(css).toContain(".cta{background:#2563eb;color:#fff}");
+    expect(css).not.toContain(".cta{background:#3b82f6");
+  });
 });
 
 describe("rotuloKpiPrimeiroColocado", () => {
@@ -8550,6 +8561,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(htmlCores).toContain("Branca");
     expect(htmlCores).toContain("Frota por cor nos estados");
     expect(htmlCores).toContain("Frota por cor nas regiões");
+    expect(htmlCores).toContain("dados oficiais de cores da SENATRAN");
+    expect(htmlCores).not.toContain("planilha oficial");
+    // CSS embutido: contraste do CTA no modo escuro (auditoria Playwright v31).
+    expect(htmlCores).toContain(".cta{background:#2563eb;color:#fff}");
     for (const r of REGIOES) {
       expect(htmlCores).toContain(`../../regiao/${r.slug}/cores/`);
     }
@@ -8612,6 +8627,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
         `class="cta" href="../../../#/estado/${uf}/cores"`,
       );
       expect(html).toContain("Abrir painel interativo");
+      expect(html).toContain("dados oficiais de cores da SENATRAN");
+      expect(html).not.toContain("planilha oficial");
       expect(html).not.toContain("Painel #/");
       expect(html).toContain(`href="../../../#/estado/${uf}"`);
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
@@ -8669,6 +8686,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(htmlAnos).toMatch(/20\d{2}/);
     expect(htmlAnos).toContain("Frota por ano de fabricação nos estados");
     expect(htmlAnos).toContain("Frota por ano de fabricação nas regiões");
+    expect(htmlAnos).toContain(
+      "dados oficiais de ano de fabricação da SENATRAN",
+    );
+    expect(htmlAnos).not.toContain("planilha oficial");
     for (const r of REGIOES) {
       expect(htmlAnos).toContain(`../../regiao/${r.slug}/ano-fabricacao/`);
     }
@@ -8731,6 +8752,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
         `class="cta" href="../../../#/estado/${uf}/ano-fabricacao"`,
       );
       expect(html).toContain("Abrir painel interativo");
+      expect(html).toContain("dados oficiais de ano de fabricação da SENATRAN");
+      expect(html).not.toContain("planilha oficial");
       expect(html).not.toContain("Painel #/");
       expect(html).toContain(`href="../../../#/estado/${uf}"`);
       expect(html).not.toContain(NOME_SEM_MODELO_INFORMADO);
@@ -10016,6 +10039,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
         `Qual a cor de carro mais comum no ${regiao.nome}?`,
       );
       expect(html).toContain(`Quantos veículos brancos há no ${regiao.nome}?`);
+      expect(html).toContain("registros oficiais de cores da SENATRAN");
+      expect(html).not.toContain("planilha oficial");
       expect(html).toContain(`Quais estados formam a região ${regiao.nome}?`);
       expect(html).toContain(`rel="canonical" href="${URL_BASE}/${relDir}/"`);
       expect(html).toContain('rel="icon" type="image/svg+xml"');
@@ -10559,10 +10584,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "coluna TOTAL",
         "÷ TOTAL",
         "apenas AUTOMOVEL",
-        // Auditoria Playwright v30: jargão interno restante em leads/descrições.
+        // Auditoria Playwright v30/v31: jargão interno restante em leads/descrições.
         "frota TOTAL",
         "Sem cruzar outras planilhas",
         "total da planilha",
+        "planilha oficial",
       ] as const;
 
       for (const arq of paginasRankings) {
