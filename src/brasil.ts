@@ -27,7 +27,14 @@ import {
   resumoPorUf,
 } from "./regiao-estado";
 import type { LinhaTipo } from "./regiao-estado";
-import { HASH_BRASIL, hashEstado, hashRegiao, slugNome } from "./rotas";
+import {
+  HASH_BRASIL,
+  RE_ALT_TEMA_BRASIL,
+  extrairTemaBrasil,
+  hashEstado,
+  hashRegiao,
+  slugNome,
+} from "./rotas";
 
 /** Limite da busca textual na URL (mesmo teto de destaques / rankings). */
 export const MAX_BUSCA_BRASIL = 80;
@@ -49,18 +56,10 @@ export type TemaBrasil =
   | "tipos-de-veiculos"
   | "historico";
 
-const TEMAS_BRASIL = [
-  "combustivel",
-  "cores",
-  "ano-fabricacao",
-  "tipos-de-veiculos",
-  "historico",
-] as const satisfies readonly TemaBrasil[];
-
-const TEMAS_BRASIL_SET: ReadonlySet<string> = new Set(TEMAS_BRASIL);
-
-const RE_ROTA_BRASIL =
-  /^#\/brasil(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico))?\/?$/i;
+const RE_ROTA_BRASIL = new RegExp(
+  `^#\\/brasil(?:\\/(${RE_ALT_TEMA_BRASIL}))?\\/?$`,
+  "i",
+);
 
 /** O hash é a página `#/brasil`? Ignora query (`?q=`, `?com_modelo=1`, …). */
 export function ehRotaBrasil(hash: string): boolean {
@@ -69,13 +68,11 @@ export function ehRotaBrasil(hash: string): boolean {
 
 /**
  * Tema da sub-rota `#/brasil/<tema>`, ou `null` em `#/brasil` (e fora dela).
- * Case-insensitive; query (`?q=`, …) é ignorada no caminho.
+ * Case-insensitive; aceita aliases amigáveis (`idade`, `combustiveis`, …)
+ * e devolve sempre o slug canônico. Query (`?q=`, …) é ignorada no caminho.
  */
 export function temaRotaBrasil(hash: string): TemaBrasil | null {
-  const m = RE_ROTA_BRASIL.exec(partesHash(hash)[0]);
-  if (!m?.[1]) return null;
-  const slug = m[1].toLowerCase();
-  return TEMAS_BRASIL_SET.has(slug) ? (slug as TemaBrasil) : null;
+  return extrairTemaBrasil(hash);
 }
 
 /**

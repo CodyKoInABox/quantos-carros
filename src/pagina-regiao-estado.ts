@@ -26,6 +26,8 @@ import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
 import {
   HASH_BRASIL,
+  extrairTemaEstado,
+  extrairTemaRegiao,
   hashEstado,
   hashMarca,
   hashModelo,
@@ -295,36 +297,14 @@ export type TemaLugar =
   | "exclusivos"
   | "historico";
 
-const TEMAS_LUGAR = [
-  "combustivel",
-  "cores",
-  "ano-fabricacao",
-  "tipos-de-veiculos",
-  "marcas",
-  "modelos",
-  "exclusivos",
-  "historico",
-] as const satisfies readonly TemaLugar[];
-
-const TEMAS_LUGAR_SET: ReadonlySet<string> = new Set(TEMAS_LUGAR);
-
-const RE_TEMA_ESTADO =
-  /^#\/estado\/[a-z]{2}(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos|exclusivos|historico))?\/?$/i;
-
-const RE_TEMA_REGIAO =
-  /^#\/regiao\/[a-z-]+(?:\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos|exclusivos|historico))?\/?$/i;
-
 /**
  * Tema da sub-rota `#/estado/<uf>/<tema>` ou `#/regiao/<slug>/<tema>`, ou
- * `null` sem tema (e fora dessas páginas). Case-insensitive; query é
- * ignorada no caminho.
+ * `null` sem tema (e fora dessas páginas). Case-insensitive; aceita
+ * aliases amigáveis (`idade`, `combustiveis`, …) e devolve sempre o slug
+ * canônico. Query é ignorada no caminho.
  */
 export function temaRotaLugar(hash: string): TemaLugar | null {
-  const caminho = hash.split("?")[0] ?? hash;
-  const m = RE_TEMA_ESTADO.exec(caminho) ?? RE_TEMA_REGIAO.exec(caminho);
-  if (!m?.[1]) return null;
-  const slug = m[1].toLowerCase();
-  return TEMAS_LUGAR_SET.has(slug) ? (slug as TemaLugar) : null;
+  return extrairTemaEstado(hash) ?? extrairTemaRegiao(hash);
 }
 
 /**
