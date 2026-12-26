@@ -15,6 +15,7 @@
  *   /exclusivos/carros/  /exclusivos/motos/  /rankings/  /comparar/
  *   /rankings/cidades-mais-carros/  /rankings/cidades-menos-carros/
  *   /rankings/cidades-carros-exclusivos/
+ *   /rankings/cidades-motos-exclusivas/
  *   /rankings/carros-por-habitante/
  *   /rankings/estados-mais-carros/  /rankings/estados-menos-carros/
  *   /rankings/estados-carros-por-habitante/
@@ -1983,6 +1984,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}cidades-carros-exclusivos/`,
       rotulo: "Cidades com mais carros exclusivos",
+    },
+    {
+      href: `${prefix}cidades-motos-exclusivas/`,
+      rotulo: "Cidades com mais motos exclusivas",
     },
     {
       href: `${prefix}cidades-menos-carros/`,
@@ -11323,6 +11328,15 @@ export function gerarSeoEstatico({
         links: linksCidadesExcMotos,
       });
     }
+    secoesExtraMotos.push({
+      titulo: "Ranking de cidades",
+      links: [
+        {
+          href: "../../rankings/cidades-motos-exclusivas/",
+          rotulo: "Cidades com mais motos exclusivas",
+        },
+      ],
+    });
     if (linksMcMotos.length > 0) {
       secoesExtraMotos.push({
         titulo: "Motos exclusivas por marca e cidade",
@@ -11364,6 +11378,10 @@ export function gerarSeoEstatico({
           rotulo: "Evolução histórica no Brasil",
         },
         { href: "../carros/", rotulo: "Carros exclusivos" },
+        {
+          href: "../../rankings/cidades-motos-exclusivas/",
+          rotulo: "Cidades com mais motos exclusivas",
+        },
         { href: "../../rankings/", rotulo: "Rankings" },
         { href: "../../comparar/", rotulo: "Comparar frotas" },
         {
@@ -12095,7 +12113,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "Este ranking mistura carros e motos exclusivas?",
         resposta:
-          "Não. Esta página ordena municípios só pelos carros exclusivos. Motos exclusivas ficam em páginas e no painel separados.",
+          "Não. Esta página ordena municípios só pelos carros exclusivos. Motos exclusivas têm ranking e painel próprios.",
       },
       {
         pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
@@ -12118,9 +12136,14 @@ export function gerarSeoEstatico({
         href: "../cidades-mais-carros/",
         rotulo: "Cidades com mais carros",
       },
+      {
+        href: "../cidades-motos-exclusivas/",
+        rotulo: "Cidades com mais motos exclusivas",
+      },
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("cidades-carros-exclusivos") &&
+          !l.href.includes("cidades-motos-exclusivas") &&
           !l.href.includes("cidades-mais-carros"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
@@ -12179,6 +12202,149 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/cidades-carros-exclusivos/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-motos-exclusivas/ ———
+  {
+    // Mesma lista de `topCidadesExclusivos` usada em `/exclusivos/motos/` e
+    // `/exclusivos/motos/<slug>/` — só o catálogo de motos exclusivas
+    // (nunca carros). Totais = soma real das marcas do catálogo por município.
+    const lista = topExcMotosCid.map((c) => {
+      const temExc =
+        setExcMotosCid.has(c.codigo) && c.slug && !ehSlugUf(c.slug);
+      const temCidade = Boolean(c.slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        href: temExc
+          ? `../../exclusivos/motos/${c.slug}/`
+          : temCidade
+            ? `../../cidade/${c.slug}/`
+            : `../../#/municipio/${c.codigo}`,
+      };
+    });
+    const lider = lista[0];
+    const h1 = "Cidades com mais motos exclusivas no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios com mais motos exclusivas e de luxo registradas em ${competenciaRotulo} (SENATRAN) — Ducati, Harley-Davidson, Triumph e outras marcas do catálogo de motos exclusivas. Recorte só de motos: carros exclusivos ficam em página separada.`;
+    const descricao = lider
+      ? `Cidades com mais motos exclusivas no Brasil (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.qtd)} unidades.`
+      : `Cidades com mais motos exclusivas e de luxo no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-motos-exclusivas/`;
+    const titulo =
+      "Cidades com mais motos exclusivas no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c, i) => ({
+      rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+      total: c.qtd,
+      href: c.href,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual cidade tem mais motos exclusivas no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.qtd)} motos exclusivas registradas — o mesmo recorte do hub de motos exclusivas do Quantos Carros.`
+          : "Consulte o ranking de motos exclusivas do Quantos Carros.",
+      },
+      {
+        pergunta: "Onde tem mais Ducati e Harley-Davidson no Brasil?",
+        resposta: lider
+          ? `No recorte de motos exclusivas da SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) concentra a maior frota, com ${formatarNumero(lider.qtd)} unidades. O ranking cobre marcas como Ducati, Harley-Davidson, Triumph e outras do catálogo de motos exclusivas.`
+          : "Consulte o ranking de motos exclusivas por cidade no Quantos Carros.",
+      },
+      {
+        pergunta: "Este ranking mistura carros e motos exclusivas?",
+        resposta:
+          "Não. Esta página ordena municípios só pelas motos exclusivas. Carros exclusivos têm ranking e painel próprios.",
+      },
+      {
+        pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
+        resposta:
+          "Não. Modelos sem nome útil no RENAVAM ficam de fora das listas de destaque nas páginas de motos exclusivas. Os totais por cidade somam as marcas do catálogo oficial SENATRAN.",
+      },
+      {
+        pergunta: "Posso abrir o painel interativo de motos exclusivas?",
+        resposta:
+          "Sim. Use o botão Abrir painel de motos exclusivas — com os mesmos dados oficiais.",
+      },
+    ];
+    const linksOutrosRankCidadesMotosExc = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../../exclusivos/motos/",
+        rotulo: "Motos exclusivas",
+      },
+      {
+        href: "../cidades-mais-motos/",
+        rotulo: "Cidades com mais motos",
+      },
+      {
+        href: "../cidades-carros-exclusivos/",
+        rotulo: "Cidades com mais carros exclusivos",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-motos-exclusivas") &&
+          !l.href.includes("cidades-carros-exclusivos") &&
+          !l.href.includes("cidades-mais-motos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.qtd ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "motos exclusivas")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: `../../${HASH_EXCLUSIVOS_MOTOS}`,
+          rotulo: "Abrir painel de motos exclusivas →",
+        },
+      ],
+      destaquesTitulo: "Top municípios por motos exclusivas",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Cidades com mais motos exclusivas", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesMotosExc,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: `../../${HASH_EXCLUSIVOS_MOTOS}`,
+            rotulo: "Painel de motos exclusivas",
+          },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        ],
+        linksOutrosRankCidadesMotosExc,
+      ),
+      faq,
+      datasetNome: `Cidades com mais motos exclusivas no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-motos-exclusivas/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -16689,6 +16855,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/cidades-carros-exclusivos/",
         rotulo: "Cidades com mais carros exclusivos",
+      },
+      {
+        href: "../rankings/cidades-motos-exclusivas/",
+        rotulo: "Cidades com mais motos exclusivas",
       },
       {
         href: "../rankings/cidades-menos-carros/",
