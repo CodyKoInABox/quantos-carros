@@ -133,6 +133,7 @@ export const INDICADORES_SO_TOTAL: readonly IndicadorMunicipios[] = [
   "crescimento",
   "eletricos",
   "eletricos-pct",
+  "idade-media",
 ];
 
 /** Filtro de região no select (mesma ordem do ranking de estados). */
@@ -149,9 +150,9 @@ export interface InfoIndicador {
   rotulo: string;
   /** Cabeçalho da coluna do valor. */
   coluna: string;
-  formato: "inteiro" | "por-mil" | "pct" | "pct-variacao";
+  formato: "inteiro" | "por-mil" | "pct" | "pct-variacao" | "anos";
   /** Arquivo extra que o indicador precisa. */
-  extra: "historico" | "combustivel" | null;
+  extra: "historico" | "combustivel" | "idade" | null;
 }
 
 export const INDICADORES: readonly InfoIndicador[] = [
@@ -220,6 +221,19 @@ export const INDICADOR_TIPO_PCT: InfoIndicador = {
   coluna: "% da frota",
   formato: "pct",
   extra: null,
+};
+
+/**
+ * Idade média da frota (anos) a partir de `ano_fabricacao` em `dim/nacional.json`.
+ * Fora de `INDICADORES`: só no ranking de estados (não há a dimensão para
+ * todos os municípios em `dim/mapa/`).
+ */
+export const INDICADOR_IDADE_MEDIA: InfoIndicador = {
+  chave: "idade-media",
+  rotulo: "Idade média da frota",
+  coluna: "Idade média",
+  formato: "anos",
+  extra: "idade",
 };
 
 export const FAIXAS_POPULACAO: readonly { minimo: number; rotulo: string }[] = [
@@ -363,6 +377,7 @@ export function aplicarPresetRankingMunicipios(
 
 export function infoIndicador(chave: IndicadorMunicipios): InfoIndicador {
   if (chave === "tipo-pct") return INDICADOR_TIPO_PCT;
+  if (chave === "idade-media") return INDICADOR_IDADE_MEDIA;
   return INDICADORES.find((i) => i.chave === chave) ?? INDICADORES[0]!;
 }
 
@@ -1061,6 +1076,9 @@ function valoresDoIndicador(
       );
       return (codigo) => m.get(codigo) ?? null;
     }
+    case "idade-media":
+      // Só no ranking de estados (`dim/nacional.json` por UF).
+      return () => null;
   }
 }
 

@@ -108,4 +108,15 @@ describe("formatarValor (ranking estados) — participações minúsculas", () =
     expect(formatarValorEstados(linhaEst(0.05), estadoVar)).toMatch(/^\+/);
     expect(formatarValorEstados(linhaEst(0.05), estadoVar)).not.toBe("< 0,1%");
   });
+
+  it("idade-media: anos com vírgula decimal", () => {
+    const estadoIdade = {
+      ...ESTADO_ESTADOS,
+      indicador: "idade-media" as const,
+    };
+    expect(formatarValorEstados(linhaEst(12.345), estadoIdade)).toBe(
+      "12,35 anos",
+    );
+    expect(formatarValorEstados(linhaEst(0), estadoIdade)).toBe("0,00 anos");
+  });
 });

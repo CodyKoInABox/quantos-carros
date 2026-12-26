@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Dados, Frota, Meta, Municipios } from "./dados";
+import type { MetaDim, NacionalDim } from "./dados-dim";
 import type { MapaDim } from "./dim-mapa";
 import type { NacionalHistorico } from "./historico";
 import { hashCompararEstados } from "./comparar-mm-rotas";
@@ -29,7 +30,10 @@ import {
   hashRankingEstados,
   sincronizarUrlRankingEstados,
   hrefRankingEstadosTipoVeiculo,
+  idadeMediaPorUf,
   indicadoresParaTipo,
+  indicadoresParaTipoEstados,
+  infoIndicador,
   infoIndicadorEstados,
   lerEstadoRankingEstados,
   montarRankingEstados,
@@ -46,6 +50,7 @@ import {
   textoOrientacaoEstados,
   ufsDistintasRankingEstados,
 } from "./ranking-estados";
+import { lerEstadoRankingMunicipios } from "./ranking-municipios";
 import type {
   ColunaOrdemRankingEstados,
   EstadoRankingEstados,
@@ -72,15 +77,17 @@ const municipios = ler<Municipios>("municipios.json");
 const frota = ler<Frota>("frota/2026-10.json");
 const nacional = ler<NacionalHistorico>("historico/nacional.json");
 const combustivelMapa = ler<MapaDim>("dim/mapa/combustivel.json");
-const dimMeta = ler<{
-  dimensoes: { combustivel: { categorias: { slug: string }[] } };
-}>("dim/meta.json");
-const categorias = dimMeta.dimensoes.combustivel.categorias.map((c) => c.slug);
+const dimMeta = ler<MetaDim>("dim/meta.json");
+const nacionalDim = ler<NacionalDim>("dim/nacional.json");
+const categorias = dimMeta.dimensoes.combustivel!.categorias!.map(
+  (c) => c.slug,
+);
 
 const dados = { meta, municipios, frota } as unknown as Dados;
 const extras = {
   nacional,
   combustivel: { mapa: combustivelMapa, categorias },
+  idade: { meta: dimMeta, nacional: nacionalDim },
 };
 const estado = (
   p: Partial<EstadoRankingEstados> = {},
@@ -383,6 +390,61 @@ describe("indicadores", () => {
     expect(() =>
       montarRankingEstados(dados, estado({ indicador: "eletricos-pct" })),
     ).toThrow();
+  });
+
+  it("idade-media: mesma fórmula por UF, frota mais nova primeiro e hash estável", () => {
+    const m = idadeMediaPorUf(nacionalDim, dimMeta);
+    expect(m.size).toBe(27);
+    expect(m.get("AP")!).toBeLessThan(m.get("RS")!);
+    const r = montarRankingEstados(
+      dados,
+      estado({ indicador: "idade-media", ordem: "asc" }),
+      extras,
+    );
+    expect(r.linhas).toHaveLength(27);
+    expect(r.semValor).toHaveLength(0);
+    for (let i = 1; i < r.linhas.length; i++) {
+      expect(r.linhas[i - 1]!.valor!).toBeLessThanOrEqual(r.linhas[i]!.valor!);
+    }
+    expect(r.linhas[0]!.uf).toBe("AP");
+    expect(r.linhas.find((l) => l.uf === "SP")!.valor!).toBeCloseTo(
+      m.get("SP")!,
+      9,
+    );
+    const antigo = montarRankingEstados(
+      dados,
+      estado({ indicador: "idade-media", ordem: "desc" }),
+      extras,
+    );
+    expect(antigo.linhas[0]!.uf).toBe("RS");
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?indicador=idade-media"),
+    ).toMatchObject({
+      indicador: "idade-media",
+      ordem: "asc",
+      ordenarPor: "valor",
+    });
+    expect(
+      hashRankingEstados(estado({ indicador: "idade-media", ordem: "asc" })),
+    ).toBe("#/ranking/estados?indicador=idade-media");
+    expect(
+      hashRankingEstados(estado({ indicador: "idade-media", ordem: "desc" })),
+    ).toBe("#/ranking/estados?indicador=idade-media&ord=valor-desc");
+    expect(infoIndicador("idade-media").formato).toBe("anos");
+    expect(infoIndicador("idade-media").extra).toBe("idade");
+    expect(
+      textoOrientacaoEstados(
+        estado({ indicador: "idade-media", ordem: "asc" }),
+      ),
+    ).toContain("frota mais nova");
+    expect(
+      textoOrientacaoEstados(
+        estado({ indicador: "idade-media", ordem: "desc" }),
+      ),
+    ).toContain("frota mais antiga");
+    expect(() =>
+      montarRankingEstados(dados, estado({ indicador: "idade-media" })),
+    ).toThrow(/Dimensões nacionais/);
   });
 });
 
@@ -779,6 +841,13 @@ describe("tipo de veículo (SENATRAN)", () => {
 
   it("rótulos dinâmicos e indicadores disponíveis por tipo", () => {
     expect(indicadoresParaTipo("TOTAL")).toHaveLength(8);
+    expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
+      "idade-media",
+    );
+    expect(indicadoresParaTipoEstados("TOTAL")).toHaveLength(9);
+    expect(
+      indicadoresParaTipoEstados("CAMINHAO", tipos).map((i) => i.chave),
+    ).toEqual(["total", "por-mil", "tipo-pct"]);
     expect(indicadoresParaTipo("CAMINHAO", tipos).map((i) => i.chave)).toEqual([
       "total",
       "por-mil",
@@ -794,6 +863,19 @@ describe("tipo de veículo (SENATRAN)", () => {
       infoIndicadorEstados({ tipo: "ONIBUS", indicador: "tipo-pct" }, tipos)
         .coluna,
     ).toMatch(/Ônibus|Onibus/i);
+  });
+
+  it("idade-media não vaza para o ranking de municípios", () => {
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?indicador=idade-media")
+        .indicador,
+    ).toBe("total");
+    expect(
+      indicadoresParaTipo("TOTAL").some((i) => i.chave === "idade-media"),
+    ).toBe(false);
+    const cidades = abasRanking("estados", null);
+    expect(cidades).toContain('href="#/ranking/municipios"');
+    expect(cidades).not.toContain("idade-media");
   });
 
   it("total / por-mil / % da frota para CAMINHAO e CAMINHONETE", () => {
@@ -1079,6 +1161,9 @@ describe("ehColunaOrdemRankingEstados / direcaoPadrao / proximaOrdem", () => {
 
   it("direção inicial: numérico desc, Estado A–Z", () => {
     expect(direcaoPadraoColunaRankingEstados("valor")).toBe("desc");
+    expect(direcaoPadraoColunaRankingEstados("valor", "idade-media")).toBe(
+      "asc",
+    );
     expect(direcaoPadraoColunaRankingEstados("pctBrasil")).toBe("desc");
     expect(direcaoPadraoColunaRankingEstados("populacao")).toBe("desc");
     expect(direcaoPadraoColunaRankingEstados("municipios")).toBe("desc");

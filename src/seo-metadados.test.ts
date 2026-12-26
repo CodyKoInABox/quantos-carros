@@ -1367,6 +1367,19 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-eletricos/",
     );
     expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "idade-media",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-frota-mais-nova/",
+    );
+    // idade-media só nos estados — municípios não mapeiam página estática.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "idade-media",
+      }),
+    ).toBeUndefined();
+    expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         tipoRanking: "caminhao",
         indicadorRanking: "tipo-pct",
@@ -1457,6 +1470,12 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "motos-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "idade-media",
         rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
@@ -1969,6 +1988,25 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     expect(comparativoRankingTerritorioSeo("eletricos-pct", null, true)).toBe(
       "menor proporção de elétricos",
     );
+    expect(comparativoRankingTerritorioSeo("idade-media", null, false)).toBe(
+      "frota mais nova",
+    );
+    expect(
+      tituloRankingTerritorioBusca("estados", {
+        indicadorRanking: "idade-media",
+      }),
+    ).toMatch(/estados com frota mais nova/i);
+    expect(
+      descricaoRankingTerritorioBusca("estados", {
+        indicadorRanking: "idade-media",
+      }),
+    ).toMatch(/idade média da frota/i);
+    // Em municípios o indicador não existe — título não inventa “idade média”.
+    expect(
+      tituloRankingTerritorioBusca("municipios", {
+        indicadorRanking: "idade-media",
+      }),
+    ).toBeNull();
     expect(
       tituloRankingTerritorioBusca("municipios", {
         indicadorRanking: "eletricos-pct",
