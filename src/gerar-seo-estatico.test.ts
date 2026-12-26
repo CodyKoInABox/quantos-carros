@@ -211,6 +211,20 @@ function kpiNumeroPrincipal(html: string): {
   };
 }
 
+/**
+ * Métrica do 1º colocado na tabela (coluna Quantidade): `%` ou `+…%` /
+ * `−…%` de crescimento, antes do separador ` · `.
+ */
+function metricaPrimeiraLinhaTabela(html: string): string {
+  const celula = html.match(
+    /<tbody>\s*<tr>\s*<td>[\s\S]*?<\/td>\s*<td>([^<]+)</,
+  );
+  expect(celula).not.toBeNull();
+  const m = celula![1]!.trim().match(/^((?:\+|−)?\d[\d.,]*%|< 0,01%)/);
+  expect(m).not.toBeNull();
+  return m![1]!;
+}
+
 /** Confirma que o KPI de ranking não usa o rótulo genérico enganoso. */
 function assertKpiRankingPrimeiroColocado(html: string): {
   ariaLabel: string;
@@ -3710,6 +3724,50 @@ describe("montarHtmlPagina", () => {
     expect(html).toContain(`aria-label="${escapeHtml(rotulo)}"`);
   });
 
+  it("aceita valorNumeroTexto no KPI .numero-valor (em vez de formatarNumero(total))", () => {
+    const rotulo = rotuloKpiPrimeiroColocado("Maranhão", "MA", "% de motos");
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo: "Estados com maior proporção de motos — Quantos Carros",
+      descricao: "Ranking por % de motos.",
+      canonical: `${URL_BASE}/rankings/estados-proporcao-motos/`,
+      h1: "Estados com maior proporção de motos",
+      lead: "Participação de motocicletas.",
+      total: 2_526_486,
+      valorNumeroTexto: "49,11%",
+      rotuloNumero: rotulo,
+      competenciaRotulo: "outubro de 2026",
+      fonteNome: "SENATRAN",
+      fonteUrl: "https://www.gov.br/example",
+      ctaHref: "../../#/ranking/estados",
+      destaquesTitulo: "Top",
+      destaques: [
+        {
+          rotulo: "1. Maranhão (MA)",
+          total: 2_526_486,
+          quantidade: "49,11% · frota",
+        },
+      ],
+      links: [{ href: "../", rotulo: "Rankings" }],
+      faq: [
+        {
+          pergunta: "Qual estado tem maior proporção de motos?",
+          resposta: "Maranhão lidera com 49,11%.",
+        },
+      ],
+      datasetNome: "Proporção de motos",
+      datasetDescricao: "Dados SENATRAN",
+      temporalCoverage: "2026-10",
+    });
+
+    const kpi = kpiNumeroPrincipal(html);
+    expect(kpi.valor).toBe("49,11%");
+    expect(kpi.valor).toContain("%");
+    expect(kpi.valor).not.toBe(formatarNumero(2_526_486));
+    expect(kpi.rotulo).toBe(rotulo);
+    expect(html).toContain('class="numero-valor">49,11%</span>');
+  });
+
   it("inclui canonical, JSON-LD Dataset+FAQ+BreadcrumbList e CTA sem redirect", () => {
     const canonical = `${URL_BASE}/marca/ferrari/`;
     const html = montarHtmlPagina({
@@ -6666,8 +6724,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     {
       const kpi = assertKpiRankingPrimeiroColocado(rankCidadesEletricos);
       expect(kpi.rotulo).toMatch(
-        /^1º colocado: Fernando de Noronha \(PE\) — elétricos e híbridos$/,
+        /^1º colocado: Fernando de Noronha \(PE\) — % elétricos e híbridos$/,
       );
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(metricaPrimeiraLinhaTabela(rankCidadesEletricos));
       expect(kpi.valor).not.toBe(formatarNumero(166_276)); // SP absoluto
     }
     // Tabela em ordem decrescente de % (padrão "X% · N elétrico(s)").
@@ -6802,6 +6862,18 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosProporcaoCaminhoes).toContain(
       "Abrir ranking interativo de proporção de caminhões por estado",
     );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(
+        rankEstadosProporcaoCaminhoes,
+      );
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: .+ \([A-Z]{2}\) — % de caminhões$/,
+      );
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(
+        metricaPrimeiraLinhaTabela(rankEstadosProporcaoCaminhoes),
+      );
+    }
     const metaDescEstadosProporcaoCaminhoes =
       rankEstadosProporcaoCaminhoes.match(
         /<meta name="description" content="([^"]*)"/,
@@ -6872,7 +6944,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
         rankCidadesProporcaoCaminhoes,
       );
       expect(kpi.rotulo).toMatch(
-        /^1º colocado: .+ \([A-Z]{2}\) — frota total$/,
+        /^1º colocado: .+ \([A-Z]{2}\) — % de caminhões$/,
+      );
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(
+        metricaPrimeiraLinhaTabela(rankCidadesProporcaoCaminhoes),
       );
     }
     const metaDescCidadesProporcaoCaminhoes =
@@ -7045,9 +7121,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
     {
       const kpi = assertKpiRankingPrimeiroColocado(rankEstadosEletricos);
       expect(kpi.rotulo).toMatch(
-        /^1º colocado: Distrito Federal \(DF\) — elétricos e híbridos$/,
+        /^1º colocado: Distrito Federal \(DF\) — % elétricos e híbridos$/,
       );
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(metricaPrimeiraLinhaTabela(rankEstadosEletricos));
       expect(kpi.valor).not.toBe(formatarNumero(379_880)); // SP absoluto
+      expect(kpi.valor).not.toBe(formatarNumero(88_600)); // DF contagem absoluta
       // Primeiro estado na tabela é DF (href df/ antes de sp/ na lista).
       const hrefsUf = [
         ...rankEstadosEletricos.matchAll(
@@ -7157,6 +7236,18 @@ describe("gerarSeoEstatico (integração leve)", () => {
       ),
     ];
     expect(hrefsCidadesCrescimento).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankCidadesCrescimento);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: Mojuí dos Campos \(PA\) — crescimento da frota$/,
+      );
+      expect(kpi.valor).toMatch(/^\+/);
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(
+        metricaPrimeiraLinhaTabela(rankCidadesCrescimento),
+      );
+      expect(kpi.valor).not.toBe(formatarNumero(4_558)); // frota atual
+    }
 
     const rankEstadosCrescimento = assertPaginaRankingEspecifico(
       "rankings/estados-crescimento-frota",
@@ -7184,6 +7275,17 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosCrescimento).toContain(
       "Abrir ranking interativo de crescimento por estado",
     );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankEstadosCrescimento);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: Pará \(PA\) — crescimento da frota$/,
+      );
+      expect(kpi.valor).toMatch(/^\+/);
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(
+        metricaPrimeiraLinhaTabela(rankEstadosCrescimento),
+      );
+    }
     const metaDescEstadosCrescimento = rankEstadosCrescimento.match(
       /<meta name="description" content="([^"]*)"/,
     );
@@ -7354,9 +7456,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
     ]).toHaveLength(27);
     {
       const kpi = assertKpiRankingPrimeiroColocado(rankEstadosProporcaoMotos);
-      expect(kpi.rotulo).toMatch(
-        /^1º colocado: .+ \([A-Z]{2}\) — frota total$/,
+      expect(kpi.rotulo).toMatch(/^1º colocado: Maranhão \(MA\) — % de motos$/);
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(
+        metricaPrimeiraLinhaTabela(rankEstadosProporcaoMotos),
       );
+      expect(kpi.valor).not.toBe(formatarNumero(2_526_486)); // MA frota total
     }
 
     const rankCidadesProporcaoMotos = assertPaginaRankingEspecifico(
@@ -7386,6 +7491,14 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesProporcaoMotos).toContain(
       "Abrir ranking interativo de proporção de motos por município",
     );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankCidadesProporcaoMotos);
+      expect(kpi.rotulo).toMatch(/^1º colocado: .+ \([A-Z]{2}\) — % de motos$/);
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(
+        metricaPrimeiraLinhaTabela(rankCidadesProporcaoMotos),
+      );
+    }
     const metaDescCidadesProporcaoMotos = rankCidadesProporcaoMotos.match(
       /<meta name="description" content="([^"]*)"/,
     );
