@@ -1495,6 +1495,31 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("cidades com mais carros", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios",
     );
+    // Frota total (indicador padrão) — maior/mais + frota/veículos.
+    expect(buscarGlobal("cidades com maior frota", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios",
+    );
+    expect(
+      buscarGlobal("cidades com maior frota de veículos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios");
+    expect(
+      buscarGlobal("cidades com maior frota de veiculos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios");
+    expect(buscarGlobal("cidades com mais veículos", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios",
+    );
+    expect(buscarGlobal("cidades com mais veiculos", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios",
+    );
+    expect(
+      buscarGlobal("municípios com maior frota de veículos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios");
+    expect(
+      buscarGlobal("cidades com menor frota de veículos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?ord=valor-asc");
+    expect(
+      buscarGlobal("cidades com menor frota de veiculos", ctxNl)[0]?.titulo,
+    ).toBe("Menos carros");
     expect(buscarGlobal("carros por habitante", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=automoveis-por-mil",
     );
@@ -1549,6 +1574,28 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("estados com mais veiculos", ctxNl)[0]?.href).toBe(
       "#/ranking/estados",
     );
+    expect(buscarGlobal("estados com maior frota", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados",
+    );
+    expect(
+      buscarGlobal("estados com maior frota de veículos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados");
+    expect(
+      buscarGlobal("estados com maior frota de veiculos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados");
+    expect(buscarGlobal("estados com mais veículos", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados",
+    );
+    expect(
+      buscarGlobal("ranking de estados por frota total", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados");
+    expect(
+      buscarGlobal("estados com menor frota de veículos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?ord=valor-asc");
+    expect(
+      buscarGlobal("estados com menor frota de veiculos", ctxNl)[0]?.titulo,
+    ).toBe("Menos carros");
+    // Não regredir indicadores específicos.
     expect(buscarGlobal("estados com mais motos", ctxNl)[0]?.href).toBe(
       "#/ranking/estados?tipo=motocicleta",
     );

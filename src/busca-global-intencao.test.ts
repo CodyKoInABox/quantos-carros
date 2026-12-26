@@ -341,6 +341,82 @@ describe("detectarPaginasIntencao", () => {
     expect(
       detectarPaginasIntencao(["cidades", "com", "mais", "carros"]),
     ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    // Frota total (indicador padrão) — “maior” (sing.) e “mais veículos”.
+    expect(
+      detectarPaginasIntencao(["cidades", "com", "maior", "frota"]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "maior",
+        "frota",
+        "de",
+        "veiculos",
+      ]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["cidades", "com", "mais", "veiculos"]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao([
+        "municipios",
+        "com",
+        "maior",
+        "frota",
+        "de",
+        "veiculos",
+      ]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["estados", "com", "maior", "frota"]),
+    ).toEqual([HASH_RANKING_ESTADOS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "maior",
+        "frota",
+        "de",
+        "veiculos",
+      ]),
+    ).toEqual([HASH_RANKING_ESTADOS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao([
+        "ranking",
+        "de",
+        "estados",
+        "por",
+        "frota",
+        "total",
+      ]),
+    ).toEqual([HASH_RANKING_ESTADOS_INTENCAO]);
+    // Não hijack: tipo / elétricos / per capita / crescimento / idade.
+    expect(
+      detectarPaginasIntencao(["cidades", "com", "mais", "motos"]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO]);
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "mais",
+        "veiculos",
+        "eletricos",
+      ]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO]);
+    expect(detectarPaginasIntencao(["veiculos", "por", "habitante"])).toEqual([
+      HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
+    ]);
+    expect(
+      detectarPaginasIntencao([
+        "municipios",
+        "com",
+        "maior",
+        "crescimento",
+        "da",
+        "frota",
+      ]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO]);
     expect(detectarPaginasIntencao(["carros", "exclusivos"])).toEqual([
       HASH_EXCLUSIVOS,
     ]);
@@ -2521,6 +2597,45 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ["cidades com mais carros", HASH_RANKING_MUNICIPIOS_INTENCAO],
     ["municipios com mais carros", HASH_RANKING_MUNICIPIOS_INTENCAO],
     ["ranking de municipios", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    // Frota total (indicador padrão) — maior/mais + frota/veículos.
+    ["cidades com maior frota", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    ["cidades com maior frota de veículos", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    ["cidades com maior frota de veiculos", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    ["cidades com mais veículos", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    ["cidades com mais veiculos", HASH_RANKING_MUNICIPIOS_INTENCAO],
+    [
+      "municípios com maior frota de veículos",
+      HASH_RANKING_MUNICIPIOS_INTENCAO,
+    ],
+    [
+      "municipios com maior frota de veiculos",
+      HASH_RANKING_MUNICIPIOS_INTENCAO,
+    ],
+    [
+      "cidades com menor frota de veículos",
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_MUNICIPIOS_INTENCAO,
+      )!,
+    ],
+    [
+      "cidades com menor frota de veiculos",
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_MUNICIPIOS_INTENCAO,
+      )!,
+    ],
+    ["estados com maior frota", HASH_RANKING_ESTADOS_INTENCAO],
+    ["estados com maior frota de veículos", HASH_RANKING_ESTADOS_INTENCAO],
+    ["estados com maior frota de veiculos", HASH_RANKING_ESTADOS_INTENCAO],
+    ["estados com mais veículos", HASH_RANKING_ESTADOS_INTENCAO],
+    ["ranking de estados por frota total", HASH_RANKING_ESTADOS_INTENCAO],
+    [
+      "estados com menor frota de veículos",
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_ESTADOS_INTENCAO)!,
+    ],
+    [
+      "estados com menor frota de veiculos",
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_ESTADOS_INTENCAO)!,
+    ],
     ["carros por habitante", HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO],
     [
       "mais carros por habitante",
@@ -3496,6 +3611,18 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ]);
     expect(
       interpretarIntencaoBuscaGlobal("estados com menor frota", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_ESTADOS_INTENCAO),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com menor frota de veículos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_MUNICIPIOS_INTENCAO),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com menor frota de veiculos", ctx)
         .paginasPrioritarias,
     ).toEqual([
       hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_ESTADOS_INTENCAO),
