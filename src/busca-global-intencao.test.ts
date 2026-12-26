@@ -26,6 +26,7 @@ import {
   HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO,
+  HASH_ESTADO_ELETRICOS_PCT_INTENCAO,
   HASH_ESTADO_IDADE_MEDIA_INTENCAO,
   HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
@@ -48,7 +49,10 @@ import {
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   detectarPorteMunicipioIntencao,
+  ehHrefEstadoEletricosPctIntencao,
   ehHrefEstadoIdadeMediaIntencao,
+  hashEstadoEletricosPctComOrdAscIntencao,
+  hashEstadoEletricosPctIntencao,
   hashEstadoIdadeMediaComOrdAscIntencao,
   hashEstadoIdadeMediaIntencao,
   hashRankingEstadosComRegiaoIntencao,
@@ -61,6 +65,7 @@ import {
   ORD_RANKING_TERRITORIAL_ASC_INTENCAO,
   ORD_RANKING_TERRITORIAL_DESC_INTENCAO,
   temIntencaoCrescimentoRankingTokens,
+  temIntencaoEletricosPctCidadesUfTokens,
   temIntencaoEletricosPctTokens,
   temIntencaoFrotaMaisAntigaTokens,
   temIntencaoFrotaMaisNovaTokens,
@@ -937,6 +942,33 @@ describe("detectarPaginasIntencao", () => {
     expect(ehHrefEstadoIdadeMediaIntencao("#/estado/SP/ano-fabricacao")).toBe(
       false,
     );
+    expect(HASH_ESTADO_ELETRICOS_PCT_INTENCAO).toBe(
+      "#/estado/?indicador=eletricos-pct",
+    );
+    expect(hashEstadoEletricosPctIntencao("sp")).toBe(
+      "#/estado/SP?indicador=eletricos-pct",
+    );
+    expect(
+      hashEstadoEletricosPctComOrdAscIntencao(
+        hashEstadoEletricosPctIntencao("SC"),
+      ),
+    ).toBe("#/estado/SC?indicador=eletricos-pct&ord=valor-asc");
+    expect(
+      hashEstadoEletricosPctComOrdAscIntencao(
+        "#/estado/SC?indicador=eletricos-pct&ord=valor-asc",
+      ),
+    ).toBeNull();
+    expect(
+      ehHrefEstadoEletricosPctIntencao(
+        "#/estado/SP?indicador=eletricos-pct&ord=valor-asc",
+      ),
+    ).toBe(true);
+    expect(ehHrefEstadoEletricosPctIntencao("#/estado/SP/combustivel")).toBe(
+      false,
+    );
+    expect(
+      ehHrefEstadoEletricosPctIntencao("#/estado/SP?indicador=idade-media"),
+    ).toBe(false);
     expect(ORD_RANKING_TERRITORIAL_DESC_INTENCAO).toBe("valor-desc");
     expect(
       hashRankingTerritorialComOrdDescIntencao(
@@ -1216,6 +1248,98 @@ describe("detectarPaginasIntencao", () => {
     ).toBe(false);
   });
 
+  it("temIntencaoEletricosPctCidadesUfTokens — % de elétricos nas cidades de um estado", () => {
+    expect(
+      temIntencaoEletricosPctCidadesUfTokens([
+        "cidades",
+        "de",
+        "sp",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "eletricos",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoEletricosPctCidadesUfTokens([
+        "municipios",
+        "de",
+        "mg",
+        "com",
+        "mais",
+        "carros",
+        "eletricos",
+        "proporcionalmente",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoEletricosPctCidadesUfTokens([
+        "percentual",
+        "de",
+        "carros",
+        "eletricos",
+        "nas",
+        "cidades",
+        "do",
+        "parana",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoEletricosPctCidadesUfTokens([
+        "cidades",
+        "de",
+        "sc",
+        "com",
+        "menor",
+        "proporcao",
+        "de",
+        "eletricos",
+      ]),
+    ).toBe(true);
+    // Nacional / estados / volume absoluto / marcas — não competem.
+    expect(
+      temIntencaoEletricosPctCidadesUfTokens([
+        "cidades",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "eletricos",
+      ]),
+    ).toBe(true); // cidade + pct; UF resolvida depois
+    expect(
+      temIntencaoEletricosPctCidadesUfTokens([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "eletricos",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoEletricosPctCidadesUfTokens([
+        "cidades",
+        "de",
+        "sp",
+        "com",
+        "mais",
+        "eletricos",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoEletricosPctCidadesUfTokens([
+        "marcas",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "eletricos",
+      ]),
+    ).toBe(false);
+  });
+
   it("temIntencaoEletricosPctTokens — proporção / % de elétricos e híbridos", () => {
     expect(
       temIntencaoEletricosPctTokens(["maior", "proporcao", "de", "eletricos"]),
@@ -1225,6 +1349,14 @@ describe("detectarPaginasIntencao", () => {
     ).toBe(true);
     expect(
       temIntencaoEletricosPctTokens(["proporcao", "de", "carros", "eletricos"]),
+    ).toBe(true);
+    expect(
+      temIntencaoEletricosPctTokens([
+        "mais",
+        "carros",
+        "eletricos",
+        "proporcionalmente",
+      ]),
     ).toBe(true);
     expect(
       temIntencaoEletricosPctTokens([
@@ -1245,6 +1377,8 @@ describe("detectarPaginasIntencao", () => {
       ]),
     ).toBe(true);
     expect(temLexPctFrotaTokens(["maior", "%", "de", "eletricos"])).toBe(true);
+    expect(temLexPctFrotaTokens(["proporcionalmente"])).toBe(true);
+    expect(temLexPctFrotaTokens(["proporcional"])).toBe(true);
     // Volume absoluto sem lexema de % permanece em `eletricos`.
     expect(
       temIntencaoEletricosPctTokens([
@@ -2288,6 +2422,24 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ],
     ["frota mais velha cidades do RS", hashEstadoIdadeMediaIntencao("RS")],
     [
+      "cidades de SP com maior proporção de elétricos",
+      hashEstadoEletricosPctIntencao("SP"),
+    ],
+    [
+      "municípios de MG com mais carros elétricos proporcionalmente",
+      hashEstadoEletricosPctIntencao("MG"),
+    ],
+    [
+      "percentual de carros elétricos nas cidades do Paraná",
+      hashEstadoEletricosPctIntencao("PR"),
+    ],
+    [
+      "cidades de SC com menor proporção de elétricos",
+      hashEstadoEletricosPctComOrdAscIntencao(
+        hashEstadoEletricosPctIntencao("SC"),
+      )!,
+    ],
+    [
       "cidades com maior proporção de caminhões",
       hashRankingMunicipiosTipoPctIntencao("caminhao"),
     ],
@@ -2969,17 +3121,11 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
         ctx,
       ).paginasPrioritarias.some(ehHrefEstadoIdadeMediaIntencao),
     ).toBe(false);
-    // Não-regressão: elétricos / eletricos-pct / marcas / modelos.
+    // Não-regressão: elétricos (volume) / marcas / modelos.
     expect(
       interpretarIntencaoBuscaGlobal("cidades de SP com mais eletricos", ctx)
         .paginasPrioritarias[0],
-    ).toMatch(/indicador=eletricos/i);
-    expect(
-      interpretarIntencaoBuscaGlobal(
-        "cidades de SP com maior proporção de elétricos",
-        ctx,
-      ).paginasPrioritarias[0],
-    ).toMatch(/eletricos-pct/i);
+    ).toBe("#/ranking/municipios?indicador=eletricos&uf=sp");
     expect(
       interpretarIntencaoBuscaGlobal(
         "marcas com frota mais nova",
@@ -2991,6 +3137,72 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
         "modelos com frota mais antiga",
         ctx,
       ).paginasPrioritarias.some(ehHrefEstadoIdadeMediaIntencao),
+    ).toBe(false);
+    // % de elétricos nas cidades de um estado (padrão municipal = valor desc).
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades de SP com maior proporção de elétricos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([hashEstadoEletricosPctIntencao("SP")]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "municípios de MG com mais carros elétricos proporcionalmente",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([hashEstadoEletricosPctIntencao("MG")]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "percentual de carros elétricos nas cidades do Paraná",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([hashEstadoEletricosPctIntencao("PR")]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades de SC com menor proporção de elétricos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashEstadoEletricosPctComOrdAscIntencao(
+        hashEstadoEletricosPctIntencao("SC"),
+      ),
+    ]);
+    // Sem UF → ranking nacional; estados / região / porte / volume intactos.
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades com maior proporção de elétricos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados com maior proporção de elétricos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades do sudeste com maior proporção de elétricos",
+        ctx,
+      ).paginasPrioritarias[0],
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct&regiao=sudeste");
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades com menor proporção de elétricos",
+        ctx,
+      ).paginasPrioritarias[0],
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct&ord=valor-asc");
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades de SP com mais eletricos",
+        ctx,
+      ).paginasPrioritarias.some(ehHrefEstadoEletricosPctIntencao),
+    ).toBe(false);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "idade da frota em SP",
+        ctx,
+      ).paginasPrioritarias.some(ehHrefEstadoEletricosPctIntencao),
     ).toBe(false);
     // Nomes próprios com “grande” → município, nunca porte=100k-500k.
     expect(
