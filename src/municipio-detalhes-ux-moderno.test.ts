@@ -8,6 +8,7 @@ import { renderizarComposicaoMunicipio } from "./municipio-composicao";
 import { htmlBlocoContextoMunicipio } from "./municipio-contexto";
 import {
   htmlNotaMetodologicaDim,
+  notaVeiculosSemAnoDim,
   secaoAnosPlaceholder,
   secaoDimensoesPlaceholder,
 } from "./municipio-dim";
@@ -212,5 +213,24 @@ describe("htmlNotaMetodologicaDim (divulgação progressiva)", () => {
     expect(dim).toContain("Como as restrições são contadas");
     expect(dim).toContain("Fonte dos anos e o que fica de fora");
     expect(dim).toContain("Fontes SENATRAN deste perfil");
+    expect(dim).toContain("notaVeiculosSemAnoDim");
+    expect(dim).not.toContain("veículo(s)");
+  });
+});
+
+describe("notaVeiculosSemAnoDim (concordância singular/plural)", () => {
+  it("usa singular e fica quando o total é 1", () => {
+    expect(notaVeiculosSemAnoDim(1, 0)).toBe(
+      "1 veículo sem ano de fabricação e 0 sem ano do modelo fica de fora das porcentagens.",
+    );
+  });
+
+  it("usa plural e ficam com mais de um veículo no total", () => {
+    expect(notaVeiculosSemAnoDim(4, 2)).toBe(
+      "4 veículos sem ano de fabricação e 2 sem ano do modelo ficam de fora das porcentagens.",
+    );
+    expect(notaVeiculosSemAnoDim(1, 1)).toBe(
+      "1 veículo sem ano de fabricação e 1 sem ano do modelo ficam de fora das porcentagens.",
+    );
   });
 });

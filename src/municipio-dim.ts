@@ -3,7 +3,12 @@
 import "./municipio-detalhes-ux-moderno.css";
 import type { Dados } from "./dados";
 import { baixarCsv } from "./csv";
-import { formatarData, formatarInteiro, formatarMes } from "./format";
+import {
+  formatarContagem,
+  formatarData,
+  formatarInteiro,
+  formatarMes,
+} from "./format";
 import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import {
@@ -43,6 +48,21 @@ import { renderizarSkeletonLista } from "./skeleton";
  * Nota metodológica sob `<details>` (divulgação progressiva).
  * `summary` e o corpo HTML interno devem já estar escapados / controlados.
  */
+/**
+ * Nota sobre veículos sem ano nas porcentagens por década.
+ * Concordância real: "1 veículo … fica" / "N veículos … ficam".
+ */
+export function notaVeiculosSemAnoDim(
+  semAnoFabricacao: number,
+  semAnoModelo: number,
+): string {
+  const fab = formatarContagem(semAnoFabricacao, "veículo", "veículos");
+  const mod = formatarInteiro(semAnoModelo);
+  // Sujeito composto ("X e Y"): plural; singular só quando o total é 1.
+  const verbo = semAnoFabricacao + semAnoModelo === 1 ? "fica" : "ficam";
+  return `${fab} sem ano de fabricação e ${mod} sem ano do modelo ${verbo} de fora das porcentagens.`;
+}
+
 export function htmlNotaMetodologicaDim(
   summary: string,
   corpoHtml: string,
@@ -510,7 +530,7 @@ function secaoAnos(c: Ctx): string {
     htmlNotaMetodologicaDim(
       "Fonte dos anos e o que fica de fora",
       `<p class="nota">Por década, pela SENATRAN. A seção "Idade da frota", acima, usa o ano de fabricação do arquivo de marca/modelo (RENAVAM). ` +
-        `${formatarInteiro(rf.semAno)} veículo(s) sem ano de fabricação e ${formatarInteiro(rm.semAno)} sem ano do modelo ficam de fora das porcentagens.</p>`,
+        `${notaVeiculosSemAnoDim(rf.semAno, rm.semAno)}</p>`,
     ) +
     `</section>`
   );

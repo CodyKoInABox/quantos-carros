@@ -1370,7 +1370,7 @@ export function calcularResultadoPesquisa(
 
 /** Nota transparente sobre planilhas separadas. */
 export const NOTA_PLANILHAS_SEPARADAS =
-  "O SENATRAN publica cada dimensão (tipo, cor, combustível, ano, potência, espécie, eixos, restrição, marca/modelo) em planilhas separadas, sem microdado individual cruzado. Por isso mostramos o total oficial de cada filtro lado a lado, sem inventar a interseção entre eles.";
+  "A SENATRAN publica cada característica (tipo, cor, combustível, ano, potência, espécie, eixos, restrição e marca/modelo) em bases separadas, sem dados cruzados por veículo. Por isso, exibimos o total oficial de cada filtro lado a lado.";
 
 /** Remove um critério do estado (chip removível). */
 export function removerCriterio(
