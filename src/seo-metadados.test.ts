@@ -296,7 +296,7 @@ describe("frasesSeoPorRota — rotas principais", () => {
     {
       hash: "#/pesquisa",
       titulo: /Pesquisar quantos carros tem/i,
-      descricao: /sem cruzamentos/,
+      descricao: /cidade|estado|marca|SENATRAN|IBGE/i,
     },
     {
       hash: "#/sobre",
@@ -570,8 +570,40 @@ describe("seo-metadados — pesquisa com ?q=", () => {
       "https://codykoinabox.github.io/quantos-carros/pesquisa/",
     );
     expect(tituloPesquisaBusca("   ")).toMatch(/Pesquisar quantos carros tem/i);
-    expect(descricaoPesquisaBusca("")).toMatch(/sem cruzamentos/);
+    const hubDesc = descricaoPesquisaBusca("");
+    expect(hubDesc).toMatch(/cidade/i);
+    expect(hubDesc).toMatch(/estado/i);
+    expect(hubDesc).toMatch(/marca/i);
+    expect(hubDesc).toMatch(/modelo/i);
+    expect(hubDesc).toMatch(/SENATRAN/i);
+    expect(hubDesc).toMatch(/IBGE/i);
+    expect(hubDesc).not.toMatch(/dimensão SENATRAN/i);
+    expect(hubDesc).not.toMatch(/sem cruzamentos/i);
+    expect(hubDesc.length).toBeGreaterThanOrEqual(120);
+    expect(hubDesc.length).toBeLessThanOrEqual(160);
     expect(hashPesquisaSeo("")).toBe("#/pesquisa");
+  });
+
+  it("descriptions de pesquisa evitam jargão interno (dimensão SENATRAN / sem cruzamentos)", () => {
+    const hub = descricaoPesquisaBusca("");
+    const comQ = descricaoPesquisaBusca("Ferrari em Curitiba");
+    const filtros = descricaoPesquisaBusca({
+      marcaPesquisa: "ferrari",
+      nomeMarca: "Ferrari",
+      localPesquisa: "uf:sp",
+      nomeEstado: "São Paulo",
+      uf: "SP",
+    });
+    const viaRota = frasesSeoPorRota(lerRota("#/pesquisa")).descricao;
+    for (const d of [hub, comQ, filtros, viaRota]) {
+      expect(d).not.toMatch(/dimensão SENATRAN/i);
+      expect(d).not.toMatch(/sem cruzamentos/i);
+      expect(d).not.toMatch(/cruzamentos inventados/i);
+      expect(d).toMatch(/SENATRAN/i);
+    }
+    expect(comQ).toMatch(/Ferrari em Curitiba/);
+    expect(filtros).toMatch(/Ferrari/);
+    expect(filtros).toMatch(/São Paulo|SP/i);
   });
 
   it("consulta longa não estoura o limite SERP do título", () => {
