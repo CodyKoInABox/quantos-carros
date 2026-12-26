@@ -20,7 +20,7 @@
  *   /rankings/cidades-mais-caminhoes/  /rankings/estados-mais-caminhoes/
  *   /rankings/cidades-mais-caminhonetes/  /rankings/estados-mais-caminhonetes/
  *   /rankings/cidades-mais-onibus/  /rankings/estados-mais-onibus/
- *   /rankings/estados-veiculos-eletricos/
+ *   /rankings/cidades-veiculos-eletricos/  /rankings/estados-veiculos-eletricos/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
@@ -1329,6 +1329,95 @@ export function topEstadosPorVeiculosEletricos(
 }
 
 /**
+ * Top N municípios por veículos elétricos e híbridos (planilha
+ * `d_combustivel` / `dim/mapa/combustivel.json`).
+ * - `eletrificados`: soma dos slugs em {@link SLUGS_ELETRICOS}
+ * - `totalCombustivel`: soma de todas as categorias da mesma planilha do município
+ * - `participacaoPct`: eletrificados / totalCombustivel * 100
+ * Ordenação por quantidade decrescente (desempate estável por código / nome).
+ * Mesmo critério de `eletricosPorCodigo` em `src/ranking-municipios.ts` e do
+ * ranking `#/ranking/municipios?indicador=eletricos`.
+ *
+ * @param {{ municipios?: (string|number)[], v?: number[][] }} mapaCombustivel
+ * @param {{ slug?: string }[] | string[]} categoriasCombustivel
+ * @param {Record<string, { nome?: string, uf?: string }>} [municipiosInfo]
+ * @param {number} [topN]
+ */
+export function topMunicipiosPorVeiculosEletricos(
+  mapaCombustivel,
+  categoriasCombustivel,
+  municipiosInfo = {},
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  const cats = Array.isArray(categoriasCombustivel)
+    ? categoriasCombustivel.map((c) =>
+        typeof c === "string" ? c : String(c?.slug ?? ""),
+      )
+    : [];
+  const indices = SLUGS_ELETRICOS.map((s) => cats.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0) {
+    throw new Error(
+      "Nenhuma categoria de elétricos e híbridos em dim/meta (SLUGS_ELETRICOS)",
+    );
+  }
+  const codigos = mapaCombustivel?.municipios;
+  const valores = mapaCombustivel?.v;
+  if (!Array.isArray(codigos) || !Array.isArray(valores)) {
+    throw new Error(
+      "dim/mapa/combustivel.json inválido (faltam municipios ou v)",
+    );
+  }
+  if (codigos.length !== valores.length) {
+    throw new Error(
+      `dim/mapa/combustivel: ${codigos.length} municípios vs ${valores.length} linhas`,
+    );
+  }
+  const lista = [];
+  for (let i = 0; i < codigos.length; i += 1) {
+    const codigo = String(codigos[i] ?? "");
+    if (!codigo) continue;
+    const linha = valores[i];
+    if (!Array.isArray(linha)) {
+      throw new Error(
+        `dim/mapa/combustivel sem vetor de combustível para município ${codigo}`,
+      );
+    }
+    if (linha.length !== cats.length) {
+      throw new Error(
+        `combustível de ${codigo}: ${linha.length} valores para ${cats.length} categorias`,
+      );
+    }
+    const eletrificados = indices.reduce(
+      (a, j) => a + (Number(linha[j]) || 0),
+      0,
+    );
+    if (eletrificados <= 0) continue;
+    const totalCombustivel = linha.reduce((a, v) => a + (Number(v) || 0), 0);
+    const participacaoPct =
+      totalCombustivel > 0 ? (eletrificados / totalCombustivel) * 100 : 0;
+    const info = municipiosInfo[codigo] ?? {};
+    lista.push({
+      codigo,
+      nome: info.nome || codigo,
+      uf: String(info.uf || "").toUpperCase(),
+      eletrificados,
+      totalCombustivel,
+      participacaoPct,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.eletrificados - a.eletrificados ||
+      a.codigo.localeCompare(b.codigo) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  const n = Math.max(0, Number(topN) || 0);
+  return n > 0 ? lista.slice(0, n) : lista;
+}
+
+/**
  * Top N marcas por registros, sem entradas `"Sem modelo informado"`.
  */
 export function topMarcasPorRegistros(
@@ -1404,6 +1493,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-mais-onibus/`,
       rotulo: "Estados com mais ônibus",
+    },
+    {
+      href: `${prefix}cidades-veiculos-eletricos/`,
+      rotulo: "Cidades com mais veículos elétricos",
     },
     {
       href: `${prefix}estados-veiculos-eletricos/`,
@@ -4127,6 +4220,9 @@ export function gerarSeoEstatico({
   const indice = lerJson(join(dirDados, "mm/indice.json"));
   const dimNacional = lerJson(join(dirDados, "dim/nacional.json"));
   const dimMeta = lerJson(join(dirDados, "dim/meta.json"));
+  const dimMapaCombustivel = lerJson(
+    join(dirDados, "dim/mapa/combustivel.json"),
+  );
   const historicoNacionalPath = join(dirDados, "historico/nacional.json");
   if (!existsSync(historicoNacionalPath)) {
     throw new Error(
@@ -4229,9 +4325,15 @@ export function gerarSeoEstatico({
     iCaminhonete,
   );
   const rankingEstadosOnibus = topEstadosPorOnibus(porUf, iOnibus);
+  const catsCombustivel = dimMeta?.dimensoes?.combustivel?.categorias ?? [];
+  const rankingCidadesEletricos = topMunicipiosPorVeiculosEletricos(
+    dimMapaCombustivel,
+    catsCombustivel,
+    municipios,
+  );
   const rankingEstadosEletricos = topEstadosPorVeiculosEletricos(
     dimNacional?.ufs ?? {},
-    dimMeta?.dimensoes?.combustivel?.categorias ?? [],
+    catsCombustivel,
     nomesUf,
   );
   const codigosRankingCidades = [
@@ -4242,6 +4344,7 @@ export function gerarSeoEstatico({
         ...rankingCidadesCaminhoes,
         ...rankingCidadesCaminhonetes,
         ...rankingCidadesOnibus,
+        ...rankingCidadesEletricos,
         ...rankingCidadesPorHab,
         ...rankingCidadesMotosPorHab,
       ].map((c) => c.codigo),
@@ -12055,6 +12158,141 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/cidades-veiculos-eletricos/ ———
+  {
+    const lista = rankingCidadesEletricos.map((c) => {
+      const slug = slugPorCodigo.get(c.codigo);
+      const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        slug: slug ?? null,
+        href: temPagina
+          ? `../../cidade/${slug}/`
+          : `../../#/municipio/${c.codigo}/combustivel`,
+      };
+    });
+    const lider = lista[0];
+    const h1 = "Cidades com mais veículos elétricos e híbridos no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios por veículos elétricos e híbridos em ${competenciaRotulo} (SENATRAN, planilha de combustível / d_combustivel — soma das categorias elétricas e híbridas oficiais; diesel/elétrico fica fora deste grupo).`;
+    const descricao = lider
+      ? `Cidades com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.eletrificados)} elétricos e híbridos.`
+      : `Cidades com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-veiculos-eletricos/`;
+    const titulo =
+      "Cidades com mais veículos elétricos e híbridos no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c) => {
+      const eletrificados = Number(c.eletrificados) || 0;
+      const pct = Number(c.participacaoPct) || 0;
+      return {
+        rotulo: `${c.nome} (${c.uf})`,
+        total: eletrificados,
+        quantidade: `${formatarNumero(eletrificados)} (${formatarParticipacao(pct)}%)`,
+        href: c.href,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual cidade tem mais veículos elétricos e híbridos no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}, planilha de combustível / d_combustivel), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.eletrificados)} veículos elétricos e híbridos registrados${
+              lider.totalCombustivel > 0
+                ? ` — ${formatarParticipacao(lider.participacaoPct)}% da frota do município por combustível`
+                : ""
+            }.`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros conta elétricos e híbridos por município?",
+        resposta: `Os números vêm da planilha de combustível (d_combustivel) da SENATRAN, competência ${competenciaRotulo}. Somamos as categorias elétricas e híbridas oficiais — as mesmas do ranking interativo #/ranking/municipios?indicador=eletricos (gasolina/elétrico, elétrico fonte externa/interna, híbrido, híbrido plug-in, etanol/elétrico, etc.). Diesel/elétrico fica no grupo diesel e não entra. A participação (%) é elétricos e híbridos ÷ total da planilha de combustível do próprio município — sem cruzar outras planilhas.`,
+      },
+      {
+        pergunta: "A tabela mostra quantidade ou participação na frota?",
+        resposta:
+          "As duas: a coluna lista a quantidade de elétricos e híbridos e, entre parênteses, a participação (%) desses veículos na frota do município segundo a mesma planilha de combustível.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de elétricos por município?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de elétricos por município para `#/ranking/municipios?indicador=eletricos`.",
+      },
+    ];
+    const linksOutrosRankCidadesEletricos = [
+      { href: "../", rotulo: "Hub de rankings" },
+      { href: "../../brasil/combustivel/", rotulo: "Frota por combustível" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) => !l.href.includes("cidades-veiculos-eletricos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.eletrificados ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/municipios?indicador=eletricos",
+          rotulo: "Abrir ranking interativo de elétricos por município →",
+        },
+      ],
+      destaquesTitulo: "Top municípios por veículos elétricos e híbridos",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        {
+          nome: "Cidades com mais veículos elétricos",
+          url: canonical,
+        },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesEletricos,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          {
+            href: "../estados-veiculos-eletricos/",
+            rotulo: "Estados (elétricos)",
+          },
+          { href: "../../brasil/combustivel/", rotulo: "Combustível" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios?indicador=eletricos",
+            rotulo: "Painel de municípios (elétricos)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesEletricos,
+      ),
+      faq,
+      datasetNome: `Cidades com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-veiculos-eletricos/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/estados-mais-motos/ ———
   {
     const lista = rankingEstadosMotos;
@@ -13719,6 +13957,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-mais-onibus/",
         rotulo: "Estados com mais ônibus",
+      },
+      {
+        href: "../rankings/cidades-veiculos-eletricos/",
+        rotulo: "Cidades com mais veículos elétricos",
       },
       {
         href: "../rankings/estados-veiculos-eletricos/",
