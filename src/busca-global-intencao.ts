@@ -589,6 +589,26 @@ export const HASH_RANKING_MARCAS_MOTOS_INTENCAO =
  */
 export const HASH_RANKING_MODELOS_MOTOS_INTENCAO =
   HASH_RANKING_INTENCAO + "?tipo=modelos&exclusivas=motos&com_modelo=1";
+/**
+ * Marcas de carros exclusivos no ranking MM (`?exclusivas=carros`).
+ * `lerFiltroExclusivasMM` aceita `carros` e o legado `1`.
+ */
+export const HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO =
+  HASH_RANKING_INTENCAO + "?tipo=marcas&exclusivas=carros";
+/**
+ * Modelos de carros exclusivos (`?tipo=modelos&exclusivas=carros`).
+ */
+export const HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO =
+  HASH_RANKING_INTENCAO + "?tipo=modelos&exclusivas=carros";
+/**
+ * Modelos de motos exclusivas (aba exclusivas, sem forçar `com_modelo=1`).
+ * Distinto de `HASH_RANKING_MODELOS_MOTOS_INTENCAO` (populares + com_modelo).
+ */
+export const HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO =
+  HASH_RANKING_INTENCAO + "?tipo=modelos&exclusivas=motos";
+/** Alias semântico: marcas de motos exclusivas = mesmo href de motos MM. */
+export const HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS_INTENCAO =
+  HASH_RANKING_MARCAS_MOTOS_INTENCAO;
 export const HASH_MOTOS_EXCLUSIVAS_INTENCAO =
   HASH_EXCLUSIVOS + "?cat=motos-exclusivas";
 
@@ -601,6 +621,9 @@ const HREFS_RANKING_MM_NACIONAL = new Set([
   HASH_RANKING_MODELOS_INTENCAO,
   HASH_RANKING_MARCAS_MOTOS_INTENCAO,
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
+  HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+  HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO,
+  HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO,
 ]);
 
 /**
@@ -716,6 +739,20 @@ export function ehHrefRankingMmIntencao(href: string): boolean {
   }
   const tipo = new URLSearchParams(href.slice(q + 1)).get("tipo");
   return tipo === "marcas" || tipo === "modelos";
+}
+
+/**
+ * True se o ranking MM carrega recorte de exclusivas
+ * (`?exclusivas=carros|1|motos`). Carros × motos nunca se misturam.
+ */
+export function ehHrefRankingMmExclusivasIntencao(href: string): boolean {
+  if (!ehHrefRankingMmIntencao(href)) return false;
+  const exclusivas = new URLSearchParams(href.slice(href.indexOf("?") + 1)).get(
+    "exclusivas",
+  );
+  return (
+    exclusivas === "carros" || exclusivas === "1" || exclusivas === "motos"
+  );
 }
 
 /**
@@ -1182,6 +1219,11 @@ const TOKEN_PAGINA = new Set([
   "marcas",
   "modelo",
   "modelos",
+  // Supercarros / superesportivos (atalho de exclusivos de carros).
+  "supercarro",
+  "supercarros",
+  "superesportivo",
+  "superesportivos",
   // Histórico / evolução / crescimento da frota (não vira marca).
   "historico",
   "historicos",
@@ -1897,7 +1939,18 @@ function temTokenExclusivo(set: ReadonlySet<string>): boolean {
     set.has("raras") ||
     set.has("raridade") ||
     set.has("raridades") ||
-    set.has("luxo")
+    set.has("luxo") ||
+    temTokenSupercarro(set)
+  );
+}
+
+/** “supercarro(s)” / “superesportivo(s)” — sempre carros exclusivos. */
+function temTokenSupercarro(set: ReadonlySet<string>): boolean {
+  return (
+    set.has("supercarro") ||
+    set.has("supercarros") ||
+    set.has("superesportivo") ||
+    set.has("superesportivos")
   );
 }
 
@@ -1917,7 +1970,8 @@ function temTokenCarro(set: ReadonlySet<string>): boolean {
     set.has("veiculo") ||
     set.has("veiculos") ||
     set.has("automovel") ||
-    set.has("automoveis")
+    set.has("automoveis") ||
+    temTokenSupercarro(set)
   );
 }
 
@@ -2590,8 +2644,10 @@ export function resolverHrefCompararIntencao(
 /**
  * Ranking de marcas/modelos a partir dos tokens (href nacional).
  * Rotas reais de `hashRankingMM` (`ranking-mm.ts`): `?tipo=marcas|modelos`,
- * `?com_modelo=1` na aba modelos, `?exclusivas=motos` para motos (nunca mistura
- * com carros). Null sem intenção clara de ranking MM.
+ * `?com_modelo=1` na aba modelos (populares), `?exclusivas=carros|motos` para
+ * exclusivos (nunca mistura carros × motos).
+ * “ranking de carros/motos exclusivos” sem marcas/modelos → null (fica
+ * `#/exclusivos`). Null sem intenção clara de ranking MM.
  * O chamador reaplica UF via `hashRankingMmUfIntencao` quando há estado;
  * região/município seguem temáticos (`#/regiao|municipio/…/marcas|modelos`).
  */
@@ -2599,7 +2655,6 @@ export function resolverHrefRankingMmIntencao(
   tokens: readonly string[],
 ): string | null {
   const set = new Set(tokens);
-  if (temTokenExclusivo(set)) return null;
   // “cor mais comum de carro” / combustível / ano / tipos → dimensão, não MM.
   const slugDim = detectarSlugDimensaoIntencao(tokens);
   if (slugDim && slugDim !== "marcas" && slugDim !== "modelos") return null;
@@ -2608,6 +2663,7 @@ export function resolverHrefRankingMmIntencao(
   const temModeloTok = set.has("modelo") || set.has("modelos");
   const temMoto = temTokenMoto(set);
   const temCarro = temTokenCarro(set);
+  const temExclusivo = temTokenExclusivo(set);
   const temPopular =
     set.has("popular") ||
     set.has("populares") ||
@@ -2637,6 +2693,32 @@ export function resolverHrefRankingMmIntencao(
   // “marcas/modelos de motos” (sem “mais”) — atalho de ranking MM de motos.
   const marcasModelosDeMotos =
     temMoto && !temCarro && (temMarcaTok || temModeloTok);
+  // “carros/motos/supercarros mais exclusivos” → modelos exclusivos.
+  const veiculoMaisExclusivo =
+    temExclusivo &&
+    set.has("mais") &&
+    (temCarro || temMoto) &&
+    !temMarcaTok &&
+    !temModeloTok;
+  // “marcas/modelos de supercarros” (supercarro já conta como exclusivo).
+  const marcasModelosExclusivos = temExclusivo && (temMarcaTok || temModeloTok);
+
+  // Exclusivos: marcas/modelos (ou “mais exclusivos”) → ranking MM filtrado.
+  // Sem marcas/modelos → null (página `#/exclusivos`). Nunca mistura grupos.
+  if (temExclusivo) {
+    if (!marcasModelosExclusivos && !veiculoMaisExclusivo) return null;
+    // Ambíguo carro+moto (exceto supercarro, que é só carro): não inventa.
+    if (temMoto && temCarro && !temTokenSupercarro(set)) return null;
+    const soMotos = temMoto && !temCarro;
+    if (temMarcaTok && !temModeloTok && !veiculoMaisExclusivo) {
+      return soMotos
+        ? HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS_INTENCAO
+        : HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO;
+    }
+    return soMotos
+      ? HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO
+      : HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO;
+  }
 
   const sinal =
     temTokenRanking ||
@@ -2961,7 +3043,8 @@ export function interpretarIntencaoBuscaGlobal(
     if (hrefComparar) paginasPrioritarias.unshift(hrefComparar);
   }
   const mencionouBrasil = tokens.some((t) => TOKENS_BRASIL.has(t));
-  const temPaginaExclusivos = paginasPrioritarias.some(ehPaginaExclusivos);
+  // Pode virar false se ranking MM de exclusivas absorver `#/exclusivos`.
+  let temPaginaExclusivos = paginasPrioritarias.some(ehPaginaExclusivos);
   const temCompararComItens = paginasPrioritarias.some(
     ehHrefCompararComParesIntencao,
   );
@@ -3025,6 +3108,15 @@ export function interpretarIntencaoBuscaGlobal(
         if (paginasPrioritarias[i] === HASH_RANKING_INTENCAO) {
           paginasPrioritarias.splice(i, 1);
         }
+      }
+      // Marcas/modelos exclusivos → ranking MM; tira `#/exclusivos`.
+      if (ehHrefRankingMmExclusivasIntencao(hrefMmNacional)) {
+        for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
+          if (ehPaginaExclusivos(paginasPrioritarias[i]!)) {
+            paginasPrioritarias.splice(i, 1);
+          }
+        }
+        temPaginaExclusivos = paginasPrioritarias.some(ehPaginaExclusivos);
       }
       if (!paginasPrioritarias.includes(hrefMm)) {
         paginasPrioritarias.unshift(hrefMm);

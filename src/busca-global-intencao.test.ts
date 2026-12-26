@@ -36,9 +36,13 @@ import {
   HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_INTENCAO,
   HASH_RANKING_MARCAS_INTENCAO,
+  HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
   HASH_RANKING_MARCAS_MOTOS_INTENCAO,
+  HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS_INTENCAO,
   HASH_RANKING_MODELOS_INTENCAO,
+  HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO,
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
+  HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
@@ -81,6 +85,7 @@ import {
   temLexPctFrotaTokens,
   temTokenEletricoHibrido,
   ehHrefCompararIntencao,
+  ehHrefRankingMmExclusivasIntencao,
   ehHrefRankingMmIntencao,
   extrairMarcasCompararIntencao,
   extrairModelosCompararIntencao,
@@ -1584,7 +1589,25 @@ describe("detectarPaginasIntencao", () => {
       HASH_RANKING_MODELOS_MOTOS_INTENCAO,
     );
     expect(resolverHrefRankingMmIntencao(["ranking"])).toBeNull();
-    expect(resolverHrefRankingMmIntencao(["marcas", "exclusivas"])).toBeNull();
+    expect(resolverHrefRankingMmIntencao(["marcas", "exclusivas"])).toBe(
+      HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+    );
+    expect(
+      resolverHrefRankingMmIntencao(["marcas", "de", "carros", "exclusivos"]),
+    ).toBe(HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO);
+    expect(resolverHrefRankingMmIntencao(["marcas", "de", "supercarros"])).toBe(
+      HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+    );
+    expect(
+      resolverHrefRankingMmIntencao(["modelos", "de", "motos", "exclusivas"]),
+    ).toBe(HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO);
+    expect(
+      resolverHrefRankingMmIntencao(["carros", "mais", "exclusivos"]),
+    ).toBe(HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO);
+    // Sem marcas/modelos → null (página `#/exclusivos`).
+    expect(
+      resolverHrefRankingMmIntencao(["ranking", "de", "carros", "exclusivos"]),
+    ).toBeNull();
     expect(ehHrefRankingMmIntencao(HASH_RANKING_MARCAS_INTENCAO)).toBe(true);
     expect(ehHrefRankingMmIntencao(HASH_RANKING_MODELOS_INTENCAO)).toBe(true);
     expect(ehHrefRankingMmIntencao("#/ranking/sp?tipo=marcas")).toBe(true);
@@ -1593,6 +1616,14 @@ describe("detectarPaginasIntencao", () => {
         "#/ranking/mg?tipo=modelos&exclusivas=motos&com_modelo=1",
       ),
     ).toBe(true);
+    expect(
+      ehHrefRankingMmExclusivasIntencao(
+        HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+      ),
+    ).toBe(true);
+    expect(
+      ehHrefRankingMmExclusivasIntencao(HASH_RANKING_MARCAS_INTENCAO),
+    ).toBe(false);
     expect(ehHrefRankingMmIntencao(HASH_RANKING_INTENCAO)).toBe(false);
     expect(ehHrefRankingMmIntencao("#/ranking/sp")).toBe(false);
     expect(ehHrefRankingMmIntencao(HASH_RANKING_ESTADOS_INTENCAO)).toBe(false);
@@ -1602,6 +1633,12 @@ describe("detectarPaginasIntencao", () => {
     expect(
       hashRankingMmUfIntencao("MG", HASH_RANKING_MODELOS_MOTOS_INTENCAO),
     ).toBe("#/ranking/mg?tipo=modelos&exclusivas=motos&com_modelo=1");
+    expect(
+      hashRankingMmUfIntencao(
+        "SP",
+        HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+      ),
+    ).toBe("#/ranking/sp?tipo=marcas&exclusivas=carros");
     expect(hashRankingMmUfIntencao("SP", HASH_RANKING_INTENCAO)).toBeNull();
   });
 
@@ -2098,6 +2135,189 @@ describe("interpretarIntencaoBuscaGlobal — exclusivos nacionais / ranking", ()
     expect(soMotos.grupoExclusivos).toBe("motos");
     expect(soMotos.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
     expect(soMotos.localCandidato).toBe("sul");
+  });
+});
+
+describe("interpretarIntencaoBuscaGlobal — ranking MM de marcas/modelos exclusivos", () => {
+  it.each([
+    [
+      "marcas de carros exclusivos",
+      HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+    ],
+    [
+      "marcas exclusivas de carros",
+      HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+    ],
+    ["marcas de supercarros", HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO],
+    [
+      "ranking marcas carros exclusivos",
+      HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+    ],
+    [
+      "ranking de marcas exclusivas",
+      HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+    ],
+    [
+      "Marcas Exclusivas de Carros",
+      HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+    ],
+    [
+      "marcas de carros exclusivos",
+      HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+    ],
+  ] as const)("marcas carros: “%s”", (q, href) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([href]);
+    expect(i.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
+    expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
+    expect(i.paginasPrioritarias).not.toContain(
+      HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS_INTENCAO,
+    );
+    expect(href).toContain("exclusivas=carros");
+    expect(href).not.toContain("motos");
+  });
+
+  it.each([
+    [
+      "marcas de motos exclusivas",
+      HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS_INTENCAO,
+    ],
+    [
+      "marcas exclusivas de motos",
+      HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS_INTENCAO,
+    ],
+    [
+      "ranking marcas motos exclusivas",
+      HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS_INTENCAO,
+    ],
+    [
+      "Marcas Exclusivas de Motos",
+      HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS_INTENCAO,
+    ],
+  ] as const)("marcas motos: “%s”", (q, href) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([href]);
+    expect(i.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
+    expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
+    expect(i.paginasPrioritarias).not.toContain(
+      HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+    );
+    expect(href).toContain("exclusivas=motos");
+    expect(href).not.toContain("carros");
+  });
+
+  it.each([
+    [
+      "modelos de carros exclusivos",
+      HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO,
+    ],
+    [
+      "modelos exclusivos de carros",
+      HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO,
+    ],
+    ["carros mais exclusivos", HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO],
+    [
+      "supercarros mais exclusivos",
+      HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO,
+    ],
+    [
+      "Modelos Exclusivos de Carros",
+      HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO,
+    ],
+  ] as const)("modelos carros: “%s”", (q, href) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([href]);
+    expect(i.paginasPrioritarias).not.toContain(HASH_EXCLUSIVOS);
+    expect(i.paginasPrioritarias).not.toContain(
+      HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO,
+    );
+    expect(href).toContain("exclusivas=carros");
+    expect(href).not.toContain("motos");
+  });
+
+  it.each([
+    [
+      "modelos de motos exclusivas",
+      HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO,
+    ],
+    [
+      "modelos exclusivos de motos",
+      HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO,
+    ],
+    ["motos mais exclusivas", HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO],
+    [
+      "Modelos Exclusivos de Motos",
+      HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO,
+    ],
+  ] as const)("modelos motos: “%s”", (q, href) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([href]);
+    expect(i.paginasPrioritarias).not.toContain(HASH_MOTOS_EXCLUSIVAS_INTENCAO);
+    expect(i.paginasPrioritarias).not.toContain(
+      HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO,
+    );
+    expect(href).toContain("exclusivas=motos");
+    expect(href).not.toContain("carros");
+  });
+
+  it("acentos e plurais não mudam o destino", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal("marcas de carros exclusívos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("modelos de motos exclusívas", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("marca exclusiva de carro", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("modelo exclusivo de moto", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO]);
+  });
+
+  it("nunca cruza carros ↔ motos nas rotas de ranking exclusivas", () => {
+    for (const q of [
+      "marcas de carros exclusivos",
+      "modelos de carros exclusivos",
+      "carros mais exclusivos",
+      "supercarros mais exclusivos",
+    ]) {
+      const hrefs = interpretarIntencaoBuscaGlobal(q, ctx).paginasPrioritarias;
+      expect(hrefs.some((h) => h.includes("exclusivas=motos"))).toBe(false);
+      expect(hrefs.some((h) => h.includes("motos-exclusivas"))).toBe(false);
+    }
+    for (const q of [
+      "marcas de motos exclusivas",
+      "modelos de motos exclusivas",
+      "motos mais exclusivas",
+    ]) {
+      const hrefs = interpretarIntencaoBuscaGlobal(q, ctx).paginasPrioritarias;
+      expect(hrefs.some((h) => h.includes("exclusivas=carros"))).toBe(false);
+      expect(hrefs).not.toContain(HASH_EXCLUSIVOS);
+    }
+  });
+
+  it("não regressa #/exclusivos sem marcas/modelos", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal("carros exclusivos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_EXCLUSIVOS]);
+    expect(
+      interpretarIntencaoBuscaGlobal("ranking de carros exclusivos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_EXCLUSIVOS]);
+    expect(
+      interpretarIntencaoBuscaGlobal("motos exclusivas", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("ranking de motos exclusivas", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_MOTOS_EXCLUSIVAS_INTENCAO]);
   });
 });
 
