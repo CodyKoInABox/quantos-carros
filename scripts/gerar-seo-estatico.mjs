@@ -2246,6 +2246,151 @@ export function linksRankingsEspecificos(profundidade = 1) {
 }
 
 /**
+ * Extrai o slug de um href relativo de ranking (`cidades-mais-carros/`,
+ * `../modelos-motos-exclusivas/`, …).
+ * @param {string} href
+ * @returns {string}
+ */
+function slugHrefRanking(href) {
+  return String(href ?? "")
+    .replace(/^(?:\.\.\/)*/, "")
+    .replace(/\/$/, "");
+}
+
+/**
+ * Seções temáticas do hub `/rankings/` (substitui o bloco único
+ * "Rankings específicos"). Cobre exatamente os links de
+ * `linksRankingsEspecificos` — zero omissões, zero duplicatas.
+ * **Carros exclusivos** e **Motos exclusivas** ficam em seções
+ * estritamente separadas (nunca misturar).
+ *
+ * @param {number} [profundidade=1]
+ * @returns {{ titulo: string, links: { href: string, rotulo: string }[] }[]}
+ */
+export function secoesRankingsEspecificos(profundidade = 1) {
+  const todos = linksRankingsEspecificos(profundidade);
+  /** @type {Map<string, { href: string, rotulo: string }>} */
+  const porSlug = new Map();
+  for (const l of todos) {
+    porSlug.set(slugHrefRanking(l.href), l);
+  }
+  /**
+   * @param {...string} slugs
+   * @returns {{ href: string, rotulo: string }[]}
+   */
+  const pegar = (...slugs) =>
+    slugs.map((s) => {
+      const l = porSlug.get(s);
+      if (!l) {
+        throw new Error(
+          `Ranking específico ausente em secoesRankingsEspecificos: ${s}`,
+        );
+      }
+      return l;
+    });
+
+  const secoes = [
+    {
+      titulo: "Carros e frota por habitante",
+      links: pegar(
+        "cidades-mais-carros",
+        "cidades-menos-carros",
+        "carros-por-habitante",
+        "estados-mais-carros",
+        "estados-menos-carros",
+        "estados-carros-por-habitante",
+        "estados-veiculos-por-habitante",
+        "cidades-veiculos-por-habitante",
+      ),
+    },
+    {
+      titulo: "Motos, caminhões e outros tipos",
+      links: pegar(
+        "cidades-mais-motos",
+        "motos-por-habitante",
+        "estados-mais-motos",
+        "estados-motos-por-habitante",
+        "estados-proporcao-motos",
+        "cidades-proporcao-motos",
+        "cidades-mais-caminhoes",
+        "estados-mais-caminhoes",
+        "estados-proporcao-caminhoes",
+        "cidades-proporcao-caminhoes",
+        "cidades-mais-caminhonetes",
+        "estados-mais-caminhonetes",
+        "cidades-mais-onibus",
+        "estados-mais-onibus",
+      ),
+    },
+    {
+      titulo: "Elétricos, híbridos e crescimento",
+      links: pegar(
+        "cidades-veiculos-eletricos",
+        "estados-veiculos-eletricos",
+        "estados-proporcao-eletricos",
+        "cidades-proporcao-eletricos",
+        "cidades-crescimento-frota",
+        "estados-crescimento-frota",
+      ),
+    },
+    {
+      titulo: "Idade da frota",
+      links: pegar(
+        "estados-frota-mais-nova",
+        "estados-frota-mais-antiga",
+        "cidades-frota-mais-nova",
+        "cidades-frota-mais-antiga",
+      ),
+    },
+    {
+      titulo: "Carros exclusivos",
+      links: pegar(
+        "cidades-carros-exclusivos",
+        "estados-carros-exclusivos",
+        "marcas-carros-exclusivos",
+        "modelos-carros-exclusivos",
+      ),
+    },
+    {
+      titulo: "Motos exclusivas",
+      links: pegar(
+        "cidades-motos-exclusivas",
+        "estados-motos-exclusivas",
+        "marcas-motos-exclusivas",
+        "modelos-motos-exclusivas",
+      ),
+    },
+    {
+      titulo: "Marcas e modelos",
+      links: pegar("marcas-mais-registradas", "modelos-mais-registrados"),
+    },
+  ];
+
+  /** @type {Set<string>} */
+  const usados = new Set();
+  for (const s of secoes) {
+    for (const l of s.links) {
+      const slug = slugHrefRanking(l.href);
+      if (usados.has(slug)) {
+        throw new Error(
+          `Ranking duplicado em secoesRankingsEspecificos: ${slug}`,
+        );
+      }
+      usados.add(slug);
+    }
+  }
+  for (const slug of porSlug.keys()) {
+    if (!usados.has(slug)) {
+      throw new Error(
+        `Ranking sem seção temática em secoesRankingsEspecificos: ${slug}`,
+      );
+    }
+  }
+
+  return secoes;
+}
+
+/**
  * Metadados das páginas temáticas sob `/brasil/` (só dados oficiais
  * de `dim/nacional.json` + `dim/meta.json` / frota + `meta.json`, e
  * `historico/nacional.json` para a série temporal).
@@ -12162,7 +12307,6 @@ export function gerarSeoEstatico({
       href: `../estado/${e.uf.toLowerCase()}/`,
       rotulo: `${e.nome} (${e.uf})`,
     }));
-    const linksRankingsEsp = linksRankingsEspecificos(1);
     const html = montarHtmlPagina({
       profundidade: 1,
       titulo,
@@ -12182,10 +12326,7 @@ export function gerarSeoEstatico({
       destaques,
       breadcrumb: [breadcrumbInicio(), { nome: "Rankings", url: canonical }],
       secoesExtra: [
-        {
-          titulo: "Rankings específicos",
-          links: linksRankingsEsp,
-        },
+        ...secoesRankingsEspecificos(1),
         {
           titulo: "Top estados e páginas estáticas",
           links: [

@@ -92,6 +92,7 @@ import {
   linksDiretoriosSeoTopoFunil,
   linksPaginasSeoAltaIntencao,
   linksRankingsEspecificos,
+  secoesRankingsEspecificos,
   linksDeSecoesExtra,
   linksRodapeSemDuplicarSecao,
   linksTemasIrmaosTerritorio,
@@ -3326,6 +3327,64 @@ describe("rankings específicos (helpers)", () => {
     expect(sub.every((l) => l.href.startsWith("../"))).toBe(true);
   });
 
+  it("secoesRankingsEspecificos agrupa todos os rankings sem misturar exclusivos", () => {
+    const secoes = secoesRankingsEspecificos(1);
+    expect(secoes.map((s) => s.titulo)).toEqual([
+      "Carros e frota por habitante",
+      "Motos, caminhões e outros tipos",
+      "Elétricos, híbridos e crescimento",
+      "Idade da frota",
+      "Carros exclusivos",
+      "Motos exclusivas",
+      "Marcas e modelos",
+    ]);
+    expect(secoes.every((s) => s.titulo !== "Rankings específicos")).toBe(true);
+
+    const idxCarros = secoes.findIndex((s) => s.titulo === "Carros exclusivos");
+    const idxMotos = secoes.findIndex((s) => s.titulo === "Motos exclusivas");
+    expect(idxCarros).toBeGreaterThanOrEqual(0);
+    expect(idxMotos).toBeGreaterThanOrEqual(0);
+    expect(idxCarros).not.toBe(idxMotos);
+
+    const carrosExc = secoes[idxCarros]!;
+    const motosExc = secoes[idxMotos]!;
+    expect(carrosExc.links.map((l) => l.href)).toEqual([
+      "cidades-carros-exclusivos/",
+      "estados-carros-exclusivos/",
+      "marcas-carros-exclusivos/",
+      "modelos-carros-exclusivos/",
+    ]);
+    expect(motosExc.links.map((l) => l.href)).toEqual([
+      "cidades-motos-exclusivas/",
+      "estados-motos-exclusivas/",
+      "marcas-motos-exclusivas/",
+      "modelos-motos-exclusivas/",
+    ]);
+    expect(
+      carrosExc.links.every(
+        (l) => l.href.includes("carros") && !l.href.includes("motos"),
+      ),
+    ).toBe(true);
+    expect(
+      motosExc.links.every(
+        (l) => l.href.includes("motos") && !l.href.includes("carros"),
+      ),
+    ).toBe(true);
+
+    const linksSecoes = linksDeSecoesExtra(secoes);
+    const todos = linksRankingsEspecificos(1);
+    expect(linksSecoes).toHaveLength(todos.length);
+    expect(new Set(linksSecoes.map((l) => l.href)).size).toBe(todos.length);
+    expect(new Set(linksSecoes.map((l) => l.href))).toEqual(
+      new Set(todos.map((l) => l.href)),
+    );
+
+    const sub = secoesRankingsEspecificos(2);
+    expect(linksDeSecoesExtra(sub).every((l) => l.href.startsWith("../"))).toBe(
+      true,
+    );
+  });
+
   it("linksBrasilTematicos cobre as 5 URLs por modo relativo", () => {
     expect(PAGINAS_BRASIL_TEMATICAS).toHaveLength(5);
     expect(linksBrasilTematicos("hub").map((l) => l.href)).toEqual([
@@ -6509,6 +6568,48 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("modelos-mais-registrados/");
     expect(rankings).toContain("modelos-carros-exclusivos/");
     expect(rankings).toContain("modelos-motos-exclusivas/");
+    // Hub em seções temáticas (não o bloco único "Rankings específicos").
+    expect(rankings).not.toContain("<h2>Rankings específicos</h2>");
+    expect(rankings).toContain("<h2>Carros e frota por habitante</h2>");
+    expect(rankings).toContain("<h2>Motos, caminhões e outros tipos</h2>");
+    expect(rankings).toContain("<h2>Elétricos, híbridos e crescimento</h2>");
+    expect(rankings).toContain("<h2>Idade da frota</h2>");
+    expect(rankings).toContain("<h2>Carros exclusivos</h2>");
+    expect(rankings).toContain("<h2>Motos exclusivas</h2>");
+    expect(rankings).toContain("<h2>Marcas e modelos</h2>");
+    expect(rankings).toContain("<h2>Top estados e páginas estáticas</h2>");
+    {
+      const idxCarrosExc = rankings.indexOf("<h2>Carros exclusivos</h2>");
+      const idxMotosExc = rankings.indexOf("<h2>Motos exclusivas</h2>");
+      expect(idxCarrosExc).toBeGreaterThan(0);
+      expect(idxMotosExc).toBeGreaterThan(idxCarrosExc);
+      const blocoCarrosExc = rankings.slice(idxCarrosExc, idxMotosExc);
+      expect(blocoCarrosExc).toContain("cidades-carros-exclusivos/");
+      expect(blocoCarrosExc).toContain("estados-carros-exclusivos/");
+      expect(blocoCarrosExc).toContain("marcas-carros-exclusivos/");
+      expect(blocoCarrosExc).toContain("modelos-carros-exclusivos/");
+      expect(blocoCarrosExc).not.toContain("motos-exclusivas");
+      expect(blocoCarrosExc).not.toContain("motos-exclusivos");
+      const idxMarcasModelos = rankings.indexOf("<h2>Marcas e modelos</h2>");
+      const blocoMotosExc = rankings.slice(idxMotosExc, idxMarcasModelos);
+      expect(blocoMotosExc).toContain("cidades-motos-exclusivas/");
+      expect(blocoMotosExc).toContain("estados-motos-exclusivas/");
+      expect(blocoMotosExc).toContain("marcas-motos-exclusivas/");
+      expect(blocoMotosExc).toContain("modelos-motos-exclusivas/");
+      expect(blocoMotosExc).not.toContain("carros-exclusivos");
+      // Cada ranking estático sob /rankings/<slug>/ aparece exatamente 1× no hub.
+      const hrefsRankHub = [...rankings.matchAll(/href="([a-z0-9-]+\/)"/g)].map(
+        (m) => m[1]!,
+      );
+      const slugsEsperados = linksRankingsEspecificos(1).map((l) => l.href);
+      expect(
+        new Set(hrefsRankHub.filter((h) => slugsEsperados.includes(h))),
+      ).toEqual(new Set(slugsEsperados));
+      for (const slugHref of slugsEsperados) {
+        const ocorrencias = hrefsRankHub.filter((h) => h === slugHref).length;
+        expect(ocorrencias).toBe(1);
+      }
+    }
     expect(rankings).toContain("../#/ranking/municipios");
     expect(rankings).toContain("../#/ranking/estados");
     expect(rankings).toContain("../#/ranking?tipo=marcas");
