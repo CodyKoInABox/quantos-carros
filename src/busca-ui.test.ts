@@ -21,6 +21,7 @@ import {
   HASH_COMPARAR_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
+  HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MARCAS_INTENCAO,
   HASH_RANKING_MARCAS_MOTOS_INTENCAO,
@@ -28,6 +29,7 @@ import {
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
 } from "./busca-global-intencao";
 import {
@@ -890,6 +892,23 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
       HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
     ],
     ["cidades com mais motos", HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO],
+    [
+      "motos por habitante",
+      HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
+    ],
+    [
+      "cidades com mais motos por habitante",
+      HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
+    ],
+    [
+      "motocicletas por 1000 habitantes",
+      HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
+    ],
+    ["motos por mil hab", HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO],
+    [
+      "ranking motos per capita",
+      HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
+    ],
     ["estados com mais carros", HASH_RANKING_ESTADOS_INTENCAO],
     ["estados com mais veiculos", HASH_RANKING_ESTADOS_INTENCAO],
     ["estados com mais motos", HASH_RANKING_ESTADOS_MOTOS_INTENCAO],
@@ -897,6 +916,18 @@ describe("intenções frota nacional / rankings na busca da Home", () => {
     [
       "ranking de estados por habitante",
       HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
+    ],
+    [
+      "estados com mais motos por habitante",
+      HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
+    ],
+    [
+      "ufs com mais motos por mil habitantes",
+      HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
+    ],
+    [
+      "estados motos per capita",
+      HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
     ],
     ["ranking de cidades", HASH_RANKING_MUNICIPIOS_INTENCAO],
     ["ranking de municipios", HASH_RANKING_MUNICIPIOS_INTENCAO],

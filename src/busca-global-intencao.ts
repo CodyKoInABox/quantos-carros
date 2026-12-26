@@ -41,6 +41,18 @@ export const HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO =
 export const HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=automoveis-por-mil";
 /**
+ * Motos por habitante — `?indicador=motocicletas-por-mil` em
+ * `#/ranking/municipios` (`ranking-municipios.ts`).
+ */
+export const HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO =
+  HASH_RANKING_MUNICIPIOS_INTENCAO + "?indicador=motocicletas-por-mil";
+/**
+ * Estados · motos por habitante — mesmo `?indicador=motocicletas-por-mil` em
+ * `#/ranking/estados` (`ranking-estados.ts`).
+ */
+export const HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO =
+  HASH_RANKING_ESTADOS_INTENCAO + "?indicador=motocicletas-por-mil";
+/**
  * Cidades com mais motos — `?tipo=motocicleta` é o filtro SENATRAN real
  * (`slugTipo("MOTOCICLETA")` em `selecao.ts` / `hashRankingMunicipios`).
  */
@@ -494,6 +506,14 @@ const TOKEN_PAGINA = new Set([
   "top",
   "habitante",
   "habitantes",
+  "hab",
+  "capita",
+  "per",
+  "percapita",
+  "mil",
+  "1000",
+  "ufs",
+  "uf",
   // Dimensões temáticas nacionais (não viram marca/modelo).
   "combustivel",
   "combustiveis",
@@ -695,11 +715,35 @@ const RUIDO_GEO = new Set([
   "regioes",
   "estado",
   "estados",
+  "uf",
+  "ufs",
   "municipio",
   "municipios",
   "capital",
   "capitais",
 ]);
+
+/**
+ * True se a consulta fala em taxa per capita / por habitante / por mil hab.
+ * Aceita “habitante(s)”, “hab”, “per capita”, “por mil”, “por 1000”.
+ */
+export function temIntencaoPorHabitanteTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  if (
+    set.has("habitante") ||
+    set.has("habitantes") ||
+    set.has("hab") ||
+    set.has("capita") ||
+    set.has("percapita")
+  ) {
+    return true;
+  }
+  // “por mil” / “por 1000” (com ou sem “hab”) — taxa, não volume absoluto.
+  const temMil = set.has("mil") || set.has("1000");
+  return temMil && set.has("por");
+}
 
 const TOKENS_BRASIL = new Set([
   "brasil",
@@ -1666,13 +1710,14 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temExclusivo = temTokenExclusivo(set);
   const temMoto = temTokenMoto(set);
   const temCarro = temTokenCarro(set);
-  const temHabitante = set.has("habitante") || set.has("habitantes");
+  const temHabitante = temIntencaoPorHabitanteTokens(tokens);
   const temCidade =
     set.has("cidades") ||
     set.has("cidade") ||
     set.has("municipios") ||
     set.has("municipio");
-  const temEstadoTok = set.has("estados") || set.has("estado");
+  const temEstadoTok =
+    set.has("estados") || set.has("estado") || set.has("ufs") || set.has("uf");
   const temTokenRanking =
     set.has("ranking") ||
     set.has("rankings") ||
@@ -1701,7 +1746,13 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
 
   // Ranking de exclusivos → página de exclusivos (não o ranking de frota).
   if (temRanking && !temExclusivo) {
-    if (temHabitante && temEstadoTok) {
+    if (temHabitante && temMoto && !temCarro && temEstadoTok) {
+      // “estados/ufs com mais motos por habitante” → motocicletas-por-mil.
+      out.push(HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO);
+    } else if (temHabitante && temMoto && !temCarro) {
+      // “motos por habitante” / “cidades com mais motos por mil hab”.
+      out.push(HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO);
+    } else if (temHabitante && temEstadoTok) {
       // “ranking de estados por habitante” / “estados com mais carros por habitante”.
       out.push(HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO);
     } else if (temHabitante && (temCarro || temCidade) && !temMoto) {

@@ -31,6 +31,7 @@ import {
   HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
+  HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MARCAS_INTENCAO,
   HASH_RANKING_MARCAS_MOTOS_INTENCAO,
@@ -38,6 +39,7 @@ import {
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   interpretarIntencaoBuscaGlobal,
   type IntencaoBuscaGlobal,
@@ -452,6 +454,28 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Motos por habitante",
+    detalhe: "ranking · municípios",
+    href: HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
+    aliases: [
+      "motos por habitante",
+      "cidades com mais motos por habitante",
+      "motocicletas por 1000 habitantes",
+      "motos por mil hab",
+      "ranking motos per capita",
+    ],
+  },
+  {
+    titulo: "Estados · motos por habitante",
+    detalhe: "ranking · estados",
+    href: HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
+    aliases: [
+      "estados com mais motos por habitante",
+      "ufs com mais motos por mil habitantes",
+      "estados motos per capita",
+    ],
+  },
+  {
     titulo: "Cidades com mais motos",
     detalhe: "ranking · municípios",
     href: HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
@@ -592,6 +616,14 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   },
   [HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO]: {
     titulo: "Estados por habitante",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO]: {
+    titulo: "Motos por habitante",
+    detalhe: "ranking · municípios",
+  },
+  [HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO]: {
+    titulo: "Estados · motos por habitante",
     detalhe: "ranking · estados",
   },
   [HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO]: {
