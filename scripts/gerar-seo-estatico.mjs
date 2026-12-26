@@ -39,6 +39,7 @@
  *   /rankings/marcas-carros-exclusivos/
  *   /rankings/marcas-motos-exclusivas/
  *   /rankings/modelos-mais-registrados/
+ *   /rankings/modelos-carros-exclusivos/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
  *   /mapa-do-site/  (índice enxuto das páginas SEO estáticas)
  *   /brasil/combustivel/  /brasil/cores/  /brasil/ano-fabricacao/
@@ -806,6 +807,47 @@ export function topModelosNacionais(indice, limite = TOP_DESTAQUES) {
   }
   out.sort((a, b) => b.total - a.total || a.slug.localeCompare(b.slug));
   return out.slice(0, limite);
+}
+
+/**
+ * Top modelos de **carros** exclusivos (catálogo {@link MARCAS_CARROS_EXCLUSIVOS}),
+ * ignorando `"Sem modelo informado"` e marcas de motos exclusivas.
+ * Mesmo corte de `/rankings/marcas-carros-exclusivos/`.
+ */
+export function topModelosCarrosExclusivos(
+  indice,
+  limite = TOP_RANKINGS_ESPECIFICOS,
+) {
+  const out = [];
+  const n = indice.modelos?.slug?.length ?? 0;
+  for (let i = 0; i < n; i++) {
+    const marcaId = indice.modelos.marca[i];
+    const marcaSlug = indice.marcas.slug[marcaId];
+    if (!SET_MARCAS_CARROS_EXCLUSIVOS.has(marcaSlug)) continue;
+    const total = Number(indice.modelos.total[i]) || 0;
+    if (total <= 0) continue;
+    const nome = indice.modelos.nome[i];
+    const slug = indice.modelos.slug[i];
+    if (eModeloSemInformacao({ nome, slug })) continue;
+    out.push({
+      id: i,
+      nome,
+      slug,
+      total,
+      marcaId,
+      marcaSlug,
+      marcaNome: indice.marcas.nome[marcaId],
+      marcaTotal: Number(indice.marcas.total[marcaId]) || 0,
+    });
+  }
+  out.sort(
+    (a, b) =>
+      b.total - a.total ||
+      a.marcaSlug.localeCompare(b.marcaSlug) ||
+      a.slug.localeCompare(b.slug),
+  );
+  const nLim = Math.max(0, Number(limite) || 0);
+  return nLim > 0 ? out.slice(0, nLim) : out;
 }
 
 /**
@@ -2149,6 +2191,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}modelos-mais-registrados/`,
       rotulo: "Modelos mais registrados",
+    },
+    {
+      href: `${prefix}modelos-carros-exclusivos/`,
+      rotulo: "Modelos de carros exclusivos",
     },
   ];
 }
@@ -10846,6 +10892,10 @@ export function gerarSeoEstatico({
           rotulo: "Marcas de carros exclusivos",
         },
         {
+          href: "../../rankings/modelos-carros-exclusivos/",
+          rotulo: "Modelos de carros exclusivos",
+        },
+        {
           href: "../../rankings/cidades-carros-exclusivos/",
           rotulo: "Cidades com mais carros exclusivos",
         },
@@ -10899,6 +10949,10 @@ export function gerarSeoEstatico({
         {
           href: "../../rankings/marcas-carros-exclusivos/",
           rotulo: "Marcas de carros exclusivos",
+        },
+        {
+          href: "../../rankings/modelos-carros-exclusivos/",
+          rotulo: "Modelos de carros exclusivos",
         },
         {
           href: "../../rankings/cidades-carros-exclusivos/",
@@ -12287,6 +12341,10 @@ export function gerarSeoEstatico({
         rotulo: "Marcas de carros exclusivos",
       },
       {
+        href: "../modelos-carros-exclusivos/",
+        rotulo: "Modelos de carros exclusivos",
+      },
+      {
         href: "../estados-carros-exclusivos/",
         rotulo: "Estados com mais carros exclusivos",
       },
@@ -12303,6 +12361,7 @@ export function gerarSeoEstatico({
           !l.href.includes("cidades-carros-exclusivos") &&
           !l.href.includes("estados-carros-exclusivos") &&
           !l.href.includes("marcas-carros-exclusivos") &&
+          !l.href.includes("modelos-carros-exclusivos") &&
           !l.href.includes("cidades-motos-exclusivas") &&
           !l.href.includes("cidades-mais-carros"),
       ),
@@ -12973,6 +13032,10 @@ export function gerarSeoEstatico({
         rotulo: "Marcas de carros exclusivos",
       },
       {
+        href: "../modelos-carros-exclusivos/",
+        rotulo: "Modelos de carros exclusivos",
+      },
+      {
         href: "../cidades-carros-exclusivos/",
         rotulo: "Cidades com mais carros exclusivos",
       },
@@ -12993,6 +13056,7 @@ export function gerarSeoEstatico({
           !l.href.includes("estados-carros-exclusivos") &&
           !l.href.includes("cidades-carros-exclusivos") &&
           !l.href.includes("marcas-carros-exclusivos") &&
+          !l.href.includes("modelos-carros-exclusivos") &&
           !l.href.includes("estados-mais-carros") &&
           !l.href.includes("estados-motos-exclusivas") &&
           !l.href.includes("cidades-motos-exclusivas"),
@@ -17596,6 +17660,10 @@ export function gerarSeoEstatico({
         rotulo: "Carros exclusivos",
       },
       {
+        href: "../modelos-carros-exclusivos/",
+        rotulo: "Modelos de carros exclusivos",
+      },
+      {
         href: "../cidades-carros-exclusivos/",
         rotulo: "Cidades com mais carros exclusivos",
       },
@@ -17622,6 +17690,7 @@ export function gerarSeoEstatico({
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("marcas-carros-exclusivos") &&
+          !l.href.includes("modelos-carros-exclusivos") &&
           !l.href.includes("cidades-carros-exclusivos") &&
           !l.href.includes("estados-carros-exclusivos") &&
           !l.href.includes("marcas-mais-registradas") &&
@@ -17953,6 +18022,14 @@ export function gerarSeoEstatico({
             href: "../../exclusivos/carros/",
             rotulo: "Hub de carros exclusivos",
           },
+          {
+            href: "../modelos-carros-exclusivos/",
+            rotulo: "Ranking de modelos de carros exclusivos",
+          },
+          {
+            href: "../marcas-carros-exclusivos/",
+            rotulo: "Ranking de marcas de carros exclusivos",
+          },
           ...[
             ...new Map(carrosExcRank.map((m) => [m.marcaSlug, m])).values(),
           ].map((m) => ({
@@ -18030,6 +18107,10 @@ export function gerarSeoEstatico({
           },
           { href: "../../modelos/", rotulo: "Diretório de modelos" },
           { href: "../../marcas/", rotulo: "Diretório de marcas" },
+          {
+            href: "../modelos-carros-exclusivos/",
+            rotulo: "Modelos de carros exclusivos",
+          },
           { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
           { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
         ],
@@ -18042,6 +18123,238 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/modelos-mais-registrados/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/modelos-carros-exclusivos/ ———
+  {
+    // Mesmo catálogo `MARCAS_CARROS_EXCLUSIVOS` de
+    // `/rankings/marcas-carros-exclusivos/` — só carros (nunca motos).
+    // Sempre sem `"Sem modelo informado"`.
+    const lista = topModelosCarrosExclusivos(indice, TOP_RANKINGS_ESPECIFICOS);
+    const totalEx = exclusivosCarrosMarcas.reduce((s, m) => s + m.total, 0);
+    const lider = lista[0];
+    const chavesModeloNacional = new Set(
+      modelosSel.map((m) => `${m.marcaSlug}/${m.slug}`),
+    );
+    const slugsMarcaComPagina = new Set(marcasSel.map((m) => m.slug));
+    const h1 = "Modelos de carros exclusivos mais registrados no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} modelos de carros exclusivos e de luxo registrados no Brasil em ${competenciaRotulo} (SENATRAN) — Porsche Cayenne, Macan, 911, Ferrari e outros do catálogo de carros exclusivos. Recorte só de carros: motos exclusivas ficam em página separada. Sem entradas genéricas do RENAVAM.`;
+    const descricao = lider
+      ? `Modelos de carros exclusivos no Brasil (${competenciaRotulo}): ${lider.marcaNome} ${lider.nome} lidera com ${formatarNumero(lider.total)}.`
+      : `Modelos de carros exclusivos e de luxo mais registrados no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/modelos-carros-exclusivos/`;
+    const titulo =
+      "Modelos de carros exclusivos no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((m, i) => {
+      const pctEx = totalEx > 0 ? (m.total / totalEx) * 100 : 0;
+      const pctMarca = m.marcaTotal > 0 ? (m.total / m.marcaTotal) * 100 : 0;
+      const href = hrefModelo(m.marcaSlug, m.slug, {
+        chavesModeloNacional,
+        profundidade: 2,
+      });
+      return {
+        rotulo: `${i + 1}. ${m.marcaNome} ${m.nome}`,
+        total: m.total,
+        quantidade: `${formatarNumero(m.total)} · ${m.marcaNome} · ${formatarParticipacao(pctMarca)}% da marca · ${formatarParticipacao(pctEx)}% dos carros exclusivos`,
+        ...(href ? { href } : {}),
+      };
+    });
+    const marcasNoRanking = [
+      ...new Map(lista.map((m) => [m.marcaSlug, m])).values(),
+    ].sort(
+      (a, b) =>
+        b.marcaTotal - a.marcaTotal || a.marcaSlug.localeCompare(b.marcaSlug),
+    );
+    const faq = [
+      {
+        pergunta:
+          "Quais modelos de carros de luxo têm mais registros no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.marcaNome} ${lider.nome} lidera o ranking de modelos de carros exclusivos com ${formatarNumero(lider.total)} veículos — ${formatarParticipacao(totalEx > 0 ? (lider.total / totalEx) * 100 : 0)}% do recorte de carros exclusivos.`
+          : "Consulte o ranking de modelos de carros exclusivos do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Quantos Porsche 911, Cayenne, Macan e Ferrari existem no Brasil?",
+        resposta: (() => {
+          const alvos = [
+            { marca: "porsche", modelo: /cayenne/i },
+            { marca: "porsche", modelo: /macan/i },
+            { marca: "porsche", modelo: /^911$/i },
+            { marca: "ferrari", modelo: null },
+          ];
+          const trechos = [];
+          for (const alvo of alvos) {
+            if (alvo.modelo) {
+              const m = lista.find(
+                (x) => x.marcaSlug === alvo.marca && alvo.modelo.test(x.nome),
+              );
+              if (m) {
+                trechos.push(
+                  `${m.marcaNome} ${m.nome} (${formatarNumero(m.total)})`,
+                );
+              }
+            } else {
+              const daMarca = lista.filter((x) => x.marcaSlug === alvo.marca);
+              const soma = daMarca.reduce((s, x) => s + x.total, 0);
+              const marca = exclusivosCarrosMarcas.find(
+                (x) => x.slug === alvo.marca,
+              );
+              if (marca) {
+                trechos.push(
+                  `${marca.nome} (${formatarNumero(marca.total)} no total da marca)`,
+                );
+              } else if (soma > 0) {
+                trechos.push(
+                  `Ferrari (${formatarNumero(soma)} nos modelos deste ranking)`,
+                );
+              }
+            }
+          }
+          return trechos.length
+            ? `No recorte de carros exclusivos da SENATRAN (${competenciaRotulo}): ${trechos.join("; ")}. O ranking lista os 50 modelos com mais registros — sem misturar motos e sem entradas genéricas do RENAVAM.`
+            : `Consulte o ranking de modelos de carros exclusivos do Quantos Carros para os totais oficiais SENATRAN (${competenciaRotulo}).`;
+        })(),
+      },
+      {
+        pergunta: "Este ranking mistura carros e motos exclusivas?",
+        resposta:
+          "Não. Esta página ordena só modelos de carros exclusivos. Motos exclusivas têm ranking e painel próprios.",
+      },
+      {
+        pergunta: "O ranking inclui entradas genéricas do RENAVAM?",
+        resposta:
+          "Não. Modelos sem nome útil no RENAVAM ficam de fora da tabela, dos destaques e das perguntas frequentes. Os totais seguem o índice oficial SENATRAN.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de modelos de carros exclusivos?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de modelos de carros exclusivos — com os mesmos dados oficiais e sem entradas genéricas.",
+      },
+    ];
+    const linksOutrosRankModelosCarrosExc = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../../exclusivos/carros/",
+        rotulo: "Carros exclusivos",
+      },
+      {
+        href: "../marcas-carros-exclusivos/",
+        rotulo: "Marcas de carros exclusivos",
+      },
+      {
+        href: "../cidades-carros-exclusivos/",
+        rotulo: "Cidades com mais carros exclusivos",
+      },
+      {
+        href: "../estados-carros-exclusivos/",
+        rotulo: "Estados com mais carros exclusivos",
+      },
+      {
+        href: "../modelos-mais-registrados/",
+        rotulo: "Modelos mais registrados",
+      },
+      {
+        href: "../marcas-motos-exclusivas/",
+        rotulo: "Marcas de motos exclusivas",
+      },
+      {
+        href: "../cidades-motos-exclusivas/",
+        rotulo: "Cidades com mais motos exclusivas",
+      },
+      {
+        href: "../estados-motos-exclusivas/",
+        rotulo: "Estados com mais motos exclusivas",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("modelos-carros-exclusivos") &&
+          !l.href.includes("marcas-carros-exclusivos") &&
+          !l.href.includes("cidades-carros-exclusivos") &&
+          !l.href.includes("estados-carros-exclusivos") &&
+          !l.href.includes("modelos-mais-registrados") &&
+          !l.href.includes("marcas-motos-exclusivas") &&
+          !l.href.includes("cidades-motos-exclusivas") &&
+          !l.href.includes("estados-motos-exclusivas"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../modelos/", rotulo: "Diretório de modelos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const secoesExtra = [
+      {
+        titulo: "Outros rankings",
+        links: linksOutrosRankModelosCarrosExc,
+      },
+    ];
+    if (marcasNoRanking.length) {
+      secoesExtra.push({
+        titulo: "Marcas neste ranking",
+        links: marcasNoRanking.map((m) => ({
+          href: slugsMarcaComPagina.has(m.marcaSlug)
+            ? `../../marca/${m.marcaSlug}/`
+            : `../../#/marca/${m.marcaSlug}`,
+          rotulo: m.marcaNome,
+        })),
+      });
+    }
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(
+            `${lider.marcaNome} ${lider.nome}`,
+            null,
+            "carros exclusivos",
+          )
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking?tipo=modelos&exclusivas=carros&com_modelo=1",
+          rotulo: "Abrir ranking interativo de modelos de carros exclusivos →",
+        },
+      ],
+      destaquesTitulo: "Modelos de carros exclusivos por frota",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Modelos de carros exclusivos", url: canonical },
+      ],
+      secoesExtra,
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking?tipo=modelos&exclusivas=carros&com_modelo=1",
+            rotulo: "Painel de modelos exclusivos",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankModelosCarrosExc,
+      ),
+      faq,
+      datasetNome: `Modelos de carros exclusivos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/modelos-carros-exclusivos/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -18654,6 +18967,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/marcas-carros-exclusivos/",
         rotulo: "Marcas de carros exclusivos",
+      },
+      {
+        href: "../rankings/modelos-carros-exclusivos/",
+        rotulo: "Modelos de carros exclusivos",
       },
       {
         href: "../rankings/marcas-motos-exclusivas/",
