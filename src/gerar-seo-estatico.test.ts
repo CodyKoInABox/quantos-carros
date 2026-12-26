@@ -3149,7 +3149,7 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(28);
+    expect(hub).toHaveLength(29);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "cidades-menos-carros/",
@@ -3175,6 +3175,7 @@ describe("rankings específicos (helpers)", () => {
       "estados-mais-onibus/",
       "cidades-veiculos-eletricos/",
       "estados-veiculos-eletricos/",
+      "estados-proporcao-eletricos/",
       "cidades-crescimento-frota/",
       "estados-crescimento-frota/",
       "marcas-mais-registradas/",
@@ -5532,6 +5533,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
       `${URL_BASE}/rankings/estados-veiculos-eletricos/`,
     );
     expect(sitemap).toContain(
+      `${URL_BASE}/rankings/estados-proporcao-eletricos/`,
+    );
+    expect(sitemap).toContain(
       `${URL_BASE}/rankings/cidades-crescimento-frota/`,
     );
     expect(sitemap).toContain(
@@ -5651,7 +5655,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(29);
+    expect(stats.rankings).toBe(30);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -6295,6 +6299,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("estados-mais-onibus/");
     expect(rankings).toContain("cidades-veiculos-eletricos/");
     expect(rankings).toContain("estados-veiculos-eletricos/");
+    expect(rankings).toContain("estados-proporcao-eletricos/");
     expect(rankings).toContain("cidades-crescimento-frota/");
     expect(rankings).toContain("estados-crescimento-frota/");
     expect(rankings).toContain("marcas-mais-registradas/");
@@ -7347,6 +7352,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosEletricos).toContain("../../exclusivos/carros/");
     expect(rankEstadosEletricos).toContain("../../exclusivos/motos/");
     expect(rankEstadosEletricos).toContain("../../brasil/combustivel/");
+    expect(rankEstadosEletricos).toContain("../estados-proporcao-eletricos/");
     expect(rankEstadosEletricos).toContain("../cidades-veiculos-eletricos/");
     expect(rankEstadosEletricos).toContain("../estados-mais-onibus/");
     expect(rankEstadosEletricos).toContain("../estados-mais-caminhoes/");
@@ -7428,6 +7434,133 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect([
       ...rankEstadosEletricos.matchAll(/href="\.\.\/\.\.\/estado\/[a-z]{2}\//g),
     ]).toHaveLength(27);
+
+    const rankEstadosProporcaoEletricos = assertPaginaRankingEspecifico(
+      "rankings/estados-proporcao-eletricos",
+      "Estados com maior proporção de veículos elétricos e híbridos no Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/estados?indicador=eletricos",
+    );
+    expect(rankEstadosProporcaoEletricos).toMatch(
+      /1\.\s*Distrito Federal\s*\(DF\)/,
+    );
+    expect(rankEstadosProporcaoEletricos).toContain(
+      "../../estado/df/combustivel/",
+    );
+    expect(rankEstadosProporcaoEletricos).toContain(
+      "../../estado/sp/combustivel/",
+    );
+    expect(rankEstadosProporcaoEletricos).toContain(
+      "../../estado/mg/combustivel/",
+    );
+    expect(rankEstadosProporcaoEletricos).toMatch(
+      /\d[\d.,]*% · [\d.]+ (?:elétrico ou híbrido|elétricos e híbridos)/,
+    );
+    expect(rankEstadosProporcaoEletricos).not.toMatch(
+      /\b1 elétricos e híbridos\b/,
+    );
+    expect(rankEstadosProporcaoEletricos).toContain("proporção");
+    expect(rankEstadosProporcaoEletricos).toContain("../../exclusivos/carros/");
+    expect(rankEstadosProporcaoEletricos).toContain("../../exclusivos/motos/");
+    expect(rankEstadosProporcaoEletricos).toContain(
+      "../../brasil/combustivel/",
+    );
+    expect(rankEstadosProporcaoEletricos).toContain(
+      "../estados-veiculos-eletricos/",
+    );
+    expect(rankEstadosProporcaoEletricos).toContain(
+      "../cidades-veiculos-eletricos/",
+    );
+    expect(rankEstadosProporcaoEletricos).not.toContain("public/data/");
+    expect(rankEstadosProporcaoEletricos).not.toContain(".json");
+    expect(rankEstadosProporcaoEletricos).toContain(
+      "dados oficiais de combustíveis da SENATRAN",
+    );
+    expect(rankEstadosProporcaoEletricos).not.toContain(
+      "planilha oficial de combustíveis",
+    );
+    expect(rankEstadosProporcaoEletricos).not.toContain("total da planilha");
+    expect(rankEstadosProporcaoEletricos).not.toContain("d_combustivel");
+    expect(rankEstadosProporcaoEletricos).not.toContain("sem inventar");
+    expect(rankEstadosProporcaoEletricos).not.toContain(
+      "sem cruzar outras planilhas",
+    );
+    expect(rankEstadosProporcaoEletricos).not.toContain("frota TOTAL");
+    expect(rankEstadosProporcaoEletricos).toContain(
+      'class="cta" href="../../#/ranking/estados?indicador=eletricos"',
+    );
+    expect(rankEstadosProporcaoEletricos).toContain(
+      "Abrir ranking interativo de proporção de elétricos por estado",
+    );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(
+        rankEstadosProporcaoEletricos,
+      );
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: Distrito Federal \(DF\) — % elétricos e híbridos$/,
+      );
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(
+        metricaPrimeiraLinhaTabela(rankEstadosProporcaoEletricos),
+      );
+      const hrefsUf = [
+        ...rankEstadosProporcaoEletricos.matchAll(
+          /href="\.\.\/\.\.\/estado\/([a-z]{2})\/combustivel\//g,
+        ),
+      ].map((m) => m[1]!);
+      expect(hrefsUf).toHaveLength(27);
+      expect(hrefsUf[0]).toBe("df");
+      expect(hrefsUf).not.toContain("br");
+    }
+    // Tabela em ordem decrescente de % da frota.
+    {
+      const pcts = [
+        ...rankEstadosProporcaoEletricos.matchAll(
+          /(\d[\d.,]+|< 0,01)% · [\d.]+ (?:elétrico ou híbrido|elétricos e híbridos)/g,
+        ),
+      ].map((m) => {
+        const raw = m[1]!;
+        if (raw === "< 0,01") return 0;
+        return Number(raw.replace(/\./g, "").replace(",", "."));
+      });
+      expect(pcts.length).toBe(27);
+      for (let i = 1; i < pcts.length; i += 1) {
+        expect(pcts[i - 1]!).toBeGreaterThanOrEqual(pcts[i]!);
+      }
+    }
+    const metaDescEstadosProporcaoEletricos =
+      rankEstadosProporcaoEletricos.match(
+        /<meta name="description" content="([^"]*)"/,
+      );
+    expect(metaDescEstadosProporcaoEletricos).not.toBeNull();
+    expect(metaDescEstadosProporcaoEletricos![1]!.length).toBeLessThanOrEqual(
+      155,
+    );
+    expect(metaDescEstadosProporcaoEletricos![1]!).toContain(
+      "Distrito Federal",
+    );
+    const mLdEstadosProporcaoEletricos = rankEstadosProporcaoEletricos.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdEstadosProporcaoEletricos).not.toBeNull();
+    const ldEstadosProporcaoEletricos = JSON.parse(
+      mLdEstadosProporcaoEletricos![1]!,
+    );
+    expect(
+      ldEstadosProporcaoEletricos["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosProporcaoEletricos["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    {
+      const { ultimo } = lerBreadcrumbList(rankEstadosProporcaoEletricos);
+      expect(ultimo.item).toBe(
+        `${URL_BASE}/rankings/estados-proporcao-eletricos/`,
+      );
+    }
 
     const rankCidadesCrescimento = assertPaginaRankingEspecifico(
       "rankings/cidades-crescimento-frota",
@@ -7852,7 +7985,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const slugsRankings = linksRankingsEspecificos(1).map((l) =>
         l.href.replace(/\/$/, ""),
       );
-      expect(slugsRankings.length).toBe(28);
+      expect(slugsRankings.length).toBe(29);
       for (const slug of slugsRankings) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${slug}/index.html`),
@@ -8198,6 +8331,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
       'href="../rankings/estados-veiculos-eletricos/"',
     );
     expect(hubMapaDoSite).toContain(
+      'href="../rankings/estados-proporcao-eletricos/"',
+    );
+    expect(hubMapaDoSite).toContain(
       'href="../rankings/cidades-crescimento-frota/"',
     );
     expect(hubMapaDoSite).toContain(
@@ -8404,6 +8540,16 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(htmlCombustivel).toContain("flex");
     expect(htmlCombustivel).toContain("Frota por combustível nos estados");
     expect(htmlCombustivel).toContain("Frota por combustível nas regiões");
+    expect(htmlCombustivel).toContain("Rankings relacionados");
+    expect(htmlCombustivel).toContain(
+      "../../rankings/estados-proporcao-eletricos/",
+    );
+    expect(htmlCombustivel).toContain(
+      "../../rankings/estados-veiculos-eletricos/",
+    );
+    expect(htmlCombustivel).toContain(
+      "../../rankings/cidades-veiculos-eletricos/",
+    );
     for (const r of REGIOES) {
       expect(htmlCombustivel).toContain(`../../regiao/${r.slug}/combustivel/`);
     }
@@ -9139,6 +9285,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "estados-mais-onibus",
         "cidades-veiculos-eletricos",
         "estados-veiculos-eletricos",
+        "estados-proporcao-eletricos",
         "cidades-crescimento-frota",
         "estados-crescimento-frota",
         "marcas-mais-registradas",
@@ -11057,6 +11204,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosEletricos,
         canonical: `${URL_BASE}/rankings/estados-veiculos-eletricos/`,
+      },
+      {
+        html: rankEstadosProporcaoEletricos,
+        canonical: `${URL_BASE}/rankings/estados-proporcao-eletricos/`,
       },
       {
         html: rankCidadesCrescimento,
