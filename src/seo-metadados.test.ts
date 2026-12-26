@@ -943,6 +943,30 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     );
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "por-mil",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-veiculos-por-habitante/",
+    );
+    // `tipo=total` vira null no recorte — mesmo canonical da frota total.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "por-mil",
+        tipoRanking: "total",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-veiculos-por-habitante/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "por-mil",
+        tipoRanking: "automovel",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/carros-por-habitante/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
         tipoRanking: "motocicleta",
       }),
     ).toBe(
@@ -951,6 +975,14 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         indicadorRanking: "motocicletas-por-mil",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/motos-por-habitante/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "por-mil",
+        tipoRanking: "motocicleta",
       }),
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/motos-por-habitante/",
@@ -1268,12 +1300,31 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         rankingOrdemAsc: true,
       }),
     ).toBeUndefined();
+    // por-mil + tipo sem página estática → SPA (não cai em veiculos-por-habitante).
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         indicadorRanking: "por-mil",
+        tipoRanking: "caminhao",
       }),
     ).toBeUndefined();
-    // por-mil + tipo sem página estática → SPA (não cai em veiculos-por-habitante).
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "por-mil",
+        tipoRanking: "onibus",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "por-mil",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "por-mil",
+        rankingOrdemAsc: true,
+      }),
+    ).toBeUndefined();
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "por-mil",
