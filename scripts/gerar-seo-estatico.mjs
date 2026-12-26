@@ -33,6 +33,7 @@
  *   /rankings/cidades-veiculos-eletricos/  /rankings/estados-veiculos-eletricos/
  *   /rankings/estados-proporcao-eletricos/  /rankings/cidades-proporcao-eletricos/
  *   /rankings/cidades-crescimento-frota/  /rankings/estados-crescimento-frota/
+ *   /rankings/estados-frota-mais-nova/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
@@ -2108,6 +2109,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
       rotulo: "Estados onde a frota mais cresceu",
     },
     {
+      href: `${prefix}estados-frota-mais-nova/`,
+      rotulo: "Estados com a frota mais nova",
+    },
+    {
       href: `${prefix}marcas-mais-registradas/`,
       rotulo: "Marcas mais registradas",
     },
@@ -2349,6 +2354,54 @@ export function itensAnoFabricacao(seq) {
     return b.ano - a.ano;
   });
   return itens;
+}
+
+/**
+ * Idade média e ano médio a partir da sequência oficial de ano de fabricação.
+ * Ignora ano 0 (sem informação). Mesmo critério de `idadeMediaAnos` em `src/dim.ts`
+ * (anoRef − média ponderada dos anos informados).
+ *
+ * @param {unknown} seq
+ * @param {number} anoRef ano de referência (ex.: 2026 a partir de `mes_referencia`)
+ * @returns {{ idade: number, anoMedio: number, comAno: number } | null}
+ */
+export function resumoIdadeMediaAnoFabricacao(seq, anoRef) {
+  const mapa = lerSequenciasAnos(seq);
+  const ref = Number(anoRef);
+  if (!Number.isFinite(ref)) return null;
+  let somaAnos = 0;
+  let n = 0;
+  for (const [ano, qtd] of mapa) {
+    if (ano <= 0) continue;
+    const q = Number(qtd) || 0;
+    if (q <= 0) continue;
+    somaAnos += ano * q;
+    n += q;
+  }
+  if (n <= 0) return null;
+  const anoMedio = somaAnos / n;
+  return { idade: ref - anoMedio, anoMedio, comAno: n };
+}
+
+/** Ex.: 12.23 → "12,2 anos". */
+export function formatarIdadeMediaAnos(idade) {
+  const v = Number(idade);
+  if (!Number.isFinite(v)) return "—";
+  return `${v.toLocaleString("pt-BR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })} anos`;
+}
+
+/** Ex.: 2013.77 → "2013,8" (sem separador de milhar — é um ano). */
+export function formatarAnoMedioFabricacao(ano) {
+  const v = Number(ano);
+  if (!Number.isFinite(v)) return "—";
+  return v.toLocaleString("pt-BR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    useGrouping: false,
+  });
 }
 
 /** Quantidade de um slug em lista densa (0 se ausente). */
@@ -5874,6 +5927,19 @@ export function gerarSeoEstatico({
             { href: "../", rotulo: "Frota nacional" },
             ...linksIrmaos("ano-fabricacao"),
             { href: "../../pesquisa/", rotulo: "Pesquisar frota" },
+          ],
+        },
+        {
+          titulo: "Rankings relacionados",
+          links: [
+            {
+              href: "../../rankings/estados-frota-mais-nova/",
+              rotulo: "Estados com a frota mais nova",
+            },
+            {
+              href: "../../rankings/",
+              rotulo: "Hub de rankings",
+            },
           ],
         },
         {
@@ -16282,6 +16348,207 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/estados-frota-mais-nova/ ———
+  {
+    const anoRef = Number(String(mes).slice(0, 4));
+    const ufsDim = dimNacional?.ufs ?? {};
+    const brasilIdade = resumoIdadeMediaAnoFabricacao(
+      dimNacional?.brasil?.ano_fabricacao,
+      anoRef,
+    );
+    if (!brasilIdade) {
+      throw new Error(
+        "dim/nacional.json sem ano_fabricacao nacional válido para idade média",
+      );
+    }
+    const lista = [];
+    for (const agg of [...porUf.values()]) {
+      const dimUf = ufsDim[agg.uf];
+      if (!dimUf?.ano_fabricacao) {
+        throw new Error(
+          `dim/nacional.json sem ano_fabricacao para UF ${agg.uf} (ranking frota mais nova)`,
+        );
+      }
+      const resumo = resumoIdadeMediaAnoFabricacao(
+        dimUf.ano_fabricacao,
+        anoRef,
+      );
+      if (!resumo) {
+        throw new Error(
+          `idade média indisponível para UF ${agg.uf} (sem anos informados)`,
+        );
+      }
+      lista.push({
+        uf: agg.uf,
+        nome: agg.nome,
+        idade: resumo.idade,
+        anoMedio: resumo.anoMedio,
+        comAno: resumo.comAno,
+      });
+    }
+    lista.sort(
+      (a, b) => a.idade - b.idade || a.uf.localeCompare(b.uf, "pt-BR"),
+    );
+    if (lista.length !== 27) {
+      throw new Error(
+        `ranking frota mais nova esperava 27 UFs, obteve ${lista.length}`,
+      );
+    }
+    const lider = lista[0];
+    const maisAntiga = lista[lista.length - 1];
+    const segundoMaisNova = lista[1];
+    const segundoMaisAntiga = lista[lista.length - 2];
+    const idadeLiderFmt = lider ? formatarIdadeMediaAnos(lider.idade) : "";
+    const idadeBrasilFmt = formatarIdadeMediaAnos(brasilIdade.idade);
+    const anoMedioBrasilFmt = formatarAnoMedioFabricacao(brasilIdade.anoMedio);
+    const idadeAntigaFmt = maisAntiga
+      ? formatarIdadeMediaAnos(maisAntiga.idade)
+      : "";
+    const h1 = "Estados com a frota de veículos mais nova do Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados da frota mais nova (menor idade média) à mais antiga em ${competenciaRotulo}, com base nos dados oficiais de ano de fabricação da SENATRAN. A idade média usa o ano de referência ${anoRef} e só conta veículos com ano informado — o mesmo critério das páginas de ano de fabricação do Brasil e de cada estado. A média nacional no mesmo recorte é ${idadeBrasilFmt} (ano médio ${anoMedioBrasilFmt}).`;
+    const descricao = lider
+      ? `Estados com a frota mais nova no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${idadeLiderFmt}.`
+      : `Estados com a frota de veículos mais nova do Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-frota-mais-nova/`;
+    const titulo =
+      "Estados com a frota de veículos mais nova do Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e, i) => {
+      const idadeFmt = formatarIdadeMediaAnos(e.idade);
+      const anoMedioFmt = formatarAnoMedioFabricacao(e.anoMedio);
+      return {
+        rotulo: `${i + 1}. ${e.nome} (${e.uf})`,
+        total: e.comAno,
+        quantidade: `${idadeFmt} · ano médio ${anoMedioFmt} · ${formatarNumero(e.comAno)} veículos`,
+        href: `../../estado/${e.uf.toLowerCase()}/ano-fabricacao/`,
+      };
+    });
+    const faq = [
+      {
+        pergunta: "Qual estado tem a frota de carros mais nova do Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}, dados oficiais de ano de fabricação), ${lider.nome} (${lider.uf}) tem a frota mais nova, com idade média de ${idadeLiderFmt} (ano médio ${formatarAnoMedioFabricacao(lider.anoMedio)}, ${formatarNumero(lider.comAno)} veículos com ano informado)${
+              segundoMaisNova
+                ? `. Em seguida aparece ${segundoMaisNova.nome} (${segundoMaisNova.uf}), com ${formatarIdadeMediaAnos(segundoMaisNova.idade)}`
+                : ""
+            }. A média do Brasil no mesmo recorte é ${idadeBrasilFmt}.`
+          : "Consulte o ranking de idade média da frota por estado no Quantos Carros.",
+      },
+      {
+        pergunta: "Qual estado tem os carros mais antigos do Brasil?",
+        resposta: maisAntiga
+          ? `No mesmo ranking SENATRAN (${competenciaRotulo}), ${maisAntiga.nome} (${maisAntiga.uf}) aparece com a frota mais antiga, idade média de ${idadeAntigaFmt} (ano médio ${formatarAnoMedioFabricacao(maisAntiga.anoMedio)}, ${formatarNumero(maisAntiga.comAno)} veículos com ano informado)${
+              segundoMaisAntiga
+                ? `. Logo acima fica ${segundoMaisAntiga.nome} (${segundoMaisAntiga.uf}), com ${formatarIdadeMediaAnos(segundoMaisAntiga.idade)}`
+                : ""
+            }. A média nacional é ${idadeBrasilFmt}.`
+          : "Consulte o ranking de idade média da frota por estado no Quantos Carros.",
+      },
+      {
+        pergunta: "Qual a idade média da frota por estado no Brasil?",
+        resposta: `A idade média de cada UF é o ano de referência ${anoRef} menos a média ponderada dos anos de fabricação informados nos dados oficiais da SENATRAN (${competenciaRotulo}). Veículos sem ano informado ficam de fora do cálculo. A tabela desta página lista as 27 UFs da mais nova à mais antiga; a média do Brasil no mesmo critério é ${idadeBrasilFmt}.`,
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação pela idade média da frota segundo os dados oficiais de ano de fabricação da SENATRAN.",
+      },
+      {
+        pergunta: "Posso ver o detalhe por ano de fabricação de cada estado?",
+        resposta:
+          "Sim. Cada linha do ranking abre a página de ano de fabricação da UF. Também há a distribuição nacional em Ano de fabricação no Brasil e o painel interativo correspondente.",
+      },
+    ];
+    const linksOutrosRankEstadosFrotaNova = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../../brasil/ano-fabricacao/",
+        rotulo: "Ano de fabricação no Brasil",
+      },
+      {
+        href: "../estados-crescimento-frota/",
+        rotulo: "Estados onde a frota mais cresceu",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("estados-frota-mais-nova") &&
+          !l.href.includes("estados-crescimento-frota"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.comAno ?? 0,
+      valorNumeroTexto: idadeLiderFmt || undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(
+            lider.nome,
+            lider.uf,
+            "idade média da frota",
+          )
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/brasil/ano-fabricacao",
+          rotulo: "Abrir painel interativo de ano de fabricação no Brasil →",
+        },
+      ],
+      destaquesTitulo:
+        "Estados por idade média da frota (mais nova → mais antiga)",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        {
+          nome: "Estados com a frota mais nova",
+          url: canonical,
+        },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosFrotaNova,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          {
+            href: "../../brasil/ano-fabricacao/",
+            rotulo: "Ano de fabricação",
+          },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/brasil/ano-fabricacao",
+            rotulo: "Painel de ano de fabricação",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstadosFrotaNova,
+      ),
+      faq,
+      datasetNome: `Estados com a frota de veículos mais nova do Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-frota-mais-nova/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/marcas-mais-registradas/ ———
   {
     const lista = rankingMarcas;
@@ -17319,6 +17586,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-crescimento-frota/",
         rotulo: "Estados onde a frota mais cresceu",
+      },
+      {
+        href: "../rankings/estados-frota-mais-nova/",
+        rotulo: "Estados com a frota mais nova",
       },
       {
         href: "../rankings/modelos-mais-registrados/",
