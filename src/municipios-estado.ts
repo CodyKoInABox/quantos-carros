@@ -23,8 +23,10 @@ import { botaoFavorito } from "./favoritos";
 import { esc } from "./html";
 import {
   aplicarOrdEmParams,
+  ariaSortDeDirecao,
   formatarOrdUrl,
   lerOrdDoHash,
+  type AriaSort,
   type DirecaoOrdUrl,
   type EstadoOrdUrl,
 } from "./ordenacao-url";
@@ -69,6 +71,13 @@ export const ROTULO_INDICADOR_ELETRICOS_PCT_MUNICIPIOS_LUGAR = "Elétricos (%)";
 /** Rótulo da coluna / data-rotulo — elétricos (pt-BR). */
 export const ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR =
   "% de elétricos e híbridos";
+
+/**
+ * Rótulo mobile (`data-rotulo`) da célula Frota total quando um indicador
+ * especial está ativo — no modo clássico a frota fica sem rótulo (valor
+ * principal ao lado do nome).
+ */
+export const ROTULO_FROTA_TOTAL_MUNICIPIOS_LUGAR = "Frota total";
 
 /**
  * Padrão de `?ord=` com indicador especial em `#/estado/<UF>`:
@@ -1419,8 +1428,25 @@ export function htmlCelulaEletricosPctMunicipioEstado(
 }
 
 /**
+ * `aria-sort` das colunas quando um indicador especial (`idade-media` /
+ * `eletricos-pct`) está ativo: só a coluna do indicador carrega ascending /
+ * descending; Município / Frota / por mil / população ficam `"none"`.
+ */
+export function ariaSortMunicipiosEstadoComIndicador(
+  coluna: "nome" | "indicador" | "total" | "porMil" | "populacao",
+  direcaoIndicador: DirecaoOrdUrl,
+): AriaSort {
+  if (coluna === "indicador") {
+    return ariaSortDeDirecao(true, direcaoIndicador);
+  }
+  return "none";
+}
+
+/**
  * Linhas `<tr>` com coluna de indicador especial (mapa numérico) ativa
- * logo após o nome. Frota / por mil / população ficam à direita.
+ * logo após o nome. Frota leva `data-rotulo` (cartão mobile); por mil /
+ * população idem. No modo clássico (sem indicador) a frota continua sem
+ * rótulo — valor principal ao lado do nome.
  */
 export function htmlLinhasMunicipiosEstadoValorMapa(
   linhas: readonly MunicipioLugar[],
@@ -1437,7 +1463,7 @@ export function htmlLinhasMunicipiosEstadoValorMapa(
       return (
         `<tr><th scope="row">${htmlNomeMunicipioLugar(m, pos, { mostrarUf })}</th>` +
         celulaValor(valor, maxLider) +
-        `<td class="num">${formatarInteiro(m.total)}</td>` +
+        `<td class="num" data-rotulo="${esc(ROTULO_FROTA_TOTAL_MUNICIPIOS_LUGAR)}">${formatarInteiro(m.total)}</td>` +
         `<td class="num" data-rotulo="Por 1.000 hab.">${m.porMil === null ? FORMAT_VAZIO : formatarPorMil(m.porMil)}</td>` +
         `<td class="num" data-rotulo="População">${formatarInteiro(m.populacao)}</td>` +
         `</tr>`

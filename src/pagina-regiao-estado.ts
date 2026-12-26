@@ -152,6 +152,7 @@ import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import { lerFavoritos } from "./favoritos";
 import { botaoLimparFiltroRanking } from "./comparar-ranking-ux";
 import {
+  ariaSortMunicipiosEstadoComIndicador,
   contarFavoritasNoLugar,
   controlesListaMunicipiosVisiveis,
   csvMunicipiosEstado,
@@ -1082,11 +1083,12 @@ function tabelaMunicipios(
 
 function botaoOrdemMun(
   ordem: OrdemMunicipiosEstado,
-  atual: OrdemMunicipiosEstado,
+  /** Coluna clássica ativa; `null` = indicador especial (nenhuma clássica). */
+  atual: OrdemMunicipiosEstado | null,
   rotulo: string,
   numerico = true,
 ): string {
-  const ativo = ordem === atual;
+  const ativo = atual !== null && ordem === atual;
   const info = infoOrdemMunicipiosEstado(ordem);
   const aria = ativo ? (info.crescente ? "ascending" : "descending") : "none";
   return (
@@ -1122,8 +1124,9 @@ function botaoOrdemMunIndicador(
   direcao: DirecaoOrdUrl,
 ): string {
   const crescente = direcao === "asc";
+  const aria = ariaSortMunicipiosEstadoComIndicador("indicador", direcao);
   return (
-    `<th scope="col" class="num" aria-sort="${crescente ? "ascending" : "descending"}">` +
+    `<th scope="col" class="num" aria-sort="${aria}">` +
     `<button type="button" class="br-ordenar lug-mun-ordenar ativo" data-ordem="${esc(indicador)}" aria-description="Ordenável">${esc(rotulo)}` +
     ` <span aria-hidden="true">${crescente ? "▲" : "▼"}</span>` +
     `</button></th>`
@@ -1220,8 +1223,7 @@ function tabelaMunicipiosEstadoIndicadorHtml(
   maxLider: number,
   mostrarUf: boolean,
 ): string {
-  // Colunas clássicas ficam inativas (trocar reinicia o indicador).
-  const ordemInativa = "nome" as OrdemMunicipiosEstado;
+  // Nenhuma coluna clássica ativa — só o indicador carrega aria-sort ≠ none.
   const rotuloColuna =
     indicador === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT
       ? ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR
@@ -1245,11 +1247,11 @@ function tabelaMunicipiosEstadoIndicadorHtml(
   return (
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes lug-tabela-municipios">` +
     `<thead><tr>` +
-    botaoOrdemMun("nome", ordemInativa, "Município", false) +
+    botaoOrdemMun("nome", null, "Município", false) +
     botaoOrdemMunIndicador(indicador, rotuloColuna, direcao) +
-    botaoOrdemMun("total", ordemInativa, "Frota total") +
-    botaoOrdemMun("porMil", ordemInativa, "Por 1.000 hab.") +
-    botaoOrdemMun("populacao", ordemInativa, "População") +
+    botaoOrdemMun("total", null, "Frota total") +
+    botaoOrdemMun("porMil", null, "Por 1.000 hab.") +
+    botaoOrdemMun("populacao", null, "População") +
     `</tr></thead><tbody>${corpo}</tbody></table></div>`
   );
 }

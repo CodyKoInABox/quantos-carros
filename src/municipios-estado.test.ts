@@ -18,8 +18,10 @@ import {
   ORD_ELETRICOS_PCT_MUNICIPIOS_LUGAR_PADRAO,
   ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO,
   ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR,
+  ROTULO_FROTA_TOTAL_MUNICIPIOS_LUGAR,
   ROTULO_INDICADOR_ELETRICOS_PCT_MUNICIPIOS_LUGAR,
   ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR,
+  ariaSortMunicipiosEstadoComIndicador,
   atalhoCompararCapitalMunicipioEstado,
   botaoCidadeAleatoriaTabela,
   botaoSortearDueloMunicipiosTabela,
@@ -840,6 +842,18 @@ describe("municipios-estado-lista-moderno.css (isolado)", () => {
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("overflow-x: clip");
     expect(pagina).toContain("rotuloBotaoMaisMunicipios");
+  });
+
+  it("cartões ≤768: indicador com data-rotulo em largura total (não divide com Frota)", () => {
+    expect(css).toContain("@media (max-width: 768px)");
+    expect(css).toContain("td.rm-valor-celula[data-rotulo]");
+    expect(css).toContain('data-rotulo="Frota total"');
+    expect(css).toMatch(
+      /@media \(max-width:\s*768px\)[\s\S]*rm-valor-celula\[data-rotulo\][\s\S]*max-width:\s*100%/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*768px\)[\s\S]*data-rotulo="Frota total"[\s\S]*flex:\s*1\s+1\s+100%/,
+    );
   });
 
   it("refina busca, linhas clicáveis, hover/focus e tabular-nums na coluna 64rem", () => {
@@ -2186,7 +2200,19 @@ describe("indicador=idade-media em #/estado/<UF>", () => {
     expect(html).toContain("12,40 anos");
     expect(html).toContain("Campinas");
     expect(html).toMatch(/data-rotulo="Idade média da frota"[^>]*>–</);
+    // Cartão mobile: indicador e Frota total com rótulos próprios (não misturar).
+    expect(html).toContain(
+      `data-rotulo="${ROTULO_FROTA_TOTAL_MUNICIPIOS_LUGAR}"`,
+    );
+    expect(html).toContain('data-rotulo="Frota total">800<');
+    expect(html).toContain('data-rotulo="Por 1.000 hab."');
+    expect(html).toContain('data-rotulo="População"');
     expect(html).toContain('href="#/municipio/');
+    // Ordem das células: indicador → frota → por mil → população.
+    const idxIdade = html.indexOf('data-rotulo="Idade média da frota"');
+    const idxFrota = html.indexOf('data-rotulo="Frota total"');
+    expect(idxIdade).toBeGreaterThan(-1);
+    expect(idxFrota).toBeGreaterThan(idxIdade);
 
     const opcoesEstado = opcoesSeletorOrdemMunicipiosEstado(true);
     expect(opcoesEstado.map((o) => o.valor)).toContain("idade-media");
@@ -2199,6 +2225,28 @@ describe("indicador=idade-media em #/estado/<UF>", () => {
     expect(
       opcoesSeletorOrdemMunicipiosEstado(false).map((o) => o.valor),
     ).not.toContain("idade-media");
+  });
+
+  it("aria-sort: só a coluna do indicador ativo (idade-media) carrega direção", () => {
+    expect(ariaSortMunicipiosEstadoComIndicador("indicador", "desc")).toBe(
+      "descending",
+    );
+    expect(ariaSortMunicipiosEstadoComIndicador("indicador", "asc")).toBe(
+      "ascending",
+    );
+    for (const col of ["nome", "total", "porMil", "populacao"] as const) {
+      expect(ariaSortMunicipiosEstadoComIndicador(col, "desc")).toBe("none");
+      expect(ariaSortMunicipiosEstadoComIndicador(col, "asc")).toBe("none");
+    }
+    const pagina = readFileSync(
+      new URL("./pagina-regiao-estado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("ariaSortMunicipiosEstadoComIndicador");
+    // Indicador ativo: colunas clássicas com atual=null (não "nome").
+    expect(pagina).toContain('botaoOrdemMun("nome", null, "Município", false)');
+    expect(pagina).toContain('botaoOrdemMun("total", null, "Frota total")');
+    expect(pagina).not.toContain('const ordemInativa = "nome"');
   });
 
   it("ida e volta URL ↔ estado: SP valor-asc e MG padrão (desc)", () => {
@@ -2467,7 +2515,21 @@ describe("indicador=eletricos-pct em #/estado/<UF>", () => {
     expect(html).toContain("2,45%");
     expect(html).toContain("Campinas");
     expect(html).toMatch(/data-rotulo="% de elétricos e híbridos"[^>]*>–</);
+    // Cartão mobile: % elétricos e Frota total com rótulos próprios.
+    expect(html).toContain(
+      `data-rotulo="${ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR}"`,
+    );
+    expect(html).toContain(
+      `data-rotulo="${ROTULO_FROTA_TOTAL_MUNICIPIOS_LUGAR}"`,
+    );
+    expect(html).toContain('data-rotulo="Frota total">800<');
+    expect(html).toContain('data-rotulo="Por 1.000 hab."');
+    expect(html).toContain('data-rotulo="População"');
     expect(html).toContain('href="#/municipio/');
+    const idxPct = html.indexOf('data-rotulo="% de elétricos e híbridos"');
+    const idxFrota = html.indexOf('data-rotulo="Frota total"');
+    expect(idxPct).toBeGreaterThan(-1);
+    expect(idxFrota).toBeGreaterThan(idxPct);
 
     const opcoesEstado = opcoesSeletorOrdemMunicipiosEstado(true);
     expect(opcoesEstado.map((o) => o.valor)).toContain("eletricos-pct");
@@ -2479,6 +2541,17 @@ describe("indicador=eletricos-pct em #/estado/<UF>", () => {
     expect(
       opcoesSeletorOrdemMunicipiosEstado(false).map((o) => o.valor),
     ).not.toContain("eletricos-pct");
+  });
+
+  it("aria-sort: só a coluna eletricos-pct carrega direção (clássicas none)", () => {
+    expect(ariaSortMunicipiosEstadoComIndicador("indicador", "desc")).toBe(
+      "descending",
+    );
+    expect(ariaSortMunicipiosEstadoComIndicador("indicador", "asc")).toBe(
+      "ascending",
+    );
+    expect(ariaSortMunicipiosEstadoComIndicador("nome", "asc")).toBe("none");
+    expect(ariaSortMunicipiosEstadoComIndicador("total", "desc")).toBe("none");
   });
 
   it("coexiste com idade-media e não vaza para #/regiao", () => {
