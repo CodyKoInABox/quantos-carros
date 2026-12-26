@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   HASH_RANKING_MARCAS,
   chavePaginaRota,
+  extrairTemaBrasil,
+  extrairTemaEstado,
+  extrairTemaMunicipio,
+  extrairTemaRegiao,
   hashAliasCanonico,
   hashEstado,
   hashMarca,
@@ -10,6 +14,7 @@ import {
   hashRanking,
   hashRegiao,
   lerRota,
+  normalizarSlugTematico,
   slugNome,
 } from "./rotas";
 import { lerEstadoRankingEstados } from "./ranking-estados";
@@ -635,5 +640,117 @@ describe("rota #/comparar/regioes", () => {
       aba: "regioes",
       itens: ["sudeste", "nordeste"],
     });
+  });
+});
+
+describe("aliases amigáveis de sub-rotas temáticas", () => {
+  it("normalizarSlugTematico mapeia aliases e canônicos (case-insensitive)", () => {
+    expect(normalizarSlugTematico("idade")).toBe("ano-fabricacao");
+    expect(normalizarSlugTematico("COMBUSTIVEIS")).toBe("combustivel");
+    expect(normalizarSlugTematico("Cor")).toBe("cores");
+    expect(normalizarSlugTematico("tipos")).toBe("tipos-de-veiculos");
+    expect(normalizarSlugTematico("evolucao")).toBe("historico");
+    expect(normalizarSlugTematico("ano-fabricacao")).toBe("ano-fabricacao");
+    expect(normalizarSlugTematico("combustivel")).toBe("combustivel");
+    expect(normalizarSlugTematico("inexistente")).toBeNull();
+    expect(normalizarSlugTematico("marcas", "brasil")).toBeNull();
+    expect(normalizarSlugTematico("marcas", "estado-regiao")).toBe("marcas");
+  });
+
+  it("lerRota aceita aliases sem cair no mapa", () => {
+    expect(lerRota("#/brasil/idade")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/brasil/combustiveis")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/brasil/cor")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/brasil/tipos")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/brasil/evolucao")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/BRASIL/IDADE/")).toEqual({ pagina: "brasil" });
+
+    expect(lerRota("#/estado/SP/idade")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/estado/SP/combustiveis")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+
+    expect(lerRota("#/regiao/sudeste/evolucao")).toEqual({
+      pagina: "regiao",
+      slug: "sudeste",
+    });
+
+    expect(lerRota("#/municipio/3550308/cor")).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
+    });
+    expect(lerRota("#/municipio/3550308-sao-paulo/combustiveis")).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
+    });
+  });
+
+  it("extrairTema* devolve sempre o slug canônico", () => {
+    expect(extrairTemaBrasil("#/brasil/idade")).toBe("ano-fabricacao");
+    expect(extrairTemaBrasil("#/brasil/tipos")).toBe("tipos-de-veiculos");
+    expect(extrairTemaBrasil("#/brasil/cor")).toBe("cores");
+    expect(extrairTemaBrasil("#/brasil/combustiveis")).toBe("combustivel");
+    expect(extrairTemaBrasil("#/brasil/evolucao")).toBe("historico");
+    expect(extrairTemaBrasil("#/BRASIL/IDADE/")).toBe("ano-fabricacao");
+    expect(extrairTemaBrasil("#/brasil/idade?q=2010")).toBe("ano-fabricacao");
+    expect(extrairTemaBrasil("#/brasil")).toBeNull();
+
+    expect(extrairTemaEstado("#/estado/SP/combustiveis")).toBe("combustivel");
+    expect(extrairTemaEstado("#/estado/sp/IDADE")).toBe("ano-fabricacao");
+    expect(extrairTemaEstado("#/estado/SP")).toBeNull();
+
+    expect(extrairTemaRegiao("#/regiao/sudeste/evolucao")).toBe("historico");
+    expect(extrairTemaRegiao("#/regiao/sudeste/tipos")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(extrairTemaRegiao("#/regiao/sudeste")).toBeNull();
+
+    expect(extrairTemaMunicipio("#/municipio/3550308/cor")).toBe("cores");
+    expect(extrairTemaMunicipio("#/municipio/3550308-sao-paulo/idade")).toBe(
+      "ano-fabricacao",
+    );
+    expect(extrairTemaMunicipio("#/municipio/3550308")).toBeNull();
+  });
+
+  it("hashAliasCanonico reescreve aliases para o hash canônico", () => {
+    expect(hashAliasCanonico("#/brasil/idade")).toBe("#/brasil/ano-fabricacao");
+    expect(hashAliasCanonico("#/brasil/tipos?q=moto")).toBe(
+      "#/brasil/tipos-de-veiculos?q=moto",
+    );
+    expect(hashAliasCanonico("#/estado/SP/combustiveis")).toBe(
+      "#/estado/SP/combustivel",
+    );
+    expect(hashAliasCanonico("#/regiao/sudeste/evolucao")).toBe(
+      "#/regiao/sudeste/historico",
+    );
+    expect(hashAliasCanonico("#/municipio/3550308/cor")).toBe(
+      "#/municipio/3550308/cores",
+    );
+    expect(hashAliasCanonico("#/municipio/3550308-sao-paulo/cor")).toBe(
+      "#/municipio/3550308-sao-paulo/cores",
+    );
+    // Canônicos não geram rewrite.
+    expect(hashAliasCanonico("#/brasil/ano-fabricacao")).toBeNull();
+    expect(hashAliasCanonico("#/estado/SP/combustivel")).toBeNull();
+  });
+
+  it("hash* helpers geram URL canônica a partir do tema normalizado", () => {
+    expect(
+      hashEstado("SP", extrairTemaEstado("#/estado/SP/combustiveis")),
+    ).toBe("#/estado/SP/combustivel");
+    expect(
+      hashRegiao("sudeste", extrairTemaRegiao("#/regiao/sudeste/evolucao")),
+    ).toBe("#/regiao/sudeste/historico");
+    expect(
+      hashMunicipio(
+        "3550308",
+        "São Paulo",
+        extrairTemaMunicipio("#/municipio/3550308/cor"),
+      ),
+    ).toBe("#/municipio/3550308-sao-paulo/cores");
   });
 });

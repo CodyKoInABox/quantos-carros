@@ -94,6 +94,7 @@ import { sortearMunicipioAleatorio } from "./municipio-aleatorio";
 import {
   HASH_BRASIL,
   HASH_PESQUISA,
+  extrairTemaMunicipio,
   hashEstado,
   hashMunicipio,
   hashRegiao,
@@ -194,32 +195,13 @@ export type TemaMunicipio =
   | "tipos-de-veiculos"
   | "historico";
 
-const TEMAS_MUNICIPIO = [
-  "exclusivos",
-  "marcas",
-  "modelos",
-  "combustivel",
-  "cores",
-  "ano-fabricacao",
-  "tipos-de-veiculos",
-  "historico",
-] as const satisfies readonly TemaMunicipio[];
-
-const TEMAS_MUNICIPIO_SET: ReadonlySet<string> = new Set(TEMAS_MUNICIPIO);
-
-const RE_TEMA_MUNICIPIO =
-  /^#\/municipio\/\d{7}(?:-[a-z0-9-]*)?(?:\/(exclusivos|marcas|modelos|combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico))?\/?$/i;
-
 /**
  * Tema da sub-rota `#/municipio/<cod>/<tema>`, ou `null` sem tema (e fora
- * dessa página). Case-insensitive; query é ignorada no caminho.
+ * dessa página). Case-insensitive; aceita aliases amigáveis (`idade`,
+ * `combustiveis`, …) e devolve sempre o slug canônico. Query é ignorada.
  */
 export function temaRotaMunicipio(hash: string): TemaMunicipio | null {
-  const caminho = hash.split("?")[0] ?? hash;
-  const m = RE_TEMA_MUNICIPIO.exec(caminho);
-  if (!m?.[1]) return null;
-  const slug = m[1].toLowerCase();
-  return TEMAS_MUNICIPIO_SET.has(slug) ? (slug as TemaMunicipio) : null;
+  return extrairTemaMunicipio(hash);
 }
 
 /**

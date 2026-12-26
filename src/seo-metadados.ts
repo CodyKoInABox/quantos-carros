@@ -5,7 +5,13 @@
  */
 
 import type { Rota } from "./rotas";
-import { slugNome } from "./rotas";
+import {
+  extrairTemaBrasil,
+  extrairTemaEstado,
+  extrairTemaMunicipio,
+  extrairTemaRegiao,
+  slugNome,
+} from "./rotas";
 import { NOME_SITE } from "./titulos";
 
 /** URL canônica (espelha `seo-meta` / `index.html`). */
@@ -348,13 +354,7 @@ export function rotuloBreadcrumbBrasilTema(tema: TemaBrasilSeo): string {
 
 /** Extrai o slug temático de `#/brasil/<tema>` (ignora query; null se hub). */
 export function temaBrasilDoHash(hash: string): TemaBrasilSeo | null {
-  const path = (hash.split("?")[0] ?? "").trim();
-  const m =
-    /^#\/brasil\/(combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico)\/?$/i.exec(
-      path,
-    );
-  if (!m) return null;
-  return m[1]!.toLowerCase() as TemaBrasilSeo;
+  return extrairTemaBrasil(hash);
 }
 
 /** Hash canônico SPA: `#/brasil` ou `#/brasil/<tema>`. */
@@ -390,9 +390,6 @@ export const TEMAS_ESTADO_REGIAO_SEO: readonly TemaEstadoRegiaoSeo[] = [
   "exclusivos",
   "historico",
 ] as const;
-
-const RE_TEMA_ESTADO_REGIAO =
-  "combustivel|cores|ano-fabricacao|tipos-de-veiculos|marcas|modelos|exclusivos|historico";
 
 /**
  * Nomes oficiais das 27 UFs (IBGE) — para títulos locativos naturais
@@ -624,24 +621,12 @@ export function rotuloBreadcrumbEstadoRegiaoTema(
 
 /** Extrai o slug temático de `#/estado/<uf>/<tema>` (ignora query; null se hub). */
 export function temaEstadoDoHash(hash: string): TemaEstadoRegiaoSeo | null {
-  const path = (hash.split("?")[0] ?? "").trim();
-  const m = new RegExp(
-    `^#\\/estado\\/[a-z]{2}\\/(${RE_TEMA_ESTADO_REGIAO})\\/?$`,
-    "i",
-  ).exec(path);
-  if (!m) return null;
-  return m[1]!.toLowerCase() as TemaEstadoRegiaoSeo;
+  return extrairTemaEstado(hash);
 }
 
 /** Extrai o slug temático de `#/regiao/<slug>/<tema>` (ignora query; null se hub). */
 export function temaRegiaoDoHash(hash: string): TemaEstadoRegiaoSeo | null {
-  const path = (hash.split("?")[0] ?? "").trim();
-  const m = new RegExp(
-    `^#\\/regiao\\/[a-z0-9-]+\\/(${RE_TEMA_ESTADO_REGIAO})\\/?$`,
-    "i",
-  ).exec(path);
-  if (!m) return null;
-  return m[1]!.toLowerCase() as TemaEstadoRegiaoSeo;
+  return extrairTemaRegiao(hash);
 }
 
 /** Hash canônico SPA: `#/estado/<UF>` ou `#/estado/<UF>/<tema>`. */
@@ -726,9 +711,6 @@ export const TEMAS_MUNICIPIO_SEO: readonly TemaMunicipioSeo[] = [
   "historico",
 ] as const;
 
-const RE_TEMA_MUNICIPIO =
-  "exclusivos|marcas|modelos|combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico";
-
 /**
  * Copy SEO dos temas municipais — sem inventar totais.
  * `locativo` já vem com preposição (`em São Paulo (SP)`).
@@ -758,13 +740,7 @@ export function rotuloBreadcrumbMunicipioTema(tema: TemaMunicipioSeo): string {
 
 /** Extrai o slug temático de `#/municipio/<cod>/<tema>` (ignora query; null se hub). */
 export function temaMunicipioDoHash(hash: string): TemaMunicipioSeo | null {
-  const path = (hash.split("?")[0] ?? "").trim();
-  const m = new RegExp(
-    `^#\\/municipio\\/\\d{7}(?:-[a-z0-9-]*)?\\/(${RE_TEMA_MUNICIPIO})\\/?$`,
-    "i",
-  ).exec(path);
-  if (!m) return null;
-  return m[1]!.toLowerCase() as TemaMunicipioSeo;
+  return extrairTemaMunicipio(hash);
 }
 
 /** Hash canônico SPA: `#/municipio/<cod>` ou `#/municipio/<cod>/<tema>`. */

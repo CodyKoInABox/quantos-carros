@@ -890,6 +890,25 @@ describe("seo-metadados — tema Brasil histórico", () => {
     expect(temaBrasilDoHash("#/brasil/cores")).toBe("cores");
   });
 
+  it("temaBrasilDoHash normaliza aliases amigáveis para o canônico", () => {
+    expect(temaBrasilDoHash("#/brasil/idade")).toBe("ano-fabricacao");
+    expect(temaBrasilDoHash("#/brasil/combustiveis")).toBe("combustivel");
+    expect(temaBrasilDoHash("#/brasil/cor")).toBe("cores");
+    expect(temaBrasilDoHash("#/brasil/tipos")).toBe("tipos-de-veiculos");
+    expect(temaBrasilDoHash("#/brasil/evolucao")).toBe("historico");
+    expect(urlCanonicoBrasilTema(temaBrasilDoHash("#/brasil/idade")!)).toBe(
+      "https://codykoinabox.github.io/quantos-carros/brasil/ano-fabricacao/",
+    );
+    expect(urlCanonicoBrasilTema(temaBrasilDoHash("#/brasil/tipos")!)).toBe(
+      "https://codykoinabox.github.io/quantos-carros/brasil/tipos-de-veiculos/",
+    );
+    expect(
+      frasesSeoPorRota(lerRota("#/brasil/idade"), {
+        temaBrasil: temaBrasilDoHash("#/brasil/idade")!,
+      }).url,
+    ).toMatch(/\/brasil\/ano-fabricacao\/$/);
+  });
+
   it("canonical de histórico aponta para /brasil/historico/", () => {
     expect(urlCanonicoBrasilTema("historico")).toBe(
       "https://codykoinabox.github.io/quantos-carros/brasil/historico/",
@@ -938,6 +957,29 @@ describe("seo-metadados — temas estado/região exclusivos e histórico", () =>
     expect(temaRegiaoDoHash("#/regiao/nordeste/historico")).toBe("historico");
     expect(temaEstadoDoHash("#/estado/SP")).toBeNull();
     expect(temaRegiaoDoHash("#/regiao/sul")).toBeNull();
+  });
+
+  it("temaEstadoDoHash / temaRegiaoDoHash normalizam aliases amigáveis", () => {
+    expect(temaEstadoDoHash("#/estado/SP/combustiveis")).toBe("combustivel");
+    expect(temaEstadoDoHash("#/estado/SP/idade")).toBe("ano-fabricacao");
+    expect(temaRegiaoDoHash("#/regiao/sudeste/evolucao")).toBe("historico");
+    expect(temaRegiaoDoHash("#/regiao/sudeste/cor")).toBe("cores");
+    expect(
+      urlCanonicoEstadoTema(
+        "SP",
+        temaEstadoDoHash("#/estado/SP/combustiveis")!,
+      ),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/sp/combustivel/",
+    );
+    expect(
+      urlCanonicoRegiaoTema(
+        "sudeste",
+        temaRegiaoDoHash("#/regiao/sudeste/evolucao")!,
+      ),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/regiao/sudeste/historico/",
+    );
   });
 
   it("canonicals de exclusivos/histórico apontam para URLs estáticas reais", () => {
