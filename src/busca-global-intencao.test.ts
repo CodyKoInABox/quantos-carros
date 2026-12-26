@@ -24,6 +24,7 @@ import {
   HASH_MOTOS_EXCLUSIVAS_INTENCAO,
   HASH_RANKING_ESTADOS_CRESCIMENTO_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
+  HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
@@ -37,6 +38,7 @@ import {
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
@@ -52,6 +54,7 @@ import {
   hashRankingTerritorialComOrdAscIntencao,
   ORD_RANKING_TERRITORIAL_ASC_INTENCAO,
   temIntencaoCrescimentoRankingTokens,
+  temIntencaoEletricosPctTokens,
   temIntencaoFrotaPorMilTokens,
   temIntencaoMotosPctTokens,
   temIntencaoOrdemCrescenteTokens,
@@ -892,6 +895,12 @@ describe("detectarPaginasIntencao", () => {
     expect(HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO).toBe(
       "#/ranking/estados?indicador=motos-pct",
     );
+    expect(HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO).toBe(
+      "#/ranking/municipios?indicador=eletricos-pct",
+    );
+    expect(HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO).toBe(
+      "#/ranking/estados?indicador=eletricos-pct",
+    );
     // tipo-pct: `tipo` antes de `indicador` (hashRankingMunicipios/Estados).
     expect(hashRankingMunicipiosTipoPctIntencao("caminhao")).toBe(
       "#/ranking/municipios?tipo=caminhao&indicador=tipo-pct",
@@ -960,6 +969,52 @@ describe("detectarPaginasIntencao", () => {
     );
   });
 
+  it("temIntencaoEletricosPctTokens — proporção / % de elétricos e híbridos", () => {
+    expect(
+      temIntencaoEletricosPctTokens(["maior", "proporcao", "de", "eletricos"]),
+    ).toBe(true);
+    expect(
+      temIntencaoEletricosPctTokens(["maior", "%", "de", "eletricos"]),
+    ).toBe(true);
+    expect(
+      temIntencaoEletricosPctTokens(["proporcao", "de", "carros", "eletricos"]),
+    ).toBe(true);
+    expect(
+      temIntencaoEletricosPctTokens([
+        "maior",
+        "percentual",
+        "de",
+        "veiculos",
+        "eletricos",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoEletricosPctTokens([
+        "participacao",
+        "de",
+        "hibridos",
+        "por",
+        "cidade",
+      ]),
+    ).toBe(true);
+    expect(temLexPctFrotaTokens(["maior", "%", "de", "eletricos"])).toBe(true);
+    // Volume absoluto sem lexema de % permanece em `eletricos`.
+    expect(
+      temIntencaoEletricosPctTokens([
+        "cidades",
+        "com",
+        "mais",
+        "carros",
+        "eletricos",
+      ]),
+    ).toBe(false);
+    expect(temIntencaoEletricosPctTokens(["mais", "eletricos"])).toBe(false);
+    // Sem elétrico/híbrido não é eletricos-pct.
+    expect(
+      temIntencaoEletricosPctTokens(["maior", "proporcao", "de", "motos"]),
+    ).toBe(false);
+  });
+
   it("temIntencaoTipoPctTokens — proporção de tipos SENATRAN (não motos)", () => {
     expect(
       temLexPctFrotaTokens(["maior", "proporcao", "de", "caminhoes"]),
@@ -1001,6 +1056,13 @@ describe("detectarPaginasIntencao", () => {
     // Motos continuam em motos-pct (não tipo-pct).
     expect(temIntencaoTipoPctTokens(["proporcao", "de", "motos"])).toBe(false);
     expect(temIntencaoMotosPctTokens(["proporcao", "de", "motos"])).toBe(true);
+    // Elétricos/híbridos ficam em eletricos-pct (não tipo-pct / automovel).
+    expect(
+      temIntencaoTipoPctTokens(["proporcao", "de", "carros", "eletricos"]),
+    ).toBe(false);
+    expect(
+      temIntencaoEletricosPctTokens(["proporcao", "de", "carros", "eletricos"]),
+    ).toBe(true);
     // Sem tipo concreto.
     expect(temIntencaoTipoPctTokens(["maior", "proporcao"])).toBe(false);
   });
@@ -1904,6 +1966,30 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     [
       "porcentagem de motos por estado",
       HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
+    ],
+    [
+      "cidades com maior proporção de carros elétricos",
+      HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
+    ],
+    [
+      "cidades com maior % de elétricos",
+      HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
+    ],
+    [
+      "proporção de elétricos por cidade",
+      HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
+    ],
+    [
+      "estados com maior proporção de carros elétricos",
+      HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
+    ],
+    [
+      "estados com maior % de veículos elétricos",
+      HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
+    ],
+    [
+      "proporção de elétricos por estado",
+      HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
     ],
     [
       "cidades com maior proporção de caminhões",
