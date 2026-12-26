@@ -1692,6 +1692,13 @@ describe("seo-meta — metadados por rota", () => {
         url: URL_CANONICA + "rankings/carros-por-habitante/",
       },
       {
+        hash: "#/ranking/municipios?indicador=por-mil",
+        titulo:
+          /cidades com mais veículos por habitante|veículos por habitante/i,
+        descricao: /veículos por habitante|densidade da frota por 1\.000/i,
+        url: URL_CANONICA + "rankings/cidades-veiculos-por-habitante/",
+      },
+      {
         hash: "#/ranking/municipios?indicador=motocicletas-por-mil",
         titulo: /cidades com mais motos por habitante/i,
         descricao: /motos por habitante|motocicletas por 1\.000/i,
@@ -1833,6 +1840,44 @@ describe("seo-meta — metadados por rota", () => {
 
     // por-mil + automovel/moto → mesmas páginas de *-por-mil (título pode
     // coincidir após o teto SERP; validamos só o canonical aqui).
+    expect(
+      metaPorRota(
+        lerRota("#/ranking/municipios"),
+        filtrosRankingDoHash(
+          "#/ranking/municipios?indicador=por-mil&tipo=automovel",
+        ),
+      ).url,
+    ).toBe(URL_CANONICA + "rankings/carros-por-habitante/");
+    expect(
+      metaPorRota(
+        lerRota("#/ranking/municipios"),
+        filtrosRankingDoHash(
+          "#/ranking/municipios?indicador=por-mil&tipo=motocicleta",
+        ),
+      ).url,
+    ).toBe(URL_CANONICA + "rankings/motos-por-habitante/");
+    expect(
+      metaPorRota(
+        lerRota("#/ranking/municipios"),
+        filtrosRankingDoHash(
+          "#/ranking/municipios?indicador=por-mil&tipo=caminhao",
+        ),
+      ).url,
+    ).toBe(
+      URL_CANONICA + "#/ranking/municipios?tipo=caminhao&indicador=por-mil",
+    );
+    expect(
+      metaPorRota(
+        lerRota("#/ranking/municipios"),
+        filtrosRankingDoHash("#/ranking/municipios?indicador=por-mil&uf=sp"),
+      ).url,
+    ).toBe(URL_CANONICA + "#/ranking/municipios?indicador=por-mil");
+    expect(
+      metaPorRota(
+        lerRota("#/ranking/municipios"),
+        filtrosRankingDoHash("#/ranking/municipios?indicador=por-mil&ord=asc"),
+      ).url,
+    ).toBe(URL_CANONICA + "#/ranking/municipios?indicador=por-mil");
     expect(
       metaPorRota(
         lerRota("#/ranking/estados"),
@@ -2323,8 +2368,56 @@ describe("seo-meta — metadados por rota", () => {
       URL_CANONICA + "#/ranking/municipios?indicador=motos-pct",
     );
 
-    // por-mil (frota total) → estados-veiculos-por-habitante;
-    // tipo=automovel/motocicleta → *-por-habitante; caminhão / região / ord → SPA.
+    // por-mil (frota total) → *-veiculos-por-habitante;
+    // tipo=automovel/motocicleta → *-por-habitante; caminhão / filtro / ord → SPA.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=por-mil",
+    });
+    expect(doc.title).toMatch(/veículos por habitante/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/cidades-veiculos-por-habitante/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=por-mil&tipo=automovel",
+    });
+    expect(doc.title).toMatch(/cidades com mais carros por habitante/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/carros-por-habitante/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=por-mil&tipo=motocicleta",
+    });
+    expect(doc.title).toMatch(/cidades com mais motos por habitante/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/motos-por-habitante/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=por-mil&tipo=caminhao",
+    });
+    expect(doc.title).toMatch(/caminhões por habitante/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?tipo=caminhao&indicador=por-mil",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=por-mil&uf=sp",
+    });
+    expect(doc.title).toMatch(/veículos por habitante/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?indicador=por-mil",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=por-mil&ord=asc",
+    });
+    expect(doc.title).toMatch(/veículos por habitante/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?indicador=por-mil",
+    );
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
       hash: "#/ranking/estados?indicador=por-mil",

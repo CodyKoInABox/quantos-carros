@@ -1878,6 +1878,8 @@ export function rankingFiltroExtraDoHash(
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - `indicador=crescimento` → `cidades-crescimento-frota` / `estados-crescimento-frota`
  * - `indicador=motos-pct` → `cidades-proporcao-motos` / `estados-proporcao-motos`
+ * - municípios `indicador=por-mil` (frota total) → `cidades-veiculos-por-habitante`
+ * - municípios `indicador=por-mil&tipo=automovel|motocicleta` → `{carros,motos}-por-habitante`
  * - estados `indicador=por-mil` (frota total) → `estados-veiculos-por-habitante`
  * - estados `indicador=por-mil&tipo=automovel|motocicleta` → `estados-{carros,motos}-por-habitante`
  * - estados: espelhos em `estados-mais-*` / `estados-*-por-habitante`
@@ -1904,9 +1906,21 @@ export function urlCanonicoRankingTerritorioSeo(
       : `${URL_SITE}rankings/estados-proporcao-caminhoes/`;
   }
 
-  // Frota (ou tipo) por 1.000 hab.: só estados têm página estática de
-  // frota total; automóvel/moto reusam *-por-habitante; demais → SPA.
+  // Frota (ou tipo) por 1.000 hab.: frota total → *-veiculos-por-habitante;
+  // automóvel/moto reusam *-por-habitante; demais tipos → SPA.
   if (indicador === "por-mil") {
+    if (escopo === "municipios") {
+      if (!tipo) {
+        return `${URL_SITE}rankings/cidades-veiculos-por-habitante/`;
+      }
+      if (tipo === "automovel") {
+        return `${URL_SITE}rankings/carros-por-habitante/`;
+      }
+      if (tipo === "motocicleta") {
+        return `${URL_SITE}rankings/motos-por-habitante/`;
+      }
+      return undefined;
+    }
     if (escopo === "estados") {
       if (!tipo) {
         return `${URL_SITE}rankings/estados-veiculos-por-habitante/`;
