@@ -5356,6 +5356,11 @@ a.dim-explorar:focus-visible {
   .tabela-cartoes td.mapa-celula {
     flex-basis: 100%;
   }
+
+  /* Link já diz "Mapa"; evita rótulo duplicado "Mapa: Mapa" no cartão. */
+  .tabela-cartoes td.mapa-celula::before {
+    content: none;
+  }
 }
 
 @media (max-width: 600px) {
@@ -8623,8 +8628,12 @@ button.rm-csv:focus-visible {
     font-size: 0.85rem;
   }
 
-  .rm-tabela td.rm-valor-celula,
-  .rm-tabela td.num:nth-of-type(2) {
+  /*
+   * Valor principal via .rm-valor-celula — não usar nth-of-type(2): em
+   * .re-tabela (sem coluna UF) o 2º td é "% do Brasil", e a regra antiga
+   * escondia o rótulo, aplicava margin-left e cortava o texto no cartão.
+   */
+  .rm-tabela td.rm-valor-celula {
     order: 2;
     flex: 0 0 auto;
     margin-left: auto;
@@ -8633,7 +8642,7 @@ button.rm-csv:focus-visible {
     font-size: inherit;
   }
 
-  .rm-tabela td.num:nth-of-type(2)::before {
+  .rm-tabela td.rm-valor-celula::before {
     content: none;
   }
 
@@ -8641,9 +8650,25 @@ button.rm-csv:focus-visible {
     order: 4;
   }
 
-  .rm-tabela td.rm-valor-celula + td.num[data-rotulo],
-  .rm-tabela td.num:nth-of-type(2)[data-rotulo] + td.num[data-rotulo] {
+  /* Recuo só com coluna UF (municípios). Em .re-tabela o 1º detalhe é "% do Brasil". */
+  .rm-tabela:not(.re-tabela) td.rm-valor-celula + td.num[data-rotulo] {
     margin-left: 2.1rem;
+  }
+
+  /* Ranking de estados: detalhes em largura total, rótulo+valor íntegros. */
+  .re-tabela.tabela-cartoes td.num[data-rotulo],
+  .re-tabela.tabela-cartoes td.mapa-celula {
+    flex: 1 1 100%;
+    margin-left: 0;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .re-tabela.tabela-cartoes td.mapa-celula::before {
+    content: none;
   }
 
   .ranking-mun-controles #rm-busca,
@@ -15635,6 +15660,15 @@ input:disabled {
     content: attr(data-rotulo) ": ";
   }
 
+  /* Link já diz "Mapa"; evita rótulo duplicado "Mapa: Mapa" no cartão. */
+  .tabela-cartoes td.mapa-celula::before {
+    content: none;
+  }
+
+  .tabela-cartoes td.mapa-celula {
+    flex-basis: 100%;
+  }
+
   .tabela-cartoes td.num:nth-of-type(2) {
     margin-left: 0;
   }
@@ -15642,6 +15676,18 @@ input:disabled {
   .tabela-cartoes td.num:nth-of-type(1) + td[data-rotulo],
   .tabela-cartoes tbody th + td[data-rotulo] {
     flex-basis: 100%;
+  }
+
+  /* Estados no cartão (≤768): detalhes sem nowrap/margin que cortam "% do Brasil". */
+  .re-tabela.tabela-cartoes td.num[data-rotulo],
+  .re-tabela.tabela-cartoes td.mapa-celula {
+    flex: 1 1 100%;
+    margin-left: 0;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .tabela-cartoes .barra-celula {

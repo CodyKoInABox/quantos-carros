@@ -591,6 +591,26 @@ html[data-tema="escuro"] .rm-destaque-faixa.reux-destaque,
   .reux-filtro-regiao .rf-chip {
     min-height: 40px;
   }
+
+  /*
+   * Cartão mobile (.tabela-cartoes ≤768): nowrap de .re-tabela td.num
+   * cortava "% do Brasil"; ::before em mapa-celula gerava "Mapa: Mapa".
+   * Não altera desktop (≥641 tabular) nem @media print.
+   */
+  .re-tabela.tabela-cartoes td.num[data-rotulo],
+  .re-tabela.tabela-cartoes td.mapa-celula {
+    flex: 1 1 100%;
+    margin-left: 0;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .re-tabela.tabela-cartoes td.mapa-celula::before {
+    content: none;
+  }
 }
 
 /* —— Mobile 360px: zero overflow horizontal —— */
