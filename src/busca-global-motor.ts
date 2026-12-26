@@ -31,6 +31,7 @@ import {
   HASH_COMPARAR_MODELOS_INTENCAO,
   HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO,
@@ -40,6 +41,7 @@ import {
   HASH_RANKING_MARCAS_MOTOS_INTENCAO,
   HASH_RANKING_MODELOS_INTENCAO,
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
@@ -531,6 +533,32 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Maior % de elétricos",
+    detalhe: "ranking · municípios",
+    href: HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
+    aliases: [
+      "cidades com maior proporcao de carros eletricos",
+      "cidades com maior proporcao de eletricos",
+      "cidades com maior percentual de eletricos",
+      "cidades com maior % de eletricos",
+      "proporcao de eletricos por cidade",
+      "participacao de eletricos por municipio",
+    ],
+  },
+  {
+    titulo: "Estados · % de elétricos",
+    detalhe: "ranking · estados",
+    href: HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
+    aliases: [
+      "estados com maior proporcao de carros eletricos",
+      "estados com maior proporcao de eletricos",
+      "estados com maior percentual de veiculos eletricos",
+      "estados com maior % de veiculos eletricos",
+      "proporcao de eletricos por estado",
+      "participacao de eletricos por estado",
+    ],
+  },
+  {
     titulo: "Maior % de caminhões",
     detalhe: "ranking · municípios",
     href: hashRankingMunicipiosTipoPctIntencao("caminhao"),
@@ -828,6 +856,14 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   },
   [HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO]: {
     titulo: "Estados · % de motos",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO]: {
+    titulo: "Maior % de elétricos",
+    detalhe: "ranking · municípios",
+  },
+  [HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO]: {
+    titulo: "Estados · % de elétricos",
     detalhe: "ranking · estados",
   },
   [hashRankingMunicipiosTipoPctIntencao("caminhao")]: {
@@ -1338,6 +1374,8 @@ export function rotuloRankingTerritorialAscIntencao(
     titulo = "Menos veículos por habitante";
   } else if (indicador === "motos-pct") {
     titulo = "Menor proporção de motos";
+  } else if (indicador === "eletricos-pct") {
+    titulo = "Menor proporção de elétricos";
   } else if (indicador === "tipo-pct" && rotuloTipo) {
     titulo = `Menor proporção de ${rotuloTipo}`;
   } else if (indicador === "crescimento") {

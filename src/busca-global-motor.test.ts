@@ -1588,6 +1588,58 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("cidades de sp com mais carros elétricos", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?indicador=eletricos&uf=sp");
+    // Elétricos-pct: proporção / % (não volume absoluto).
+    expect(
+      buscarGlobal("cidades com maior proporção de carros elétricos", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct");
+    expect(
+      buscarGlobal("cidades com maior % de elétricos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct");
+    expect(
+      buscarGlobal("proporção de elétricos por cidade", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct");
+    expect(
+      buscarGlobal("estados com maior proporção de carros elétricos", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/estados?indicador=eletricos-pct");
+    expect(
+      buscarGlobal("estados com maior % de veículos elétricos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=eletricos-pct");
+    expect(
+      buscarGlobal("proporção de elétricos por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=eletricos-pct");
+    expect(
+      buscarGlobal("cidades de sp com maior proporção de elétricos", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct&uf=sp");
+    expect(
+      buscarGlobal(
+        "cidades do sudeste com maior proporção de elétricos",
+        ctxNl,
+      )[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct&regiao=sudeste");
+    expect(
+      buscarGlobal(
+        "estados do sudeste com maior proporção de elétricos",
+        ctxNl,
+      )[0]?.href,
+    ).toBe("#/ranking/estados?indicador=eletricos-pct&regiao=sudeste");
+    expect(
+      buscarGlobal("metropoles com maior proporção de elétricos", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct&porte=acima-500k");
+    expect(
+      buscarGlobal("cidades com menor proporção de elétricos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct&ord=valor-asc");
+    expect(
+      buscarGlobal("cidades com menor proporção de elétricos", ctxNl)[0]
+        ?.titulo,
+    ).toBe("Menor proporção de elétricos");
+    // Não-regressão: volume absoluto continua em `eletricos`.
+    expect(
+      buscarGlobal("cidades com mais carros eletricos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos");
     expect(buscarGlobal("cidades que mais cresceram", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=crescimento",
     );
@@ -1867,6 +1919,11 @@ describe("intenção em linguagem natural (pt-BR)", () => {
         "#/ranking/municipios?indicador=motos-pct&ord=valor-asc",
       )?.titulo,
     ).toBe("Menor proporção de motos");
+    expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/municipios?indicador=eletricos-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de elétricos");
     expect(
       rotuloRankingTerritorialAscIntencao("#/ranking/municipios"),
     ).toBeNull();
