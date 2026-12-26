@@ -153,6 +153,7 @@ import {
   topEstadosPorProporcaoCaminhoes,
   topMarcasPorRegistros,
   topMunicipiosPorAutomoveis,
+  topMunicipiosPorMaiorFrotaTotal,
   topMunicipiosPorMenorFrotaTotal,
   topMunicipiosPorAutomoveisPorHabitante,
   topMunicipiosPorCaminhoes,
@@ -2820,6 +2821,126 @@ describe("rankings específicos (helpers)", () => {
     expect(empate.map((c) => c.codigo)).toEqual(["1", "3", "2"]);
   });
 
+  it("topMunicipiosPorMaiorFrotaTotal ordena TOTAL decrescente (ranking padrão)", () => {
+    const lista = [
+      {
+        codigo: "3550308",
+        nome: "São Paulo",
+        uf: "SP",
+        populacao: 12_000_000,
+        total: 1000,
+        automoveis: 700,
+        motocicletas: 100,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "3304557",
+        nome: "Rio de Janeiro",
+        uf: "RJ",
+        populacao: 6_000_000,
+        total: 800,
+        automoveis: 500,
+        motocicletas: 150,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "1200013",
+        nome: "Acrelândia",
+        uf: "AC",
+        populacao: 15_000,
+        total: 50,
+        automoveis: 20,
+        motocicletas: 10,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "4300002",
+        nome: "Alfa Empate",
+        uf: "RS",
+        populacao: 900,
+        total: 800,
+        automoveis: 400,
+        motocicletas: 200,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "1100015",
+        nome: "Sem Frota",
+        uf: "RO",
+        populacao: 100,
+        total: 0,
+        automoveis: 0,
+        motocicletas: 0,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+    ];
+    const top = topMunicipiosPorMaiorFrotaTotal(lista, 10);
+    // SP (1000) → empate 800: Alfa antes de Rio → Acrelândia; Sem Frota fora.
+    expect(top.map((c) => c.codigo)).toEqual([
+      "3550308",
+      "4300002",
+      "3304557",
+      "1200013",
+    ]);
+    expect(top[0]!.total).toBe(1000);
+    expect(top[0]!.automoveis).toBe(700);
+    expect(top).toHaveLength(4);
+
+    const empate = topMunicipiosPorMaiorFrotaTotal(
+      [
+        {
+          codigo: "2",
+          nome: "Beta",
+          uf: "SP",
+          populacao: 1,
+          total: 50,
+          automoveis: 1,
+          motocicletas: 1,
+          caminhoes: 0,
+          caminhonetes: 0,
+          onibus: 0,
+        },
+        {
+          codigo: "1",
+          nome: "Alfa",
+          uf: "RJ",
+          populacao: 1,
+          total: 50,
+          automoveis: 1,
+          motocicletas: 1,
+          caminhoes: 0,
+          caminhonetes: 0,
+          onibus: 0,
+        },
+        {
+          codigo: "3",
+          nome: "Alfa",
+          uf: "MG",
+          populacao: 1,
+          total: 50,
+          automoveis: 1,
+          motocicletas: 1,
+          caminhoes: 0,
+          caminhonetes: 0,
+          onibus: 0,
+        },
+      ],
+      10,
+    );
+    // Mesmo total → nome A–Z, depois código IBGE.
+    expect(empate.map((c) => c.codigo)).toEqual(["1", "3", "2"]);
+  });
+
   it("topMunicipiosPorMenorFrotaTotal ordena TOTAL crescente (ord=valor-asc)", () => {
     const lista = [
       {
@@ -3278,9 +3399,10 @@ describe("rankings específicos (helpers)", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     expect(MIN_VEICULOS_ANO_FAB_RANKING_CIDADES).toBe(10_000);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(42);
+    expect(hub).toHaveLength(43);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
+      "cidades-maior-frota/",
       "cidades-carros-exclusivos/",
       "cidades-motos-exclusivas/",
       "cidades-menos-carros/",
@@ -5689,6 +5811,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/exclusivos/motos/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-carros/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-maior-frota/`);
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/cidades-carros-exclusivos/`,
     );
@@ -5880,7 +6003,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(43);
+    expect(stats.rankings).toBe(44);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -6527,6 +6650,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("../modelos/");
     expect(rankings).toContain("../pesquisa/");
     expect(rankings).toContain("cidades-mais-carros/");
+    expect(rankings).toContain("cidades-maior-frota/");
     expect(rankings).toContain("cidades-carros-exclusivos/");
     expect(rankings).toContain("cidades-motos-exclusivas/");
     expect(rankings).toContain("cidades-menos-carros/");
@@ -6579,6 +6703,19 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("<h2>Marcas e modelos</h2>");
     expect(rankings).toContain("<h2>Top estados e páginas estáticas</h2>");
     {
+      const idxFrotaHab = rankings.indexOf(
+        "<h2>Carros e frota por habitante</h2>",
+      );
+      const idxMotosTipos = rankings.indexOf(
+        "<h2>Motos, caminhões e outros tipos</h2>",
+      );
+      expect(idxFrotaHab).toBeGreaterThan(0);
+      expect(idxMotosTipos).toBeGreaterThan(idxFrotaHab);
+      const blocoFrotaHab = rankings.slice(idxFrotaHab, idxMotosTipos);
+      expect(blocoFrotaHab).toContain("cidades-mais-carros/");
+      expect(blocoFrotaHab).toContain("cidades-maior-frota/");
+      expect(blocoFrotaHab).toContain("cidades-menos-carros/");
+      expect(blocoFrotaHab).toContain("cidades-veiculos-por-habitante/");
       const idxCarrosExc = rankings.indexOf("<h2>Carros exclusivos</h2>");
       const idxMotosExc = rankings.indexOf("<h2>Motos exclusivas</h2>");
       expect(idxCarrosExc).toBeGreaterThan(0);
@@ -6696,11 +6833,97 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(rankCidAutos).toContain("../../cidade/sao-paulo/");
     expect(rankCidAutos).toContain("São Paulo");
+    expect(rankCidAutos).toContain("../cidades-maior-frota/");
+    expect(rankCidAutos).toContain("../cidades-veiculos-por-habitante/");
     expect(rankCidAutos).toContain("../carros-por-habitante/");
     expect(rankCidAutos).toContain("../cidades-carros-exclusivos/");
     {
       const kpi = assertKpiRankingPrimeiroColocado(rankCidAutos);
       expect(kpi.rotulo).toMatch(/1º colocado: São Paulo \(SP\) — automóveis/);
+    }
+
+    const rankCidMaiorFrota = assertPaginaRankingEspecifico(
+      "rankings/cidades-maior-frota",
+      "Cidades com maior frota de veículos no Brasil — SENATRAN | Quantos Carros",
+      "#/ranking/municipios",
+    );
+    expect(rankCidMaiorFrota).toContain("../../cidade/sao-paulo/");
+    expect(rankCidMaiorFrota).toContain("São Paulo");
+    expect(rankCidMaiorFrota).toMatch(/1\.\s*São Paulo\s*\(SP\)/);
+    expect(rankCidMaiorFrota).toContain("../cidades-mais-carros/");
+    expect(rankCidMaiorFrota).toContain("../cidades-veiculos-por-habitante/");
+    expect(rankCidMaiorFrota).toContain("../cidades-menos-carros/");
+    expect(rankCidMaiorFrota).toContain("../carros-por-habitante/");
+    expect(rankCidMaiorFrota).toContain("../");
+    expect(rankCidMaiorFrota).toContain("../../exclusivos/carros/");
+    expect(rankCidMaiorFrota).toContain("../../exclusivos/motos/");
+    expect(rankCidMaiorFrota).toContain("frota total");
+    expect(rankCidMaiorFrota).toMatch(/maior frota de veículos/i);
+    expect(rankCidMaiorFrota).toMatch(
+      /\d[\d.]* frota · .+ autos · .+\/1\.000 · .+ hab\./,
+    );
+    expect(rankCidMaiorFrota).not.toMatch(/\bTOTAL\b/);
+    expect(rankCidMaiorFrota).not.toContain("public/data/");
+    expect(rankCidMaiorFrota).not.toContain(".json");
+    expect(rankCidMaiorFrota).toContain(
+      'class="cta" href="../../#/ranking/municipios"',
+    );
+    expect(rankCidMaiorFrota).toContain(
+      "Abrir ranking interativo de maior frota total por município",
+    );
+    expect(rankCidMaiorFrota).not.toMatch(/>[^<]*#\/ranking\/[^<]*</);
+    const metaDescCidMaiorFrota = rankCidMaiorFrota.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescCidMaiorFrota).not.toBeNull();
+    expect(metaDescCidMaiorFrota![1]!.length).toBeLessThanOrEqual(155);
+    expect(metaDescCidMaiorFrota![1]!).toContain("São Paulo");
+    expect(metaDescCidMaiorFrota![1]!).toMatch(/maior frota/i);
+    const mLdCidMaiorFrota = rankCidMaiorFrota.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdCidMaiorFrota).not.toBeNull();
+    const ldCidMaiorFrota = JSON.parse(mLdCidMaiorFrota![1]!);
+    expect(
+      ldCidMaiorFrota["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldCidMaiorFrota["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    {
+      // BreadcrumbList fica em script dedicado (assertPaginaRankingEspecifico).
+      const { ultimo } = lerBreadcrumbList(rankCidMaiorFrota);
+      expect(ultimo.item).toBe(`${URL_BASE}/rankings/cidades-maior-frota/`);
+    }
+    const hrefsCidMaiorFrota = [
+      ...rankCidMaiorFrota.matchAll(
+        /href="\.\.\/\.\.\/(?:cidade\/[^"]+\/|#\/municipio\/\d+)"/g,
+      ),
+    ];
+    expect(hrefsCidMaiorFrota).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
+    // Ordenação: frota total decrescente na coluna de quantidade.
+    {
+      const tbody = rankCidMaiorFrota.match(/<tbody>[\s\S]*?<\/tbody>/);
+      expect(tbody).not.toBeNull();
+      const totais = [...tbody![0]!.matchAll(/<td>([\d.]+) frota ·/g)].map(
+        (m) => Number(m[1]!.replace(/\./g, "")),
+      );
+      expect(totais.length).toBe(TOP_RANKINGS_ESPECIFICOS);
+      for (let i = 1; i < totais.length; i++) {
+        expect(totais[i - 1]!).toBeGreaterThanOrEqual(totais[i]!);
+      }
+      expect(totais[0]!).toBeGreaterThan(1_000_000);
+    }
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankCidMaiorFrota);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: São Paulo \(SP\) — frota total$/,
+      );
+      expect(Number(kpi.valor.replace(/\./g, ""))).toBeGreaterThan(1_000_000);
     }
 
     const rankCidCarrosExclusivos = assertPaginaRankingEspecifico(
@@ -6940,6 +7163,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       "Cidades com menos carros do Brasil — menores frotas registradas | Quantos Carros",
       "#/ranking/municipios?ord=valor-asc",
     );
+    expect(rankCidMenosCarros).toContain("../cidades-maior-frota/");
     expect(rankCidMenosCarros).toContain("../cidades-mais-carros/");
     expect(rankCidMenosCarros).toContain("../carros-por-habitante/");
     expect(rankCidMenosCarros).toContain("../estados-menos-carros/");
@@ -7352,6 +7576,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(rankCidadesVeiculosPorHab).toContain("../../exclusivos/carros/");
     expect(rankCidadesVeiculosPorHab).toContain("../../exclusivos/motos/");
+    expect(rankCidadesVeiculosPorHab).toContain("../cidades-maior-frota/");
     expect(rankCidadesVeiculosPorHab).toContain(
       "../estados-veiculos-por-habitante/",
     );
@@ -9923,7 +10148,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const slugsRankings = linksRankingsEspecificos(1).map((l) =>
         l.href.replace(/\/$/, ""),
       );
-      expect(slugsRankings.length).toBe(42);
+      expect(slugsRankings.length).toBe(43);
       for (const slug of slugsRankings) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${slug}/index.html`),
@@ -13136,6 +13361,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankCidAutos,
         canonical: `${URL_BASE}/rankings/cidades-mais-carros/`,
+      },
+      {
+        html: rankCidMaiorFrota,
+        canonical: `${URL_BASE}/rankings/cidades-maior-frota/`,
       },
       {
         html: rankCidCarrosExclusivos,
