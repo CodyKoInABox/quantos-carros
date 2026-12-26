@@ -4310,6 +4310,36 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(comJargao).toEqual([]);
   });
 
+  it("páginas geradas não vazam jargão interno de FAQ/notas (cruzamentos, meses, porte)", () => {
+    const proibidos = [
+      "sem cruzamentos artificiais",
+      "sem inventar meses intermediários",
+      "sem inventar filtros de porte",
+    ] as const;
+    const comJargao: { caminho: string; termo: string }[] = [];
+    const visitar = (dir: string) => {
+      for (const nome of readdirSync(dir)) {
+        const caminho = join(dir, nome);
+        if (statSync(caminho).isDirectory()) {
+          visitar(caminho);
+          continue;
+        }
+        if (!nome.endsWith(".html")) continue;
+        const html = readFileSync(caminho, "utf8");
+        for (const termo of proibidos) {
+          if (html.includes(termo)) {
+            comJargao.push({
+              caminho: caminho.slice(dirDist.length + 1),
+              termo,
+            });
+          }
+        }
+      }
+    };
+    visitar(dirDist);
+    expect(comJargao).toEqual([]);
+  });
+
   it("grava brasil, estado, cidade, marca, marca×cidade, marca×estado, marca×região, modelo×estado, modelo×cidade e sitemap com números reais", () => {
     const brasil = readFileSync(join(dirDist, "brasil/index.html"), "utf8");
     expect(brasil).toContain("Quantos carros tem no Brasil?");
@@ -10630,6 +10660,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "Sem cruzar outras planilhas",
         "total da planilha",
         "planilha oficial",
+        "sem cruzamentos artificiais",
+        "sem inventar meses intermediários",
+        "sem inventar filtros de porte",
       ] as const;
 
       for (const arq of paginasRankings) {
