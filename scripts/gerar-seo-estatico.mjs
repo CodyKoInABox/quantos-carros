@@ -24,6 +24,7 @@
  *   /rankings/cidades-veiculos-por-habitante/
  *   /rankings/cidades-mais-motos/  /rankings/motos-por-habitante/
  *   /rankings/estados-mais-motos/  /rankings/estados-motos-por-habitante/
+ *   /rankings/estados-motos-exclusivas/
  *   /rankings/estados-proporcao-motos/  /rankings/cidades-proporcao-motos/
  *   /rankings/cidades-mais-caminhoes/  /rankings/estados-mais-caminhoes/
  *   /rankings/estados-proporcao-caminhoes/  /rankings/cidades-proporcao-caminhoes/
@@ -2033,6 +2034,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-mais-motos/`,
       rotulo: "Estados com mais motos",
+    },
+    {
+      href: `${prefix}estados-motos-exclusivas/`,
+      rotulo: "Estados com mais motos exclusivas",
     },
     {
       href: `${prefix}estados-motos-por-habitante/`,
@@ -11342,11 +11347,15 @@ export function gerarSeoEstatico({
       });
     }
     secoesExtraMotos.push({
-      titulo: "Ranking de cidades",
+      titulo: "Rankings de motos exclusivas",
       links: [
         {
           href: "../../rankings/cidades-motos-exclusivas/",
           rotulo: "Cidades com mais motos exclusivas",
+        },
+        {
+          href: "../../rankings/estados-motos-exclusivas/",
+          rotulo: "Estados com mais motos exclusivas",
         },
       ],
     });
@@ -11394,6 +11403,10 @@ export function gerarSeoEstatico({
         {
           href: "../../rankings/cidades-motos-exclusivas/",
           rotulo: "Cidades com mais motos exclusivas",
+        },
+        {
+          href: "../../rankings/estados-motos-exclusivas/",
+          rotulo: "Estados com mais motos exclusivas",
         },
         { href: "../../rankings/", rotulo: "Rankings" },
         { href: "../../comparar/", rotulo: "Comparar frotas" },
@@ -12294,6 +12307,10 @@ export function gerarSeoEstatico({
         rotulo: "Motos exclusivas",
       },
       {
+        href: "../estados-motos-exclusivas/",
+        rotulo: "Estados com mais motos exclusivas",
+      },
+      {
         href: "../cidades-mais-motos/",
         rotulo: "Cidades com mais motos",
       },
@@ -12304,6 +12321,7 @@ export function gerarSeoEstatico({
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("cidades-motos-exclusivas") &&
+          !l.href.includes("estados-motos-exclusivas") &&
           !l.href.includes("cidades-carros-exclusivos") &&
           !l.href.includes("cidades-mais-motos"),
       ),
@@ -12825,6 +12843,10 @@ export function gerarSeoEstatico({
         rotulo: "Estados com mais carros",
       },
       {
+        href: "../estados-motos-exclusivas/",
+        rotulo: "Estados com mais motos exclusivas",
+      },
+      {
         href: "../cidades-motos-exclusivas/",
         rotulo: "Cidades com mais motos exclusivas",
       },
@@ -12833,6 +12855,7 @@ export function gerarSeoEstatico({
           !l.href.includes("estados-carros-exclusivos") &&
           !l.href.includes("cidades-carros-exclusivos") &&
           !l.href.includes("estados-mais-carros") &&
+          !l.href.includes("estados-motos-exclusivas") &&
           !l.href.includes("cidades-motos-exclusivas"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
@@ -14278,6 +14301,163 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-mais-motos/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/estados-motos-exclusivas/ ———
+  {
+    // Mesma agregação de `listarExclusivosNoEstado` usada em
+    // `/exclusivos/motos/<uf>/` — só o catálogo de motos exclusivas
+    // (nunca carros). Totais = soma real das marcas do catálogo por UF.
+    const lista = [...porUf.values()]
+      .map((agg) => {
+        const exc = listarExclusivosNoEstado({
+          marcas: exclusivosMotos,
+          porUfPorSlug: porUfPorSlugExclusivos,
+          uf: agg.uf,
+          nomesModelos: indice.modelos.nome,
+        });
+        const ufLower = agg.uf.toLowerCase();
+        return {
+          uf: agg.uf,
+          nome: agg.nome,
+          qtd: exc.total,
+          href: `../../exclusivos/motos/${ufLower}/`,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.qtd - a.qtd ||
+          a.nome.localeCompare(b.nome, "pt-BR") ||
+          a.uf.localeCompare(b.uf),
+      );
+    const lider = lista[0];
+    const h1 = "Estados com mais motos exclusivas no Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pelas motos exclusivas e de luxo registradas em ${competenciaRotulo} (SENATRAN) — Ducati, Harley-Davidson, Triumph e outras marcas do catálogo de motos exclusivas. Recorte só de motos: carros exclusivos ficam em página separada.`;
+    const descricao = lider
+      ? `Estados com mais motos exclusivas no Brasil (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.qtd)} unidades.`
+      : `Estados com mais motos exclusivas e de luxo no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-motos-exclusivas/`;
+    const titulo =
+      "Estados com mais motos exclusivas no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e, i) => ({
+      rotulo: `${i + 1}. ${e.nome} (${e.uf})`,
+      total: e.qtd,
+      href: e.href,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual estado tem mais motos exclusivas no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.qtd)} motos exclusivas registradas — o mesmo recorte das páginas de motos exclusivas por estado do Quantos Carros.`
+          : "Consulte o ranking de motos exclusivas por estado do Quantos Carros.",
+      },
+      {
+        pergunta: "Quais estados têm mais Ducati e Harley-Davidson no Brasil?",
+        resposta: lider
+          ? `No recorte de motos exclusivas da SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) concentra a maior frota, com ${formatarNumero(lider.qtd)} unidades. O ranking cobre os 26 estados e o Distrito Federal com marcas como Ducati, Harley-Davidson, Triumph e outras do catálogo de motos exclusivas.`
+          : "Consulte o ranking de motos exclusivas por estado no Quantos Carros.",
+      },
+      {
+        pergunta: "Este ranking mistura carros e motos exclusivas?",
+        resposta:
+          "Não. Esta página ordena os estados só pelas motos exclusivas. Carros exclusivos têm ranking e painel próprios.",
+      },
+      {
+        pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
+        resposta:
+          "Não. Modelos sem nome útil no RENAVAM ficam de fora das listas de destaque nas páginas de motos exclusivas. Os totais por estado somam as marcas do catálogo oficial SENATRAN.",
+      },
+      {
+        pergunta: "Posso abrir o painel interativo de motos exclusivas?",
+        resposta:
+          "Sim. Use o botão Abrir painel de motos exclusivas — com os mesmos dados oficiais.",
+      },
+    ];
+    const linksOutrosRankEstadosMotosExc = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../../exclusivos/motos/",
+        rotulo: "Motos exclusivas",
+      },
+      {
+        href: "../cidades-motos-exclusivas/",
+        rotulo: "Cidades com mais motos exclusivas",
+      },
+      {
+        href: "../estados-mais-motos/",
+        rotulo: "Estados com mais motos",
+      },
+      {
+        href: "../estados-carros-exclusivos/",
+        rotulo: "Estados com mais carros exclusivos",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("estados-motos-exclusivas") &&
+          !l.href.includes("cidades-motos-exclusivas") &&
+          !l.href.includes("estados-mais-motos") &&
+          !l.href.includes("estados-carros-exclusivos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.qtd ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "motos exclusivas")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: `../../${HASH_EXCLUSIVOS_MOTOS}`,
+          rotulo: "Abrir painel de motos exclusivas →",
+        },
+      ],
+      destaquesTitulo: "Estados por motos exclusivas",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Estados com mais motos exclusivas", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosMotosExc,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: `../../${HASH_EXCLUSIVOS_MOTOS}`,
+            rotulo: "Painel de motos exclusivas",
+          },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        ],
+        linksOutrosRankEstadosMotosExc,
+      ),
+      faq,
+      datasetNome: `Estados com mais motos exclusivas no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-motos-exclusivas/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -17039,6 +17219,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/cidades-motos-exclusivas/",
         rotulo: "Cidades com mais motos exclusivas",
+      },
+      {
+        href: "../rankings/estados-motos-exclusivas/",
+        rotulo: "Estados com mais motos exclusivas",
       },
       {
         href: "../rankings/cidades-menos-carros/",
