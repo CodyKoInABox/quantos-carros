@@ -546,6 +546,29 @@ describe("filtrarExclusivosEstado — marca / modelo / categoria / posição", (
     expect(preenchido).not.toMatch(/data-est-exc-limpar="motos"[^>]* hidden/);
     expect(preenchido).toContain('value="ducati"');
   });
+
+  it("placeholder conciso (cabe em 390px) e aria-label separa carros ≠ motos", () => {
+    // Espelha município (#1085): placeholder longo cortava no mobile (~276px).
+    expect(PLACEHOLDER_FILTRO_EXCLUSIVOS_ESTADO).toBe(
+      "Filtrar marca ou modelo…",
+    );
+    expect(PLACEHOLDER_FILTRO_EXCLUSIVOS_ESTADO).not.toMatch(/Ferrari|911/);
+    expect(PLACEHOLDER_FILTRO_EXCLUSIVOS_ESTADO.length).toBeLessThanOrEqual(28);
+
+    const carros = htmlCampoFiltroExclusivosEstado("carros");
+    expect(carros).toContain(
+      `placeholder="${PLACEHOLDER_FILTRO_EXCLUSIVOS_ESTADO}"`,
+    );
+    expect(carros).toContain('aria-label="Filtrar carros exclusivos"');
+    expect(carros).not.toContain("motos exclusivas");
+
+    const motos = htmlCampoFiltroExclusivosEstado("motos");
+    expect(motos).toContain(
+      `placeholder="${PLACEHOLDER_FILTRO_EXCLUSIVOS_ESTADO}"`,
+    );
+    expect(motos).toContain('aria-label="Filtrar motos exclusivas"');
+    expect(motos).not.toContain("carros exclusivos");
+  });
 });
 
 describe("posição no ranking nacional de UFs (carros ≠ motos)", () => {
