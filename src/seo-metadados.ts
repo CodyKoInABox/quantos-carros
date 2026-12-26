@@ -185,6 +185,12 @@ export type ContextoSeoMetadados = {
    */
   comModeloRankingMm?: boolean;
   /**
+   * Há filtro de recorte além de indicador/tipo/aba mapeável a
+   * `/rankings/<slug>/` (`uf`, `regiao`, `q`, `ord`, `exclusivas`, …).
+   * Quando true, canonical permanece hash SPA.
+   */
+  rankingFiltroExtra?: boolean;
+  /**
    * Itens de duelo em `#/comparar/estados|regioes|marcas|modelos?itens=`.
    * Só valores já sanitizados pela SPA (≥2 para personalizar título).
    */
@@ -222,8 +228,8 @@ export type FrasesSeo = {
 
 /**
  * Slugs temáticos de `#/brasil/<tema>`.
- * Os 4 primeiros espelham `/brasil/<tema>/` (SEO estático /
- * `PAGINAS_BRASIL_TEMATICAS`); `historico` é só SPA (canonical → `/brasil/`).
+ * Espelham `/brasil/<tema>/` (SEO estático / `PAGINAS_BRASIL_TEMATICAS`),
+ * inclusive `historico` → `/brasil/historico/`.
  */
 export type TemaBrasilSeo =
   | "combustivel"
@@ -235,8 +241,8 @@ export type TemaBrasilSeo =
 /**
  * Slugs temáticos de estado/região ↔ paths estáticos
  * `/estado/<uf>/<tema>/` e `/regiao/<slug>/<tema>/`.
- * Inclui os temas nacionais + `marcas` e `modelos` (HTML estático) e
- * `exclusivos` / `historico` (SPA; canonical aponta para URL real).
+ * Inclui os temas nacionais + `marcas`, `modelos`, `historico` (HTML
+ * estático) e `exclusivos` (canonical → `/exclusivos/carros/…`).
  */
 export type TemaEstadoRegiaoSeo =
   TemaBrasilSeo | "marcas" | "modelos" | "exclusivos";
@@ -319,11 +325,10 @@ export function hashBrasilTema(tema?: TemaBrasilSeo | null): string {
 
 /**
  * URL canônica path do tema (espelha o HTML estático em `/brasil/<tema>/`).
- * Ex.: `https://…/quantos-carros/brasil/combustivel/`.
- * `historico` → hub `/brasil/` (sem HTML estático do tema).
+ * Ex.: `https://…/quantos-carros/brasil/combustivel/`,
+ * `https://…/quantos-carros/brasil/historico/`.
  */
 export function urlCanonicoBrasilTema(tema: TemaBrasilSeo): string {
-  if (tema === "historico") return `${URL_SITE}brasil/`;
   return `${URL_SITE}brasil/${tema}/`;
 }
 
@@ -612,9 +617,9 @@ export function hashRegiaoTema(
 
 /**
  * URL canônica path do tema de estado (UF em minúsculas).
- * Ex.: `https://…/quantos-carros/estado/sp/combustivel/`.
- * `exclusivos` → `/exclusivos/carros/<uf>/` (página estática real);
- * `historico` → hub `/estado/<uf>/` (sem HTML estático do tema).
+ * Ex.: `https://…/quantos-carros/estado/sp/combustivel/`,
+ * `https://…/quantos-carros/estado/sp/historico/`.
+ * `exclusivos` → `/exclusivos/carros/<uf>/` (página estática real).
  */
 export function urlCanonicoEstadoTema(
   uf: string,
@@ -622,15 +627,14 @@ export function urlCanonicoEstadoTema(
 ): string {
   const u = uf.trim().toLowerCase();
   if (tema === "exclusivos") return `${URL_SITE}exclusivos/carros/${u}/`;
-  if (tema === "historico") return `${URL_SITE}estado/${u}/`;
   return `${URL_SITE}estado/${u}/${tema}/`;
 }
 
 /**
  * URL canônica path do tema de região.
- * Ex.: `https://…/quantos-carros/regiao/sudeste/combustivel/`.
- * `exclusivos` → `/exclusivos/carros/regiao/<slug>/`;
- * `historico` → hub `/regiao/<slug>/`.
+ * Ex.: `https://…/quantos-carros/regiao/sudeste/combustivel/`,
+ * `https://…/quantos-carros/regiao/sudeste/historico/`.
+ * `exclusivos` → `/exclusivos/carros/regiao/<slug>/`.
  */
 export function urlCanonicoRegiaoTema(
   slug: string,
@@ -638,7 +642,6 @@ export function urlCanonicoRegiaoTema(
 ): string {
   const s = slug.trim().toLowerCase();
   if (tema === "exclusivos") return `${URL_SITE}exclusivos/carros/regiao/${s}/`;
-  if (tema === "historico") return `${URL_SITE}regiao/${s}/`;
   return `${URL_SITE}regiao/${s}/${tema}/`;
 }
 
@@ -1462,6 +1465,162 @@ export function hashRankingTerritorioSeo(
   if (indicador) p.set("indicador", indicador);
   const qs = p.toString().replace(/\+/g, "%20");
   return qs ? `${base}?${qs}` : base;
+}
+
+/**
+ * Params de query que mudam o recorte territorial e bloqueiam canonical
+ * estático `/rankings/<slug>/` (espelha `hashRankingMunicipios` /
+ * `hashRankingEstados` além de indicador/tipo).
+ */
+const PARAMS_FILTRO_EXTRA_RANKING_TERRITORIO = [
+  "uf",
+  "regiao",
+  "q",
+  "ord",
+  "ordem",
+  "pop",
+  "porte",
+] as const;
+
+/**
+ * Params de query que mudam o recorte de `#/ranking` (MM) e bloqueiam
+ * canonical estático (espelha `hashRankingMM` além de tipo/com_modelo).
+ */
+const PARAMS_FILTRO_EXTRA_RANKING_MM = [
+  "exclusivas",
+  "q",
+  "ord",
+  "ordem",
+  "min",
+] as const;
+
+/**
+ * Detecta filtros de recorte extras no hash que impedem mapear para
+ * `/rankings/<slug>/`. `territorio` = municípios/estados; `mm` = marcas/modelos.
+ */
+export function rankingFiltroExtraDoHash(
+  hash: string,
+  escopo: "territorio" | "mm",
+): boolean {
+  const i = hash.indexOf("?");
+  if (i < 0) return false;
+  try {
+    const p = new URLSearchParams(hash.slice(i + 1));
+    const keys =
+      escopo === "territorio"
+        ? PARAMS_FILTRO_EXTRA_RANKING_TERRITORIO
+        : PARAMS_FILTRO_EXTRA_RANKING_MM;
+    for (const k of keys) {
+      if ((p.get(k) ?? "").trim()) return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * URL canônica path de ranking territorial quando há página estática
+ * `/rankings/<slug>/` correspondente (sem filtros extras de recorte).
+ * Sem match → `undefined` (canonical permanece hash SPA).
+ *
+ * Mapeamentos (CTA das páginas estáticas / hub padrão):
+ * - municípios padrão / `tipo=automovel` → `cidades-mais-carros`
+ * - `indicador=automoveis-por-mil` → `carros-por-habitante`
+ * - `tipo=motocicleta` → `cidades-mais-motos`
+ * - `indicador=motocicletas-por-mil` → `motos-por-habitante`
+ * - `tipo=caminhao|caminhonete|onibus` → `cidades-mais-{caminhoes,caminhonetes,onibus}`
+ * - estados: espelhos em `estados-mais-*` / `estados-*-por-habitante`
+ */
+export function urlCanonicoRankingTerritorioSeo(
+  escopo: "municipios" | "estados",
+  ctx: ContextoSeoMetadados = {},
+): string | undefined {
+  if (ctx.rankingFiltroExtra) return undefined;
+  const { indicador, tipo } = recorteRankingSeo(ctx);
+
+  if (
+    indicador === "por-mil" ||
+    indicador === "motos-pct" ||
+    indicador === "crescimento" ||
+    indicador === "eletricos" ||
+    indicador === "tipo-pct"
+  ) {
+    return undefined;
+  }
+
+  if (escopo === "municipios") {
+    if (indicador === "automoveis-por-mil") {
+      return `${URL_SITE}rankings/carros-por-habitante/`;
+    }
+    if (indicador === "motocicletas-por-mil") {
+      return `${URL_SITE}rankings/motos-por-habitante/`;
+    }
+    if (indicador) return undefined;
+    if (!tipo || tipo === "automovel") {
+      return `${URL_SITE}rankings/cidades-mais-carros/`;
+    }
+    if (tipo === "motocicleta") {
+      return `${URL_SITE}rankings/cidades-mais-motos/`;
+    }
+    if (tipo === "caminhao") {
+      return `${URL_SITE}rankings/cidades-mais-caminhoes/`;
+    }
+    if (tipo === "caminhonete") {
+      return `${URL_SITE}rankings/cidades-mais-caminhonetes/`;
+    }
+    if (tipo === "onibus") {
+      return `${URL_SITE}rankings/cidades-mais-onibus/`;
+    }
+    return undefined;
+  }
+
+  if (indicador === "automoveis-por-mil") {
+    return `${URL_SITE}rankings/estados-carros-por-habitante/`;
+  }
+  if (indicador === "motocicletas-por-mil") {
+    return `${URL_SITE}rankings/estados-motos-por-habitante/`;
+  }
+  if (indicador) return undefined;
+  if (!tipo || tipo === "automovel") {
+    return `${URL_SITE}rankings/estados-mais-carros/`;
+  }
+  if (tipo === "motocicleta") {
+    return `${URL_SITE}rankings/estados-mais-motos/`;
+  }
+  if (tipo === "caminhao") {
+    return `${URL_SITE}rankings/estados-mais-caminhoes/`;
+  }
+  if (tipo === "caminhonete") {
+    return `${URL_SITE}rankings/estados-mais-caminhonetes/`;
+  }
+  if (tipo === "onibus") {
+    return `${URL_SITE}rankings/estados-mais-onibus/`;
+  }
+  return undefined;
+}
+
+/**
+ * URL canônica path de `#/ranking` (marcas/modelos) quando há página
+ * estática correspondente, sem UF e sem filtros extras (`exclusivas`,
+ * `q`, `ord`, …).
+ * - hub / `tipo=marcas` → `/rankings/marcas-mais-registradas/`
+ * - `tipo=modelos` (± `com_modelo=1`) → `/rankings/modelos-mais-registrados/`
+ */
+export function urlCanonicoRankingMmSeo(
+  uf: string | null | undefined,
+  ctx: ContextoSeoMetadados = {},
+): string | undefined {
+  if ((uf ?? "").trim()) return undefined;
+  if (ctx.rankingFiltroExtra) return undefined;
+  const { tipo } = recorteRankingMmSeo(ctx);
+  if (!tipo || tipo === "marcas") {
+    return `${URL_SITE}rankings/marcas-mais-registradas/`;
+  }
+  if (tipo === "modelos") {
+    return `${URL_SITE}rankings/modelos-mais-registrados/`;
+  }
+  return undefined;
 }
 
 /**
@@ -2355,6 +2514,7 @@ export function frasesSeoPorRota(
             ? `Ranking de marcas e modelos de carros em ${uf}: quantos veículos por marca e modelo, com filtros e exclusivos — dados oficiais da SENATRAN.`
             : "Ranking de marcas e modelos de carros no Brasil: quantos veículos por marca e modelo, com filtros por estado e exclusivos — dados oficiais da SENATRAN."),
         hashRankingMmSeo(rota.uf, ctx),
+        urlCanonicoRankingMmSeo(rota.uf, ctx),
       );
     }
     case "ranking-municipios": {
@@ -2370,6 +2530,7 @@ export function frasesSeoPorRota(
         descFiltro ??
           "Ranking de cidades com mais carros no Brasil: frota por município, densidade e participação, com dados oficiais da SENATRAN e do IBGE.",
         hashRankingTerritorioSeo("#/ranking/municipios", ctx),
+        urlCanonicoRankingTerritorioSeo("municipios", ctx),
       );
     }
     case "ranking-estados": {
@@ -2385,6 +2546,7 @@ export function frasesSeoPorRota(
         descFiltro ??
           "Ranking de estados com mais carros no Brasil: frota registrada, densidade e participação — indicadores oficiais da SENATRAN e do IBGE.",
         hashRankingTerritorioSeo("#/ranking/estados", ctx),
+        urlCanonicoRankingTerritorioSeo("estados", ctx),
       );
     }
     case "comparar": {
