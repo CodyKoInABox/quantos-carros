@@ -164,3 +164,18 @@ export function formatarContagem(
   const rotulo = n === 1 ? singular : plural;
   return `${formatarInteiro(n)} ${rotulo}`;
 }
+
+/**
+ * Nota do rodapé sobre veículos sem município no mapa.
+ * Concordância real: "1 veículo … não aparece" / "4 veículos … não aparecem".
+ * Retorna string vazia quando `n` ≤ 0 ou não é finito.
+ */
+export function notaVeiculosSemMunicipioMapa(
+  valor: number | null | undefined,
+): string {
+  const n = numeroFinito(valor);
+  if (n === null || n <= 0) return "";
+  const contagem = formatarContagem(n, "veículo", "veículos");
+  const verbo = n === 1 ? "não aparece" : "não aparecem";
+  return ` ${contagem} sem município informado ${verbo} no mapa.`;
+}

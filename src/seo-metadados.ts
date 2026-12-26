@@ -2504,12 +2504,12 @@ export function descricaoRankingMmBusca(
   if (tipo === "modelos") {
     return (
       `Ranking de modelos de veículos mais registrados ${lugarDesc}: ` +
-      `quantos veículos por modelo na frota SENATRAN — ${fonte}.`
+      `quantos veículos por modelo na frota — ${fonte}.`
     );
   }
   return (
-    `Ranking de marcas mais registradas ${lugarDesc}: ` +
-    `quantos veículos por marca na frota SENATRAN — ${fonte}.`
+    `Ranking de marcas de veículos mais registradas ${lugarDesc}: ` +
+    `quantos veículos por marca na frota — ${fonte}.`
   );
 }
 

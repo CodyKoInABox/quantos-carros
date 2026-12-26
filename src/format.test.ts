@@ -3,6 +3,7 @@ import {
   FORMAT_VAZIO,
   formatarCompacto,
   formatarContagem,
+  notaVeiculosSemMunicipioMapa,
   formatarData,
   formatarDecimal,
   formatarInteiro,
@@ -201,6 +202,25 @@ describe("formatarContagem (pluralização pt-BR)", () => {
     expect(formatarContagem(-0, "cidade", "cidades")).toBe("0 cidades");
     for (const v of NAO_FINITOS) {
       expect(formatarContagem(v, "cidade", "cidades")).toBe(FORMAT_VAZIO);
+    }
+  });
+});
+
+describe("notaVeiculosSemMunicipioMapa (concordância do rodapé)", () => {
+  it("usa singular com 1 veículo e plural com 4", () => {
+    expect(notaVeiculosSemMunicipioMapa(1)).toBe(
+      " 1 veículo sem município informado não aparece no mapa.",
+    );
+    expect(notaVeiculosSemMunicipioMapa(4)).toBe(
+      " 4 veículos sem município informado não aparecem no mapa.",
+    );
+  });
+
+  it("omite a nota quando a contagem é zero ou inválida", () => {
+    expect(notaVeiculosSemMunicipioMapa(0)).toBe("");
+    expect(notaVeiculosSemMunicipioMapa(-1)).toBe("");
+    for (const v of NAO_FINITOS) {
+      expect(notaVeiculosSemMunicipioMapa(v)).toBe("");
     }
   });
 });

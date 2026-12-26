@@ -35,6 +35,7 @@ import {
   tituloPesquisaBusca,
   comparativoRankingTerritorioSeo,
   cortarDescricaoSeo,
+  descricaoRankingMmBusca,
   descricaoRankingTerritorioBusca,
   limparFinalDescricaoSeo,
   porteRankingSeoValido,
@@ -340,6 +341,28 @@ describe("frasesSeoPorRota — rotas principais", () => {
     expect(desc.length).toBeGreaterThanOrEqual(LIMITE_DESC_MIN);
     expect(desc.length).toBeLessThanOrEqual(150);
     expect(desc).toBe(sanitizarDescricaoSeo(desc, LIMITE_DESC_MAX));
+  });
+
+  it("descriptions de marcas/modelos mencionam SENATRAN uma vez só", () => {
+    const marcas = descricaoRankingMmBusca(null, { tipoRankingMm: "marcas" });
+    const modelos = descricaoRankingMmBusca(null, {
+      tipoRankingMm: "modelos",
+    });
+    expect(marcas).toContain("dados oficiais da SENATRAN");
+    expect(modelos).toContain("dados oficiais da SENATRAN");
+    expect(marcas).not.toMatch(/SENATRAN[\s\S]*SENATRAN/);
+    expect(modelos).not.toMatch(/SENATRAN[\s\S]*SENATRAN/);
+    expect(marcas).not.toContain("frota SENATRAN");
+    expect(modelos).not.toContain("frota SENATRAN");
+
+    const viaRotaMarcas = frasesSeoPorRota(lerRota("#/ranking"), {
+      tipoRankingMm: "marcas",
+    }).descricao;
+    const viaRotaModelos = frasesSeoPorRota(lerRota("#/ranking"), {
+      tipoRankingMm: "modelos",
+    }).descricao;
+    expect(viaRotaMarcas).toBe(marcas);
+    expect(viaRotaModelos).toBe(modelos);
   });
 
   it("enriquece município com nome e total reais (total na description)", () => {

@@ -31,6 +31,7 @@ import {
   formatarMes,
   formatarPorMil,
   formatarVariacaoPct,
+  notaVeiculosSemMunicipioMapa,
 } from "./format";
 import {
   alternarEstadoLegenda,
@@ -413,9 +414,7 @@ function montarRodape(dados: Dados): void {
     `${escapar(formatarMes(meta.mes_referencia))}</a>${publicado}. ` +
     `<a href="https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html" rel="noopener">IBGE – malha municipal</a> e ` +
     `<a href="https://sidra.ibge.gov.br/tabela/6579" rel="noopener">estimativa de população ${meta.populacao.ano}</a>.` +
-    (naoInf > 0
-      ? ` ${formatarInteiro(naoInf)} veículo(s) sem município informado não aparecem no mapa.`
-      : "") +
+    notaVeiculosSemMunicipioMapa(naoInf) +
     `</p><p>Código sob licença <a href="https://github.com/CodyKoInABox/quantos-carros/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. ` +
     `Dados: SENATRAN e IBGE. <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ` +
     `<a href="${HASH_SOBRE}">Sobre os dados e metodologia</a>` +
