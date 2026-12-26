@@ -271,14 +271,14 @@ export type ContextoSeoMetadados = {
   cidadesComparar?: CidadeCompararSeo[];
   /**
    * Indicador da tabela de municípios em `#/estado/<UF>?indicador=`
-   * (`idade-media` | `eletricos-pct`). Só na página do estado (sem tema
-   * path); ausente = hub de frota total. Canonical permanece
-   * `/estado/<uf>/`.
+   * (`idade-media` | `eletricos-pct` | `diesel-pct`). Só na página do
+   * estado (sem tema path); ausente = hub de frota total. Canonical
+   * permanece `/estado/<uf>/`.
    */
   indicadorMunicipiosEstado?: IndicadorMunicipiosEstadoSeo;
   /**
    * `#/estado/<UF>?indicador=…&ord=valor-asc` — menores primeiro
-   * (idade-media → frota mais nova; eletricos-pct → menor %).
+   * (idade-media → frota mais nova; eletricos-pct / diesel-pct → menor %).
    * Padrão SPA sem `ord` = `valor` desc (frota mais antiga / maior %).
    */
   municipiosEstadoOrdemAsc?: boolean;
@@ -1635,16 +1635,18 @@ export type IndicadorRankingSeo =
 
 /**
  * Indicadores da tabela de municípios em `#/estado/<UF>?indicador=`
- * (`municipios-estado.ts`). Só `idade-media` e `eletricos-pct`.
+ * (`municipios-estado.ts`). `idade-media`, `eletricos-pct` e `diesel-pct`.
  */
-export type IndicadorMunicipiosEstadoSeo = "idade-media" | "eletricos-pct";
+export type IndicadorMunicipiosEstadoSeo =
+  "idade-media" | "eletricos-pct" | "diesel-pct";
 
 /** Aceita só os indicadores reais da tabela de `#/estado/<UF>`. */
 export function indicadorMunicipiosEstadoSeoValido(
   bruto: string | null | undefined,
 ): IndicadorMunicipiosEstadoSeo | null {
   const s = (bruto ?? "").trim().toLowerCase();
-  if (s === "idade-media" || s === "eletricos-pct") return s;
+  if (s === "idade-media" || s === "eletricos-pct" || s === "diesel-pct")
+    return s;
   return null;
 }
 
@@ -1669,7 +1671,7 @@ export function hashEstadoMunicipiosSeo(
 }
 
 /**
- * Título natural de `#/estado/<UF>?indicador=idade-media|eletricos-pct`.
+ * Título natural de `#/estado/<UF>?indicador=idade-media|eletricos-pct|diesel-pct`.
  * Padrão / `ord=valor-desc` = frota mais antiga / maior %; `ord=valor-asc`
  * = frota mais nova / menor %. Sem indicador → `null` (hub genérico).
  */
@@ -1696,6 +1698,23 @@ export function tituloMunicipiosEstadoBusca(
     );
   }
 
+  if (ind === "diesel-pct") {
+    if (asc) {
+      return tituloDentroDoLimite(
+        `Menor proporção de diesel ${prep} ${lugarNome}`,
+        `Cidades com menor proporção de diesel ${prep} ${u}`,
+        `Cidades com menor % de diesel ${prep} ${u}`,
+        `Menor % de diesel ${prep} ${u}`,
+      );
+    }
+    return tituloDentroDoLimite(
+      `Maior % de veículos a diesel ${prep} ${lugarNome}`,
+      `% de diesel por município ${prep} ${lugarNome}`,
+      `Cidades com maior % de diesel ${prep} ${u}`,
+      `Diesel (%) por município ${prep} ${u}`,
+    );
+  }
+
   // eletricos-pct
   if (asc) {
     return tituloDentroDoLimite(
@@ -1714,7 +1733,8 @@ export function tituloMunicipiosEstadoBusca(
 }
 
 /**
- * Description natural de `#/estado/<UF>?indicador=idade-media|eletricos-pct`.
+ * Description natural de
+ * `#/estado/<UF>?indicador=idade-media|eletricos-pct|diesel-pct`.
  * Alinha ao padrão de ordenação da tabela (`valor` desc = padrão).
  */
 export function descricaoMunicipiosEstadoBusca(
@@ -1735,6 +1755,21 @@ export function descricaoMunicipiosEstadoBusca(
       `Cidades de ${lugar} com a frota mais ${alvo}: idade média da frota por município (ano de fabricação SENATRAN).`,
       `Frota mais ${alvo} nas cidades de ${lugar}: idade média por município — dados oficiais da SENATRAN.`,
       `Idade média da frota nas cidades de ${u}: frota mais ${alvo} por município — SENATRAN.`,
+    );
+  }
+
+  if (ind === "diesel-pct") {
+    if (asc) {
+      return descricaoDentroDoLimite(
+        `Cidades de ${lugar} com menor proporção de veículos a diesel na frota — participação por município com dados oficiais da SENATRAN.`,
+        `Menor % de diesel nas cidades de ${lugar}: participação na frota por município — SENATRAN.`,
+        `Cidades de ${u} com menor proporção de veículos a diesel na frota — dados oficiais da SENATRAN.`,
+      );
+    }
+    return descricaoDentroDoLimite(
+      `Cidades de ${lugar} com maior proporção de veículos a diesel na frota — participação por município com dados oficiais da SENATRAN.`,
+      `Maior % de diesel nas cidades de ${lugar}: participação na frota por município — SENATRAN.`,
+      `Cidades de ${u} com maior % de veículos a diesel na frota — dados oficiais da SENATRAN.`,
     );
   }
 
@@ -3597,7 +3632,7 @@ export function frasesSeoPorRota(
           urlCanonicoEstadoTema(uf, tema),
         );
       }
-      // Tabela de municípios: ?indicador=idade-media|eletricos-pct
+      // Tabela de municípios: ?indicador=idade-media|eletricos-pct|diesel-pct
       // (canonical permanece /estado/<uf>/; padrão SPA = valor desc).
       const tituloInd = tituloMunicipiosEstadoBusca(uf, ctx);
       const descInd = descricaoMunicipiosEstadoBusca(uf, ctx);

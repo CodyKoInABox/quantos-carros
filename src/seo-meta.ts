@@ -342,7 +342,8 @@ export function tituloDocumentPesquisa(
 }
 
 /**
- * Extrai `?indicador=idade-media|eletricos-pct` e `?ord=valor-asc|valor-desc`
+ * Extrai `?indicador=idade-media|eletricos-pct|diesel-pct` e
+ * `?ord=valor-asc|valor-desc`
  * de `#/estado/<UF>` (hub da tabela de municípios). Temas path
  * (`#/estado/<UF>/<tema>`) e valores desconhecidos → `{}`.
  * Padrão SPA sem `ord` = `valor` desc (frota mais antiga / maior %).

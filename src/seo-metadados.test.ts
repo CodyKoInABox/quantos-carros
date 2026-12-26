@@ -3236,20 +3236,22 @@ describe("seo-metadados — idade-media nova × antiga e exclusivos carros × mo
   });
 });
 
-describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct", () => {
+describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct|diesel-pct", () => {
   const urlSp = "https://codykoinabox.github.io/quantos-carros/estado/sp/";
   const hubSp = frasesSeoPorRota(lerRota("#/estado/SP"));
 
-  it("indicadorMunicipiosEstadoSeoValido aceita só idade-media e eletricos-pct", () => {
+  it("indicadorMunicipiosEstadoSeoValido aceita idade-media, eletricos-pct e diesel-pct", () => {
     expect(indicadorMunicipiosEstadoSeoValido("idade-media")).toBe(
       "idade-media",
     );
     expect(indicadorMunicipiosEstadoSeoValido("eletricos-pct")).toBe(
       "eletricos-pct",
     );
+    expect(indicadorMunicipiosEstadoSeoValido("diesel-pct")).toBe("diesel-pct");
     expect(indicadorMunicipiosEstadoSeoValido("IDADE-MEDIA")).toBe(
       "idade-media",
     );
+    expect(indicadorMunicipiosEstadoSeoValido("DIESEL-PCT")).toBe("diesel-pct");
     expect(indicadorMunicipiosEstadoSeoValido("crescimento")).toBeNull();
     expect(indicadorMunicipiosEstadoSeoValido("total")).toBeNull();
     expect(indicadorMunicipiosEstadoSeoValido("")).toBeNull();
@@ -3372,6 +3374,56 @@ describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct", 
     expect(asc.titulo).not.toBe(padrao.titulo);
   });
 
+  it("diesel-pct: padrão/desc = maior %; asc = menor proporção", () => {
+    const padrao = frasesSeoPorRota(lerRota("#/estado/PR"), {
+      indicadorMunicipiosEstado: "diesel-pct",
+      nomeEstado: "Paraná",
+    });
+    expect(padrao.titulo).toMatch(/diesel/i);
+    expect(padrao.titulo).toMatch(/%|proporção|veículo/i);
+    expect(padrao.titulo).not.toMatch(/menor/i);
+    expect(padrao.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(padrao.descricao).toMatch(/diesel/i);
+    expect(padrao.descricao).toMatch(/maior|proporção|participação/i);
+    expect(padrao.descricao).not.toMatch(/menor proporção/i);
+    expect(padrao.descricao.length).toBeGreaterThanOrEqual(LIMITE_DESC_MIN);
+    expect(padrao.descricao.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+    expect(padrao.hash).toBe("#/estado/PR?indicador=diesel-pct");
+    expect(padrao.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/pr/",
+    );
+    expect(padrao.ogTitle).toBe(padrao.titulo);
+    expect(padrao.ogDescription).toBe(padrao.descricao);
+
+    const desc = frasesSeoPorRota(lerRota("#/estado/PR"), {
+      indicadorMunicipiosEstado: "diesel-pct",
+      municipiosEstadoOrdemDesc: true,
+      nomeEstado: "Paraná",
+    });
+    expect(desc.titulo).toMatch(/diesel/i);
+    expect(desc.titulo).not.toMatch(/menor/i);
+    expect(desc.hash).toBe("#/estado/PR?indicador=diesel-pct&ord=valor-desc");
+    expect(desc.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/pr/",
+    );
+
+    const asc = frasesSeoPorRota(lerRota("#/estado/PR"), {
+      indicadorMunicipiosEstado: "diesel-pct",
+      municipiosEstadoOrdemAsc: true,
+      nomeEstado: "Paraná",
+    });
+    expect(asc.titulo).toMatch(/menor|proporção|%/i);
+    expect(asc.titulo).toMatch(/diesel/i);
+    expect(asc.descricao).toMatch(/menor proporção|menor %/i);
+    expect(asc.hash).toBe("#/estado/PR?indicador=diesel-pct&ord=valor-asc");
+    expect(asc.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/pr/",
+    );
+    expect(asc.ogTitle).toBe(asc.titulo);
+    expect(asc.ogDescription).toBe(asc.descricao);
+    expect(asc.titulo).not.toBe(padrao.titulo);
+  });
+
   it("filtrosMunicipiosEstadoDoHash / metaPorRota derivam do hash SPA", () => {
     expect(
       filtrosMunicipiosEstadoDoHash("#/estado/SP?indicador=idade-media"),
@@ -3404,6 +3456,17 @@ describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct", 
       municipiosEstadoOrdemAsc: true,
     });
     expect(
+      filtrosMunicipiosEstadoDoHash("#/estado/PR?indicador=diesel-pct"),
+    ).toEqual({ indicadorMunicipiosEstado: "diesel-pct" });
+    expect(
+      filtrosMunicipiosEstadoDoHash(
+        "#/estado/PR?indicador=diesel-pct&ord=valor-asc",
+      ),
+    ).toEqual({
+      indicadorMunicipiosEstado: "diesel-pct",
+      municipiosEstadoOrdemAsc: true,
+    });
+    expect(
       filtrosMunicipiosEstadoDoHash("#/estado/SP?indicador=crescimento"),
     ).toEqual({});
 
@@ -3430,6 +3493,15 @@ describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct", 
     expect(metaEle.titulo).toMatch(/elétrico/i);
     expect(metaEle.url).toBe(
       "https://codykoinabox.github.io/quantos-carros/estado/ba/",
+    );
+
+    const metaDiesel = metaPorRota(lerRota("#/estado/PR"), {
+      ...filtrosMunicipiosEstadoDoHash("#/estado/PR?indicador=diesel-pct"),
+      nomeEstado: "Paraná",
+    });
+    expect(metaDiesel.titulo).toMatch(/diesel/i);
+    expect(metaDiesel.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/pr/",
     );
 
     // Hub padrão continua idêntico.
