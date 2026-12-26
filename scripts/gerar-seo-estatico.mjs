@@ -4438,7 +4438,7 @@ function somarVetores(a, b) {
 /** CSS enxuto: claro/escuro via prefers-color-scheme, max-width 52rem. */
 export function cssPagina() {
   return `:root{color-scheme:light dark;--bg:#f4f7fb;--fg:#0f172a;--muted:#475569;--card:#fff;--line:#dbe3ee;--accent:#1d68b2;--accent-fg:#fff;--num:#0b3d6e}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--fg:#e2e8f0;--muted:#94a3b8;--card:#111827;--line:#1f2937;--accent:#3b82f6;--accent-fg:#fff;--num:#93c5fd}}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--fg:#e2e8f0;--muted:#94a3b8;--card:#111827;--line:#1f2937;--accent:#3b82f6;--accent-fg:#fff;--num:#93c5fd}.cta{background:#2563eb;color:#fff}}
 *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,color-mix(in srgb,var(--accent) 18%,transparent),transparent),var(--bg);color:var(--fg);line-height:1.55}
 main{max-width:52rem;margin:0 auto;padding:1.5rem 1.25rem 3rem}
 .brand{font-size:.95rem;font-weight:700;letter-spacing:.02em;margin:0 0 1rem}
@@ -5678,7 +5678,7 @@ export function gerarSeoEstatico({
     {
       const lider = itensCores[0];
       const h1 = "Qual a cor de carro mais comum no Brasil";
-      const lead = `Distribuição oficial da frota nacional por cor em ${competenciaRotulo}, segundo dados abertos da SENATRAN (planilha oficial de cores).`;
+      const lead = `Distribuição oficial da frota nacional por cor em ${competenciaRotulo}, com base nos dados oficiais de cores da SENATRAN.`;
       const descricao = lider
         ? `Cor de carro mais comum no Brasil (${competenciaRotulo}, SENATRAN): ${lider.rotulo} com ${formatarNumero(lider.total)} veículos.`
         : `Distribuição oficial das cores da frota no Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -5788,7 +5788,7 @@ export function gerarSeoEstatico({
       const semAno = itensAnos.find((a) => a.ano === 0);
       const h1 =
         "Qual a idade da frota de veículos no Brasil (por ano de fabricação)";
-      const lead = `Distribuição oficial da frota nacional por ano de fabricação em ${competenciaRotulo}, segundo dados abertos da SENATRAN (planilha oficial de ano de fabricação).`;
+      const lead = `Distribuição oficial da frota nacional por ano de fabricação em ${competenciaRotulo}, com base nos dados oficiais de ano de fabricação da SENATRAN.`;
       const descricao = lider
         ? `Idade da frota no Brasil por ano de fabricação (${competenciaRotulo}, SENATRAN): o ano ${lider.rotulo} concentra ${formatarNumero(lider.total)} veículos.`
         : `Distribuição oficial por ano de fabricação no Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -6520,7 +6520,7 @@ export function gerarSeoEstatico({
         },
         {
           pergunta: `Como a frota por cor de ${nome} se compara ao Brasil?`,
-          resposta: `Os números de ${nome} vêm da dimensão cor da UF (mesma fonte SENATRAN — planilha oficial de cores). Compare com a distribuição nacional em /brasil/cores/.`,
+          resposta: `Os números de ${nome} vêm dos dados oficiais de cores da SENATRAN para a UF. Compare com a distribuição nacional em /brasil/cores/.`,
         },
       ];
       const destaques = itensCoresUf.map((c) => {
@@ -6662,7 +6662,7 @@ export function gerarSeoEstatico({
         },
         {
           pergunta: `Como a frota por ano de fabricação de ${nome} se compara ao Brasil?`,
-          resposta: `Os números de ${nome} vêm da dimensão de ano de fabricação da UF (mesma fonte SENATRAN — planilha oficial de ano de fabricação). Compare com a distribuição nacional em /brasil/ano-fabricacao/.`,
+          resposta: `Os números de ${nome} vêm dos dados oficiais de ano de fabricação da SENATRAN para a UF. Compare com a distribuição nacional em /brasil/ano-fabricacao/.`,
         },
       ];
       const destaques = itensAnosUf.map((a) => {
@@ -8957,7 +8957,7 @@ export function gerarSeoEstatico({
           ? [
               {
                 pergunta: `Quantos veículos brancos há no ${regiao.nome}?`,
-                resposta: `Segundo a SENATRAN (${competenciaRotulo}), no ${regiao.nome} há ${formatarNumero(qBranca)} veículos na cor branca (mesma planilha oficial de cores da SENATRAN — sem cruzar outras dimensões).`,
+                resposta: `Segundo a SENATRAN (${competenciaRotulo}), no ${regiao.nome} há ${formatarNumero(qBranca)} veículos na cor branca, com base nos registros oficiais de cores da SENATRAN.`,
               },
             ]
           : []),
