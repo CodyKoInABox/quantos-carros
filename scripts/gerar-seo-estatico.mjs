@@ -17,7 +17,7 @@
  *   /rankings/estados-mais-carros/  /rankings/estados-carros-por-habitante/
  *   /rankings/cidades-mais-motos/  /rankings/motos-por-habitante/
  *   /rankings/estados-mais-motos/  /rankings/estados-motos-por-habitante/
- *   /rankings/estados-proporcao-motos/
+ *   /rankings/estados-proporcao-motos/  /rankings/cidades-proporcao-motos/
  *   /rankings/cidades-mais-caminhoes/  /rankings/estados-mais-caminhoes/
  *   /rankings/cidades-mais-caminhonetes/  /rankings/estados-mais-caminhonetes/
  *   /rankings/cidades-mais-onibus/  /rankings/estados-mais-onibus/
@@ -1033,6 +1033,39 @@ export function topMunicipiosPorMotocicletasPorHabitante(
 }
 
 /**
+ * Top N municípios pela participação de motocicletas na frota
+ * (`MOTOCICLETA / TOTAL × 100`). Mesmo critério de
+ * `#/ranking/municipios?indicador=motos-pct` em `src/ranking-municipios.ts`
+ * — só a coluna MOTOCICLETA (não MOTONETA, ciclomotor, triciclo etc.).
+ * Exige frota TOTAL > 0; ordenação por % decrescente (desempate estável:
+ * nome A–Z, depois código IBGE — igual à SPA).
+ */
+export function topMunicipiosPorProporcaoMotos(
+  lista,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  const comPct = [];
+  for (const c of lista) {
+    const total = Number(c.total) || 0;
+    if (total <= 0) continue;
+    const motos = Number(c.motocicletas) || 0;
+    comPct.push({
+      ...c,
+      motocicletas: motos,
+      total,
+      participacaoPct: (motos / total) * 100,
+    });
+  }
+  comPct.sort(
+    (a, b) =>
+      b.participacaoPct - a.participacaoPct ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo),
+  );
+  return comPct.slice(0, topN);
+}
+
+/**
  * Estados ordenados por automóveis (`agg.vetor[iAutomovel]` ou `agg.automoveis`).
  * Sem teto por padrão — os 27 estados da federação.
  */
@@ -1752,6 +1785,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-proporcao-motos/`,
       rotulo: "Estados: proporção de motos na frota",
+    },
+    {
+      href: `${prefix}cidades-proporcao-motos/`,
+      rotulo: "Cidades: proporção de motos na frota",
     },
     {
       href: `${prefix}cidades-mais-caminhoes/`,
@@ -4611,6 +4648,8 @@ export function gerarSeoEstatico({
     topMunicipiosPorAutomoveisPorHabitante(municipiosFrota);
   const rankingCidadesMotosPorHab =
     topMunicipiosPorMotocicletasPorHabitante(municipiosFrota);
+  const rankingCidadesProporcaoMotos =
+    topMunicipiosPorProporcaoMotos(municipiosFrota);
   const rankingEstadosAutos = topEstadosPorAutomoveis(porUf, iAutomovel);
   const rankingEstadosPorHab = topEstadosPorAutomoveisPorHabitante(
     porUf,
@@ -12982,6 +13021,155 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/cidades-proporcao-motos/ ———
+  {
+    // Não força `/cidade/<slug>/` via codigosExtra: o Top 50 de proporção
+    // concentra municípios fora do top de frota; a tabela usa
+    // `#/municipio/<cod>` quando não há página estática (igual ao
+    // fallback de crescimento / elétricos).
+    const lista = rankingCidadesProporcaoMotos.map((c) => {
+      const slug = slugPorCodigo.get(c.codigo);
+      const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        slug: slug ?? null,
+        href: temPagina
+          ? `../../cidade/${slug}/`
+          : `../../#/municipio/${c.codigo}`,
+      };
+    });
+    const lider = lista[0];
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 = "Cidades com maior proporção de motos na frota do Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação de motocicletas na frota total em ${competenciaRotulo} (SENATRAN). Critério idêntico a #/ranking/municipios?indicador=motos-pct: coluna MOTOCICLETA ÷ TOTAL × 100 — sem MOTONETA, ciclomotor ou outras categorias, e sem cruzar outras planilhas.`;
+    const descricao = lider
+      ? `Cidades com maior proporção de motos na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
+      : `Cidades com maior proporção de motos na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-proporcao-motos/`;
+    const titulo =
+      "Cidades com maior proporção de motos na frota do Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c, i) => {
+      const pctFmt = formatarParticipacao(c.participacaoPct);
+      return {
+        rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+        total: c.motocicletas,
+        quantidade: `${pctFmt}% · ${formatarNumero(c.motocicletas)} motos · ${formatarNumero(c.total)} frota`,
+        href: c.href,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual cidade tem a maior proporção de motos na frota do Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% de motocicletas na frota (${formatarNumero(lider.motocicletas)} motocicletas em ${formatarNumero(lider.total)} veículos).`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros calcula a proporção de motos na frota por município?",
+        resposta: `Usamos exatamente o mesmo critério de #/ranking/municipios?indicador=motos-pct: divisão da coluna MOTOCICLETA pela coluna TOTAL da frota SENATRAN do município (${competenciaRotulo}), multiplicada por 100. MOTONETA, ciclomotor, triciclo e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
+      },
+      {
+        pergunta: "O ranking inclui motonetas e ciclomotores?",
+        resposta:
+          "Não. Só a coluna MOTOCICLETA entra no numerador — o mesmo recorte do indicador motos-pct da SPA. Motoneta, ciclomotor e outras categorias de duas rodas ficam de fora.",
+      },
+      {
+        pergunta:
+          "Por que municípios pequenos podem liderar o ranking de proporção de motos?",
+        resposta:
+          "A participação é percentual sobre a frota total do próprio município. Bases menores podem concentrar motocicletas e gerar percentuais altos — sem inventar filtros de porte neste ranking estático; o painel interativo permite filtrar por população e UF.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de municípios por proporção de motos?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de proporção de motos por município para `#/ranking/municipios?indicador=motos-pct`.",
+      },
+    ];
+    const linksOutrosRankCidadesProporcaoMotos = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-proporcao-motos/",
+        rotulo: "Estados: proporção de motos na frota",
+      },
+      { href: "../cidades-mais-motos/", rotulo: "Cidades com mais motos" },
+      {
+        href: "../motos-por-habitante/",
+        rotulo: "Motos por habitante",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-proporcao-motos") &&
+          !l.href.includes("estados-proporcao-motos") &&
+          !l.href.includes("cidades-mais-motos") &&
+          !l.href.includes("motos-por-habitante"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/municipios?indicador=motos-pct",
+          rotulo:
+            "Abrir ranking interativo de proporção de motos por município →",
+        },
+      ],
+      destaquesTitulo:
+        "Top municípios por participação de motocicletas na frota",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Cidades: proporção de motos", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesProporcaoMotos,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios?indicador=motos-pct",
+            rotulo: "Painel de municípios (proporção de motos)",
+          },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        ],
+        linksOutrosRankCidadesProporcaoMotos,
+      ),
+      faq,
+      datasetNome: `Cidades com maior proporção de motos na frota do Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-proporcao-motos/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/estados-mais-caminhoes/ ———
   {
     const lista = rankingEstadosCaminhoes;
@@ -14694,6 +14882,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-proporcao-motos/",
         rotulo: "Estados: proporção de motos na frota",
+      },
+      {
+        href: "../rankings/cidades-proporcao-motos/",
+        rotulo: "Cidades: proporção de motos na frota",
       },
       {
         href: "../rankings/motos-por-habitante/",
