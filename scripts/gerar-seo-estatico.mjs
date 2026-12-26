@@ -16,7 +16,7 @@
  *   /rankings/cidades-mais-carros/  /rankings/carros-por-habitante/
  *   /rankings/estados-mais-carros/  /rankings/estados-carros-por-habitante/
  *   /rankings/cidades-mais-motos/  /rankings/motos-por-habitante/
- *   /rankings/estados-mais-motos/
+ *   /rankings/estados-mais-motos/  /rankings/estados-motos-por-habitante/
  *   /rankings/cidades-mais-caminhoes/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
@@ -1075,6 +1075,44 @@ export function topEstadosPorMotocicletas(porUf, iMotocicleta = -1) {
 }
 
 /**
+ * Estados ordenados por motocicletas por 1.000 habitantes (SENATRAN
+ * MOTOCICLETA + população IBGE agregada por UF). Sem teto — os 27 estados
+ * + DF com motocicletas > 0 e população estimada > 0.
+ */
+export function topEstadosPorMotocicletasPorHabitante(
+  porUf,
+  iMotocicleta = -1,
+) {
+  const lista = [];
+  for (const agg of porUf.values()) {
+    const motos =
+      iMotocicleta >= 0 && Array.isArray(agg.vetor)
+        ? Number(agg.vetor[iMotocicleta]) || 0
+        : Number(agg.motocicletas) || 0;
+    const populacao = Number(agg.populacao) || 0;
+    if (motos <= 0 || populacao <= 0) continue;
+    const taxa = porMil(motos, populacao);
+    if (taxa == null) continue;
+    lista.push({
+      uf: agg.uf,
+      nome: agg.nome,
+      motocicletas: motos,
+      total: Number(agg.total) || 0,
+      populacao,
+      taxa,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.taxa - a.taxa ||
+      b.motocicletas - a.motocicletas ||
+      a.uf.localeCompare(b.uf) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  return lista;
+}
+
+/**
  * Top N marcas por registros, sem entradas `"Sem modelo informado"`.
  */
 export function topMarcasPorRegistros(
@@ -1122,6 +1160,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-mais-motos/`,
       rotulo: "Estados com mais motos",
+    },
+    {
+      href: `${prefix}estados-motos-por-habitante/`,
+      rotulo: "Estados: motos por habitante",
     },
     {
       href: `${prefix}cidades-mais-caminhoes/`,
@@ -3931,6 +3973,10 @@ export function gerarSeoEstatico({
     iAutomovel,
   );
   const rankingEstadosMotos = topEstadosPorMotocicletas(porUf, iMotocicleta);
+  const rankingEstadosMotosPorHab = topEstadosPorMotocicletasPorHabitante(
+    porUf,
+    iMotocicleta,
+  );
   const codigosRankingCidades = [
     ...new Set(
       [
@@ -10960,9 +11006,9 @@ export function gerarSeoEstatico({
     const linksOutrosRankPorHab = [
       { href: "../", rotulo: "Hub de rankings" },
       ...linksRankingsEspecificos(2).filter(
-        // Não usar includes("carros-por-habitante"): colidiria com
+        // Não usar includes/endsWith("carros-por-habitante"): colidiria com
         // /rankings/estados-carros-por-habitante/.
-        (l) => !l.href.endsWith("carros-por-habitante/"),
+        (l) => !/(?:^|\/)carros-por-habitante\/$/.test(l.href),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
     ];
@@ -11382,7 +11428,9 @@ export function gerarSeoEstatico({
     const linksOutrosRankMotosPorHab = [
       { href: "../", rotulo: "Hub de rankings" },
       ...linksRankingsEspecificos(2).filter(
-        (l) => !l.href.endsWith("motos-por-habitante/"),
+        // Não usar includes/endsWith("motos-por-habitante"): colidiria com
+        // /rankings/estados-motos-por-habitante/.
+        (l) => !/(?:^|\/)motos-por-habitante\/$/.test(l.href),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
@@ -11653,6 +11701,114 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-mais-motos/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/estados-motos-por-habitante/ ———
+  {
+    const lista = rankingEstadosMotosPorHab
+      .map((e) => {
+        const taxaFmt = formatarPorMil(e.taxa);
+        if (taxaFmt == null) return null;
+        return { ...e, taxaFmt };
+      })
+      .filter(Boolean);
+    const lider = lista[0];
+    const h1 = "Estados com mais motos por habitante no Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados por motocicletas por 1.000 habitantes (SENATRAN + população IBGE, ${competenciaRotulo}).`;
+    const descricao = lider
+      ? `Estados com mais motos por habitante no Brasil (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${lider.taxaFmt} motocicletas por 1.000 habitantes.`
+      : `Estados com mais motos por habitante no Brasil (${competenciaRotulo}, SENATRAN + IBGE).`;
+    const canonical = `${URL_BASE}/rankings/estados-motos-por-habitante/`;
+    const titulo =
+      "Estados com mais motos por habitante no Brasil — Ranking SENATRAN + IBGE | Quantos Carros";
+    const destaques = lista.map((e, i) => ({
+      rotulo: `${i + 1}. ${e.nome} (${e.uf})`,
+      total: Math.round(e.taxa),
+      quantidade: `${e.taxaFmt} / 1.000 · ${formatarNumero(e.motocicletas)} motos · ${formatarNumero(e.populacao)} hab.`,
+      href: `../../estado/${e.uf.toLowerCase()}/`,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual estado tem mais motos por habitante no Brasil?",
+        resposta: lider
+          ? `Com dados SENATRAN e população IBGE (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem ${lider.taxaFmt} motocicletas por 1.000 habitantes (${formatarNumero(lider.motocicletas)} motocicletas e população estimada de ${formatarNumero(lider.populacao)}).`
+          : "Consulte o ranking de estados do Quantos Carros.",
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação por motocicletas por 1.000 habitantes (SENATRAN + IBGE).",
+      },
+      {
+        pergunta: "Como a taxa por habitante é calculada?",
+        resposta:
+          "Dividimos as motocicletas registradas na SENATRAN (coluna MOTOCICLETA) pela população estimada do IBGE agregada por UF e multiplicamos por 1.000.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de estados por motos por habitante?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados?indicador=motocicletas-por-mil`.",
+      },
+    ];
+    const linksOutrosRankEstadosMotosPorHab = [
+      { href: "../", rotulo: "Hub de rankings" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) => !l.href.includes("estados-motos-por-habitante"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider ? Math.round(lider.taxa) : 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../../#/ranking/estados?indicador=motocicletas-por-mil",
+      destaquesTitulo: "Estados por motocicletas / 1.000 hab.",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Estados: motos por habitante", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosMotosPorHab,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/estados?indicador=motocicletas-por-mil",
+            rotulo: "Painel de estados (motos por habitante)",
+          },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        ],
+        linksOutrosRankEstadosMotosPorHab,
+      ),
+      faq,
+      datasetNome: `Estados com mais motos por habitante no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-motos-por-habitante/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -12584,6 +12740,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-mais-motos/",
         rotulo: "Estados com mais motos",
+      },
+      {
+        href: "../rankings/estados-motos-por-habitante/",
+        rotulo: "Estados: motos por habitante",
       },
       {
         href: "../rankings/motos-por-habitante/",
