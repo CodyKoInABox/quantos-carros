@@ -17,6 +17,7 @@
  *   /rankings/carros-por-habitante/
  *   /rankings/estados-mais-carros/  /rankings/estados-carros-por-habitante/
  *   /rankings/estados-veiculos-por-habitante/
+ *   /rankings/cidades-veiculos-por-habitante/
  *   /rankings/cidades-mais-motos/  /rankings/motos-por-habitante/
  *   /rankings/estados-mais-motos/  /rankings/estados-motos-por-habitante/
  *   /rankings/estados-proporcao-motos/  /rankings/cidades-proporcao-motos/
@@ -1059,6 +1060,40 @@ export function topMunicipiosPorMotocicletasPorHabitante(
 }
 
 /**
+ * Top N municípios por veículos totais por 1.000 habitantes (SENATRAN
+ * TOTAL + população IBGE). Mesmo critério de
+ * `#/ranking/municipios?indicador=por-mil` com tipo TOTAL em
+ * `src/ranking-municipios.ts` — taxa de motorização (toda a frota, não só
+ * automóveis). Exige frota total > 0 e população > 0; sem piso de 5.000
+ * habitantes (diferente de carros/motos por habitante). Ordenação por taxa
+ * decrescente; desempate estável: nome A–Z, depois código IBGE — igual à SPA.
+ *
+ * @param {Array<{ codigo: string, nome: string, uf: string, total: number, populacao: number }>} lista
+ * @param {number} [topN]
+ */
+export function topMunicipiosPorVeiculosPorHabitante(
+  lista,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  const comTaxa = [];
+  for (const c of lista) {
+    const total = Number(c.total) || 0;
+    const populacao = Number(c.populacao) || 0;
+    if (total <= 0 || populacao <= 0) continue;
+    const taxa = porMil(total, populacao);
+    if (taxa == null) continue;
+    comTaxa.push({ ...c, total, populacao, taxa });
+  }
+  comTaxa.sort(
+    (a, b) =>
+      b.taxa - a.taxa ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo),
+  );
+  return comTaxa.slice(0, topN);
+}
+
+/**
  * Top N municípios pela participação de motocicletas na frota
  * (`MOTOCICLETA / TOTAL × 100`). Mesmo critério de
  * `#/ranking/municipios?indicador=motos-pct` em `src/ranking-municipios.ts`
@@ -1915,6 +1950,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-veiculos-por-habitante/`,
       rotulo: "Estados: veículos por habitante",
+    },
+    {
+      href: `${prefix}cidades-veiculos-por-habitante/`,
+      rotulo: "Cidades: veículos por habitante",
     },
     {
       href: `${prefix}cidades-mais-motos/`,
@@ -4830,6 +4869,8 @@ export function gerarSeoEstatico({
     topMunicipiosPorAutomoveisPorHabitante(municipiosFrota);
   const rankingCidadesMotosPorHab =
     topMunicipiosPorMotocicletasPorHabitante(municipiosFrota);
+  const rankingCidadesVeiculosPorHab =
+    topMunicipiosPorVeiculosPorHabitante(municipiosFrota);
   const rankingCidadesProporcaoMotos =
     topMunicipiosPorProporcaoMotos(municipiosFrota);
   const rankingCidadesProporcaoCaminhoes =
@@ -12079,10 +12120,26 @@ export function gerarSeoEstatico({
     ];
     const linksOutrosRankPorHab = [
       { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../cidades-veiculos-por-habitante/",
+        rotulo: "Cidades: veículos por habitante",
+      },
+      {
+        href: "../motos-por-habitante/",
+        rotulo: "Motos por habitante",
+      },
+      {
+        href: "../estados-veiculos-por-habitante/",
+        rotulo: "Estados: veículos por habitante",
+      },
       ...linksRankingsEspecificos(2).filter(
         // Não usar includes/endsWith("carros-por-habitante"): colidiria com
         // /rankings/estados-carros-por-habitante/.
-        (l) => !/(?:^|\/)carros-por-habitante\/$/.test(l.href),
+        (l) =>
+          !/(?:^|\/)carros-por-habitante\/$/.test(l.href) &&
+          !/(?:^|\/)motos-por-habitante\/$/.test(l.href) &&
+          !l.href.includes("cidades-veiculos-por-habitante") &&
+          !l.href.includes("estados-veiculos-por-habitante"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
     ];
@@ -12399,6 +12456,10 @@ export function gerarSeoEstatico({
     const linksOutrosRankEstadosVeiculosPorHab = [
       { href: "../", rotulo: "Hub de rankings" },
       {
+        href: "../cidades-veiculos-por-habitante/",
+        rotulo: "Cidades: veículos por habitante",
+      },
+      {
         href: "../estados-carros-por-habitante/",
         rotulo: "Estados: carros por habitante",
       },
@@ -12407,14 +12468,25 @@ export function gerarSeoEstatico({
         rotulo: "Estados: motos por habitante",
       },
       {
+        href: "../carros-por-habitante/",
+        rotulo: "Carros por habitante",
+      },
+      {
+        href: "../motos-por-habitante/",
+        rotulo: "Motos por habitante",
+      },
+      {
         href: "../estados-mais-carros/",
         rotulo: "Estados com mais carros",
       },
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("estados-veiculos-por-habitante") &&
+          !l.href.includes("cidades-veiculos-por-habitante") &&
           !l.href.includes("estados-carros-por-habitante") &&
           !l.href.includes("estados-motos-por-habitante") &&
+          !/(?:^|\/)carros-por-habitante\/$/.test(l.href) &&
+          !/(?:^|\/)motos-por-habitante\/$/.test(l.href) &&
           !l.href.includes("estados-mais-carros"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
@@ -12480,6 +12552,162 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-veiculos-por-habitante/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-veiculos-por-habitante/ ———
+  {
+    // Não força `/cidade/<slug>/` via codigosExtra: o Top 50 por taxa de
+    // motorização (sem piso de 5.000 hab.) concentra municípios fora do top
+    // de frota; a tabela usa `#/municipio/<cod>` quando não há página
+    // estática (igual a proporção de motos / crescimento / elétricos).
+    const lista = rankingCidadesVeiculosPorHab
+      .map((c) => {
+        const taxaFmt = formatarPorMil(c.taxa);
+        if (taxaFmt == null) return null;
+        const slug = slugPorCodigo.get(c.codigo);
+        const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+        return {
+          ...c,
+          taxaFmt,
+          slug: slug ?? null,
+          href: temPagina
+            ? `../../cidade/${slug}/`
+            : `../../#/municipio/${c.codigo}`,
+        };
+      })
+      .filter(Boolean);
+    const lider = lista[0];
+    const h1 = "Cidades com mais veículos por habitante no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios com a maior taxa de motorização — veículos por 1.000 habitantes (SENATRAN + população estimada IBGE, ${competenciaRotulo}). Toda a frota entra na conta: automóveis, motos, caminhões, ônibus e demais tipos. Diferente de carros por habitante (só automóveis) e de motos por habitante (só motocicletas).`;
+    const descricao = lider
+      ? `Cidades com mais veículos por habitante (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${lider.taxaFmt}/1.000 hab.`
+      : `Cidades com mais veículos por habitante no Brasil (${competenciaRotulo}, SENATRAN + IBGE).`;
+    const canonical = `${URL_BASE}/rankings/cidades-veiculos-por-habitante/`;
+    const titulo =
+      "Cidades com mais veículos por habitante no Brasil — taxa de motorização | Quantos Carros";
+    const destaques = lista.map((c, i) => ({
+      rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+      total: Math.round(c.taxa),
+      quantidade: `${c.taxaFmt} / 1.000 · ${formatarNumero(c.total)} frota · ${formatarNumero(c.populacao)} hab.`,
+      href: c.href,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual cidade tem mais veículos por habitante no Brasil?",
+        resposta: lider
+          ? `Com dados SENATRAN e população estimada IBGE (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem ${lider.taxaFmt} veículos por 1.000 habitantes (${formatarNumero(lider.total)} veículos na frota total e população estimada de ${formatarNumero(lider.populacao)}).`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Qual a diferença entre veículos por habitante, carros por habitante e motos por habitante?",
+        resposta: `Veículos por habitante (taxa de motorização) usa a frota total registrada — automóveis, motos, caminhões, ônibus e demais tipos — dividida pela população estimada do IBGE × 1.000. Carros por habitante usa só automóveis; motos por habitante, só motocicletas. O mês de referência desta página é ${competenciaRotulo}.`,
+      },
+      {
+        pergunta: "Como a taxa de motorização municipal é calculada?",
+        resposta: `Dividimos a frota total de cada município pela população estimada do IBGE e multiplicamos por 1.000 (${competenciaRotulo}). Só entram cidades com frota e população positivas. Em empate de taxa, o desempate é o nome do município (A–Z) e, se necessário, o código IBGE — o mesmo critério do ranking interativo.`,
+      },
+      {
+        pergunta:
+          "Por que municípios pequenos podem liderar o ranking de veículos por habitante?",
+        resposta:
+          "A taxa compara frota e população do próprio município. Bases menores podem concentrar muitos veículos por residente e gerar taxas altas. Nesta página estática não há filtro de porte; o painel interativo permite filtrar por população e UF.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de cidades por veículos por habitante?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de veículos por habitante por município.",
+      },
+    ];
+    const linksOutrosRankCidadesVeiculosPorHab = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-veiculos-por-habitante/",
+        rotulo: "Estados: veículos por habitante",
+      },
+      {
+        href: "../carros-por-habitante/",
+        rotulo: "Carros por habitante",
+      },
+      {
+        href: "../motos-por-habitante/",
+        rotulo: "Motos por habitante",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-veiculos-por-habitante") &&
+          !l.href.includes("estados-veiculos-por-habitante") &&
+          !/(?:^|\/)carros-por-habitante\/$/.test(l.href) &&
+          !/(?:^|\/)motos-por-habitante\/$/.test(l.href),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider ? Math.round(lider.taxa) : 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(
+            lider.nome,
+            lider.uf,
+            "veículos / 1.000 hab.",
+          )
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/municipios?indicador=por-mil",
+          rotulo:
+            "Abrir ranking interativo de veículos por habitante por município →",
+        },
+      ],
+      destaquesTitulo:
+        "Top municípios por veículos / 1.000 hab. (taxa de motorização)",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Cidades: veículos por habitante", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesVeiculosPorHab,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios?indicador=por-mil",
+            rotulo: "Painel de municípios (por habitante)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesVeiculosPorHab,
+      ),
+      faq,
+      datasetNome: `Cidades com mais veículos por habitante no Brasil — taxa de motorização (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-veiculos-por-habitante/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -12654,10 +12882,26 @@ export function gerarSeoEstatico({
     ];
     const linksOutrosRankMotosPorHab = [
       { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../cidades-veiculos-por-habitante/",
+        rotulo: "Cidades: veículos por habitante",
+      },
+      {
+        href: "../carros-por-habitante/",
+        rotulo: "Carros por habitante",
+      },
+      {
+        href: "../estados-veiculos-por-habitante/",
+        rotulo: "Estados: veículos por habitante",
+      },
       ...linksRankingsEspecificos(2).filter(
         // Não usar includes/endsWith("motos-por-habitante"): colidiria com
         // /rankings/estados-motos-por-habitante/.
-        (l) => !/(?:^|\/)motos-por-habitante\/$/.test(l.href),
+        (l) =>
+          !/(?:^|\/)motos-por-habitante\/$/.test(l.href) &&
+          !/(?:^|\/)carros-por-habitante\/$/.test(l.href) &&
+          !l.href.includes("cidades-veiculos-por-habitante") &&
+          !l.href.includes("estados-veiculos-por-habitante"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
@@ -15707,6 +15951,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-veiculos-por-habitante/",
         rotulo: "Estados: veículos por habitante",
+      },
+      {
+        href: "../rankings/cidades-veiculos-por-habitante/",
+        rotulo: "Cidades: veículos por habitante",
       },
       {
         href: "../rankings/estados-mais-motos/",
