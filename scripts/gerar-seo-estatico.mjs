@@ -36,6 +36,7 @@
  *   /rankings/estados-proporcao-eletricos/  /rankings/cidades-proporcao-eletricos/
  *   /rankings/estados-proporcao-diesel/  /rankings/cidades-proporcao-diesel/
  *   /rankings/estados-proporcao-flex/  /rankings/cidades-proporcao-flex/
+ *   /rankings/estados-proporcao-gasolina/
  *   /rankings/cidades-crescimento-frota/  /rankings/estados-crescimento-frota/
  *   /rankings/estados-frota-mais-nova/  /rankings/estados-frota-mais-antiga/
  *   /rankings/cidades-frota-mais-nova/  /rankings/cidades-frota-mais-antiga/
@@ -1766,6 +1767,18 @@ export const SLUGS_DIESEL = Object.freeze(["diesel"]);
 export const SLUGS_FLEX = Object.freeze(["alcool-gasolina"]);
 
 /**
+ * Categoria gasolina pura da SENATRAN (`slug === "gasolina"`, bruto
+ * `GASOLINA`, rótulo “Gasolina”).
+ * Mesmo critério do cartão “Mais veículos a gasolina (%)” em Destaques
+ * (`SLUG_GASOLINA` / `SLUGS_GASOLINA` em `src/destaques.ts`) e do grupo
+ * Gasolina em `gruposCombustivel` (`src/comparar.ts`). Misturas ficam de
+ * fora: `alcool-gasolina` (flex), `gasolina-alcool-gas-natural` (flex +
+ * GNV), `gasolina-gas-natural-veicular` (gasolina + GNV),
+ * `gasolina-eletrico` (híbrido), `gasolina-alcool-eletrico` (híbrido flex).
+ */
+export const SLUGS_GASOLINA = Object.freeze(["gasolina"]);
+
+/**
  * Crescimento em % do primeiro ao último valor válido — mesma lógica de
  * `crescimentoSerie` em `src/regiao-estado.ts` (usada por
  * `#/ranking/estados?indicador=crescimento`).
@@ -2214,6 +2227,83 @@ export function topEstadosPorProporcaoFlex(
 }
 
 /**
+ * Estados ordenados pela proporção (%) de veículos a gasolina na frota
+ * (planilha de combustível / `dim/nacional.ufs.*.combustivel`).
+ * - `gasolina`: soma dos slugs em {@link SLUGS_GASOLINA} (só `gasolina` /
+ *   GASOLINA)
+ * - `totalCombustivel`: soma de todas as categorias da mesma planilha da UF
+ * - `participacaoPct`: gasolina / totalCombustivel * 100
+ * Flex (`alcool-gasolina`) e misturas gasolina+GNV / híbridos não entram
+ * no numerador — o mesmo recorte do cartão de Destaques e do grupo
+ * Gasolina do comparador.
+ * Sem teto — as 27 UFs com frota de combustível > 0; ordenação por %
+ * decrescente (desempate estável: nome A–Z, depois UF — igual a
+ * {@link topEstadosPorProporcaoDiesel}).
+ *
+ * @param {Record<string, { combustivel?: number[] }>} ufsDim
+ * @param {{ slug?: string }[] | string[]} categoriasCombustivel
+ * @param {Record<string, string>} [nomesUf]
+ */
+export function topEstadosPorProporcaoGasolina(
+  ufsDim,
+  categoriasCombustivel,
+  nomesUf = {},
+) {
+  const cats = Array.isArray(categoriasCombustivel)
+    ? categoriasCombustivel.map((c) =>
+        typeof c === "string" ? c : String(c?.slug ?? ""),
+      )
+    : [];
+  const indices = SLUGS_GASOLINA.map((s) => cats.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0) {
+    throw new Error(
+      "Nenhuma categoria gasolina em dim/meta (SLUGS_GASOLINA / slug gasolina)",
+    );
+  }
+  const lista = [];
+  for (const [ufRaw, dimUf] of Object.entries(ufsDim || {})) {
+    const uf = String(ufRaw || "").toUpperCase();
+    const combustivel = dimUf?.combustivel;
+    if (!Array.isArray(combustivel)) {
+      throw new Error(
+        `dim/nacional.json sem combustível (d_combustivel) para UF ${uf}`,
+      );
+    }
+    if (combustivel.length !== cats.length) {
+      throw new Error(
+        `combustível de ${uf}: ${combustivel.length} valores para ${cats.length} categorias`,
+      );
+    }
+    const gasolina = indices.reduce(
+      (a, i) => a + (Number(combustivel[i]) || 0),
+      0,
+    );
+    const totalCombustivel = combustivel.reduce(
+      (a, v) => a + (Number(v) || 0),
+      0,
+    );
+    if (totalCombustivel <= 0) continue;
+    const participacaoPct = (gasolina / totalCombustivel) * 100;
+    lista.push({
+      uf,
+      nome: nomesUf[uf] || uf,
+      gasolina,
+      totalCombustivel,
+      participacaoPct,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.participacaoPct - a.participacaoPct ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.uf.localeCompare(b.uf, "pt-BR"),
+  );
+  return lista;
+}
+
+/**
  * Top N municípios pela proporção (%) de veículos a diesel na frota
  * (planilha de combustível / `dim/mapa/combustivel.json`).
  * - `diesel`: soma dos slugs em {@link SLUGS_DIESEL} (só `diesel` / DIESEL)
@@ -2646,6 +2736,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
       rotulo: "Estados: proporção de veículos flex",
     },
     {
+      href: `${prefix}estados-proporcao-gasolina/`,
+      rotulo: "Estados: proporção de veículos a gasolina",
+    },
+    {
       href: `${prefix}cidades-proporcao-flex/`,
       rotulo: "Cidades: proporção de veículos flex",
     },
@@ -2792,6 +2886,7 @@ export function secoesRankingsEspecificos(profundidade = 1) {
         "cidades-proporcao-eletricos",
         "estados-proporcao-diesel",
         "estados-proporcao-flex",
+        "estados-proporcao-gasolina",
         "cidades-proporcao-flex",
         "cidades-proporcao-diesel",
         "cidades-crescimento-frota",
@@ -5805,6 +5900,11 @@ export function gerarSeoEstatico({
     catsCombustivel,
     nomesUf,
   );
+  const rankingEstadosProporcaoGasolina = topEstadosPorProporcaoGasolina(
+    dimNacional?.ufs ?? {},
+    catsCombustivel,
+    nomesUf,
+  );
   const rankingCidadesProporcaoDiesel = topMunicipiosPorProporcaoDiesel(
     dimMapaCombustivel,
     catsCombustivel,
@@ -6467,6 +6567,10 @@ export function gerarSeoEstatico({
             {
               href: "../../rankings/estados-proporcao-flex/",
               rotulo: "Estados: proporção de veículos flex",
+            },
+            {
+              href: "../../rankings/estados-proporcao-gasolina/",
+              rotulo: "Estados: proporção de veículos a gasolina",
             },
             {
               href: "../../rankings/cidades-proporcao-flex/",
@@ -17007,6 +17111,10 @@ export function gerarSeoEstatico({
         href: "../estados-proporcao-flex/",
         rotulo: "Estados: proporção de veículos flex",
       },
+      {
+        href: "../estados-proporcao-gasolina/",
+        rotulo: "Estados: proporção de veículos a gasolina",
+      },
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("estados-proporcao-eletricos") &&
@@ -17014,7 +17122,8 @@ export function gerarSeoEstatico({
           !l.href.includes("cidades-proporcao-eletricos") &&
           !l.href.includes("cidades-veiculos-eletricos") &&
           !l.href.includes("estados-proporcao-diesel") &&
-          !l.href.includes("estados-proporcao-flex"),
+          !l.href.includes("estados-proporcao-flex") &&
+          !l.href.includes("estados-proporcao-gasolina"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
@@ -17167,6 +17276,10 @@ export function gerarSeoEstatico({
         rotulo: "Estados: proporção de veículos flex",
       },
       {
+        href: "../estados-proporcao-gasolina/",
+        rotulo: "Estados: proporção de veículos a gasolina",
+      },
+      {
         href: "../cidades-proporcao-flex/",
         rotulo: "Cidades: proporção de veículos flex",
       },
@@ -17184,6 +17297,7 @@ export function gerarSeoEstatico({
           !l.href.includes("cidades-proporcao-diesel") &&
           !l.href.includes("estados-proporcao-eletricos") &&
           !l.href.includes("estados-proporcao-flex") &&
+          !l.href.includes("estados-proporcao-gasolina") &&
           !l.href.includes("cidades-proporcao-flex") &&
           !l.href.includes("estados-proporcao-caminhoes") &&
           !l.href.includes("estados-mais-caminhoes"),
@@ -17329,6 +17443,10 @@ export function gerarSeoEstatico({
         rotulo: "Estados: proporção de veículos a diesel",
       },
       {
+        href: "../estados-proporcao-gasolina/",
+        rotulo: "Estados: proporção de veículos a gasolina",
+      },
+      {
         href: "../estados-proporcao-eletricos/",
         rotulo: "Estados: proporção de elétricos e híbridos",
       },
@@ -17345,6 +17463,7 @@ export function gerarSeoEstatico({
           !l.href.includes("estados-proporcao-flex") &&
           !l.href.includes("cidades-proporcao-flex") &&
           !l.href.includes("estados-proporcao-diesel") &&
+          !l.href.includes("estados-proporcao-gasolina") &&
           !l.href.includes("cidades-proporcao-diesel") &&
           !l.href.includes("estados-proporcao-eletricos") &&
           !l.href.includes("cidades-proporcao-eletricos"),
@@ -17411,6 +17530,172 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-proporcao-flex/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/estados-proporcao-gasolina/ ———
+  {
+    const lista = rankingEstadosProporcaoGasolina;
+    const lider = lista[0];
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 = "Estados com maior proporção de veículos a gasolina no Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela proporção (%) de veículos a gasolina na frota em ${competenciaRotulo}, com base nos dados oficiais de combustíveis da SENATRAN. Contamos só a categoria oficial Gasolina (slug gasolina / GASOLINA) e dividimos pelo total de combustível da própria UF — flex (álcool/gasolina) e misturas como gasolina + GNV e híbridos ficam de fora, no mesmo critério do cartão de Destaques e do grupo Gasolina do comparador. Ranking dos estados com mais veículos a gasolina em participação relativa.`;
+    const descricao = lider
+      ? `Estados com maior proporção de veículos a gasolina no Brasil (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
+      : `Estados com maior proporção de veículos a gasolina no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-proporcao-gasolina/`;
+    const titulo =
+      "Estados com maior proporção de veículos a gasolina no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e, i) => {
+      const gasolina = Number(e.gasolina) || 0;
+      const total = Number(e.totalCombustivel) || 0;
+      const pctFmt = formatarParticipacao(Number(e.participacaoPct) || 0);
+      return {
+        rotulo: `${i + 1}. ${e.nome} (${e.uf})`,
+        total: gasolina,
+        quantidade: `${pctFmt}% · ${formatarNumero(gasolina)} a gasolina · ${formatarNumero(total)} frota`,
+        href: `../../estado/${e.uf.toLowerCase()}/`,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual estado tem a maior proporção de veículos a gasolina no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}, dados oficiais de combustíveis), ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% da frota a gasolina (${formatarNumero(lider.gasolina)} veículos na categoria Gasolina em ${formatarNumero(lider.totalCombustivel)} registros de combustível).`
+          : "Consulte o ranking de estados do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros calcula a proporção de veículos a gasolina por estado?",
+        resposta: `Os números vêm dos dados oficiais de combustíveis da SENATRAN, competência ${competenciaRotulo}. Contamos só a categoria oficial Gasolina (slug gasolina, bruto GASOLINA) — a mesma do cartão “Mais veículos a gasolina (%)” em Destaques. Flex (alcool-gasolina), gasolina + GNV (gasolina-gas-natural-veicular / gasolina-alcool-gas-natural) e híbridos (gasolina-eletrico / gasolina-alcool-eletrico) não entram no numerador. A proporção (%) é gasolina dividido pelo total de combustível da própria UF × 100. A ordenação usa essa %, não a quantidade absoluta — assim o ranking mostra os estados com mais veículos a gasolina em participação relativa.`,
+      },
+      {
+        pergunta:
+          "O ranking inclui flex (álcool/gasolina) ou misturas com GNV e híbridos?",
+        resposta:
+          "Não. Só a categoria Gasolina pura (slug gasolina). Flex (alcool-gasolina), gasolina + GNV e híbridos gasolina/elétrico ficam de fora — no mesmo critério do cartão de Destaques e do grupo Gasolina do comparador.",
+      },
+      {
+        pergunta: "A tabela mostra quantidade ou proporção na frota?",
+        resposta:
+          "As três: a coluna começa pela proporção (%) — critério de ordenação — depois a quantidade absoluta de veículos a gasolina e a frota total de combustível da UF segundo os mesmos dados oficiais.",
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação pela proporção de veículos a gasolina na frota segundo os dados oficiais de combustíveis da SENATRAN.",
+      },
+      {
+        pergunta: "Posso abrir o mapa interativo de proporção de gasolina?",
+        resposta:
+          "Sim. Use o botão Abrir mapa de proporção de veículos a gasolina.",
+      },
+    ];
+    const linksOutrosRankEstadosProporcaoGasolina = [
+      { href: "../", rotulo: "Hub de rankings" },
+      { href: "../../brasil/combustivel/", rotulo: "Frota por combustível" },
+      {
+        href: "../estados-proporcao-flex/",
+        rotulo: "Estados: proporção de veículos flex",
+      },
+      {
+        href: "../estados-proporcao-diesel/",
+        rotulo: "Estados: proporção de veículos a diesel",
+      },
+      {
+        href: "../estados-proporcao-eletricos/",
+        rotulo: "Estados: proporção de elétricos e híbridos",
+      },
+      {
+        href: "../cidades-proporcao-flex/",
+        rotulo: "Cidades: proporção de veículos flex",
+      },
+      {
+        href: "../cidades-proporcao-diesel/",
+        rotulo: "Cidades: proporção de veículos a diesel",
+      },
+      {
+        href: "../cidades-proporcao-eletricos/",
+        rotulo: "Cidades: proporção de elétricos e híbridos",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("estados-proporcao-gasolina") &&
+          !l.href.includes("estados-proporcao-flex") &&
+          !l.href.includes("estados-proporcao-diesel") &&
+          !l.href.includes("cidades-proporcao-flex") &&
+          !l.href.includes("cidades-proporcao-diesel") &&
+          !l.href.includes("estados-proporcao-eletricos") &&
+          !l.href.includes("cidades-proporcao-eletricos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.gasolina ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% a gasolina")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/?metrica=pct&dim=combustivel&valor=gasolina",
+          rotulo: "Abrir mapa de proporção de veículos a gasolina →",
+        },
+      ],
+      destaquesTitulo: "Estados por proporção de veículos a gasolina na frota",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        {
+          nome: "Estados: proporção de gasolina",
+          url: canonical,
+        },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosProporcaoGasolina,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/combustivel/", rotulo: "Combustível" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/?metrica=pct&dim=combustivel&valor=gasolina",
+            rotulo: "Mapa (proporção de gasolina)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstadosProporcaoGasolina,
+      ),
+      faq,
+      datasetNome: `Estados com maior proporção de veículos a gasolina no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-proporcao-gasolina/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -17497,6 +17782,10 @@ export function gerarSeoEstatico({
         rotulo: "Estados: proporção de veículos flex",
       },
       {
+        href: "../estados-proporcao-gasolina/",
+        rotulo: "Estados: proporção de veículos a gasolina",
+      },
+      {
         href: "../cidades-proporcao-diesel/",
         rotulo: "Cidades: proporção de veículos a diesel",
       },
@@ -17508,6 +17797,7 @@ export function gerarSeoEstatico({
         (l) =>
           !l.href.includes("cidades-proporcao-flex") &&
           !l.href.includes("estados-proporcao-flex") &&
+          !l.href.includes("estados-proporcao-gasolina") &&
           !l.href.includes("cidades-proporcao-diesel") &&
           !l.href.includes("cidades-proporcao-eletricos"),
       ),
@@ -21083,6 +21373,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-proporcao-flex/",
         rotulo: "Estados: proporção de veículos flex",
+      },
+      {
+        href: "../rankings/estados-proporcao-gasolina/",
+        rotulo: "Estados: proporção de veículos a gasolina",
       },
       {
         href: "../rankings/cidades-proporcao-flex/",
