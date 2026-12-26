@@ -131,6 +131,7 @@ import {
   selecionarCidades,
   selecionarMarcas,
   topEstadosPorAutomoveis,
+  topEstadosPorMaiorFrotaTotal,
   topEstadosPorMenorFrotaTotal,
   topEstadosPorAutomoveisPorHabitante,
   topEstadosPorVeiculosPorHabitante,
@@ -1769,6 +1770,78 @@ describe("rankings específicos (helpers)", () => {
     expect(top[0]!.automoveis).toBe(100);
   });
 
+  it("topEstadosPorMaiorFrotaTotal ordena TOTAL decrescente (ranking padrão)", () => {
+    const porUf = new Map([
+      [
+        "SP",
+        {
+          uf: "SP",
+          nome: "São Paulo",
+          vetor: [0, 700],
+          total: 1000,
+          populacao: 12_000_000,
+        },
+      ],
+      [
+        "RJ",
+        {
+          uf: "RJ",
+          nome: "Rio de Janeiro",
+          vetor: [0, 500],
+          total: 800,
+          populacao: 6_000_000,
+        },
+      ],
+      [
+        "MG",
+        {
+          uf: "MG",
+          nome: "Alfa Empate",
+          vetor: [0, 400],
+          total: 800,
+          populacao: 5_000_000,
+        },
+      ],
+      [
+        "AC",
+        {
+          uf: "AC",
+          nome: "Acre",
+          vetor: [0, 0],
+          total: 0,
+          populacao: 900_000,
+        },
+      ],
+    ]);
+    const top = topEstadosPorMaiorFrotaTotal(porUf, 1);
+    // Acre (total 0) fora; SP (1000) → empate 800: Alfa antes de Rio.
+    expect(top.map((e) => e.uf)).toEqual(["SP", "MG", "RJ"]);
+    expect(top).toHaveLength(3);
+    expect(top[0]!.total).toBe(1000);
+    expect(top[0]!.automoveis).toBe(700);
+    expect(top[0]!.populacao).toBe(12_000_000);
+
+    // Desempate estável: mesmo total → nome A–Z, depois UF.
+    const empate = topEstadosPorMaiorFrotaTotal(
+      new Map([
+        [
+          "ZZ",
+          { uf: "ZZ", nome: "Beta", vetor: [0, 1], total: 5, populacao: 1 },
+        ],
+        [
+          "AA",
+          { uf: "AA", nome: "Alfa", vetor: [0, 1], total: 5, populacao: 1 },
+        ],
+        [
+          "BB",
+          { uf: "BB", nome: "Alfa", vetor: [0, 1], total: 5, populacao: 1 },
+        ],
+      ]),
+      1,
+    );
+    expect(empate.map((e) => e.uf)).toEqual(["AA", "BB", "ZZ"]);
+  });
+
   it("topEstadosPorMenorFrotaTotal ordena TOTAL crescente (ord=valor-asc)", () => {
     const porUf = new Map([
       [
@@ -3399,7 +3472,7 @@ describe("rankings específicos (helpers)", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     expect(MIN_VEICULOS_ANO_FAB_RANKING_CIDADES).toBe(10_000);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(43);
+    expect(hub).toHaveLength(44);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "cidades-maior-frota/",
@@ -3408,6 +3481,7 @@ describe("rankings específicos (helpers)", () => {
       "cidades-menos-carros/",
       "carros-por-habitante/",
       "estados-mais-carros/",
+      "estados-maior-frota/",
       "estados-carros-exclusivos/",
       "estados-menos-carros/",
       "estados-carros-por-habitante/",
@@ -5819,6 +5893,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-menos-carros/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/carros-por-habitante/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-mais-carros/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/estados-maior-frota/`);
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/estados-carros-exclusivos/`,
     );
@@ -6003,7 +6078,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(44);
+    expect(stats.rankings).toBe(45);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -6656,6 +6731,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("cidades-menos-carros/");
     expect(rankings).toContain("carros-por-habitante/");
     expect(rankings).toContain("estados-mais-carros/");
+    expect(rankings).toContain("estados-maior-frota/");
     expect(rankings).toContain("estados-carros-exclusivos/");
     expect(rankings).toContain("estados-menos-carros/");
     expect(rankings).toContain("estados-carros-por-habitante/");
@@ -6714,6 +6790,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const blocoFrotaHab = rankings.slice(idxFrotaHab, idxMotosTipos);
       expect(blocoFrotaHab).toContain("cidades-mais-carros/");
       expect(blocoFrotaHab).toContain("cidades-maior-frota/");
+      expect(blocoFrotaHab).toContain("estados-maior-frota/");
       expect(blocoFrotaHab).toContain("cidades-menos-carros/");
       expect(blocoFrotaHab).toContain("cidades-veiculos-por-habitante/");
       const idxCarrosExc = rankings.indexOf("<h2>Carros exclusivos</h2>");
@@ -6850,6 +6927,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidMaiorFrota).toContain("../../cidade/sao-paulo/");
     expect(rankCidMaiorFrota).toContain("São Paulo");
     expect(rankCidMaiorFrota).toMatch(/1\.\s*São Paulo\s*\(SP\)/);
+    expect(rankCidMaiorFrota).toContain("../estados-maior-frota/");
     expect(rankCidMaiorFrota).toContain("../cidades-mais-carros/");
     expect(rankCidMaiorFrota).toContain("../cidades-veiculos-por-habitante/");
     expect(rankCidMaiorFrota).toContain("../cidades-menos-carros/");
@@ -7242,9 +7320,101 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstados).toContain("../../estado/sp/");
     expect(rankEstados).toContain("../../estado/rj/");
     expect(rankEstados).toContain("../../estado/mg/");
+    expect(rankEstados).toContain("../estados-maior-frota/");
     expect(rankEstados).toContain("../estados-menos-carros/");
     expect(rankEstados).toContain("../cidades-menos-carros/");
     expect(rankEstados).toContain("../estados-carros-exclusivos/");
+    expect(rankEstados).toMatch(/maior frota/i);
+
+    const rankEstadosMaiorFrota = assertPaginaRankingEspecifico(
+      "rankings/estados-maior-frota",
+      "Estados com maior frota de veículos do Brasil — SENATRAN | Quantos Carros",
+      "#/ranking/estados",
+    );
+    expect(rankEstadosMaiorFrota).toContain("../../estado/sp/");
+    expect(rankEstadosMaiorFrota).toContain("../../estado/rj/");
+    expect(rankEstadosMaiorFrota).toContain("../../estado/mg/");
+    expect(rankEstadosMaiorFrota).toContain("../../estado/df/");
+    expect(rankEstadosMaiorFrota).toContain("São Paulo");
+    expect(rankEstadosMaiorFrota).toMatch(/1\.\s*São Paulo\s*\(SP\)/);
+    expect(rankEstadosMaiorFrota).toContain("../cidades-maior-frota/");
+    expect(rankEstadosMaiorFrota).toContain("../estados-mais-carros/");
+    expect(rankEstadosMaiorFrota).toContain(
+      "../estados-veiculos-por-habitante/",
+    );
+    expect(rankEstadosMaiorFrota).toContain("../estados-menos-carros/");
+    expect(rankEstadosMaiorFrota).toContain("../");
+    expect(rankEstadosMaiorFrota).toContain("../../exclusivos/carros/");
+    expect(rankEstadosMaiorFrota).toContain("../../exclusivos/motos/");
+    expect(rankEstadosMaiorFrota).toContain("frota total");
+    expect(rankEstadosMaiorFrota).toMatch(/maior frota de veículos/i);
+    expect(rankEstadosMaiorFrota).toMatch(
+      /quantos veículos tem em cada estado/i,
+    );
+    expect(rankEstadosMaiorFrota).toMatch(
+      /\d[\d.]* frota · .+ autos · .+\/1\.000 · .+ hab\./,
+    );
+    expect(rankEstadosMaiorFrota).not.toMatch(/\bTOTAL\b/);
+    expect(rankEstadosMaiorFrota).not.toContain("public/data/");
+    expect(rankEstadosMaiorFrota).not.toContain(".json");
+    expect(rankEstadosMaiorFrota).toContain(
+      'class="cta" href="../../#/ranking/estados"',
+    );
+    expect(rankEstadosMaiorFrota).toContain(
+      "Abrir ranking interativo de maior frota total por estado",
+    );
+    expect(rankEstadosMaiorFrota).not.toMatch(/>[^<]*#\/ranking\/[^<]*</);
+    const metaDescEstadosMaiorFrota = rankEstadosMaiorFrota.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescEstadosMaiorFrota).not.toBeNull();
+    expect(metaDescEstadosMaiorFrota![1]!.length).toBeLessThanOrEqual(155);
+    expect(metaDescEstadosMaiorFrota![1]!).toContain("São Paulo");
+    expect(metaDescEstadosMaiorFrota![1]!).toMatch(/maior frota/i);
+    const mLdEstadosMaiorFrota = rankEstadosMaiorFrota.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdEstadosMaiorFrota).not.toBeNull();
+    const ldEstadosMaiorFrota = JSON.parse(mLdEstadosMaiorFrota![1]!);
+    expect(
+      ldEstadosMaiorFrota["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosMaiorFrota["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    {
+      const { ultimo } = lerBreadcrumbList(rankEstadosMaiorFrota);
+      expect(ultimo.item).toBe(`${URL_BASE}/rankings/estados-maior-frota/`);
+    }
+    // 27 UFs (26 estados + DF) na tabela, ordenadas por frota total decrescente.
+    expect([
+      ...rankEstadosMaiorFrota.matchAll(
+        /href="\.\.\/\.\.\/estado\/[a-z]{2}\//g,
+      ),
+    ]).toHaveLength(27);
+    {
+      const tbody = rankEstadosMaiorFrota.match(/<tbody>[\s\S]*?<\/tbody>/);
+      expect(tbody).not.toBeNull();
+      const totais = [...tbody![0]!.matchAll(/<td>([\d.]+) frota ·/g)].map(
+        (m) => Number(m[1]!.replace(/\./g, "")),
+      );
+      expect(totais.length).toBe(27);
+      for (let i = 1; i < totais.length; i++) {
+        expect(totais[i - 1]!).toBeGreaterThanOrEqual(totais[i]!);
+      }
+      expect(totais[0]!).toBeGreaterThan(10_000_000);
+    }
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankEstadosMaiorFrota);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: São Paulo \(SP\) — frota total$/,
+      );
+      expect(Number(kpi.valor.replace(/\./g, ""))).toBeGreaterThan(10_000_000);
+    }
 
     const rankEstadosCarrosExclusivos = assertPaginaRankingEspecifico(
       "rankings/estados-carros-exclusivos",
@@ -7522,6 +7692,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(rankEstadosVeiculosPorHab).toContain("../carros-por-habitante/");
     expect(rankEstadosVeiculosPorHab).toContain("../motos-por-habitante/");
+    expect(rankEstadosVeiculosPorHab).toContain("../estados-maior-frota/");
     expect(rankEstadosVeiculosPorHab).toContain("../estados-mais-carros/");
     expect(rankEstadosVeiculosPorHab).toContain("../");
     expect(rankEstadosVeiculosPorHab).toMatch(/por 1\.000 habitantes/i);
@@ -10148,7 +10319,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const slugsRankings = linksRankingsEspecificos(1).map((l) =>
         l.href.replace(/\/$/, ""),
       );
-      expect(slugsRankings.length).toBe(43);
+      expect(slugsRankings.length).toBe(44);
       for (const slug of slugsRankings) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${slug}/index.html`),
@@ -11472,11 +11643,13 @@ describe("gerarSeoEstatico (integração leve)", () => {
 
       for (const sub of [
         "cidades-mais-carros",
+        "cidades-maior-frota",
         "cidades-carros-exclusivos",
         "cidades-motos-exclusivas",
         "cidades-menos-carros",
         "carros-por-habitante",
         "estados-mais-carros",
+        "estados-maior-frota",
         "estados-carros-exclusivos",
         "estados-menos-carros",
         "estados-carros-por-habitante",
@@ -13385,6 +13558,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstados,
         canonical: `${URL_BASE}/rankings/estados-mais-carros/`,
+      },
+      {
+        html: rankEstadosMaiorFrota,
+        canonical: `${URL_BASE}/rankings/estados-maior-frota/`,
       },
       {
         html: rankEstadosCarrosExclusivos,
