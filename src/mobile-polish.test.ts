@@ -80,6 +80,16 @@ describe("mobile-polish.css", () => {
     expect(texto).toMatch(
       /\.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*overflow-x:\s*visible/,
     );
+    // #/favoritos reusa #pagina-municipio — trilho nowrap não pode alcançar .fav-filtros.
+    expect(texto).toMatch(
+      /#pagina-municipio\s+\.mun-nav-secoes:not\(\.fav-filtros\)\s*>\s*\.mun-nav-secoes-rolagem/,
+    );
+    expect(texto).toContain(
+      "#pagina-municipio .fav-filtros .mun-nav-secoes-rolagem",
+    );
+    expect(texto).toMatch(
+      /#pagina-municipio \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*flex-wrap:\s*wrap/,
+    );
   });
 
   it("cabeçalhos de ação quebram sem esmagar botões", () => {

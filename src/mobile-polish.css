@@ -242,9 +242,13 @@
   }
 
   body.em-pagina .abas-ranking:not(.abas-comparar),
-  /* Município / destaques: trilho; favoritos usam wrap (abaixo). */
+  /*
+   * Município / destaques: trilho horizontal.
+   * #/favoritos reusa #pagina-municipio — excluir .fav-filtros para o wrap
+   * abaixo vencer (Playwright v26: nowrap cortava "Estados"/"Marcas/Modelos").
+   */
   body.em-pagina .mun-nav-secoes:not(.fav-filtros) > .mun-nav-secoes-rolagem,
-  #pagina-municipio .mun-nav-secoes-rolagem,
+  #pagina-municipio .mun-nav-secoes:not(.fav-filtros) > .mun-nav-secoes-rolagem,
   body.em-pagina .lug-pilulas,
   body.em-pagina .lug-pilulas-rolagem,
   body.em-pagina .lug-nav-pills-rolagem,
@@ -280,7 +284,9 @@
   body.em-pagina
     .mun-nav-secoes:not(.fav-filtros)
     > .mun-nav-secoes-rolagem::-webkit-scrollbar,
-  #pagina-municipio .mun-nav-secoes-rolagem::-webkit-scrollbar,
+  #pagina-municipio
+    .mun-nav-secoes:not(.fav-filtros)
+    > .mun-nav-secoes-rolagem::-webkit-scrollbar,
   body.em-pagina .lug-pilulas::-webkit-scrollbar,
   body.em-pagina .lug-pilulas-rolagem::-webkit-scrollbar,
   body.em-pagina .lug-nav-pills-rolagem::-webkit-scrollbar,
@@ -307,10 +313,13 @@
    * Faixas curtas (≤4–6 chips): wrap limpo em 360/390/540px.
    * Todos os chips ficam 100% visíveis — sem corte nem rolagem oculta.
    * Carros exclusivos e Motos exclusivas permanecem chips separados.
+   * #pagina-municipio .fav-filtros… vence qualquer trilho com ID no mesmo host.
    */
   body.em-pagina .rm-presets.cat-mm-filtro-chips,
   body.em-pagina .fav-filtros .mun-nav-secoes-rolagem,
-  body.em-pagina .fav-filtros-uf .mun-nav-secoes-rolagem {
+  body.em-pagina .fav-filtros-uf .mun-nav-secoes-rolagem,
+  #pagina-municipio .fav-filtros .mun-nav-secoes-rolagem,
+  #pagina-municipio .fav-filtros-uf .mun-nav-secoes-rolagem {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
