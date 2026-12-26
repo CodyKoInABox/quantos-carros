@@ -294,6 +294,44 @@ describe("CSS dedicado comparar-ui", () => {
     expect(css).toMatch(/@media print[\s\S]*\.cmp-mais-acoes/);
   });
 
+  it("360px: fichas wrap sem cortar nome, selo de exclusivos nem remover", () => {
+    const css = readFileSync(join(raizRepo, "src/comparar-ui.css"), "utf8");
+    const bloco360 = css.slice(css.indexOf("@media (max-width: 360px)"));
+    const fim360 = bloco360.search(/\n@media /);
+    const mobile = fim360 === -1 ? bloco360 : bloco360.slice(0, fim360);
+
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha\s*\{[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[\s\S]*?white-space:\s*normal/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[\s\S]*?overflow-wrap:\s*anywhere/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[\s\S]*?overflow:\s*visible/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[\s\S]*?text-overflow:\s*unset/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha \.cmp-exc-chip\s*\{[\s\S]*?white-space:\s*normal/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha \.cmp-exc-chip\s*\{[\s\S]*?overflow-wrap:\s*anywhere/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(mobile).not.toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[\s\S]*?text-overflow:\s*ellipsis/,
+    );
+    expect(mobile).not.toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha\s*\{[\s\S]*?flex-wrap:\s*nowrap/,
+    );
+  });
+
   it("importa o CSS unificado dos fluxos sem tocar style.css", () => {
     const modulo = readFileSync(join(raizRepo, "src/comparar-ui.ts"), "utf8");
     const style = readFileSync(join(raizRepo, "src/style.css"), "utf8");

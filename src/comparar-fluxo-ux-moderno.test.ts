@@ -81,6 +81,28 @@ describe("comparar-fluxo-ux-moderno.css (isolamento)", () => {
     );
   });
 
+  it("360px: fichas/cartões sem cortar nome, selo de exclusivos nem ações", () => {
+    const bloco360 = css.slice(css.indexOf("@media (max-width: 360px)"));
+    const fim360 = bloco360.search(/\n@media /);
+    const mobile = fim360 === -1 ? bloco360 : bloco360.slice(0, fim360);
+
+    expect(mobile).toMatch(
+      /\.cmp-fluxo-ux \.cmp-fichas\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-fluxo-ux \.cmp-ficha\s*\{[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-fluxo-ux \.cmp-ficha a[\s\S]*?white-space:\s*normal[\s\S]*?overflow-wrap:\s*anywhere/,
+    );
+    expect(mobile).toContain(".cmp-exc-chip");
+    expect(mobile).toContain(".exc-selo-mm");
+    expect(mobile).toMatch(
+      /\.cmp-fluxo-ux \.cmp-ficha-acoes\s*\{[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(mobile).not.toMatch(/text-overflow:\s*ellipsis/);
+  });
+
   it("seletor de modo com ativo além da cor, 64rem, 360px e print", () => {
     expect(css).toContain(".cmp-fluxo-ux .abas-comparar");
     expect(css).toContain(".cmp-topo.cmp-fluxo-ux ~ .abas-comparar");
