@@ -367,7 +367,7 @@ describe("seo-meta — metadados por rota", () => {
       {
         hash: "#/pesquisa",
         titulo: /Pesquisar quantos carros tem/,
-        url: URL_CANONICA + "#/pesquisa",
+        url: URL_CANONICA + "pesquisa/",
         descricao: /sem cruzamentos/,
       },
       {
@@ -395,7 +395,7 @@ describe("seo-meta — metadados por rota", () => {
       {
         hash: "#/comparar",
         titulo: /Comparar frota de carros entre cidades/,
-        url: URL_CANONICA + "#/comparar",
+        url: URL_CANONICA + "comparar/",
         descricao: /cidade.*duelo/i,
       },
       {
@@ -719,7 +719,7 @@ describe("seo-meta — metadados por rota", () => {
   it("#/pesquisa personaliza SEO com filtros estruturados (marca/tipo/local)", () => {
     const hub = metaPorRota(lerRota("#/pesquisa"));
     expect(hub.titulo).toMatch(/Pesquisar quantos carros tem/i);
-    expect(hub.url).toBe(URL_CANONICA + "#/pesquisa");
+    expect(hub.url).toBe(URL_CANONICA + "pesquisa/");
     expect(hub.descricao.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
 
     const casos: {
@@ -1750,6 +1750,12 @@ describe("seo-meta — metadados por rota", () => {
         descricao: /motocicletas na frota/i,
         url: URL_CANONICA + "rankings/estados-proporcao-motos/",
       },
+      {
+        hash: "#/ranking/municipios?indicador=motos-pct",
+        titulo: /% de motos na frota/i,
+        descricao: /motocicletas na frota/i,
+        url: URL_CANONICA + "rankings/cidades-proporcao-motos/",
+      },
     ];
 
     const titulos = new Set<string>();
@@ -2150,8 +2156,7 @@ describe("seo-meta — metadados por rota", () => {
       URL_CANONICA + "#/ranking/estados?indicador=crescimento",
     );
 
-    // motos-pct (estados) sem filtro → página estática; com região → hash SPA.
-    // Municípios · motos-pct permanece hash (página estática em PR paralelo).
+    // motos-pct sem filtro → página estática; com recorte → hash SPA.
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
       hash: "#/ranking/estados?indicador=motos-pct",
@@ -2171,6 +2176,14 @@ describe("seo-meta — metadados por rota", () => {
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
       hash: "#/ranking/municipios?indicador=motos-pct",
+    });
+    expect(doc.title).toMatch(/% de motos na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/cidades-proporcao-motos/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=motos-pct&uf=sp",
     });
     expect(doc.title).toMatch(/% de motos na frota/i);
     expect(attrs.get("canonical")).toBe(
@@ -2399,7 +2412,7 @@ describe("seo-meta — metadados por rota", () => {
 
   it("#/comparar?cidades= personaliza SEO com duelo ativo de municípios", () => {
     const hub = metaPorRota(lerRota("#/comparar"));
-    expect(hub.url).toBe(URL_CANONICA + "#/comparar");
+    expect(hub.url).toBe(URL_CANONICA + "comparar/");
     expect(hub.titulo).toMatch(/Comparar frota de carros entre cidades/i);
 
     const spRj = [
@@ -2567,7 +2580,7 @@ describe("seo-meta — metadados por rota", () => {
       cidadesComparar: [spRj[0]!],
     });
     expect(doc.title).toBe(hub.titulo);
-    expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/comparar");
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "comparar/");
 
     // Página do comparador sincroniza SEO (não usa tituloPagina genérico).
     const pagina = lerRaiz("src/pagina-comparar.ts");
@@ -3117,14 +3130,15 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
   });
 
   it("pesquisa: sem recorte preserva migalha; com q=/filtros acrescenta folha", () => {
-    expect(
-      breadcrumbPorRota(lerRota("#/pesquisa"))?.map((i) => i.nome),
-    ).toEqual(["Início", "Pesquisa"]);
+    const hubBc = breadcrumbPorRota(lerRota("#/pesquisa"));
+    expect(hubBc?.map((i) => i.nome)).toEqual(["Início", "Pesquisa"]);
+    expect(hubBc?.[1]?.url).toBe(URL_CANONICA + "pesquisa/");
 
     const comQ = breadcrumbPorRota(lerRota("#/pesquisa?q=gol"), {
       hash: "#/pesquisa?q=gol",
     });
     expect(comQ?.map((i) => i.nome)).toEqual(["Início", "Pesquisa", "gol"]);
+    expect(comQ?.[1]?.url).toBe(URL_CANONICA + "pesquisa/");
     expect(comQ?.at(-1)?.url).toBe(URL_CANONICA + "#/pesquisa?q=gol");
 
     const filtros = "#/pesquisa?marca=ferrari&local=uf:sp";
@@ -3323,15 +3337,33 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     expect(motosPctEst?.at(-1)?.url).toBe(
       URL_CANONICA + "rankings/estados-proporcao-motos/",
     );
+
+    const motosPctMun = breadcrumbPorRota(
+      lerRota("#/ranking/municipios?indicador=motos-pct"),
+      { hash: "#/ranking/municipios?indicador=motos-pct" },
+    );
+    expect(motosPctMun?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Municípios",
+      "% de motos",
+    ]);
+    expect(motosPctMun?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/cidades-proporcao-motos/",
+    );
   });
 
   it("comparar: sem duelo preserva migalha; duelo válido acrescenta folha", () => {
-    expect(
-      breadcrumbPorRota(lerRota("#/comparar"))?.map((i) => i.nome),
-    ).toEqual(["Início", "Comparar"]);
-    expect(
-      breadcrumbPorRota(lerRota("#/comparar/marcas"))?.map((i) => i.nome),
-    ).toEqual(["Início", "Comparar", "Marcas"]);
+    const hubCmp = breadcrumbPorRota(lerRota("#/comparar"));
+    expect(hubCmp?.map((i) => i.nome)).toEqual(["Início", "Comparar"]);
+    expect(hubCmp?.[1]?.url).toBe(URL_CANONICA + "comparar/");
+    const marcasHub = breadcrumbPorRota(lerRota("#/comparar/marcas"));
+    expect(marcasHub?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Comparar",
+      "Marcas",
+    ]);
+    expect(marcasHub?.[1]?.url).toBe(URL_CANONICA + "comparar/");
 
     const cidades = breadcrumbPorRota(
       lerRota("#/comparar?cidades=3550308,3304557"),
@@ -3348,6 +3380,7 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Comparar",
       "São Paulo (SP) × Rio de Janeiro (RJ)",
     ]);
+    expect(cidades?.[1]?.url).toBe(URL_CANONICA + "comparar/");
     expect(cidades?.at(-1)?.url).toBe(
       URL_CANONICA + "#/comparar?cidades=3550308,3304557",
     );
@@ -3362,6 +3395,7 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Marcas",
       "Ferrari × Porsche",
     ]);
+    expect(marcas?.[1]?.url).toBe(URL_CANONICA + "comparar/");
     expect(marcas?.at(-1)?.url).toBe(
       URL_CANONICA + "#/comparar/marcas?itens=ferrari,porsche",
     );
