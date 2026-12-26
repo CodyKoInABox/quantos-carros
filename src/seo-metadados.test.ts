@@ -33,8 +33,11 @@ import {
   tituloModeloBusca,
   tituloMunicipioBusca,
   tituloPesquisaBusca,
+  rankingFiltroExtraDoHash,
   urlCanonicoBrasilTema,
   urlCanonicoEstadoTema,
+  urlCanonicoRankingMmSeo,
+  urlCanonicoRankingTerritorioSeo,
   urlCanonicoRegiaoTema,
   type ContextoSeoMetadados,
 } from "./seo-metadados";
@@ -669,9 +672,9 @@ describe("seo-metadados — tema Brasil histórico", () => {
     expect(temaBrasilDoHash("#/brasil/cores")).toBe("cores");
   });
 
-  it("canonical de histórico aponta para o hub /brasil/", () => {
+  it("canonical de histórico aponta para /brasil/historico/", () => {
     expect(urlCanonicoBrasilTema("historico")).toBe(
-      "https://codykoinabox.github.io/quantos-carros/brasil/",
+      "https://codykoinabox.github.io/quantos-carros/brasil/historico/",
     );
     expect(urlCanonicoBrasilTema("cores")).toBe(
       "https://codykoinabox.github.io/quantos-carros/brasil/cores/",
@@ -686,7 +689,7 @@ describe("seo-metadados — tema Brasil histórico", () => {
     expect(hist.descricao).toMatch(/histórico de carros no Brasil/i);
     expect(hist.descricao).toMatch(/SENATRAN/i);
     expect(hist.titulo + hist.descricao).not.toMatch(/\d{1,3}(?:\.\d{3})+/);
-    expect(hist.url).toMatch(/\/brasil\/$/);
+    expect(hist.url).toMatch(/\/brasil\/historico\/$/);
     expect(hist.hash).toBe("#/brasil/historico");
   });
 });
@@ -724,7 +727,7 @@ describe("seo-metadados — temas estado/região exclusivos e histórico", () =>
       "https://codykoinabox.github.io/quantos-carros/exclusivos/carros/sp/",
     );
     expect(urlCanonicoEstadoTema("SP", "historico")).toBe(
-      "https://codykoinabox.github.io/quantos-carros/estado/sp/",
+      "https://codykoinabox.github.io/quantos-carros/estado/sp/historico/",
     );
     expect(urlCanonicoEstadoTema("SP", "cores")).toBe(
       "https://codykoinabox.github.io/quantos-carros/estado/sp/cores/",
@@ -733,7 +736,7 @@ describe("seo-metadados — temas estado/região exclusivos e histórico", () =>
       "https://codykoinabox.github.io/quantos-carros/exclusivos/carros/regiao/sudeste/",
     );
     expect(urlCanonicoRegiaoTema("sudeste", "historico")).toBe(
-      "https://codykoinabox.github.io/quantos-carros/regiao/sudeste/",
+      "https://codykoinabox.github.io/quantos-carros/regiao/sudeste/historico/",
     );
   });
 
@@ -757,7 +760,7 @@ describe("seo-metadados — temas estado/região exclusivos e histórico", () =>
     });
     expect(histSudeste.titulo).toMatch(/evolução da frota no Sudeste/i);
     expect(histSudeste.descricao).toMatch(/no Sudeste/i);
-    expect(histSudeste.url).toMatch(/\/regiao\/sudeste\/$/);
+    expect(histSudeste.url).toMatch(/\/regiao\/sudeste\/historico\/$/);
     expect(histSudeste.hash).toBe("#/regiao/sudeste/historico");
 
     const histBa = frasesSeoPorRota(lerRota("#/estado/BA"), {
@@ -765,7 +768,181 @@ describe("seo-metadados — temas estado/região exclusivos e histórico", () =>
       nomeEstado: "Bahia",
     });
     expect(histBa.titulo).toMatch(/na Bahia/i);
-    expect(histBa.url).toMatch(/\/estado\/ba\/$/);
+    expect(histBa.url).toMatch(/\/estado\/ba\/historico\/$/);
+  });
+});
+
+describe("seo-metadados — canonicals estáticos de rankings", () => {
+  it("mapeia hubs e filtros conhecidos para /rankings/<slug>/", () => {
+    expect(urlCanonicoRankingTerritorioSeo("municipios")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-carros/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "automovel",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-carros/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "automoveis-por-mil",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/carros-por-habitante/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "motocicleta",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-motos/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "motocicletas-por-mil",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/motos-por-habitante/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "caminhao",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-caminhoes/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "caminhonete",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-caminhonetes/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "onibus",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-onibus/",
+    );
+
+    expect(urlCanonicoRankingTerritorioSeo("estados")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-mais-carros/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "automoveis-por-mil",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-carros-por-habitante/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "motocicleta",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-mais-motos/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "motocicletas-por-mil",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-motos-por-habitante/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", { tipoRanking: "caminhao" }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-mais-caminhoes/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "caminhonete",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-mais-caminhonetes/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", { tipoRanking: "onibus" }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-mais-onibus/",
+    );
+
+    expect(urlCanonicoRankingMmSeo(null)).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/marcas-mais-registradas/",
+    );
+    expect(urlCanonicoRankingMmSeo(null, { tipoRankingMm: "marcas" })).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/marcas-mais-registradas/",
+    );
+    expect(urlCanonicoRankingMmSeo(null, { tipoRankingMm: "modelos" })).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/modelos-mais-registrados/",
+    );
+    expect(
+      urlCanonicoRankingMmSeo(null, {
+        tipoRankingMm: "modelos",
+        comModeloRankingMm: true,
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/modelos-mais-registrados/",
+    );
+  });
+
+  it("não mapeia quando há filtro extra ou indicador sem página estática", () => {
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "caminhao",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "crescimento",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "eletricos",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "por-mil",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "utilitario",
+      }),
+    ).toBeUndefined();
+    expect(urlCanonicoRankingMmSeo("sp", { tipoRankingMm: "marcas" })).toBe(
+      undefined,
+    );
+    expect(
+      urlCanonicoRankingMmSeo(null, {
+        tipoRankingMm: "marcas",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?uf=sp&tipo=caminhao",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?indicador=automoveis-por-mil",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash("#/ranking?tipo=marcas&exclusivas=1", "mm"),
+    ).toBe(true);
+    expect(rankingFiltroExtraDoHash("#/ranking?tipo=modelos", "mm")).toBe(
+      false,
+    );
   });
 });
 

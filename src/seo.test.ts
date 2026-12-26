@@ -379,17 +379,17 @@ describe("seo-meta — metadados por rota", () => {
       {
         hash: "#/ranking",
         titulo: /Ranking de marcas e modelos de carros/i,
-        url: URL_CANONICA + "#/ranking",
+        url: URL_CANONICA + "rankings/marcas-mais-registradas/",
       },
       {
         hash: "#/rankings/municipios",
         titulo: /Ranking de cidades com mais carros/i,
-        url: URL_CANONICA + "#/ranking/municipios",
+        url: URL_CANONICA + "rankings/cidades-mais-carros/",
       },
       {
         hash: "#/ranking/estados",
         titulo: /Ranking de estados com mais carros/i,
-        url: URL_CANONICA + "#/ranking/estados",
+        url: URL_CANONICA + "rankings/estados-mais-carros/",
         descricao: /densidade|participação|carros/,
       },
       {
@@ -1054,8 +1054,7 @@ describe("seo-meta — metadados por rota", () => {
         titulo: /evolução da frota|histórico/i,
         descricao: /histórico de carros|evolução|SENATRAN/i,
         breadcrumb: "Histórico",
-        // Sem HTML estático do tema — canonical no hub `/brasil/`.
-        url: "brasil/",
+        url: "brasil/historico/",
       },
     ];
 
@@ -1238,7 +1237,7 @@ describe("seo-meta — metadados por rota", () => {
         titulo: /evolução da frota|histórico/i,
         descricao: /evolução|histórico|SENATRAN/i,
         breadcrumb: "Histórico",
-        url: "estado/sp/",
+        url: "estado/sp/historico/",
       },
     ];
 
@@ -1366,7 +1365,7 @@ describe("seo-meta — metadados por rota", () => {
         titulo: /evolução da frota|histórico/i,
         descricao: /evolução|histórico|SENATRAN/i,
         breadcrumb: "Histórico",
-        url: "regiao/sudeste/",
+        url: "regiao/sudeste/historico/",
       },
     ];
 
@@ -1628,9 +1627,9 @@ describe("seo-meta — metadados por rota", () => {
   it("#/ranking/municipios e #/ranking/estados personalizam SEO com ?indicador= e ?tipo=", () => {
     const hubMun = metaPorRota(lerRota("#/ranking/municipios"));
     const hubEst = metaPorRota(lerRota("#/ranking/estados"));
-    expect(hubMun.url).toBe(URL_CANONICA + "#/ranking/municipios");
+    expect(hubMun.url).toBe(URL_CANONICA + "rankings/cidades-mais-carros/");
     expect(hubMun.titulo).toMatch(/Ranking de cidades com mais carros/i);
-    expect(hubEst.url).toBe(URL_CANONICA + "#/ranking/estados");
+    expect(hubEst.url).toBe(URL_CANONICA + "rankings/estados-mais-carros/");
     expect(hubEst.titulo).toMatch(/Ranking de estados com mais carros/i);
 
     const casos: {
@@ -1643,56 +1642,55 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/ranking/municipios?indicador=automoveis-por-mil",
         titulo: /cidades com mais carros por habitante/i,
         descricao: /carros por habitante|automóveis por 1\.000/i,
-        url: URL_CANONICA + "#/ranking/municipios?indicador=automoveis-por-mil",
+        url: URL_CANONICA + "rankings/carros-por-habitante/",
       },
       {
         hash: "#/ranking/municipios?indicador=motocicletas-por-mil",
         titulo: /cidades com mais motos por habitante/i,
         descricao: /motos por habitante|motocicletas por 1\.000/i,
-        url:
-          URL_CANONICA + "#/ranking/municipios?indicador=motocicletas-por-mil",
+        url: URL_CANONICA + "rankings/motos-por-habitante/",
       },
       {
         hash: "#/ranking/municipios?tipo=caminhao",
         titulo: /cidades com mais caminhões/i,
         descricao: /mais caminhões|tipo SENATRAN/i,
-        url: URL_CANONICA + "#/ranking/municipios?tipo=caminhao",
+        url: URL_CANONICA + "rankings/cidades-mais-caminhoes/",
       },
       {
         hash: "#/ranking/municipios?tipo=motocicleta",
         titulo: /cidades com mais motos/i,
         descricao: /mais motos|tipo SENATRAN/i,
-        url: URL_CANONICA + "#/ranking/municipios?tipo=motocicleta",
+        url: URL_CANONICA + "rankings/cidades-mais-motos/",
       },
       {
         hash: "#/ranking/municipios?tipo=onibus",
         titulo: /cidades com mais ônibus/i,
         descricao: /mais ônibus|tipo SENATRAN/i,
-        url: URL_CANONICA + "#/ranking/municipios?tipo=onibus",
+        url: URL_CANONICA + "rankings/cidades-mais-onibus/",
       },
       {
         hash: "#/ranking/estados?tipo=motocicleta",
         titulo: /estados com mais motos/i,
         descricao: /mais motos|tipo SENATRAN/i,
-        url: URL_CANONICA + "#/ranking/estados?tipo=motocicleta",
+        url: URL_CANONICA + "rankings/estados-mais-motos/",
       },
       {
         hash: "#/ranking/estados?indicador=automoveis-por-mil",
         titulo: /estados com mais carros por habitante/i,
         descricao: /carros por habitante|automóveis por 1\.000/i,
-        url: URL_CANONICA + "#/ranking/estados?indicador=automoveis-por-mil",
+        url: URL_CANONICA + "rankings/estados-carros-por-habitante/",
       },
       {
         hash: "#/ranking/estados?indicador=motocicletas-por-mil",
         titulo: /estados com mais motos por habitante/i,
         descricao: /motos por habitante|motocicletas por 1\.000/i,
-        url: URL_CANONICA + "#/ranking/estados?indicador=motocicletas-por-mil",
+        url: URL_CANONICA + "rankings/estados-motos-por-habitante/",
       },
       {
         hash: "#/ranking/estados?tipo=caminhao",
         titulo: /estados com mais caminhões/i,
         descricao: /mais caminhões|tipo SENATRAN/i,
-        url: URL_CANONICA + "#/ranking/estados?tipo=caminhao",
+        url: URL_CANONICA + "rankings/estados-mais-caminhoes/",
       },
     ];
 
@@ -1829,9 +1827,10 @@ describe("seo-meta — metadados por rota", () => {
     const hubBr = metaPorRota(lerRota("#/ranking"));
     const hubSp = metaPorRota(lerRota("#/ranking/sp"));
     const hubMg = metaPorRota(lerRota("#/ranking/mg"));
-    expect(hubBr.url).toBe(URL_CANONICA + "#/ranking");
+    expect(hubBr.url).toBe(URL_CANONICA + "rankings/marcas-mais-registradas/");
     expect(hubBr.titulo).toMatch(/Ranking de marcas e modelos/i);
     expect(hubSp.titulo).toMatch(/Ranking de marcas e modelos em SP/i);
+    expect(hubSp.url).toBe(URL_CANONICA + "#/ranking/sp");
     expect(hubMg.titulo).toMatch(/Ranking de marcas e modelos em MG/i);
 
     const casos: {
@@ -1844,13 +1843,13 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/ranking?tipo=modelos",
         titulo: /modelos mais registrados no Brasil/i,
         descricao: /modelos.*registrados no Brasil|por modelo.*SENATRAN/i,
-        url: URL_CANONICA + "#/ranking?tipo=modelos",
+        url: URL_CANONICA + "rankings/modelos-mais-registrados/",
       },
       {
         hash: "#/ranking?tipo=modelos&com_modelo=1",
         titulo: /modelos mais registrados no Brasil/i,
         descricao: /modelos.*registrados no Brasil|por modelo.*SENATRAN/i,
-        url: URL_CANONICA + "#/ranking?tipo=modelos&com_modelo=1",
+        url: URL_CANONICA + "rankings/modelos-mais-registrados/",
       },
       {
         hash: "#/ranking/sp?tipo=modelos",
@@ -1862,7 +1861,7 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/ranking?tipo=marcas",
         titulo: /marcas mais registradas no Brasil/i,
         descricao: /marcas.*registradas no Brasil|por marca.*SENATRAN/i,
-        url: URL_CANONICA + "#/ranking?tipo=marcas",
+        url: URL_CANONICA + "rankings/marcas-mais-registradas/",
       },
       {
         hash: "#/ranking/mg?tipo=marcas",
@@ -1893,10 +1892,13 @@ describe("seo-meta — metadados por rota", () => {
           ? hubMg
           : hubBr;
       expect(meta.titulo, c.hash).not.toBe(hub.titulo);
-      expect(meta.url, c.hash).not.toBe(hub.url);
+      // Hub nacional e `?tipo=marcas` compartilham a mesma página estática.
+      if (c.url !== hub.url) {
+        expect(meta.url, c.hash).not.toBe(hub.url);
+      }
     }
 
-    // ?com_modelo=1 não muda o título/description — só a canonical.
+    // ?com_modelo=1 não muda título/description nem a canonical estática.
     const semCom = metaPorRota(
       lerRota("#/ranking?tipo=modelos"),
       filtrosRankingMmDoHash("#/ranking?tipo=modelos"),
@@ -1907,7 +1909,10 @@ describe("seo-meta — metadados por rota", () => {
     );
     expect(comCom.titulo).toBe(semCom.titulo);
     expect(comCom.descricao).toBe(semCom.descricao);
-    expect(comCom.url).not.toBe(semCom.url);
+    expect(comCom.url).toBe(semCom.url);
+    expect(comCom.url).toBe(
+      URL_CANONICA + "rankings/modelos-mais-registrados/",
+    );
 
     // Parâmetros desconhecidos (ou tipo SENATRAN territorial) preservam o hub.
     expect(
@@ -1984,7 +1989,7 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/cidades com mais carros por habitante/i);
     expect(doc.title.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
     expect(attrs.get("canonical")).toBe(
-      URL_CANONICA + "#/ranking/municipios?indicador=automoveis-por-mil",
+      URL_CANONICA + "rankings/carros-por-habitante/",
     );
     expect(attrs.get("og:title")).toBe(doc.title);
     expect(attrs.get("twitter:description")).toMatch(/carros por habitante/i);
@@ -1995,17 +2000,29 @@ describe("seo-meta — metadados por rota", () => {
     });
     expect(doc.title).toMatch(/estados com mais motos/i);
     expect(attrs.get("canonical")).toBe(
-      URL_CANONICA + "#/ranking/estados?tipo=motocicleta",
+      URL_CANONICA + "rankings/estados-mais-motos/",
     );
     expect(attrs.get("description")).toMatch(/motos/i);
 
-    // Desconhecido → hub (canonical sem query).
+    // Desconhecido → hub (canonical estático do padrão).
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
       hash: "#/ranking/municipios?tipo=dragao",
     });
     expect(doc.title).toMatch(/Ranking de cidades com mais carros/i);
-    expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/ranking/municipios");
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/cidades-mais-carros/",
+    );
+
+    // Filtro extra (uf) → canonical permanece hash SPA.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?tipo=caminhao&uf=sp",
+    });
+    expect(doc.title).toMatch(/cidades com mais caminhões/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?tipo=caminhao",
+    );
 
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking"), doc, {
@@ -2014,7 +2031,7 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/modelos mais registrados no Brasil/i);
     expect(doc.title.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
     expect(attrs.get("canonical")).toBe(
-      URL_CANONICA + "#/ranking?tipo=modelos&com_modelo=1",
+      URL_CANONICA + "rankings/modelos-mais-registrados/",
     );
     expect(attrs.get("og:title")).toBe(doc.title);
     expect(attrs.get("twitter:description")).toMatch(/modelos/i);
@@ -2028,13 +2045,15 @@ describe("seo-meta — metadados por rota", () => {
       URL_CANONICA + "#/ranking/mg?tipo=marcas",
     );
 
-    // Desconhecido em #/ranking → hub (canonical sem query).
+    // Desconhecido em #/ranking → hub (canonical estático de marcas).
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking"), doc, {
       hash: "#/ranking?tipo=dragao",
     });
     expect(doc.title).toMatch(/Ranking de marcas e modelos/i);
-    expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/ranking");
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/marcas-mais-registradas/",
+    );
   });
 
   it("#/comparar/estados|regioes|marcas personalizam SEO com ?itens= (duelo ativo)", () => {
@@ -2960,8 +2979,10 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
   });
 
   it("ranking MM: sem recorte preserva migalha; tipo/exclusivas acrescentam folha", () => {
-    expect(breadcrumbPorRota(lerRota("#/ranking"))?.map((i) => i.nome)).toEqual(
-      ["Início", "Ranking"],
+    const hubBr = breadcrumbPorRota(lerRota("#/ranking"));
+    expect(hubBr?.map((i) => i.nome)).toEqual(["Início", "Ranking"]);
+    expect(hubBr?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/marcas-mais-registradas/",
     );
     expect(
       breadcrumbPorRota(lerRota("#/ranking/sp"))?.map((i) => i.nome),
@@ -2984,6 +3005,9 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       hash: "#/ranking?tipo=marcas",
     });
     expect(marcas?.map((i) => i.nome)).toEqual(["Início", "Ranking", "Marcas"]);
+    expect(marcas?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/marcas-mais-registradas/",
+    );
 
     const motosExc = breadcrumbPorRota(lerRota("#/ranking?exclusivas=motos"), {
       hash: "#/ranking?exclusivas=motos",
@@ -2997,12 +3021,24 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
   });
 
   it("ranking municípios/estados: sem recorte preserva; indicador/tipo acrescentam folha", () => {
-    expect(
-      breadcrumbPorRota(lerRota("#/ranking/municipios"))?.map((i) => i.nome),
-    ).toEqual(["Início", "Ranking", "Municípios"]);
-    expect(
-      breadcrumbPorRota(lerRota("#/ranking/estados"))?.map((i) => i.nome),
-    ).toEqual(["Início", "Ranking", "Estados"]);
+    const hubMun = breadcrumbPorRota(lerRota("#/ranking/municipios"));
+    expect(hubMun?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Municípios",
+    ]);
+    expect(hubMun?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/cidades-mais-carros/",
+    );
+    const hubEst = breadcrumbPorRota(lerRota("#/ranking/estados"));
+    expect(hubEst?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Estados",
+    ]);
+    expect(hubEst?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/estados-mais-carros/",
+    );
 
     const caminhoes = breadcrumbPorRota(
       lerRota("#/ranking/municipios?tipo=caminhao"),
@@ -3015,7 +3051,7 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Caminhões",
     ]);
     expect(caminhoes?.at(-1)?.url).toBe(
-      URL_CANONICA + "#/ranking/municipios?tipo=caminhao",
+      URL_CANONICA + "rankings/cidades-mais-caminhoes/",
     );
 
     const porHab = breadcrumbPorRota(
@@ -3028,7 +3064,9 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Estados",
       "Carros por habitante",
     ]);
-    expect(porHab?.at(-1)?.url).toContain("indicador=automoveis-por-mil");
+    expect(porHab?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/estados-carros-por-habitante/",
+    );
   });
 
   it("comparar: sem duelo preserva migalha; duelo válido acrescenta folha", () => {

@@ -28,6 +28,7 @@ import {
   nomeRegiaoSeo,
   nomeUfSeo,
   parseLocalPesquisaSeo,
+  rankingFiltroExtraDoHash,
   recorteRankingMmSeo,
   recorteRankingSeo,
   rotuloBreadcrumbBrasilTema,
@@ -48,6 +49,8 @@ import {
   urlCanonicoBrasilTema,
   urlCanonicoCidade,
   urlCanonicoEstadoTema,
+  urlCanonicoRankingMmSeo,
+  urlCanonicoRankingTerritorioSeo,
   urlCanonicoRegiaoTema,
   type AbaCompararSeo,
   type CidadeCompararSeo,
@@ -327,41 +330,59 @@ export function tituloDocumentPesquisa(
 /**
  * Extrai `?indicador=` / `?tipo=` de `#/ranking/municipios` ou
  * `#/ranking/estados`. Só valores reais da SPA; desconhecidos são ignorados.
+ * Marca `rankingFiltroExtra` quando há `uf`/`regiao`/`q`/`ord`/… que
+ * bloqueiam canonical estático `/rankings/<slug>/`.
  */
 export function filtrosRankingDoHash(
   hash: string,
-): Pick<ContextoSeoMetadados, "indicadorRanking" | "tipoRanking"> {
+): Pick<
+  ContextoSeoMetadados,
+  "indicadorRanking" | "tipoRanking" | "rankingFiltroExtra"
+> {
   const qs = queryDoHash(hash);
-  if (!qs) return {};
+  const out: Pick<
+    ContextoSeoMetadados,
+    "indicadorRanking" | "tipoRanking" | "rankingFiltroExtra"
+  > = {};
+  if (rankingFiltroExtraDoHash(hash, "territorio")) {
+    out.rankingFiltroExtra = true;
+  }
+  if (!qs) return out;
   try {
     const p = new URLSearchParams(qs);
-    const out: Pick<ContextoSeoMetadados, "indicadorRanking" | "tipoRanking"> =
-      {};
     const indicador = indicadorRankingSeoValido(p.get("indicador"));
     if (indicador) out.indicadorRanking = indicador;
     const tipo = tipoRankingSeoValido(p.get("tipo"));
     if (tipo) out.tipoRanking = tipo;
     return out;
   } catch {
-    return {};
+    return out;
   }
 }
 
 /**
  * Extrai `?tipo=marcas|modelos` e `?com_modelo=1` de `#/ranking` ou
  * `#/ranking/:uf`. Só valores reais da SPA (`ranking-mm.ts`).
+ * Marca `rankingFiltroExtra` quando há `exclusivas`/`q`/`ord`/… que
+ * bloqueiam canonical estático `/rankings/<slug>/`.
  */
 export function filtrosRankingMmDoHash(
   hash: string,
-): Pick<ContextoSeoMetadados, "tipoRankingMm" | "comModeloRankingMm"> {
+): Pick<
+  ContextoSeoMetadados,
+  "tipoRankingMm" | "comModeloRankingMm" | "rankingFiltroExtra"
+> {
   const qs = queryDoHash(hash);
-  if (!qs) return {};
+  const out: Pick<
+    ContextoSeoMetadados,
+    "tipoRankingMm" | "comModeloRankingMm" | "rankingFiltroExtra"
+  > = {};
+  if (rankingFiltroExtraDoHash(hash, "mm")) {
+    out.rankingFiltroExtra = true;
+  }
+  if (!qs) return out;
   try {
     const p = new URLSearchParams(qs);
-    const out: Pick<
-      ContextoSeoMetadados,
-      "tipoRankingMm" | "comModeloRankingMm"
-    > = {};
     const tipo = tipoRankingMmSeoValido(p.get("tipo"));
     if (tipo) out.tipoRankingMm = tipo;
     if (tipo === "modelos" && p.get("com_modelo") === "1") {
@@ -369,7 +390,7 @@ export function filtrosRankingMmDoHash(
     }
     return out;
   } catch {
-    return {};
+    return out;
   }
 }
 
@@ -1143,49 +1164,68 @@ export function breadcrumbPorRota(
       }
       const ctx = contextoSeoDeExtras(rota, extras);
       const exclusivas = exclusivasRankingMmDoHash(hashEfetivoSeo(extras));
+      if (exclusivas) ctx.rankingFiltroExtra = true;
       const rotuloRecorte = rotuloBreadcrumbRankingMmRecorte(ctx, exclusivas);
+      const urlEstatica = urlCanonicoRankingMmSeo(rota.uf, ctx);
+      if (!rota.uf && !rotuloRecorte && urlEstatica) {
+        base[1] = { nome: "Ranking", url: urlEstatica };
+      }
       if (rotuloRecorte) {
         base.push({
           nome: rotuloRecorte,
-          url: urlHash(hashRankingMmBreadcrumbSeo(rota.uf, ctx, exclusivas)),
+          url:
+            urlEstatica ??
+            urlHash(hashRankingMmBreadcrumbSeo(rota.uf, ctx, exclusivas)),
         });
       }
       return base;
     }
     case "ranking-municipios": {
+      const ctx = contextoSeoDeExtras(rota, extras);
+      const urlEstatica = urlCanonicoRankingTerritorioSeo("municipios", ctx);
+      const rotuloRecorte = rotuloBreadcrumbRankingTerritorioRecorte(ctx);
       const itens: ItemBreadcrumb[] = [
         inicio,
         { nome: "Ranking", url: urlHash("#/ranking") },
         {
           nome: "Municípios",
-          url: urlHash("#/ranking/municipios"),
+          url:
+            !rotuloRecorte && urlEstatica
+              ? urlEstatica
+              : urlHash("#/ranking/municipios"),
         },
       ];
-      const ctx = contextoSeoDeExtras(rota, extras);
-      const rotuloRecorte = rotuloBreadcrumbRankingTerritorioRecorte(ctx);
       if (rotuloRecorte) {
         itens.push({
           nome: rotuloRecorte,
-          url: urlHash(hashRankingTerritorioSeo("#/ranking/municipios", ctx)),
+          url:
+            urlEstatica ??
+            urlHash(hashRankingTerritorioSeo("#/ranking/municipios", ctx)),
         });
       }
       return itens;
     }
     case "ranking-estados": {
+      const ctx = contextoSeoDeExtras(rota, extras);
+      const urlEstatica = urlCanonicoRankingTerritorioSeo("estados", ctx);
+      const rotuloRecorte = rotuloBreadcrumbRankingTerritorioRecorte(ctx);
       const itens: ItemBreadcrumb[] = [
         inicio,
         { nome: "Ranking", url: urlHash("#/ranking") },
         {
           nome: "Estados",
-          url: urlHash("#/ranking/estados"),
+          url:
+            !rotuloRecorte && urlEstatica
+              ? urlEstatica
+              : urlHash("#/ranking/estados"),
         },
       ];
-      const ctx = contextoSeoDeExtras(rota, extras);
-      const rotuloRecorte = rotuloBreadcrumbRankingTerritorioRecorte(ctx);
       if (rotuloRecorte) {
         itens.push({
           nome: rotuloRecorte,
-          url: urlHash(hashRankingTerritorioSeo("#/ranking/estados", ctx)),
+          url:
+            urlEstatica ??
+            urlHash(hashRankingTerritorioSeo("#/ranking/estados", ctx)),
         });
       }
       return itens;
@@ -1909,6 +1949,7 @@ export function contextoSeoDeExtras(
       if (filtros.indicadorRanking)
         ctx.indicadorRanking = filtros.indicadorRanking;
       if (filtros.tipoRanking) ctx.tipoRanking = filtros.tipoRanking;
+      if (filtros.rankingFiltroExtra) ctx.rankingFiltroExtra = true;
     }
   }
 
@@ -1918,6 +1959,7 @@ export function contextoSeoDeExtras(
       const filtros = filtrosRankingMmDoHash(hash);
       if (filtros.tipoRankingMm) ctx.tipoRankingMm = filtros.tipoRankingMm;
       if (filtros.comModeloRankingMm) ctx.comModeloRankingMm = true;
+      if (filtros.rankingFiltroExtra) ctx.rankingFiltroExtra = true;
     }
   }
 
