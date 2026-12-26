@@ -237,6 +237,8 @@ describe("opcoesSedePerfilMm / seção HTML", () => {
     });
     expect(html).toContain("Perfil oficial da frota na localidade sede");
     expect(html).toContain("não</strong> cruza");
+    expect(html).toContain("dados oficiais da SENATRAN");
+    expect(html).not.toContain("planilhas oficiais");
     expect(html).toContain("data-mm-perfil-slot");
     expect(html).toContain("data-mm-perfil-sede");
   });

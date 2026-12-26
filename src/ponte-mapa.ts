@@ -172,7 +172,7 @@ function rotulosPonte(
     modo === "tipo"
       ? "tipo de veículo"
       : modo === "dimensao"
-        ? "dimensão SENATRAN"
+        ? "perfil da frota"
         : "marca ou modelo";
   return {
     rotulo: "Ver no mapa",

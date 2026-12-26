@@ -5,6 +5,7 @@ import type { Frota, Meta, Municipios } from "./dados";
 import type { MetaDim, NacionalDim } from "./dim";
 import {
   ESTADO_PESQUISA_PADRAO,
+  NOTA_PLANILHAS_SEPARADAS,
   calcularComparativoPesquisa,
   calcularResultadoPesquisa,
   type DadosPesquisaExtras,
@@ -190,7 +191,7 @@ describe("csvResultadoPesquisa", () => {
     expect(linhasDe(csv)[1]).toMatch(/^1;'/);
   });
 
-  it("exporta KPIs múltiplos com nota de planilhas separadas", () => {
+  it("exporta KPIs múltiplos com nota de bases separadas", () => {
     const e: EstadoPesquisa = {
       ...ESTADO_PESQUISA_PADRAO,
       local: { tipo: "uf", uf: "SP" },
@@ -207,7 +208,9 @@ describe("csvResultadoPesquisa", () => {
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
     expect(csv).toContain("Posicao;Item;Localidade;Quantidade");
     expect(csv).toContain(FONTE_CSV_PESQUISA);
-    expect(csv).toContain("planilhas separadas");
+    expect(csv).toContain(NOTA_PLANILHAS_SEPARADAS);
+    expect(csv).toContain("bases separadas");
+    expect(csv).not.toContain("planilhas separadas");
   });
 
   it("exporta placar A↔B com proteção e fonte", () => {

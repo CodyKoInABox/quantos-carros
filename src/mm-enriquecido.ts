@@ -302,7 +302,7 @@ export function htmlSecaoPerfilLocalMm(opts: {
     `<section class="secao mm-perfil-local-secao" data-mm-perfil-secao>` +
     `<h3>Perfil oficial da frota na localidade sede</h3>` +
     `<p class="nota mm-perfil-intro">Cor, ano, potência, combustível e espécie — o SENATRAN <strong>não</strong> cruza esses atributos por marca ou modelo individual. ` +
-    `Os números abaixo são da frota <strong>inteira</strong> da cidade ou UF escolhida (planilhas oficiais).</p>` +
+    `Os números abaixo são da frota <strong>inteira</strong> da cidade ou UF escolhida (dados oficiais da SENATRAN).</p>` +
     `<div class="mm-perfil-sede lista-controles">` +
     `<label for="mm-perfil-sede">Localidade do perfil ` +
     `<select id="mm-perfil-sede" data-mm-perfil-sede aria-label="Localidade do perfil oficial da frota">${optsHtml}</select>` +

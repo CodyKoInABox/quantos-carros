@@ -166,6 +166,21 @@ describe("ponteMapaDaPesquisa — dimensões dim/", () => {
       expect(ponteMapaDaPesquisa(e, crits(e)).modo).toBe("dimensao");
     },
   );
+
+  it("aria-label usa 'perfil da frota' em vez de jargão interno", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "municipio", codigo: "3550308" },
+      combustivel: "eletrico",
+    };
+    const ponte = ponteMapaDaPesquisa(e, crits(e), {
+      rotuloLocal: "São Paulo (SP)",
+    });
+    expect(ponte.modo).toBe("dimensao");
+    expect(ponte.ariaLabel).toContain("perfil da frota");
+    expect(ponte.ariaLabel).not.toMatch(/dimensão SENATRAN/i);
+    expect(lerSrc("ponte-mapa.ts")).not.toContain("dimensão SENATRAN");
+  });
 });
 
 describe("ponteMapaDaPesquisa — recortes geográficos", () => {

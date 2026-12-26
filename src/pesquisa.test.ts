@@ -1013,6 +1013,18 @@ describe("marca/modelo real sem cruzamento inventado", () => {
   });
 });
 
+describe("NOTA_PLANILHAS_SEPARADAS (copy amigável)", () => {
+  it("explica bases separadas sem jargão interno", () => {
+    expect(NOTA_PLANILHAS_SEPARADAS).toBe(
+      "A SENATRAN publica cada característica (tipo, cor, combustível, ano, potência, espécie, eixos, restrição e marca/modelo) em bases separadas, sem dados cruzados por veículo. Por isso, exibimos o total oficial de cada filtro lado a lado.",
+    );
+    expect(NOTA_PLANILHAS_SEPARADAS).not.toMatch(/microdado/i);
+    expect(NOTA_PLANILHAS_SEPARADAS).not.toMatch(/interseção/i);
+    expect(NOTA_PLANILHAS_SEPARADAS).not.toContain("planilhas separadas");
+    expect(NOTA_PLANILHAS_SEPARADAS).not.toMatch(/^O SENATRAN/);
+  });
+});
+
 describe("CSV da pesquisa (1 local e comparação)", () => {
   it("exporta ranking de 1 local com BOM", () => {
     const e: EstadoPesquisa = {
