@@ -3172,7 +3172,7 @@ describe("rankings específicos (helpers)", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     expect(MIN_VEICULOS_ANO_FAB_RANKING_CIDADES).toBe(10_000);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(37);
+    expect(hub).toHaveLength(38);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "cidades-carros-exclusivos/",
@@ -3207,6 +3207,7 @@ describe("rankings específicos (helpers)", () => {
       "cidades-crescimento-frota/",
       "estados-crescimento-frota/",
       "estados-frota-mais-nova/",
+      "estados-frota-mais-antiga/",
       "cidades-frota-mais-nova/",
       "cidades-frota-mais-antiga/",
       "marcas-mais-registradas/",
@@ -5584,6 +5585,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
       `${URL_BASE}/rankings/estados-crescimento-frota/`,
     );
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-frota-mais-nova/`);
+    expect(sitemap).toContain(
+      `${URL_BASE}/rankings/estados-frota-mais-antiga/`,
+    );
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-frota-mais-nova/`);
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/cidades-frota-mais-antiga/`,
@@ -5702,7 +5706,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(38);
+    expect(stats.rankings).toBe(39);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -6369,6 +6373,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("cidades-crescimento-frota/");
     expect(rankings).toContain("estados-crescimento-frota/");
     expect(rankings).toContain("estados-frota-mais-nova/");
+    expect(rankings).toContain("estados-frota-mais-antiga/");
     expect(rankings).toContain("cidades-frota-mais-nova/");
     expect(rankings).toContain("cidades-frota-mais-antiga/");
     expect(rankings).toContain("marcas-mais-registradas/");
@@ -8282,6 +8287,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       /\d+,\d anos · ano médio \d{4},\d · [\d.]+ veículos/,
     );
     expect(rankEstadosFrotaMaisNova).toContain("../../brasil/ano-fabricacao/");
+    expect(rankEstadosFrotaMaisNova).toContain("../estados-frota-mais-antiga/");
     expect(rankEstadosFrotaMaisNova).toContain("../cidades-frota-mais-nova/");
     expect(rankEstadosFrotaMaisNova).toContain("../cidades-frota-mais-antiga/");
     expect(rankEstadosFrotaMaisNova).toContain("../estados-crescimento-frota/");
@@ -8371,6 +8377,128 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(ultimo.item).toBe(`${URL_BASE}/rankings/estados-frota-mais-nova/`);
     }
 
+    const rankEstadosFrotaMaisAntiga = assertPaginaRankingEspecifico(
+      "rankings/estados-frota-mais-antiga",
+      "Estados com a frota de veículos mais antiga do Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/estados?indicador=idade-media&ord=valor-desc",
+    );
+    expect(rankEstadosFrotaMaisAntiga).toMatch(
+      /1\.\s*Rio Grande do Sul\s*\(RS\)/,
+    );
+    expect(rankEstadosFrotaMaisAntiga).toContain(
+      "../../estado/rs/ano-fabricacao/",
+    );
+    expect(rankEstadosFrotaMaisAntiga).toContain(
+      "../../estado/ap/ano-fabricacao/",
+    );
+    expect(rankEstadosFrotaMaisAntiga).toContain(
+      "../../estado/sp/ano-fabricacao/",
+    );
+    expect(rankEstadosFrotaMaisAntiga).toMatch(
+      /\d+,\d anos · ano médio \d{4},\d · [\d.]+ veículos/,
+    );
+    expect(rankEstadosFrotaMaisAntiga).toContain(
+      "../../brasil/ano-fabricacao/",
+    );
+    expect(rankEstadosFrotaMaisAntiga).toContain("../estados-frota-mais-nova/");
+    expect(rankEstadosFrotaMaisAntiga).toContain(
+      "../cidades-frota-mais-antiga/",
+    );
+    expect(rankEstadosFrotaMaisAntiga).toContain("../cidades-frota-mais-nova/");
+    expect(rankEstadosFrotaMaisAntiga).toContain(
+      "../estados-crescimento-frota/",
+    );
+    expect(rankEstadosFrotaMaisAntiga).toContain("../../exclusivos/carros/");
+    expect(rankEstadosFrotaMaisAntiga).toContain("../../exclusivos/motos/");
+    expect(rankEstadosFrotaMaisAntiga).not.toContain("public/data/");
+    expect(rankEstadosFrotaMaisAntiga).not.toContain(".json");
+    expect(rankEstadosFrotaMaisAntiga).not.toContain("f_ano_fab_mod");
+    expect(rankEstadosFrotaMaisAntiga).not.toContain("sem cruzamentos");
+    expect(rankEstadosFrotaMaisAntiga).not.toContain("planilha");
+    expect(rankEstadosFrotaMaisAntiga).toContain(
+      "dados oficiais de ano de fabricação da SENATRAN",
+    );
+    expect(rankEstadosFrotaMaisAntiga).toContain(
+      'class="cta" href="../../#/ranking/estados?indicador=idade-media&amp;ord=valor-desc"',
+    );
+    expect(rankEstadosFrotaMaisAntiga).toContain(
+      "Abrir ranking interativo de estados com a frota mais antiga",
+    );
+    expect(rankEstadosFrotaMaisAntiga).toContain("frota mais antiga");
+    expect(rankEstadosFrotaMaisAntiga).toContain("carros mais velhos");
+    expect(rankEstadosFrotaMaisAntiga).toContain(
+      "frota de veículos é mais antiga",
+    );
+    expect(rankEstadosFrotaMaisAntiga).toContain("média nacional");
+    expect(rankEstadosFrotaMaisAntiga).toContain("Amapá");
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankEstadosFrotaMaisAntiga);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: Rio Grande do Sul \(RS\) — idade média da frota$/,
+      );
+      expect(kpi.valor).toMatch(/^\d+,\d anos$/);
+      const celula = rankEstadosFrotaMaisAntiga.match(
+        /<tbody>\s*<tr>\s*<td>[\s\S]*?<\/td>\s*<td>([^<]+)</,
+      );
+      expect(celula).not.toBeNull();
+      const idadeCelula = celula![1]!.trim().match(/^(\d+,\d anos)/);
+      expect(idadeCelula).not.toBeNull();
+      expect(kpi.valor).toBe(idadeCelula![1]!);
+      const hrefsUf = [
+        ...rankEstadosFrotaMaisAntiga.matchAll(
+          /href="\.\.\/\.\.\/estado\/([a-z]{2})\/ano-fabricacao\//g,
+        ),
+      ].map((m) => m[1]!);
+      expect(hrefsUf).toHaveLength(27);
+      expect(hrefsUf[0]).toBe("rs");
+      expect(hrefsUf[hrefsUf.length - 1]).toBe("ap");
+      expect(hrefsUf).not.toContain("br");
+    }
+    // Tabela em ordem decrescente de idade média (frota mais antiga → mais nova).
+    {
+      const idades = [
+        ...rankEstadosFrotaMaisAntiga.matchAll(
+          /(\d+,\d) anos · ano médio \d{4},\d · [\d.]+ veículos/g,
+        ),
+      ].map((m) => Number(m[1]!.replace(",", ".")));
+      expect(idades.length).toBe(27);
+      for (let i = 1; i < idades.length; i += 1) {
+        expect(idades[i - 1]!).toBeGreaterThanOrEqual(idades[i]!);
+      }
+    }
+    const metaDescEstadosFrotaMaisAntiga = rankEstadosFrotaMaisAntiga.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescEstadosFrotaMaisAntiga).not.toBeNull();
+    expect(metaDescEstadosFrotaMaisAntiga![1]!.length).toBeLessThanOrEqual(155);
+    expect(metaDescEstadosFrotaMaisAntiga![1]!).toContain("Rio Grande do Sul");
+    const mLdEstadosFrotaMaisAntiga = rankEstadosFrotaMaisAntiga.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdEstadosFrotaMaisAntiga).not.toBeNull();
+    const ldEstadosFrotaMaisAntiga = JSON.parse(mLdEstadosFrotaMaisAntiga![1]!);
+    expect(
+      ldEstadosFrotaMaisAntiga["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosFrotaMaisAntiga["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosFrotaMaisAntiga["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    {
+      const { ultimo } = lerBreadcrumbList(rankEstadosFrotaMaisAntiga);
+      expect(ultimo.item).toBe(
+        `${URL_BASE}/rankings/estados-frota-mais-antiga/`,
+      );
+    }
+
     const rankCidadesFrotaMaisNova = assertPaginaRankingEspecifico(
       "rankings/cidades-frota-mais-nova",
       "Cidades com a frota de veículos mais nova do Brasil — Ranking SENATRAN | Quantos Carros",
@@ -8382,6 +8510,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(rankCidadesFrotaMaisNova).toContain("../../brasil/ano-fabricacao/");
     expect(rankCidadesFrotaMaisNova).toContain("../estados-frota-mais-nova/");
+    expect(rankCidadesFrotaMaisNova).toContain("../estados-frota-mais-antiga/");
     expect(rankCidadesFrotaMaisNova).toContain("../cidades-frota-mais-antiga/");
     expect(rankCidadesFrotaMaisNova).toContain("../cidades-crescimento-frota/");
     expect(rankCidadesFrotaMaisNova).toContain("../../exclusivos/carros/");
@@ -8506,6 +8635,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
       "../../brasil/ano-fabricacao/",
     );
     expect(rankCidadesFrotaMaisAntiga).toContain("../cidades-frota-mais-nova/");
+    expect(rankCidadesFrotaMaisAntiga).toContain(
+      "../estados-frota-mais-antiga/",
+    );
     expect(rankCidadesFrotaMaisAntiga).toContain("../estados-frota-mais-nova/");
     expect(rankCidadesFrotaMaisAntiga).toContain(
       "../cidades-crescimento-frota/",
@@ -9038,7 +9170,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const slugsRankings = linksRankingsEspecificos(1).map((l) =>
         l.href.replace(/\/$/, ""),
       );
-      expect(slugsRankings.length).toBe(37);
+      expect(slugsRankings.length).toBe(38);
       for (const slug of slugsRankings) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${slug}/index.html`),
@@ -9409,6 +9541,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-frota-mais-nova/"',
+    );
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/estados-frota-mais-antiga/"',
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/cidades-frota-mais-nova/"',
@@ -9989,6 +10124,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(htmlAnos).not.toContain("planilha oficial");
     expect(htmlAnos).toContain("Rankings relacionados");
     expect(htmlAnos).toContain("../../rankings/estados-frota-mais-nova/");
+    expect(htmlAnos).toContain("../../rankings/estados-frota-mais-antiga/");
     expect(htmlAnos).toContain("../../rankings/cidades-frota-mais-nova/");
     expect(htmlAnos).toContain("../../rankings/cidades-frota-mais-antiga/");
     for (const r of REGIOES) {
@@ -10378,6 +10514,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "cidades-crescimento-frota",
         "estados-crescimento-frota",
         "estados-frota-mais-nova",
+        "estados-frota-mais-antiga",
         "cidades-frota-mais-nova",
         "cidades-frota-mais-antiga",
         "marcas-mais-registradas",
@@ -11941,6 +12078,13 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "utf8",
       );
       expect(textoVisivelHtml(htmlFrotaNova)).toMatch(/1\.\s*Amapá\s*\(AP\)/);
+      const htmlFrotaAntiga = readFileSync(
+        join(dirRankings, "estados-frota-mais-antiga/index.html"),
+        "utf8",
+      );
+      expect(textoVisivelHtml(htmlFrotaAntiga)).toMatch(
+        /1\.\s*Rio Grande do Sul\s*\(RS\)/,
+      );
       const htmlFrotaNovaCid = readFileSync(
         join(dirRankings, "cidades-frota-mais-nova/index.html"),
         "utf8",
@@ -12351,6 +12495,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosFrotaMaisNova,
         canonical: `${URL_BASE}/rankings/estados-frota-mais-nova/`,
+      },
+      {
+        html: rankEstadosFrotaMaisAntiga,
+        canonical: `${URL_BASE}/rankings/estados-frota-mais-antiga/`,
       },
       {
         html: rankCidadesFrotaMaisNova,
