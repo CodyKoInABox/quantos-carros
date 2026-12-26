@@ -1569,10 +1569,8 @@ export function rankingFiltroExtraDoHash(
  * - `indicador=motocicletas-por-mil` → `motos-por-habitante`
  * - `tipo=caminhao|caminhonete|onibus` → `cidades-mais-{caminhoes,caminhonetes,onibus}`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
- * - `indicador=crescimento` (só estados) → `estados-crescimento-frota`
+ * - `indicador=crescimento` → `cidades-crescimento-frota` / `estados-crescimento-frota`
  * - estados: espelhos em `estados-mais-*` / `estados-*-por-habitante`
- *
- * Fora de escopo (PR paralelo): `cidades-crescimento-frota`.
  */
 export function urlCanonicoRankingTerritorioSeo(
   escopo: "municipios" | "estados",
@@ -1590,10 +1588,9 @@ export function urlCanonicoRankingTerritorioSeo(
   }
 
   if (indicador === "crescimento") {
-    // Municípios: página estática ainda não mapeada aqui (PR paralelo).
-    return escopo === "estados"
-      ? `${URL_SITE}rankings/estados-crescimento-frota/`
-      : undefined;
+    return escopo === "municipios"
+      ? `${URL_SITE}rankings/cidades-crescimento-frota/`
+      : `${URL_SITE}rankings/estados-crescimento-frota/`;
   }
 
   if (indicador === "eletricos") {
