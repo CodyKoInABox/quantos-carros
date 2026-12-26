@@ -130,6 +130,9 @@ import {
   topEstadosPorCaminhonetes,
   topEstadosPorOnibus,
   topEstadosPorVeiculosEletricos,
+  topEstadosPorCrescimentoFrota,
+  crescimentoSerie as crescimentoSerieSeo,
+  formatarCrescimentoPct,
   SLUGS_ELETRICOS as SLUGS_ELETRICOS_SEO,
   topEstadosPorMotocicletas,
   topEstadosPorMotocicletasPorHabitante,
@@ -1729,6 +1732,36 @@ describe("rankings específicos (helpers)", () => {
     expect(top).toHaveLength(2);
   });
 
+  it("topEstadosPorCrescimentoFrota usa crescimentoSerie e ordena por % desc", () => {
+    expect(crescimentoSerieSeo([100, 150])).toBeCloseTo(50);
+    expect(crescimentoSerieSeo([null, 100, 200])).toBeCloseTo(100);
+    expect(crescimentoSerieSeo([0, 10])).toBeNull();
+    expect(formatarCrescimentoPct(124.83)).toBe("+124,83%");
+    expect(formatarCrescimentoPct(-3.2)).toBe("−3,20%");
+    expect(formatarCrescimentoPct(0)).toBe("0,0%");
+    const meses = ["2013-12", "2020-12", "2026-10"];
+    const series = {
+      PA: { TOTAL: [100, 150, 225] }, // +125%
+      SP: { TOTAL: [1000, 1100, 1200] }, // +20%
+      RJ: { TOTAL: [500, 600, 700] }, // +40%
+      BR: { TOTAL: [9999, 9999, 9999] }, // ignorado
+      norte: { TOTAL: [1, 2, 3] }, // ignorado
+    };
+    const top = topEstadosPorCrescimentoFrota(series, meses, {
+      PA: "Pará",
+      SP: "São Paulo",
+      RJ: "Rio de Janeiro",
+    });
+    expect(top.map((e) => e.uf)).toEqual(["PA", "RJ", "SP"]);
+    expect(top[0]!.crescimentoPct).toBeCloseTo(125);
+    expect(top[0]!.frotaInicial).toBe(100);
+    expect(top[0]!.frotaAtual).toBe(225);
+    expect(top[0]!.mesInicial).toBe("2013-12");
+    expect(top[0]!.mesAtual).toBe("2026-10");
+    expect(top[0]!.rotuloInicial).toBe("dezembro de 2013");
+    expect(top).toHaveLength(3);
+  });
+
   it("topEstadosPorVeiculosEletricos soma SLUGS_ELETRICOS e ordena por quantidade", () => {
     expect(SLUGS_ELETRICOS_SEO).toEqual([
       "gasolina-eletrico",
@@ -2276,7 +2309,7 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(18);
+    expect(hub).toHaveLength(19);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "carros-por-habitante/",
@@ -2294,6 +2327,7 @@ describe("rankings específicos (helpers)", () => {
       "estados-mais-onibus/",
       "cidades-veiculos-eletricos/",
       "estados-veiculos-eletricos/",
+      "estados-crescimento-frota/",
       "marcas-mais-registradas/",
       "modelos-mais-registrados/",
     ]);
@@ -4452,6 +4486,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/estados-veiculos-eletricos/`,
     );
+    expect(sitemap).toContain(
+      `${URL_BASE}/rankings/estados-crescimento-frota/`,
+    );
     expect(sitemap).toContain(`${URL_BASE}/rankings/marcas-mais-registradas/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/modelos-mais-registrados/`);
     expect(sitemap).toContain(`${URL_BASE}/comparar/`);
@@ -4566,7 +4603,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(19);
+    expect(stats.rankings).toBe(20);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -5202,6 +5239,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("estados-mais-onibus/");
     expect(rankings).toContain("cidades-veiculos-eletricos/");
     expect(rankings).toContain("estados-veiculos-eletricos/");
+    expect(rankings).toContain("estados-crescimento-frota/");
     expect(rankings).toContain("marcas-mais-registradas/");
     expect(rankings).toContain("modelos-mais-registrados/");
     expect(rankings).toContain("../#/ranking/municipios");
@@ -5774,6 +5812,57 @@ describe("gerarSeoEstatico (integração leve)", () => {
       ...rankEstadosEletricos.matchAll(/href="\.\.\/\.\.\/estado\/[a-z]{2}\//g),
     ]).toHaveLength(27);
 
+    const rankEstadosCrescimento = assertPaginaRankingEspecifico(
+      "rankings/estados-crescimento-frota",
+      "Estados onde a frota de veículos mais cresceu no Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/estados?indicador=crescimento",
+    );
+    expect(rankEstadosCrescimento).toContain("../../estado/pa/");
+    expect(rankEstadosCrescimento).toContain("../../estado/sp/");
+    expect(rankEstadosCrescimento).toContain("../../estado/df/");
+    expect(rankEstadosCrescimento).toContain("../../brasil/historico/");
+    expect(rankEstadosCrescimento).toContain("../estados-mais-carros/");
+    expect(rankEstadosCrescimento).toContain("../estados-veiculos-eletricos/");
+    expect(rankEstadosCrescimento).toContain("../../exclusivos/carros/");
+    expect(rankEstadosCrescimento).toContain("../../exclusivos/motos/");
+    expect(rankEstadosCrescimento).not.toContain("public/data/");
+    expect(rankEstadosCrescimento).not.toContain(".json");
+    expect(rankEstadosCrescimento).toMatch(/\+\d[\d.,]*%/);
+    expect(rankEstadosCrescimento).toContain("dezembro de 2013");
+    expect(rankEstadosCrescimento).toContain("outubro de 2026");
+    expect(rankEstadosCrescimento).toContain(
+      'class="cta" href="../../#/ranking/estados?indicador=crescimento"',
+    );
+    expect(rankEstadosCrescimento).toContain(
+      "Abrir ranking interativo de crescimento por estado",
+    );
+    const metaDescEstadosCrescimento = rankEstadosCrescimento.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescEstadosCrescimento).not.toBeNull();
+    expect(metaDescEstadosCrescimento![1]!.length).toBeLessThanOrEqual(155);
+    const mLdEstadosCrescimento = rankEstadosCrescimento.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdEstadosCrescimento).not.toBeNull();
+    const ldEstadosCrescimento = JSON.parse(mLdEstadosCrescimento![1]!);
+    expect(
+      ldEstadosCrescimento["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosCrescimento["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    // 27 UFs (26 estados + DF) na tabela
+    expect([
+      ...rankEstadosCrescimento.matchAll(
+        /href="\.\.\/\.\.\/estado\/[a-z]{2}\//g,
+      ),
+    ]).toHaveLength(27);
+
     const rankEstadosMotos = assertPaginaRankingEspecifico(
       "rankings/estados-mais-motos",
       "Estados com mais motos no Brasil — Ranking SENATRAN | Quantos Carros",
@@ -6229,6 +6318,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-veiculos-eletricos/"',
+    );
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/estados-crescimento-frota/"',
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/modelos-mais-registrados/"',
@@ -7145,6 +7237,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "estados-mais-onibus",
         "cidades-veiculos-eletricos",
         "estados-veiculos-eletricos",
+        "estados-crescimento-frota",
         "marcas-mais-registradas",
         "modelos-mais-registrados",
       ] as const) {
@@ -8940,6 +9033,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosEletricos,
         canonical: `${URL_BASE}/rankings/estados-veiculos-eletricos/`,
+      },
+      {
+        html: rankEstadosCrescimento,
+        canonical: `${URL_BASE}/rankings/estados-crescimento-frota/`,
       },
       {
         html: rankMarcas,
