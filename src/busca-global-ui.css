@@ -14,6 +14,7 @@
   --bg-ui-mark-bg: var(--cor-mark-bg);
   --bg-ui-mark-fg: var(--cor-mark-fg);
   --bg-ui-sombra: var(--cor-sombra-forte);
+  box-sizing: border-box;
   max-width: min(34rem, calc(100vw - 1.25rem));
   width: 100%;
   margin: min(14vh, 5.5rem) auto auto;
@@ -436,6 +437,7 @@ html[data-tema="escuro"] .busca-global-item-estrela,
 
 @media (max-width: 430px) {
   .busca-global {
+    box-sizing: border-box;
     max-width: 100vw;
     width: 100%;
     margin: 0;

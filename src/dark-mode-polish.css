@@ -178,8 +178,7 @@ html[data-tema="escuro"] body.em-pagina .cmp-mais-acoes-painel,
 html[data-tema="escuro"] body.em-pagina .rm-filtros-corpo,
 html[data-tema="escuro"] body.em-pagina .exc-filtros-painel-grades,
 html[data-tema="escuro"] body.em-pagina .nav-explorar-menu,
-html[data-tema="escuro"] body.em-pagina dialog.filtros-mapa-painel,
-html[data-tema="escuro"] body.em-pagina .busca-global {
+html[data-tema="escuro"] body.em-pagina dialog.filtros-mapa-painel {
   background: var(--cor-painel);
   border: 1px solid var(--cor-borda-forte);
   box-shadow:
@@ -187,6 +186,32 @@ html[data-tema="escuro"] body.em-pagina .busca-global {
     0 0 0 1px rgba(0, 0, 0, 0.35),
     0 14px 36px rgba(0, 0, 0, 0.58);
   color: var(--cor-texto);
+}
+
+/* Busca global: border-box + sem shorthand de borda que reintroduza
+   laterais no mobile 390px (content-box + 1px → 392px > viewport). */
+html[data-tema="escuro"] body.em-pagina dialog.busca-global,
+html[data-tema="escuro"] body.em-pagina .busca-global {
+  box-sizing: border-box;
+  background: var(--cor-painel);
+  border-color: var(--cor-borda-forte);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 5%, transparent) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 14px 36px rgba(0, 0, 0, 0.58);
+  color: var(--cor-texto);
+}
+
+@media (max-width: 430px) {
+  html[data-tema="escuro"] body.em-pagina dialog.busca-global,
+  html[data-tema="escuro"] body.em-pagina .busca-global {
+    box-sizing: border-box;
+    max-width: 100vw;
+    width: 100%;
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+  }
 }
 
 /* Details / painéis abertos */

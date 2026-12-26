@@ -291,4 +291,15 @@ describe("CSS isolado da Busca Global", () => {
     expect(css).toContain(".busca-global-vazio-titulo");
     expect(css).toContain(".busca-global-vazio-dica");
   });
+
+  it("dialog.busca-global usa border-box e não estoura 100vw no mobile", () => {
+    const css = readFileSync(
+      new URL("./busca-global-ui.css", import.meta.url),
+      "utf8",
+    );
+    expect(css).toMatch(/\.busca-global\s*\{[\s\S]*?box-sizing:\s*border-box/);
+    expect(css).toMatch(
+      /@media \(max-width:\s*430px\)[\s\S]*?\.busca-global\s*\{[\s\S]*?box-sizing:\s*border-box[\s\S]*?max-width:\s*100vw[\s\S]*?width:\s*100%[\s\S]*?border-left:\s*0[\s\S]*?border-right:\s*0/,
+    );
+  });
 });
