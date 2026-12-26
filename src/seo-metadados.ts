@@ -141,6 +141,16 @@ export type ContextoSeoMetadados = {
    * a canonical aponta para `/cidade/<slug>/`.
    */
   temaMunicipio?: TemaMunicipioSeo;
+  /**
+   * Indicador de `#/ranking/municipios` ou `#/ranking/estados`
+   * (`?indicador=`). Só valores reais da SPA; ausente/`total` = padrão.
+   */
+  indicadorRanking?: IndicadorRankingSeo;
+  /**
+   * Slug `?tipo=` SENATRAN em rankings territoriais (`automovel`,
+   * `caminhao`, …). Ausente/`total` = frota total.
+   */
+  tipoRanking?: string;
 };
 
 export type FrasesSeo = {
@@ -1041,6 +1051,243 @@ export function hashPesquisaSeo(consulta: string): string {
   return "#/pesquisa?" + p.toString().replace(/\+/g, "%20");
 }
 
+/**
+ * Indicadores de ranking territorial refletidos no SEO (`?indicador=`).
+ * Espelha chaves reais de `INDICADORES` / `tipo-pct` em `ranking-municipios`
+ * (exceto `total`, que é o padrão sem query).
+ */
+export type IndicadorRankingSeo =
+  | "por-mil"
+  | "automoveis-por-mil"
+  | "motocicletas-por-mil"
+  | "motos-pct"
+  | "crescimento"
+  | "eletricos"
+  | "tipo-pct";
+
+/** Indicadores que forçam frota total (tipo TOTAL) na SPA. */
+const INDICADORES_RANKING_SO_TOTAL = new Set<IndicadorRankingSeo>([
+  "automoveis-por-mil",
+  "motocicletas-por-mil",
+  "motos-pct",
+  "crescimento",
+  "eletricos",
+]);
+
+/**
+ * Slugs `?tipo=` SENATRAN (espelho de `slugTipo` + `COLUNAS_TIPO_SENATRAN`).
+ * Rótulo plural natural para títulos ("mais caminhões", "mais motos").
+ */
+const ROTULO_TIPO_RANKING_SEO: Readonly<Record<string, string>> = {
+  automovel: "carros",
+  bonde: "bondes",
+  caminhao: "caminhões",
+  "caminhao-trator": "caminhões-trator",
+  caminhonete: "caminhonetes",
+  camioneta: "camionetas",
+  "chassi-plataf": "chassis plataforma",
+  ciclomotor: "ciclomotores",
+  "micro-onibus": "micro-ônibus",
+  motocicleta: "motos",
+  motoneta: "motonetas",
+  onibus: "ônibus",
+  quadriciclo: "quadriciclos",
+  reboque: "reboques",
+  "semi-reboque": "semi-reboques",
+  "side-car": "side-cars",
+  outros: "outros veículos",
+  "trator-estei": "tratores de esteira",
+  "trator-rodas": "tratores de rodas",
+  triciclo: "triciclos",
+  utilitario: "utilitários",
+};
+
+/** Aceita só indicadores reais (não `total`). */
+export function indicadorRankingSeoValido(
+  bruto: string | null | undefined,
+): IndicadorRankingSeo | null {
+  const s = (bruto ?? "").trim().toLowerCase();
+  if (
+    s === "por-mil" ||
+    s === "automoveis-por-mil" ||
+    s === "motocicletas-por-mil" ||
+    s === "motos-pct" ||
+    s === "crescimento" ||
+    s === "eletricos" ||
+    s === "tipo-pct"
+  ) {
+    return s;
+  }
+  return null;
+}
+
+/** Aceita só slug SENATRAN conhecido; `total`/vazio/desconhecido → null. */
+export function tipoRankingSeoValido(
+  bruto: string | null | undefined,
+): string | null {
+  const s = (bruto ?? "").trim().toLowerCase();
+  if (!s || s === "total") return null;
+  return ROTULO_TIPO_RANKING_SEO[s] ? s : null;
+}
+
+/** Plural natural do tipo para copy SEO; vazio se slug inválido. */
+export function rotuloTipoRankingSeo(slug: string): string {
+  return ROTULO_TIPO_RANKING_SEO[slug.trim().toLowerCase()] ?? "";
+}
+
+/**
+ * Recorte SEO efetivo dos rankings territoriais após reconciliar
+ * indicador × tipo (mesma regra da SPA: indicadores SO_TOTAL zeram o tipo).
+ */
+export function recorteRankingSeo(ctx: ContextoSeoMetadados): {
+  indicador: IndicadorRankingSeo | null;
+  tipo: string | null;
+} {
+  const indicador = indicadorRankingSeoValido(ctx.indicadorRanking);
+  let tipo = tipoRankingSeoValido(ctx.tipoRanking);
+  if (indicador && INDICADORES_RANKING_SO_TOTAL.has(indicador)) tipo = null;
+  // `tipo-pct` sem tipo concreto não muda a narrativa — cai no padrão.
+  if (indicador === "tipo-pct" && !tipo) {
+    return { indicador: null, tipo: null };
+  }
+  return { indicador, tipo };
+}
+
+/** Hash canônico de ranking territorial com `?indicador=` / `?tipo=` reais. */
+export function hashRankingTerritorioSeo(
+  base: "#/ranking/municipios" | "#/ranking/estados",
+  ctx: ContextoSeoMetadados = {},
+): string {
+  const { indicador, tipo } = recorteRankingSeo(ctx);
+  const p = new URLSearchParams();
+  // Ordem estável: tipo antes de indicador (espelha presets / hashes da SPA).
+  if (tipo) p.set("tipo", tipo);
+  if (indicador) p.set("indicador", indicador);
+  const qs = p.toString().replace(/\+/g, "%20");
+  return qs ? `${base}?${qs}` : base;
+}
+
+/**
+ * Título natural de `#/ranking/municipios` / `#/ranking/estados` com filtro.
+ * Sem filtro real → `null` (chamador usa o título padrão da rota).
+ */
+export function tituloRankingTerritorioBusca(
+  escopo: "municipios" | "estados",
+  ctx: ContextoSeoMetadados = {},
+): string | null {
+  const { indicador, tipo } = recorteRankingSeo(ctx);
+  const quem = escopo === "municipios" ? "cidades" : "estados";
+  const curto = escopo === "municipios" ? "municípios" : "estados";
+
+  if (indicador === "automoveis-por-mil") {
+    return tituloDentroDoLimite(
+      `Ranking de ${quem} com mais carros por habitante`,
+      `${quem[0]!.toUpperCase()}${quem.slice(1)} com mais carros por habitante`,
+      `Mais carros por habitante — ${curto}`,
+    );
+  }
+  if (indicador === "motocicletas-por-mil") {
+    return tituloDentroDoLimite(
+      `Ranking de ${quem} com mais motos por habitante`,
+      `${quem[0]!.toUpperCase()}${quem.slice(1)} com mais motos por habitante`,
+      `Mais motos por habitante — ${curto}`,
+    );
+  }
+  if (indicador === "por-mil" && !tipo) {
+    return tituloDentroDoLimite(
+      `Ranking de ${quem} com mais veículos por habitante`,
+      `Mais veículos por habitante — ${curto}`,
+      `Ranking de ${curto} por habitante`,
+    );
+  }
+  if (indicador === "motos-pct") {
+    return tituloDentroDoLimite(
+      `Ranking de ${quem} com maior % de motos na frota`,
+      `Maior % de motos na frota — ${curto}`,
+      `Ranking de ${curto} por % de motos`,
+    );
+  }
+  if (indicador === "crescimento") {
+    return tituloDentroDoLimite(
+      `Ranking de ${quem} com maior crescimento da frota`,
+      `Maior crescimento da frota — ${curto}`,
+      `Ranking de ${curto} por crescimento`,
+    );
+  }
+  if (indicador === "eletricos") {
+    return tituloDentroDoLimite(
+      `Ranking de ${quem} com mais elétricos e híbridos`,
+      `Mais elétricos e híbridos — ${curto}`,
+      `Ranking de ${curto} elétricos`,
+    );
+  }
+
+  if (tipo) {
+    const rotulo = rotuloTipoRankingSeo(tipo);
+    if (!rotulo) return null;
+    const porHab =
+      indicador === "por-mil"
+        ? `mais ${rotulo} por habitante`
+        : indicador === "tipo-pct"
+          ? `maior % de ${rotulo} na frota`
+          : `mais ${rotulo}`;
+    return tituloDentroDoLimite(
+      `Ranking de ${quem} com ${porHab} no Brasil`,
+      `Ranking de ${quem} com ${porHab}`,
+      `${quem[0]!.toUpperCase()}${quem.slice(1)} com ${porHab}`,
+      `Ranking de ${curto} — ${rotulo}`,
+    );
+  }
+
+  return null;
+}
+
+/**
+ * Descrição natural do ranking territorial com filtro.
+ * Sem filtro real → `null` (chamador usa a description padrão).
+ */
+export function descricaoRankingTerritorioBusca(
+  escopo: "municipios" | "estados",
+  ctx: ContextoSeoMetadados = {},
+): string | null {
+  const { indicador, tipo } = recorteRankingSeo(ctx);
+  const quem = escopo === "municipios" ? "cidades" : "estados";
+  const fonte = "dados oficiais da SENATRAN e do IBGE";
+
+  if (indicador === "automoveis-por-mil") {
+    return `Ranking de ${quem} com mais carros por habitante no Brasil: automóveis por 1.000 habitantes, com ${fonte}.`;
+  }
+  if (indicador === "motocicletas-por-mil") {
+    return `Ranking de ${quem} com mais motos por habitante no Brasil: motocicletas por 1.000 habitantes, com ${fonte}.`;
+  }
+  if (indicador === "por-mil" && !tipo) {
+    return `Ranking de ${quem} com mais veículos por habitante no Brasil: densidade da frota por 1.000 habitantes, com ${fonte}.`;
+  }
+  if (indicador === "motos-pct") {
+    return `Ranking de ${quem} com maior participação de motocicletas na frota no Brasil — indicadores oficiais SENATRAN e população do IBGE.`;
+  }
+  if (indicador === "crescimento") {
+    return `Ranking de ${quem} com maior crescimento da frota no Brasil: variação oficial SENATRAN na série histórica, com população do IBGE.`;
+  }
+  if (indicador === "eletricos") {
+    return `Ranking de ${quem} com maior fatia de elétricos e híbridos na frota no Brasil — dados oficiais SENATRAN (combustível) e IBGE.`;
+  }
+
+  if (tipo) {
+    const rotulo = rotuloTipoRankingSeo(tipo);
+    if (!rotulo) return null;
+    if (indicador === "por-mil") {
+      return `Ranking de ${quem} com mais ${rotulo} por habitante no Brasil: densidade por 1.000 habitantes (tipo SENATRAN), com ${fonte}.`;
+    }
+    if (indicador === "tipo-pct") {
+      return `Ranking de ${quem} com maior % de ${rotulo} na frota no Brasil: participação do tipo SENATRAN, com ${fonte}.`;
+    }
+    return `Ranking de ${quem} com mais ${rotulo} no Brasil: frota registrada por tipo SENATRAN, densidade e participação — ${fonte}.`;
+  }
+
+  return null;
+}
+
 export type ItemBreadcrumbSeo = { nome: string; url: string };
 
 /** BreadcrumbList Schema.org a partir de itens. */
@@ -1310,26 +1557,36 @@ export function frasesSeoPorRota(
         rota.uf ? "#/ranking/" + rota.uf.toLowerCase() : "#/ranking",
       );
     }
-    case "ranking-municipios":
+    case "ranking-municipios": {
+      const tituloFiltro = tituloRankingTerritorioBusca("municipios", ctx);
+      const descFiltro = descricaoRankingTerritorioBusca("municipios", ctx);
       return pack(
-        tituloDentroDoLimite(
-          "Ranking de cidades com mais carros no Brasil",
-          "Ranking de municípios por frota",
-          "Ranking de municípios",
-        ),
-        "Ranking de cidades com mais carros no Brasil: frota por município, densidade e participação, com dados oficiais da SENATRAN e do IBGE.",
-        "#/ranking/municipios",
+        tituloFiltro ??
+          tituloDentroDoLimite(
+            "Ranking de cidades com mais carros no Brasil",
+            "Ranking de municípios por frota",
+            "Ranking de municípios",
+          ),
+        descFiltro ??
+          "Ranking de cidades com mais carros no Brasil: frota por município, densidade e participação, com dados oficiais da SENATRAN e do IBGE.",
+        hashRankingTerritorioSeo("#/ranking/municipios", ctx),
       );
-    case "ranking-estados":
+    }
+    case "ranking-estados": {
+      const tituloFiltro = tituloRankingTerritorioBusca("estados", ctx);
+      const descFiltro = descricaoRankingTerritorioBusca("estados", ctx);
       return pack(
-        tituloDentroDoLimite(
-          "Ranking de estados com mais carros no Brasil",
-          "Ranking de estados por frota",
-          "Ranking de estados",
-        ),
-        "Ranking de estados com mais carros no Brasil: frota registrada, densidade e participação — indicadores oficiais da SENATRAN e do IBGE.",
-        "#/ranking/estados",
+        tituloFiltro ??
+          tituloDentroDoLimite(
+            "Ranking de estados com mais carros no Brasil",
+            "Ranking de estados por frota",
+            "Ranking de estados",
+          ),
+        descFiltro ??
+          "Ranking de estados com mais carros no Brasil: frota registrada, densidade e participação — indicadores oficiais da SENATRAN e do IBGE.",
+        hashRankingTerritorioSeo("#/ranking/estados", ctx),
       );
+    }
     case "comparar": {
       const descricoesAba: Record<string, string> = {
         cidades:
