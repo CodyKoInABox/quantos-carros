@@ -412,6 +412,11 @@ describe("CSS dedicado comparar-ui", () => {
     ]
       .map((m) => m[0])
       .find((regra) => /flex-wrap:/.test(regra));
+    const botoes = [
+      ...mobile.matchAll(
+        /\.cmp-pagina-limpa \.cmp-ficha-acoes button\s*\{[^}]+\}/g,
+      ),
+    ].map((m) => m[0])[0];
 
     expect(acoes).toBeTruthy();
     expect(acoes).toMatch(/flex-direction:\s*row/);
@@ -419,6 +424,33 @@ describe("CSS dedicado comparar-ui", () => {
     expect(acoes).toMatch(/width:\s*max-content/);
     expect(acoes).not.toMatch(/flex-direction:\s*column/);
     expect(acoes).not.toMatch(/flex-wrap:\s*wrap(?:\s|;|})/);
+    expect(botoes).toBeTruthy();
+    expect(botoes).toMatch(/width:\s*auto/);
+    expect(botoes).toMatch(/flex:\s*0\s+0\s+auto/);
+    expect(botoes).not.toMatch(/width:\s*100%/);
+  });
+
+  it("≤560px: .cmp-seletor .cmp-ficha-acoes button não herda width:100%", () => {
+    const style = readFileSync(join(raizRepo, "src/style.css"), "utf8");
+    const bloco560 = style.slice(style.indexOf("@media (max-width: 560px)"));
+    const fim560 = bloco560.search(/\n@media /);
+    const mobile = fim560 === -1 ? bloco560 : bloco560.slice(0, fim560);
+    const regras = [
+      ...mobile.matchAll(
+        /\.cmp-seletor \.cmp-ficha-acoes button[^{]*\{[^}]+\}/g,
+      ),
+    ].map((m) => m[0]);
+
+    expect(regras.length).toBeGreaterThan(0);
+    for (const regra of regras) {
+      expect(regra).not.toMatch(/width:\s*100%/);
+      expect(regra).toMatch(/width:\s*auto/);
+      expect(regra).toMatch(/flex:\s*0\s+0\s+auto/);
+    }
+    // Não compartilha o bloco width:100% de copiar-link / busca.
+    expect(mobile).not.toMatch(
+      /\.cmp-seletor \.cmp-ficha-acoes button\s*,[\s\S]*?width:\s*100%/,
+    );
   });
 
   it("importa o CSS unificado dos fluxos sem tocar style.css", () => {

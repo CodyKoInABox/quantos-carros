@@ -597,6 +597,11 @@ html[data-tema="escuro"] .cmp-mm-moderno {
     margin-inline-start: auto;
   }
 
+  .cmp-mm-moderno .cmp-ficha-acoes button {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
   .cmp-mm-moderno .cmp-mm-tabela {
     font-size: 0.64rem;
     table-layout: fixed;
