@@ -362,35 +362,63 @@ describe("CSS dedicado comparar-ui", () => {
     const mobile = fim360 === -1 ? bloco360 : bloco360.slice(0, fim360);
 
     expect(mobile).toMatch(
-      /\.cmp-pagina-limpa \.cmp-ficha\s*\{[\s\S]*?flex-wrap:\s*wrap/,
+      /\.cmp-pagina-limpa \.cmp-ficha\s*\{[^}]*flex-wrap:\s*wrap/,
     );
     expect(mobile).toMatch(
-      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[\s\S]*?white-space:\s*normal/,
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[^}]*white-space:\s*normal/,
     );
     expect(mobile).toMatch(
-      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[\s\S]*?overflow-wrap:\s*anywhere/,
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[^}]*overflow-wrap:\s*anywhere/,
     );
     expect(mobile).toMatch(
-      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[\s\S]*?overflow:\s*visible/,
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[^}]*overflow:\s*visible/,
     );
     expect(mobile).toMatch(
-      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[\s\S]*?text-overflow:\s*unset/,
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[^}]*text-overflow:\s*unset/,
     );
     expect(mobile).toMatch(
-      /\.cmp-pagina-limpa \.cmp-ficha \.cmp-exc-chip\s*\{[\s\S]*?white-space:\s*normal/,
+      /\.cmp-pagina-limpa \.cmp-ficha \.cmp-exc-chip\s*\{[^}]*white-space:\s*normal/,
     );
     expect(mobile).toMatch(
-      /\.cmp-pagina-limpa \.cmp-ficha \.cmp-exc-chip\s*\{[\s\S]*?overflow-wrap:\s*anywhere/,
+      /\.cmp-pagina-limpa \.cmp-ficha \.cmp-exc-chip\s*\{[^}]*overflow-wrap:\s*anywhere/,
     );
     expect(mobile).toMatch(
-      /\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[\s\S]*?flex-wrap:\s*wrap/,
+      /\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[^}]*flex-direction:\s*row/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[^}]*flex-wrap:\s*nowrap/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[^}]*width:\s*max-content/,
     );
     expect(mobile).not.toMatch(
-      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[\s\S]*?text-overflow:\s*ellipsis/,
+      /\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[^}]*flex-wrap:\s*wrap(?:\s|;|})/,
     );
     expect(mobile).not.toMatch(
-      /\.cmp-pagina-limpa \.cmp-ficha\s*\{[\s\S]*?flex-wrap:\s*nowrap/,
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[^}]*text-overflow:\s*ellipsis/,
     );
+    expect(mobile).not.toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha\s*\{[^}]*flex-wrap:\s*nowrap/,
+    );
+  });
+
+  it("360px: ações ← → × das fichas ficam em linha horizontal", () => {
+    const css = readFileSync(join(raizRepo, "src/comparar-ui.css"), "utf8");
+    const bloco360 = css.slice(css.indexOf("@media (max-width: 360px)"));
+    const fim360 = bloco360.search(/\n@media /);
+    const mobile = fim360 === -1 ? bloco360 : bloco360.slice(0, fim360);
+    const acoes = [
+      ...mobile.matchAll(/\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[^}]+\}/g),
+    ]
+      .map((m) => m[0])
+      .find((regra) => /flex-wrap:/.test(regra));
+
+    expect(acoes).toBeTruthy();
+    expect(acoes).toMatch(/flex-direction:\s*row/);
+    expect(acoes).toMatch(/flex-wrap:\s*nowrap/);
+    expect(acoes).toMatch(/width:\s*max-content/);
+    expect(acoes).not.toMatch(/flex-direction:\s*column/);
+    expect(acoes).not.toMatch(/flex-wrap:\s*wrap(?:\s|;|})/);
   });
 
   it("importa o CSS unificado dos fluxos sem tocar style.css", () => {

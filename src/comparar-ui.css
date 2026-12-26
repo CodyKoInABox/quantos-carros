@@ -1057,12 +1057,21 @@ html[data-tema="escuro"] .cmp-pagina-limpa .cmp-ficha-acoes button,
     flex: none;
   }
 
+  /*
+   * ← → × ficam sempre em linha horizontal (como em 390px). O grupo inteiro
+   * pode descer de linha se o nome/selo precisar de espaço; os botões não
+   * empilham individualmente (regressão do wrap em #1018).
+   */
   .cmp-pagina-limpa .cmp-ficha-acoes {
-    flex-wrap: wrap;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    width: max-content;
+    max-width: 100%;
     margin-inline-start: auto;
   }
 
   .cmp-pagina-limpa .cmp-ficha-acoes button {
+    flex: none;
     min-width: 40px;
     padding: 0.2rem 0.25rem;
   }

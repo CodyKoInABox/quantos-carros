@@ -590,7 +590,10 @@ html[data-tema="escuro"] .cmp-mm-moderno {
 
   .cmp-mm-moderno .cmp-ficha-acoes {
     flex: none;
-    flex-wrap: wrap;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    width: max-content;
+    max-width: 100%;
     margin-inline-start: auto;
   }
 

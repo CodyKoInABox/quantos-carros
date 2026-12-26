@@ -64,7 +64,12 @@ describe("CSS dedicado Comparar / Duelo (moderno)", () => {
       /\.cmp-ficha a[\s\S]*?white-space:\s*normal[\s\S]*?overflow-wrap:\s*anywhere/,
     );
     expect(mobile).toContain(".cmp-exc-chip");
-    expect(mobile).toMatch(/\.cmp-ficha-acoes\s*\{[\s\S]*?flex-wrap:\s*wrap/);
+    expect(mobile).toMatch(/\.cmp-ficha-acoes\s*\{[^}]*flex-direction:\s*row/);
+    expect(mobile).toMatch(/\.cmp-ficha-acoes\s*\{[^}]*flex-wrap:\s*nowrap/);
+    expect(mobile).toMatch(/\.cmp-ficha-acoes\s*\{[^}]*width:\s*max-content/);
+    expect(mobile).not.toMatch(
+      /\.cmp-ficha-acoes\s*\{[^}]*flex-wrap:\s*wrap(?:\s|;|})/,
+    );
     expect(mobile).not.toMatch(/text-overflow:\s*ellipsis/);
   });
 
