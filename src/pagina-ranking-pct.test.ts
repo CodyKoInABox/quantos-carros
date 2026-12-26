@@ -118,6 +118,18 @@ describe("formatarValor (ranking estados) — participações minúsculas", () =
     );
   });
 
+  it("flex-pct: mesmo piso e 2 casas de pct", () => {
+    const estadoFlexPct = {
+      ...ESTADO_ESTADOS,
+      indicador: "flex-pct" as const,
+    };
+    expect(formatarValorEstados(linhaEst(0), estadoFlexPct)).toBe("0,00%");
+    expect(formatarValorEstados(linhaEst(0.004), estadoFlexPct)).toBe(
+      "< 0,01%",
+    );
+    expect(formatarValorEstados(linhaEst(12.34), estadoFlexPct)).toBe("12,34%");
+  });
+
   it("variação com sinal não usa o piso de participação", () => {
     expect(formatarValorEstados(linhaEst(0.05), estadoVar)).toMatch(/^\+/);
     expect(formatarValorEstados(linhaEst(0.05), estadoVar)).not.toBe("< 0,1%");

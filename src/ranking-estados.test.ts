@@ -17,6 +17,7 @@ import {
   PRESETS_RANKING_ESTADOS,
   SLUGS_DIESEL,
   SLUGS_ELETRICOS,
+  SLUGS_FLEX,
   aoMudarIndicador,
   aoMudarTipo,
   aplicarPresetRankingEstados,
@@ -24,6 +25,7 @@ import {
   botaoSortearDueloEstados,
   criterioOrientacaoEstados,
   dieselPctPorUf,
+  flexPctPorUf,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
   ehRotaRankingEstados,
@@ -533,6 +535,88 @@ describe("indicadores", () => {
       montarRankingEstados(dados, estado({ indicador: "diesel-pct" })),
     ).toThrow(/Dimensões nacionais/);
   });
+
+  it("flex-pct: slug alcool-gasolina em nacional.json, valor-desc/asc e hash estável", () => {
+    expect(SLUGS_FLEX).toEqual(["alcool-gasolina"]);
+    expect(categorias).toContain("alcool-gasolina");
+    const m = flexPctPorUf(nacionalDim, categorias);
+    expect(m.size).toBe(27);
+    expect(m.get("DF")!).toBeGreaterThan(m.get("SP")!);
+    const combDf = nacionalDim.ufs.DF!.combustivel!;
+    const idx = categorias.indexOf("alcool-gasolina");
+    const esperadoDf =
+      (combDf[idx]! / combDf.reduce((a, v) => a + (Number(v) || 0), 0)) * 100;
+    expect(m.get("DF")!).toBeCloseTo(esperadoDf, 9);
+    expect(m.get("DF")!).toBeCloseTo(55.05, 1);
+
+    const desc = montarRankingEstados(
+      dados,
+      estado({ indicador: "flex-pct" }),
+      extras,
+    );
+    expect(desc.linhas).toHaveLength(27);
+    expect(desc.semValor).toHaveLength(0);
+    expect(desc.linhas.every((l) => l.valor! >= 0 && l.valor! <= 100)).toBe(
+      true,
+    );
+    for (let i = 1; i < desc.linhas.length; i++) {
+      expect(desc.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        desc.linhas[i]!.valor!,
+      );
+    }
+    expect(desc.linhas[0]!.uf).toBe("DF");
+    expect(desc.linhas.find((l) => l.uf === "DF")!.valor!).toBeCloseTo(
+      m.get("DF")!,
+      9,
+    );
+
+    const asc = montarRankingEstados(
+      dados,
+      estado({ indicador: "flex-pct", ordem: "asc" }),
+      extras,
+    );
+    expect(asc.linhas[0]!.uf).toBe(desc.linhas[desc.linhas.length - 1]!.uf);
+    for (let i = 1; i < asc.linhas.length; i++) {
+      expect(asc.linhas[i - 1]!.valor!).toBeLessThanOrEqual(
+        asc.linhas[i]!.valor!,
+      );
+    }
+
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?indicador=flex-pct"),
+    ).toMatchObject({
+      indicador: "flex-pct",
+      ordem: "desc",
+      ordenarPor: "valor",
+    });
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?indicador=flex-pct&ord=valor-asc",
+      ),
+    ).toMatchObject({
+      indicador: "flex-pct",
+      ordem: "asc",
+      ordenarPor: "valor",
+    });
+    expect(hashRankingEstados(estado({ indicador: "flex-pct" }))).toBe(
+      "#/ranking/estados?indicador=flex-pct",
+    );
+    expect(
+      hashRankingEstados(estado({ indicador: "flex-pct", ordem: "asc" })),
+    ).toBe("#/ranking/estados?indicador=flex-pct&ord=valor-asc");
+    expect(infoIndicador("flex-pct").formato).toBe("pct");
+    expect(infoIndicador("flex-pct").extra).toBe("nacional");
+    expect(infoIndicador("flex-pct").coluna).toBe("% de flex");
+    expect(textoOrientacaoEstados(estado({ indicador: "flex-pct" }))).toContain(
+      "maior proporção de veículos flex",
+    );
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "flex-pct", ordem: "asc" })),
+    ).toContain("menor proporção de veículos flex");
+    expect(() =>
+      montarRankingEstados(dados, estado({ indicador: "flex-pct" })),
+    ).toThrow(/Dimensões nacionais/);
+  });
 });
 
 describe("filtros e ordem", () => {
@@ -934,7 +1018,10 @@ describe("tipo de veículo (SENATRAN)", () => {
     expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
       "diesel-pct",
     );
-    expect(indicadoresParaTipoEstados("TOTAL")).toHaveLength(10);
+    expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
+      "flex-pct",
+    );
+    expect(indicadoresParaTipoEstados("TOTAL")).toHaveLength(11);
     expect(
       indicadoresParaTipoEstados("CAMINHAO", tipos).map((i) => i.chave),
     ).toEqual(["total", "por-mil", "tipo-pct"]);
@@ -994,6 +1081,21 @@ describe("tipo de veículo (SENATRAN)", () => {
     ).toBe("#/ranking/municipios");
     expect(
       indicadoresParaTipo("TOTAL").some((i) => i.chave === "diesel-pct"),
+    ).toBe(false);
+  });
+
+  it("flex-pct não vaza para o ranking de municípios", () => {
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?indicador=flex-pct")
+        .indicador,
+    ).toBe("total");
+    expect(
+      hashRankingMunicipios(
+        lerEstadoRankingMunicipios("#/ranking/municipios?indicador=flex-pct"),
+      ),
+    ).toBe("#/ranking/municipios");
+    expect(
+      indicadoresParaTipo("TOTAL").some((i) => i.chave === "flex-pct"),
     ).toBe(false);
   });
 

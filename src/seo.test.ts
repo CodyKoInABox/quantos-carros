@@ -2838,6 +2838,29 @@ describe("seo-meta — metadados por rota", () => {
       filtrosRankingDoHash("#/ranking/municipios?indicador=diesel-pct"),
     ).not.toHaveProperty("indicadorRanking");
 
+    // flex-pct sem filtro → estados-proporcao-flex; com região → hash SPA.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=flex-pct",
+    });
+    expect(doc.title).toMatch(/estados com maior proporção de carros flex/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-flex/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=flex-pct&regiao=centro-oeste",
+    });
+    expect(doc.title).toMatch(/proporção de carros flex/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?indicador=flex-pct",
+    );
+    // flex-pct em municípios: SPA cai no hub (indicador só nos estados).
+    attrs.clear();
+    expect(
+      filtrosRankingDoHash("#/ranking/municipios?indicador=flex-pct"),
+    ).not.toHaveProperty("indicadorRanking");
+
     // idade-media sem filtro → estados-frota-mais-nova; com região → hash SPA.
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
