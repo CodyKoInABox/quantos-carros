@@ -98,6 +98,38 @@ export function hashRankingEstadosTipoPctIntencao(slug: string): string {
 }
 
 /**
+ * Hash `#/ranking/municipios?tipo=<slug>&indicador=por-mil` — contrato real
+ * de `hashRankingMunicipios` (`tipo` antes de `indicador`; `INDICADORES_COM_TIPO`).
+ */
+export function hashRankingMunicipiosTipoPorMilIntencao(slug: string): string {
+  return (
+    HASH_RANKING_MUNICIPIOS_INTENCAO + "?tipo=" + slug + "&indicador=por-mil"
+  );
+}
+
+/**
+ * Hash `#/ranking/estados?tipo=<slug>&indicador=por-mil` — mesmo contrato de
+ * `hashRankingEstados` / `reconciliarTipoIndicador`.
+ */
+export function hashRankingEstadosTipoPorMilIntencao(slug: string): string {
+  return HASH_RANKING_ESTADOS_INTENCAO + "?tipo=" + slug + "&indicador=por-mil";
+}
+
+/**
+ * Frota total por habitante — `?indicador=por-mil` sem `tipo` em
+ * `#/ranking/municipios` (densidade da frota / taxa de motorização).
+ */
+export const HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO =
+  HASH_RANKING_MUNICIPIOS_INTENCAO + "?indicador=por-mil";
+
+/**
+ * Estados · frota por habitante — mesmo `?indicador=por-mil` sem `tipo` em
+ * `#/ranking/estados`.
+ */
+export const HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO =
+  HASH_RANKING_ESTADOS_INTENCAO + "?indicador=por-mil";
+
+/**
  * Elétricos e híbridos — `?indicador=eletricos` em `#/ranking/municipios`
  * (`ranking-municipios.ts` / `hashRankingMunicipios`).
  */
@@ -704,6 +736,10 @@ const TOKEN_PAGINA = new Set([
   "participacoes",
   "pct",
   "onde",
+  // Densidade da frota / taxa de motorização (`?indicador=por-mil`).
+  "motorizacao",
+  "motorizacoes",
+  "taxa",
   // Dimensões temáticas nacionais (não viram marca/modelo).
   "combustivel",
   "combustiveis",
@@ -1055,6 +1091,72 @@ export function temIntencaoTipoPctTokens(tokens: readonly string[]): boolean {
   // Motos têm indicador dedicado (`motos-pct`).
   if (temIntencaoMotosPctTokens(tokens)) return false;
   return detectarSlugTipoPctRankingIntencao(tokens) != null;
+}
+
+/**
+ * True se a consulta cita “motorização” / “taxa de motorização” (densidade
+ * da frota). Independente de habitante/per capita.
+ */
+export function temLexMotorizacaoTokens(tokens: readonly string[]): boolean {
+  const set = new Set(tokens);
+  return set.has("motorizacao") || set.has("motorizacoes");
+}
+
+/**
+ * True se a consulta pede taxa per capita de um tipo SENATRAN concreto
+ * (`?tipo=<slug>&indicador=por-mil`). Carros/motos ficam nos indicadores
+ * dedicados (`automoveis-por-mil` / `motocicletas-por-mil`). Não cobre
+ * volume absoluto (“mais caminhões”).
+ */
+export function temIntencaoTipoPorMilTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  if (
+    !temIntencaoPorHabitanteTokens(tokens) &&
+    !temLexMotorizacaoTokens(tokens)
+  ) {
+    return false;
+  }
+  // Motos → `motocicletas-por-mil` (atalho dedicado).
+  if (temTokenMoto(set)) return false;
+  return detectarSlugTipoRankingIntencao(tokens) != null;
+}
+
+/**
+ * True se a consulta pede densidade da frota total / veículos / motorização
+ * (`?indicador=por-mil` sem tipo). Carros/automóveis → `automoveis-por-mil`;
+ * motos → `motocicletas-por-mil`; tipos SENATRAN → `temIntencaoTipoPorMilTokens`.
+ */
+export function temIntencaoFrotaPorMilTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  if (
+    !temIntencaoPorHabitanteTokens(tokens) &&
+    !temLexMotorizacaoTokens(tokens)
+  ) {
+    return false;
+  }
+  if (temTokenMoto(set)) return false;
+  if (detectarSlugTipoRankingIntencao(tokens) != null) return false;
+  // Carros/automóveis concretos → `automoveis-por-mil` (não frota total).
+  // `veiculo(s)` fica de fora de propósito (é frota).
+  if (
+    set.has("carro") ||
+    set.has("carros") ||
+    set.has("automovel") ||
+    set.has("automoveis")
+  ) {
+    return false;
+  }
+  if (temLexMotorizacaoTokens(tokens)) return true;
+  return (
+    set.has("veiculo") ||
+    set.has("veiculos") ||
+    set.has("frota") ||
+    set.has("frotas")
+  );
 }
 
 const TOKENS_BRASIL = new Set([
@@ -2031,6 +2133,8 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temCrescimentoRank = temIntencaoCrescimentoRankingTokens(tokens);
   const temMotosPct = temIntencaoMotosPctTokens(tokens);
   const temTipoPct = temIntencaoTipoPctTokens(tokens);
+  const temTipoPorMil = temIntencaoTipoPorMilTokens(tokens);
+  const temFrotaPorMil = temIntencaoFrotaPorMilTokens(tokens);
   const temCidade =
     set.has("cidades") ||
     set.has("cidade") ||
@@ -2061,6 +2165,8 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       temCrescimentoRank ||
       temMotosPct ||
       temTipoPct ||
+      temTipoPorMil ||
+      temFrotaPorMil ||
       (temHabitante &&
         (temCarro ||
           temMoto ||
@@ -2081,6 +2187,18 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     } else if (temHabitante && temMoto && !temCarro) {
       // “motos por habitante” / “cidades com mais motos por mil hab”.
       out.push(HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO);
+    } else if (temTipoPorMil && slugTipoRank && temEstadoTok) {
+      // “estados com mais caminhões/ônibus por habitante” → `?tipo=&indicador=por-mil`.
+      out.push(hashRankingEstadosTipoPorMilIntencao(slugTipoRank));
+    } else if (temTipoPorMil && slugTipoRank) {
+      // “cidades com mais caminhonetes por 1000 hab” → municípios · por-mil.
+      out.push(hashRankingMunicipiosTipoPorMilIntencao(slugTipoRank));
+    } else if (temFrotaPorMil && temEstadoTok) {
+      // “estados com mais veículos por habitante” / “motorização por estado”.
+      out.push(HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO);
+    } else if (temFrotaPorMil) {
+      // “veículos/frota por habitante” / “taxa de motorização”.
+      out.push(HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO);
     } else if (temHabitante && temEstadoTok) {
       // “ranking de estados por habitante” / “estados com mais carros por habitante”.
       out.push(HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO);

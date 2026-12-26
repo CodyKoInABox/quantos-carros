@@ -33,19 +33,23 @@ import {
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
+  HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MARCAS_INTENCAO,
   HASH_RANKING_MARCAS_MOTOS_INTENCAO,
   HASH_RANKING_MODELOS_INTENCAO,
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   hashRankingEstadosTipoPctIntencao,
+  hashRankingEstadosTipoPorMilIntencao,
   hashRankingMunicipiosTipoPctIntencao,
+  hashRankingMunicipiosTipoPorMilIntencao,
   interpretarIntencaoBuscaGlobal,
   type IntencaoBuscaGlobal,
   type SlugTemaIntencao,
@@ -601,6 +605,82 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Caminhões por habitante",
+    detalhe: "ranking · municípios",
+    href: hashRankingMunicipiosTipoPorMilIntencao("caminhao"),
+    aliases: [
+      "cidades com mais caminhoes por habitante",
+      "caminhoes por habitante",
+      "caminhoes por 1000 hab",
+    ],
+  },
+  {
+    titulo: "Estados · caminhões por habitante",
+    detalhe: "ranking · estados",
+    href: hashRankingEstadosTipoPorMilIntencao("caminhao"),
+    aliases: [
+      "estados com mais caminhoes por habitante",
+      "caminhoes por habitante por estado",
+    ],
+  },
+  {
+    titulo: "Ônibus por habitante",
+    detalhe: "ranking · municípios",
+    href: hashRankingMunicipiosTipoPorMilIntencao("onibus"),
+    aliases: [
+      "cidades com mais onibus por habitante",
+      "onibus por habitante",
+      "onibus por 1000 hab",
+    ],
+  },
+  {
+    titulo: "Estados · ônibus por habitante",
+    detalhe: "ranking · estados",
+    href: hashRankingEstadosTipoPorMilIntencao("onibus"),
+    aliases: [
+      "estados com mais onibus por habitante",
+      "onibus por habitante por estado",
+    ],
+  },
+  {
+    titulo: "Caminhonetes por habitante",
+    detalhe: "ranking · municípios",
+    href: hashRankingMunicipiosTipoPorMilIntencao("caminhonete"),
+    aliases: [
+      "cidades com mais caminhonetes por habitante",
+      "caminhonetes por 1000 hab",
+      "caminhonetes por habitante",
+    ],
+  },
+  {
+    titulo: "Estados · caminhonetes por habitante",
+    detalhe: "ranking · estados",
+    href: hashRankingEstadosTipoPorMilIntencao("caminhonete"),
+    aliases: ["estados com mais caminhonetes por habitante"],
+  },
+  {
+    titulo: "Veículos por habitante",
+    detalhe: "ranking · municípios",
+    href: HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
+    aliases: [
+      "veiculos por habitante",
+      "frota por habitante",
+      "taxa de motorizacao",
+      "motorizacao por cidade",
+      "cidades com mais veiculos por habitante",
+    ],
+  },
+  {
+    titulo: "Estados · veículos por habitante",
+    detalhe: "ranking · estados",
+    href: HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO,
+    aliases: [
+      "estados com mais veiculos por habitante",
+      "frota por habitante por estado",
+      "motorizacao por estado",
+    ],
+  },
+  {
     titulo: "Ranking de marcas",
     detalhe: "ranking · marcas",
     href: HASH_RANKING_MARCAS_INTENCAO,
@@ -777,6 +857,38 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   },
   [hashRankingEstadosTipoPctIntencao("automovel")]: {
     titulo: "Estados · % de automóveis",
+    detalhe: "ranking · estados",
+  },
+  [hashRankingMunicipiosTipoPorMilIntencao("caminhao")]: {
+    titulo: "Caminhões por habitante",
+    detalhe: "ranking · municípios",
+  },
+  [hashRankingEstadosTipoPorMilIntencao("caminhao")]: {
+    titulo: "Estados · caminhões por habitante",
+    detalhe: "ranking · estados",
+  },
+  [hashRankingMunicipiosTipoPorMilIntencao("onibus")]: {
+    titulo: "Ônibus por habitante",
+    detalhe: "ranking · municípios",
+  },
+  [hashRankingEstadosTipoPorMilIntencao("onibus")]: {
+    titulo: "Estados · ônibus por habitante",
+    detalhe: "ranking · estados",
+  },
+  [hashRankingMunicipiosTipoPorMilIntencao("caminhonete")]: {
+    titulo: "Caminhonetes por habitante",
+    detalhe: "ranking · municípios",
+  },
+  [hashRankingEstadosTipoPorMilIntencao("caminhonete")]: {
+    titulo: "Estados · caminhonetes por habitante",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO]: {
+    titulo: "Veículos por habitante",
+    detalhe: "ranking · municípios",
+  },
+  [HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO]: {
+    titulo: "Estados · veículos por habitante",
     detalhe: "ranking · estados",
   },
   [HASH_RANKING_MARCAS_INTENCAO]: {
