@@ -1946,7 +1946,7 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     );
     expect(buscarGlobal("motos exclusivas", ctxNl)[0]?.href).toBe(
       "#/exclusivos?cat=motos-exclusivas",
-    ); // flex-pct: % de veículos flex por estado (só estados).
+    ); // flex-pct: % de veículos flex por estado.
     expect(
       buscarGlobal("estados com maior proporção de flex", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=flex-pct");
@@ -2002,13 +2002,64 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       buscarGlobal("estados do sul com maior proporção de flex", ctxNl)[0]
         ?.href,
     ).toBe("#/ranking/estados?indicador=flex-pct&regiao=sul");
-    // Não-regressão flex: diesel / elétricos / cidades / frota / exclusivos.
+    // flex-pct: % de veículos flex por município/cidade.
+    expect(
+      buscarGlobal("cidades com maior proporção de flex", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=flex-pct");
+    expect(
+      buscarGlobal("cidades com maior proporcao de flex", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=flex-pct");
+    expect(buscarGlobal("cidades com mais carros flex", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=flex-pct",
+    );
+    expect(buscarGlobal("cidades com mais veiculos flex", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=flex-pct",
+    );
+    expect(
+      buscarGlobal("municípios com maior proporção de flex", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=flex-pct");
+    expect(buscarGlobal("cidades mais flex", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=flex-pct",
+    );
+    expect(buscarGlobal("cidades mais bicombustíveis", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=flex-pct",
+    );
+    expect(buscarGlobal("cidades mais bicombustiveis", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=flex-pct",
+    );
+    expect(buscarGlobal("ranking de cidades por flex", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=flex-pct",
+    );
+    expect(
+      buscarGlobal("cidades com maior proporção de flex", ctxNl)[0]?.titulo,
+    ).toBe("Maior % de flex");
+    expect(buscarGlobal("cidades menos flex", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=flex-pct&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal("cidades com menor proporção de flex", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=flex-pct&ord=valor-asc");
+    expect(buscarGlobal("cidades menos flex", ctxNl)[0]?.titulo).toBe(
+      "Menor proporção de flex",
+    );
+    expect(
+      buscarGlobal("cidades do sudeste com maior proporção de flex", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=flex-pct&regiao=sudeste");
+    expect(
+      buscarGlobal("cidades de SP com maior proporção de flex", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=flex-pct&uf=sp");
+    // Não-regressão flex: diesel / elétricos / estados flex / combustível /
+    // exclusivos.
     expect(
       buscarGlobal("estados com maior proporção de diesel", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=diesel-pct");
     expect(
-      buscarGlobal("cidades com maior proporção de flex", ctxNl)[0]?.href,
-    ).not.toMatch(/indicador=flex-pct/);
+      buscarGlobal("cidades com maior proporção de diesel", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=diesel-pct");
+    expect(
+      buscarGlobal("estados com maior proporção de flex", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=flex-pct");
     expect(buscarGlobal("carros flex", ctxNl)[0]?.href).toBe(
       "#/brasil/combustivel",
     );
@@ -2325,6 +2376,11 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       )?.titulo,
     ).toBe("Menor proporção de flex");
     expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/municipios?indicador=flex-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de flex");
+    expect(
       rotuloRankingTerritorialAscIntencao("#/ranking/municipios"),
     ).toBeNull();
     expect(
@@ -2360,6 +2416,27 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     ).toEqual({
       titulo: "Estados · % de diesel",
       detalhe: "ranking · estados · sul",
+    });
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/municipios?indicador=flex-pct",
+      )?.titulo,
+    ).toBe("Maior % de flex");
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/municipios?indicador=flex-pct&regiao=sudeste",
+      ),
+    ).toEqual({
+      titulo: "Maior % de flex",
+      detalhe: "ranking · municípios · sudeste",
+    });
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/municipios?indicador=flex-pct&uf=sp",
+      ),
+    ).toEqual({
+      titulo: "Maior % de flex",
+      detalhe: "ranking · municípios · SP",
     });
     expect(
       rotuloRankingTerritorialQueryIntencao(

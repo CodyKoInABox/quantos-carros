@@ -170,9 +170,14 @@ export const HASH_RANKING_MUNICIPIOS_DIESEL_PCT_INTENCAO =
 export const HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=diesel-pct";
 /**
- * Estados · % de veículos flex (álcool/gasolina) — `?indicador=flex-pct` em
- * `#/ranking/estados` (`ranking-estados.ts`). Indicador só de estados
- * (municípios descartam `flex-pct` e caem no total).
+ * Participação de veículos flex (álcool/gasolina) na frota —
+ * `?indicador=flex-pct` em `#/ranking/municipios` (`ranking-municipios.ts`).
+ */
+export const HASH_RANKING_MUNICIPIOS_FLEX_PCT_INTENCAO =
+  HASH_RANKING_MUNICIPIOS_INTENCAO + "?indicador=flex-pct";
+/**
+ * Estados · % de veículos flex (álcool/gasolina) — mesmo `?indicador=flex-pct`
+ * em `#/ranking/estados` (`ranking-estados.ts`).
  */
 export const HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=flex-pct";
@@ -1660,10 +1665,11 @@ export function temTokenFlexCombustivel(set: ReadonlySet<string>): boolean {
 /**
  * True se a consulta pede ranking de estados por participação de flex na
  * frota (`?indicador=flex-pct`). Exige flex / bicombustível / álcool+gasolina
- * e menção a estado(s), ou “ranking flex” (indicador só existe em estados).
- * Mais sinal de proporção / ranking / mais|menos. Não compete com diesel,
- * elétricos, tipos SENATRAN, cidades, idade média nem marcas/modelos.
- * Sem “estado” nem ranking a consulta segue a dimensão combustível.
+ * e menção a estado(s), ou “ranking flex”. Mais sinal de proporção / ranking /
+ * mais|menos. Não compete com diesel, elétricos, tipos SENATRAN, cidades,
+ * idade média nem marcas/modelos. Sem “estado”, cidades/municípios usam
+ * `temIntencaoFlexPctMunicipiosTokens`. “ranking flex” sem cidade ainda
+ * aponta ao ranking de estados.
  */
 export function temIntencaoFlexPctEstadosTokens(
   tokens: readonly string[],
@@ -1824,6 +1830,72 @@ export function temIntencaoDieselPctMunicipiosTokens(
 
   // “cidades com mais/menos/maior/menor (veículos/carros) a diesel”
   // e “cidades mais/menos diesel” (diesel como sujeito, sem “frota/carros”).
+  const temComparativo =
+    set.has("mais") ||
+    set.has("menos") ||
+    set.has("maior") ||
+    set.has("menor") ||
+    set.has("maiores") ||
+    set.has("menores");
+  return temComparativo;
+}
+
+/**
+ * True se a consulta pede ranking de municípios/cidades por participação de
+ * flex na frota (`?indicador=flex-pct`). Exige menção a cidade(s)/município(s)
+ * e flex / bicombustível / álcool+gasolina, mais sinal de proporção / ranking /
+ * mais|menos. Não compete com o ranking de estados
+ * (`temIntencaoFlexPctEstadosTokens`), diesel, elétricos, tipos SENATRAN,
+ * idade média nem marcas/modelos. Sem cidade/município a consulta segue a
+ * dimensão combustível.
+ */
+export function temIntencaoFlexPctMunicipiosTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  const temCidade =
+    set.has("cidades") ||
+    set.has("cidade") ||
+    set.has("municipios") ||
+    set.has("municipio");
+  if (!temCidade) return false;
+  // Ranking de estados por flex-pct tem precedência própria.
+  if (
+    set.has("estados") ||
+    set.has("estado") ||
+    set.has("ufs") ||
+    set.has("uf")
+  ) {
+    return false;
+  }
+  if (!temTokenFlexCombustivel(set)) return false;
+  // Diesel, elétricos/híbridos e tipos SENATRAN têm indicadores próprios.
+  if (set.has("diesel")) return false;
+  if (temTokenEletricoHibrido(set)) return false;
+  if (detectarSlugTipoRankingIntencao(tokens) != null) return false;
+  if (temIntencaoIdadeMediaCidadesUfTokens(tokens)) return false;
+  if (
+    set.has("marca") ||
+    set.has("marcas") ||
+    set.has("modelo") ||
+    set.has("modelos")
+  ) {
+    return false;
+  }
+  if (temIntencaoPorHabitanteTokens(tokens)) return false;
+
+  if (temLexPctFrotaTokens(tokens)) return true;
+
+  const temTokenRanking =
+    set.has("ranking") ||
+    set.has("rankings") ||
+    set.has("top") ||
+    set.has("maiores") ||
+    set.has("menores");
+  if (temTokenRanking) return true;
+
+  // “cidades com mais/menos/maior/menor (veículos/carros) flex”
+  // e “cidades mais/menos flex” / “mais bicombustíveis”.
   const temComparativo =
     set.has("mais") ||
     set.has("menos") ||
@@ -2997,6 +3069,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temDieselPctEstados = temIntencaoDieselPctEstadosTokens(tokens);
   const temDieselPctMunicipios = temIntencaoDieselPctMunicipiosTokens(tokens);
   const temFlexPctEstados = temIntencaoFlexPctEstadosTokens(tokens);
+  const temFlexPctMunicipios = temIntencaoFlexPctMunicipiosTokens(tokens);
   const temIdadeMediaEstados = temIntencaoIdadeMediaEstadosTokens(tokens);
   const temIdadeMediaCidadesUf = temIntencaoIdadeMediaCidadesUfTokens(tokens);
   const temTipoPct = temIntencaoTipoPctTokens(tokens);
@@ -3053,6 +3126,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       temDieselPctEstados ||
       temDieselPctMunicipios ||
       temFlexPctEstados ||
+      temFlexPctMunicipios ||
       temIdadeMediaEstados ||
       temIdadeMediaCidadesUf ||
       temTipoPct ||
@@ -3114,6 +3188,13 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       // “estados menos flex” / “álcool e gasolina por estado”.
       // Direção “menor/menos” → `ord=valor-asc` em `interpretarIntencaoBuscaGlobal`.
       out.push(HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO);
+    } else if (temFlexPctMunicipios) {
+      // “cidades com maior proporção de flex” / “mais carros flex” /
+      // “cidades mais/menos flex” / “cidades mais bicombustíveis” /
+      // “ranking de cidades por flex”.
+      // Direção “menor/menos” → `ord=valor-asc` em `interpretarIntencaoBuscaGlobal`.
+      // UF/região/porte via rewrite territorial (como diesel-pct / eletricos-pct).
+      out.push(HASH_RANKING_MUNICIPIOS_FLEX_PCT_INTENCAO);
     } else if (temEletricosPctCidadesUf) {
       // “cidades de SP com maior proporção de elétricos” — placeholder;
       // `interpretar` reescreve para `#/estado/<UF>?indicador=eletricos-pct`

@@ -51,6 +51,7 @@ import {
   HASH_RANKING_MUNICIPIOS_DIESEL_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_FLEX_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
@@ -634,6 +635,23 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Maior % de flex",
+    detalhe: "ranking · municípios",
+    href: HASH_RANKING_MUNICIPIOS_FLEX_PCT_INTENCAO,
+    aliases: [
+      "cidades com maior proporcao de flex",
+      "cidades com mais carros flex",
+      "cidades com mais veiculos flex",
+      "municipios com maior proporcao de flex",
+      "cidades mais flex",
+      "cidades mais bicombustiveis",
+      "ranking de cidades por flex",
+      "percentual de flex por cidade",
+      "proporcao de flex por municipio",
+      "participacao de flex por cidade",
+    ],
+  },
+  {
     titulo: "Estados · % de flex",
     detalhe: "ranking · estados",
     href: HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO,
@@ -1040,6 +1058,10 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   [HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]: {
     titulo: "Estados · % de diesel",
     detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MUNICIPIOS_FLEX_PCT_INTENCAO]: {
+    titulo: "Maior % de flex",
+    detalhe: "ranking · municípios",
   },
   [HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO]: {
     titulo: "Estados · % de flex",
