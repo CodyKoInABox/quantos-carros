@@ -253,13 +253,13 @@ describe("frasesSeoPorRota — rotas principais", () => {
     },
     {
       hash: "#/ranking/municipios",
-      titulo: /Ranking de cidades com mais carros/i,
-      descricao: /cidades com mais carros/i,
+      titulo: /maior frota/i,
+      descricao: /maior frota|frota total/i,
     },
     {
       hash: "#/ranking/estados",
-      titulo: /Ranking de estados com mais carros/i,
-      descricao: /estados com mais carros/i,
+      titulo: /maior frota/i,
+      descricao: /maior frota|frota total/i,
     },
     {
       hash: "#/ranking",
@@ -1102,10 +1102,54 @@ describe("seo-metadados — temas estado/região exclusivos e histórico", () =>
 });
 
 describe("seo-metadados — canonicals estáticos de rankings", () => {
-  it("mapeia hubs e filtros conhecidos para /rankings/<slug>/", () => {
-    expect(urlCanonicoRankingTerritorioSeo("municipios")).toBe(
+  it("hub padrão (frota total) ≠ tipo=automovel (só carros)", () => {
+    const hubMun = frasesSeoPorRota(lerRota("#/ranking/municipios"));
+    expect(hubMun.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
+    );
+    expect(hubMun.titulo).toMatch(/maior frota de veículos/i);
+    expect(hubMun.descricao).toMatch(/frota total/i);
+    expect(hubMun.titulo).not.toMatch(/mais carros/i);
+
+    const carrosMun = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      tipoRanking: "automovel",
+    });
+    expect(carrosMun.url).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-carros/",
     );
+    expect(carrosMun.titulo).toMatch(/mais (carros|automóveis)/i);
+
+    const hubEst = frasesSeoPorRota(lerRota("#/ranking/estados"));
+    expect(hubEst.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-maior-frota/",
+    );
+    expect(hubEst.titulo).toMatch(/maior frota de veículos/i);
+    expect(hubEst.descricao).toMatch(/frota total/i);
+    expect(hubEst.titulo).not.toMatch(/mais carros/i);
+
+    const carrosEst = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      tipoRanking: "automovel",
+    });
+    expect(carrosEst.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-mais-carros/",
+    );
+    expect(carrosEst.titulo).toMatch(/mais (carros|automóveis)/i);
+  });
+
+  it("mapeia hubs e filtros conhecidos para /rankings/<slug>/", () => {
+    // Hub padrão = frota total → *-maior-frota (não *-mais-carros).
+    expect(urlCanonicoRankingTerritorioSeo("municipios")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
+    );
+    // `tipo=total` vira null no recorte — mesmo canonical da frota total.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "total",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
+    );
+    // Automóveis explícitos → *-mais-carros.
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         tipoRanking: "automovel",
@@ -1189,6 +1233,20 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     );
 
     expect(urlCanonicoRankingTerritorioSeo("estados")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-maior-frota/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "total",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-maior-frota/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "automovel",
+      }),
+    ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-mais-carros/",
     );
     expect(
@@ -1399,7 +1457,7 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         indicadorRanking: "idade-media",
       }),
     ).toBe(
-      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-carros/",
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
     );
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
@@ -1407,7 +1465,7 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         rankingOrdemDesc: true,
       }),
     ).toBe(
-      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-carros/",
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
     );
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
@@ -2357,7 +2415,7 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
       }),
     ).toMatchObject({
       hash: "#/ranking/municipios",
-      url: "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-carros/",
+      url: "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
     });
     // Com filtro geo, canonical fica no hash SPA sem o indicador inválido.
     expect(

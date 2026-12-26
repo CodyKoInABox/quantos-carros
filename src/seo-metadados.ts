@@ -2095,8 +2095,11 @@ export function rankingFiltroExtraDoHash(
  * Sem match → `undefined` (canonical permanece hash SPA).
  *
  * Mapeamentos (CTA das páginas estáticas / hub padrão):
- * - municípios padrão / `tipo=automovel` → `cidades-mais-carros`
+ * - municípios padrão (frota total) → `cidades-maior-frota`
+ * - municípios `tipo=automovel` → `cidades-mais-carros`
  * - municípios `ord=valor-asc` / `ordem=asc` (frota total) → `cidades-menos-carros`
+ * - estados padrão (frota total) → `estados-maior-frota`
+ * - estados `tipo=automovel` → `estados-mais-carros`
  * - estados `ord=valor-asc` / `ordem=asc` (frota total) → `estados-menos-carros`
  * - `indicador=automoveis-por-mil` → `carros-por-habitante`
  * - `tipo=motocicleta` → `cidades-mais-motos`
@@ -2223,7 +2226,11 @@ export function urlCanonicoRankingTerritorioSeo(
       return `${URL_SITE}rankings/motos-por-habitante/`;
     }
     if (indicador) return undefined;
-    if (!tipo || tipo === "automovel") {
+    // Hub padrão SPA = frota total (TOTAL), não só automóveis.
+    if (!tipo) {
+      return `${URL_SITE}rankings/cidades-maior-frota/`;
+    }
+    if (tipo === "automovel") {
       return `${URL_SITE}rankings/cidades-mais-carros/`;
     }
     if (tipo === "motocicleta") {
@@ -2248,7 +2255,11 @@ export function urlCanonicoRankingTerritorioSeo(
     return `${URL_SITE}rankings/estados-motos-por-habitante/`;
   }
   if (indicador) return undefined;
-  if (!tipo || tipo === "automovel") {
+  // Hub padrão SPA = frota total (TOTAL), não só automóveis.
+  if (!tipo) {
+    return `${URL_SITE}rankings/estados-maior-frota/`;
+  }
+  if (tipo === "automovel") {
     return `${URL_SITE}rankings/estados-mais-carros/`;
   }
   if (tipo === "motocicleta") {
@@ -3644,12 +3655,13 @@ export function frasesSeoPorRota(
       return pack(
         tituloFiltro ??
           tituloDentroDoLimite(
-            "Ranking de cidades com mais carros no Brasil",
+            "Cidades com maior frota de veículos no Brasil",
+            "Ranking de cidades com maior frota no Brasil",
             "Ranking de municípios por frota",
             "Ranking de municípios",
           ),
         descFiltro ??
-          "Ranking de cidades com mais carros no Brasil: frota por município, densidade e participação, com dados oficiais da SENATRAN e do IBGE.",
+          "Ranking de cidades com maior frota de veículos no Brasil: frota total por município (todos os tipos SENATRAN), com dados oficiais e população do IBGE.",
         hashRankingTerritorioSeo("#/ranking/municipios", ctx),
         urlCanonicoRankingTerritorioSeo("municipios", ctx),
       );
@@ -3660,12 +3672,13 @@ export function frasesSeoPorRota(
       return pack(
         tituloFiltro ??
           tituloDentroDoLimite(
-            "Ranking de estados com mais carros no Brasil",
+            "Estados com maior frota de veículos do Brasil",
+            "Ranking de estados com maior frota no Brasil",
             "Ranking de estados por frota",
             "Ranking de estados",
           ),
         descFiltro ??
-          "Ranking de estados com mais carros no Brasil: frota registrada, densidade e participação — indicadores oficiais da SENATRAN e do IBGE.",
+          "Ranking de estados com maior frota de veículos do Brasil: frota total registrada (todos os tipos SENATRAN), com dados oficiais e população do IBGE.",
         hashRankingTerritorioSeo("#/ranking/estados", ctx),
         urlCanonicoRankingTerritorioSeo("estados", ctx),
       );

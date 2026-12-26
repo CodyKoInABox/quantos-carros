@@ -387,7 +387,9 @@ export function filtrosMunicipiosEstadoDoHash(
  * `ord=valor-asc` / `ordem=asc` → `rankingOrdemAsc`, que mapeia
  * frota total para `cidades-menos-carros` / `estados-menos-carros`;
  * e `ord=valor-desc` com `indicador=idade-media` → `rankingOrdemDesc`,
- * que mapeia para `estados-frota-mais-antiga`).
+ * que mapeia para `estados-frota-mais-antiga`). Hub padrão (sem tipo)
+ * mapeia frota total para `cidades-maior-frota` / `estados-maior-frota`;
+ * `tipo=automovel` permanece em `*-mais-carros`.
  * `porte` / `rankingOrdemAsc` / `rankingOrdemDesc` / geo também
  * personalizam título e description.
  */
