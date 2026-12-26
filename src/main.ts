@@ -75,6 +75,7 @@ import {
   HASH_DESTAQUES,
   HASH_SOBRE,
   chavePaginaRota,
+  hashAliasCanonico,
   hashMunicipio,
   lerRota,
 } from "./rotas";
@@ -1976,6 +1977,16 @@ async function iniciar(): Promise<void> {
       "#conteudo-principal",
     );
     const mostrarRota = () => {
+      // Alias legado (`#/marcas` → `#/ranking?tipo=marcas`) via replaceState
+      // para título/canonical/conteúdo baterem com o catálogo (sem hashchange).
+      const alias = hashAliasCanonico(window.location.hash);
+      if (alias !== null && alias !== window.location.hash) {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}${alias}`,
+        );
+      }
       const rota = lerRota(window.location.hash, (c) => c in dados.municipios);
       const chavePagina = chavePaginaRota(rota);
       const paginaMudou =

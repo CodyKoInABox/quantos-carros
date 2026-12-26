@@ -156,7 +156,32 @@ export function lerRota(
   // Aceita query (`?tipo=`, `?q=`, `?com_modelo=1`); a lógica fica em ranking-mm.ts.
   const rk = /^#\/rankings?(?:\/([a-z]{2}))?\/?$/i.exec(hash.split("?")[0]!);
   if (rk) return { pagina: "ranking", uf: rk[1] ?? null };
+  // Alias legado `#/marcas` → catálogo de marcas (não cair no mapa).
+  // O hash canônico é aplicado em `main` via `hashAliasCanonico`.
+  if (/^#\/marcas\/?$/i.test(hash.split("?")[0]!))
+    return { pagina: "ranking", uf: null };
   return { pagina: "mapa" };
+}
+
+/** Catálogo de marcas (aba do ranking MM). */
+export const HASH_RANKING_MARCAS = "#/ranking?tipo=marcas";
+
+/**
+ * Alias de hash legado → forma canônica.
+ * `#/marcas` e `#/marcas/` (com query opcional) viram `#/ranking?tipo=marcas`
+ * (preserva parâmetros compatíveis; força `tipo=marcas`).
+ * Retorna `null` se não houver alias.
+ */
+export function hashAliasCanonico(hash: string): string | null {
+  const bruto = (hash || "").trim();
+  const path = bruto.split("?")[0]!;
+  if (!/^#\/marcas\/?$/i.test(path)) return null;
+  const qs = bruto.includes("?") ? bruto.slice(bruto.indexOf("?") + 1) : "";
+  if (!qs) return HASH_RANKING_MARCAS;
+  const params = new URLSearchParams(qs);
+  params.set("tipo", "marcas");
+  const serializado = params.toString();
+  return serializado ? `#/ranking?${serializado}` : HASH_RANKING_MARCAS;
 }
 
 /** Ranking do Brasil (uf null) ou de uma UF ("SP" vira "#/ranking/sp"). */
