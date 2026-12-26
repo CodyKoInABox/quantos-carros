@@ -833,6 +833,10 @@ function notas(
     itens.push(
       "Elétricos e híbridos: veículos com combustível elétrico ou híbrido (inclusive híbrido plug-in e flex híbrido), como % da frota do município no arquivo de combustível da SENATRAN.",
     );
+  if (e.indicador === "diesel-pct")
+    itens.push(
+      "Diesel: só a categoria oficial Diesel da SENATRAN (slug diesel). Misturas diesel/elétrico e diesel/GNV ficam de fora. A % é diesel ÷ total de combustível do município.",
+    );
   const ordem = normalizarOrdemMunicipios(e.ordem);
   if (
     e.pop === 0 &&

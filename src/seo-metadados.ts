@@ -1905,9 +1905,9 @@ export function rotuloTipoRankingSeo(slug: string): string {
 /**
  * Recorte SEO efetivo dos rankings territoriais após reconciliar
  * indicador × tipo (mesma regra da SPA: indicadores SO_TOTAL zeram o tipo).
- * Com `escopo: "municipios"`, `idade-media`, `diesel-pct` e `flex-pct` são
- * descartados (só existem nos estados — a SPA cai no ranking padrão de
- * frota total).
+ * Com `escopo: "municipios"`, `idade-media` e `flex-pct` são descartados
+ * (só existem nos estados — a SPA cai no ranking padrão de frota total).
+ * `diesel-pct` existe em municípios e estados.
  */
 export function recorteRankingSeo(
   ctx: ContextoSeoMetadados,
@@ -1917,14 +1917,11 @@ export function recorteRankingSeo(
   tipo: string | null;
 } {
   let indicador = indicadorRankingSeoValido(ctx.indicadorRanking);
-  // `idade-media` / `diesel-pct` / `flex-pct` só existem no ranking de
-  // estados; em municípios a SPA cai para `total` — hash/canonical/título
-  // acompanham.
+  // `idade-media` / `flex-pct` só existem no ranking de estados; em
+  // municípios a SPA cai para `total` — hash/canonical/título acompanham.
   if (
     escopo === "municipios" &&
-    (indicador === "idade-media" ||
-      indicador === "diesel-pct" ||
-      indicador === "flex-pct")
+    (indicador === "idade-media" || indicador === "flex-pct")
   ) {
     indicador = null;
   }
@@ -2121,7 +2118,7 @@ export function rankingFiltroExtraDoHash(
  * - `tipo=caminhao&indicador=tipo-pct` → `cidades-proporcao-caminhoes` / `estados-proporcao-caminhoes`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - `indicador=eletricos-pct` → `cidades-proporcao-eletricos` / `estados-proporcao-eletricos`
- * - `indicador=diesel-pct` (só estados) → `estados-proporcao-diesel`
+ * - `indicador=diesel-pct` → `cidades-proporcao-diesel` / `estados-proporcao-diesel`
  * - `indicador=flex-pct` (só estados) → `estados-proporcao-flex`
  * - `indicador=idade-media` (só estados, padrão / asc) → `estados-frota-mais-nova`
  * - `indicador=idade-media` + `ord=valor-desc` (só estados) → `estados-frota-mais-antiga`
@@ -2227,10 +2224,10 @@ export function urlCanonicoRankingTerritorioSeo(
       : `${URL_SITE}rankings/estados-proporcao-eletricos/`;
   }
 
-  // % diesel só no ranking de estados (`dim/nacional.json` por UF).
-  // Em municípios `recorteRankingSeo` já zera o indicador (hub padrão).
-  if (indicador === "diesel-pct" && escopo === "estados") {
-    return `${URL_SITE}rankings/estados-proporcao-diesel/`;
+  if (indicador === "diesel-pct") {
+    return escopo === "municipios"
+      ? `${URL_SITE}rankings/cidades-proporcao-diesel/`
+      : `${URL_SITE}rankings/estados-proporcao-diesel/`;
   }
 
   // % flex só no ranking de estados (`dim/nacional.json` por UF).
@@ -2566,13 +2563,21 @@ export function tituloRankingTerritorioBusca(
     candidatos.push(`Frota mais ${alvo} por estado`);
   }
 
-  // % diesel nacional: alinhar ao H1 de estados-proporcao-diesel.
-  if (indicador === "diesel-pct" && escopo === "estados" && !comGeo && !asc) {
-    candidatos.push(
-      "Estados com maior proporção de veículos a diesel no Brasil",
-    );
-    candidatos.push("Estados com maior proporção de veículos a diesel");
-    candidatos.push("Maior proporção de diesel por estado");
+  // % diesel nacional: alinhar ao H1 de cidades/estados-proporcao-diesel.
+  if (indicador === "diesel-pct" && !comGeo && !asc) {
+    if (escopo === "municipios") {
+      candidatos.push(
+        "Cidades com maior proporção de veículos a diesel no Brasil",
+      );
+      candidatos.push("Cidades com maior proporção de veículos a diesel");
+      candidatos.push("Maior proporção de diesel por município");
+    } else {
+      candidatos.push(
+        "Estados com maior proporção de veículos a diesel no Brasil",
+      );
+      candidatos.push("Estados com maior proporção de veículos a diesel");
+      candidatos.push("Maior proporção de diesel por estado");
+    }
   }
 
   // % flex nacional: alinhar ao H1 de estados-proporcao-flex.
@@ -2732,7 +2737,9 @@ export function descricaoRankingTerritorioBusca(
     return escolher(
       asc
         ? `Ranking de ${sujeito} com ${comparativo} no Brasil — menor participação de veículos a diesel na frota (categoria Diesel SENATRAN), com população do IBGE.`
-        : `Estados com maior proporção de veículos a diesel no Brasil — categoria Diesel SENATRAN (slug diesel), com população do IBGE.`,
+        : escopo === "estados"
+          ? `Estados com maior proporção de veículos a diesel no Brasil — categoria Diesel SENATRAN (slug diesel), com população do IBGE.`
+          : `Cidades com maior proporção de veículos a diesel no Brasil — categoria Diesel SENATRAN (slug diesel), com população do IBGE.`,
       asc
         ? `Ranking de ${sujeito} com ${comparativo}: menor participação de diesel na frota — SENATRAN e IBGE.`
         : `Ranking de ${sujeito} com maior proporção de veículos a diesel na frota — SENATRAN e IBGE.`,

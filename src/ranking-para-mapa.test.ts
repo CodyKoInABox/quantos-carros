@@ -94,6 +94,12 @@ describe("hashMapaDoRankingMunicipios", () => {
     );
   });
 
+  it("diesel-pct usa dimensão combustível (slug diesel)", () => {
+    expect(hashMapaDoRankingMunicipios(mun({ indicador: "diesel-pct" }))).toBe(
+      `#/?metrica=pct&dim=combustivel&valor=${SLUGS_DIESEL[0]}`,
+    );
+  });
+
   it("preserva uf ou região no foco", () => {
     expect(
       hashMapaDoRankingMunicipios(

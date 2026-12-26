@@ -17645,9 +17645,10 @@ export function gerarSeoEstatico({
           "As três: a coluna começa pela proporção (%) — critério de ordenação — depois a quantidade absoluta a diesel e a frota total de combustível do município segundo os mesmos dados oficiais.",
       },
       {
-        pergunta: "Posso abrir o mapa interativo de proporção de diesel?",
+        pergunta:
+          "Posso abrir o ranking interativo de proporção de diesel por município?",
         resposta:
-          "Sim. Use o botão Abrir mapa de proporção de veículos a diesel.",
+          "Sim. Use o botão Abrir ranking interativo de proporção de diesel por município.",
       },
     ];
     const linksOutrosRankCidadesProporcaoDiesel = [
@@ -17698,8 +17699,9 @@ export function gerarSeoEstatico({
       fonteUrl,
       ctas: [
         {
-          href: "../../#/?metrica=pct&dim=combustivel&valor=diesel",
-          rotulo: "Abrir mapa de proporção de veículos a diesel →",
+          href: "../../#/ranking/municipios?indicador=diesel-pct",
+          rotulo:
+            "Abrir ranking interativo de proporção de diesel por município →",
         },
       ],
       destaquesTitulo:
@@ -17725,8 +17727,8 @@ export function gerarSeoEstatico({
           { href: "../../brasil/combustivel/", rotulo: "Combustível" },
           { href: "../../brasil/", rotulo: "Brasil" },
           {
-            href: "../../#/?metrica=pct&dim=combustivel&valor=diesel",
-            rotulo: "Mapa (proporção de diesel)",
+            href: "../../#/ranking/municipios?indicador=diesel-pct",
+            rotulo: "Painel de municípios (proporção de diesel)",
           },
           { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
           { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },

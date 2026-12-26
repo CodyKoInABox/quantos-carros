@@ -9164,7 +9164,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     const rankCidadesProporcaoDiesel = assertPaginaRankingEspecifico(
       "rankings/cidades-proporcao-diesel",
       "Cidades com maior proporção de veículos a diesel no Brasil — Ranking SENATRAN | Quantos Carros",
-      "#/?metrica=pct&dim=combustivel&valor=diesel",
+      "#/ranking/municipios?indicador=diesel-pct",
     );
     expect(rankCidadesProporcaoDiesel).toMatch(
       /1\.\s*Três Cachoeiras\s*\(RS\)/,
@@ -9202,10 +9202,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesProporcaoDiesel).not.toContain("d_combustivel");
     expect(rankCidadesProporcaoDiesel).not.toContain("sem inventar");
     expect(rankCidadesProporcaoDiesel).toContain(
-      'class="cta" href="../../#/?metrica=pct&amp;dim=combustivel&amp;valor=diesel"',
+      'class="cta" href="../../#/ranking/municipios?indicador=diesel-pct"',
     );
     expect(rankCidadesProporcaoDiesel).toContain(
-      "Abrir mapa de proporção de veículos a diesel",
+      "Abrir ranking interativo de proporção de diesel por município",
     );
     expect(rankCidadesProporcaoDiesel).toContain("prefers-color-scheme: dark");
     {

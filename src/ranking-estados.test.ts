@@ -25,6 +25,7 @@ import {
   botaoSortearDueloEstados,
   criterioOrientacaoEstados,
   dieselPctPorUf,
+  dieselPorUf,
   flexPctPorUf,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
@@ -455,17 +456,16 @@ describe("indicadores", () => {
     ).toThrow(/Dimensões nacionais/);
   });
 
-  it("diesel-pct: slug diesel em nacional.json, valor-desc/asc e hash estável", () => {
+  it("diesel-pct: slug diesel no mapa de combustível, valor-desc/asc e hash estável", () => {
     expect(SLUGS_DIESEL).toEqual(["diesel"]);
     expect(categorias).toContain("diesel");
-    const m = dieselPctPorUf(nacionalDim, categorias);
+    const mNacional = dieselPctPorUf(nacionalDim, categorias);
+    const m = dieselPorUf(dados, combustivelMapa, categorias);
     expect(m.size).toBe(27);
     expect(m.get("MT")!).toBeGreaterThan(m.get("RJ")!);
-    const combMt = nacionalDim.ufs.MT!.combustivel!;
-    const idx = categorias.indexOf("diesel");
-    const esperadoMt =
-      (combMt[idx]! / combMt.reduce((a, v) => a + (Number(v) || 0), 0)) * 100;
-    expect(m.get("MT")!).toBeCloseTo(esperadoMt, 9);
+    // Agregação municipal bate com o nacional por UF.
+    expect(m.get("MT")!).toBeCloseTo(mNacional.get("MT")!, 6);
+    expect(m.get("RJ")!).toBeCloseTo(mNacional.get("RJ")!, 6);
 
     const desc = montarRankingEstados(
       dados,
@@ -523,7 +523,7 @@ describe("indicadores", () => {
       hashRankingEstados(estado({ indicador: "diesel-pct", ordem: "asc" })),
     ).toBe("#/ranking/estados?indicador=diesel-pct&ord=valor-asc");
     expect(infoIndicador("diesel-pct").formato).toBe("pct");
-    expect(infoIndicador("diesel-pct").extra).toBe("nacional");
+    expect(infoIndicador("diesel-pct").extra).toBe("combustivel");
     expect(infoIndicador("diesel-pct").coluna).toBe("% de diesel");
     expect(
       textoOrientacaoEstados(estado({ indicador: "diesel-pct" })),
@@ -533,7 +533,7 @@ describe("indicadores", () => {
     ).toContain("menor proporção de veículos a diesel");
     expect(() =>
       montarRankingEstados(dados, estado({ indicador: "diesel-pct" })),
-    ).toThrow(/Dimensões nacionais/);
+    ).toThrow(/Combustível/);
   });
 
   it("flex-pct: slug alcool-gasolina em nacional.json, valor-desc/asc e hash estável", () => {
@@ -1011,7 +1011,7 @@ describe("tipo de veículo (SENATRAN)", () => {
   });
 
   it("rótulos dinâmicos e indicadores disponíveis por tipo", () => {
-    expect(indicadoresParaTipo("TOTAL")).toHaveLength(8);
+    expect(indicadoresParaTipo("TOTAL")).toHaveLength(9);
     expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
       "idade-media",
     );
@@ -1021,6 +1021,7 @@ describe("tipo de veículo (SENATRAN)", () => {
     expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
       "flex-pct",
     );
+    // base (9, incl. diesel-pct) + flex-pct + idade-media
     expect(indicadoresParaTipoEstados("TOTAL")).toHaveLength(11);
     expect(
       indicadoresParaTipoEstados("CAMINHAO", tipos).map((i) => i.chave),
@@ -1069,19 +1070,24 @@ describe("tipo de veículo (SENATRAN)", () => {
     expect(cidades).not.toContain("idade-media");
   });
 
-  it("diesel-pct não vaza para o ranking de municípios", () => {
+  it("diesel-pct existe no ranking de municípios (mesmo indicador dos estados)", () => {
     expect(
       lerEstadoRankingMunicipios("#/ranking/municipios?indicador=diesel-pct")
         .indicador,
-    ).toBe("total");
+    ).toBe("diesel-pct");
     expect(
       hashRankingMunicipios(
         lerEstadoRankingMunicipios("#/ranking/municipios?indicador=diesel-pct"),
       ),
-    ).toBe("#/ranking/municipios");
+    ).toBe("#/ranking/municipios?indicador=diesel-pct");
     expect(
       indicadoresParaTipo("TOTAL").some((i) => i.chave === "diesel-pct"),
-    ).toBe(false);
+    ).toBe(true);
+    expect(
+      indicadoresParaTipoEstados("TOTAL").filter(
+        (i) => i.chave === "diesel-pct",
+      ).length,
+    ).toBe(1);
   });
 
   it("flex-pct não vaza para o ranking de municípios", () => {
