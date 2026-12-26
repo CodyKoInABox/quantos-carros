@@ -166,6 +166,18 @@ export type ContextoSeoMetadados = {
    * Só valores já sanitizados pela SPA (≥2 para personalizar título).
    */
   itensComparar?: string[];
+  /**
+   * Cidades de duelo em `#/comparar?cidades=` (códigos IBGE + nomes/UFs
+   * já resolvidos da base). Sem nomes reais → hub (nunca inventar).
+   */
+  cidadesComparar?: CidadeCompararSeo[];
+};
+
+/** Município resolvido para SEO de `#/comparar?cidades=`. */
+export type CidadeCompararSeo = {
+  codigo: string;
+  nome: string;
+  uf: string;
 };
 
 export type FrasesSeo = {
@@ -1420,14 +1432,16 @@ export function descricaoRankingMmBusca(
 
 /**
  * Abas de `#/comparar/…` com duelo via `?itens=` refletido no SEO.
- * (Modelos/cidades ficam no hub padrão — fora deste recorte.)
+ * (Modelos ficam no hub padrão; cidades usam `?cidades=` à parte.)
  */
 export type AbaCompararSeo = "estados" | "regioes" | "marcas";
 
-/** Espelho de `MAX_ITENS` / `MAX_REGIOES` em `comparar-mm-rotas.ts`. */
+/** Espelho de `MAX_ITENS` / `MAX_REGIOES` / `MAX_CIDADES` na SPA. */
 const MAX_ITENS_COMPARAR_SEO = 3;
 const MAX_REGIOES_COMPARAR_SEO = 5;
+const MAX_CIDADES_COMPARAR_SEO = 3;
 const SLUG_MARCA_COMPARAR_SEO = /^[a-z0-9-]+$/;
+const RE_CODIGO_IBGE_COMPARAR_SEO = /^\d{7}$/;
 
 /** Aceita só abas com duelo `?itens=` no SEO. */
 export function abaCompararSeoValida(
@@ -1584,6 +1598,136 @@ export function descricaoCompararDueloBusca(
   return (
     `Compare a frota de carros entre ${ufs}: totais, perfil ` +
     `SENATRAN, exclusivos e duelo lado a lado com ${fonte} e do IBGE.`
+  );
+}
+
+/**
+ * Sanitiza códigos IBGE de `#/comparar?cidades=` (7 dígitos, únicos, ≤3).
+ * Não resolve nomes — só o formato da query/SPA.
+ */
+export function cidadesCompararSeoValidas(
+  codigos: readonly string[] | null | undefined,
+): string[] {
+  if (!codigos?.length) return [];
+  const out: string[] = [];
+  for (const bruto of codigos) {
+    const c = String(bruto ?? "").trim();
+    if (!RE_CODIGO_IBGE_COMPARAR_SEO.test(c) || out.includes(c)) continue;
+    out.push(c);
+    if (out.length >= MAX_CIDADES_COMPARAR_SEO) break;
+  }
+  return out;
+}
+
+/**
+ * Mantém só municípios com código IBGE + nome + UF reais (já resolvidos
+ * da base). Sem inventar topônimo nem sigla.
+ */
+export function cidadesCompararSeoResolvidas(
+  cidades: readonly CidadeCompararSeo[] | null | undefined,
+): CidadeCompararSeo[] {
+  if (!cidades?.length) return [];
+  const out: CidadeCompararSeo[] = [];
+  const vistos = new Set<string>();
+  for (const bruto of cidades) {
+    const codigo = String(bruto?.codigo ?? "").trim();
+    const nome = String(bruto?.nome ?? "").trim();
+    const uf = String(bruto?.uf ?? "")
+      .trim()
+      .toUpperCase();
+    if (!RE_CODIGO_IBGE_COMPARAR_SEO.test(codigo) || vistos.has(codigo))
+      continue;
+    if (!nome || !/^[A-Z]{2}$/.test(uf) || !NOMES_UF[uf]) continue;
+    vistos.add(codigo);
+    out.push({ codigo, nome, uf });
+    if (out.length >= MAX_CIDADES_COMPARAR_SEO) break;
+  }
+  return out;
+}
+
+/** Rótulo `"São Paulo (SP)"` a partir de nome/UF já resolvidos. */
+function rotuloCidadeCompararSeo(c: CidadeCompararSeo): string {
+  return `${c.nome} (${c.uf})`;
+}
+
+/**
+ * Hash canônico de `#/comparar` com `?cidades=` só quando há ≥2 códigos
+ * IBGE válidos (hub sem query permanece o padrão).
+ */
+export function hashCompararCidadesSeo(
+  codigos: readonly string[] | null | undefined,
+): string {
+  const lista = cidadesCompararSeoValidas(codigos);
+  if (lista.length < 2) return "#/comparar";
+  return `#/comparar?cidades=${lista.join(",")}`;
+}
+
+/**
+ * Título natural de duelo de cidades (`?cidades=` com ≥2 resolvidas).
+ * Sem duelo real → `null` (chamador usa o hub da aba).
+ */
+export function tituloCompararCidadesDueloBusca(
+  cidades: readonly CidadeCompararSeo[] | null | undefined,
+): string | null {
+  const lista = cidadesCompararSeoResolvidas(cidades);
+  if (lista.length < 2) return null;
+  const comUf = lista.map(rotuloCidadeCompararSeo);
+  const soNome = lista.map((c) => c.nome);
+  const caudaLonga = "comparar frota";
+  const caudaCurta = "comparar";
+  const candidatos: string[] = [];
+
+  if (lista.length === 2) {
+    candidatos.push(`${comUf[0]} × ${comUf[1]}: ${caudaLonga}`);
+    candidatos.push(`${comUf[0]} × ${comUf[1]}: ${caudaCurta}`);
+    candidatos.push(`${soNome[0]} × ${soNome[1]}: ${caudaLonga}`);
+    candidatos.push(`${soNome[0]} × ${soNome[1]}: ${caudaCurta}`);
+  } else {
+    // 3+: forma compacta "A, B e +1" (cabe melhor no limite SERP).
+    const extra = lista.length - 2;
+    candidatos.push(`${comUf[0]}, ${comUf[1]} e +${extra}: ${caudaLonga}`);
+    candidatos.push(`${comUf[0]}, ${comUf[1]} e +${extra}: ${caudaCurta}`);
+    candidatos.push(`${juntarItensPtSeo(comUf)}: ${caudaLonga}`);
+    candidatos.push(`${juntarItensPtSeo(soNome)}: ${caudaLonga}`);
+  }
+
+  candidatos.push(`${juntarItensPtSeo(comUf)}: ${caudaLonga}`);
+  candidatos.push(`${juntarItensPtSeo(comUf)}: ${caudaCurta}`);
+  candidatos.push(`${dueloCompactoSeo(comUf)}: ${caudaLonga}`);
+  candidatos.push(`${dueloCompactoSeo(comUf)}: ${caudaCurta}`);
+  candidatos.push(dueloCompactoSeo(comUf));
+  candidatos.push(dueloCompactoSeo(soNome));
+  candidatos.push(juntarItensPtSeo(comUf));
+  candidatos.push(juntarItensPtSeo(soNome));
+
+  return tituloDentroDoLimite(...candidatos);
+}
+
+/**
+ * Descrição natural do duelo de cidades. Sem ≥2 resolvidas → `null`.
+ * Cita nomes reais e fontes SENATRAN/IBGE — sem inventar totais.
+ * Com 3+ cidades, usa forma compacta (`A, B e +N`) para caber em ≤155.
+ */
+export function descricaoCompararCidadesDueloBusca(
+  cidades: readonly CidadeCompararSeo[] | null | undefined,
+): string | null {
+  const lista = cidadesCompararSeoResolvidas(cidades);
+  if (lista.length < 2) return null;
+  const comUf = lista.map(rotuloCidadeCompararSeo);
+  const nomes =
+    lista.length === 2
+      ? juntarItensPtSeo(comUf)
+      : `${comUf[0]}, ${comUf[1]} e +${lista.length - 2}`;
+  if (lista.length === 2) {
+    return (
+      `Compare a frota de ${nomes}: totais, perfil SENATRAN, ` +
+      `exclusivos e duelo lado a lado com dados oficiais da SENATRAN e do IBGE.`
+    );
+  }
+  // 3+: template mais curto para caber em ≤155 com nomes longos.
+  return (
+    `Compare a frota de ${nomes}: totais, perfil SENATRAN, ` +
+    `exclusivos e duelo com dados oficiais da SENATRAN e do IBGE.`
   );
 }
 
@@ -1898,12 +2042,22 @@ export function frasesSeoPorRota(
             ctx.itensComparar?.length ? ctx.itensComparar : rota.itens,
           )
         : [];
-      const tituloDuelo = abaSeo
-        ? tituloCompararDueloBusca(abaSeo, itensDuelo)
-        : null;
-      const descDuelo = abaSeo
-        ? descricaoCompararDueloBusca(abaSeo, itensDuelo)
-        : null;
+      const cidadesDuelo = cidadesCompararSeoResolvidas(ctx.cidadesComparar);
+      const codigosCidades = cidadesDuelo.length
+        ? cidadesDuelo.map((c) => c.codigo)
+        : cidadesCompararSeoValidas(rota.cidades);
+      const tituloDuelo =
+        rota.aba === "cidades"
+          ? tituloCompararCidadesDueloBusca(cidadesDuelo)
+          : abaSeo
+            ? tituloCompararDueloBusca(abaSeo, itensDuelo)
+            : null;
+      const descDuelo =
+        rota.aba === "cidades"
+          ? descricaoCompararCidadesDueloBusca(cidadesDuelo)
+          : abaSeo
+            ? descricaoCompararDueloBusca(abaSeo, itensDuelo)
+            : null;
 
       const descricoesAba: Record<string, string> = {
         cidades:
@@ -1929,6 +2083,12 @@ export function frasesSeoPorRota(
                 : "Comparar marcas e modelos de carros no Brasil";
       const hashHub =
         rota.aba === "cidades" ? "#/comparar" : "#/comparar/" + rota.aba;
+      const hashCanonico =
+        rota.aba === "cidades"
+          ? hashCompararCidadesSeo(codigosCidades)
+          : abaSeo
+            ? hashCompararSeo(abaSeo, itensDuelo)
+            : hashHub;
       return pack(
         tituloDuelo ??
           tituloDentroDoLimite(
@@ -1943,7 +2103,7 @@ export function frasesSeoPorRota(
         descDuelo ??
           descricoesAba[rota.aba] ??
           "Compare a frota de carros no Brasil lado a lado com dados oficiais da SENATRAN.",
-        abaSeo ? hashCompararSeo(abaSeo, itensDuelo) : hashHub,
+        hashCanonico,
       );
     }
     case "marca": {
