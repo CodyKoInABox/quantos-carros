@@ -36,6 +36,7 @@ import {
   rankingFiltroExtraDoHash,
   urlCanonicoBrasilTema,
   urlCanonicoEstadoTema,
+  urlCanonicoExclusivosSeo,
   urlCanonicoRankingMmSeo,
   urlCanonicoRankingTerritorioSeo,
   urlCanonicoRegiaoTema,
@@ -891,6 +892,22 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/cidades-veiculos-eletricos/",
     );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "crescimento",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-crescimento-frota/",
+    );
+    // `crescimento` zera tipo (SO_TOTAL) — `tipo=` no hash não muda o canonical.
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "crescimento",
+        tipoRanking: "caminhao",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-crescimento-frota/",
+    );
 
     expect(urlCanonicoRankingMmSeo(null)).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/marcas-mais-registradas/",
@@ -918,6 +935,7 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
+    // Municípios · crescimento: página estática em PR paralelo — mantém SPA.
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         indicadorRanking: "crescimento",
@@ -932,6 +950,12 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "eletricos",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "crescimento",
         rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
@@ -986,11 +1010,97 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       ),
     ).toBe(true);
     expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=crescimento",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=crescimento&regiao=sudeste",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
       rankingFiltroExtraDoHash("#/ranking?tipo=marcas&exclusivas=1", "mm"),
     ).toBe(true);
     expect(rankingFiltroExtraDoHash("#/ranking?tipo=modelos", "mm")).toBe(
       false,
     );
+  });
+});
+
+describe("seo-metadados — canonicals estáticos de exclusivos", () => {
+  it("mapeia hubs e recortes uf/região para /exclusivos/{carros|motos}/…", () => {
+    expect(urlCanonicoExclusivosSeo()).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/carros/",
+    );
+    expect(urlCanonicoExclusivosSeo({ grupoExclusivo: "carros" })).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/carros/",
+    );
+    expect(urlCanonicoExclusivosSeo({ grupoExclusivo: "motos" })).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/motos/",
+    );
+    expect(urlCanonicoExclusivosSeo({ uf: "SP" })).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/carros/sp/",
+    );
+    expect(
+      urlCanonicoExclusivosSeo({ grupoExclusivo: "motos", uf: "SC" }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/motos/sc/",
+    );
+    expect(urlCanonicoExclusivosSeo({ regiaoExclusivos: "sudeste" })).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/carros/regiao/sudeste/",
+    );
+    expect(
+      urlCanonicoExclusivosSeo({
+        grupoExclusivo: "motos",
+        regiaoExclusivos: "norte",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/motos/regiao/norte/",
+    );
+    // UF tem prioridade sobre região (espelha hashExclusivosSeo).
+    expect(
+      urlCanonicoExclusivosSeo({
+        uf: "PR",
+        regiaoExclusivos: "sul",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/carros/pr/",
+    );
+  });
+
+  it("não mapeia com cidade/marca ou UF/região inválidos", () => {
+    expect(
+      urlCanonicoExclusivosSeo({ cidadeExclusivos: "4106902" }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoExclusivosSeo({
+        grupoExclusivo: "motos",
+        cidadeExclusivos: "3550308",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoExclusivosSeo({ marcaExclusivos: "ferrari" }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoExclusivosSeo({
+        grupoExclusivo: "motos",
+        marcaExclusivos: "ducati",
+        uf: "SP",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoExclusivosSeo({
+        marcaExclusivos: "ferrari",
+        cidadeExclusivos: "4106902",
+      }),
+    ).toBeUndefined();
+    expect(urlCanonicoExclusivosSeo({ uf: "XX" })).toBeUndefined();
+    expect(
+      urlCanonicoExclusivosSeo({ regiaoExclusivos: "atlantida" }),
+    ).toBeUndefined();
   });
 });
 
