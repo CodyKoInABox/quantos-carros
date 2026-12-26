@@ -379,6 +379,40 @@ export function filtrosMunicipiosEstadoDoHash(
 }
 
 /**
+ * Metadados de `#/estado/<UF>` (hub, tema path ou `?indicador=` /
+ * `?ord=`) para `document.title` / OG após o render ou `replaceState`.
+ * Reusa `metaPorRota` + filtros do hash — não cai no `tituloPagina` genérico.
+ */
+export function metaDocumentEstado(
+  uf: string,
+  opcoes: { hash?: string; nomeEstado?: string } = {},
+): MetaSeo {
+  const u = uf.trim().toUpperCase();
+  const hash = opcoes.hash?.trim() || `#/estado/${u}`;
+  const rota = { pagina: "estado" as const, uf: u };
+  const nome = opcoes.nomeEstado?.trim();
+  return metaPorRota(
+    rota,
+    contextoSeoDeExtras(rota, {
+      hash,
+      uf: u,
+      ...(nome ? { nomeEstado: nome } : {}),
+    }),
+  );
+}
+
+/**
+ * `document.title` de `#/estado/<UF>` após o render da página.
+ * Espelha `metaDocumentEstado` (`?indicador=` / `?ord=` / tema path).
+ */
+export function tituloDocumentEstado(
+  uf: string,
+  opcoes: { hash?: string; nomeEstado?: string } = {},
+): string {
+  return metaDocumentEstado(uf, opcoes).titulo;
+}
+
+/**
  * Extrai `?indicador=` / `?tipo=` / `?porte=` / `?uf=` / `?regiao=` de
  * `#/ranking/municipios` ou `#/ranking/estados`. Só valores reais da SPA;
  * desconhecidos são ignorados.
