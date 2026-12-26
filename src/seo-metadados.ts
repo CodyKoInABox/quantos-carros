@@ -188,8 +188,18 @@ export type ContextoSeoMetadados = {
    * Há filtro de recorte além de indicador/tipo/aba mapeável a
    * `/rankings/<slug>/` (`uf`, `regiao`, `q`, `ord`, `exclusivas`, …).
    * Quando true, canonical permanece hash SPA.
+   * Exceção: `ord=valor-asc` / `ordem=asc` sozinhos (frota total
+   * crescente) → `/rankings/cidades-menos-carros/` via
+   * `rankingOrdemAsc`.
    */
   rankingFiltroExtra?: boolean;
+  /**
+   * `#/ranking/municipios?ord=valor-asc` (canônico) ou `?ordem=asc`
+   * (legado) — frota total em ordem crescente, sem outros recortes.
+   * Mapeia para `/rankings/cidades-menos-carros/` quando não há
+   * `tipo`/`indicador` reais nem `rankingFiltroExtra`.
+   */
+  rankingOrdemAsc?: boolean;
   /**
    * Itens de duelo em `#/comparar/estados|regioes|marcas|modelos?itens=`.
    * Só valores já sanitizados pela SPA (≥2 para personalizar título).
@@ -1577,8 +1587,31 @@ const PARAMS_FILTRO_EXTRA_RANKING_MM = [
 ] as const;
 
 /**
+ * Detecta `?ord=valor-asc` (canônico de `hashRankingMunicipios`) ou
+ * `?ordem=asc` (legado) — frota total em ordem crescente.
+ * Espelha o CTA de `/rankings/cidades-menos-carros/`.
+ */
+export function rankingOrdemAscDoHash(hash: string): boolean {
+  const i = hash.indexOf("?");
+  if (i < 0) return false;
+  try {
+    const p = new URLSearchParams(hash.slice(i + 1));
+    const ord = (p.get("ord") ?? "").trim().toLowerCase();
+    if (ord === "valor-asc") return true;
+    const ordem = (p.get("ordem") ?? "").trim().toLowerCase();
+    return ordem === "asc";
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Detecta filtros de recorte extras no hash que impedem mapear para
  * `/rankings/<slug>/`. `territorio` = municípios/estados; `mm` = marcas/modelos.
+ *
+ * Em território, `ord=valor-asc` / `ordem=asc` sozinhos NÃO bloqueiam
+ * (mapeiam para `/rankings/cidades-menos-carros/`). Outros valores de
+ * `ord`/`ordem` e demais params (`uf`, `regiao`, `q`, …) bloqueiam.
  */
 export function rankingFiltroExtraDoHash(
   hash: string,
@@ -1593,7 +1626,16 @@ export function rankingFiltroExtraDoHash(
         ? PARAMS_FILTRO_EXTRA_RANKING_TERRITORIO
         : PARAMS_FILTRO_EXTRA_RANKING_MM;
     for (const k of keys) {
-      if ((p.get(k) ?? "").trim()) return true;
+      const v = (p.get(k) ?? "").trim();
+      if (!v) continue;
+      if (
+        escopo === "territorio" &&
+        ((k === "ord" && v.toLowerCase() === "valor-asc") ||
+          (k === "ordem" && v.toLowerCase() === "asc"))
+      ) {
+        continue;
+      }
+      return true;
     }
     return false;
   } catch {
@@ -1608,16 +1650,18 @@ export function rankingFiltroExtraDoHash(
  *
  * Mapeamentos (CTA das páginas estáticas / hub padrão):
  * - municípios padrão / `tipo=automovel` → `cidades-mais-carros`
+ * - municípios `ord=valor-asc` / `ordem=asc` (frota total) → `cidades-menos-carros`
  * - `indicador=automoveis-por-mil` → `carros-por-habitante`
  * - `tipo=motocicleta` → `cidades-mais-motos`
  * - `indicador=motocicletas-por-mil` → `motos-por-habitante`
  * - `tipo=caminhao|caminhonete|onibus` → `cidades-mais-{caminhoes,caminhonetes,onibus}`
+ * - `tipo=caminhao&indicador=tipo-pct` → `cidades-proporcao-caminhoes` / `estados-proporcao-caminhoes`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - `indicador=crescimento` → `cidades-crescimento-frota` / `estados-crescimento-frota`
  * - `indicador=motos-pct` → `cidades-proporcao-motos` / `estados-proporcao-motos`
  * - estados: espelhos em `estados-mais-*` / `estados-*-por-habitante`
  *
- * Fora de escopo (PR paralelo): `estados-proporcao-caminhoes`.
+ * Fora de escopo (PR paralelo): `estados-veiculos-por-habitante`.
  */
 export function urlCanonicoRankingTerritorioSeo(
   escopo: "municipios" | "estados",
@@ -1625,6 +1669,21 @@ export function urlCanonicoRankingTerritorioSeo(
 ): string | undefined {
   if (ctx.rankingFiltroExtra) return undefined;
   const { indicador, tipo } = recorteRankingSeo(ctx);
+
+  // Frota total crescente (`?ord=valor-asc`) → cidades-menos-carros.
+  // Com tipo/indicador reais ou em estados → mantém hash SPA.
+  if (ctx.rankingOrdemAsc) {
+    if (escopo === "municipios" && !indicador && !tipo) {
+      return `${URL_SITE}rankings/cidades-menos-carros/`;
+    }
+    return undefined;
+  }
+
+  if (indicador === "tipo-pct" && tipo === "caminhao") {
+    return escopo === "municipios"
+      ? `${URL_SITE}rankings/cidades-proporcao-caminhoes/`
+      : `${URL_SITE}rankings/estados-proporcao-caminhoes/`;
+  }
 
   if (indicador === "por-mil" || indicador === "tipo-pct") {
     return undefined;

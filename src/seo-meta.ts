@@ -29,6 +29,7 @@ import {
   nomeUfSeo,
   parseLocalPesquisaSeo,
   rankingFiltroExtraDoHash,
+  rankingOrdemAscDoHash,
   recorteRankingMmSeo,
   recorteRankingSeo,
   rotuloBreadcrumbBrasilTema,
@@ -337,21 +338,28 @@ export function tituloDocumentPesquisa(
  * Extrai `?indicador=` / `?tipo=` de `#/ranking/municipios` ou
  * `#/ranking/estados`. Só valores reais da SPA; desconhecidos são ignorados.
  * Marca `rankingFiltroExtra` quando há `uf`/`regiao`/`q`/`ord`/… que
- * bloqueiam canonical estático `/rankings/<slug>/`.
+ * bloqueiam canonical estático `/rankings/<slug>/` (exceto
+ * `ord=valor-asc` / `ordem=asc` → `rankingOrdemAsc`).
  */
 export function filtrosRankingDoHash(
   hash: string,
 ): Pick<
   ContextoSeoMetadados,
-  "indicadorRanking" | "tipoRanking" | "rankingFiltroExtra"
+  "indicadorRanking" | "tipoRanking" | "rankingFiltroExtra" | "rankingOrdemAsc"
 > {
   const qs = queryDoHash(hash);
   const out: Pick<
     ContextoSeoMetadados,
-    "indicadorRanking" | "tipoRanking" | "rankingFiltroExtra"
+    | "indicadorRanking"
+    | "tipoRanking"
+    | "rankingFiltroExtra"
+    | "rankingOrdemAsc"
   > = {};
   if (rankingFiltroExtraDoHash(hash, "territorio")) {
     out.rankingFiltroExtra = true;
+  }
+  if (rankingOrdemAscDoHash(hash)) {
+    out.rankingOrdemAsc = true;
   }
   if (!qs) return out;
   try {
@@ -1976,6 +1984,7 @@ export function contextoSeoDeExtras(
         ctx.indicadorRanking = filtros.indicadorRanking;
       if (filtros.tipoRanking) ctx.tipoRanking = filtros.tipoRanking;
       if (filtros.rankingFiltroExtra) ctx.rankingFiltroExtra = true;
+      if (filtros.rankingOrdemAsc) ctx.rankingOrdemAsc = true;
     }
   }
 
