@@ -139,6 +139,7 @@ import {
   crescimentoSerieMunicipal,
   decodificarDiferencasHistorico,
   formatarCrescimentoPct,
+  rotuloEletricosHibridos,
   SLUGS_ELETRICOS as SLUGS_ELETRICOS_SEO,
   topEstadosPorMotocicletas,
   topEstadosPorMotocicletasPorHabitante,
@@ -1778,6 +1779,13 @@ describe("rankings específicos (helpers)", () => {
     expect(top.map((e) => e.uf)).toEqual(["RJ", "SP"]);
     expect(top[0]!.onibus).toBe(150);
     expect(top).toHaveLength(2);
+  });
+
+  it("rotuloEletricosHibridos singulariza quando n === 1", () => {
+    expect(rotuloEletricosHibridos(1)).toBe("elétrico ou híbrido");
+    expect(rotuloEletricosHibridos(0)).toBe("elétricos e híbridos");
+    expect(rotuloEletricosHibridos(2)).toBe("elétricos e híbridos");
+    expect(rotuloEletricosHibridos(42)).toBe("elétricos e híbridos");
   });
 
   it("topEstadosPorCrescimentoFrota usa crescimentoSerie e ordena por % desc", () => {
@@ -6180,7 +6188,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidMenosCarros).toContain("../../exclusivos/carros/");
     expect(rankCidMenosCarros).toContain("../../exclusivos/motos/");
     expect(rankCidMenosCarros).toMatch(/ord=valor-asc/);
-    expect(rankCidMenosCarros).toMatch(/TOTAL/);
+    expect(rankCidMenosCarros).not.toMatch(/\bTOTAL\b/);
+    expect(rankCidMenosCarros).toContain("frota total");
     expect(rankCidMenosCarros).toMatch(
       /\d[\d.]* frota · .+ autos · .+ motos · .+ hab\./,
     );
@@ -6630,7 +6639,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesEletricos).toContain("Fernando de Noronha");
     expect(rankCidadesEletricos).toMatch(/1\.\s*Fernando de Noronha\s*\(PE\)/);
     expect(rankCidadesEletricos).toMatch(
-      /\d[\d.,]*% · .+ elétricos e híbridos/,
+      /\d[\d.,]*% · [\d.]+ (?:elétrico ou híbrido|elétricos e híbridos)/,
+    );
+    expect(rankCidadesEletricos).toContain("1 elétrico ou híbrido");
+    expect(rankCidadesEletricos).not.toMatch(
+      /(?<![\d.])1 elétricos e híbridos\b/,
     );
     expect(rankCidadesEletricos).toContain("participação (%)");
     expect(rankCidadesEletricos).toContain("../../exclusivos/carros/");
@@ -6657,11 +6670,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       );
       expect(kpi.valor).not.toBe(formatarNumero(166_276)); // SP absoluto
     }
-    // Tabela em ordem decrescente de % (padrão "X% · N elétricos").
+    // Tabela em ordem decrescente de % (padrão "X% · N elétrico(s)").
     {
       const pcts = [
         ...rankCidadesEletricos.matchAll(
-          /(\d[\d.,]+|< 0,01)% · [\d.]+ elétricos e híbridos/g,
+          /(\d[\d.,]+|< 0,01)% · [\d.]+ (?:elétrico ou híbrido|elétricos e híbridos)/g,
         ),
       ].map((m) => {
         const raw = m[1]!;
@@ -6770,7 +6783,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       "../estados-proporcao-motos/",
     );
     expect(rankEstadosProporcaoCaminhoes).toContain("../");
-    expect(rankEstadosProporcaoCaminhoes).toMatch(/CAMINHAO/);
+    expect(rankEstadosProporcaoCaminhoes).not.toMatch(/\bCAMINHAO\b/);
+    expect(rankEstadosProporcaoCaminhoes).toContain(
+      "proporção de caminhões na frota total",
+    );
     expect(rankEstadosProporcaoCaminhoes).toMatch(/tipo-pct/);
     expect(rankEstadosProporcaoCaminhoes).toMatch(
       /\d[\d.,]*% · .+ caminhões · .+ frota/,
@@ -6835,7 +6851,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesProporcaoCaminhoes).toContain("../");
     expect(rankCidadesProporcaoCaminhoes).toContain("../../exclusivos/carros/");
     expect(rankCidadesProporcaoCaminhoes).toContain("../../exclusivos/motos/");
-    expect(rankCidadesProporcaoCaminhoes).toMatch(/CAMINHAO/);
+    expect(rankCidadesProporcaoCaminhoes).not.toMatch(/\bCAMINHAO\b/);
+    expect(rankCidadesProporcaoCaminhoes).toContain(
+      "proporção de caminhões na frota total",
+    );
     expect(rankCidadesProporcaoCaminhoes).toMatch(/tipo-pct/);
     expect(rankCidadesProporcaoCaminhoes).toMatch(
       /\d[\d.,]*% · .+ caminhões · .+ frota/,
@@ -7000,8 +7019,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosEletricos).toContain("../../estado/sp/");
     expect(rankEstadosEletricos).toContain("../../estado/mg/");
     expect(rankEstadosEletricos).toMatch(
-      /\d[\d.,]*% · .+ elétricos e híbridos/,
+      /\d[\d.,]*% · [\d.]+ (?:elétrico ou híbrido|elétricos e híbridos)/,
     );
+    expect(rankEstadosEletricos).not.toMatch(/\b1 elétricos e híbridos\b/);
     expect(rankEstadosEletricos).toContain("participação (%)");
     expect(rankEstadosEletricos).toContain("../../exclusivos/carros/");
     expect(rankEstadosEletricos).toContain("../../exclusivos/motos/");
@@ -7041,7 +7061,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     {
       const pcts = [
         ...rankEstadosEletricos.matchAll(
-          /(\d[\d.,]+|< 0,01)% · [\d.]+ elétricos e híbridos/g,
+          /(\d[\d.,]+|< 0,01)% · [\d.]+ (?:elétrico ou híbrido|elétricos e híbridos)/g,
         ),
       ].map((m) => {
         const raw = m[1]!;
@@ -7099,6 +7119,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesCrescimento).toContain("dezembro de 2013");
     expect(rankCidadesCrescimento).toContain("outubro de 2026");
     expect(rankCidadesCrescimento).toContain("Mojuí dos Campos");
+    expect(rankCidadesCrescimento).toMatch(/1\.\s*Mojuí dos Campos\s*\(PA\)/);
+    expect(rankCidadesCrescimento).toMatch(/2\.\s+/);
     expect(rankCidadesCrescimento).toContain(
       'class="cta" href="../../#/ranking/municipios?indicador=crescimento"',
     );
@@ -7154,6 +7176,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosCrescimento).toMatch(/\+\d[\d.,]*%/);
     expect(rankEstadosCrescimento).toContain("dezembro de 2013");
     expect(rankEstadosCrescimento).toContain("outubro de 2026");
+    expect(rankEstadosCrescimento).toMatch(/1\.\s*Pará\s*\(PA\)/);
+    expect(rankEstadosCrescimento).toMatch(/2\.\s+/);
     expect(rankEstadosCrescimento).toContain(
       'class="cta" href="../../#/ranking/estados?indicador=crescimento"',
     );
@@ -7286,7 +7310,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(rankEstadosProporcaoMotos).toContain("../cidades-mais-motos/");
     expect(rankEstadosProporcaoMotos).toContain("../");
-    expect(rankEstadosProporcaoMotos).toMatch(/MOTOCICLETA/);
+    expect(rankEstadosProporcaoMotos).not.toMatch(/\bMOTOCICLETA\b/);
+    expect(rankEstadosProporcaoMotos).toContain(
+      "proporção de motocicletas na frota total",
+    );
     expect(rankEstadosProporcaoMotos).toMatch(/motos-pct/);
     expect(rankEstadosProporcaoMotos).toMatch(
       /\d[\d.,]*% · .+ motos · .+ frota/,
@@ -7343,7 +7370,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesProporcaoMotos).toContain("../");
     expect(rankCidadesProporcaoMotos).toContain("../../exclusivos/motos/");
     expect(rankCidadesProporcaoMotos).toContain("../../exclusivos/carros/");
-    expect(rankCidadesProporcaoMotos).toMatch(/MOTOCICLETA/);
+    expect(rankCidadesProporcaoMotos).not.toMatch(/\bMOTOCICLETA\b/);
+    expect(rankCidadesProporcaoMotos).toContain(
+      "proporção de motocicletas na frota total",
+    );
     expect(rankCidadesProporcaoMotos).toMatch(/motos-pct/);
     expect(rankCidadesProporcaoMotos).toMatch(
       /\d[\d.,]*% · .+ motos · .+ frota/,
@@ -10234,16 +10264,50 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "crescimentoPorCodigo",
         "d_combustivel",
         "SLUGS_ELETRICOS",
+        "AUTOMOVEL",
+        "MOTOCICLETA",
+        "MOTONETA",
+        "CAMINHAO TRATOR",
+        "CAMINHAO",
+        "CAMINHONETE",
+        "ONIBUS",
+        "coluna TOTAL",
+        "÷ TOTAL",
+        "apenas AUTOMOVEL",
       ] as const;
 
       for (const arq of paginasRankings) {
-        const texto = textoVisivelHtml(readFileSync(arq, "utf8"));
+        const html = readFileSync(arq, "utf8");
+        const texto = textoVisivelHtml(html);
         for (const termo of proibidos) {
           expect(texto, `${arq} texto visível contém ${termo}`).not.toContain(
             termo,
           );
         }
+        // Caminhos crus de /rankings/ no texto visível (hrefs já foram removidos).
+        expect(
+          texto,
+          `${arq} texto visível contém caminho /rankings/…`,
+        ).not.toMatch(/\/rankings\/[a-z0-9-]+\//);
+        // "1.371 elétricos…" não conta: lookbehind evita dígito/ponto do milhar.
+        expect(texto, `${arq} plural fixo com quantidade 1`).not.toMatch(
+          /(?<![\d.])1 elétricos e híbridos\b/,
+        );
       }
+
+      // Numeração de posição no ranking de crescimento (mesmo padrão `1. Nome`).
+      const htmlCrescCid = readFileSync(
+        join(dirRankings, "cidades-crescimento-frota/index.html"),
+        "utf8",
+      );
+      expect(textoVisivelHtml(htmlCrescCid)).toMatch(
+        /1\.\s*Mojuí dos Campos\s*\(PA\)/,
+      );
+      const htmlCrescEst = readFileSync(
+        join(dirRankings, "estados-crescimento-frota/index.html"),
+        "utf8",
+      );
+      expect(textoVisivelHtml(htmlCrescEst)).toMatch(/1\.\s*Pará\s*\(PA\)/);
     }
 
     // BreadcrumbList JSON-LD em cada categoria de página estática

@@ -556,6 +556,15 @@ export function formatarCrescimentoPct(pct) {
 }
 
 /**
+ * Rótulo de quantidade de elétricos/híbridos com singularização.
+ * Ex.: 1 → "elétrico ou híbrido"; 2 → "elétricos e híbridos".
+ * @param {number} n
+ */
+export function rotuloEletricosHibridos(n) {
+  return Number(n) === 1 ? "elétrico ou híbrido" : "elétricos e híbridos";
+}
+
+/**
  * Desfaz delta-encoding de índices (mesmo contrato de `desfazerDelta` em mm.ts).
  * Ex.: [3, 1, 4] → [3, 4, 8].
  */
@@ -11866,7 +11875,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "O ranking usa a frota total ou só automóveis?",
         resposta:
-          "Esta página ordena municípios pela coluna AUTOMOVEL da SENATRAN — automóveis de passeio, não a frota total.",
+          "Esta página ordena municípios pelos automóveis de passeio registrados na SENATRAN — não pela frota total.",
       },
       {
         pergunta: "Posso abrir o ranking interativo de municípios?",
@@ -11954,7 +11963,7 @@ export function gerarSeoEstatico({
     });
     const lider = lista[0];
     const h1 = "Cidades com menos carros do Brasil";
-    const lead = `Top ${formatarNumero(lista.length)} municípios com menor frota total registrada em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo (frota total, ordem crescente por valor): coluna TOTAL — desempate por nome A–Z e código IBGE. Sem cruzar outras planilhas; população IBGE entra só como coluna informativa na tabela.`;
+    const lead = `Top ${formatarNumero(lista.length)} municípios com menor frota total registrada em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo (frota total, ordem crescente por valor) — desempate por nome A–Z e código IBGE. Sem cruzar outras planilhas; população IBGE entra só como informação complementar na tabela.`;
     const descricao = lider
       ? `Cidades com menos carros (${competenciaRotulo}): ${lider.nome} (${lider.uf}) tem a menor frota, com ${formatarNumero(lider.total)} veículos.`
       : `Cidades com menos carros do Brasil — menores frotas (${competenciaRotulo}, SENATRAN).`;
@@ -11977,12 +11986,12 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros monta o ranking de cidades com menos carros?",
-        resposta: `Usamos exatamente o mesmo critério do ranking interativo: frota total (coluna TOTAL da SENATRAN) em ordem crescente, com desempate por nome do município (A–Z) e código IBGE. O mês de referência é ${competenciaRotulo}. Automóveis, motocicletas e população IBGE aparecem na tabela só como contexto — não entram no critério de ordenação. Não cruzamos outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: frota total da SENATRAN em ordem crescente, com desempate por nome do município (A–Z) e código IBGE. O mês de referência é ${competenciaRotulo}. Automóveis, motocicletas e população IBGE aparecem na tabela só como contexto — não entram no critério de ordenação. Não cruzamos outras planilhas.`,
       },
       {
         pergunta: "O ranking usa a frota total ou só automóveis?",
         resposta:
-          "A ordenação usa a frota total registrada (coluna TOTAL), não só automóveis. É o inverso do painel padrão de municípios ordenado por valor decrescente — aqui a ordem é crescente.",
+          "A ordenação usa a frota total registrada, não só automóveis. É o inverso do painel padrão de municípios ordenado por valor decrescente — aqui a ordem é crescente.",
       },
       {
         pergunta: "Posso abrir o ranking interativo de menor frota?",
@@ -12409,7 +12418,7 @@ export function gerarSeoEstatico({
       .filter(Boolean);
     const lider = lista[0];
     const h1 = "Estados com mais veículos por habitante no Brasil";
-    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela taxa de motorização — veículos totais por 1.000 habitantes (SENATRAN TOTAL + população IBGE, ${competenciaRotulo}). Mesmo critério do ranking interativo: TOTAL ÷ população × 1.000 — toda a frota, não só automóveis. Diferente de /rankings/estados-carros-por-habitante/ (apenas AUTOMOVEL).`;
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela taxa de motorização — veículos totais por 1.000 habitantes (SENATRAN + população IBGE, ${competenciaRotulo}). Mesmo critério do ranking interativo: frota total ÷ população × 1.000 — toda a frota, não só automóveis. Diferente do ranking de estados por carros por habitante (apenas automóveis).`;
     const descricao = lider
       ? `Estados com mais veículos por habitante (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${lider.taxaFmt}/1.000 hab.`
       : `Estados com mais veículos por habitante no Brasil (${competenciaRotulo}, SENATRAN + IBGE).`;
@@ -12435,11 +12444,11 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Qual a diferença entre veículos por habitante e carros por habitante?",
-        resposta: `Veículos por habitante (taxa de motorização) usa a frota TOTAL da SENATRAN — automóveis, motos, caminhões, ônibus e demais tipos — dividida pela população IBGE × 1.000. Carros por habitante em /rankings/estados-carros-por-habitante/ usa só a coluna AUTOMOVEL. O mês de referência desta página é ${competenciaRotulo}.`,
+        resposta: `Veículos por habitante (taxa de motorização) usa a frota total da SENATRAN — automóveis, motos, caminhões, ônibus e demais tipos — dividida pela população IBGE × 1.000. Carros por habitante (ranking de estados por carros por habitante) usa só automóveis. O mês de referência desta página é ${competenciaRotulo}.`,
       },
       {
         pergunta: "Como a taxa de motorização é calculada?",
-        resposta: `Usamos exatamente o mesmo critério do ranking interativo com a frota total: divisão da coluna TOTAL da frota SENATRAN agregada por UF pela população estimada do IBGE, multiplicada por 1.000 (${competenciaRotulo}). Não inventamos números nem cruzamos outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo com a frota total: divisão da frota SENATRAN agregada por UF pela população estimada do IBGE, multiplicada por 1.000 (${competenciaRotulo}). Não inventamos números nem cruzamos outras planilhas.`,
       },
       {
         pergunta: "O ranking inclui o Distrito Federal?",
@@ -12873,7 +12882,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "O ranking usa motocicleta ou a frota total?",
         resposta:
-          "Esta página ordena municípios pela coluna MOTOCICLETA da SENATRAN dividida pela população estimada do IBGE (por 1.000 habitantes) — não a frota total.",
+          "Esta página ordena municípios pelas motocicletas registradas na SENATRAN divididas pela população estimada do IBGE (por 1.000 habitantes) — não a frota total.",
       },
       {
         pergunta: "Posso abrir o ranking interativo de motos por habitante?",
@@ -12998,7 +13007,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "O ranking usa caminhão ou caminhão-trator?",
         resposta:
-          "Esta página ordena municípios pela coluna CAMINHAO da SENATRAN — caminhões, não caminhão-trator nem a frota total.",
+          "Esta página ordena municípios pelos caminhões registrados na SENATRAN — não inclui caminhões-tratores nem a frota total.",
       },
       {
         pergunta:
@@ -13102,7 +13111,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "O ranking usa caminhonete, camioneta ou utilitário?",
         resposta:
-          "Esta página ordena municípios pela coluna CAMINHONETE da SENATRAN — caminhonetes (picapes), não camioneta, utilitário nem a frota total.",
+          "Esta página ordena municípios pelas caminhonetes (picapes) registradas na SENATRAN — não inclui camionetas, utilitários nem a frota total.",
       },
       {
         pergunta:
@@ -13206,7 +13215,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "O ranking inclui micro-ônibus?",
         resposta:
-          "Não. Esta página ordena municípios pela coluna ONIBUS da SENATRAN — ônibus, não micro-ônibus nem a frota total.",
+          "Não. Esta página ordena municípios pelos ônibus registrados na SENATRAN — não inclui micro-ônibus nem a frota total.",
       },
       {
         pergunta: "Posso abrir o ranking interativo de municípios por ônibus?",
@@ -13308,7 +13317,7 @@ export function gerarSeoEstatico({
       return {
         rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
         total: eletrificados,
-        quantidade: `${pctFmt}% · ${formatarNumero(eletrificados)} elétricos e híbridos`,
+        quantidade: `${pctFmt}% · ${formatarNumero(eletrificados)} ${rotuloEletricosHibridos(eletrificados)}`,
         href: c.href,
       };
     });
@@ -13574,7 +13583,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "Como a taxa por habitante é calculada?",
         resposta:
-          "Dividimos as motocicletas registradas na SENATRAN (coluna MOTOCICLETA) pela população estimada do IBGE agregada por UF e multiplicamos por 1.000.",
+          "Dividimos as motocicletas registradas na SENATRAN pela população estimada do IBGE agregada por UF e multiplicamos por 1.000.",
       },
       {
         pergunta:
@@ -13653,7 +13662,7 @@ export function gerarSeoEstatico({
       ? formatarParticipacao(lider.participacaoPct)
       : "";
     const h1 = "Estados com maior proporção de motos na frota do Brasil";
-    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação de motocicletas na frota TOTAL em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: coluna MOTOCICLETA ÷ TOTAL × 100 — sem MOTONETA, ciclomotor ou outras categorias, e sem cruzar outras planilhas.`;
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação de motocicletas na frota TOTAL em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: proporção de motocicletas na frota total — sem motonetas, ciclomotores ou outras categorias, e sem cruzar outras planilhas.`;
     const descricao = lider
       ? `Estados com maior proporção de motos na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
       : `Estados com maior proporção de motos na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -13680,12 +13689,12 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros calcula a proporção de motos na frota por estado?",
-        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão da coluna MOTOCICLETA pela coluna TOTAL da frota SENATRAN agregada por UF (${competenciaRotulo}), multiplicada por 100. MOTONETA, ciclomotor, triciclo e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão das motocicletas pela frota total SENATRAN agregada por UF (${competenciaRotulo}), multiplicada por 100. Motonetas, ciclomotores, triciclos e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
       },
       {
         pergunta: "O ranking inclui motonetas e ciclomotores?",
         resposta:
-          "Não. Só a coluna MOTOCICLETA entra no numerador — o mesmo recorte do indicador motos-pct da SPA. Motoneta, ciclomotor e outras categorias de duas rodas ficam de fora.",
+          "Não. Só as motocicletas entram no numerador — o mesmo recorte do ranking interativo de proporção de motos. Motoneta, ciclomotor e outras categorias de duas rodas ficam de fora.",
       },
       {
         pergunta: "O ranking inclui o Distrito Federal?",
@@ -13799,7 +13808,7 @@ export function gerarSeoEstatico({
       ? formatarParticipacao(lider.participacaoPct)
       : "";
     const h1 = "Cidades com maior proporção de motos na frota do Brasil";
-    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação de motocicletas na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: coluna MOTOCICLETA ÷ TOTAL × 100 — sem MOTONETA, ciclomotor ou outras categorias, e sem cruzar outras planilhas.`;
+    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação de motocicletas na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: proporção de motocicletas na frota total — sem motonetas, ciclomotores ou outras categorias, e sem cruzar outras planilhas.`;
     const descricao = lider
       ? `Cidades com maior proporção de motos na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
       : `Cidades com maior proporção de motos na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -13826,12 +13835,12 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros calcula a proporção de motos na frota por município?",
-        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão da coluna MOTOCICLETA pela coluna TOTAL da frota SENATRAN do município (${competenciaRotulo}), multiplicada por 100. MOTONETA, ciclomotor, triciclo e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão das motocicletas pela frota total SENATRAN do município (${competenciaRotulo}), multiplicada por 100. Motonetas, ciclomotores, triciclos e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
       },
       {
         pergunta: "O ranking inclui motonetas e ciclomotores?",
         resposta:
-          "Não. Só a coluna MOTOCICLETA entra no numerador — o mesmo recorte do indicador motos-pct da SPA. Motoneta, ciclomotor e outras categorias de duas rodas ficam de fora.",
+          "Não. Só as motocicletas entram no numerador — o mesmo recorte do ranking interativo de proporção de motos. Motoneta, ciclomotor e outras categorias de duas rodas ficam de fora.",
       },
       {
         pergunta:
@@ -13977,7 +13986,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "O ranking usa caminhão ou caminhão-trator?",
         resposta:
-          "Esta página ordena UFs pela coluna CAMINHAO da SENATRAN — caminhões, não caminhão-trator nem a frota total.",
+          "Esta página ordena UFs pelos caminhões registrados na SENATRAN — não inclui caminhões-tratores nem a frota total.",
       },
       {
         pergunta: "Posso abrir o ranking interativo de estados por caminhão?",
@@ -14055,7 +14064,7 @@ export function gerarSeoEstatico({
       ? formatarParticipacao(lider.participacaoPct)
       : "";
     const h1 = "Estados com maior proporção de caminhões na frota do Brasil";
-    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação de caminhões na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: coluna CAMINHAO ÷ TOTAL × 100 — sem CAMINHAO TRATOR nem outras categorias, e sem cruzar outras planilhas.`;
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação de caminhões na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: proporção de caminhões na frota total — sem caminhões-tratores nem outras categorias, e sem cruzar outras planilhas.`;
     const descricao = lider
       ? `Estados com maior proporção de caminhões na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
       : `Estados com maior proporção de caminhões na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -14083,12 +14092,12 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros calcula a proporção de caminhões na frota por estado?",
-        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão da coluna CAMINHAO pela coluna TOTAL da frota SENATRAN agregada por UF (${competenciaRotulo}), multiplicada por 100. CAMINHAO TRATOR e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão dos caminhões pela frota total SENATRAN agregada por UF (${competenciaRotulo}), multiplicada por 100. Caminhões-tratores e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
       },
       {
         pergunta: "O ranking inclui caminhão-trator?",
         resposta:
-          "Não. Só a coluna CAMINHAO entra no numerador — o mesmo recorte do indicador tipo-pct com tipo caminhão (preset caminhoes-pct) da SPA. Caminhão-trator fica de fora.",
+          "Não. Só os caminhões entram no numerador — o mesmo recorte do ranking interativo de proporção de caminhões. Caminhão-trator fica de fora.",
       },
       {
         pergunta: "O ranking inclui o Distrito Federal?",
@@ -14209,7 +14218,7 @@ export function gerarSeoEstatico({
       ? formatarParticipacao(lider.participacaoPct)
       : "";
     const h1 = "Cidades com maior proporção de caminhões na frota do Brasil";
-    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação de caminhões na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: coluna CAMINHAO ÷ TOTAL × 100 — sem CAMINHAO TRATOR nem outras categorias, e sem cruzar outras planilhas.`;
+    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação de caminhões na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: proporção de caminhões na frota total — sem caminhões-tratores nem outras categorias, e sem cruzar outras planilhas.`;
     const descricao = lider
       ? `Cidades com maior proporção de caminhões na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
       : `Cidades com maior proporção de caminhões na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -14236,12 +14245,12 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros calcula a proporção de caminhões na frota por município?",
-        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão da coluna CAMINHAO pela coluna TOTAL da frota SENATRAN do município (${competenciaRotulo}), multiplicada por 100. CAMINHAO TRATOR e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão dos caminhões pela frota total SENATRAN do município (${competenciaRotulo}), multiplicada por 100. Caminhões-tratores e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
       },
       {
         pergunta: "O ranking inclui caminhão-trator?",
         resposta:
-          "Não. Só a coluna CAMINHAO entra no numerador — o mesmo recorte do indicador tipo-pct com tipo caminhão (preset caminhoes-pct) da SPA. Caminhão-trator fica de fora.",
+          "Não. Só os caminhões entram no numerador — o mesmo recorte do ranking interativo de proporção de caminhões. Caminhão-trator fica de fora.",
       },
       {
         pergunta:
@@ -14389,7 +14398,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "O ranking usa caminhonete, camioneta ou utilitário?",
         resposta:
-          "Esta página ordena UFs pela coluna CAMINHONETE da SENATRAN — caminhonetes (picapes), não camioneta, utilitário nem a frota total.",
+          "Esta página ordena UFs pelas caminhonetes (picapes) registradas na SENATRAN — não inclui camionetas, utilitários nem a frota total.",
       },
       {
         pergunta:
@@ -14501,7 +14510,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "Quantos ônibus há por estado no Brasil?",
         resposta:
-          "A tabela desta página lista as 27 UFs ordenadas pela coluna ONIBUS da SENATRAN, com quantidade e participação no total nacional.",
+          "A tabela desta página lista as 27 UFs ordenadas pelos ônibus registrados na SENATRAN, com quantidade e participação no total nacional.",
       },
       {
         pergunta: "O ranking inclui o Distrito Federal?",
@@ -14511,7 +14520,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "O ranking inclui micro-ônibus?",
         resposta:
-          "Não. Esta página ordena UFs pela coluna ONIBUS da SENATRAN — ônibus, não micro-ônibus nem a frota total.",
+          "Não. Esta página ordena UFs pelos ônibus registrados na SENATRAN — não inclui micro-ônibus nem a frota total.",
       },
       {
         pergunta: "Posso abrir o ranking interativo de estados por ônibus?",
@@ -14603,7 +14612,7 @@ export function gerarSeoEstatico({
       return {
         rotulo: `${i + 1}. ${e.nome} (${e.uf})`,
         total: eletrificados,
-        quantidade: `${pctFmt}% · ${formatarNumero(eletrificados)} elétricos e híbridos`,
+        quantidade: `${pctFmt}% · ${formatarNumero(eletrificados)} ${rotuloEletricosHibridos(eletrificados)}`,
         href: `../../estado/${e.uf.toLowerCase()}/`,
       };
     });
@@ -14746,10 +14755,10 @@ export function gerarSeoEstatico({
     const canonical = `${URL_BASE}/rankings/cidades-crescimento-frota/`;
     const titulo =
       "Cidades onde a frota de veículos mais cresceu no Brasil — Ranking SENATRAN | Quantos Carros";
-    const destaques = lista.map((c) => {
+    const destaques = lista.map((c, i) => {
       const pctFmt = formatarCrescimentoPct(c.crescimentoPct);
       return {
-        rotulo: `${c.nome} (${c.uf})`,
+        rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
         total: c.frotaAtual,
         quantidade: `${pctFmt} · ${formatarNumero(c.frotaInicial)} (${c.rotuloInicial}) → ${formatarNumero(c.frotaAtual)} (${c.rotuloAtual})`,
         href: c.href,
@@ -14894,10 +14903,10 @@ export function gerarSeoEstatico({
     const canonical = `${URL_BASE}/rankings/estados-crescimento-frota/`;
     const titulo =
       "Estados onde a frota de veículos mais cresceu no Brasil — Ranking SENATRAN | Quantos Carros";
-    const destaques = lista.map((e) => {
+    const destaques = lista.map((e, i) => {
       const pctFmt = formatarCrescimentoPct(e.crescimentoPct);
       return {
-        rotulo: `${e.nome} (${e.uf})`,
+        rotulo: `${i + 1}. ${e.nome} (${e.uf})`,
         total: e.frotaAtual,
         quantidade: `${pctFmt} · ${formatarNumero(e.frotaInicial)} (${e.rotuloInicial}) → ${formatarNumero(e.frotaAtual)} (${e.rotuloAtual})`,
         href: `../../estado/${e.uf.toLowerCase()}/`,
