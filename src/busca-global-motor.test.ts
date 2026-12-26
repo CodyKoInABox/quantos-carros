@@ -1569,6 +1569,45 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       buscarGlobal("estados do nordeste com maior proporção de motos", ctxNl)[0]
         ?.href,
     ).toBe("#/ranking/estados?indicador=motos-pct&regiao=nordeste");
+    // tipo-pct: proporção/percentual/participação de outros tipos SENATRAN.
+    expect(
+      buscarGlobal("cidades com maior proporção de caminhões", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhao&indicador=tipo-pct");
+    expect(
+      buscarGlobal("cidades com maior percentual de ônibus", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct");
+    expect(
+      buscarGlobal("estados com maior proporção de caminhões", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=caminhao&indicador=tipo-pct");
+    expect(
+      buscarGlobal("estados com maior participação de caminhonetes", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/estados?tipo=caminhonete&indicador=tipo-pct");
+    expect(
+      buscarGlobal("cidades com maior proporção de carros", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=automovel&indicador=tipo-pct");
+    // Sem lexema de %: volume absoluto permanece em ?tipo= (sem indicador).
+    expect(buscarGlobal("cidades com mais caminhões", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?tipo=caminhao",
+    );
+    expect(
+      buscarGlobal("cidades de mg com maior proporção de caminhões", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhao&indicador=tipo-pct&uf=mg");
+    expect(
+      buscarGlobal("cidades do sul com maior percentual de ônibus", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct&regiao=sul");
+    expect(
+      buscarGlobal(
+        "estados do sul com maior participação de caminhões",
+        ctxNl,
+      )[0]?.href,
+    ).toBe("#/ranking/estados?tipo=caminhao&indicador=tipo-pct&regiao=sul");
+    // Motos-pct não regrede.
+    expect(
+      buscarGlobal("cidades com maior proporção de motos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=motos-pct");
     expect(
       buscarGlobal("estados do sul com mais carros por habitante", ctxNl)[0]
         ?.href,

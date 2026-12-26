@@ -7,6 +7,7 @@ import {
   detectarPaginasIntencao,
   detectarSlugDimensaoIntencao,
   detectarSlugDimensaoMunicipioIntencao,
+  detectarSlugTipoPctRankingIntencao,
   detectarSlugTipoRankingIntencao,
   ehHrefEstadoRegiaoTematicoIntencao,
   ehHrefMunicipioTematicoIntencao,
@@ -47,6 +48,8 @@ import {
   temIntencaoCrescimentoRankingTokens,
   temIntencaoMotosPctTokens,
   temIntencaoPorHabitanteTokens,
+  temIntencaoTipoPctTokens,
+  temLexPctFrotaTokens,
   temTokenEletricoHibrido,
   ehHrefCompararIntencao,
   ehHrefRankingMmIntencao,
@@ -61,8 +64,10 @@ import {
   hashCompararModelosIntencao,
   hashCompararRegioesIntencao,
   hashRankingEstadosTipoIntencao,
+  hashRankingEstadosTipoPctIntencao,
   hashRankingMmUfIntencao,
   hashRankingMunicipiosTipoIntencao,
+  hashRankingMunicipiosTipoPctIntencao,
   hashTemaEstadoIntencao,
   hashTemaMunicipioIntencao,
   hashTemaRegiaoIntencao,
@@ -406,6 +411,68 @@ describe("detectarPaginasIntencao", () => {
     expect(detectarPaginasIntencao(["ranking", "de", "caminhoes"])).toEqual([
       hashRankingMunicipiosTipoIntencao("caminhao"),
     ]);
+    // tipo-pct: proporção/percentual/participação + tipo SENATRAN.
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "caminhoes",
+      ]),
+    ).toEqual([hashRankingMunicipiosTipoPctIntencao("caminhao")]);
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "maior",
+        "percentual",
+        "de",
+        "onibus",
+      ]),
+    ).toEqual([hashRankingMunicipiosTipoPctIntencao("onibus")]);
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "caminhoes",
+      ]),
+    ).toEqual([hashRankingEstadosTipoPctIntencao("caminhao")]);
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "maior",
+        "participacao",
+        "de",
+        "caminhonetes",
+      ]),
+    ).toEqual([hashRankingEstadosTipoPctIntencao("caminhonete")]);
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "carros",
+      ]),
+    ).toEqual([hashRankingMunicipiosTipoPctIntencao("automovel")]);
+    // Motos-pct não regrede para tipo-pct.
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "motos",
+      ]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO]);
     expect(detectarPaginasIntencao(["ranking"])).toEqual([
       HASH_RANKING_INTENCAO,
     ]);
@@ -606,6 +673,16 @@ describe("detectarPaginasIntencao", () => {
     expect(HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO).toBe(
       "#/ranking/estados?indicador=motos-pct",
     );
+    // tipo-pct: `tipo` antes de `indicador` (hashRankingMunicipios/Estados).
+    expect(hashRankingMunicipiosTipoPctIntencao("caminhao")).toBe(
+      "#/ranking/municipios?tipo=caminhao&indicador=tipo-pct",
+    );
+    expect(hashRankingEstadosTipoPctIntencao("onibus")).toBe(
+      "#/ranking/estados?tipo=onibus&indicador=tipo-pct",
+    );
+    expect(hashRankingMunicipiosTipoPctIntencao("automovel")).toBe(
+      "#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
+    );
   });
 
   it("temIntencaoMotosPctTokens — proporção / percentual / mais moto que carro", () => {
@@ -649,6 +726,51 @@ describe("detectarPaginasIntencao", () => {
     expect(temIntencaoMotosPctTokens(["proporcao", "de", "carros"])).toBe(
       false,
     );
+  });
+
+  it("temIntencaoTipoPctTokens — proporção de tipos SENATRAN (não motos)", () => {
+    expect(
+      temLexPctFrotaTokens(["maior", "proporcao", "de", "caminhoes"]),
+    ).toBe(true);
+    expect(
+      temIntencaoTipoPctTokens(["maior", "proporcao", "de", "caminhoes"]),
+    ).toBe(true);
+    expect(
+      temIntencaoTipoPctTokens(["maior", "percentual", "de", "caminhonetes"]),
+    ).toBe(true);
+    expect(
+      temIntencaoTipoPctTokens([
+        "participacao",
+        "de",
+        "onibus",
+        "por",
+        "cidade",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoTipoPctTokens(["maior", "proporcao", "de", "carros"]),
+    ).toBe(true);
+    expect(
+      temIntencaoTipoPctTokens(["maior", "percentual", "de", "automoveis"]),
+    ).toBe(true);
+    expect(detectarSlugTipoPctRankingIntencao(["caminhoes"])).toBe("caminhao");
+    expect(detectarSlugTipoPctRankingIntencao(["caminhonetes"])).toBe(
+      "caminhonete",
+    );
+    expect(detectarSlugTipoPctRankingIntencao(["onibus"])).toBe("onibus");
+    expect(detectarSlugTipoPctRankingIntencao(["carros"])).toBe("automovel");
+    expect(detectarSlugTipoPctRankingIntencao(["automoveis"])).toBe(
+      "automovel",
+    );
+    // Volume absoluto sem lexema de % não é tipo-pct.
+    expect(
+      temIntencaoTipoPctTokens(["cidades", "com", "mais", "caminhoes"]),
+    ).toBe(false);
+    // Motos continuam em motos-pct (não tipo-pct).
+    expect(temIntencaoTipoPctTokens(["proporcao", "de", "motos"])).toBe(false);
+    expect(temIntencaoMotosPctTokens(["proporcao", "de", "motos"])).toBe(true);
+    // Sem tipo concreto.
+    expect(temIntencaoTipoPctTokens(["maior", "proporcao"])).toBe(false);
   });
 
   it("temIntencaoPorHabitanteTokens — habitante / hab / per capita / por mil", () => {
@@ -1488,6 +1610,26 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       "porcentagem de motos por estado",
       HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
     ],
+    [
+      "cidades com maior proporção de caminhões",
+      hashRankingMunicipiosTipoPctIntencao("caminhao"),
+    ],
+    [
+      "cidades com maior percentual de ônibus",
+      hashRankingMunicipiosTipoPctIntencao("onibus"),
+    ],
+    [
+      "estados com maior proporção de caminhões",
+      hashRankingEstadosTipoPctIntencao("caminhao"),
+    ],
+    [
+      "estados com maior participação de caminhonetes",
+      hashRankingEstadosTipoPctIntencao("caminhonete"),
+    ],
+    [
+      "cidades com maior proporção de carros",
+      hashRankingMunicipiosTipoPctIntencao("automovel"),
+    ],
     ["estados com mais carros", HASH_RANKING_ESTADOS_INTENCAO],
     ["estados com mais veiculos", HASH_RANKING_ESTADOS_INTENCAO],
     ["ranking de estados", HASH_RANKING_ESTADOS_INTENCAO],
@@ -1818,6 +1960,40 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       hashRankingEstadosComRegiaoIntencao(
         HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
         "nordeste",
+      ),
+    ]);
+    // tipo-pct + UF / região.
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades de mg com maior proporção de caminhões",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComUfIntencao(
+        hashRankingMunicipiosTipoPctIntencao("caminhao"),
+        "MG",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades do sul com maior percentual de ônibus",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComRegiaoIntencao(
+        hashRankingMunicipiosTipoPctIntencao("onibus"),
+        "sul",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados do sul com maior participação de caminhões",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingEstadosComRegiaoIntencao(
+        hashRankingEstadosTipoPctIntencao("caminhao"),
+        "sul",
       ),
     ]);
     expect(

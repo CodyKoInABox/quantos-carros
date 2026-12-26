@@ -76,6 +76,27 @@ export const HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO =
  */
 export const HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=motos-pct";
+
+/**
+ * Hash `#/ranking/municipios?tipo=<slug>&indicador=tipo-pct` — contrato real
+ * de `hashRankingMunicipios` (`tipo` antes de `indicador`; slug de `slugTipo`).
+ */
+export function hashRankingMunicipiosTipoPctIntencao(slug: string): string {
+  return (
+    HASH_RANKING_MUNICIPIOS_INTENCAO + "?tipo=" + slug + "&indicador=tipo-pct"
+  );
+}
+
+/**
+ * Hash `#/ranking/estados?tipo=<slug>&indicador=tipo-pct` — mesmo contrato de
+ * `hashRankingEstados` / `reconciliarTipoIndicador`.
+ */
+export function hashRankingEstadosTipoPctIntencao(slug: string): string {
+  return (
+    HASH_RANKING_ESTADOS_INTENCAO + "?tipo=" + slug + "&indicador=tipo-pct"
+  );
+}
+
 /**
  * Elétricos e híbridos — `?indicador=eletricos` em `#/ranking/municipios`
  * (`ranking-municipios.ts` / `hashRankingMunicipios`).
@@ -958,6 +979,26 @@ export function temIntencaoCrescimentoRankingTokens(
 }
 
 /**
+ * True se a consulta cita lexema de proporção / percentual / participação
+ * na frota (vocabulário compartilhado por `motos-pct` e `tipo-pct`).
+ */
+export function temLexPctFrotaTokens(tokens: readonly string[]): boolean {
+  const set = new Set(tokens);
+  return (
+    set.has("proporcao") ||
+    set.has("proporcoes") ||
+    set.has("percentual") ||
+    set.has("percentuais") ||
+    set.has("porcentagem") ||
+    set.has("porcentagens") ||
+    set.has("porcentual") ||
+    set.has("participacao") ||
+    set.has("participacoes") ||
+    set.has("pct")
+  );
+}
+
+/**
  * True se a consulta pede participação / proporção / percentual de motos na
  * frota (`?indicador=motos-pct`), ou o contraste “mais moto(s) que carro(s)”.
  * Não cobre volume absoluto (“mais motos”) nem taxa per capita.
@@ -968,18 +1009,7 @@ export function temIntencaoMotosPctTokens(tokens: readonly string[]): boolean {
   // Per capita é outro indicador (`motocicletas-por-mil`).
   if (temIntencaoPorHabitanteTokens(tokens)) return false;
 
-  const temPctLex =
-    set.has("proporcao") ||
-    set.has("proporcoes") ||
-    set.has("percentual") ||
-    set.has("percentuais") ||
-    set.has("porcentagem") ||
-    set.has("porcentagens") ||
-    set.has("porcentual") ||
-    set.has("participacao") ||
-    set.has("participacoes") ||
-    set.has("pct");
-  if (temPctLex) return true;
+  if (temLexPctFrotaTokens(tokens)) return true;
 
   // “onde tem mais moto que carro” / “mais motos que carros”.
   const temCarro =
@@ -988,6 +1018,43 @@ export function temIntencaoMotosPctTokens(tokens: readonly string[]): boolean {
     set.has("automovel") ||
     set.has("automoveis");
   return set.has("mais") && set.has("que") && temCarro;
+}
+
+/**
+ * Slug `?tipo=` para `indicador=tipo-pct`. Reusa os tipos de
+ * `detectarSlugTipoRankingIntencao` e ainda aceita automóvel
+ * (`carro`/`carros`/`automovel`) — volume absoluto de carros continua no
+ * total; só a fatia percentual usa `tipo=automovel`. Motocicleta fica em
+ * `motos-pct` (não compete aqui).
+ */
+export function detectarSlugTipoPctRankingIntencao(
+  tokens: readonly string[],
+): string | null {
+  const slug = detectarSlugTipoRankingIntencao(tokens);
+  if (slug) return slug;
+  const set = new Set(tokens);
+  if (
+    set.has("automovel") ||
+    set.has("automoveis") ||
+    set.has("carro") ||
+    set.has("carros")
+  ) {
+    return "automovel";
+  }
+  return null;
+}
+
+/**
+ * True se a consulta pede % / proporção / participação de um tipo SENATRAN
+ * concreto (`?tipo=<slug>&indicador=tipo-pct`). Motos ficam em
+ * `temIntencaoMotosPctTokens`. Não cobre volume absoluto (“mais caminhões”).
+ */
+export function temIntencaoTipoPctTokens(tokens: readonly string[]): boolean {
+  if (!temLexPctFrotaTokens(tokens)) return false;
+  if (temIntencaoPorHabitanteTokens(tokens)) return false;
+  // Motos têm indicador dedicado (`motos-pct`).
+  if (temIntencaoMotosPctTokens(tokens)) return false;
+  return detectarSlugTipoPctRankingIntencao(tokens) != null;
 }
 
 const TOKENS_BRASIL = new Set([
@@ -1963,6 +2030,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temEletricoHibrido = temTokenEletricoHibrido(set);
   const temCrescimentoRank = temIntencaoCrescimentoRankingTokens(tokens);
   const temMotosPct = temIntencaoMotosPctTokens(tokens);
+  const temTipoPct = temIntencaoTipoPctTokens(tokens);
   const temCidade =
     set.has("cidades") ||
     set.has("cidade") ||
@@ -1992,6 +2060,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       temMaisFrota ||
       temCrescimentoRank ||
       temMotosPct ||
+      temTipoPct ||
       (temHabitante &&
         (temCarro ||
           temMoto ||
@@ -2002,6 +2071,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   // Tipo SENATRAN concreto (caminhão, ônibus…) — slugs reais de `slugTipo`.
   // Motocicleta permanece no atalho dedicado de motos acima/abaixo.
   const slugTipoRank = detectarSlugTipoRankingIntencao(tokens);
+  const slugTipoPct = detectarSlugTipoPctRankingIntencao(tokens);
 
   // Ranking de exclusivos → página de exclusivos (não o ranking de frota).
   if (temRanking && !temExclusivo) {
@@ -2038,6 +2108,12 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     } else if (temMotosPct) {
       // “cidades com maior proporção de motos” / “onde tem mais moto que carro”.
       out.push(HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO);
+    } else if (temTipoPct && slugTipoPct && temEstadoTok) {
+      // “estados com maior proporção de caminhões/…” → `?tipo=&indicador=tipo-pct`.
+      out.push(hashRankingEstadosTipoPctIntencao(slugTipoPct));
+    } else if (temTipoPct && slugTipoPct) {
+      // “cidades com maior percentual de ônibus/…” → municípios · tipo-pct.
+      out.push(hashRankingMunicipiosTipoPctIntencao(slugTipoPct));
     } else if (temCidade && temMoto && !temCarro) {
       // “cidades/municípios com mais motos”.
       out.push(HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO);

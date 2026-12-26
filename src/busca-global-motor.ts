@@ -44,6 +44,8 @@ import {
   HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+  hashRankingEstadosTipoPctIntencao,
+  hashRankingMunicipiosTipoPctIntencao,
   interpretarIntencaoBuscaGlobal,
   type IntencaoBuscaGlobal,
   type SlugTemaIntencao,
@@ -522,6 +524,83 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Maior % de caminhões",
+    detalhe: "ranking · municípios",
+    href: hashRankingMunicipiosTipoPctIntencao("caminhao"),
+    aliases: [
+      "cidades com maior proporcao de caminhoes",
+      "cidades com maior percentual de caminhoes",
+      "participacao de caminhoes por cidade",
+    ],
+  },
+  {
+    titulo: "Estados · % de caminhões",
+    detalhe: "ranking · estados",
+    href: hashRankingEstadosTipoPctIntencao("caminhao"),
+    aliases: [
+      "estados com maior proporcao de caminhoes",
+      "estados com maior percentual de caminhoes",
+      "participacao de caminhoes por estado",
+    ],
+  },
+  {
+    titulo: "Maior % de caminhonetes",
+    detalhe: "ranking · municípios",
+    href: hashRankingMunicipiosTipoPctIntencao("caminhonete"),
+    aliases: [
+      "cidades com maior proporcao de caminhonetes",
+      "cidades com maior percentual de caminhonetes",
+    ],
+  },
+  {
+    titulo: "Maior % de ônibus",
+    detalhe: "ranking · municípios",
+    href: hashRankingMunicipiosTipoPctIntencao("onibus"),
+    aliases: [
+      "cidades com maior proporcao de onibus",
+      "cidades com maior percentual de onibus",
+      "participacao de onibus por cidade",
+    ],
+  },
+  {
+    titulo: "Estados · % de ônibus",
+    detalhe: "ranking · estados",
+    href: hashRankingEstadosTipoPctIntencao("onibus"),
+    aliases: [
+      "estados com maior proporcao de onibus",
+      "estados com maior percentual de onibus",
+      "participacao de onibus por estado",
+    ],
+  },
+  {
+    titulo: "Maior % de automóveis",
+    detalhe: "ranking · municípios",
+    href: hashRankingMunicipiosTipoPctIntencao("automovel"),
+    aliases: [
+      "cidades com maior proporcao de carros",
+      "cidades com maior percentual de automoveis",
+      "participacao de automoveis por cidade",
+    ],
+  },
+  {
+    titulo: "Estados · % de automóveis",
+    detalhe: "ranking · estados",
+    href: hashRankingEstadosTipoPctIntencao("automovel"),
+    aliases: [
+      "estados com maior proporcao de carros",
+      "estados com maior percentual de automoveis",
+    ],
+  },
+  {
+    titulo: "Estados · % de caminhonetes",
+    detalhe: "ranking · estados",
+    href: hashRankingEstadosTipoPctIntencao("caminhonete"),
+    aliases: [
+      "estados com maior proporcao de caminhonetes",
+      "estados com maior percentual de caminhonetes",
+    ],
+  },
+  {
     titulo: "Ranking de marcas",
     detalhe: "ranking · marcas",
     href: HASH_RANKING_MARCAS_INTENCAO,
@@ -666,6 +745,38 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   },
   [HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO]: {
     titulo: "Estados · % de motos",
+    detalhe: "ranking · estados",
+  },
+  [hashRankingMunicipiosTipoPctIntencao("caminhao")]: {
+    titulo: "Maior % de caminhões",
+    detalhe: "ranking · municípios",
+  },
+  [hashRankingEstadosTipoPctIntencao("caminhao")]: {
+    titulo: "Estados · % de caminhões",
+    detalhe: "ranking · estados",
+  },
+  [hashRankingMunicipiosTipoPctIntencao("caminhonete")]: {
+    titulo: "Maior % de caminhonetes",
+    detalhe: "ranking · municípios",
+  },
+  [hashRankingEstadosTipoPctIntencao("caminhonete")]: {
+    titulo: "Estados · % de caminhonetes",
+    detalhe: "ranking · estados",
+  },
+  [hashRankingMunicipiosTipoPctIntencao("onibus")]: {
+    titulo: "Maior % de ônibus",
+    detalhe: "ranking · municípios",
+  },
+  [hashRankingEstadosTipoPctIntencao("onibus")]: {
+    titulo: "Estados · % de ônibus",
+    detalhe: "ranking · estados",
+  },
+  [hashRankingMunicipiosTipoPctIntencao("automovel")]: {
+    titulo: "Maior % de automóveis",
+    detalhe: "ranking · municípios",
+  },
+  [hashRankingEstadosTipoPctIntencao("automovel")]: {
+    titulo: "Estados · % de automóveis",
     detalhe: "ranking · estados",
   },
   [HASH_RANKING_MARCAS_INTENCAO]: {
