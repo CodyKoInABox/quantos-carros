@@ -20,6 +20,7 @@ import {
   atualizarMetaPorRota,
   breadcrumbPorRota,
   cortarNoLimiteSeo,
+  filtrosMunicipiosEstadoDoHash,
   filtrosPesquisaDoHash,
   filtrosRankingDoHash,
   filtrosRankingMmDoHash,
@@ -1546,6 +1547,120 @@ describe("seo-meta — metadados por rota", () => {
     expect(ld.itemListElement[3].item).toBe(
       URL_CANONICA + "regiao/sudeste/marcas/",
     );
+  });
+
+  it("atualizarMetaPorRota deriva ?indicador= da tabela de municípios em #/estado/<UF>", () => {
+    const attrs = new Map<string, string>();
+    const scripts = new Map<string, { textContent: string }>();
+    const doc = {
+      title: "",
+      querySelector: (sel: string) => {
+        const chaves: Record<string, string> = {
+          'meta[name="description"]': "description",
+          'meta[property="og:title"]': "og:title",
+          'meta[property="og:description"]': "og:description",
+          'meta[property="og:url"]': "og:url",
+          'meta[name="twitter:title"]': "twitter:title",
+          'meta[name="twitter:description"]': "twitter:description",
+          'link[rel="canonical"]': "canonical",
+        };
+        const chave = chaves[sel];
+        if (!chave) return null;
+        return {
+          setAttribute: (_n: string, v: string) => void attrs.set(chave, v),
+        };
+      },
+      getElementById: (id: string) => {
+        const s = scripts.get(id);
+        if (!s) return null;
+        return {
+          get textContent() {
+            return s.textContent;
+          },
+          set textContent(v: string) {
+            s.textContent = v;
+          },
+          remove: () => void scripts.delete(id),
+        };
+      },
+      createElement: () => ({ type: "", id: "", textContent: "" }),
+      head: {
+        appendChild: (el: { id: string; textContent: string }) => {
+          scripts.set(el.id, { textContent: el.textContent });
+        },
+      },
+    };
+
+    const hubTitulo = metaPorRota(lerRota("#/estado/SP")).titulo;
+
+    atualizarMetaPorRota(lerRota("#/estado/SP"), doc, {
+      hash: "#/estado/SP?indicador=idade-media",
+      nomeEstado: "São Paulo",
+    });
+    expect(doc.title).toMatch(/frota mais antiga/i);
+    expect(doc.title).not.toMatch(/nova/i);
+    expect(doc.title).not.toBe(hubTitulo);
+    expect(attrs.get("description")).toMatch(/frota mais antiga|idade média/i);
+    expect(attrs.get("og:title")).toBe(doc.title);
+    expect(attrs.get("og:description")).toBe(attrs.get("description"));
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "estado/sp/");
+    expect(attrs.get("og:url")).toBe(URL_CANONICA + "estado/sp/");
+
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/estado/SP"), doc, {
+      hash: "#/estado/SP?indicador=idade-media&ord=valor-asc",
+      nomeEstado: "São Paulo",
+    });
+    expect(doc.title).toMatch(/frota mais nova/i);
+    expect(doc.title).not.toMatch(/antiga/i);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "estado/sp/");
+
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/estado/SP"), doc, {
+      hash: "#/estado/SP?indicador=idade-media&ord=valor-desc",
+      nomeEstado: "São Paulo",
+    });
+    expect(doc.title).toMatch(/frota mais antiga/i);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "estado/sp/");
+
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/estado/MG"), doc, {
+      hash: "#/estado/MG?indicador=eletricos-pct",
+      nomeEstado: "Minas Gerais",
+    });
+    expect(doc.title).toMatch(/elétrico/i);
+    expect(doc.title).not.toMatch(/menor/i);
+    expect(attrs.get("description")).toMatch(/elétrico|híbrido/i);
+    expect(attrs.get("og:title")).toBe(doc.title);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "estado/mg/");
+
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/estado/MG"), doc, {
+      hash: "#/estado/MG?indicador=eletricos-pct&ord=valor-asc",
+      nomeEstado: "Minas Gerais",
+    });
+    expect(doc.title).toMatch(/menor|proporção|%/i);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "estado/mg/");
+
+    // Hub sem indicador permanece o título padrão; canonical limpo.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/estado/SP"), doc, {
+      hash: "#/estado/SP",
+    });
+    expect(doc.title).toBe(hubTitulo);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "estado/sp/");
+
+    expect(
+      filtrosMunicipiosEstadoDoHash("#/estado/SP?indicador=idade-media"),
+    ).toEqual({ indicadorMunicipiosEstado: "idade-media" });
+    expect(
+      filtrosMunicipiosEstadoDoHash(
+        "#/estado/SP?indicador=eletricos-pct&ord=valor-asc",
+      ),
+    ).toEqual({
+      indicadorMunicipiosEstado: "eletricos-pct",
+      municipiosEstadoOrdemAsc: true,
+    });
   });
 
   it("#/municipio/3550308/<tema> personaliza título, description, canonical da cidade e breadcrumb", () => {

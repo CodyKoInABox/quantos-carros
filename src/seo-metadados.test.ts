@@ -36,10 +36,13 @@ import {
   tituloPesquisaBusca,
   comparativoRankingTerritorioSeo,
   cortarDescricaoSeo,
+  descricaoMunicipiosEstadoBusca,
   descricaoRankingMmBusca,
   descricaoRankingTerritorioBusca,
   exclusivasRankingMmSeoValido,
+  hashEstadoMunicipiosSeo,
   hashRankingMmSeo,
+  indicadorMunicipiosEstadoSeoValido,
   limparFinalDescricaoSeo,
   porteRankingSeoValido,
   rankingFiltroExtraDoHash,
@@ -48,6 +51,7 @@ import {
   rankingOrdemDescDoHash,
   recorteRankingSeo,
   tituloJaIncluiEscopoSeo,
+  tituloMunicipiosEstadoBusca,
   tituloRankingMmBusca,
   tituloRankingTerritorioBusca,
   urlCanonicoBrasil,
@@ -68,6 +72,7 @@ import {
   LIMITE_DESC_MAX_PADRAO,
   LIMITE_DESC_MIN,
   LIMITE_TITULO_SEO,
+  filtrosMunicipiosEstadoDoHash,
   filtrosRankingDoHash,
   inserirEscopoNoTituloSeo,
   metaPorRota,
@@ -2936,5 +2941,210 @@ describe("seo-metadados — idade-media nova × antiga e exclusivos carros × mo
     expect(descricaoExclusivosBusca({ grupoExclusivo: "motos" })).not.toMatch(
       /carros e motos/i,
     );
+  });
+});
+
+describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct", () => {
+  const urlSp = "https://codykoinabox.github.io/quantos-carros/estado/sp/";
+  const hubSp = frasesSeoPorRota(lerRota("#/estado/SP"));
+
+  it("indicadorMunicipiosEstadoSeoValido aceita só idade-media e eletricos-pct", () => {
+    expect(indicadorMunicipiosEstadoSeoValido("idade-media")).toBe(
+      "idade-media",
+    );
+    expect(indicadorMunicipiosEstadoSeoValido("eletricos-pct")).toBe(
+      "eletricos-pct",
+    );
+    expect(indicadorMunicipiosEstadoSeoValido("IDADE-MEDIA")).toBe(
+      "idade-media",
+    );
+    expect(indicadorMunicipiosEstadoSeoValido("crescimento")).toBeNull();
+    expect(indicadorMunicipiosEstadoSeoValido("total")).toBeNull();
+    expect(indicadorMunicipiosEstadoSeoValido("")).toBeNull();
+    expect(indicadorMunicipiosEstadoSeoValido(null)).toBeNull();
+  });
+
+  it("hub #/estado/<UF> sem indicador permanece inalterado", () => {
+    expect(hubSp.titulo).toMatch(/Quantos carros tem em SP/i);
+    expect(hubSp.descricao).toMatch(/Frota de veículos em SP/i);
+    expect(hubSp.hash).toBe("#/estado/SP");
+    expect(hubSp.url).toBe(urlSp);
+    expect(hubSp.ogTitle).toBe(hubSp.titulo);
+    expect(hubSp.ogDescription).toBe(hubSp.descricao);
+    expect(tituloMunicipiosEstadoBusca("SP", {})).toBeNull();
+    expect(descricaoMunicipiosEstadoBusca("SP", {})).toBeNull();
+    expect(hashEstadoMunicipiosSeo("SP", {})).toBe("#/estado/SP");
+    expect(filtrosMunicipiosEstadoDoHash("#/estado/SP")).toEqual({});
+    expect(filtrosMunicipiosEstadoDoHash("#/estado/SP?q=campinas")).toEqual({});
+    expect(
+      filtrosMunicipiosEstadoDoHash("#/estado/SP/cores?indicador=idade-media"),
+    ).toEqual({});
+  });
+
+  it("idade-media: padrão/desc = frota mais antiga; asc = frota mais nova", () => {
+    const padrao = frasesSeoPorRota(lerRota("#/estado/SP"), {
+      indicadorMunicipiosEstado: "idade-media",
+      nomeEstado: "São Paulo",
+    });
+    expect(padrao.titulo).toMatch(/frota mais antiga/i);
+    expect(padrao.titulo).not.toMatch(/nova/i);
+    expect(padrao.titulo).toMatch(/São Paulo \(SP\)|em SP/i);
+    expect(padrao.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(padrao.descricao).toMatch(/frota mais antiga|idade média/i);
+    expect(padrao.descricao).not.toMatch(/frota mais nova/i);
+    expect(padrao.descricao.length).toBeGreaterThanOrEqual(LIMITE_DESC_MIN);
+    expect(padrao.descricao.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+    expect(padrao.hash).toBe("#/estado/SP?indicador=idade-media");
+    expect(padrao.url).toBe(urlSp);
+    expect(padrao.ogTitle).toBe(padrao.titulo);
+    expect(padrao.ogDescription).toBe(padrao.descricao);
+    expect(padrao.titulo).not.toBe(hubSp.titulo);
+    expect(padrao.descricao).not.toBe(hubSp.descricao);
+
+    const desc = frasesSeoPorRota(lerRota("#/estado/SP"), {
+      indicadorMunicipiosEstado: "idade-media",
+      municipiosEstadoOrdemDesc: true,
+      nomeEstado: "São Paulo",
+    });
+    expect(desc.titulo).toMatch(/frota mais antiga/i);
+    expect(desc.titulo).not.toMatch(/nova/i);
+    expect(desc.descricao).toMatch(/frota mais antiga|idade média/i);
+    expect(desc.hash).toBe("#/estado/SP?indicador=idade-media&ord=valor-desc");
+    expect(desc.url).toBe(urlSp);
+
+    const asc = frasesSeoPorRota(lerRota("#/estado/SP"), {
+      indicadorMunicipiosEstado: "idade-media",
+      municipiosEstadoOrdemAsc: true,
+      nomeEstado: "São Paulo",
+    });
+    expect(asc.titulo).toMatch(/frota mais nova/i);
+    expect(asc.titulo).not.toMatch(/antiga/i);
+    expect(asc.descricao).toMatch(/frota mais nova|idade média/i);
+    expect(asc.descricao).not.toMatch(/frota mais antiga/i);
+    expect(asc.hash).toBe("#/estado/SP?indicador=idade-media&ord=valor-asc");
+    expect(asc.url).toBe(urlSp);
+    expect(asc.ogTitle).toBe(asc.titulo);
+    expect(asc.ogDescription).toBe(asc.descricao);
+    expect(asc.titulo).not.toBe(padrao.titulo);
+  });
+
+  it("eletricos-pct: padrão/desc = maior %; asc = menor proporção", () => {
+    const padrao = frasesSeoPorRota(lerRota("#/estado/MG"), {
+      indicadorMunicipiosEstado: "eletricos-pct",
+      nomeEstado: "Minas Gerais",
+    });
+    expect(padrao.titulo).toMatch(/elétrico/i);
+    expect(padrao.titulo).toMatch(/%|proporção|híbrido/i);
+    expect(padrao.titulo).not.toMatch(/menor/i);
+    expect(padrao.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(padrao.descricao).toMatch(/elétrico|híbrido/i);
+    expect(padrao.descricao).toMatch(/maior|participação/i);
+    expect(padrao.descricao).not.toMatch(/menor proporção/i);
+    expect(padrao.descricao.length).toBeGreaterThanOrEqual(LIMITE_DESC_MIN);
+    expect(padrao.descricao.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+    expect(padrao.hash).toBe("#/estado/MG?indicador=eletricos-pct");
+    expect(padrao.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/mg/",
+    );
+    expect(padrao.ogTitle).toBe(padrao.titulo);
+    expect(padrao.ogDescription).toBe(padrao.descricao);
+
+    const desc = frasesSeoPorRota(lerRota("#/estado/MG"), {
+      indicadorMunicipiosEstado: "eletricos-pct",
+      municipiosEstadoOrdemDesc: true,
+      nomeEstado: "Minas Gerais",
+    });
+    expect(desc.titulo).toMatch(/elétrico/i);
+    expect(desc.titulo).not.toMatch(/menor/i);
+    expect(desc.hash).toBe(
+      "#/estado/MG?indicador=eletricos-pct&ord=valor-desc",
+    );
+    expect(desc.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/mg/",
+    );
+
+    const asc = frasesSeoPorRota(lerRota("#/estado/MG"), {
+      indicadorMunicipiosEstado: "eletricos-pct",
+      municipiosEstadoOrdemAsc: true,
+      nomeEstado: "Minas Gerais",
+    });
+    expect(asc.titulo).toMatch(/menor|proporção|%/i);
+    expect(asc.titulo).toMatch(/elétrico/i);
+    expect(asc.descricao).toMatch(/menor proporção|menor %/i);
+    expect(asc.hash).toBe("#/estado/MG?indicador=eletricos-pct&ord=valor-asc");
+    expect(asc.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/mg/",
+    );
+    expect(asc.ogTitle).toBe(asc.titulo);
+    expect(asc.ogDescription).toBe(asc.descricao);
+    expect(asc.titulo).not.toBe(padrao.titulo);
+  });
+
+  it("filtrosMunicipiosEstadoDoHash / metaPorRota derivam do hash SPA", () => {
+    expect(
+      filtrosMunicipiosEstadoDoHash("#/estado/SP?indicador=idade-media"),
+    ).toEqual({ indicadorMunicipiosEstado: "idade-media" });
+    expect(
+      filtrosMunicipiosEstadoDoHash(
+        "#/estado/SP?indicador=idade-media&ord=valor-asc",
+      ),
+    ).toEqual({
+      indicadorMunicipiosEstado: "idade-media",
+      municipiosEstadoOrdemAsc: true,
+    });
+    expect(
+      filtrosMunicipiosEstadoDoHash(
+        "#/estado/SP?indicador=idade-media&ord=valor-desc",
+      ),
+    ).toEqual({
+      indicadorMunicipiosEstado: "idade-media",
+      municipiosEstadoOrdemDesc: true,
+    });
+    expect(
+      filtrosMunicipiosEstadoDoHash("#/estado/RJ?indicador=eletricos-pct"),
+    ).toEqual({ indicadorMunicipiosEstado: "eletricos-pct" });
+    expect(
+      filtrosMunicipiosEstadoDoHash(
+        "#/estado/RJ?indicador=eletricos-pct&ord=valor-asc",
+      ),
+    ).toEqual({
+      indicadorMunicipiosEstado: "eletricos-pct",
+      municipiosEstadoOrdemAsc: true,
+    });
+    expect(
+      filtrosMunicipiosEstadoDoHash("#/estado/SP?indicador=crescimento"),
+    ).toEqual({});
+
+    const metaIdade = metaPorRota(lerRota("#/estado/SP"), {
+      ...filtrosMunicipiosEstadoDoHash("#/estado/SP?indicador=idade-media"),
+      nomeEstado: "São Paulo",
+    });
+    expect(metaIdade.titulo).toMatch(/frota mais antiga/i);
+    expect(metaIdade.url).toBe(urlSp);
+
+    const metaNova = metaPorRota(lerRota("#/estado/SP"), {
+      ...filtrosMunicipiosEstadoDoHash(
+        "#/estado/SP?indicador=idade-media&ord=valor-asc",
+      ),
+      nomeEstado: "São Paulo",
+    });
+    expect(metaNova.titulo).toMatch(/frota mais nova/i);
+    expect(metaNova.url).toBe(urlSp);
+
+    const metaEle = metaPorRota(lerRota("#/estado/BA"), {
+      ...filtrosMunicipiosEstadoDoHash("#/estado/BA?indicador=eletricos-pct"),
+      nomeEstado: "Bahia",
+    });
+    expect(metaEle.titulo).toMatch(/elétrico/i);
+    expect(metaEle.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/ba/",
+    );
+
+    // Hub padrão continua idêntico.
+    const metaHub = metaPorRota(lerRota("#/estado/SP"));
+    expect(metaHub.titulo).toMatch(/Quantos carros tem em SP/i);
+    expect(metaHub.titulo).toBe(hubSp.titulo);
+    expect(metaHub.descricao).toBe(hubSp.descricao);
+    expect(metaHub.url).toBe(urlSp);
   });
 });
