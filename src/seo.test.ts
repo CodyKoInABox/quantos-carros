@@ -2443,9 +2443,18 @@ describe("seo-meta — metadados por rota", () => {
     atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
       hash: "#/ranking/estados?indicador=idade-media",
     });
-    expect(doc.title).toMatch(/estados com frota mais nova/i);
+    expect(doc.title).toMatch(/estados com a frota mais nova/i);
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "rankings/estados-frota-mais-nova/",
+    );
+    // idade-media + ord=valor-desc → estados-frota-mais-antiga.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=idade-media&ord=valor-desc",
+    });
+    expect(doc.title).toMatch(/estados com a frota mais antiga/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-frota-mais-antiga/",
     );
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
@@ -2454,6 +2463,14 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/frota mais nova/i);
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "#/ranking/estados?indicador=idade-media",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=idade-media&ord=valor-desc&regiao=sul",
+    });
+    expect(doc.title).toMatch(/frota mais antiga/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?indicador=idade-media&ord=valor-desc",
     );
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {

@@ -42,6 +42,7 @@ import {
   porteRankingSeoValido,
   rankingFiltroExtraDoHash,
   rankingOrdemAscDoHash,
+  rankingOrdemDescDoHash,
   tituloJaIncluiEscopoSeo,
   tituloRankingTerritorioBusca,
   urlCanonicoBrasil,
@@ -1373,10 +1374,25 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-frota-mais-nova/",
     );
+    // idade-media + ord=valor-desc (frota mais antiga) → página estática irmã.
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "idade-media",
+        rankingOrdemDesc: true,
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-frota-mais-antiga/",
+    );
     // idade-media só nos estados — municípios não mapeiam página estática.
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         indicadorRanking: "idade-media",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "idade-media",
+        rankingOrdemDesc: true,
       }),
     ).toBeUndefined();
     expect(
@@ -1476,6 +1492,14 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "idade-media",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    // Frota mais antiga com recorte (região/busca) → hash SPA, não a página nacional.
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "idade-media",
+        rankingOrdemDesc: true,
         rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
@@ -1736,6 +1760,19 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(rankingOrdemAscDoHash("#/ranking/municipios?ord=valor-desc")).toBe(
       false,
     );
+    expect(rankingOrdemDescDoHash("#/ranking/estados?ord=valor-desc")).toBe(
+      true,
+    );
+    expect(
+      rankingOrdemDescDoHash(
+        "#/ranking/estados?indicador=idade-media&ord=valor-desc",
+      ),
+    ).toBe(true);
+    expect(rankingOrdemDescDoHash("#/ranking/estados?ordem=desc")).toBe(true);
+    expect(rankingOrdemDescDoHash("#/ranking/estados?ord=valor-asc")).toBe(
+      false,
+    );
+    expect(rankingOrdemDescDoHash("#/ranking/estados")).toBe(false);
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/municipios?ord=valor-asc&uf=sp",
@@ -1751,6 +1788,39 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/municipios?ord=valor-desc",
+        "territorio",
+      ),
+    ).toBe(true);
+    // idade-media + valor-desc sozinho não bloqueia (frota-mais-antiga).
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=idade-media&ord=valor-desc",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=idade-media&ordem=desc",
+        "territorio",
+      ),
+    ).toBe(false);
+    // Com região/busca, continua bloqueando o canonical nacional.
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=idade-media&ord=valor-desc&regiao=sul",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=idade-media&ord=valor-desc&q=parana",
+        "territorio",
+      ),
+    ).toBe(true);
+    // valor-desc sem idade-media continua filtro extra.
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=crescimento&ord=valor-desc",
         "territorio",
       ),
     ).toBe(true);
@@ -1989,18 +2059,21 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
       "menor proporção de elétricos",
     );
     expect(comparativoRankingTerritorioSeo("idade-media", null, false)).toBe(
-      "frota mais nova",
+      "a frota mais nova",
     );
+    expect(
+      comparativoRankingTerritorioSeo("idade-media", null, false, true),
+    ).toBe("a frota mais antiga");
     expect(
       tituloRankingTerritorioBusca("estados", {
         indicadorRanking: "idade-media",
       }),
-    ).toMatch(/estados com frota mais nova/i);
+    ).toMatch(/estados com a frota mais nova/i);
     expect(
       descricaoRankingTerritorioBusca("estados", {
         indicadorRanking: "idade-media",
       }),
-    ).toMatch(/idade média da frota/i);
+    ).toMatch(/idade média|frota mais nova/i);
     // Em municípios o indicador não existe — título não inventa “idade média”.
     expect(
       tituloRankingTerritorioBusca("municipios", {
@@ -2431,5 +2504,150 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
         60,
       ),
     ).not.toMatch(/\b(e|de|da|do|em|com)\s*$/iu);
+  });
+});
+
+describe("seo-metadados — idade-media nova × antiga e exclusivos carros × motos", () => {
+  it("idade-media: canonicals e copy separam frota mais nova e mais antiga", () => {
+    const nova = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      indicadorRanking: "idade-media",
+    });
+    expect(nova.titulo).toMatch(/Estados com a frota mais nova do Brasil/i);
+    expect(nova.titulo).not.toMatch(/antiga/i);
+    expect(nova.descricao).toMatch(/frota mais nova/i);
+    expect(nova.descricao).not.toMatch(/frota mais antiga/i);
+    expect(nova.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-frota-mais-nova/",
+    );
+    expect(nova.hash).toBe("#/ranking/estados?indicador=idade-media");
+
+    const antiga = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      indicadorRanking: "idade-media",
+      rankingOrdemDesc: true,
+    });
+    expect(antiga.titulo).toMatch(/Estados com a frota mais antiga do Brasil/i);
+    expect(antiga.titulo).not.toMatch(/nova/i);
+    expect(antiga.descricao).toMatch(/frota mais antiga/i);
+    expect(antiga.descricao).not.toMatch(/frota mais nova/i);
+    expect(antiga.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-frota-mais-antiga/",
+    );
+    expect(antiga.hash).toBe(
+      "#/ranking/estados?indicador=idade-media&ord=valor-desc",
+    );
+
+    // Asc explícito continua na página “mais nova”.
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "idade-media",
+        rankingOrdemAsc: true,
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-frota-mais-nova/",
+    );
+  });
+
+  it("idade-media: região ou busca não colapsam no canonical estático nacional", () => {
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=idade-media&regiao=sudeste",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=idade-media&q=rio",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=idade-media&ord=valor-desc&regiao=norte",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=idade-media&ord=valor-desc&q=bahia",
+        "territorio",
+      ),
+    ).toBe(true);
+
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "idade-media",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "idade-media",
+        rankingOrdemDesc: true,
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+
+    const novaReg = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      indicadorRanking: "idade-media",
+      rankingFiltroExtra: true,
+      regiaoRanking: "sudeste",
+    });
+    expect(novaReg.url).toBeUndefined();
+    expect(novaReg.hash).toBe("#/ranking/estados?indicador=idade-media");
+
+    const antigaQ = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      indicadorRanking: "idade-media",
+      rankingOrdemDesc: true,
+      rankingFiltroExtra: true,
+    });
+    expect(antigaQ.url).toBeUndefined();
+    expect(antigaQ.hash).toBe(
+      "#/ranking/estados?indicador=idade-media&ord=valor-desc",
+    );
+  });
+
+  it("#/exclusivos separa carros e motos sem misturar no título/description", () => {
+    const carros = frasesSeoPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "carros",
+    });
+    expect(carros.titulo).toMatch(/^Carros exclusivos/i);
+    expect(carros.titulo).not.toMatch(/motos/i);
+    expect(carros.descricao).toMatch(/^Carros exclusivos/i);
+    expect(carros.descricao).toMatch(/sem misturar com motos/i);
+    expect(carros.descricao).not.toMatch(/motos exclusivas/i);
+    expect(carros.descricao).not.toMatch(/carros e motos/i);
+    expect(carros.hash).toBe("#/exclusivos");
+    expect(carros.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/carros/",
+    );
+
+    const motos = frasesSeoPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "motos",
+    });
+    expect(motos.titulo).toMatch(/^Motos exclusivas/i);
+    expect(motos.titulo).not.toMatch(/Carros exclusivos/i);
+    expect(motos.descricao).toMatch(/^Motos exclusivas/i);
+    expect(motos.descricao).toMatch(/sem misturar com carros/i);
+    expect(motos.descricao).not.toMatch(/Carros exclusivos/i);
+    expect(motos.descricao).not.toMatch(/carros e motos/i);
+    expect(motos.hash).toBe("#/exclusivos?cat=motos-exclusivas");
+    expect(motos.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/exclusivos/motos/",
+    );
+
+    expect(motos.titulo).not.toBe(carros.titulo);
+    expect(motos.descricao).not.toBe(carros.descricao);
+    expect(tituloExclusivosBusca({ grupoExclusivo: "carros" })).not.toMatch(
+      /motos/i,
+    );
+    expect(tituloExclusivosBusca({ grupoExclusivo: "motos" })).not.toMatch(
+      /Carros exclusivos/i,
+    );
+    expect(descricaoExclusivosBusca({ grupoExclusivo: "carros" })).not.toMatch(
+      /carros e motos/i,
+    );
+    expect(descricaoExclusivosBusca({ grupoExclusivo: "motos" })).not.toMatch(
+      /carros e motos/i,
+    );
   });
 });

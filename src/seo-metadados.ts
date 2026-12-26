@@ -207,9 +207,11 @@ export type ContextoSeoMetadados = {
    * Há filtro de recorte além de indicador/tipo/aba mapeável a
    * `/rankings/<slug>/` (`uf`, `regiao`, `q`, `ord`, `exclusivas`, …).
    * Quando true, canonical permanece hash SPA.
-   * Exceção: `ord=valor-asc` / `ordem=asc` sozinhos (frota total
-   * crescente) → `/rankings/cidades-menos-carros/` ou
-   * `/rankings/estados-menos-carros/` via `rankingOrdemAsc`.
+   * Exceções que NÃO bloqueiam sozinhas:
+   * - `ord=valor-asc` / `ordem=asc` → `rankingOrdemAsc` (frota total
+   *   crescente → `*-menos-carros`; `idade-media` → frota mais nova)
+   * - `ord=valor-desc` / `ordem=desc` com `indicador=idade-media` →
+   *   `rankingOrdemDesc` (estados → `/rankings/estados-frota-mais-antiga/`)
    */
   rankingFiltroExtra?: boolean;
   /**
@@ -221,6 +223,14 @@ export type ContextoSeoMetadados = {
    * Também personaliza `<title>` / description (“menos” / “menor”).
    */
   rankingOrdemAsc?: boolean;
+  /**
+   * `#/ranking/estados?indicador=idade-media&ord=valor-desc` (canônico)
+   * ou `?ordem=desc` (legado) — idade média em ordem decrescente
+   * (frota mais antiga primeiro), sem outros recortes. Mapeia para
+   * `/rankings/estados-frota-mais-antiga/`. Também personaliza
+   * `<title>` / description (“frota mais antiga”).
+   */
+  rankingOrdemDesc?: boolean;
   /**
    * Slug `?porte=` em `#/ranking/municipios` (`ate-20k`, `20k-100k`,
    * `100k-500k`, `acima-500k` — espelho de `FAIXAS_PORTE` /
@@ -1760,6 +1770,14 @@ export function hashRankingTerritorioSeo(
   // Ordem estável: tipo antes de indicador (espelha presets / hashes da SPA).
   if (tipo) p.set("tipo", tipo);
   if (indicador) p.set("indicador", indicador);
+  // Frota mais antiga (idade-media desc) — `ord` no hash SEO do CTA estático.
+  if (
+    indicador === "idade-media" &&
+    base === "#/ranking/estados" &&
+    ctx.rankingOrdemDesc
+  ) {
+    p.set("ord", "valor-desc");
+  }
   const qs = p.toString().replace(/\+/g, "%20");
   return qs ? `${base}?${qs}` : base;
 }
@@ -1812,13 +1830,36 @@ export function rankingOrdemAscDoHash(hash: string): boolean {
 }
 
 /**
+ * Detecta `?ord=valor-desc` (canônico) ou `?ordem=desc` (legado) —
+ * ordem decrescente do indicador. Com `indicador=idade-media` nos
+ * estados, espelha o CTA de `/rankings/estados-frota-mais-antiga/`.
+ */
+export function rankingOrdemDescDoHash(hash: string): boolean {
+  const i = hash.indexOf("?");
+  if (i < 0) return false;
+  try {
+    const p = new URLSearchParams(hash.slice(i + 1));
+    const ord = (p.get("ord") ?? "").trim().toLowerCase();
+    if (ord === "valor-desc") return true;
+    const ordem = (p.get("ordem") ?? "").trim().toLowerCase();
+    return ordem === "desc";
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Detecta filtros de recorte extras no hash que impedem mapear para
  * `/rankings/<slug>/`. `territorio` = municípios/estados; `mm` = marcas/modelos.
  *
- * Em território, `ord=valor-asc` / `ordem=asc` sozinhos NÃO bloqueiam
- * (mapeiam para `/rankings/cidades-menos-carros/` ou
- * `/rankings/estados-menos-carros/`). Outros valores de `ord`/`ordem`
- * e demais params (`uf`, `regiao`, `q`, …) bloqueiam.
+ * Em território, estes `ord`/`ordem` sozinhos NÃO bloqueiam:
+ * - `ord=valor-asc` / `ordem=asc` → `*-menos-carros` (frota total) ou
+ *   `estados-frota-mais-nova` (`idade-media`)
+ * - `ord=valor-desc` / `ordem=desc` com `indicador=idade-media` →
+ *   `estados-frota-mais-antiga`
+ *
+ * Outros valores de `ord`/`ordem` e demais params (`uf`, `regiao`,
+ * `q`, …) bloqueiam.
  */
 export function rankingFiltroExtraDoHash(
   hash: string,
@@ -1832,15 +1873,29 @@ export function rankingFiltroExtraDoHash(
       escopo === "territorio"
         ? PARAMS_FILTRO_EXTRA_RANKING_TERRITORIO
         : PARAMS_FILTRO_EXTRA_RANKING_MM;
+    const indicador =
+      escopo === "territorio"
+        ? (p.get("indicador") ?? "").trim().toLowerCase()
+        : "";
     for (const k of keys) {
       const v = (p.get(k) ?? "").trim();
       if (!v) continue;
-      if (
-        escopo === "territorio" &&
-        ((k === "ord" && v.toLowerCase() === "valor-asc") ||
-          (k === "ordem" && v.toLowerCase() === "asc"))
-      ) {
-        continue;
+      if (escopo === "territorio") {
+        const ord = v.toLowerCase();
+        if (
+          (k === "ord" && ord === "valor-asc") ||
+          (k === "ordem" && ord === "asc")
+        ) {
+          continue;
+        }
+        // Frota mais antiga: só libera `ord` desc com idade-media.
+        if (
+          indicador === "idade-media" &&
+          ((k === "ord" && ord === "valor-desc") ||
+            (k === "ordem" && ord === "desc"))
+        ) {
+          continue;
+        }
       }
       return true;
     }
@@ -1866,7 +1921,8 @@ export function rankingFiltroExtraDoHash(
  * - `tipo=caminhao&indicador=tipo-pct` → `cidades-proporcao-caminhoes` / `estados-proporcao-caminhoes`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - `indicador=eletricos-pct` → `cidades-proporcao-eletricos` / `estados-proporcao-eletricos`
- * - `indicador=idade-media` (só estados) → `estados-frota-mais-nova`
+ * - `indicador=idade-media` (só estados, padrão / asc) → `estados-frota-mais-nova`
+ * - `indicador=idade-media` + `ord=valor-desc` (só estados) → `estados-frota-mais-antiga`
  * - `indicador=crescimento` → `cidades-crescimento-frota` / `estados-crescimento-frota`
  * - `indicador=motos-pct` → `cidades-proporcao-motos` / `estados-proporcao-motos`
  * - municípios `indicador=por-mil` (frota total) → `cidades-veiculos-por-habitante`
@@ -1894,6 +1950,16 @@ export function urlCanonicoRankingTerritorioSeo(
         : `${URL_SITE}rankings/estados-menos-carros/`;
     }
     return undefined;
+  }
+
+  // Idade média decrescente (`?ord=valor-desc`) → estados-frota-mais-antiga.
+  // Só estados; municípios não têm página estática de idade média.
+  if (
+    ctx.rankingOrdemDesc &&
+    indicador === "idade-media" &&
+    escopo === "estados"
+  ) {
+    return `${URL_SITE}rankings/estados-frota-mais-antiga/`;
   }
 
   if (indicador === "tipo-pct" && tipo === "caminhao") {
@@ -2043,11 +2109,13 @@ export function urlCanonicoRankingMmSeo(
 /**
  * Frase comparativa do ranking territorial (sem sujeito).
  * `asc` troca “mais/maior” por “menos/menor” em português natural.
+ * `frotaAntiga` só afeta `idade-media` (`ord=valor-desc` nos estados).
  */
 export function comparativoRankingTerritorioSeo(
   indicador: IndicadorRankingSeo | null,
   tipo: string | null,
   asc: boolean,
+  frotaAntiga = false,
 ): string {
   const mais = asc ? "menos" : "mais";
 
@@ -2083,9 +2151,10 @@ export function comparativoRankingTerritorioSeo(
       : "maior % de elétricos e híbridos";
   }
   if (indicador === "idade-media") {
-    // Padrão da SPA (sem ?ord=) = frota mais nova; o nome da página estática
-    // espelha esse critério. Ord descendente vira filtro extra / hash SPA.
-    return "frota mais nova";
+    // Padrão SPA / asc = frota mais nova; `ord=valor-desc` = mais antiga.
+    // `asc` sozinho não basta: o padrão de idade-media já é asc sem
+    // `rankingOrdemAsc` na URL.
+    return frotaAntiga ? "a frota mais antiga" : "a frota mais nova";
   }
 
   if (tipo) {
@@ -2212,20 +2281,43 @@ export function tituloRankingTerritorioBusca(
       ? null
       : recorte.indicador;
   const asc = Boolean(ctx.rankingOrdemAsc);
+  const frotaAntiga =
+    Boolean(ctx.rankingOrdemDesc) && indicador === "idade-media";
   const porte =
     escopo === "municipios" ? porteRankingSeoValido(ctx.porteRanking) : null;
-  // Sem recorte real (indicador/tipo/porte/ordem crescente) → hub padrão.
-  if (!indicador && !tipo && !porte && !asc) return null;
+  // Sem recorte real (indicador/tipo/porte/ordem crescente|desc idade) → hub.
+  if (!indicador && !tipo && !porte && !asc && !frotaAntiga) return null;
   // tipo inválido sem outros recortes: não inventa título.
-  if (tipo && !rotuloTipoRankingSeo(tipo) && !indicador && !porte && !asc) {
+  if (
+    tipo &&
+    !rotuloTipoRankingSeo(tipo) &&
+    !indicador &&
+    !porte &&
+    !asc &&
+    !frotaAntiga
+  ) {
     return null;
   }
 
   const comGeo = Boolean(porte || asc);
-  const comparativo = comparativoRankingTerritorioSeo(indicador, tipo, asc);
+  const comparativo = comparativoRankingTerritorioSeo(
+    indicador,
+    tipo,
+    asc,
+    frotaAntiga,
+  );
   const sujeitos = sujeitosRankingTerritorioSeo(escopo, porte, ctx, comGeo);
   const curto = escopo === "municipios" ? "municípios" : "estados";
   const candidatos: string[] = [];
+
+  // Idade média nacional: alinhar ao H1 das páginas estáticas
+  // (`… do Brasil`), cabendo no limite SERP com o sufixo do site.
+  if (indicador === "idade-media" && escopo === "estados" && !comGeo) {
+    const alvo = frotaAntiga ? "antiga" : "nova";
+    candidatos.push(`Estados com a frota mais ${alvo} do Brasil`);
+    candidatos.push(`Estados com a frota mais ${alvo}`);
+    candidatos.push(`Frota mais ${alvo} por estado`);
+  }
 
   // Sem "Ranking de" primeiro quando há porte/geo — cabe o detalhe no SERP.
   for (const s of sujeitos) {
@@ -2259,15 +2351,29 @@ export function descricaoRankingTerritorioBusca(
       ? null
       : recorte.indicador;
   const asc = Boolean(ctx.rankingOrdemAsc);
+  const frotaAntiga =
+    Boolean(ctx.rankingOrdemDesc) && indicador === "idade-media";
   const porte =
     escopo === "municipios" ? porteRankingSeoValido(ctx.porteRanking) : null;
-  if (!indicador && !tipo && !porte && !asc) return null;
-  if (tipo && !rotuloTipoRankingSeo(tipo) && !indicador && !porte && !asc) {
+  if (!indicador && !tipo && !porte && !asc && !frotaAntiga) return null;
+  if (
+    tipo &&
+    !rotuloTipoRankingSeo(tipo) &&
+    !indicador &&
+    !porte &&
+    !asc &&
+    !frotaAntiga
+  ) {
     return null;
   }
 
   const comGeo = Boolean(porte || asc);
-  const comparativo = comparativoRankingTerritorioSeo(indicador, tipo, asc);
+  const comparativo = comparativoRankingTerritorioSeo(
+    indicador,
+    tipo,
+    asc,
+    frotaAntiga,
+  );
   const sujeitos = sujeitosRankingTerritorioSeo(escopo, porte, ctx, comGeo);
   const sujeito =
     sujeitos[0] ?? (escopo === "municipios" ? "cidades" : "estados");
@@ -2363,7 +2469,9 @@ export function descricaoRankingTerritorioBusca(
     );
   }
   if (indicador === "idade-media") {
+    const alvo = frotaAntiga ? "antiga" : "nova";
     return escolher(
+      `Estados com a frota mais ${alvo} do Brasil: idade média pelo ano de fabricação (SENATRAN), com população do IBGE.`,
       `Ranking de ${sujeito} com ${comparativo} no Brasil: idade média da frota pelo ano de fabricação (SENATRAN), com população do IBGE.`,
       `Ranking de ${sujeito} com ${comparativo}: idade média da frota pelo ano de fabricação — SENATRAN e IBGE.`,
       `${quem} com ${comparativo} — idade média da frota (SENATRAN).`,
