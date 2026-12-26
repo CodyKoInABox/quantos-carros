@@ -2802,7 +2802,12 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     temCidade ||
     temEstadoTok ||
     temEletricoHibrido;
-  const temMaisFrota = set.has("mais") && temSinalFrota;
+  // “mais” / “maior” / “maiores” + frota|veículos|cidades|… — volume absoluto.
+  // “maior” (sing.) não está em temTokenRanking (só “maiores”); sem isto,
+  // “cidades/estados com maior frota” não entrava no bloco de ranking.
+  const temMaisFrota =
+    (set.has("mais") || set.has("maior") || set.has("maiores")) &&
+    temSinalFrota;
   // “cidades com menos/menor frota” / “menores frotas” — ranking crescente.
   const temMenosFrota = temOrdemCrescente && temSinalFrota;
   // “cor mais comum” / “mais comum de carro” não é ranking de frota.
@@ -2928,15 +2933,27 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       out.push(hashRankingMunicipiosTipoIntencao(slugTipoRank));
     } else if (
       temEstadoTok &&
-      (temTokenRanking || temComparativoFrota || temCarro || temMoto)
+      (temTokenRanking ||
+        temComparativoFrota ||
+        temCarro ||
+        temMoto ||
+        set.has("veiculos") ||
+        set.has("frota") ||
+        set.has("frotas"))
     ) {
-      // “estados com mais/menos carros/veículos” / “ranking de estados”.
+      // “estados com mais/maior/menos frota/veículos” / “ranking de estados”.
       out.push(HASH_RANKING_ESTADOS_INTENCAO);
     } else if (
       temCidade &&
-      (temTokenRanking || temComparativoFrota || temCarro || temMoto)
+      (temTokenRanking ||
+        temComparativoFrota ||
+        temCarro ||
+        temMoto ||
+        set.has("veiculos") ||
+        set.has("frota") ||
+        set.has("frotas"))
     ) {
-      // “cidades com mais/menos carros” / “ranking de cidades” / “municípios…”.
+      // “cidades com maior frota” / “mais veículos” / “ranking de municípios”.
       out.push(HASH_RANKING_MUNICIPIOS_INTENCAO);
     } else if (
       temOrdemCrescente &&
@@ -2951,6 +2968,17 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     ) {
       // “menores frotas do brasil” / “menor frota” → municípios crescentes.
       // Não compete com ranking MM (“marcas com menos carros”).
+      out.push(HASH_RANKING_MUNICIPIOS_INTENCAO);
+    } else if (
+      (set.has("maior") || set.has("maiores")) &&
+      (set.has("frota") || set.has("frotas") || set.has("veiculos")) &&
+      !set.has("marca") &&
+      !set.has("marcas") &&
+      !set.has("modelo") &&
+      !set.has("modelos")
+    ) {
+      // “maior frota” / “maiores frotas de veículos” (sem cidade/estado) →
+      // municípios, indicador padrão = frota total. Não compete com MM.
       out.push(HASH_RANKING_MUNICIPIOS_INTENCAO);
     } else if (
       set.has("ranking") ||

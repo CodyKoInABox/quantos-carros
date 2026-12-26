@@ -446,6 +446,10 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
       "ranking de cidades",
       "cidades com mais carros",
       "municipios com mais carros",
+      "cidades com maior frota",
+      "cidades com maior frota de veiculos",
+      "cidades com mais veiculos",
+      "municipios com maior frota de veiculos",
     ],
   },
   {
@@ -457,6 +461,9 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
       "estados com mais carros",
       "estados com mais veiculos",
       "ranking estados",
+      "estados com maior frota",
+      "estados com maior frota de veiculos",
+      "ranking de estados por frota total",
     ],
   },
   {
