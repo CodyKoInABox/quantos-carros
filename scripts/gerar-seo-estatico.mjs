@@ -20,6 +20,7 @@
  *   /rankings/cidades-mais-caminhoes/  /rankings/estados-mais-caminhoes/
  *   /rankings/cidades-mais-caminhonetes/  /rankings/estados-mais-caminhonetes/
  *   /rankings/cidades-mais-onibus/  /rankings/estados-mais-onibus/
+ *   /rankings/estados-veiculos-eletricos/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
@@ -1237,6 +1238,97 @@ export function topEstadosPorOnibus(porUf, iOnibus = -1) {
 }
 
 /**
+ * Combustíveis elétricos e híbridos — mesmos slugs de
+ * `SLUGS_ELETRICOS` em `src/ranking-municipios-estado.ts` (grupo
+ * "Elétricos e híbridos" do ranking `#/ranking/estados?indicador=eletricos`).
+ * Diesel/elétrico fica no grupo diesel e não entra aqui.
+ */
+export const SLUGS_ELETRICOS = Object.freeze([
+  "gasolina-eletrico",
+  "eletrico-fonte-externa",
+  "gasolina-alcool-eletrico",
+  "hibrido-plug-in",
+  "hibrido",
+  "eletrico",
+  "eletrico-fonte-interna",
+  "etanol-eletrico",
+  "hibrido-gas-natural-veicular",
+]);
+
+/**
+ * Estados ordenados por veículos elétricos e híbridos (planilha
+ * `d_combustivel` / `dim/nacional.ufs.*.combustivel`).
+ * - `eletrificados`: soma dos slugs em {@link SLUGS_ELETRICOS}
+ * - `totalCombustivel`: soma de todas as categorias da mesma planilha da UF
+ * - `participacaoPct`: eletrificados / totalCombustivel * 100
+ * Sem teto — as 27 UFs com quantidade > 0; ordenação por quantidade
+ * decrescente (desempate estável por UF / nome).
+ *
+ * @param {Record<string, { combustivel?: number[] }>} ufsDim
+ * @param {{ slug?: string }[] | string[]} categoriasCombustivel
+ * @param {Record<string, string>} [nomesUf]
+ */
+export function topEstadosPorVeiculosEletricos(
+  ufsDim,
+  categoriasCombustivel,
+  nomesUf = {},
+) {
+  const cats = Array.isArray(categoriasCombustivel)
+    ? categoriasCombustivel.map((c) =>
+        typeof c === "string" ? c : String(c?.slug ?? ""),
+      )
+    : [];
+  const indices = SLUGS_ELETRICOS.map((s) => cats.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0) {
+    throw new Error(
+      "Nenhuma categoria de elétricos e híbridos em dim/meta (SLUGS_ELETRICOS)",
+    );
+  }
+  const lista = [];
+  for (const [ufRaw, dimUf] of Object.entries(ufsDim || {})) {
+    const uf = String(ufRaw || "").toUpperCase();
+    const combustivel = dimUf?.combustivel;
+    if (!Array.isArray(combustivel)) {
+      throw new Error(
+        `dim/nacional.json sem combustível (d_combustivel) para UF ${uf}`,
+      );
+    }
+    if (combustivel.length !== cats.length) {
+      throw new Error(
+        `combustível de ${uf}: ${combustivel.length} valores para ${cats.length} categorias`,
+      );
+    }
+    const eletrificados = indices.reduce(
+      (a, i) => a + (Number(combustivel[i]) || 0),
+      0,
+    );
+    const totalCombustivel = combustivel.reduce(
+      (a, v) => a + (Number(v) || 0),
+      0,
+    );
+    if (eletrificados <= 0) continue;
+    const participacaoPct =
+      totalCombustivel > 0 ? (eletrificados / totalCombustivel) * 100 : 0;
+    lista.push({
+      uf,
+      nome: nomesUf[uf] || uf,
+      eletrificados,
+      totalCombustivel,
+      participacaoPct,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.eletrificados - a.eletrificados ||
+      a.uf.localeCompare(b.uf) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  return lista;
+}
+
+/**
  * Top N marcas por registros, sem entradas `"Sem modelo informado"`.
  */
 export function topMarcasPorRegistros(
@@ -1312,6 +1404,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-mais-onibus/`,
       rotulo: "Estados com mais ônibus",
+    },
+    {
+      href: `${prefix}estados-veiculos-eletricos/`,
+      rotulo: "Estados com mais veículos elétricos",
     },
     {
       href: `${prefix}marcas-mais-registradas/`,
@@ -4133,6 +4229,11 @@ export function gerarSeoEstatico({
     iCaminhonete,
   );
   const rankingEstadosOnibus = topEstadosPorOnibus(porUf, iOnibus);
+  const rankingEstadosEletricos = topEstadosPorVeiculosEletricos(
+    dimNacional?.ufs ?? {},
+    dimMeta?.dimensoes?.combustivel?.categorias ?? [],
+    nomesUf,
+  );
   const codigosRankingCidades = [
     ...new Set(
       [
@@ -12528,6 +12629,139 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/estados-veiculos-eletricos/ ———
+  {
+    const lista = rankingEstadosEletricos;
+    const lider = lista[0];
+    const totalEletrificadosNacional = lista.reduce(
+      (s, e) => s + (Number(e.eletrificados) || 0),
+      0,
+    );
+    const h1 = "Estados com mais veículos elétricos e híbridos no Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados por veículos elétricos e híbridos em ${competenciaRotulo} (SENATRAN, planilha de combustível / d_combustivel — soma das categorias elétricas e híbridas oficiais; diesel/elétrico fica fora deste grupo).`;
+    const descricao = lider
+      ? `Estados com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.eletrificados)} elétricos e híbridos.`
+      : `Estados com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-veiculos-eletricos/`;
+    const titulo =
+      "Estados com mais veículos elétricos e híbridos no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e) => {
+      const eletrificados = Number(e.eletrificados) || 0;
+      const pct = Number(e.participacaoPct) || 0;
+      return {
+        rotulo: `${e.nome} (${e.uf})`,
+        total: eletrificados,
+        quantidade: `${formatarNumero(eletrificados)} (${formatarParticipacao(pct)}%)`,
+        href: `../../estado/${e.uf.toLowerCase()}/`,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual estado tem mais veículos elétricos e híbridos no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}, planilha de combustível / d_combustivel), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.eletrificados)} veículos elétricos e híbridos registrados${
+              lider.totalCombustivel > 0
+                ? ` — ${formatarParticipacao(lider.participacaoPct)}% da frota da UF por combustível`
+                : ""
+            }${
+              totalEletrificadosNacional > 0
+                ? ` (${formatarParticipacao((lider.eletrificados / totalEletrificadosNacional) * 100)}% do total nacional de elétricos e híbridos)`
+                : ""
+            }.`
+          : "Consulte o ranking de estados do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros conta elétricos e híbridos por estado?",
+        resposta: `Os números vêm da planilha de combustível (d_combustivel) da SENATRAN, competência ${competenciaRotulo}. Somamos as categorias elétricas e híbridas oficiais — as mesmas do ranking interativo #/ranking/estados?indicador=eletricos (gasolina/elétrico, elétrico fonte externa/interna, híbrido, híbrido plug-in, etanol/elétrico, etc.). Diesel/elétrico fica no grupo diesel e não entra. A participação (%) é elétricos e híbridos ÷ total da planilha de combustível da própria UF — sem cruzar outras planilhas.`,
+      },
+      {
+        pergunta: "A tabela mostra quantidade ou participação na frota?",
+        resposta:
+          "As duas: a coluna lista a quantidade de elétricos e híbridos e, entre parênteses, a participação (%) desses veículos na frota da UF segundo a mesma planilha de combustível.",
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação por elétricos e híbridos da planilha de combustível SENATRAN.",
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo de elétricos por estado?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de elétricos por estado para `#/ranking/estados?indicador=eletricos`.",
+      },
+    ];
+    const linksOutrosRankEstadosEletricos = [
+      { href: "../", rotulo: "Hub de rankings" },
+      { href: "../../brasil/combustivel/", rotulo: "Frota por combustível" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) => !l.href.includes("estados-veiculos-eletricos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.eletrificados ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/estados?indicador=eletricos",
+          rotulo: "Abrir ranking interativo de elétricos por estado →",
+        },
+      ],
+      destaquesTitulo: "Estados por veículos elétricos e híbridos",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        {
+          nome: "Estados com mais veículos elétricos",
+          url: canonical,
+        },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosEletricos,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/combustivel/", rotulo: "Combustível" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/estados?indicador=eletricos",
+            rotulo: "Painel de estados (elétricos)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstadosEletricos,
+      ),
+      faq,
+      datasetNome: `Estados com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-veiculos-eletricos/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/marcas-mais-registradas/ ———
   {
     const lista = rankingMarcas;
@@ -13485,6 +13719,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-mais-onibus/",
         rotulo: "Estados com mais ônibus",
+      },
+      {
+        href: "../rankings/estados-veiculos-eletricos/",
+        rotulo: "Estados com mais veículos elétricos",
       },
       {
         href: "../rankings/modelos-mais-registrados/",
