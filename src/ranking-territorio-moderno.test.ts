@@ -113,6 +113,18 @@ describe("CSS dedicado ranking-territorio-moderno (isolamento)", () => {
       /@media \(max-width: 640px\)[\s\S]*?\.rm-mostrando\.rf-mostrando[\s\S]*?margin-top:\s*0\.22rem/,
     );
   });
+
+  it("cartão mobile ≤640px: % do Brasil íntegro e sem Mapa: Mapa", () => {
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.re-tabela\.tabela-cartoes td\.num\[data-rotulo\][\s\S]*?white-space:\s*normal/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.re-tabela\.tabela-cartoes td\.mapa-celula::before[\s\S]*?content:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?overflow-wrap:\s*anywhere/,
+    );
+  });
 });
 
 describe("renderização — porte populacional", () => {

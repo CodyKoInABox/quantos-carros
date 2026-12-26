@@ -144,6 +144,58 @@ describe("CSS dedicado ranking-estados-ux-moderno (isolamento)", () => {
       /@media \(max-width: 640px\)[\s\S]*?\.reux-busca \.rf-busca[\s\S]*?min-height:\s*40px/,
     );
   });
+
+  it("cartão mobile ≤640px: detalhes sem corte e sem rótulo duplicado Mapa", () => {
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.re-tabela\.tabela-cartoes td\.num\[data-rotulo\][\s\S]*?white-space:\s*normal/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.re-tabela\.tabela-cartoes td\.mapa-celula[\s\S]*?overflow-wrap:\s*anywhere/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.re-tabela\.tabela-cartoes td\.mapa-celula::before[\s\S]*?content:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.re-tabela\.tabela-cartoes td\.num\[data-rotulo\][\s\S]*?margin-left:\s*0/,
+    );
+    // Print real (`@media print {`) não redefine o cartão mobile.
+    const print = css.slice(css.indexOf("@media print {"));
+    expect(print).toContain("@media print {");
+    expect(print).not.toMatch(
+      /\.re-tabela\.tabela-cartoes td\.mapa-celula::before/,
+    );
+  });
+});
+
+describe("style.css — cartão mobile do ranking de estados", () => {
+  it("não usa nth-of-type(2) como valor em .rm-tabela (evita cortar % do Brasil)", () => {
+    const inicio = style.indexOf(
+      "Celular: cada município do ranking vira um cartão",
+    );
+    expect(inicio).toBeGreaterThan(-1);
+    const bloco = style.slice(inicio, inicio + 2200);
+    expect(bloco).toContain(".rm-tabela td.rm-valor-celula");
+    expect(bloco).toContain(".rm-tabela td.rm-valor-celula::before");
+    expect(bloco).not.toMatch(/\.rm-tabela td\.num:nth-of-type\(2\)\s*\{/);
+    expect(bloco).not.toMatch(/\.rm-tabela td\.num:nth-of-type\(2\)::before/);
+    expect(bloco).toContain(
+      ".rm-tabela:not(.re-tabela) td.rm-valor-celula + td.num[data-rotulo]",
+    );
+    expect(bloco).toContain(".re-tabela.tabela-cartoes td.num[data-rotulo]");
+    expect(bloco).toMatch(
+      /\.re-tabela\.tabela-cartoes td\.mapa-celula::before[\s\S]*?content:\s*none/,
+    );
+  });
+
+  it("oculta ::before de mapa-celula nos cartões (600px e 768px)", () => {
+    expect(style).toMatch(
+      /\.tabela-cartoes td\.mapa-celula::before\s*\{\s*content:\s*none/,
+    );
+    const ocorrencias = style.match(
+      /\.tabela-cartoes td\.mapa-celula::before/g,
+    );
+    expect(ocorrencias?.length).toBeGreaterThanOrEqual(2);
+  });
 });
 
 describe("renderização — porte populacional recolhível", () => {

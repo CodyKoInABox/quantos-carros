@@ -1882,3 +1882,21 @@ describe("CSS territorial moderno (isolamento)", () => {
     expect(mod).not.toContain('import "./main.ts"');
   });
 });
+
+describe("estrutura do cartão mobile (#/ranking/estados)", () => {
+  it("linha expõe % do Brasil, População e Mapa com data-rotulo para o cartão", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-ranking-estados.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain(
+      'class="tabela tabela-cartoes rm-tabela re-tabela"',
+    );
+    expect(pagina).toContain('data-rotulo="% do Brasil"');
+    expect(pagina).toContain('data-rotulo="População"');
+    expect(pagina).toContain('data-rotulo="Municípios"');
+    expect(pagina).toContain('class="mapa-celula" data-rotulo="Mapa"');
+    expect(pagina).toContain(">Mapa</a>");
+    expect(pagina).toContain("htmlCelulaValorComBarra");
+  });
+});

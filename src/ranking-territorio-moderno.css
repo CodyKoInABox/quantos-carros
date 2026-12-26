@@ -472,6 +472,25 @@ html[data-tema="escuro"] .rm-destaque-badge {
   .rm-porte-filtro select {
     min-height: 40px;
   }
+
+  /*
+   * Cartão mobile: detalhes ("% do Brasil", População, …) sem corte;
+   * oculta ::before duplicado em td.mapa-celula ("Mapa: Mapa").
+   */
+  .re-tabela.tabela-cartoes td.num[data-rotulo],
+  .re-tabela.tabela-cartoes td.mapa-celula {
+    flex: 1 1 100%;
+    margin-left: 0;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .re-tabela.tabela-cartoes td.mapa-celula::before {
+    content: none;
+  }
 }
 
 /* —— Mobile 360px: zero overflow horizontal —— */
