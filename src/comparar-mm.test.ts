@@ -128,6 +128,54 @@ describe("rotas do comparador de marcas e modelos", () => {
     );
   });
 
+  it("aceita aliases ?marcas= e ?modelos=; ?itens= tem precedência", () => {
+    expect(
+      lerItensComparar("#/comparar/marcas?marcas=fiat,volkswagen", "marcas"),
+    ).toEqual(["fiat", "volkswagen"]);
+    expect(
+      lerItensComparar(
+        "#/comparar/modelos?modelos=fiat/uno,volkswagen/gol",
+        "modelos",
+      ),
+    ).toEqual(["fiat/uno", "volkswagen/gol"]);
+    expect(
+      lerItensComparar(
+        "#/comparar/marcas?itens=&marcas=chevrolet,ford",
+        "marcas",
+      ),
+    ).toEqual(["chevrolet", "ford"]);
+    expect(
+      lerItensComparar(
+        "#/comparar/marcas?itens=fiat,vw&marcas=chevrolet,ford",
+        "marcas",
+      ),
+    ).toEqual(["fiat", "vw"]);
+    expect(
+      lerItensComparar(
+        "#/comparar/modelos?itens=fiat/uno&modelos=volkswagen/gol",
+        "modelos",
+      ),
+    ).toEqual(["fiat/uno"]);
+    // Alias da aba errada não vale.
+    expect(
+      lerItensComparar("#/comparar/marcas?modelos=fiat/uno", "marcas"),
+    ).toEqual([]);
+    expect(lerRota("#/comparar/marcas?marcas=fiat,volkswagen")).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "marcas",
+      itens: ["fiat", "volkswagen"],
+    });
+    expect(
+      lerRota("#/comparar/modelos?modelos=fiat/uno,volkswagen/gol"),
+    ).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "modelos",
+      itens: ["fiat/uno", "volkswagen/gol"],
+    });
+  });
+
   it("escreve a URL e mexe na lista", () => {
     expect(hashCompararMM("marcas", [])).toBe("#/comparar/marcas");
     expect(hashCompararMM("marcas", ["fiat", "fiat", "vw"])).toBe(

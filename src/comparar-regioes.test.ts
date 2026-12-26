@@ -122,6 +122,26 @@ describe("rotas do comparador de regiões", () => {
     expect(lerRegioesComparar("#/comparar/estados?itens=sudeste")).toEqual([]);
   });
 
+  it("aceita alias ?regioes=; ?itens= tem precedência", () => {
+    expect(
+      lerRegioesComparar("#/comparar/regioes?regioes=sul,sudeste"),
+    ).toEqual(["sul", "sudeste"]);
+    expect(
+      lerRegioesComparar("#/comparar/regioes?itens=&regioes=norte,nordeste"),
+    ).toEqual(["norte", "nordeste"]);
+    expect(
+      lerRegioesComparar(
+        "#/comparar/regioes?itens=sudeste,sul&regioes=norte,nordeste",
+      ),
+    ).toEqual(["sudeste", "sul"]);
+    expect(lerRota("#/comparar/regioes?regioes=sul,sudeste")).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "regioes",
+      itens: ["sul", "sudeste"],
+    });
+  });
+
   it("escreve a URL e mexe na lista", () => {
     expect(hashCompararRegioes([])).toBe("#/comparar/regioes");
     expect(hashCompararRegioes(["Sudeste", "sudeste", "nordeste"])).toBe(

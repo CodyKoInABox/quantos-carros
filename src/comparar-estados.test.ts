@@ -118,6 +118,33 @@ describe("rotas do comparador de estados", () => {
     expect(lerEstadosComparar("#/comparar/marcas?itens=SP")).toEqual([]);
   });
 
+  it("aceita aliases ?ufs= e ?estados=; ?itens= tem precedência", () => {
+    expect(lerEstadosComparar("#/comparar/estados?ufs=SP,RJ")).toEqual([
+      "SP",
+      "RJ",
+    ]);
+    expect(lerEstadosComparar("#/comparar/estados?estados=sp,rj")).toEqual([
+      "SP",
+      "RJ",
+    ]);
+    expect(lerEstadosComparar("#/comparar/estados?itens=&ufs=MG,PR")).toEqual([
+      "MG",
+      "PR",
+    ]);
+    expect(
+      lerEstadosComparar("#/comparar/estados?itens=SP,RJ&ufs=MG,PR"),
+    ).toEqual(["SP", "RJ"]);
+    expect(
+      lerEstadosComparar("#/comparar/estados?ufs=SP,RJ&estados=MG,PR"),
+    ).toEqual(["SP", "RJ"]);
+    expect(lerRota("#/comparar/estados?ufs=SP,RJ")).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "estados",
+      itens: ["SP", "RJ"],
+    });
+  });
+
   it("escreve a URL e mexe na lista", () => {
     expect(hashCompararEstados([])).toBe("#/comparar/estados");
     expect(hashCompararEstados(["sp", "sp", "rj"])).toBe(

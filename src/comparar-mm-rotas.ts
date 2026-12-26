@@ -41,6 +41,22 @@ function partesHash(hash: string): [string, string] {
   return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
 }
 
+/**
+ * Lê a lista canônica `itens` da query; se ausente ou vazia, tenta aliases
+ * intuitivos na ordem dada (ex.: `ufs` / `estados` no comparador de UFs).
+ */
+function brutoListaComparar(
+  query: string,
+  aliases: readonly string[] = [],
+): string {
+  const params = new URLSearchParams(query);
+  for (const chave of ["itens", ...aliases]) {
+    const v = params.get(chave);
+    if (v != null && v.trim() !== "") return v;
+  }
+  return "";
+}
+
 /** Aba do comparador: "cidades" em #/comparar, demais em #/comparar/<aba>. */
 export function abaComparar(hash: string): AbaComparar | null {
   const caminho = partesHash(hash)[0].replace(/\/$/, "");
@@ -56,6 +72,8 @@ const SLUG = /^[a-z0-9-]+$/;
 /**
  * Itens em "#/comparar/marcas?itens=volkswagen,fiat" ou
  * "#/comparar/modelos?itens=volkswagen/gol,fiat/uno".
+ * Sem `itens` (ou com valor vazio), aceita o alias da aba:
+ * `?marcas=` / `?modelos=`. `itens` tem precedência.
  * Normaliza para minúsculas, ignora itens malformados ou inexistentes, remove repetidos
  * e mantém no máximo 3, na ordem da URL.
  */
@@ -65,7 +83,7 @@ export function lerItensComparar(
   existe?: (chave: string) => boolean,
 ): string[] {
   if (abaComparar(hash) !== aba) return [];
-  const bruto = new URLSearchParams(partesHash(hash)[1]).get("itens") ?? "";
+  const bruto = brutoListaComparar(partesHash(hash)[1], [aba]);
   const out: string[] = [];
   for (const parte of bruto.split(",")) {
     const c = parte.trim().toLowerCase();
@@ -171,6 +189,8 @@ const UF = /^[a-z]{2}$/i;
 
 /**
  * UFs em "#/comparar/estados?itens=SP,RJ,MG".
+ * Sem `itens` (ou com valor vazio), aceita `?ufs=` ou `?estados=` (nessa ordem).
+ * `itens` tem precedência.
  * Normaliza para maiúsculas, ignora códigos inválidos ou inexistentes, remove
  * repetidos e mantém no máximo 3, na ordem da URL.
  */
@@ -179,7 +199,7 @@ export function lerEstadosComparar(
   existe?: (uf: string) => boolean,
 ): string[] {
   if (abaComparar(hash) !== "estados") return [];
-  const bruto = new URLSearchParams(partesHash(hash)[1]).get("itens") ?? "";
+  const bruto = brutoListaComparar(partesHash(hash)[1], ["ufs", "estados"]);
   const out: string[] = [];
   for (const parte of bruto.split(",")) {
     const u = parte.trim().toUpperCase();
@@ -226,6 +246,8 @@ export function hashCompararEstadosAtualizarItens(
 
 /**
  * Regiões em "#/comparar/regioes?itens=sudeste,nordeste,sul".
+ * Sem `itens` (ou com valor vazio), aceita o alias `?regioes=`.
+ * `itens` tem precedência.
  * Normaliza para minúsculas, ignora slugs inválidos, remove repetidos e mantém
  * no máximo {@link MAX_REGIOES}, na ordem da URL.
  */
@@ -234,7 +256,7 @@ export function lerRegioesComparar(
   existe?: (slug: string) => boolean,
 ): string[] {
   if (abaComparar(hash) !== "regioes") return [];
-  const bruto = new URLSearchParams(partesHash(hash)[1]).get("itens") ?? "";
+  const bruto = brutoListaComparar(partesHash(hash)[1], ["regioes"]);
   const out: string[] = [];
   for (const parte of bruto.split(",")) {
     const s = parte.trim().toLowerCase();
