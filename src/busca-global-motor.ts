@@ -48,6 +48,7 @@ import {
   HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO,
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
   HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_DIESEL_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
@@ -603,6 +604,22 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Maior % de diesel",
+    detalhe: "ranking · municípios",
+    href: HASH_RANKING_MUNICIPIOS_DIESEL_PCT_INTENCAO,
+    aliases: [
+      "cidades com maior proporcao de diesel",
+      "cidades com mais carros a diesel",
+      "cidades com mais veiculos a diesel",
+      "municipios com maior proporcao de diesel",
+      "cidades mais diesel",
+      "ranking de cidades por diesel",
+      "percentual de diesel por cidade",
+      "proporcao de diesel por municipio",
+      "participacao de diesel por cidade",
+    ],
+  },
+  {
     titulo: "Estados · % de diesel",
     detalhe: "ranking · estados",
     href: HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
@@ -1015,6 +1032,10 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   [HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO]: {
     titulo: "Estados · % de elétricos",
     detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MUNICIPIOS_DIESEL_PCT_INTENCAO]: {
+    titulo: "Maior % de diesel",
+    detalhe: "ranking · municípios",
   },
   [HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]: {
     titulo: "Estados · % de diesel",

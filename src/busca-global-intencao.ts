@@ -158,9 +158,14 @@ export const HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO =
 export const HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=eletricos-pct";
 /**
- * Estados · % de veículos a diesel — `?indicador=diesel-pct` em
- * `#/ranking/estados` (`ranking-estados.ts`). Indicador só de estados
- * (municípios descartam `diesel-pct` e caem no total).
+ * Participação de veículos a diesel na frota — `?indicador=diesel-pct`
+ * em `#/ranking/municipios` (`ranking-municipios.ts`).
+ */
+export const HASH_RANKING_MUNICIPIOS_DIESEL_PCT_INTENCAO =
+  HASH_RANKING_MUNICIPIOS_INTENCAO + "?indicador=diesel-pct";
+/**
+ * Estados · % de veículos a diesel — mesmo `?indicador=diesel-pct` em
+ * `#/ranking/estados` (`ranking-estados.ts`).
  */
 export const HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=diesel-pct";
@@ -1585,7 +1590,8 @@ export function temIntencaoIdadeMediaEstadosTokens(
  * frota (`?indicador=diesel-pct`). Exige menção a estado(s) e “diesel”,
  * mais sinal de proporção / ranking / mais|menos frota. Não compete com
  * elétricos, tipos SENATRAN (caminhões…), cidades, idade média nem
- * marcas/modelos. Sem “estado” a consulta segue a dimensão combustível.
+ * marcas/modelos. Sem “estado”, cidades/municípios usam
+ * `temIntencaoDieselPctMunicipiosTokens`.
  */
 export function temIntencaoDieselPctEstadosTokens(
   tokens: readonly string[],
@@ -1762,6 +1768,70 @@ export function temIntencaoIdadeMediaCidadesUfTokens(
   }
 
   return false;
+}
+
+/**
+ * True se a consulta pede ranking de municípios/cidades por participação de
+ * diesel na frota (`?indicador=diesel-pct`). Exige menção a cidade(s)/
+ * município(s) e “diesel”, mais sinal de proporção / ranking / mais|menos.
+ * Não compete com o ranking de estados (`temIntencaoDieselPctEstadosTokens`),
+ * elétricos, tipos SENATRAN, idade média nem marcas/modelos. Sem
+ * cidade/município a consulta segue a dimensão combustível.
+ */
+export function temIntencaoDieselPctMunicipiosTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  const temCidade =
+    set.has("cidades") ||
+    set.has("cidade") ||
+    set.has("municipios") ||
+    set.has("municipio");
+  if (!temCidade) return false;
+  // Ranking de estados por diesel-pct tem precedência própria.
+  if (
+    set.has("estados") ||
+    set.has("estado") ||
+    set.has("ufs") ||
+    set.has("uf")
+  ) {
+    return false;
+  }
+  if (!set.has("diesel")) return false;
+  // Elétricos/híbridos e tipos SENATRAN têm indicadores próprios.
+  if (temTokenEletricoHibrido(set)) return false;
+  if (detectarSlugTipoRankingIntencao(tokens) != null) return false;
+  if (temIntencaoIdadeMediaCidadesUfTokens(tokens)) return false;
+  if (
+    set.has("marca") ||
+    set.has("marcas") ||
+    set.has("modelo") ||
+    set.has("modelos")
+  ) {
+    return false;
+  }
+  if (temIntencaoPorHabitanteTokens(tokens)) return false;
+
+  if (temLexPctFrotaTokens(tokens)) return true;
+
+  const temTokenRanking =
+    set.has("ranking") ||
+    set.has("rankings") ||
+    set.has("top") ||
+    set.has("maiores") ||
+    set.has("menores");
+  if (temTokenRanking) return true;
+
+  // “cidades com mais/menos/maior/menor (veículos/carros) a diesel”
+  // e “cidades mais/menos diesel” (diesel como sujeito, sem “frota/carros”).
+  const temComparativo =
+    set.has("mais") ||
+    set.has("menos") ||
+    set.has("maior") ||
+    set.has("menor") ||
+    set.has("maiores") ||
+    set.has("menores");
+  return temComparativo;
 }
 
 /**
@@ -2925,6 +2995,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temEletricosPctCidadesUf =
     temIntencaoEletricosPctCidadesUfTokens(tokens);
   const temDieselPctEstados = temIntencaoDieselPctEstadosTokens(tokens);
+  const temDieselPctMunicipios = temIntencaoDieselPctMunicipiosTokens(tokens);
   const temFlexPctEstados = temIntencaoFlexPctEstadosTokens(tokens);
   const temIdadeMediaEstados = temIntencaoIdadeMediaEstadosTokens(tokens);
   const temIdadeMediaCidadesUf = temIntencaoIdadeMediaCidadesUfTokens(tokens);
@@ -2980,6 +3051,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       temEletricosPct ||
       temEletricosPctCidadesUf ||
       temDieselPctEstados ||
+      temDieselPctMunicipios ||
       temFlexPctEstados ||
       temIdadeMediaEstados ||
       temIdadeMediaCidadesUf ||
@@ -3031,6 +3103,12 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       // “estados com maior proporção de diesel” / “mais veículos a diesel”.
       // Direção “menor/menos” → `ord=valor-asc` em `interpretarIntencaoBuscaGlobal`.
       out.push(HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO);
+    } else if (temDieselPctMunicipios) {
+      // “cidades com maior proporção de diesel” / “mais carros a diesel” /
+      // “cidades mais/menos diesel” / “ranking de cidades por diesel”.
+      // Direção “menor/menos” → `ord=valor-asc` em `interpretarIntencaoBuscaGlobal`.
+      // UF/região/porte via rewrite territorial (como eletricos-pct).
+      out.push(HASH_RANKING_MUNICIPIOS_DIESEL_PCT_INTENCAO);
     } else if (temFlexPctEstados) {
       // “estados com maior proporção de flex” / “mais carros flex” /
       // “estados menos flex” / “álcool e gasolina por estado”.
