@@ -1694,9 +1694,12 @@ describe("aplicarComModeloExclusivos", () => {
     const sem = topModelosExclusivos(indice, m.marcas, 5, false);
     const com = topModelosExclusivos(indice, m.marcas, 5, true);
     expect(sem.itens.length).toBeGreaterThan(0);
-    expect(sem.itens.every((i) => !i.hrefMarca.includes("com_modelo"))).toBe(
-      true,
-    );
+    // Marca: filtro ligado por padrão; comModelo=false → override ?com_modelo=0.
+    expect(
+      sem.itens.every(
+        (i) => i.hrefMarca === `#/marca/${i.marcaSlug}?com_modelo=0`,
+      ),
+    ).toBe(true);
     expect(
       com.itens.every(
         (i) => i.hrefMarca === `#/marca/${i.marcaSlug}?com_modelo=1`,
@@ -2375,7 +2378,9 @@ describe("topModelosExclusivos", () => {
     expect(r.itens.every((x) => x.href.startsWith("#/modelo/ferrari/"))).toBe(
       true,
     );
-    expect(r.itens.every((x) => x.hrefMarca === "#/marca/ferrari")).toBe(true);
+    expect(
+      r.itens.every((x) => x.hrefMarca === "#/marca/ferrari?com_modelo=0"),
+    ).toBe(true);
 
     const ferrariId = indice.marcas.find((x) => x.slug === "ferrari")!.id;
     const esperados = indice.modelos.filter(
@@ -2452,7 +2457,9 @@ describe("topModelosExclusivos", () => {
     expect(primeiro.href).toBe(
       `#/modelo/${primeiro.marcaSlug}/${primeiro.modeloSlug}`,
     );
-    expect(primeiro.hrefMarca).toBe(`#/marca/${primeiro.marcaSlug}`);
+    expect(primeiro.hrefMarca).toBe(
+      `#/marca/${primeiro.marcaSlug}?com_modelo=0`,
+    );
     expect(primeiro.total).toBeGreaterThan(0);
   });
 

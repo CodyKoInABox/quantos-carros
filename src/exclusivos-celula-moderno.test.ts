@@ -104,10 +104,11 @@ describe("htmlCelulaMarcaExclusiva — renderização limpa", () => {
     expect(html.match(/#\/marca\/ferrari/g)?.length).toBe(1);
   });
 
-  it("respeita ?com_modelo=1 no href da marca", () => {
+  it("respeita ?com_modelo= no href da marca (0 desliga; 1 liga)", () => {
     const sem = htmlCelulaMarcaExclusiva(ferrari, false);
     const com = htmlCelulaMarcaExclusiva(ferrari, true);
-    expect(sem).toContain('href="#/marca/ferrari"');
+    // Marca liga o filtro por padrão; comModelo=false propaga override ?com_modelo=0.
+    expect(sem).toContain('href="#/marca/ferrari?com_modelo=0"');
     expect(com).toContain("com_modelo=1");
     expect(com).toMatch(/href="[^"]*marca\/ferrari[^"]*com_modelo=1/);
   });

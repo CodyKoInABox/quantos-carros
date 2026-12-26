@@ -18,6 +18,7 @@ import {
   htmlDetalheComModelo,
   htmlNotaComModeloAtivo,
   htmlRotuloIgnorarSemModelo,
+  htmlVazioModelosMarca,
 } from "./filtro-modelo";
 
 const css = readFileSync(
@@ -84,6 +85,20 @@ describe("filtro-modelo (HTML)", () => {
       "Ignorando entradas &quot;Sem modelo informado&quot;.",
     );
     expect(htmlNotaComModeloAtivo()).toContain("mm-filtros-nota");
+  });
+
+  it("vazio amigável quando a marca só tem Sem modelo informado", () => {
+    const vazio = htmlVazioModelosMarca({ comModelo: true, qtdIgnorados: 1 });
+    expect(vazio).toContain("data-mm-modelos-vazio");
+    expect(vazio).toContain("data-mm-mostrar-sem-modelo");
+    expect(vazio).toContain("Incluir");
+    expect(vazio).toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(
+      htmlVazioModelosMarca({ comModelo: false, qtdIgnorados: 1 }),
+    ).toContain("Nenhum modelo com nome definido");
+    expect(
+      htmlVazioModelosMarca({ comModelo: true, qtdIgnorados: 0 }),
+    ).toContain("Nenhum modelo com nome definido");
   });
 });
 

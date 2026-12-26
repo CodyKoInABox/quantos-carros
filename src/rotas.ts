@@ -6,7 +6,7 @@ import {
   lerRegioesComparar,
 } from "./comparar-mm-rotas";
 import type { AbaComparar } from "./comparar-mm-rotas";
-import { comModeloNoHash } from "./dados-mm";
+import { comModeloMarcaNoHash } from "./dados-mm";
 
 /** Rotas por hash: funcionam no GitHub Pages sem servidor e podem ser compartilhadas. */
 
@@ -164,11 +164,17 @@ export function hashRanking(uf: string | null): string {
   return uf ? "#/ranking/" + uf.toLowerCase() : "#/ranking";
 }
 
+/**
+ * Hash da página de marca. Sem `comModelo`, omite o parâmetro (filtro ligado
+ * por padrão). Com `true` → `?com_modelo=1`; com `false` → `?com_modelo=0`.
+ */
 export function hashMarca(
   slug: string,
   opcoes: { comModelo?: boolean } = {},
 ): string {
-  return comModeloNoHash("#/marca/" + slug, !!opcoes.comModelo);
+  const base = "#/marca/" + slug;
+  if (opcoes.comModelo === undefined) return base;
+  return comModeloMarcaNoHash(base, opcoes.comModelo);
 }
 
 export function hashModelo(marcaSlug: string, modeloSlug: string): string {

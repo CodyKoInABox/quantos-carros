@@ -779,6 +779,11 @@ describe("página sobre", () => {
       "desligado por padrão para preservar o total oficial da SENATRAN",
     );
     expect(html).toContain(
+      "?com_modelo=1 ligado por padrão na tabela de modelos",
+    );
+    expect(html).toContain("?com_modelo=0 mostra todos");
+    expect(html).toContain("total SENATRAN da marca intacto nos KPIs");
+    expect(html).toContain(
       "refletido em totais, rankings, CSV, cartão PNG e Comparar top 3",
     );
     expect(html).toContain("só quando a marca tem entradas genéricas");

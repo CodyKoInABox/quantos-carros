@@ -66,7 +66,14 @@ function valorQueryRedundante(
     return true;
   }
 
-  // `?com_modelo=1` é filtro ativo; `0` / vazio / outros = padrão (omitir).
+  // Em `#/marca/…`, o filtro é ligado por padrão: `?com_modelo=0` é override
+  // explícito e deve ser preservado; `1` / outros valores não-`0` seguem a
+  // forma canônica abaixo (não são redundantes no sentido de omitir).
+  if (chave === "com_modelo" && /^#\/marca\//i.test(caminho)) {
+    return false;
+  }
+
+  // Demais páginas: `?com_modelo=1` é filtro ativo; `0` / vazio / outros = omitir.
   if (chave === "com_modelo") return valor !== "1";
 
   // Flags booleanas: só `1` / `true` importam.
@@ -144,9 +151,9 @@ export function normalizarHashCompartilhar(hash: string): string {
     vistos.add(chave);
     const valor = valorBruto.trim();
     if (valorQueryRedundante(chave, valor, caminho)) continue;
-    // `com_modelo` ativo: forma canônica `1`.
+    // `com_modelo`: na marca, preserva `0` (override); demais → forma `1`.
     if (chave === "com_modelo") {
-      saida.set(chave, "1");
+      saida.set(chave, valor === "0" ? "0" : "1");
       continue;
     }
     saida.set(chave, valor);

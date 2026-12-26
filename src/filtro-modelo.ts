@@ -87,3 +87,24 @@ export function htmlNotaComModeloAtivo(
 ): string {
   return `<p class="${esc(className)}">${esc(NOTA_COM_MODELO_ATIVO)}</p>`;
 }
+
+/**
+ * Estado vazio da tabela "Modelos da marca" quando o filtro omite tudo.
+ * Com filtro ligado e entradas genéricas, oferece 1 clique para incluí-las
+ * (`data-mm-mostrar-sem-modelo` → `?com_modelo=0`).
+ */
+export function htmlVazioModelosMarca(opcoes: {
+  comModelo: boolean;
+  qtdIgnorados: number;
+}): string {
+  if (opcoes.comModelo && opcoes.qtdIgnorados > 0) {
+    return (
+      `<p class="rm-vazio" data-mm-modelos-vazio>` +
+      `Esta marca só tem registros &quot;${esc(NOME_SEM_MODELO_INFORMADO)}&quot; neste recorte. ` +
+      `<button type="button" class="filtro-limpar" data-mm-mostrar-sem-modelo>` +
+      `Incluir &quot;${esc(NOME_SEM_MODELO_INFORMADO)}&quot;` +
+      `</button></p>`
+    );
+  }
+  return `<p class="nota">Nenhum modelo com nome definido neste recorte.</p>`;
+}

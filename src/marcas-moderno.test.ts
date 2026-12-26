@@ -123,6 +123,11 @@ describe("HTML da ficha marca/modelo (divulgação progressiva)", () => {
   it("respeita ?com_modelo=1 e exclusivos carros/motos na página", () => {
     expect(pagina).toContain("htmlCheckboxComModelo");
     expect(pagina).toContain("htmlDetalheComModelo");
+    expect(pagina).toContain("htmlVazioModelosMarca");
+    expect(pagina).toContain("lerComModeloMarcaDoHash");
+    expect(pagina).toContain("comModeloMarcaNoHash");
+    expect(pagina).toContain("data-mm-mostrar-sem-modelo");
+    expect(pagina).toContain("totalOficial");
     expect(pagina).toContain('id: "mm-com-modelo"');
     expect(pagina).toContain("ehCategoriaMoto");
     expect(pagina).toContain("hashExclusivosDoGrupo");

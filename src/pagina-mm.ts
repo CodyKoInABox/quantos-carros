@@ -6,11 +6,16 @@ import "./marca-modelo-detalhe-moderno.css";
 
 import type { Dados } from "./dados";
 import {
+  comModeloMarcaNoHash,
   eModeloSemInformacao,
-  lerComModeloDoHash,
+  lerComModeloMarcaDoHash,
   somarModelosDefinidos,
 } from "./dados-mm";
-import { htmlCheckboxComModelo, htmlDetalheComModelo } from "./filtro-modelo";
+import {
+  htmlCheckboxComModelo,
+  htmlDetalheComModelo,
+  htmlVazioModelosMarca,
+} from "./filtro-modelo";
 import {
   formatarDecimal,
   formatarInteiro,
@@ -1827,7 +1832,10 @@ function secaoModelosDaMarca(
           : "") +
         atalhosSecundarios +
         notaOrdenacao
-      : `<p class="nota">Nenhum modelo com nome definido neste recorte.</p>`) +
+      : htmlVazioModelosMarca({
+          comModelo,
+          qtdIgnorados: vis.qtdIgnorados,
+        })) +
     `</section>`
   );
 }
@@ -2700,7 +2708,7 @@ export async function renderizarMarca(
     };
     const c = montarCtx(dados, indice, alvo);
     const hashInicial = window.location.hash;
-    const comModelo = lerComModeloDoHash(hashInicial);
+    const comModelo = lerComModeloMarcaDoHash(hashInicial);
     const ordemModelos = lerOrdMmModelos(hashInicial);
     const visModelos = modelosDaMarcaVisiveis(c, comModelo);
     const poolTop = visModelos.modelos.length
@@ -2710,6 +2718,9 @@ export async function renderizarMarca(
       indice.modelos[b.modelo]!.total > indice.modelos[a.modelo]!.total ? b : a,
     );
     const tm = indice.modelos[topModelo.modelo]!;
+    // KPIs/cabeçalho: sempre o total SENATRAN da marca. Recortes filtrados
+    // (geo/cidades/perfil) usam totalCartao quando o filtro está ligado.
+    const totalOficial = marca.total;
     const totalCartao = comModelo ? visModelos.total : marca.total;
     const tag =
       marca.grupo === "reboque"
@@ -2755,7 +2766,7 @@ export async function renderizarMarca(
       ariaLabel: "Ações da marca",
     });
     const kpis = kpisMmDetalhe({
-      total: totalCartao,
+      total: totalOficial,
       frotaBr: c.frotaBr,
       ufLider: geoHero.ufLider
         ? {
@@ -2769,7 +2780,7 @@ export async function renderizarMarca(
       rotuloPosicao: "Posição no Brasil",
       detalheFrota:
         comModelo && visModelos.qtdIgnorados > 0
-          ? `${formatarInteiro(visModelos.ignorados)} ignorados · SENATRAN ${formatarInteiro(marca.total)}`
+          ? `${formatarInteiro(visModelos.ignorados)} em "Sem modelo informado" omitidos na tabela de modelos`
           : undefined,
     });
     container.innerHTML =
@@ -2782,7 +2793,7 @@ export async function renderizarMarca(
           ` · Mais comum: <a href="${hashModelo(marca.slug, tm.slug)}">${esc(tm.nome)}</a>`,
         extrasHtml:
           seloExclusivo(exclusivos) +
-          htmlHeroBadgesMm(c, totalCartao, comModelo, exclusivos),
+          htmlHeroBadgesMm(c, totalOficial, comModelo, exclusivos),
         acoesHtml: acoes,
       }) +
       htmlKpisMmDetalhe(kpis) +
@@ -2878,20 +2889,25 @@ export async function renderizarMarca(
           window.location.hash = hashMarca(sorteada.slug, { comModelo });
         });
     }
+    const sincronizarComModeloMarca = (ligado: boolean) => {
+      window.location.hash = comModeloMarcaNoHash(window.location.hash, ligado);
+    };
     container
       .querySelector<HTMLInputElement>("#mm-com-modelo")
       ?.addEventListener("change", (ev) => {
-        window.location.hash = hashMarca(marca.slug, {
-          comModelo: (ev.target as HTMLInputElement).checked,
-        });
+        sincronizarComModeloMarca((ev.target as HTMLInputElement).checked);
+      });
+    container
+      .querySelector<HTMLButtonElement>("[data-mm-mostrar-sem-modelo]")
+      ?.addEventListener("click", () => {
+        sincronizarComModeloMarca(false);
       });
     conectarCopiarResumo(container, () => {
-      const frotaBase = comModelo ? totalCartao : marca.total;
       const ufLider = c.ufs.find((u) => u.qtd > 0)?.chave ?? null;
       return resumoTextoMarca({
         nome: marca.nome,
         mes: indice.mes,
-        total: frotaBase,
+        total: totalOficial,
         modelos: visModelos.modelos.length,
         municipios: cidadesVis.length,
         ufLider,
@@ -2900,12 +2916,11 @@ export async function renderizarMarca(
       });
     });
     ligarCartaoImagem(container, async (api) => {
-      const frotaBase = comModelo ? totalCartao : marca.total;
       const payload = api.montarPayloadMm({
         tipo: "marca",
         titulo: marca.nome,
         subtitulo: `${ordinal(marca.id + 1)} com mais veículos no Brasil`,
-        total: frotaBase,
+        total: totalOficial,
         frotaBrasil: c.frotaBr,
         municipios: cidadesVis.length,
         posicao: marca.id + 1,
