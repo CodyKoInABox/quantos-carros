@@ -65,6 +65,18 @@ export const HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO =
 export const HASH_RANKING_ESTADOS_MOTOS_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?tipo=motocicleta";
 /**
+ * Participação de motos na frota — `?indicador=motos-pct` em
+ * `#/ranking/municipios` (`ranking-municipios.ts`).
+ */
+export const HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO =
+  HASH_RANKING_MUNICIPIOS_INTENCAO + "?indicador=motos-pct";
+/**
+ * Estados · % de motos — mesmo `?indicador=motos-pct` em
+ * `#/ranking/estados` (`ranking-estados.ts`).
+ */
+export const HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO =
+  HASH_RANKING_ESTADOS_INTENCAO + "?indicador=motos-pct";
+/**
  * Elétricos e híbridos — `?indicador=eletricos` em `#/ranking/municipios`
  * (`ranking-municipios.ts` / `hashRankingMunicipios`).
  */
@@ -659,6 +671,18 @@ const TOKEN_PAGINA = new Set([
   "cresceu",
   "ufs",
   "uf",
+  // Participação / proporção de motos (`?indicador=motos-pct`).
+  "proporcao",
+  "proporcoes",
+  "percentual",
+  "percentuais",
+  "porcentagem",
+  "porcentagens",
+  "porcentual",
+  "participacao",
+  "participacoes",
+  "pct",
+  "onde",
   // Dimensões temáticas nacionais (não viram marca/modelo).
   "combustivel",
   "combustiveis",
@@ -931,6 +955,39 @@ export function temIntencaoCrescimentoRankingTokens(
     set.has("ufs") ||
     set.has("uf")
   );
+}
+
+/**
+ * True se a consulta pede participação / proporção / percentual de motos na
+ * frota (`?indicador=motos-pct`), ou o contraste “mais moto(s) que carro(s)”.
+ * Não cobre volume absoluto (“mais motos”) nem taxa per capita.
+ */
+export function temIntencaoMotosPctTokens(tokens: readonly string[]): boolean {
+  const set = new Set(tokens);
+  if (!temTokenMoto(set)) return false;
+  // Per capita é outro indicador (`motocicletas-por-mil`).
+  if (temIntencaoPorHabitanteTokens(tokens)) return false;
+
+  const temPctLex =
+    set.has("proporcao") ||
+    set.has("proporcoes") ||
+    set.has("percentual") ||
+    set.has("percentuais") ||
+    set.has("porcentagem") ||
+    set.has("porcentagens") ||
+    set.has("porcentual") ||
+    set.has("participacao") ||
+    set.has("participacoes") ||
+    set.has("pct");
+  if (temPctLex) return true;
+
+  // “onde tem mais moto que carro” / “mais motos que carros”.
+  const temCarro =
+    set.has("carro") ||
+    set.has("carros") ||
+    set.has("automovel") ||
+    set.has("automoveis");
+  return set.has("mais") && set.has("que") && temCarro;
 }
 
 const TOKENS_BRASIL = new Set([
@@ -1905,6 +1962,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temHabitante = temIntencaoPorHabitanteTokens(tokens);
   const temEletricoHibrido = temTokenEletricoHibrido(set);
   const temCrescimentoRank = temIntencaoCrescimentoRankingTokens(tokens);
+  const temMotosPct = temIntencaoMotosPctTokens(tokens);
   const temCidade =
     set.has("cidades") ||
     set.has("cidade") ||
@@ -1933,6 +1991,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     (temTokenRanking ||
       temMaisFrota ||
       temCrescimentoRank ||
+      temMotosPct ||
       (temHabitante &&
         (temCarro ||
           temMoto ||
@@ -1973,6 +2032,12 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     } else if (temCrescimentoRank) {
       // “cidades que mais cresceram” / “ranking de crescimento da frota”.
       out.push(HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO);
+    } else if (temMotosPct && temEstadoTok) {
+      // “estados com maior proporção/percentual de motos” → `?indicador=motos-pct`.
+      out.push(HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO);
+    } else if (temMotosPct) {
+      // “cidades com maior proporção de motos” / “onde tem mais moto que carro”.
+      out.push(HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO);
     } else if (temCidade && temMoto && !temCarro) {
       // “cidades/municípios com mais motos”.
       out.push(HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO);

@@ -25,6 +25,7 @@ import {
   HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
+  HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_INTENCAO,
@@ -36,6 +37,7 @@ import {
   HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   hashRankingEstadosComRegiaoIntencao,
@@ -43,6 +45,7 @@ import {
   hashRankingMunicipiosComUfIntencao,
   hashRankingMunicipiosIndicadorComUfIntencao,
   temIntencaoCrescimentoRankingTokens,
+  temIntencaoMotosPctTokens,
   temIntencaoPorHabitanteTokens,
   temTokenEletricoHibrido,
   ehHrefCompararIntencao,
@@ -596,6 +599,55 @@ describe("detectarPaginasIntencao", () => {
     );
     expect(HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO).toBe(
       "#/ranking/estados?indicador=motocicletas-por-mil",
+    );
+    expect(HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO).toBe(
+      "#/ranking/municipios?indicador=motos-pct",
+    );
+    expect(HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO).toBe(
+      "#/ranking/estados?indicador=motos-pct",
+    );
+  });
+
+  it("temIntencaoMotosPctTokens — proporção / percentual / mais moto que carro", () => {
+    expect(
+      temIntencaoMotosPctTokens(["maior", "proporcao", "de", "motos"]),
+    ).toBe(true);
+    expect(
+      temIntencaoMotosPctTokens(["maior", "percentual", "de", "motos"]),
+    ).toBe(true);
+    expect(
+      temIntencaoMotosPctTokens([
+        "participacao",
+        "de",
+        "motos",
+        "por",
+        "cidade",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoMotosPctTokens([
+        "porcentagem",
+        "de",
+        "motos",
+        "por",
+        "municipio",
+      ]),
+    ).toBe(true);
+    expect(temIntencaoMotosPctTokens(["mais", "moto", "que", "carro"])).toBe(
+      true,
+    );
+    expect(temIntencaoMotosPctTokens(["mais", "motos", "que", "carros"])).toBe(
+      true,
+    );
+    // Volume absoluto e per capita não são motos-pct.
+    expect(temIntencaoMotosPctTokens(["cidades", "com", "mais", "motos"])).toBe(
+      false,
+    );
+    expect(temIntencaoMotosPctTokens(["motos", "por", "habitante"])).toBe(
+      false,
+    );
+    expect(temIntencaoMotosPctTokens(["proporcao", "de", "carros"])).toBe(
+      false,
     );
   });
 
@@ -1400,6 +1452,42 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ],
     ["cidades com mais motos", HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO],
     ["municipios com mais motos", HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO],
+    [
+      "cidades com maior proporção de motos",
+      HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
+    ],
+    [
+      "cidades com maior percentual de motos",
+      HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
+    ],
+    [
+      "participação de motos por cidade",
+      HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
+    ],
+    [
+      "porcentagem de motos por município",
+      HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
+    ],
+    [
+      "onde tem mais moto que carro",
+      HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
+    ],
+    [
+      "estados com maior proporção de motos",
+      HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
+    ],
+    [
+      "estados com maior percentual de motos",
+      HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
+    ],
+    [
+      "participação de motos por estado",
+      HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
+    ],
+    [
+      "porcentagem de motos por estado",
+      HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
+    ],
     ["estados com mais carros", HASH_RANKING_ESTADOS_INTENCAO],
     ["estados com mais veiculos", HASH_RANKING_ESTADOS_INTENCAO],
     ["ranking de estados", HASH_RANKING_ESTADOS_INTENCAO],
@@ -1670,6 +1758,17 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
         "CE",
       ),
     ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades do pi com maior proporção de motos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
+        "PI",
+      ),
+    ]);
     // Municípios + região (sem UF).
     expect(
       interpretarIntencaoBuscaGlobal("cidades do sudeste com mais carros", ctx)
@@ -1689,6 +1788,17 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
         "nordeste",
       ),
     ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades do nordeste com maior percentual de motos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComRegiaoIntencao(
+        HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
+        "nordeste",
+      ),
+    ]);
     // Estados + região.
     expect(
       interpretarIntencaoBuscaGlobal("estados do nordeste com mais motos", ctx)
@@ -1696,6 +1806,17 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ).toEqual([
       hashRankingEstadosComRegiaoIntencao(
         HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
+        "nordeste",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados do nordeste com maior proporção de motos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingEstadosComRegiaoIntencao(
+        HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
         "nordeste",
       ),
     ]);
