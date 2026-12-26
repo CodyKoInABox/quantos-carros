@@ -1442,7 +1442,7 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-diesel/",
     );
-    // `diesel-pct` zera tipo (SO_TOTAL); asc / municípios → SPA / hub.
+    // `diesel-pct` zera tipo (SO_TOTAL); asc → SPA; municípios → página estática.
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "diesel-pct",
@@ -1462,7 +1462,7 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         indicadorRanking: "diesel-pct",
       }),
     ).toBe(
-      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-diesel/",
     );
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
@@ -2516,7 +2516,17 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
       }),
     ).toMatch(/estados com maior proporção de veículos a diesel/i);
     expect(
+      tituloRankingTerritorioBusca("municipios", {
+        indicadorRanking: "diesel-pct",
+      }),
+    ).toMatch(/cidades com maior proporção de veículos a diesel/i);
+    expect(
       descricaoRankingTerritorioBusca("estados", {
+        indicadorRanking: "diesel-pct",
+      }),
+    ).toMatch(/proporção de veículos a diesel|diesel/i);
+    expect(
+      descricaoRankingTerritorioBusca("municipios", {
         indicadorRanking: "diesel-pct",
       }),
     ).toMatch(/proporção de veículos a diesel|diesel/i);
@@ -2526,8 +2536,13 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
       }),
     ).toBe("#/ranking/estados?indicador=diesel-pct");
     expect(
+      hashRankingTerritorioSeo("#/ranking/municipios", {
+        indicadorRanking: "diesel-pct",
+      }),
+    ).toBe("#/ranking/municipios?indicador=diesel-pct");
+    expect(
       recorteRankingSeo({ indicadorRanking: "diesel-pct" }, "municipios"),
-    ).toEqual({ indicador: null, tipo: null });
+    ).toEqual({ indicador: "diesel-pct", tipo: null });
     expect(
       tituloRankingTerritorioBusca("estados", {
         indicadorRanking: "flex-pct",
@@ -2963,7 +2978,7 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
   });
 });
 
-describe("seo-metadados — diesel-pct estados-proporcao-diesel", () => {
+describe("seo-metadados — diesel-pct estados/cidades-proporcao-diesel", () => {
   it("diesel-pct: canonical, título e description alinham à página estática", () => {
     const diesel = frasesSeoPorRota(lerRota("#/ranking/estados"), {
       indicadorRanking: "diesel-pct",
@@ -2976,6 +2991,18 @@ describe("seo-metadados — diesel-pct estados-proporcao-diesel", () => {
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-diesel/",
     );
     expect(diesel.hash).toBe("#/ranking/estados?indicador=diesel-pct");
+
+    const dieselMun = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      indicadorRanking: "diesel-pct",
+    });
+    expect(dieselMun.titulo).toMatch(
+      /Cidades com maior proporção de veículos a diesel/i,
+    );
+    expect(dieselMun.descricao).toMatch(/diesel/i);
+    expect(dieselMun.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-diesel/",
+    );
+    expect(dieselMun.hash).toBe("#/ranking/municipios?indicador=diesel-pct");
 
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
@@ -2990,6 +3017,14 @@ describe("seo-metadados — diesel-pct estados-proporcao-diesel", () => {
     });
     expect(comRegiao.url).toBeUndefined();
     expect(comRegiao.hash).toBe("#/ranking/estados?indicador=diesel-pct");
+
+    const comUf = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      indicadorRanking: "diesel-pct",
+      rankingFiltroExtra: true,
+      uf: "SP",
+    });
+    expect(comUf.url).toBeUndefined();
+    expect(comUf.hash).toBe("#/ranking/municipios?indicador=diesel-pct");
   });
 });
 

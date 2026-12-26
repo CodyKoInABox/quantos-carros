@@ -657,7 +657,7 @@ function notas(
     );
   if (e.indicador === "diesel-pct")
     itens.push(
-      "Diesel: só a categoria oficial Diesel da SENATRAN (slug diesel). Misturas diesel/elétrico e diesel/GNV ficam de fora. A % é diesel ÷ total de combustível da UF.",
+      "Diesel: só a categoria oficial Diesel da SENATRAN (slug diesel). Misturas diesel/elétrico e diesel/GNV ficam de fora. A % é diesel ÷ total de combustível da UF, agregado a partir do arquivo de combustível por município.",
     );
   if (e.indicador === "flex-pct")
     itens.push(

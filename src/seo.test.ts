@@ -2832,11 +2832,26 @@ describe("seo-meta — metadados por rota", () => {
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "#/ranking/estados?indicador=diesel-pct",
     );
-    // diesel-pct em municípios: SPA cai no hub (indicador só nos estados).
+    // diesel-pct em municípios sem filtro → cidades-proporcao-diesel;
+    // com UF → hash SPA.
     attrs.clear();
-    expect(
-      filtrosRankingDoHash("#/ranking/municipios?indicador=diesel-pct"),
-    ).not.toHaveProperty("indicadorRanking");
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=diesel-pct",
+    });
+    expect(doc.title).toMatch(
+      /cidades com maior proporção de veículos a diesel/i,
+    );
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/cidades-proporcao-diesel/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=diesel-pct&uf=sp",
+    });
+    expect(doc.title).toMatch(/proporção de veículos a diesel/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?indicador=diesel-pct",
+    );
 
     // flex-pct sem filtro → estados-proporcao-flex; com região → hash SPA.
     attrs.clear();

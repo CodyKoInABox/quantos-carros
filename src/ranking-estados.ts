@@ -201,8 +201,8 @@ export {
 
 /**
  * Indicadores do select em `#/ranking/estados`.
- * Inclui `diesel-pct`, `flex-pct` e `idade-media` (só estados; fora de
- * `INDICADORES` municipais).
+ * Inclui `flex-pct` e `idade-media` (só estados; fora de `INDICADORES`
+ * municipais). `diesel-pct` já vem de `INDICADORES` (municípios + estados).
  */
 export function indicadoresParaTipoEstados(
   tipo: string,
@@ -210,12 +210,7 @@ export function indicadoresParaTipoEstados(
 ): InfoIndicador[] {
   const base = indicadoresParaTipo(tipo, tipos);
   if (tipo !== "TOTAL") return base;
-  return [
-    ...base,
-    INDICADOR_DIESEL_PCT,
-    INDICADOR_FLEX_PCT,
-    INDICADOR_IDADE_MEDIA,
-  ];
+  return [...base, INDICADOR_FLEX_PCT, INDICADOR_IDADE_MEDIA];
 }
 
 export type { PresetRankingMunicipios };
@@ -329,7 +324,6 @@ export function lerEstadoRankingEstados(
   if (
     ind === "tipo-pct" ||
     ind === "idade-media" ||
-    ind === "diesel-pct" ||
     ind === "flex-pct" ||
     INDICADORES.some((i) => i.chave === ind)
   ) {
@@ -461,9 +455,9 @@ export interface LinhaRankingEstado {
 export interface ExtrasRankingEstados {
   /** Série histórica nacional, só para o indicador de crescimento. */
   nacional?: NacionalHistorico | null;
-  /** Combustível por município e slugs, só para elétricos e híbridos. */
+  /** Combustível por município e slugs (`eletricos`, `eletricos-pct`, `diesel-pct`). */
   combustivel?: { mapa: MapaDim; categorias: readonly string[] } | null;
-  /** Meta + agregados nacionais de dimensões (`idade-media`, `diesel-pct`, `flex-pct`). */
+  /** Meta + agregados nacionais de dimensões (`idade-media`, `flex-pct`). */
   idade?: { meta: MetaDim; nacional: NacionalDim } | null;
 }
 
@@ -517,7 +511,8 @@ export function idadeMediaPorUf(
 /**
  * Participação (%) de veículos a diesel na frota de cada UF — mesma conta
  * de `/rankings/estados-proporcao-diesel/` (`SLUGS_DIESEL` / slug `diesel`
- * sobre `dim/nacional.json` → `ufs[uf].combustivel`).
+ * sobre `dim/nacional.json` → `ufs[uf].combustivel`). Mantida para
+ * validação / SEO estático; o ranking interativo agrega o mapa municipal.
  */
 export function dieselPctPorUf(
   nacional: NacionalDim,
@@ -539,6 +534,39 @@ export function dieselPctPorUf(
     const total = combustivel.reduce((a, v) => a + (Number(v) || 0), 0);
     out.set(uf, total > 0 ? (diesel / total) * 100 : null);
   }
+  return out;
+}
+
+/**
+ * Participação (%) de veículos a diesel na frota de cada UF, agregando
+ * `dim/mapa/combustivel.json` por município (mesmo critério do ranking de
+ * municípios e de `eletricosPorUf`).
+ */
+export function dieselPorUf(
+  dados: Pick<Dados, "municipios">,
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_DIESEL.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria diesel encontrada (slug diesel)");
+  const soma = new Map<string, { total: number; diesel: number }>();
+  mapa.municipios.forEach((codigo, i) => {
+    const uf = dados.municipios[String(codigo)]?.uf;
+    if (!uf) return;
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const diesel = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    const cur = soma.get(uf) ?? { total: 0, diesel: 0 };
+    cur.total += total;
+    cur.diesel += diesel;
+    soma.set(uf, cur);
+  });
+  const out = new Map<string, number | null>();
+  for (const [uf, s] of soma)
+    out.set(uf, s.total > 0 ? (s.diesel / s.total) * 100 : null);
   return out;
 }
 
@@ -636,11 +664,12 @@ function valoresDoIndicador(
       return (uf) => m.get(uf) ?? null;
     }
     case "diesel-pct": {
-      if (!extras.idade) throw new Error("Dimensões nacionais não carregadas");
-      const categorias = (
-        extras.idade.meta.dimensoes.combustivel?.categorias ?? []
-      ).map((c) => c.slug);
-      const m = dieselPctPorUf(extras.idade.nacional, categorias);
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = dieselPorUf(
+        dados,
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
       return (uf) => m.get(uf) ?? null;
     }
     case "flex-pct": {
