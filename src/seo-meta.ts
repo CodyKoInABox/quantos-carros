@@ -13,12 +13,16 @@ import {
   frasesSeoPorRota,
   indicadorRankingSeoValido,
   itensCompararSeoValidos,
+  marcaPesquisaSeoValida,
+  modeloPesquisaSeoValido,
   nomeModeloSeoSeguro,
   nomeRegiaoSeo,
   nomeUfSeo,
+  parseLocalPesquisaSeo,
   rotuloBreadcrumbBrasilTema,
   rotuloBreadcrumbEstadoRegiaoTema,
   rotuloBreadcrumbMunicipioTema,
+  serializarLocalPesquisaSeo,
   slugCidadeSeo,
   temaBrasilDoHash,
   temaEstadoDoHash,
@@ -243,6 +247,64 @@ export function consultaPesquisaDoHash(hash: string): string {
   } catch {
     return "";
   }
+}
+
+/**
+ * Extrai filtros de `#/pesquisa?q=&marca=&modelo=&tipo=&local=` para o
+ * contexto SEO. Só valores no formato real da SPA; inválidos são ignorados.
+ * `?q=` preenchido também é refletido (prioridade no título).
+ */
+export function filtrosPesquisaDoHash(
+  hash: string,
+): Pick<
+  ContextoSeoMetadados,
+  | "consultaPesquisa"
+  | "marcaPesquisa"
+  | "modeloPesquisa"
+  | "tipoPesquisa"
+  | "localPesquisa"
+> {
+  const qs = queryDoHash(hash);
+  if (!qs) return {};
+  try {
+    const p = new URLSearchParams(qs);
+    const out: Pick<
+      ContextoSeoMetadados,
+      | "consultaPesquisa"
+      | "marcaPesquisa"
+      | "modeloPesquisa"
+      | "tipoPesquisa"
+      | "localPesquisa"
+    > = {};
+    const q = (p.get("q") ?? "").trim();
+    if (q) out.consultaPesquisa = q.slice(0, 120);
+    const marca = marcaPesquisaSeoValida(p.get("marca"));
+    if (marca) out.marcaPesquisa = marca;
+    const modelo = modeloPesquisaSeoValido(p.get("modelo"), marca);
+    if (modelo) out.modeloPesquisa = modelo;
+    const tipo = tipoRankingSeoValido(p.get("tipo"));
+    if (tipo) out.tipoPesquisa = tipo;
+    const local = parseLocalPesquisaSeo(p.get("local"));
+    if (local) out.localPesquisa = serializarLocalPesquisaSeo(local);
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * `document.title` de `#/pesquisa` após o render da página.
+ * Reusa `metaPorRota` com filtros estruturados / `?q=` já resolvidos.
+ */
+export function tituloDocumentPesquisa(
+  hash?: string,
+  extras: ContextoSeoMetadados = {},
+): string {
+  const h = hash?.trim() || "#/pesquisa";
+  return metaPorRota(
+    { pagina: "pesquisa" },
+    { ...filtrosPesquisaDoHash(h), ...extras },
+  ).titulo;
 }
 
 /**
@@ -1513,16 +1575,31 @@ export function contextoSeoDeExtras(
   }
 
   if (rota.pagina === "pesquisa") {
-    const consultaExtra = extras?.consultaPesquisa?.trim();
-    if (consultaExtra) {
-      ctx.consultaPesquisa = consultaExtra;
-    } else {
-      const hash = hashEfetivoSeo(extras);
-      if (hash) {
-        const q = consultaPesquisaDoHash(hash);
-        if (q) ctx.consultaPesquisa = q;
-      }
+    const hash = hashEfetivoSeo(extras);
+    if (hash) {
+      const filtros = filtrosPesquisaDoHash(hash);
+      if (filtros.consultaPesquisa)
+        ctx.consultaPesquisa = filtros.consultaPesquisa;
+      if (filtros.marcaPesquisa) ctx.marcaPesquisa = filtros.marcaPesquisa;
+      if (filtros.modeloPesquisa) ctx.modeloPesquisa = filtros.modeloPesquisa;
+      if (filtros.tipoPesquisa) ctx.tipoPesquisa = filtros.tipoPesquisa;
+      if (filtros.localPesquisa) ctx.localPesquisa = filtros.localPesquisa;
     }
+    // Extras explícitos (página com nomes reais) prevalecem sobre a query.
+    const consultaExtra = extras?.consultaPesquisa?.trim();
+    if (consultaExtra) ctx.consultaPesquisa = consultaExtra;
+    const nomeMarca = extras?.nomeMarca?.trim();
+    if (nomeMarca) ctx.nomeMarca = nomeMarca;
+    const nomeModelo = extras?.nomeModelo?.trim();
+    if (nomeModelo) ctx.nomeModelo = nomeModelo;
+    const nomeMun = extras?.nomeMunicipioExclusivos?.trim();
+    if (nomeMun) ctx.nomeMunicipio = nomeMun;
+    const ufExtra = extras?.uf?.trim().toUpperCase();
+    if (ufExtra) ctx.uf = ufExtra;
+    const nomeEstado = extras?.nomeEstado?.trim();
+    if (nomeEstado) ctx.nomeEstado = nomeEstado;
+    const nomeReg = extras?.nomeRegiaoExclusivos?.trim();
+    if (nomeReg) ctx.nomeRegiaoExclusivos = nomeReg;
   }
 
   if (

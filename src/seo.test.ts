@@ -20,6 +20,7 @@ import {
   atualizarMetaPorRota,
   breadcrumbPorRota,
   cortarNoLimiteSeo,
+  filtrosPesquisaDoHash,
   filtrosRankingDoHash,
   filtrosRankingMmDoHash,
   cidadesCompararDoHash,
@@ -36,6 +37,7 @@ import {
   textoSeoLimpo,
   tituloDocumentCompararCidades,
   tituloDocumentCompararModelos,
+  tituloDocumentPesquisa,
   tituloDocumentRankingMm,
   tituloDocumentRankingTerritorio,
 } from "./seo-meta";
@@ -685,6 +687,118 @@ describe("seo-meta — metadados por rota", () => {
       "required name=search_term_string",
     );
     expect(site.potentialAction.target.urlTemplate).toBe(URL_BUSCA_TEMPLATE);
+  });
+
+  it("#/pesquisa personaliza SEO com filtros estruturados (marca/tipo/local)", () => {
+    const hub = metaPorRota(lerRota("#/pesquisa"));
+    expect(hub.titulo).toMatch(/Pesquisar quantos carros tem/i);
+    expect(hub.url).toBe(URL_CANONICA + "#/pesquisa");
+    expect(hub.descricao.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+
+    const casos: {
+      hash: string;
+      extras?: Parameters<typeof metaPorRota>[1];
+      titulo: RegExp;
+      descricao: RegExp;
+      url: string;
+    }[] = [
+      {
+        hash: "#/pesquisa?marca=ferrari&local=uf:sp",
+        extras: {
+          nomeMarca: "Ferrari",
+          nomeEstado: "São Paulo",
+          uf: "SP",
+        },
+        titulo: /Ferrari em São Paulo \(SP\).*pesquisa de frota/i,
+        descricao: /Ferrari.*SENATRAN/i,
+        url: URL_CANONICA + "#/pesquisa?local=uf%3Asp&marca=ferrari",
+      },
+      {
+        hash: "#/pesquisa?marca=ferrari&local=municipio:3550308",
+        extras: {
+          nomeMarca: "Ferrari",
+          nomeMunicipio: "São Paulo",
+          uf: "SP",
+        },
+        titulo: /Ferrari em São Paulo \(SP\).*pesquisa de frota/i,
+        descricao: /Ferrari.*São Paulo/i,
+        url:
+          URL_CANONICA + "#/pesquisa?local=municipio%3A3550308&marca=ferrari",
+      },
+      {
+        hash: "#/pesquisa?tipo=caminhao&local=uf:pr",
+        extras: { nomeEstado: "Paraná", uf: "PR" },
+        titulo: /Caminhões no Paraná.*pesquisa de frota/i,
+        descricao: /Caminhões.*SENATRAN/i,
+        url: URL_CANONICA + "#/pesquisa?local=uf%3Apr&tipo=caminhao",
+      },
+      {
+        hash: "#/pesquisa?marca=porsche",
+        extras: { nomeMarca: "Porsche" },
+        titulo: /Porsche.*pesquisa de frota/i,
+        descricao: /Porsche.*SENATRAN/i,
+        url: URL_CANONICA + "#/pesquisa?marca=porsche",
+      },
+      {
+        // ?q= tem prioridade sobre filtros estruturados.
+        hash: "#/pesquisa?q=Ferrari%20em%20Curitiba&marca=ferrari&local=uf:pr",
+        titulo: /^Pesquisa: Ferrari em Curitiba/,
+        descricao: /Ferrari em Curitiba/,
+        url: URL_CANONICA + "#/pesquisa?q=Ferrari%20em%20Curitiba",
+      },
+    ];
+
+    for (const c of casos) {
+      const filtros = filtrosPesquisaDoHash(c.hash);
+      const meta = metaPorRota(lerRota(c.hash), { ...filtros, ...c.extras });
+      expect(meta.titulo).toMatch(c.titulo);
+      expect(meta.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+      expect(meta.descricao).toMatch(c.descricao);
+      expect(meta.descricao.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+      expect(meta.url).toBe(c.url);
+      expect(metaSeoValida(meta)).toBe(true);
+    }
+
+    // Sem modelo informado nunca entra no título/canonical.
+    const semModelo = metaPorRota(lerRota("#/pesquisa"), {
+      ...filtrosPesquisaDoHash(
+        "#/pesquisa?marca=ferrari&modelo=sem-modelo-informado&local=uf:sp",
+      ),
+      nomeMarca: "Ferrari",
+      nomeModelo: "Sem modelo informado",
+      nomeEstado: "São Paulo",
+      uf: "SP",
+    });
+    expect(semModelo.titulo).not.toMatch(/Sem modelo informado/i);
+    expect(semModelo.descricao).not.toMatch(/Sem modelo informado/i);
+    expect(semModelo.url).not.toMatch(/sem-modelo-informado/);
+    expect(semModelo.titulo).toMatch(/Ferrari em São Paulo/i);
+
+    // filtrosPesquisaDoHash ignora inválidos e aceita cidade: como alias.
+    expect(filtrosPesquisaDoHash("#/pesquisa?marca=!!!&tipo=nave")).toEqual({});
+    expect(
+      filtrosPesquisaDoHash("#/pesquisa?local=cidade:3550308&marca=ferrari"),
+    ).toEqual({
+      marcaPesquisa: "ferrari",
+      localPesquisa: "municipio:3550308",
+    });
+    expect(
+      filtrosPesquisaDoHash("#/pesquisa?modelo=gol"), // modelo sem marca
+    ).toEqual({});
+
+    // Helper de document.title + página não usa tituloPagina genérico.
+    expect(
+      tituloDocumentPesquisa("#/pesquisa?marca=ferrari&local=uf:sp", {
+        nomeMarca: "Ferrari",
+        nomeEstado: "São Paulo",
+        uf: "SP",
+      }),
+    ).toMatch(/Ferrari em São Paulo \(SP\).*pesquisa de frota/i);
+    const pagina = lerRaiz("src/pagina-pesquisa.ts");
+    expect(pagina).toContain("metaPorRota");
+    expect(pagina).toContain("filtrosPesquisaDoHash");
+    expect(pagina).toContain("aplicarMetaSeo");
+    expect(pagina).not.toMatch(/document\.title\s*=\s*tituloPagina\(/);
   });
 
   it("URL_OG_IMAGE aponta para o PNG absoluto", () => {
