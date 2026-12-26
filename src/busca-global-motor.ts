@@ -46,6 +46,7 @@ import {
   HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+  ORD_RANKING_TERRITORIAL_ASC_INTENCAO,
   hashRankingEstadosTipoPctIntencao,
   hashRankingEstadosTipoPorMilIntencao,
   hashRankingMunicipiosTipoPctIntencao,
@@ -1263,6 +1264,95 @@ const RE_TEMA_REGIAO =
 const RE_TEMA_MUNICIPIO =
   /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/(exclusivos|marcas|modelos|combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico)$/i;
 
+/** Rótulos curtos de tipo SENATRAN para títulos de ranking crescente. */
+const ROTULO_TIPO_RANKING_ASC: Readonly<Record<string, string>> = {
+  motocicleta: "motos",
+  caminhao: "caminhões",
+  caminhonete: "caminhonetes",
+  camioneta: "camionetas",
+  onibus: "ônibus",
+  "micro-onibus": "micro-ônibus",
+  utilitario: "utilitários",
+  motoneta: "motonetas",
+  reboque: "reboques",
+  automovel: "automóveis",
+};
+
+const ROTULO_PORTE_RANKING: Readonly<Record<string, string>> = {
+  "ate-20k": "até 20 mil hab.",
+  "20k-100k": "20–100 mil hab.",
+  "100k-500k": "100–500 mil hab.",
+  "acima-500k": "acima de 500 mil hab.",
+};
+
+/**
+ * Rótulo Ctrl+K para ranking territorial com `?ord=valor-asc` (menor → maior).
+ * Títulos naturais em pt-BR (“Menos carros”, “Menor proporção de motos”…).
+ * Null se não for `#/ranking/municipios|estados` em ordem crescente.
+ */
+export function rotuloRankingTerritorialAscIntencao(
+  href: string,
+): { titulo: string; detalhe: string } | null {
+  const q = href.indexOf("?");
+  const base = q < 0 ? href : href.slice(0, q);
+  if (
+    base !== HASH_RANKING_MUNICIPIOS_INTENCAO &&
+    base !== HASH_RANKING_ESTADOS_INTENCAO
+  ) {
+    return null;
+  }
+  const params = new URLSearchParams(q < 0 ? "" : href.slice(q + 1));
+  if (params.get("ord") !== ORD_RANKING_TERRITORIAL_ASC_INTENCAO) return null;
+
+  const indicador = params.get("indicador");
+  const tipo = params.get("tipo");
+  const porte = params.get("porte");
+  const uf = params.get("uf");
+  const regiao = params.get("regiao");
+  const ehEstados = base === HASH_RANKING_ESTADOS_INTENCAO;
+
+  let detalhe = ehEstados ? "ranking · estados" : "ranking · municípios";
+  if (porte && ROTULO_PORTE_RANKING[porte]) {
+    detalhe += " · " + ROTULO_PORTE_RANKING[porte];
+  } else if (uf) {
+    detalhe += " · " + uf.toUpperCase();
+  } else if (regiao) {
+    detalhe += " · " + regiao;
+  }
+  detalhe += " · menor → maior";
+
+  const rotuloTipo = tipo
+    ? (ROTULO_TIPO_RANKING_ASC[tipo] ?? tipo.replace(/-/g, " "))
+    : null;
+
+  let titulo: string;
+  if (indicador === "automoveis-por-mil") {
+    titulo = "Menos carros por habitante";
+  } else if (indicador === "motocicletas-por-mil") {
+    titulo = "Menos motos por habitante";
+  } else if (indicador === "por-mil" && rotuloTipo) {
+    titulo = `Menos ${rotuloTipo} por habitante`;
+  } else if (indicador === "por-mil") {
+    titulo = "Menos veículos por habitante";
+  } else if (indicador === "motos-pct") {
+    titulo = "Menor proporção de motos";
+  } else if (indicador === "tipo-pct" && rotuloTipo) {
+    titulo = `Menor proporção de ${rotuloTipo}`;
+  } else if (indicador === "crescimento") {
+    titulo = "Menor crescimento da frota";
+  } else if (indicador === "eletricos") {
+    titulo = "Menos elétricos";
+  } else if (tipo === "motocicleta") {
+    titulo = "Menos motos";
+  } else if (rotuloTipo) {
+    titulo = `Menos ${rotuloTipo}`;
+  } else {
+    titulo = "Menos carros";
+  }
+
+  return { titulo, detalhe };
+}
+
 /**
  * Item de ranking MM por UF (`#/ranking/sp?tipo=marcas` etc. — `hashRankingMM`).
  * Título com locativo pt-BR; carros × motos nunca se misturam no rótulo.
@@ -1867,6 +1957,17 @@ export function itensPrioritariosDaIntencao(
     }
     // Rankings / comparar com query real (`?indicador=`, `?tipo=`, `?itens=`).
     const base = href.split("?")[0] ?? href;
+    const rotuloAsc = rotuloRankingTerritorialAscIntencao(href);
+    if (rotuloAsc) {
+      add({
+        id: "pagina:" + href,
+        categoria: "pagina",
+        titulo: rotuloAsc.titulo,
+        detalhe: rotuloAsc.detalhe,
+        href,
+      });
+      return;
+    }
     const rotuloQuery = ROTULO_HREF_INTENCAO_QUERY[href];
     if (rotuloQuery) {
       add({

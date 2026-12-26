@@ -158,6 +158,13 @@ export const HASH_RANKING_ESTADOS_CRESCIMENTO_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=crescimento";
 
 /**
+ * Valor canônico de `?ord=` para indicador crescente (menor → maior).
+ * Contrato real de `formatarOrdUrl` / `serializarOrdemMunicipios` /
+ * `hashRankingMunicipios` / `hashRankingEstados` (padrão omitido = `valor` desc).
+ */
+export const ORD_RANKING_TERRITORIAL_ASC_INTENCAO = "valor-asc";
+
+/**
  * Hash `#/ranking/municipios?tipo=<slug>` — slug de `slugTipo(coluna)` em
  * `selecao.ts` / colunas reais de `meta.tipos` (nunca inventa).
  */
@@ -286,6 +293,39 @@ export function hashRankingMunicipiosComPorteIntencao(
   return hrefBase.includes("?")
     ? hrefBase + "&porte=" + p
     : hrefBase + "?porte=" + p;
+}
+
+/** True se o href é `#/ranking/municipios` (com ou sem query). */
+export function ehHrefRankingMunicipiosIntencao(href: string): boolean {
+  const base = href.split("?")[0] ?? href;
+  return base === HASH_RANKING_MUNICIPIOS_INTENCAO;
+}
+
+/** True se o href é `#/ranking/estados` (com ou sem query). */
+export function ehHrefRankingEstadosIntencao(href: string): boolean {
+  const base = href.split("?")[0] ?? href;
+  return base === HASH_RANKING_ESTADOS_INTENCAO;
+}
+
+/**
+ * Acrescenta `ord=valor-asc` a um ranking territorial — contrato real de
+ * `formatarOrdUrl` / `hashRankingMunicipios` / `hashRankingEstados`
+ * (após `tipo`/`indicador`/`uf|regiao`/`porte`; antes de `q`). Null se o
+ * href não for ranking territorial ou já tiver `ord`.
+ */
+export function hashRankingTerritorialComOrdAscIntencao(
+  hrefBase: string,
+): string | null {
+  if (
+    !ehHrefRankingMunicipiosIntencao(hrefBase) &&
+    !ehHrefRankingEstadosIntencao(hrefBase)
+  ) {
+    return null;
+  }
+  if (/[?&]ord=/i.test(hrefBase)) return null;
+  return hrefBase.includes("?")
+    ? hrefBase + "&ord=" + ORD_RANKING_TERRITORIAL_ASC_INTENCAO
+    : hrefBase + "?ord=" + ORD_RANKING_TERRITORIAL_ASC_INTENCAO;
 }
 
 /**
@@ -858,6 +898,9 @@ const TOKEN_PAGINA = new Set([
   "mais",
   "maior",
   "maiores",
+  "menos",
+  "menor",
+  "menores",
   "top",
   "habitante",
   "habitantes",
@@ -1153,6 +1196,17 @@ export function temTokenEletricoHibrido(set: ReadonlySet<string>): boolean {
  * temático). “crescimento da frota” / “evolução” sozinhos ficam de fora —
  * exigem sinal de ranking (ranking/cidades/estados/maior/cresceram).
  */
+/**
+ * True se a consulta pede ordenação crescente do indicador (menor → maior)
+ * nos rankings territoriais: “menos”, “menor”, “menores”.
+ */
+export function temIntencaoOrdemCrescenteTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  return set.has("menos") || set.has("menor") || set.has("menores");
+}
+
 export function temIntencaoCrescimentoRankingTokens(
   tokens: readonly string[],
 ): boolean {
@@ -1166,6 +1220,9 @@ export function temIntencaoCrescimentoRankingTokens(
     set.has("top") ||
     set.has("maior") ||
     set.has("maiores") ||
+    set.has("menor") ||
+    set.has("menores") ||
+    set.has("menos") ||
     set.has("cidades") ||
     set.has("cidade") ||
     set.has("municipios") ||
@@ -2305,26 +2362,38 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     set.has("municipio");
   const temEstadoTok =
     set.has("estados") || set.has("estado") || set.has("ufs") || set.has("uf");
+  const temOrdemCrescente = temIntencaoOrdemCrescenteTokens(tokens);
   const temTokenRanking =
     set.has("ranking") ||
     set.has("rankings") ||
     set.has("top") ||
-    set.has("maiores");
-  const temMaisFrota =
-    set.has("mais") &&
-    (temCarro ||
-      temMoto ||
-      set.has("veiculos") ||
-      temCidade ||
-      temEstadoTok ||
-      temEletricoHibrido);
+    set.has("maiores") ||
+    set.has("menores");
+  const temSinalFrota =
+    temCarro ||
+    temMoto ||
+    set.has("veiculos") ||
+    set.has("frota") ||
+    set.has("frotas") ||
+    temCidade ||
+    temEstadoTok ||
+    temEletricoHibrido;
+  const temMaisFrota = set.has("mais") && temSinalFrota;
+  // “cidades com menos/menor frota” / “menores frotas” — ranking crescente.
+  const temMenosFrota = temOrdemCrescente && temSinalFrota;
   // “cor mais comum” / “mais comum de carro” não é ranking de frota.
   const temMaisComum =
     set.has("mais") && (set.has("comum") || set.has("comuns"));
+  const temComparativoFrota =
+    set.has("mais") ||
+    set.has("maior") ||
+    set.has("maiores") ||
+    temOrdemCrescente;
   const temRanking =
     !temMaisComum &&
     (temTokenRanking ||
       temMaisFrota ||
+      temMenosFrota ||
       temCrescimentoRank ||
       temMotosPct ||
       temTipoPct ||
@@ -2373,9 +2442,9 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       out.push(HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO);
     } else if (
       temEletricoHibrido &&
-      (temCidade || temTokenRanking || temMaisFrota)
+      (temCidade || temTokenRanking || temMaisFrota || temMenosFrota)
     ) {
-      // “cidades com mais elétricos” / “ranking de híbridos” → municípios.
+      // “cidades com mais/menos elétricos” / “ranking de híbridos” → municípios.
       out.push(HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO);
     } else if (temCrescimentoRank && temEstadoTok) {
       // “estados que mais cresceram” → `?indicador=crescimento`.
@@ -2412,15 +2481,29 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       out.push(hashRankingMunicipiosTipoIntencao(slugTipoRank));
     } else if (
       temEstadoTok &&
-      (temTokenRanking || set.has("mais") || temCarro || temMoto)
+      (temTokenRanking || temComparativoFrota || temCarro || temMoto)
     ) {
-      // “estados com mais carros/veículos” / “ranking de estados”.
+      // “estados com mais/menos carros/veículos” / “ranking de estados”.
       out.push(HASH_RANKING_ESTADOS_INTENCAO);
     } else if (
       temCidade &&
-      (temTokenRanking || set.has("mais") || temCarro || temMoto)
+      (temTokenRanking || temComparativoFrota || temCarro || temMoto)
     ) {
-      // “cidades com mais carros” / “ranking de cidades” / “municípios…”.
+      // “cidades com mais/menos carros” / “ranking de cidades” / “municípios…”.
+      out.push(HASH_RANKING_MUNICIPIOS_INTENCAO);
+    } else if (
+      temOrdemCrescente &&
+      (set.has("frota") ||
+        set.has("frotas") ||
+        temCarro ||
+        set.has("veiculos")) &&
+      !set.has("marca") &&
+      !set.has("marcas") &&
+      !set.has("modelo") &&
+      !set.has("modelos")
+    ) {
+      // “menores frotas do brasil” / “menor frota” → municípios crescentes.
+      // Não compete com ranking MM (“marcas com menos carros”).
       out.push(HASH_RANKING_MUNICIPIOS_INTENCAO);
     } else if (
       set.has("ranking") ||
@@ -2631,6 +2714,19 @@ export function interpretarIntencaoBuscaGlobal(
       );
       if (comPorte) {
         paginasPrioritarias[i] = comPorte;
+        reescreveuRankingTerritorial = true;
+      }
+    }
+  }
+  // Ordenação crescente (`?ord=valor-asc`) — último param útil antes de `q`
+  // (contrato de `hashRankingMunicipios` / `hashRankingEstados`).
+  if (temIntencaoOrdemCrescenteTokens(tokens)) {
+    for (let i = 0; i < paginasPrioritarias.length; i++) {
+      const comOrd = hashRankingTerritorialComOrdAscIntencao(
+        paginasPrioritarias[i]!,
+      );
+      if (comOrd) {
+        paginasPrioritarias[i] = comOrd;
         reescreveuRankingTerritorial = true;
       }
     }

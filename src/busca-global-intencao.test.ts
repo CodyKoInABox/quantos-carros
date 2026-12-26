@@ -49,9 +49,12 @@ import {
   hashRankingMunicipiosComRegiaoIntencao,
   hashRankingMunicipiosComUfIntencao,
   hashRankingMunicipiosIndicadorComUfIntencao,
+  hashRankingTerritorialComOrdAscIntencao,
+  ORD_RANKING_TERRITORIAL_ASC_INTENCAO,
   temIntencaoCrescimentoRankingTokens,
   temIntencaoFrotaPorMilTokens,
   temIntencaoMotosPctTokens,
+  temIntencaoOrdemCrescenteTokens,
   temIntencaoPorHabitanteTokens,
   temIntencaoTipoPctTokens,
   temIntencaoTipoPorMilTokens,
@@ -739,6 +742,52 @@ describe("detectarPaginasIntencao", () => {
         "gigante",
       ),
     ).toBeNull();
+    // Ordenação crescente (`?ord=valor-asc` — após porte na query canônica).
+    expect(ORD_RANKING_TERRITORIAL_ASC_INTENCAO).toBe("valor-asc");
+    expect(
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_MUNICIPIOS_INTENCAO),
+    ).toBe("#/ranking/municipios?ord=valor-asc");
+    expect(
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_ESTADOS_INTENCAO),
+    ).toBe("#/ranking/estados?ord=valor-asc");
+    expect(
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+      ),
+    ).toBe("#/ranking/municipios?indicador=automoveis-por-mil&ord=valor-asc");
+    expect(
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingMunicipiosComPorteIntencao(
+          hashRankingMunicipiosComUfIntencao(
+            HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+            "SP",
+          )!,
+          "100k-500k",
+        )!,
+      ),
+    ).toBe(
+      "#/ranking/municipios?tipo=motocicleta&uf=sp&porte=100k-500k&ord=valor-asc",
+    );
+    expect(
+      hashRankingTerritorialComOrdAscIntencao(
+        "#/ranking/municipios?ord=valor-asc",
+      ),
+    ).toBeNull();
+    expect(
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_INTENCAO),
+    ).toBeNull();
+    expect(temIntencaoOrdemCrescenteTokens(["menos", "carros"])).toBe(true);
+    expect(temIntencaoOrdemCrescenteTokens(["menor", "frota"])).toBe(true);
+    expect(temIntencaoOrdemCrescenteTokens(["menores", "frotas"])).toBe(true);
+    expect(temIntencaoOrdemCrescenteTokens(["mais", "carros"])).toBe(false);
+    expect(
+      temIntencaoCrescimentoRankingTokens([
+        "cidades",
+        "com",
+        "menor",
+        "crescimento",
+      ]),
+    ).toBe(true);
   });
 
   it("detectarPorteMunicipioIntencao — frases explícitas, nunca nomes próprios", () => {
@@ -2508,6 +2557,159 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
         "Campo Grande",
         ctx,
       ).paginasPrioritarias.some((h) => h.includes("porte=100k-500k")),
+    ).toBe(false);
+  });
+
+  it("ranking territorial + menos/menor/menores → ?ord=valor-asc", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com menos carros", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_MUNICIPIOS_INTENCAO),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com menor frota", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_MUNICIPIOS_INTENCAO),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("menores frotas do brasil", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_MUNICIPIOS_INTENCAO),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("municipios com menos veiculos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_MUNICIPIOS_INTENCAO),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com menos carros", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_ESTADOS_INTENCAO),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com menor frota", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(HASH_RANKING_ESTADOS_INTENCAO),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com menos motos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
+      ),
+    ]);
+    // Indicadores + tipos + geo + porte.
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades com menos carros por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados com menor proporcao de motos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades com menor crescimento da frota",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com menos eletricos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com menos caminhoes", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingMunicipiosTipoIntencao("caminhao"),
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades de sp com menos carros", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingMunicipiosComUfIntencao(
+          HASH_RANKING_MUNICIPIOS_INTENCAO,
+          "SP",
+        )!,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados do nordeste com menos motos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingEstadosComRegiaoIntencao(
+          HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
+          "nordeste",
+        )!,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades grandes com menos carros por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingMunicipiosComPorteIntencao(
+          HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+          "100k-500k",
+        )!,
+      ),
+    ]);
+    // Não-regressão: sem menos/menor/menores → desc (sem ord).
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com mais carros", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com mais carros", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_INTENCAO]);
+    // Falsos positivos: fora de ranking territorial.
+    expect(
+      interpretarIntencaoBuscaGlobal("quantos carros em campinas", ctx)
+        .paginasPrioritarias,
+    ).toEqual([]);
+    expect(
+      interpretarIntencaoBuscaGlobal("carros eletricos no brasil", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_BRASIL_COMBUSTIVEL_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "marcas com menos carros",
+        ctx,
+      ).paginasPrioritarias.some((h) => h.includes("ord=valor-asc")),
     ).toBe(false);
   });
 
