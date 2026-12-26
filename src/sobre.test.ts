@@ -302,7 +302,7 @@ describe("página sobre", () => {
     );
     expect(readme).toContain("**35** temáticas");
     expect(readme).toContain("**189** temáticas");
-    expect(readme).toContain("3.418 URLs");
+    expect(readme).toContain("3.419 URLs");
     expect(readme).toContain("/brasil/historico/");
     expect(readme).toContain("/regiao/<slug>/historico/");
     expect(readme).toContain("/estado/<uf>/historico/");
