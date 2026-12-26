@@ -558,6 +558,31 @@ describe("filtrarExclusivosMunicipio — marca / modelo / categoria / posição"
     expect(preenchido).not.toMatch(/data-mun-exc-limpar="motos"[^>]* hidden/);
     expect(preenchido).toContain('value="ducati"');
   });
+
+  it("placeholder conciso (cabe em 390px) e aria-label separa carros ≠ motos", () => {
+    // Regressão Playwright v30: placeholder longo cortava no mobile (~282px).
+    expect(PLACEHOLDER_FILTRO_EXCLUSIVOS_MUNICIPIO).toBe(
+      "Filtrar marca ou modelo…",
+    );
+    expect(PLACEHOLDER_FILTRO_EXCLUSIVOS_MUNICIPIO).not.toMatch(/Ferrari|911/);
+    expect(PLACEHOLDER_FILTRO_EXCLUSIVOS_MUNICIPIO.length).toBeLessThanOrEqual(
+      28,
+    );
+
+    const carros = htmlCampoFiltroExclusivosMunicipio("carros");
+    expect(carros).toContain(
+      `placeholder="${PLACEHOLDER_FILTRO_EXCLUSIVOS_MUNICIPIO}"`,
+    );
+    expect(carros).toContain('aria-label="Filtrar carros exclusivos"');
+    expect(carros).not.toContain("motos exclusivas");
+
+    const motos = htmlCampoFiltroExclusivosMunicipio("motos");
+    expect(motos).toContain(
+      `placeholder="${PLACEHOLDER_FILTRO_EXCLUSIVOS_MUNICIPIO}"`,
+    );
+    expect(motos).toContain('aria-label="Filtrar motos exclusivas"');
+    expect(motos).not.toContain("carros exclusivos");
+  });
 });
 
 describe("contexto estadual — participação carros ≠ motos", () => {
