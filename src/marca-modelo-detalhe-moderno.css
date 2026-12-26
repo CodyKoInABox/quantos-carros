@@ -654,6 +654,38 @@ html[data-tema="escuro"] .mm-detalhe.marca-modelo-detalhe,
   }
 }
 
+/*
+ * Selos do hero (`p.mm-hero-badges`): wrap limpo em ≤540px (cobre 390/360).
+ * Vence o trilho nowrap + overflow-x:auto + scrollbar oculta de
+ * marcas-moderno.css — sem corte na borda direita nem overflow-x da página.
+ * Desktop (~1440), claro/escuro e @media print ficam intactos.
+ */
+@media (max-width: 540px) {
+  .mm-detalhe.marca-modelo-detalhe
+    .mm-detalhe-hero.mm-detalhe-hero-fino
+    p.mm-hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.45rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: visible;
+    overflow-y: visible;
+    scrollbar-width: auto;
+    -webkit-overflow-scrolling: auto;
+    padding-bottom: 0;
+  }
+
+  .mm-detalhe.marca-modelo-detalhe
+    .mm-detalhe-hero.mm-detalhe-hero-fino
+    p.mm-hero-badges
+    > * {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 360px) {
   .mm-detalhe.marca-modelo-detalhe {
     overflow-x: clip;
@@ -684,9 +716,7 @@ html[data-tema="escuro"] .mm-detalhe.marca-modelo-detalhe,
     gap: 0.22rem 0.55rem;
   }
 
-  .mm-detalhe.marca-modelo-detalhe
-    .mm-detalhe-hero.mm-detalhe-hero-fino
-    .mm-hero-badges,
+  /* Selos do hero: wrap em ≤540px (acima); só o selo exclusivos sai da dobra. */
   .mm-detalhe.marca-modelo-detalhe
     .mm-detalhe-hero.mm-detalhe-hero-fino
     .exc-selo-mm {

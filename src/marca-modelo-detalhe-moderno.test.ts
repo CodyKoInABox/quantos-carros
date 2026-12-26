@@ -58,6 +58,7 @@ describe("marca-modelo-detalhe-moderno.css (isolamento)", () => {
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("@media (max-width: 768px)");
     expect(css).toContain("@media (max-width: 640px)");
+    expect(css).toContain("@media (max-width: 540px)");
     expect(css).toContain("@media (min-width: 1100px)");
     expect(css).toContain("@media (min-width: 1400px)");
     expect(css).toContain("overflow-x: clip");
@@ -68,6 +69,30 @@ describe("marca-modelo-detalhe-moderno.css (isolamento)", () => {
     );
     expect(css).toMatch(
       /\.mm-detalhe-acoes\s*>\s*\.mm-mais-acoes[\s\S]*?width:\s*auto/,
+    );
+  });
+
+  it("p.mm-hero-badges no mobile ≤540px usa flex-wrap (selos 100% visíveis)", () => {
+    // Causa raiz: marcas-moderno.css @720px força nowrap + overflow-x:auto
+    // com scrollbar oculta — em 390px os selos cortam na borda direita.
+    expect(css).toContain("@media (max-width: 540px)");
+    const bloco540 = css.slice(css.indexOf("@media (max-width: 540px)"));
+    const fim540 = bloco540.search(/\n@media /);
+    const mobile = fim540 === -1 ? bloco540 : bloco540.slice(0, fim540);
+    expect(mobile).toMatch(/p\.mm-hero-badges/);
+    expect(mobile).toMatch(/flex-wrap:\s*wrap/);
+    expect(mobile).toMatch(/overflow-x:\s*visible/);
+    expect(mobile).toMatch(/gap:\s*0\.35rem\s+0\.45rem/);
+    // Não reintroduz trilho com rolagem oculta nesta faixa.
+    expect(mobile).not.toMatch(/flex-wrap:\s*nowrap/);
+    expect(mobile).not.toMatch(/overflow-x:\s*auto/);
+    // Em 360px só .exc-selo-mm some; os selos do hero continuam com wrap.
+    const bloco360 = css.slice(css.indexOf("@media (max-width: 360px)"));
+    const fim360 = bloco360.search(/\n@media /);
+    const estreito = fim360 === -1 ? bloco360 : bloco360.slice(0, fim360);
+    expect(estreito).toMatch(/\.exc-selo-mm[\s\S]*?display:\s*none/);
+    expect(estreito).not.toMatch(
+      /p?\.mm-hero-badges[\s\S]{0,80}?display:\s*none/,
     );
   });
 
