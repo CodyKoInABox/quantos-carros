@@ -438,7 +438,7 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/sobre",
         titulo: /Sobre a frota de carros|Sobre os dados SENATRAN/,
         url: URL_CANONICA + "#/sobre",
-        descricao: /planilhas por dimensão/,
+        descricao: /SENATRAN|IBGE|GPL-3\.0/,
       },
     ];
     const descricoes = new Set<string>();
@@ -468,6 +468,15 @@ describe("seo-meta — metadados por rota", () => {
     }
     expect(descricoes.size).toBe(casos.length);
     expect(titulos.size).toBe(casos.length);
+
+    const sobre = metaPorRota(lerRota("#/sobre"));
+    expect(sobre.descricao).not.toMatch(/planilhas por dimensão/i);
+    expect(sobre.descricao).not.toMatch(/cruzamento individual/i);
+    expect(sobre.descricao.length).toBeLessThanOrEqual(150);
+    expect(sobre.descricao).toMatch(/GPL-3\.0/);
+    expect(sobre.descricao).toBe(
+      sanitizarDescricaoSeo(sobre.descricao, LIMITE_DESC_MAX),
+    );
   });
 
   it("todas as rotas da app têm meta completa, limpa e JSON-LD Breadcrumb coerente", () => {

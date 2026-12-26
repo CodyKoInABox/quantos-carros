@@ -393,7 +393,10 @@ describe("csvPerfilComparacao", () => {
       if (c.opcoes.idade) {
         expect(html).toContain("cmp-idade-resumos");
         expect(html).toContain("dim-idade-pilulas");
-        expect(html).toContain("f_ano_fab_mod");
+        expect(html).toContain(
+          "dados oficiais de ano de fabricação da SENATRAN",
+        );
+        expect(html).not.toContain("f_ano_fab_mod");
       }
     });
   }

@@ -301,7 +301,7 @@ describe("frasesSeoPorRota — rotas principais", () => {
     {
       hash: "#/sobre",
       titulo: /Sobre a frota de carros|Sobre os dados SENATRAN/i,
-      descricao: /Ministério dos Transportes/,
+      descricao: /Ministério dos Transportes|SENATRAN|IBGE|GPL-3\.0/i,
     },
     {
       hash: "#/marca/ferrari",
@@ -327,6 +327,19 @@ describe("frasesSeoPorRota — rotas principais", () => {
       titulos.add(f.titulo);
     }
     expect(titulos.size).toBe(casos.length);
+  });
+
+  it("description de #/sobre evita jargão interno e cabe inteira (≤150)", () => {
+    const desc = frasesSeoPorRota(lerRota("#/sobre")).descricao;
+    expect(desc).toMatch(/SENATRAN/i);
+    expect(desc).toMatch(/IBGE/i);
+    expect(desc).toMatch(/GPL-3\.0/);
+    expect(desc).toMatch(/Ministério dos Transportes/);
+    expect(desc).not.toMatch(/planilhas por dimensão/i);
+    expect(desc).not.toMatch(/cruzamento individual/i);
+    expect(desc.length).toBeGreaterThanOrEqual(LIMITE_DESC_MIN);
+    expect(desc.length).toBeLessThanOrEqual(150);
+    expect(desc).toBe(sanitizarDescricaoSeo(desc, LIMITE_DESC_MAX));
   });
 
   it("enriquece município com nome e total reais (total na description)", () => {

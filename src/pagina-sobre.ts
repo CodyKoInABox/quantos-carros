@@ -226,8 +226,8 @@ function htmlGuiaPorOndeComecar(totalMunicipios: number): string {
     itens +
     `<li class="sobre-atalho sobre-atalho-teclado">` +
     `<span class="sobre-atalho-titulo">Busca global</span>` +
-    `<span class="sobre-atalho-desc"><kbd>Ctrl</kbd>+<kbd>K</kbd> (ou <kbd>⌘</kbd>+<kbd>K</kbd>) e a Home entendem perguntas em português sobre frota, marcas, modelos, exclusivos, cores, combustíveis e evolução histórica, além de comparações (<code>comparar sp e rj</code>, <code>comparar campinas e curitiba</code>, <code>norte vs nordeste</code>), duelos (<code>ferrari vs porsche</code>, <code>toyota x honda</code>) e rankings filtrados (<code>cidades com mais carros por habitante</code>, <code>estados com mais carros</code>, <code>marcas mais populares</code>) — e abrem páginas, locais e consultas de ` +
-    `<a href="${esc(HASH_PESQUISA)}">#/pesquisa</a>.</span>` +
+    `<span class="sobre-atalho-desc"><kbd>Ctrl</kbd>+<kbd>K</kbd> (ou <kbd>⌘</kbd>+<kbd>K</kbd>) e a Home entendem perguntas em português sobre frota, marcas, modelos, exclusivos, cores, combustíveis e evolução histórica, além de comparações (<code>comparar sp e rj</code>, <code>comparar campinas e curitiba</code>, <code>norte vs nordeste</code>), duelos (<code>ferrari vs porsche</code>, <code>toyota x honda</code>) e rankings filtrados (<code>cidades com mais carros por habitante</code>, <code>estados com mais carros</code>, <code>marcas mais populares</code>) — e abrem páginas, locais e consultas na ` +
+    `<a href="${esc(HASH_PESQUISA)}">página de pesquisa</a>.</span>` +
     `</li>` +
     `</ul>`
   );
