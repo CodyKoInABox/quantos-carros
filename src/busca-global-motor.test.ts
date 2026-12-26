@@ -465,12 +465,12 @@ describe("marcas (sem Sem modelo informado)", () => {
       },
     ];
     const r = buscarGlobal("gol", { ...ctxBase, marcas: contaminado });
-    const marcas = r.filter((i) => i.categoria === "marca");
-    expect(marcas.some((i) => i.titulo === "Gol")).toBe(true);
-    expect(marcas.every((i) => !/sem modelo informado/i.test(i.titulo))).toBe(
+    const modelos = r.filter((i) => i.categoria === "modelo");
+    expect(modelos.some((i) => i.titulo === "Gol")).toBe(true);
+    expect(modelos.every((i) => !/sem modelo informado/i.test(i.titulo))).toBe(
       true,
     );
-    expect(marcas[0]?.titulo).not.toMatch(/sem modelo informado/i);
+    expect(modelos[0]?.titulo).not.toMatch(/sem modelo informado/i);
   });
 });
 
@@ -820,10 +820,86 @@ describe("rótulos de categoria", () => {
     expect(rotuloCategoriaBuscaGlobal("municipio")).toBe("Municípios");
     expect(rotuloCategoriaBuscaGlobal("lugar")).toBe("Estados e regiões");
     expect(rotuloCategoriaBuscaGlobal("marca")).toBe("Marcas");
+    expect(rotuloCategoriaBuscaGlobal("modelo")).toBe("Modelos");
     expect(rotuloCategoriaBuscaGlobal("pagina")).toBe("Ir direto para");
     expect(rotuloCategoriaBuscaGlobal("recente")).toBe("Recentes");
     expect(rotuloCategoriaBuscaGlobal("sugestao")).toBe("Sugestões rápidas");
     expect(rotuloCategoriaBuscaGlobal("acao")).toBe("Ações rápidas");
+  });
+});
+
+describe("grupo Modelos vs Marcas (ferrari)", () => {
+  const mmFerrari = {
+    marcas: [
+      {
+        id: 0,
+        nome: "Ferrari",
+        slug: "ferrari",
+        grupo: "veiculo" as const,
+        total: 500,
+        arquivo: -1,
+      },
+      {
+        id: 1,
+        nome: "Volkswagen",
+        slug: "volkswagen",
+        grupo: "veiculo" as const,
+        total: 10_000,
+        arquivo: -1,
+      },
+    ],
+    modelos: [
+      {
+        id: 0,
+        nome: "296",
+        slug: "296",
+        marca: 0,
+        grupo: "veiculo" as const,
+        total: 40,
+      },
+      {
+        id: 1,
+        nome: "458",
+        slug: "458",
+        marca: 0,
+        grupo: "veiculo" as const,
+        total: 80,
+      },
+      {
+        id: 2,
+        nome: "F430",
+        slug: "f430",
+        marca: 0,
+        grupo: "veiculo" as const,
+        total: 60,
+      },
+      {
+        id: 3,
+        nome: "360",
+        slug: "360",
+        marca: 0,
+        grupo: "veiculo" as const,
+        total: 50,
+      },
+    ],
+  };
+
+  it('busca "ferrari": marca em Marcas e modelos em Modelos', () => {
+    const marcas = criarIndiceVeiculos(mmFerrari);
+    const r = buscarGlobal("ferrari", { ...ctxBase, marcas });
+    const grupoMarca = r.filter((i) => i.categoria === "marca");
+    const grupoModelo = r.filter((i) => i.categoria === "modelo");
+    expect(grupoMarca.some((i) => i.href === "#/marca/ferrari")).toBe(true);
+    expect(grupoMarca.every((i) => i.href.startsWith("#/marca/"))).toBe(true);
+    expect(grupoModelo.length).toBeGreaterThan(0);
+    expect(
+      grupoModelo.every(
+        (i) =>
+          i.categoria === "modelo" && i.href.startsWith("#/modelo/ferrari/"),
+      ),
+    ).toBe(true);
+    expect(grupoModelo.some((i) => i.titulo === "296")).toBe(true);
+    expect(grupoModelo.some((i) => i.titulo === "458")).toBe(true);
   });
 });
 

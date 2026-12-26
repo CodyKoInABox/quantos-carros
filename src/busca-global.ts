@@ -124,6 +124,34 @@ export function markupVazioBuscaGlobal(consulta = ""): string {
   );
 }
 
+/**
+ * Agrupa itens da mesma categoria de forma estável: preserva a ordem da
+ * primeira aparição de cada categoria e a ordem relativa dentro do grupo.
+ * Idempotente — necessário para cabeçalhos sem repetição e índices alinhados
+ * à navegação por teclado.
+ */
+export function agruparItensBuscaGlobal(
+  itens: readonly ItemBuscaGlobal[],
+): ItemBuscaGlobal[] {
+  if (itens.length <= 1) return [...itens];
+  const ordemCats: CategoriaBuscaGlobal[] = [];
+  const porCat = new Map<CategoriaBuscaGlobal, ItemBuscaGlobal[]>();
+  for (const it of itens) {
+    const lista = porCat.get(it.categoria);
+    if (lista) {
+      lista.push(it);
+    } else {
+      ordemCats.push(it.categoria);
+      porCat.set(it.categoria, [it]);
+    }
+  }
+  const out: ItemBuscaGlobal[] = [];
+  for (const cat of ordemCats) {
+    out.push(...(porCat.get(cat) ?? []));
+  }
+  return out;
+}
+
 /** Markup da lista (grupos + opções) — exportado para testes do estado vazio. */
 export function markupItensBuscaGlobal(
   itens: ItemBuscaGlobal[],
@@ -136,13 +164,14 @@ export function markupItensBuscaGlobal(
   },
 ): string {
   const acaoGeo = markupAcaoMinhaLocalizacao(!!extras?.mostrarMinhaLocalizacao);
-  if (!itens.length) {
+  const agrupados = agruparItensBuscaGlobal(itens);
+  if (!agrupados.length) {
     return acaoGeo + markupVazioBuscaGlobal(extras?.consulta ?? "");
   }
   const favHrefs = extras?.hrefsFavoritos;
   let html = acaoGeo;
   let catAtual: CategoriaBuscaGlobal | null = null;
-  itens.forEach((it, i) => {
+  agrupados.forEach((it, i) => {
     if (it.categoria !== catAtual) {
       catAtual = it.categoria;
       const limpar =
@@ -199,7 +228,7 @@ export function markupItensBuscaGlobal(
       corpo +
       lado +
       `</div>`;
-    const prox = itens[i + 1];
+    const prox = agrupados[i + 1];
     if (!prox || prox.categoria !== catAtual) html += `</div>`;
   });
   return html;
@@ -311,7 +340,9 @@ export function criarBuscaGlobal(
     const favHrefs = hrefsFavoritos();
     const vazia = !q.trim();
     if (vazia) {
-      itens = itensPainelVazioLimpo(undefined, opcoes.municipios);
+      itens = agruparItensBuscaGlobal(
+        itensPainelVazioLimpo(undefined, opcoes.municipios),
+      );
       const temRecentes = itens.some((i) => i.categoria === "recente");
       // Campo vazio: destaca o 1º atalho para Enter abrir algo útil.
       if (ativo < 0 && itens.length) ativo = 0;
@@ -326,7 +357,8 @@ export function criarBuscaGlobal(
         },
       );
     } else {
-      itens = buscarGlobal(q, ctx());
+      // Agrupa antes de renderizar para data-indice / teclado = ordem visual.
+      itens = agruparItensBuscaGlobal(buscarGlobal(q, ctx()));
       // Com consulta: destaca o 1º resultado (relevância natural no topo).
       if (ativo < 0 && itens.length) ativo = 0;
       else if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
