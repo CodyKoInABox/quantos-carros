@@ -183,7 +183,7 @@ describe("markup descoberta nos módulos", () => {
     expect(html).toContain("Ir direto para");
     expect(html).toContain("Brasil inteiro");
     expect(html).toContain("estados com mais carros");
-    expect(html).toContain("marcas mais populares");
+    expect(html).toContain("cidades com mais caminhões");
     expect(html).toContain("comparar campinas e curitiba");
     expect(html).toContain("ferrari vs porsche");
     expect(html).toContain("evolução da frota no brasil");

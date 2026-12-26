@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import {
+  hashRankingMunicipiosTipoIntencao,
+  interpretarIntencaoBuscaGlobal,
+} from "./busca-global-intencao";
 import type { Municipios } from "./dados";
 import { formatarPctFrotaPesquisa } from "./pagina-pesquisa";
 import {
@@ -9,6 +13,10 @@ import {
   soConsultaNaturalPendente,
   type EstadoPesquisa,
 } from "./pesquisa";
+import {
+  ATALHOS_DESTINO_PESQUISA,
+  htmlGaleriaExemplosPesquisa,
+} from "./pesquisa-exemplos";
 import { catalogoPadraoParser } from "./pesquisa-parser";
 import { pctDaFrota } from "./selecao";
 
@@ -125,6 +133,28 @@ describe("visual moderno de #/pesquisa", () => {
     expect(src).toContain("HASH_BRASIL_HISTORICO_INTENCAO");
     expect(src).toContain("soConsultaNaturalPendente");
     expect(src).toContain("criarIndiceVeiculos");
+  });
+
+  it("expõe atalho clicável “cidades com mais caminhões” → ranking SENATRAN", () => {
+    const href = hashRankingMunicipiosTipoIntencao("caminhao");
+    expect(href).toBe("#/ranking/municipios?tipo=caminhao");
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com mais caminhões")
+        .paginasPrioritarias,
+    ).toEqual([href]);
+
+    const atalho = ATALHOS_DESTINO_PESQUISA.find(
+      (a) => a.id === "dest-ranking-caminhoes",
+    );
+    expect(atalho?.rotulo).toBe("cidades com mais caminhões");
+    expect(atalho?.href).toBe(href);
+
+    const html = htmlGaleriaExemplosPesquisa(ESTADO_PESQUISA_PADRAO, {
+      aberto: true,
+    });
+    expect(html).toContain("cidades com mais caminhões");
+    expect(html).toContain('data-pq-atalho-destino="dest-ranking-caminhoes"');
+    expect(html).toContain(`href="${href}"`);
   });
 
   it("usa breadcrumb discreto Início › Pesquisar", () => {
