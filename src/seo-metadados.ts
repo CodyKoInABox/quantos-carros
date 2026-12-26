@@ -1584,6 +1584,7 @@ export type IndicadorRankingSeo =
   | "crescimento"
   | "eletricos"
   | "eletricos-pct"
+  | "idade-media"
   | "tipo-pct";
 
 /**
@@ -1665,6 +1666,7 @@ const INDICADORES_RANKING_SO_TOTAL = new Set<IndicadorRankingSeo>([
   "crescimento",
   "eletricos",
   "eletricos-pct",
+  "idade-media",
 ]);
 
 /**
@@ -1708,6 +1710,7 @@ export function indicadorRankingSeoValido(
     s === "crescimento" ||
     s === "eletricos" ||
     s === "eletricos-pct" ||
+    s === "idade-media" ||
     s === "tipo-pct"
   ) {
     return s;
@@ -1863,6 +1866,7 @@ export function rankingFiltroExtraDoHash(
  * - `tipo=caminhao&indicador=tipo-pct` → `cidades-proporcao-caminhoes` / `estados-proporcao-caminhoes`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - `indicador=eletricos-pct` → `cidades-proporcao-eletricos` / `estados-proporcao-eletricos`
+ * - `indicador=idade-media` (só estados) → `estados-frota-mais-nova`
  * - `indicador=crescimento` → `cidades-crescimento-frota` / `estados-crescimento-frota`
  * - `indicador=motos-pct` → `cidades-proporcao-motos` / `estados-proporcao-motos`
  * - municípios `indicador=por-mil` (frota total) → `cidades-veiculos-por-habitante`
@@ -1879,8 +1883,11 @@ export function urlCanonicoRankingTerritorioSeo(
   const { indicador, tipo } = recorteRankingSeo(ctx);
 
   // Frota total crescente (`?ord=valor-asc`) → *-menos-carros.
-  // Com tipo/indicador reais → mantém hash SPA.
+  // Com tipo/indicador reais → mantém hash SPA (exceto idade-media nos estados).
   if (ctx.rankingOrdemAsc) {
+    if (indicador === "idade-media" && escopo === "estados") {
+      return `${URL_SITE}rankings/estados-frota-mais-nova/`;
+    }
     if (!indicador && !tipo) {
       return escopo === "municipios"
         ? `${URL_SITE}rankings/cidades-menos-carros/`
@@ -1950,6 +1957,13 @@ export function urlCanonicoRankingTerritorioSeo(
     return escopo === "municipios"
       ? `${URL_SITE}rankings/cidades-proporcao-eletricos/`
       : `${URL_SITE}rankings/estados-proporcao-eletricos/`;
+  }
+
+  // Idade média só existe no ranking de estados (`dim/nacional.json` por UF).
+  if (indicador === "idade-media") {
+    return escopo === "estados"
+      ? `${URL_SITE}rankings/estados-frota-mais-nova/`
+      : undefined;
   }
 
   if (escopo === "municipios") {
@@ -2068,6 +2082,11 @@ export function comparativoRankingTerritorioSeo(
       ? "menor proporção de elétricos"
       : "maior % de elétricos e híbridos";
   }
+  if (indicador === "idade-media") {
+    // Padrão da SPA (sem ?ord=) = frota mais nova; o nome da página estática
+    // espelha esse critério. Ord descendente vira filtro extra / hash SPA.
+    return "frota mais nova";
+  }
 
   if (tipo) {
     const rotulo = rotuloTipoRankingSeo(tipo);
@@ -2184,7 +2203,14 @@ export function tituloRankingTerritorioBusca(
   escopo: "municipios" | "estados",
   ctx: ContextoSeoMetadados = {},
 ): string | null {
-  const { indicador, tipo } = recorteRankingSeo(ctx);
+  const recorte = recorteRankingSeo(ctx);
+  const tipo = recorte.tipo;
+  // `idade-media` só existe no ranking de estados; em municípios a SPA cai
+  // para `total` — o título acompanha.
+  const indicador =
+    escopo === "municipios" && recorte.indicador === "idade-media"
+      ? null
+      : recorte.indicador;
   const asc = Boolean(ctx.rankingOrdemAsc);
   const porte =
     escopo === "municipios" ? porteRankingSeoValido(ctx.porteRanking) : null;
@@ -2226,7 +2252,12 @@ export function descricaoRankingTerritorioBusca(
   escopo: "municipios" | "estados",
   ctx: ContextoSeoMetadados = {},
 ): string | null {
-  const { indicador, tipo } = recorteRankingSeo(ctx);
+  const recorte = recorteRankingSeo(ctx);
+  const tipo = recorte.tipo;
+  const indicador =
+    escopo === "municipios" && recorte.indicador === "idade-media"
+      ? null
+      : recorte.indicador;
   const asc = Boolean(ctx.rankingOrdemAsc);
   const porte =
     escopo === "municipios" ? porteRankingSeoValido(ctx.porteRanking) : null;
@@ -2329,6 +2360,13 @@ export function descricaoRankingTerritorioBusca(
         ? `Ranking de ${sujeito} com ${comparativo}: menor participação de elétricos e híbridos na frota — SENATRAN e IBGE.`
         : `Ranking de ${sujeito} com maior participação de elétricos e híbridos na frota — SENATRAN e IBGE.`,
       `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+    );
+  }
+  if (indicador === "idade-media") {
+    return escolher(
+      `Ranking de ${sujeito} com ${comparativo} no Brasil: idade média da frota pelo ano de fabricação (SENATRAN), com população do IBGE.`,
+      `Ranking de ${sujeito} com ${comparativo}: idade média da frota pelo ano de fabricação — SENATRAN e IBGE.`,
+      `${quem} com ${comparativo} — idade média da frota (SENATRAN).`,
     );
   }
 

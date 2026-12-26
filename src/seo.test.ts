@@ -2437,6 +2437,24 @@ describe("seo-meta — metadados por rota", () => {
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "#/ranking/estados?indicador=eletricos-pct",
     );
+
+    // idade-media sem filtro → estados-frota-mais-nova; com região → hash SPA.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=idade-media",
+    });
+    expect(doc.title).toMatch(/estados com frota mais nova/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-frota-mais-nova/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=idade-media&regiao=sudeste",
+    });
+    expect(doc.title).toMatch(/frota mais nova/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?indicador=idade-media",
+    );
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
       hash: "#/ranking/municipios?indicador=eletricos-pct",

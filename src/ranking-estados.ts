@@ -10,6 +10,8 @@ import "./ranking-estados-ux-moderno.css";
 import { normalizar } from "./busca";
 import { hashCompararEstados } from "./comparar-mm-rotas";
 import type { Dados } from "./dados";
+import type { MetaDim, NacionalDim } from "./dados-dim";
+import { decodificarDimensoes, idadeMediaAnos } from "./dim";
 import type { MapaDim } from "./dim-mapa";
 import type { NacionalHistorico } from "./historico";
 import { esc } from "./html";
@@ -20,6 +22,7 @@ import {
   type EstadoOrdUrl,
 } from "./ordenacao-url";
 import {
+  INDICADOR_IDADE_MEDIA,
   INDICADORES,
   PRESETS_RANKING_MUNICIPIOS,
   SLUGS_ELETRICOS,
@@ -128,13 +131,28 @@ export function ehColunaOrdemRankingEstados(
   return ORDENS_RANKING_ESTADOS.some((o) => o.valor === v);
 }
 
-/** Direção do primeiro clique (numérico: desc; Estado: A–Z). */
+/**
+ * Direção do primeiro clique (numérico: desc; Estado: A–Z).
+ * Em `idade-media`, a coluna do indicador começa pela frota mais nova (asc).
+ */
 export function direcaoPadraoColunaRankingEstados(
   coluna: ColunaOrdemRankingEstados,
+  indicador?: IndicadorEstados,
 ): OrdemEstados {
+  if (coluna === "valor" && indicador === "idade-media") return "asc";
   return (
     ORDENS_RANKING_ESTADOS.find((o) => o.valor === coluna)?.ordem ?? "desc"
   );
+}
+
+/** Ordenação omitida na URL: valor desc, exceto idade média (valor asc). */
+export function ordPadraoRankingEstados(
+  indicador: IndicadorEstados,
+): EstadoOrdUrl<ColunaOrdemRankingEstados> {
+  if (indicador === "idade-media") {
+    return { coluna: "valor", direcao: "asc" };
+  }
+  return ORD_RANKING_ESTADOS_PADRAO;
 }
 
 /**
@@ -142,7 +160,9 @@ export function direcaoPadraoColunaRankingEstados(
  * coluna; novo clique na mesma coluna inverte. Trocar de coluna reinicia.
  */
 export function proximaOrdemRankingEstados(
-  atual: Pick<EstadoRankingEstados, "ordenarPor" | "ordem">,
+  atual: Pick<EstadoRankingEstados, "ordenarPor" | "ordem"> & {
+    indicador?: IndicadorEstados;
+  },
   clicada: ColunaOrdemRankingEstados,
 ): Pick<EstadoRankingEstados, "ordenarPor" | "ordem"> {
   if (atual.ordenarPor === clicada) {
@@ -153,11 +173,12 @@ export function proximaOrdemRankingEstados(
   }
   return {
     ordenarPor: clicada,
-    ordem: direcaoPadraoColunaRankingEstados(clicada),
+    ordem: direcaoPadraoColunaRankingEstados(clicada, atual.indicador),
   };
 }
 
 export {
+  INDICADOR_IDADE_MEDIA,
   INDICADORES,
   SLUGS_ELETRICOS,
   aoMudarIndicador,
@@ -169,6 +190,19 @@ export {
   resolverTipoColuna,
   rotuloTipo,
 };
+
+/**
+ * Indicadores do select em `#/ranking/estados`.
+ * Inclui `idade-media` (só estados; fora de `INDICADORES` municipais).
+ */
+export function indicadoresParaTipoEstados(
+  tipo: string,
+  tipos: readonly Tipo[] = [],
+): InfoIndicador[] {
+  const base = indicadoresParaTipo(tipo, tipos);
+  if (tipo !== "TOTAL") return base;
+  return [...base, INDICADOR_IDADE_MEDIA];
+}
 
 export type { PresetRankingMunicipios };
 
@@ -278,33 +312,51 @@ export function lerEstadoRankingEstados(
   const p = new URLSearchParams(partesHash(hash)[1]);
   const ind = p.get("indicador");
   let indicador: IndicadorEstados = ESTADO_PADRAO.indicador;
-  if (ind === "tipo-pct" || INDICADORES.some((i) => i.chave === ind))
+  if (
+    ind === "tipo-pct" ||
+    ind === "idade-media" ||
+    INDICADORES.some((i) => i.chave === ind)
+  ) {
     indicador = ind as IndicadorEstados;
+  }
   const tipo = resolverTipoColuna(p.get("tipo"), tipos);
   Object.assign(e, reconciliarTipoIndicador(tipo, indicador));
   const reg = p.get("regiao")?.toLowerCase() ?? "";
   const r = reg ? regiaoPorSlug(reg) : null;
   if (r) e.regiao = r.slug;
+  const padraoOrd = ordPadraoRankingEstados(e.indicador);
+  const direcaoPadrao = (col: ColunaOrdemRankingEstados) =>
+    direcaoPadraoColunaRankingEstados(col, e.indicador);
   const ordRaw = p.get("ord");
   if (ordRaw !== null && ordRaw.trim() !== "") {
     // Canônico: `?ord=coluna` / `?ord=coluna-asc|desc`.
     const lido = parseOrdUrl(
       ordRaw,
       COLUNAS_ORD_RANKING_ESTADOS,
-      ORD_RANKING_ESTADOS_PADRAO,
-      direcaoPadraoColunaRankingEstados,
+      padraoOrd,
+      direcaoPadrao,
     );
     e.ordenarPor = lido.coluna;
     e.ordem = lido.direcao;
   } else {
     // Legado: `?ordenar=<coluna>` + `?ordem=asc|desc`.
     const ordenar = p.get("ordenar") ?? "";
-    if (ehColunaOrdemRankingEstados(ordenar)) e.ordenarPor = ordenar;
     const ordem = p.get("ordem");
-    if (ordem === "asc" || ordem === "desc") {
-      e.ordem = ordem;
-    } else if (e.ordenarPor !== ESTADO_PADRAO.ordenarPor) {
-      e.ordem = direcaoPadraoColunaRankingEstados(e.ordenarPor);
+    if (
+      ehColunaOrdemRankingEstados(ordenar) ||
+      ordem === "asc" ||
+      ordem === "desc"
+    ) {
+      if (ehColunaOrdemRankingEstados(ordenar)) e.ordenarPor = ordenar;
+      if (ordem === "asc" || ordem === "desc") {
+        e.ordem = ordem;
+      } else if (e.ordenarPor !== padraoOrd.coluna) {
+        e.ordem = direcaoPadrao(e.ordenarPor);
+      }
+    } else {
+      // Sem `ord`/`ordem`/`ordenar`: padrão do indicador (idade-media → asc).
+      e.ordenarPor = padraoOrd.coluna;
+      e.ordem = padraoOrd.direcao;
     }
   }
   e.q = (p.get("q") ?? "").trim().slice(0, MAX_BUSCA_RANKING_ESTADOS);
@@ -321,12 +373,11 @@ export function hashRankingEstados(e: EstadoRankingEstados): string {
   if (tipo !== ESTADO_PADRAO.tipo) p.set("tipo", slugTipo(tipo));
   if (indicador !== ESTADO_PADRAO.indicador) p.set("indicador", indicador);
   if (e.regiao) p.set("regiao", e.regiao);
+  const padraoOrd = ordPadraoRankingEstados(indicador);
   aplicarOrdEmParams(
     p,
-    formatarOrdUrl(
-      { coluna: ordenarPor, direcao: e.ordem },
-      ORD_RANKING_ESTADOS_PADRAO,
-      direcaoPadraoColunaRankingEstados,
+    formatarOrdUrl({ coluna: ordenarPor, direcao: e.ordem }, padraoOrd, (col) =>
+      direcaoPadraoColunaRankingEstados(col, indicador),
     ),
   );
   const busca = e.q.trim().slice(0, MAX_BUSCA_RANKING_ESTADOS);
@@ -396,6 +447,8 @@ export interface ExtrasRankingEstados {
   nacional?: NacionalHistorico | null;
   /** Combustível por município e slugs, só para elétricos e híbridos. */
   combustivel?: { mapa: MapaDim; categorias: readonly string[] } | null;
+  /** Meta + agregados nacionais de dimensões, só para idade média. */
+  idade?: { meta: MetaDim; nacional: NacionalDim } | null;
 }
 
 /** Participação (%) de elétricos e híbridos na frota de cada UF. */
@@ -424,6 +477,24 @@ export function eletricosPorUf(
   const out = new Map<string, number | null>();
   for (const [uf, s] of soma)
     out.set(uf, s.total > 0 ? (s.eletricos / s.total) * 100 : null);
+  return out;
+}
+
+/**
+ * Idade média da frota (anos) por UF — mesma fórmula de
+ * `#/brasil/ano-fabricacao` e `#/estado/<UF>/ano-fabricacao`
+ * (`idadeMediaAnos` + ano de `dim/meta.json`).
+ */
+export function idadeMediaPorUf(
+  nacional: NacionalDim,
+  meta: MetaDim,
+): Map<string, number | null> {
+  const anoRef = Number(meta.mes.slice(0, 4));
+  const out = new Map<string, number | null>();
+  for (const [uf, bruto] of Object.entries(nacional.ufs)) {
+    const dims = decodificarDimensoes(meta, bruto);
+    out.set(uf, idadeMediaAnos(dims?.anos.ano_fabricacao, anoRef));
+  }
   return out;
 }
 
@@ -485,6 +556,11 @@ function valoresDoIndicador(
         extras.combustivel.mapa,
         extras.combustivel.categorias,
       );
+      return (uf) => m.get(uf) ?? null;
+    }
+    case "idade-media": {
+      if (!extras.idade) throw new Error("Dimensões nacionais não carregadas");
+      const m = idadeMediaPorUf(extras.idade.nacional, extras.idade.meta);
       return (uf) => m.get(uf) ?? null;
     }
   }

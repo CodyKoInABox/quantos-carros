@@ -145,7 +145,9 @@ export function csvRankingEstados(
       ? String(v)
       : info.formato === "por-mil"
         ? numeroCsv(v, 1)
-        : numeroCsv(v, 2);
+        : info.formato === "anos"
+          ? numeroCsv(v, 2)
+          : numeroCsv(v, 2);
 
   const linhas = resultado.linhas.map((l) => {
     const campos: CelulaCsv[] = [
@@ -185,7 +187,7 @@ export function nomeArquivoCsvEstados(
   const ordenarPor = ehColunaOrdemRankingEstados(estado.ordenarPor)
     ? estado.ordenarPor
     : "valor";
-  const padraoDir = direcaoPadraoColunaRankingEstados(ordenarPor);
+  const padraoDir = direcaoPadraoColunaRankingEstados(ordenarPor, indicador);
   const slugBusca = slugBuscaRankingEstados(estado.q);
   return (
     [
@@ -243,7 +245,9 @@ export function csvRankingMunicipios(
       ? String(v)
       : info.formato === "por-mil"
         ? numeroCsv(v, 1)
-        : numeroCsv(v, 2);
+        : info.formato === "anos"
+          ? numeroCsv(v, 2)
+          : numeroCsv(v, 2);
 
   const linhas = resultado.linhas.map((l) => {
     const campos: CelulaCsv[] = [

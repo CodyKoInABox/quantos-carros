@@ -7,9 +7,10 @@ import {
   nomeArquivoCsvEstados,
 } from "./ranking-csv";
 import type { Dados } from "./dados";
-import { carregarMetaDim } from "./dim";
+import { carregarMetaDim, carregarNacionalDim } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
 import {
+  formatarDecimal,
   formatarInteiro,
   formatarMes,
   formatarPct,
@@ -57,7 +58,7 @@ import {
   ehColunaOrdemRankingEstados,
   hashRankingEstados,
   sincronizarUrlRankingEstados,
-  indicadoresParaTipo,
+  indicadoresParaTipoEstados,
   infoIndicador,
   infoIndicadorEstados,
   montarRankingEstados,
@@ -144,6 +145,8 @@ export function formatarValor(
       return formatarPct(v, 2);
     case "pct-variacao":
       return pctVariacao.format(v) + "%";
+    case "anos":
+      return formatarDecimal(v) + " anos";
   }
 }
 
@@ -171,6 +174,13 @@ async function carregarExtras(
       (c) => c.slug,
     );
     return { combustivel: { mapa, categorias } };
+  }
+  if (extra === "idade") {
+    const [meta, nacional] = await Promise.all([
+      carregarMetaDim(),
+      carregarNacionalDim(),
+    ]);
+    return { idade: { meta, nacional } };
   }
   return {};
 }
@@ -220,7 +230,7 @@ function contarFiltrosAtivosEstados(e: EstadoRankingEstados): number {
 
 function controles(dados: Dados, e: EstadoRankingEstados): string {
   const tipos = ordenarTipos(dados.meta.tipos);
-  const indicadores = indicadoresParaTipo(e.tipo, tipos);
+  const indicadores = indicadoresParaTipoEstados(e.tipo, tipos);
   const sel = (v: boolean) => (v ? " selected" : "");
   const ativos = contarFiltrosAtivosEstados(e);
   const corpoFiltros =
@@ -645,6 +655,10 @@ function notas(
     itens.push(
       "Elétricos e híbridos: veículos com combustível elétrico ou híbrido (inclusive híbrido plug-in e flex híbrido), agregados por UF a partir do arquivo de combustível da SENATRAN.",
     );
+  if (e.indicador === "idade-media")
+    itens.push(
+      "Idade média da frota em anos, calculada a partir do ano de fabricação informado pela SENATRAN (veículos sem ano ficam de fora da média).",
+    );
   if (r.semValor.length)
     itens.push(
       formatarInteiro(r.semValor.length) +
@@ -884,9 +898,28 @@ export async function renderizarRankingEstados(
           mudar(ler((ev.target as HTMLSelectElement).value)),
         );
     ligarSelect("#re-tipo", (v) => aoMudarTipo(v || "TOTAL", e.indicador));
-    ligarSelect("#re-indicador", (v) =>
-      aoMudarIndicador(v as IndicadorEstados, e.tipo),
-    );
+    ligarSelect("#re-indicador", (v) => {
+      const mudanca = aoMudarIndicador(v as IndicadorEstados, e.tipo);
+      if (mudanca.indicador === "idade-media") {
+        return {
+          ...mudanca,
+          ordenarPor: "valor" as const,
+          ordem: "asc" as const,
+        };
+      }
+      if (
+        e.indicador === "idade-media" &&
+        e.ordenarPor === "valor" &&
+        e.ordem === "asc"
+      ) {
+        return {
+          ...mudanca,
+          ordenarPor: "valor" as const,
+          ordem: "desc" as const,
+        };
+      }
+      return mudanca;
+    });
     container
       .querySelectorAll<HTMLButtonElement>("[data-re-regiao-chip]")
       .forEach((btn) => {
@@ -904,7 +937,7 @@ export async function renderizarRankingEstados(
         if (!ehColunaOrdemRankingEstados(v)) return;
         aplicarOrdem({
           ordenarPor: v,
-          ordem: direcaoPadraoColunaRankingEstados(v),
+          ordem: direcaoPadraoColunaRankingEstados(v, e.indicador),
         });
       });
 

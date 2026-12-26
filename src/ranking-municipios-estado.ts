@@ -30,6 +30,7 @@ export type IndicadorMunicipios =
   | "crescimento"
   | "eletricos"
   | "eletricos-pct"
+  | "idade-media"
   | "tipo-pct";
 
 /**

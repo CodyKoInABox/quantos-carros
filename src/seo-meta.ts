@@ -880,6 +880,7 @@ const ROTULO_INDICADOR_RANKING_FOLHA: Readonly<
   crescimento: "Crescimento",
   eletricos: "Elétricos",
   "eletricos-pct": "% de elétricos",
+  "idade-media": "Idade média",
   "tipo-pct": "% por tipo",
 };
 

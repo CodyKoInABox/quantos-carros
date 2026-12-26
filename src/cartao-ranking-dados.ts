@@ -9,6 +9,7 @@
 
 import type { Dados } from "./dados";
 import {
+  formatarDecimal,
   formatarInteiro,
   formatarMes,
   formatarPct,
@@ -223,6 +224,8 @@ export function formatarValorLinha(
       return formatarPct(valor, 2);
     case "pct-variacao":
       return pctVariacao.format(valor) + "%";
+    case "anos":
+      return formatarDecimal(valor) + " anos";
   }
 }
 
@@ -359,6 +362,8 @@ export function formatarValorLinhaEstado(
       return formatarPct(valor, 2);
     case "pct-variacao":
       return pctVariacao.format(valor) + "%";
+    case "anos":
+      return formatarDecimal(valor) + " anos";
   }
 }
 

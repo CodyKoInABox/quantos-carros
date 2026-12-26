@@ -28,6 +28,7 @@ import {
   type ContextoDestaqueRanking,
 } from "./ranking-destaque";
 import {
+  formatarDecimal,
   formatarInteiro,
   formatarMes,
   formatarPct,
@@ -180,6 +181,8 @@ export function formatarValor(
       return formatarPct(v, 2);
     case "pct-variacao":
       return pctVariacao.format(v) + "%";
+    case "anos":
+      return formatarDecimal(v) + " anos";
   }
 }
 

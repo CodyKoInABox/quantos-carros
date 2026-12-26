@@ -124,6 +124,12 @@ describe("abasRanking", () => {
       }),
     ).toBe("menor % de elétricos e híbridos");
     expect(
+      fraseCriterioOrientacaoRanking({ indicador: "idade-media", asc: true }),
+    ).toBe("frota mais nova");
+    expect(fraseCriterioOrientacaoRanking({ indicador: "idade-media" })).toBe(
+      "frota mais antiga",
+    );
+    expect(
       fraseCriterioOrientacaoRanking({ indicador: "motos-pct", asc: true }),
     ).toBe("menor % de motos");
     expect(fraseCriterioOrientacaoRanking({ indicador: "por-mil" })).toBe(
