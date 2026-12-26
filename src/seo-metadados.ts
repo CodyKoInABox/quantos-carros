@@ -151,6 +151,16 @@ export type ContextoSeoMetadados = {
    * `caminhao`, …). Ausente/`total` = frota total.
    */
   tipoRanking?: string;
+  /**
+   * Aba de `#/ranking` / `#/ranking/:uf` (`?tipo=marcas|modelos` em
+   * `ranking-mm.ts`). Ausente = hub marcas+modelos.
+   */
+  tipoRankingMm?: TipoRankingMmSeo;
+  /**
+   * `?com_modelo=1` na aba modelos do ranking MM (ignora “Sem modelo
+   * informado”). Só faz sentido com `tipoRankingMm === "modelos"`.
+   */
+  comModeloRankingMm?: boolean;
 };
 
 export type FrasesSeo = {
@@ -1288,6 +1298,121 @@ export function descricaoRankingTerritorioBusca(
   return null;
 }
 
+/**
+ * Aba `?tipo=` do ranking de marcas/modelos (`#/ranking`, `#/ranking/:uf`).
+ * Espelha `TipoRankingMM` em `ranking-mm.ts` (só `marcas` | `modelos`).
+ */
+export type TipoRankingMmSeo = "marcas" | "modelos";
+
+/** Aceita só `marcas` / `modelos`; vazio/desconhecido → null. */
+export function tipoRankingMmSeoValido(
+  bruto: string | null | undefined,
+): TipoRankingMmSeo | null {
+  const s = (bruto ?? "").trim().toLowerCase();
+  if (s === "marcas" || s === "modelos") return s;
+  return null;
+}
+
+/**
+ * Recorte SEO efetivo do ranking MM: só aba real; `com_modelo` só na
+ * aba modelos (mesma regra de `hashRankingMM`).
+ */
+export function recorteRankingMmSeo(ctx: ContextoSeoMetadados): {
+  tipo: TipoRankingMmSeo | null;
+  comModelo: boolean;
+} {
+  const tipo = tipoRankingMmSeoValido(ctx.tipoRankingMm);
+  const comModelo = Boolean(tipo === "modelos" && ctx.comModeloRankingMm);
+  return { tipo, comModelo };
+}
+
+/**
+ * Hash canônico de `#/ranking` / `#/ranking/:uf` com `?tipo=` MM real
+ * (e `?com_modelo=1` só na aba modelos).
+ */
+export function hashRankingMmSeo(
+  uf: string | null | undefined,
+  ctx: ContextoSeoMetadados = {},
+): string {
+  const base = uf ? "#/ranking/" + uf.trim().toLowerCase() : "#/ranking";
+  const { tipo, comModelo } = recorteRankingMmSeo(ctx);
+  if (!tipo) return base;
+  const p = new URLSearchParams();
+  p.set("tipo", tipo);
+  if (comModelo) p.set("com_modelo", "1");
+  return `${base}?${p.toString().replace(/\+/g, "%20")}`;
+}
+
+/** Locativo pt-BR do ranking MM: `"no Brasil"` ou `"em São Paulo"` / `"em SP"`. */
+function lugarRankingMmSeo(
+  uf: string | null | undefined,
+  ctx: ContextoSeoMetadados = {},
+): string {
+  const u = (uf ?? ctx.uf ?? "").trim().toUpperCase();
+  if (!u) return "no Brasil";
+  const nome = ctx.nomeEstado?.trim() || nomeUfSeo(u);
+  return locativoEstadoSeo(nome, u);
+}
+
+/**
+ * Título natural de `#/ranking` / `#/ranking/:uf` com `?tipo=marcas|modelos`.
+ * Sem aba real → `null` (chamador usa o título padrão da rota).
+ * `?com_modelo=1` não muda o título (só a canonical).
+ */
+export function tituloRankingMmBusca(
+  uf: string | null | undefined,
+  ctx: ContextoSeoMetadados = {},
+): string | null {
+  const { tipo } = recorteRankingMmSeo(ctx);
+  if (!tipo) return null;
+  const lugar = lugarRankingMmSeo(uf, ctx);
+  const u = (uf ?? ctx.uf ?? "").trim().toUpperCase();
+  const sigla = u || null;
+
+  if (tipo === "modelos") {
+    return tituloDentroDoLimite(
+      `Ranking de modelos mais registrados ${lugar}`,
+      `Modelos mais registrados ${lugar}`,
+      sigla ? `Ranking de modelos em ${sigla}` : "Ranking de modelos no Brasil",
+      sigla ? `Modelos em ${sigla}` : "Ranking de modelos",
+    );
+  }
+
+  return tituloDentroDoLimite(
+    `Ranking de marcas mais registradas ${lugar}`,
+    `Marcas mais registradas ${lugar}`,
+    sigla ? `Ranking de marcas em ${sigla}` : "Ranking de marcas no Brasil",
+    sigla ? `Marcas em ${sigla}` : "Ranking de marcas",
+  );
+}
+
+/**
+ * Descrição natural do ranking MM com `?tipo=marcas|modelos`.
+ * Sem aba real → `null`. `?com_modelo=1` não muda a description.
+ */
+export function descricaoRankingMmBusca(
+  uf: string | null | undefined,
+  ctx: ContextoSeoMetadados = {},
+): string | null {
+  const { tipo } = recorteRankingMmSeo(ctx);
+  if (!tipo) return null;
+  const lugar = lugarRankingMmSeo(uf, ctx);
+  const u = (uf ?? ctx.uf ?? "").trim().toUpperCase();
+  const lugarDesc = u && lugar !== "no Brasil" ? `${lugar} (${u})` : lugar;
+  const fonte = "dados oficiais da SENATRAN";
+
+  if (tipo === "modelos") {
+    return (
+      `Ranking de modelos de veículos mais registrados ${lugarDesc}: ` +
+      `quantos veículos por modelo na frota SENATRAN — ${fonte}.`
+    );
+  }
+  return (
+    `Ranking de marcas mais registradas ${lugarDesc}: ` +
+    `quantos veículos por marca na frota SENATRAN — ${fonte}.`
+  );
+}
+
 export type ItemBreadcrumbSeo = { nome: string; url: string };
 
 /** BreadcrumbList Schema.org a partir de itens. */
@@ -1540,21 +1665,25 @@ export function frasesSeoPorRota(
       );
     case "ranking": {
       const uf = rota.uf?.toUpperCase();
+      const tituloFiltro = tituloRankingMmBusca(uf, ctx);
+      const descFiltro = descricaoRankingMmBusca(uf, ctx);
       const pergunta = uf
         ? `Ranking de marcas e modelos em ${uf}`
         : "Ranking de marcas e modelos de carros no Brasil";
       return pack(
-        tituloDentroDoLimite(
-          pergunta,
-          uf
-            ? `Ranking de marcas e modelos em ${uf}`
-            : "Ranking de marcas e modelos no Brasil",
-          "Ranking de marcas e modelos",
-        ),
-        uf
-          ? `Ranking de marcas e modelos de carros em ${uf}: quantos veículos por marca e modelo, com filtros e exclusivos — dados oficiais da SENATRAN.`
-          : "Ranking de marcas e modelos de carros no Brasil: quantos veículos por marca e modelo, com filtros por estado e exclusivos — dados oficiais da SENATRAN.",
-        rota.uf ? "#/ranking/" + rota.uf.toLowerCase() : "#/ranking",
+        tituloFiltro ??
+          tituloDentroDoLimite(
+            pergunta,
+            uf
+              ? `Ranking de marcas e modelos em ${uf}`
+              : "Ranking de marcas e modelos no Brasil",
+            "Ranking de marcas e modelos",
+          ),
+        descFiltro ??
+          (uf
+            ? `Ranking de marcas e modelos de carros em ${uf}: quantos veículos por marca e modelo, com filtros e exclusivos — dados oficiais da SENATRAN.`
+            : "Ranking de marcas e modelos de carros no Brasil: quantos veículos por marca e modelo, com filtros por estado e exclusivos — dados oficiais da SENATRAN."),
+        hashRankingMmSeo(rota.uf, ctx),
       );
     }
     case "ranking-municipios": {

@@ -21,6 +21,7 @@ import {
   breadcrumbPorRota,
   cortarNoLimiteSeo,
   filtrosRankingDoHash,
+  filtrosRankingMmDoHash,
   jsonLdBreadcrumb,
   jsonLdWebPage,
   limparFinalSeo,
@@ -1619,6 +1620,117 @@ describe("seo-meta — metadados por rota", () => {
     expect(filtrosRankingDoHash("#/ranking/estados?tipo=foo")).toEqual({});
   });
 
+  it("#/ranking e #/ranking/:uf personalizam SEO com ?tipo=marcas|modelos", () => {
+    const hubBr = metaPorRota(lerRota("#/ranking"));
+    const hubSp = metaPorRota(lerRota("#/ranking/sp"));
+    const hubMg = metaPorRota(lerRota("#/ranking/mg"));
+    expect(hubBr.url).toBe(URL_CANONICA + "#/ranking");
+    expect(hubBr.titulo).toMatch(/Ranking de marcas e modelos/i);
+    expect(hubSp.titulo).toMatch(/Ranking de marcas e modelos em SP/i);
+    expect(hubMg.titulo).toMatch(/Ranking de marcas e modelos em MG/i);
+
+    const casos: {
+      hash: string;
+      titulo: RegExp;
+      descricao: RegExp;
+      url: string;
+    }[] = [
+      {
+        hash: "#/ranking?tipo=modelos",
+        titulo: /modelos mais registrados no Brasil/i,
+        descricao: /modelos.*registrados no Brasil|por modelo.*SENATRAN/i,
+        url: URL_CANONICA + "#/ranking?tipo=modelos",
+      },
+      {
+        hash: "#/ranking?tipo=modelos&com_modelo=1",
+        titulo: /modelos mais registrados no Brasil/i,
+        descricao: /modelos.*registrados no Brasil|por modelo.*SENATRAN/i,
+        url: URL_CANONICA + "#/ranking?tipo=modelos&com_modelo=1",
+      },
+      {
+        hash: "#/ranking/sp?tipo=modelos",
+        titulo: /modelos mais registrados em São Paulo/i,
+        descricao: /modelos.*São Paulo \(SP\)|por modelo.*SENATRAN/i,
+        url: URL_CANONICA + "#/ranking/sp?tipo=modelos",
+      },
+      {
+        hash: "#/ranking?tipo=marcas",
+        titulo: /marcas mais registradas no Brasil/i,
+        descricao: /marcas.*registradas no Brasil|por marca.*SENATRAN/i,
+        url: URL_CANONICA + "#/ranking?tipo=marcas",
+      },
+      {
+        hash: "#/ranking/mg?tipo=marcas",
+        titulo: /marcas mais registradas em Minas Gerais/i,
+        descricao: /marcas.*Minas Gerais \(MG\)|por marca.*SENATRAN/i,
+        url: URL_CANONICA + "#/ranking/mg?tipo=marcas",
+      },
+    ];
+
+    for (const c of casos) {
+      const rota = lerRota(c.hash);
+      const filtros = filtrosRankingMmDoHash(c.hash);
+      const meta = metaPorRota(rota, filtros);
+      expect(meta.titulo, c.hash).toMatch(c.titulo);
+      expect(meta.titulo.length, c.hash).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+      expect(meta.descricao, c.hash).toMatch(c.descricao);
+      expect(meta.descricao.length, c.hash).toBeGreaterThanOrEqual(
+        LIMITE_DESC_MIN,
+      );
+      expect(meta.descricao.length, c.hash).toBeLessThanOrEqual(
+        LIMITE_DESC_MAX,
+      );
+      expect(meta.url, c.hash).toBe(c.url);
+      expect(metaSeoValida(meta), c.hash).toBe(true);
+      const hub = c.hash.startsWith("#/ranking/sp")
+        ? hubSp
+        : c.hash.startsWith("#/ranking/mg")
+          ? hubMg
+          : hubBr;
+      expect(meta.titulo, c.hash).not.toBe(hub.titulo);
+      expect(meta.url, c.hash).not.toBe(hub.url);
+    }
+
+    // ?com_modelo=1 não muda o título/description — só a canonical.
+    const semCom = metaPorRota(
+      lerRota("#/ranking?tipo=modelos"),
+      filtrosRankingMmDoHash("#/ranking?tipo=modelos"),
+    );
+    const comCom = metaPorRota(
+      lerRota("#/ranking?tipo=modelos&com_modelo=1"),
+      filtrosRankingMmDoHash("#/ranking?tipo=modelos&com_modelo=1"),
+    );
+    expect(comCom.titulo).toBe(semCom.titulo);
+    expect(comCom.descricao).toBe(semCom.descricao);
+    expect(comCom.url).not.toBe(semCom.url);
+
+    // Parâmetros desconhecidos (ou tipo SENATRAN territorial) preservam o hub.
+    expect(
+      metaPorRota(lerRota("#/ranking"), {
+        ...filtrosRankingMmDoHash("#/ranking?tipo=xyz"),
+      }),
+    ).toEqual(hubBr);
+    expect(
+      metaPorRota(lerRota("#/ranking"), {
+        ...filtrosRankingMmDoHash("#/ranking?tipo=caminhao"),
+      }),
+    ).toEqual(hubBr);
+    expect(
+      metaPorRota(lerRota("#/ranking/sp"), {
+        ...filtrosRankingMmDoHash("#/ranking/sp?tipo=nave"),
+      }),
+    ).toEqual(hubSp);
+    expect(filtrosRankingMmDoHash("#/ranking?tipo=xyz")).toEqual({});
+    expect(filtrosRankingMmDoHash("#/ranking?tipo=caminhao")).toEqual({});
+    expect(filtrosRankingMmDoHash("#/ranking?com_modelo=1")).toEqual({});
+    expect(
+      filtrosRankingMmDoHash("#/ranking?tipo=marcas&com_modelo=1"),
+    ).toEqual({ tipoRankingMm: "marcas" });
+    expect(
+      filtrosRankingMmDoHash("#/ranking?tipo=modelos&com_modelo=1"),
+    ).toEqual({ tipoRankingMm: "modelos", comModeloRankingMm: true });
+  });
+
   it("atualizarMetaPorRota deriva ?indicador=/?tipo= de extras.hash nos rankings", () => {
     const attrs = new Map<string, string>();
     const scripts = new Map<string, { textContent: string }>();
@@ -1689,6 +1801,35 @@ describe("seo-meta — metadados por rota", () => {
     });
     expect(doc.title).toMatch(/Ranking de cidades com mais carros/i);
     expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/ranking/municipios");
+
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking"), doc, {
+      hash: "#/ranking?tipo=modelos&com_modelo=1",
+    });
+    expect(doc.title).toMatch(/modelos mais registrados no Brasil/i);
+    expect(doc.title.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking?tipo=modelos&com_modelo=1",
+    );
+    expect(attrs.get("og:title")).toBe(doc.title);
+    expect(attrs.get("twitter:description")).toMatch(/modelos/i);
+
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/mg"), doc, {
+      hash: "#/ranking/mg?tipo=marcas",
+    });
+    expect(doc.title).toMatch(/marcas mais registradas em Minas Gerais/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/mg?tipo=marcas",
+    );
+
+    // Desconhecido em #/ranking → hub (canonical sem query).
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking"), doc, {
+      hash: "#/ranking?tipo=dragao",
+    });
+    expect(doc.title).toMatch(/Ranking de marcas e modelos/i);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/ranking");
   });
 
   it("atualizarMetaPorRota deriva tema de extras.hash em #/municipio/<cod>/<tema>", () => {
