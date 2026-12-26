@@ -66,6 +66,22 @@ describe("mm-filtros-moderno.css (isolamento)", () => {
     expect(css).toContain("@media (forced-colors: active)");
   });
 
+  it("mantém checkbox + texto em row no mobile (não empilha)", () => {
+    expect(css).toMatch(
+      /\.filtro-com-modelo\.mm-filtros-check\s*\{[^}]*flex-direction:\s*row/s,
+    );
+    expect(css).toMatch(
+      /\.filtro-com-modelo\.mm-filtros-check\s*\{[^}]*align-items:\s*center/s,
+    );
+    const mobile = css.slice(css.indexOf("@media (max-width: 360px)"));
+    expect(mobile).toMatch(
+      /\.filtro-com-modelo\.mm-filtros-check\s*\{[^}]*flex-direction:\s*row/s,
+    );
+    expect(mobile).toMatch(
+      /\.filtro-com-modelo\.mm-filtros-check\s*\{[^}]*align-items:\s*center/s,
+    );
+  });
+
   it("esconde controles interativos na impressão", () => {
     const print = css.slice(css.indexOf("@media print"));
     expect(print).toContain(".mm-filtros-ordem");

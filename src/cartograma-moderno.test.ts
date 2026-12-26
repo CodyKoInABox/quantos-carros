@@ -56,6 +56,24 @@ describe("cartograma-moderno.css", () => {
     expect(css).toContain("print-color-adjust");
   });
 
+  it("no mobile ≤640/≤420 ajusta tipografia para caber valores como 319,8 mil", () => {
+    expect(css).toContain("@media (max-width: 640px)");
+    expect(css).toContain("@media (max-width: 420px)");
+    const m640 = css.slice(
+      css.indexOf("@media (max-width: 640px)"),
+      css.indexOf("@media (max-width: 420px)"),
+    );
+    expect(m640).toMatch(/\.cartouf-valor\s*\{[^}]*font-size:\s*0\.6rem/s);
+    expect(m640).toMatch(/\.cartouf-uf\s*\{[^}]*padding:\s*0\.2rem 0\.05rem/s);
+    const m420 = css.slice(
+      css.indexOf("@media (max-width: 420px)"),
+      css.indexOf("@media (max-width: 360px)"),
+    );
+    expect(m420).toMatch(/\.cartouf-valor\s*\{[^}]*font-size:\s*0\.55rem/s);
+    expect(m420).toMatch(/\.cartouf-uf\s*\{[^}]*padding:\s*0\.14rem 0\.02rem/s);
+    expect(m420).toContain("--cartouf-gap: 0.2rem");
+  });
+
   it("hover com elevação sem anel; foco e seleção com anel nítido", () => {
     expect(css).toMatch(
       /\.cartouf-uf:hover:not\(:disabled\):not\(:focus-visible\)/,

@@ -352,7 +352,7 @@ html[data-tema="escuro"] .lug-tabela-municipios thead th {
 
 @media (max-width: 360px) {
   .cartouf {
-    --ufb-gap: 0.28rem;
+    --ufb-gap: 0.18rem;
   }
 
   .cartouf .cartouf-grade {
@@ -363,16 +363,17 @@ html[data-tema="escuro"] .lug-tabela-municipios thead th {
 
   .cartouf .cartouf-uf {
     min-height: 44px;
-    padding: 0.16rem 0.04rem;
+    padding: 0.12rem 0.01rem;
   }
 
   .cartouf .cartouf-sigla {
-    font-size: 0.72rem;
-    letter-spacing: 0.03em;
+    font-size: 0.66rem;
+    letter-spacing: 0.015em;
   }
 
   .cartouf .cartouf-valor {
-    font-size: 0.58rem;
+    font-size: 0.53rem;
+    letter-spacing: -0.02em;
   }
 
   .lug-mun-controles,

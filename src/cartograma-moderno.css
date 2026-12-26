@@ -369,8 +369,30 @@ html[data-tema="escuro"] .cartouf-valor {
   opacity: 0.92;
 }
 
-/* Mobile estreito (~360×800): grade legível sem scroll horizontal */
-@media (max-width: 360px) {
+/* Mobile ≤640px: células com padding/tipografia que cabem "319,8 mil" */
+@media (max-width: 640px) {
+  .cartouf {
+    --cartouf-gap: 0.28rem;
+  }
+
+  .cartouf-grade {
+    max-width: none;
+    width: 100%;
+    overflow-x: clip;
+  }
+
+  .cartouf-uf {
+    padding: 0.2rem 0.05rem;
+  }
+
+  .cartouf-valor {
+    font-size: 0.6rem;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Mobile ≤420px (~390): tipografia/padding mais apertados sem reticências */
+@media (max-width: 420px) {
   .cartouf {
     --cartouf-gap: 0.2rem;
     --cartouf-raio: 7px;
@@ -397,25 +419,20 @@ html[data-tema="escuro"] .cartouf-valor {
     font-size: 0.74rem;
   }
 
-  .cartouf-grade {
-    max-width: none;
-    width: 100%;
-    overflow-x: clip;
-  }
-
   .cartouf-uf {
     aspect-ratio: 1 / 1.08;
     min-height: 2.5rem;
-    padding: 0.16rem 0.05rem;
+    padding: 0.14rem 0.02rem;
   }
 
   .cartouf-sigla {
     font-size: 0.69rem;
-    letter-spacing: 0.028em;
+    letter-spacing: 0.02em;
   }
 
   .cartouf-valor {
-    font-size: 0.56rem;
+    font-size: 0.55rem;
+    letter-spacing: -0.015em;
   }
 
   .cartouf-meta {
@@ -441,18 +458,24 @@ html[data-tema="escuro"] .cartouf-valor {
   }
 }
 
-@media (min-width: 361px) and (max-width: 430px) {
+/* Mobile estreito (~360×800): reforço extra na largura útil */
+@media (max-width: 360px) {
   .cartouf {
-    --cartouf-gap: 0.26rem;
+    --cartouf-gap: 0.18rem;
   }
 
-  .cartouf-grade {
-    max-width: none;
-    overflow-x: clip;
+  .cartouf-uf {
+    padding: 0.12rem 0.01rem;
   }
 
-  .cartouf-meta {
-    gap: 0.3rem 0.55rem;
+  .cartouf-sigla {
+    font-size: 0.66rem;
+    letter-spacing: 0.015em;
+  }
+
+  .cartouf-valor {
+    font-size: 0.53rem;
+    letter-spacing: -0.02em;
   }
 }
 
