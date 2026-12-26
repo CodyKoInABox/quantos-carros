@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  hashRankingMunicipiosTipoIntencao,
+  HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   interpretarIntencaoBuscaGlobal,
 } from "./busca-global-intencao";
 import type { Municipios } from "./dados";
@@ -135,25 +135,27 @@ describe("visual moderno de #/pesquisa", () => {
     expect(src).toContain("criarIndiceVeiculos");
   });
 
-  it("expõe atalho clicável “cidades com mais caminhões” → ranking SENATRAN", () => {
-    const href = hashRankingMunicipiosTipoIntencao("caminhao");
-    expect(href).toBe("#/ranking/municipios?tipo=caminhao");
+  it("expõe atalho clicável “cidades com mais motos por habitante” → ranking densidades", () => {
+    const href = HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO;
+    expect(href).toBe("#/ranking/municipios?indicador=motocicletas-por-mil");
     expect(
-      interpretarIntencaoBuscaGlobal("cidades com mais caminhões")
+      interpretarIntencaoBuscaGlobal("cidades com mais motos por habitante")
         .paginasPrioritarias,
     ).toEqual([href]);
 
     const atalho = ATALHOS_DESTINO_PESQUISA.find(
-      (a) => a.id === "dest-ranking-caminhoes",
+      (a) => a.id === "dest-ranking-motos-por-hab",
     );
-    expect(atalho?.rotulo).toBe("cidades com mais caminhões");
+    expect(atalho?.rotulo).toBe("cidades com mais motos por habitante");
     expect(atalho?.href).toBe(href);
 
     const html = htmlGaleriaExemplosPesquisa(ESTADO_PESQUISA_PADRAO, {
       aberto: true,
     });
-    expect(html).toContain("cidades com mais caminhões");
-    expect(html).toContain('data-pq-atalho-destino="dest-ranking-caminhoes"');
+    expect(html).toContain("cidades com mais motos por habitante");
+    expect(html).toContain(
+      'data-pq-atalho-destino="dest-ranking-motos-por-hab"',
+    );
     expect(html).toContain(`href="${href}"`);
   });
 
