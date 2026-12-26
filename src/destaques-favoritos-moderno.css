@@ -809,6 +809,21 @@ html[data-tema="escuro"] .df-ui .fav-filtro.mun-nav-pill[aria-pressed="true"] {
     font-size: 1.35rem;
   }
 
+  /*
+   * Meta do hero: sub-info e sub-data em linhas limpas — sem "·" órfão
+   * no fim da 1ª linha (flex-wrap de .mun-hero-meta em mobile-polish).
+   */
+  .df-ui .municipio-sub.mun-hero-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.12rem;
+  }
+
+  .df-ui .municipio-sub.mun-hero-meta .sep-acao {
+    display: none;
+  }
+
   .df-ui .df-hero-acoes {
     width: 100%;
     gap: 0.4rem;

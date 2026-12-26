@@ -33,4 +33,17 @@ describe("destaques-favoritos-moderno.css", () => {
       /\.df-(?:ui\s+\.df-)?painel\s+\.?dst-intro[^{]*\{[^}]*-webkit-line-clamp/,
     );
   });
+
+  it("quebra o meta do hero no mobile sem sep-acao órfão", () => {
+    expect(paginaDestaques).toContain(
+      '<p class="municipio-sub mun-hero-meta">',
+    );
+    expect(paginaDestaques).toContain('<span class="sep-acao"> · </span>');
+    expect(css).toMatch(
+      /@media \(max-width: 600px\)[\s\S]*\.df-ui \.municipio-sub\.mun-hero-meta[\s\S]*flex-direction:\s*column/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 600px\)[\s\S]*\.df-ui \.municipio-sub\.mun-hero-meta \.sep-acao[\s\S]*display:\s*none/,
+    );
+  });
 });
