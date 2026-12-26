@@ -368,13 +368,65 @@ a.cmp-link-cidade.rmm-ver-mapa:focus-visible {
   outline-offset: 2px;
 }
 
+/*
+ * Topo enxuto no mobile (≤640px): chrome/barra/resumo mais baixos para a
+ * tabela entrar na 1ª dobra. Preserva título, abas, busca/Filtros e toque ≥40px.
+ */
+@media (max-width: 640px) {
+  .rm-chrome.rmm-chrome {
+    margin-bottom: 0.15rem;
+  }
+
+  .rm-chrome.rmm-chrome .rm-chrome-topo {
+    gap: 0.2rem 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .rm-chrome.rmm-chrome .municipio-cabecalho {
+    margin-bottom: 0.15rem;
+  }
+
+  .rm-chrome.rmm-chrome .municipio-titulo {
+    font-size: 1.28rem;
+    line-height: 1.15;
+  }
+
+  .rm-chrome.rmm-chrome .municipio-sub {
+    margin-top: 0.08rem;
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+
+  .rm-barra.rmm-barra {
+    margin-bottom: 0.35rem;
+    gap: 0.3rem 0.5rem;
+  }
+
+  .rm-mostrando.rf-mostrando,
+  .rm-mostrando {
+    margin-top: 0.25rem;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+
+  .rm-resumo-recorte {
+    margin: 0.12rem 0 0.35rem;
+    font-size: 0.84rem;
+    line-height: 1.35;
+  }
+
+  .rm-chrome.rmm-chrome .rm-mais-acoes-botao,
+  .rm-barra.rmm-barra .abas-ranking-segmento .aba-ranking,
+  .rm-barra.rmm-barra .rm-filtros-botao,
+  .rm-acoes.acoes-pagina a,
+  .rm-acoes.acoes-pagina button {
+    min-height: 40px;
+  }
+}
+
 /* —— Mobile / 360px: zero overflow horizontal —— */
 
 @media (max-width: 600px) {
-  .rm-chrome.rmm-chrome .municipio-titulo {
-    font-size: 1.28rem;
-  }
-
   .rm-barra.rmm-barra {
     flex-direction: column;
     align-items: stretch;

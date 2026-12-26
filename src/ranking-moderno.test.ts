@@ -44,6 +44,7 @@ describe("CSS dedicado de #/ranking (moderno)", () => {
     expect(css).toContain("font-weight: 750");
     expect(css).toContain("border-block-end");
     expect(css).toContain(":focus-visible");
+    expect(css).toContain("@media (max-width: 640px)");
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
@@ -55,6 +56,27 @@ describe("CSS dedicado de #/ranking (moderno)", () => {
     expect(css).toMatch(
       /@media print[\s\S]*?\.rm-abas-atalhos[\s\S]*?display:\s*none\s*!important/,
     );
+  });
+
+  it("compacta o topo no mobile ≤640px (tabela mais cedo na 1ª dobra)", () => {
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-orientacao[\s\S]*?margin-bottom:\s*0\.35rem/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-descoberta-nav[\s\S]*?\.rm-abas-atalhos[\s\S]*?\.rm-nota-ordem[\s\S]*?display:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-abas-orientacao[\s\S]*?font-size:\s*0\.8rem/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-orientacao \.rm-breadcrumb a[\s\S]*?min-height:\s*40px/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-filtros-botao[\s\S]*?min-height:\s*40px/,
+    );
+    // Desktop / print intactos: descoberta só some no mobile e no print.
+    expect(css).toContain(".rm-descoberta-nav {");
+    expect(css).toContain(".rm-abas-atalhos {");
   });
 
   it("unifica KPIs e remove fileira/bullets/ações duplicadas", () => {

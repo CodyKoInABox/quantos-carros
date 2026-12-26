@@ -451,6 +451,29 @@ html[data-tema="escuro"] .rm-destaque-badge {
   overflow-wrap: anywhere;
 }
 
+/*
+ * Topo enxuto no mobile (≤640px): faixa de destaque e contagem mais baixas
+ * para a tabela territorial começar mais cedo na 1ª dobra.
+ */
+@media (max-width: 640px) {
+  .rm-mostrando.rf-mostrando,
+  .rm-resumo-recorte {
+    margin-top: 0.22rem;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+
+  .rm-destaque-faixa {
+    margin-bottom: 0.4rem;
+    padding: 0.32rem 0.5rem;
+    font-size: 0.86rem;
+  }
+
+  .rm-porte-filtro select {
+    min-height: 40px;
+  }
+}
+
 /* —— Mobile 360px: zero overflow horizontal —— */
 
 @media (max-width: 600px) {
@@ -471,7 +494,7 @@ html[data-tema="escuro"] .rm-destaque-badge {
 
   .rm-porte-filtro select {
     width: 100%;
-    min-height: 44px;
+    min-height: 40px;
   }
 }
 

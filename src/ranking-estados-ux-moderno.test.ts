@@ -103,6 +103,7 @@ describe("CSS dedicado ranking-estados-ux-moderno (isolamento)", () => {
     expect(css).toContain("border-radius: 999px");
     expect(css).toContain(":focus-visible");
     expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 640px)");
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain("min-height: 40px");
@@ -129,6 +130,18 @@ describe("CSS dedicado ranking-estados-ux-moderno (isolamento)", () => {
     );
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation:\s*none/s,
+    );
+  });
+
+  it("compacta contagem/destaque no mobile ≤640px com toque ≥40px na busca", () => {
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rf-mostrando\.reux-mostrando[\s\S]*?margin-top:\s*0\.22rem/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-destaque-faixa\.reux-destaque[\s\S]*?margin-bottom:\s*0\.4rem/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.reux-busca \.rf-busca[\s\S]*?min-height:\s*40px/,
     );
   });
 });

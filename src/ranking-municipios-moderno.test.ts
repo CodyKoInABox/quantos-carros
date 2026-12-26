@@ -73,6 +73,7 @@ describe("CSS dedicado ranking-municipios-moderno (isolamento)", () => {
     expect(css).toContain('font-feature-settings: "tnum" 1');
     expect(css).toContain(":focus-visible");
     expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 640px)");
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain("min-height: 40px");
@@ -90,6 +91,24 @@ describe("CSS dedicado ranking-municipios-moderno (isolamento)", () => {
     );
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition:\s*none/s,
+    );
+  });
+
+  it("compacta chrome/barra/resumo no mobile ≤640px sem perder toque ≥40px", () => {
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-chrome\.rmm-chrome \.rm-chrome-topo[\s\S]*?margin-bottom:\s*0\.25rem/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-barra\.rmm-barra[\s\S]*?margin-bottom:\s*0\.35rem/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-resumo-recorte[\s\S]*?margin:\s*0\.12rem 0 0\.35rem/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-mais-acoes-botao[\s\S]*?min-height:\s*40px/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-filtros-botao[\s\S]*?min-height:\s*40px/,
     );
   });
 });
