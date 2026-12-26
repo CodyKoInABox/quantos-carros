@@ -192,6 +192,15 @@ describe("htmlSubtituloBrasil", () => {
   });
 });
 
+describe("subtítulos dos painéis colapsáveis de #/brasil", () => {
+  it("usa copy natural no perfil e em marcas/modelos", () => {
+    expect(pagina).toContain('"Perfil oficial da frota"');
+    expect(pagina).toContain('"Mais comuns e exclusivos"');
+    expect(pagina).not.toContain('"Dimensões SENATRAN"');
+    expect(pagina).not.toContain('"Ranking interno e exclusivos"');
+  });
+});
+
 describe("seletor compacto de categoria", () => {
   it("destaque limita pills e select guarda todas as categorias SENATRAN", () => {
     expect([...CAT_PILLS_DESTAQUE_BRASIL]).toEqual([

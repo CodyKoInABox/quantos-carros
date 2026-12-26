@@ -98,6 +98,13 @@ describe("CSS dedicado de estado/região (moderno)", () => {
     );
   });
 
+  it("subtítulos dos painéis colapsáveis usam copy natural", () => {
+    expect(pagina).toContain('"Perfil oficial da frota"');
+    expect(pagina).toContain('"Mais comuns e destaques"');
+    expect(pagina).not.toContain('"Dimensões SENATRAN"');
+    expect(pagina).not.toContain('"Ranking interno da frota"');
+  });
+
   it("busca rápida permanece isolada em estado-regiao-busca.css", () => {
     expect(buscaCss).toContain(".lug-mun-busca-wrap");
     expect(buscaCss).toContain("min-height: 44px");
