@@ -2012,6 +2012,34 @@ describe("seo-meta — metadados por rota", () => {
       {},
     );
     expect(filtrosRankingDoHash("#/ranking/estados?tipo=foo")).toEqual({});
+
+    // idade-media nos municípios: SPA cai no hub — sem ?indicador= no canonical.
+    expect(
+      filtrosRankingDoHash("#/ranking/municipios?indicador=idade-media"),
+    ).toEqual({});
+    expect(
+      metaPorRota(lerRota("#/ranking/municipios"), {
+        ...filtrosRankingDoHash("#/ranking/municipios?indicador=idade-media"),
+      }),
+    ).toEqual(hubMun);
+    expect(
+      filtrosRankingDoHash("#/ranking/municipios?indicador=idade-media&uf=SP"),
+    ).toMatchObject({ uf: "SP", rankingFiltroExtra: true });
+    expect(
+      filtrosRankingDoHash("#/ranking/municipios?indicador=idade-media&uf=SP")
+        .indicadorRanking,
+    ).toBeUndefined();
+    const munIdadeUf = metaPorRota(lerRota("#/ranking/municipios"), {
+      ...filtrosRankingDoHash(
+        "#/ranking/municipios?indicador=idade-media&uf=SP",
+      ),
+    });
+    expect(munIdadeUf.url).toBe(URL_CANONICA + "#/ranking/municipios");
+    expect(munIdadeUf.url).not.toContain("idade-media");
+    // Nos estados o indicador continua válido.
+    expect(
+      filtrosRankingDoHash("#/ranking/estados?indicador=idade-media"),
+    ).toEqual({ indicadorRanking: "idade-media" });
   });
 
   it("document.title após render do ranking territorial respeita ?indicador=/?tipo=", () => {

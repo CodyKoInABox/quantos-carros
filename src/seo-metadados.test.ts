@@ -41,8 +41,10 @@ import {
   limparFinalDescricaoSeo,
   porteRankingSeoValido,
   rankingFiltroExtraDoHash,
+  hashRankingTerritorioSeo,
   rankingOrdemAscDoHash,
   rankingOrdemDescDoHash,
+  recorteRankingSeo,
   tituloJaIncluiEscopoSeo,
   tituloRankingTerritorioBusca,
   urlCanonicoBrasil,
@@ -1383,18 +1385,22 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-frota-mais-antiga/",
     );
-    // idade-media só nos estados — municípios não mapeiam página estática.
+    // idade-media só nos estados — em municípios a SPA cai no hub padrão.
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         indicadorRanking: "idade-media",
       }),
-    ).toBeUndefined();
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-carros/",
+    );
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         indicadorRanking: "idade-media",
         rankingOrdemDesc: true,
       }),
-    ).toBeUndefined();
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-carros/",
+    );
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         tipoRanking: "caminhao",
@@ -2074,12 +2080,41 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
         indicadorRanking: "idade-media",
       }),
     ).toMatch(/idade média|frota mais nova/i);
-    // Em municípios o indicador não existe — título não inventa “idade média”.
+    // Em municípios o indicador não existe — título/hash/canonical caem no hub.
     expect(
       tituloRankingTerritorioBusca("municipios", {
         indicadorRanking: "idade-media",
       }),
     ).toBeNull();
+    expect(
+      recorteRankingSeo({ indicadorRanking: "idade-media" }, "municipios"),
+    ).toEqual({ indicador: null, tipo: null });
+    expect(
+      hashRankingTerritorioSeo("#/ranking/municipios", {
+        indicadorRanking: "idade-media",
+      }),
+    ).toBe("#/ranking/municipios");
+    expect(
+      frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+        indicadorRanking: "idade-media",
+      }),
+    ).toMatchObject({
+      hash: "#/ranking/municipios",
+      url: "https://codykoinabox.github.io/quantos-carros/rankings/cidades-mais-carros/",
+    });
+    // Com filtro geo, canonical fica no hash SPA sem o indicador inválido.
+    expect(
+      frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+        indicadorRanking: "idade-media",
+        rankingFiltroExtra: true,
+        uf: "SP",
+      }).hash,
+    ).toBe("#/ranking/municipios");
+    expect(
+      hashRankingTerritorioSeo("#/ranking/estados", {
+        indicadorRanking: "idade-media",
+      }),
+    ).toBe("#/ranking/estados?indicador=idade-media");
     expect(
       tituloRankingTerritorioBusca("municipios", {
         indicadorRanking: "eletricos-pct",

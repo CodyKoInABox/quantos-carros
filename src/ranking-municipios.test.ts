@@ -1263,6 +1263,62 @@ describe("busca textual na URL (#/ranking/municipios ?q=)", () => {
     });
     expect(calls).toEqual(["#/ranking/municipios?uf=pr"]);
   });
+
+  it("normaliza indicador inválido (idade-media / desconhecido) via replaceState", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+
+    // idade-media só existe no ranking de estados — cai em frota total.
+    const lidoIdade = lerEstadoRankingMunicipios(
+      "#/ranking/municipios?indicador=idade-media",
+    );
+    expect(lidoIdade.indicador).toBe("total");
+    expect(
+      sincronizarUrlRankingMunicipios(lidoIdade, {
+        hashAtual: "#/ranking/municipios?indicador=idade-media",
+        replaceState,
+      }),
+    ).toBe("#/ranking/municipios");
+    expect(calls).toEqual(["#/ranking/municipios"]);
+
+    // Preserva filtros válidos (uf) ao dropar o indicador inválido.
+    calls.length = 0;
+    const lidoUf = lerEstadoRankingMunicipios(
+      "#/ranking/municipios?indicador=idade-media&uf=SP",
+    );
+    expect(lidoUf).toMatchObject({ indicador: "total", uf: "SP" });
+    expect(
+      sincronizarUrlRankingMunicipios(lidoUf, {
+        hashAtual: "#/ranking/municipios?indicador=idade-media&uf=SP",
+        replaceState,
+      }),
+    ).toBe("#/ranking/municipios?uf=sp");
+    expect(calls).toEqual(["#/ranking/municipios?uf=sp"]);
+
+    // Valor desconhecido também some da URL canônica.
+    calls.length = 0;
+    const lidoXyz = lerEstadoRankingMunicipios(
+      "#/ranking/municipios?indicador=xyz&regiao=sul&q=curitiba",
+    );
+    expect(lidoXyz.indicador).toBe("total");
+    expect(
+      sincronizarUrlRankingMunicipios(lidoXyz, {
+        hashAtual: "#/ranking/municipios?indicador=xyz&regiao=sul&q=curitiba",
+        replaceState,
+      }),
+    ).toBe("#/ranking/municipios?regiao=sul&q=curitiba");
+    expect(calls).toEqual(["#/ranking/municipios?regiao=sul&q=curitiba"]);
+  });
+
+  it("página normaliza URL canônica no mount (replaceState)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-ranking-municipios.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toMatch(/sincronizarUrlRankingMunicipios\(\s*e\s*\)/);
+  });
 });
 
 describe("tipo de veículo (SENATRAN)", () => {

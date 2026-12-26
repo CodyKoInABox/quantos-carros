@@ -50,7 +50,12 @@ import {
   textoOrientacaoEstados,
   ufsDistintasRankingEstados,
 } from "./ranking-estados";
-import { lerEstadoRankingMunicipios } from "./ranking-municipios";
+import {
+  PRESETS_RANKING_MUNICIPIOS,
+  abasRanking,
+  hashRankingMunicipios,
+  lerEstadoRankingMunicipios,
+} from "./ranking-municipios";
 import type {
   ColunaOrdemRankingEstados,
   EstadoRankingEstados,
@@ -64,7 +69,6 @@ import {
   regiaoPorSlug,
 } from "./regiao-estado";
 import { lerRota } from "./rotas";
-import { PRESETS_RANKING_MUNICIPIOS, abasRanking } from "./ranking-municipios";
 import { slugTipo } from "./selecao";
 
 const ler = <T>(p: string): T =>
@@ -870,6 +874,20 @@ describe("tipo de veículo (SENATRAN)", () => {
       lerEstadoRankingMunicipios("#/ranking/municipios?indicador=idade-media")
         .indicador,
     ).toBe("total");
+    expect(
+      hashRankingMunicipios(
+        lerEstadoRankingMunicipios(
+          "#/ranking/municipios?indicador=idade-media",
+        ),
+      ),
+    ).toBe("#/ranking/municipios");
+    expect(
+      hashRankingMunicipios(
+        lerEstadoRankingMunicipios(
+          "#/ranking/municipios?indicador=idade-media&uf=SP",
+        ),
+      ),
+    ).toBe("#/ranking/municipios?uf=sp");
     expect(
       indicadoresParaTipo("TOTAL").some((i) => i.chave === "idade-media"),
     ).toBe(false);

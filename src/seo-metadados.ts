@@ -1745,12 +1745,22 @@ export function rotuloTipoRankingSeo(slug: string): string {
 /**
  * Recorte SEO efetivo dos rankings territoriais após reconciliar
  * indicador × tipo (mesma regra da SPA: indicadores SO_TOTAL zeram o tipo).
+ * Com `escopo: "municipios"`, `idade-media` é descartado (só existe nos
+ * estados — a SPA cai no ranking padrão de frota total).
  */
-export function recorteRankingSeo(ctx: ContextoSeoMetadados): {
+export function recorteRankingSeo(
+  ctx: ContextoSeoMetadados,
+  escopo?: "municipios" | "estados",
+): {
   indicador: IndicadorRankingSeo | null;
   tipo: string | null;
 } {
-  const indicador = indicadorRankingSeoValido(ctx.indicadorRanking);
+  let indicador = indicadorRankingSeoValido(ctx.indicadorRanking);
+  // `idade-media` só existe no ranking de estados; em municípios a SPA cai
+  // para `total` — hash/canonical/título acompanham.
+  if (escopo === "municipios" && indicador === "idade-media") {
+    indicador = null;
+  }
   let tipo = tipoRankingSeoValido(ctx.tipoRanking);
   if (indicador && INDICADORES_RANKING_SO_TOTAL.has(indicador)) tipo = null;
   // `tipo-pct` sem tipo concreto não muda a narrativa — cai no padrão.
@@ -1765,7 +1775,8 @@ export function hashRankingTerritorioSeo(
   base: "#/ranking/municipios" | "#/ranking/estados",
   ctx: ContextoSeoMetadados = {},
 ): string {
-  const { indicador, tipo } = recorteRankingSeo(ctx);
+  const escopo = base === "#/ranking/municipios" ? "municipios" : "estados";
+  const { indicador, tipo } = recorteRankingSeo(ctx, escopo);
   const p = new URLSearchParams();
   // Ordem estável: tipo antes de indicador (espelha presets / hashes da SPA).
   if (tipo) p.set("tipo", tipo);
@@ -1936,7 +1947,7 @@ export function urlCanonicoRankingTerritorioSeo(
   ctx: ContextoSeoMetadados = {},
 ): string | undefined {
   if (ctx.rankingFiltroExtra) return undefined;
-  const { indicador, tipo } = recorteRankingSeo(ctx);
+  const { indicador, tipo } = recorteRankingSeo(ctx, escopo);
 
   // Frota total crescente (`?ord=valor-asc`) → *-menos-carros.
   // Com tipo/indicador reais → mantém hash SPA (exceto idade-media nos estados).
@@ -2026,10 +2037,9 @@ export function urlCanonicoRankingTerritorioSeo(
   }
 
   // Idade média só existe no ranking de estados (`dim/nacional.json` por UF).
-  if (indicador === "idade-media") {
-    return escopo === "estados"
-      ? `${URL_SITE}rankings/estados-frota-mais-nova/`
-      : undefined;
+  // Em municípios `recorteRankingSeo` já zera o indicador (hub padrão).
+  if (indicador === "idade-media" && escopo === "estados") {
+    return `${URL_SITE}rankings/estados-frota-mais-nova/`;
   }
 
   if (escopo === "municipios") {
@@ -2272,14 +2282,9 @@ export function tituloRankingTerritorioBusca(
   escopo: "municipios" | "estados",
   ctx: ContextoSeoMetadados = {},
 ): string | null {
-  const recorte = recorteRankingSeo(ctx);
+  const recorte = recorteRankingSeo(ctx, escopo);
   const tipo = recorte.tipo;
-  // `idade-media` só existe no ranking de estados; em municípios a SPA cai
-  // para `total` — o título acompanha.
-  const indicador =
-    escopo === "municipios" && recorte.indicador === "idade-media"
-      ? null
-      : recorte.indicador;
+  const indicador = recorte.indicador;
   const asc = Boolean(ctx.rankingOrdemAsc);
   const frotaAntiga =
     Boolean(ctx.rankingOrdemDesc) && indicador === "idade-media";
@@ -2344,12 +2349,9 @@ export function descricaoRankingTerritorioBusca(
   escopo: "municipios" | "estados",
   ctx: ContextoSeoMetadados = {},
 ): string | null {
-  const recorte = recorteRankingSeo(ctx);
+  const recorte = recorteRankingSeo(ctx, escopo);
   const tipo = recorte.tipo;
-  const indicador =
-    escopo === "municipios" && recorte.indicador === "idade-media"
-      ? null
-      : recorte.indicador;
+  const indicador = recorte.indicador;
   const asc = Boolean(ctx.rankingOrdemAsc);
   const frotaAntiga =
     Boolean(ctx.rankingOrdemDesc) && indicador === "idade-media";
