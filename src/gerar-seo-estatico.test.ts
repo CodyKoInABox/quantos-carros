@@ -114,6 +114,7 @@ import {
   montarH1ModeloCidade,
   montarH1ModeloEstado,
   montarHtmlPagina,
+  rotuloKpiPrimeiroColocado,
   montarSitemap,
   montarTituloMarcaEstado,
   montarTituloMarcaRegiao,
@@ -186,6 +187,43 @@ function numeroTotalVeiculos(html: string): string {
 /** Confirma legenda visível do KPI principal (não só aria-label). */
 function temLegendaTotalVeiculos(html: string): boolean {
   return html.includes('<span class="numero-rotulo">Total de veículos</span>');
+}
+
+/**
+ * Extrai aria-label e legenda visível do KPI `.numero`.
+ * Em rankings cujo `total` é o 1º colocado, o rótulo não é "Total de veículos".
+ */
+function kpiNumeroPrincipal(html: string): {
+  ariaLabel: string;
+  rotulo: string;
+  valor: string;
+} {
+  const m = html.match(
+    /<p class="numero" aria-label="([^"]*)"><span class="numero-rotulo">([^<]*)<\/span><span class="numero-valor">([^<]+)<\/span>/,
+  );
+  expect(m).not.toBeNull();
+  return {
+    ariaLabel: m![1]!,
+    rotulo: m![2]!,
+    valor: m![3]!.trim(),
+  };
+}
+
+/** Confirma que o KPI de ranking não usa o rótulo genérico enganoso. */
+function assertKpiRankingPrimeiroColocado(html: string): {
+  ariaLabel: string;
+  rotulo: string;
+  valor: string;
+} {
+  const kpi = kpiNumeroPrincipal(html);
+  expect(kpi.ariaLabel).toBe(kpi.rotulo);
+  expect(kpi.rotulo).toMatch(/^1º colocado:/);
+  expect(kpi.rotulo).not.toBe("Total de veículos");
+  expect(kpi.ariaLabel).not.toBe("Total de veículos");
+  expect(html).not.toContain(
+    '<span class="numero-rotulo">Total de veículos</span>',
+  );
+  return kpi;
 }
 
 /** Valor do KPI de líder (rótulo explícito, distinto de "Total de veículos"). */
@@ -3440,6 +3478,20 @@ describe("cssPagina", () => {
   });
 });
 
+describe("rotuloKpiPrimeiroColocado", () => {
+  it("monta rótulo conciso com UF e métrica", () => {
+    expect(rotuloKpiPrimeiroColocado("Afuá", "PA", "frota total")).toBe(
+      "1º colocado: Afuá (PA) — frota total",
+    );
+    expect(rotuloKpiPrimeiroColocado("Maranhão", "MA", "frota total")).toBe(
+      "1º colocado: Maranhão (MA) — frota total",
+    );
+    expect(rotuloKpiPrimeiroColocado("Volkswagen", null, "frota")).toBe(
+      "1º colocado: Volkswagen — frota",
+    );
+  });
+});
+
 describe("montarHtmlPagina", () => {
   it("KPI Total de veículos usa o total do recorte; líder tem rótulo próprio", () => {
     const html = montarHtmlPagina({
@@ -3483,6 +3535,47 @@ describe("montarHtmlPagina", () => {
     expect(numeroKpiLider(html)).toBe(formatarNumero(7_032_236));
     expect(html).toContain('class="kpi-lider-valor"');
     expect(html).not.toMatch(/class="numero-valor">7\.032\.236</);
+  });
+
+  it("aceita rotuloNumero customizado no KPI .numero (aria-label = legenda)", () => {
+    const rotulo = rotuloKpiPrimeiroColocado("Afuá", "PA", "frota total");
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo: "Cidades com menos carros — Quantos Carros",
+      descricao: "Ranking de menor frota.",
+      canonical: `${URL_BASE}/rankings/cidades-menos-carros/`,
+      h1: "Cidades com menos carros",
+      lead: "Menores frotas.",
+      total: 14,
+      rotuloNumero: rotulo,
+      competenciaRotulo: "outubro de 2026",
+      fonteNome: "SENATRAN",
+      fonteUrl: "https://www.gov.br/example",
+      ctaHref: "../../#/ranking/municipios",
+      destaquesTitulo: "Top",
+      destaques: [{ rotulo: "Afuá (PA)", total: 14 }],
+      links: [{ href: "../", rotulo: "Rankings" }],
+      faq: [
+        {
+          pergunta: "Qual cidade tem a menor frota?",
+          resposta: "Afuá lidera com 14 veículos.",
+        },
+      ],
+      datasetNome: "Menor frota",
+      datasetDescricao: "Dados SENATRAN",
+      temporalCoverage: "2026-10",
+    });
+
+    const kpi = kpiNumeroPrincipal(html);
+    expect(kpi.rotulo).toBe(rotulo);
+    expect(kpi.ariaLabel).toBe(rotulo);
+    expect(kpi.ariaLabel).toBe(kpi.rotulo);
+    expect(kpi.valor).toBe("14");
+    expect(kpi.rotulo).not.toBe("Total de veículos");
+    expect(html).not.toContain(
+      '<span class="numero-rotulo">Total de veículos</span>',
+    );
+    expect(html).toContain(`aria-label="${escapeHtml(rotulo)}"`);
   });
 
   it("inclui canonical, JSON-LD Dataset+FAQ+BreadcrumbList e CTA sem redirect", () => {
@@ -5942,6 +6035,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidAutos).toContain("../../cidade/sao-paulo/");
     expect(rankCidAutos).toContain("São Paulo");
     expect(rankCidAutos).toContain("../carros-por-habitante/");
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankCidAutos);
+      expect(kpi.rotulo).toMatch(/1º colocado: São Paulo \(SP\) — automóveis/);
+    }
 
     const rankCidMenosCarros = assertPaginaRankingEspecifico(
       "rankings/cidades-menos-carros",
@@ -5994,6 +6091,14 @@ describe("gerarSeoEstatico (integração leve)", () => {
       ),
     ];
     expect(hrefsCidMenosCarros).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankCidMenosCarros);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: .+ \([A-Z]{2}\) — frota total$/,
+      );
+      // Número do 1º (menor frota) não pode parecer "total de veículos do Brasil".
+      expect(Number(kpi.valor.replace(/\./g, ""))).toBeLessThan(1_000);
+    }
 
     const rankPorHab = assertPaginaRankingEspecifico(
       "rankings/carros-por-habitante",
@@ -6489,6 +6594,14 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesProporcaoCaminhoes).toContain(
       "Abrir ranking interativo de proporção de caminhões por município",
     );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(
+        rankCidadesProporcaoCaminhoes,
+      );
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: .+ \([A-Z]{2}\) — frota total$/,
+      );
+    }
     const metaDescCidadesProporcaoCaminhoes =
       rankCidadesProporcaoCaminhoes.match(
         /<meta name="description" content="([^"]*)"/,
@@ -6921,6 +7034,12 @@ describe("gerarSeoEstatico (integração leve)", () => {
         /href="\.\.\/\.\.\/estado\/[a-z]{2}\//g,
       ),
     ]).toHaveLength(27);
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankEstadosProporcaoMotos);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: .+ \([A-Z]{2}\) — frota total$/,
+      );
+    }
 
     const rankCidadesProporcaoMotos = assertPaginaRankingEspecifico(
       "rankings/cidades-proporcao-motos",
@@ -7036,6 +7155,32 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const blocoMotosMod = rankModelos.slice(idxMotosMod);
       expect(blocoMotosMod).not.toMatch(/<td>Ferrari<\/td>/);
       expect(blocoMotosMod).not.toMatch(/Porsche/);
+    }
+
+    // ——— Regressão: KPI de /rankings/<slug>/ não usa "Total de veículos" para o 1º ———
+    {
+      const kpiHub = assertKpiRankingPrimeiroColocado(rankings);
+      expect(kpiHub.rotulo).toMatch(
+        /^1º colocado: .+ \([A-Z]{2}\) — frota total$/,
+      );
+      assertKpiRankingPrimeiroColocado(rankModelos);
+      const slugsRankings = linksRankingsEspecificos(1).map((l) =>
+        l.href.replace(/\/$/, ""),
+      );
+      expect(slugsRankings.length).toBe(26);
+      for (const slug of slugsRankings) {
+        const htmlRank = readFileSync(
+          join(dirDist, `rankings/${slug}/index.html`),
+          "utf8",
+        );
+        assertKpiRankingPrimeiroColocado(htmlRank);
+      }
+      // Territoriais continuam com o rótulo genérico fiel à frota do recorte.
+      expect(temLegendaTotalVeiculos(brasil)).toBe(true);
+      expect(temLegendaTotalVeiculos(sp)).toBe(true);
+      const kpiBrasil = kpiNumeroPrincipal(brasil);
+      expect(kpiBrasil.ariaLabel).toBe(kpiBrasil.rotulo);
+      expect(kpiBrasil.rotulo).toBe("Total de veículos");
     }
 
     const comparar = readFileSync(join(dirDist, "comparar/index.html"), "utf8");
