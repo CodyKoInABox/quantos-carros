@@ -8,6 +8,8 @@ import type { Rota } from "./rotas";
 import {
   DESCRICAO_HOME_BUSCA,
   abaCompararSeoValida,
+  cidadesCompararSeoResolvidas,
+  cidadesCompararSeoValidas,
   frasesSeoPorRota,
   indicadorRankingSeoValido,
   itensCompararSeoValidos,
@@ -28,6 +30,7 @@ import {
   urlCanonicoCidade,
   urlCanonicoEstadoTema,
   urlCanonicoRegiaoTema,
+  type CidadeCompararSeo,
   type ContextoSeoMetadados,
   type GrupoExclusivoSeo,
   type TemaBrasilSeo,
@@ -171,6 +174,11 @@ export type ExtrasSeoRota = {
    * Sem valor: deriva de `hash` / `location.hash` quando houver.
    */
   temaMunicipio?: TemaMunicipioSeo;
+  /**
+   * Municípios resolvidos de `#/comparar?cidades=` (mapa IBGE em memória).
+   * Sem nomes reais o SEO permanece no hub da aba.
+   */
+  cidadesComparar?: CidadeCompararSeo[];
 };
 
 /**
@@ -310,6 +318,47 @@ export function itensCompararDoHash(
   } catch {
     return {};
   }
+}
+
+/**
+ * Extrai códigos IBGE de `#/comparar?cidades=` (formato 7 dígitos).
+ * Não resolve nomes — o chamador passa `cidadesComparar` com topônimos
+ * reais da base. Sem código válido → `[]`.
+ */
+export function cidadesCompararDoHash(hash: string): string[] {
+  const caminho = hash.split("?")[0]?.replace(/\/$/, "") ?? "";
+  if (!/^#\/comparar$/.test(caminho)) return [];
+  const qs = queryDoHash(hash);
+  if (!qs) return [];
+  try {
+    const bruto = (new URLSearchParams(qs).get("cidades") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return cidadesCompararSeoValidas(bruto);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * `document.title` de `#/comparar?cidades=` após o render da página.
+ * Reusa `metaPorRota` com nomes/UFs já resolvidos da base (nunca inventa).
+ */
+export function tituloDocumentCompararCidades(
+  cidades: readonly CidadeCompararSeo[] | null | undefined,
+): string {
+  const resolvidas = cidadesCompararSeoResolvidas(cidades);
+  const codigos = resolvidas.map((c) => c.codigo);
+  return metaPorRota(
+    {
+      pagina: "comparar",
+      aba: "cidades",
+      cidades: codigos,
+      itens: [],
+    },
+    resolvidas.length ? { cidadesComparar: resolvidas } : {},
+  ).titulo;
 }
 
 /**
@@ -1152,6 +1201,7 @@ function setMeta(
   atributo: string,
   valor: string,
 ): void {
+  if (typeof doc.querySelector !== "function") return;
   doc.querySelector(seletor)?.setAttribute(atributo, valor);
 }
 
@@ -1349,9 +1399,10 @@ function temaMunicipioValido(v: string | undefined): TemaMunicipioSeo | null {
  * Monta o contexto de frases SEO a partir da rota + extras/hash.
  * Em `#/exclusivos`, `#/pesquisa`, `#/brasil/<tema>`, `#/estado/<uf>/<tema>`,
  * `#/regiao/<slug>/<tema>`, `#/municipio/<cod>/<tema>`, `#/ranking/municipios`,
- * `#/ranking/estados`, `#/ranking` (`?tipo=marcas|modelos`) e
- * `#/comparar/{estados|regioes|marcas}` (`?itens=`), deriva filtros de
- * `extras.hash` (ou `location.hash`) para título/description/OG do recorte.
+ * `#/ranking/estados`, `#/ranking` (`?tipo=marcas|modelos`),
+ * `#/comparar/{estados|regioes|marcas}` (`?itens=`) e `#/comparar?cidades=`
+ * (nomes via `extras.cidadesComparar`), deriva filtros de `extras.hash`
+ * (ou `location.hash`) para título/description/OG do recorte.
  */
 export function contextoSeoDeExtras(
   rota: Rota,
@@ -1486,6 +1537,13 @@ export function contextoSeoDeExtras(
       const aba = abaCompararSeoValida(rota.aba)!;
       const itens = itensCompararSeoValidos(aba, rota.itens);
       if (itens.length) ctx.itensComparar = itens;
+    }
+  }
+
+  if (rota.pagina === "comparar" && rota.aba === "cidades") {
+    const resolvidas = cidadesCompararSeoResolvidas(extras?.cidadesComparar);
+    if (resolvidas.length) {
+      ctx.cidadesComparar = resolvidas;
     }
   }
 

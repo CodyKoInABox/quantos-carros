@@ -30,7 +30,7 @@ import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { renderizarSkeletonCards, renderizarSkeletonLista } from "./skeleton";
-import { tituloPagina } from "./titulos";
+import { aplicarMetaSeo, aplicarWebPageJsonLd, metaPorRota } from "./seo-meta";
 import {
   botaoFavorito,
   favoritasParaComparar,
@@ -1249,10 +1249,19 @@ export function renderizarComparador(
   );
   ligarMaisAcoes(container);
   ligarDetalhesImpressao(container);
-  document.title =
-    cs.length >= 2
-      ? tituloPagina(titulo, "Comparar municípios")
-      : tituloPagina("Comparar municípios");
+  // SEO dinâmico com nomes/UFs reais da base (não sobrescreve com genérico).
+  const metaCmp = metaPorRota(
+    { pagina: "comparar", aba: "cidades", cidades: codigos, itens: [] },
+    {
+      cidadesComparar: cs.map((c) => ({
+        codigo: c.codigo,
+        nome: c.nome,
+        uf: c.uf,
+      })),
+    },
+  );
+  aplicarMetaSeo(metaCmp);
+  aplicarWebPageJsonLd(metaCmp);
   indiceCidades ??= criarIndice(dados.municipios);
   ligarSeletor(container, codigos, indiceCidades);
   container

@@ -22,6 +22,7 @@ import {
   cortarNoLimiteSeo,
   filtrosRankingDoHash,
   filtrosRankingMmDoHash,
+  cidadesCompararDoHash,
   inserirEscopoNoTituloSeo,
   itensCompararDoHash,
   jsonLdBreadcrumb,
@@ -33,6 +34,7 @@ import {
   sanitizarDescricaoSeo,
   sanitizarTituloSeo,
   textoSeoLimpo,
+  tituloDocumentCompararCidades,
   tituloDocumentRankingMm,
   tituloDocumentRankingTerritorio,
 } from "./seo-meta";
@@ -2106,6 +2108,186 @@ describe("seo-meta — metadados por rota", () => {
     });
     expect(doc.title).toBe(hubEst.titulo);
     expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/comparar/estados");
+  });
+
+  it("#/comparar?cidades= personaliza SEO com duelo ativo de municípios", () => {
+    const hub = metaPorRota(lerRota("#/comparar"));
+    expect(hub.url).toBe(URL_CANONICA + "#/comparar");
+    expect(hub.titulo).toMatch(/Comparar frota de carros entre cidades/i);
+
+    const spRj = [
+      { codigo: "3550308", nome: "São Paulo", uf: "SP" },
+      { codigo: "3304557", nome: "Rio de Janeiro", uf: "RJ" },
+    ];
+    const spRjBh = [
+      ...spRj,
+      { codigo: "3106200", nome: "Belo Horizonte", uf: "MG" },
+    ];
+
+    // 2 cidades resolvidas → título/description/canonical do duelo.
+    const meta2 = metaPorRota(lerRota("#/comparar?cidades=3550308,3304557"), {
+      cidadesComparar: spRj,
+    });
+    expect(meta2.titulo).toMatch(
+      /São Paulo \(SP\) × Rio de Janeiro \(RJ\)|São Paulo × Rio de Janeiro/i,
+    );
+    expect(meta2.titulo).toMatch(/comparar frota|comparar/i);
+    expect(meta2.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(meta2.descricao).toMatch(/São Paulo \(SP\).*Rio de Janeiro \(RJ\)/i);
+    expect(meta2.descricao).toMatch(/SENATRAN/i);
+    expect(meta2.descricao).toMatch(/IBGE/i);
+    expect(meta2.descricao.length).toBeGreaterThanOrEqual(LIMITE_DESC_MIN);
+    expect(meta2.descricao.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+    expect(meta2.url).toBe(URL_CANONICA + "#/comparar?cidades=3550308,3304557");
+    expect(metaSeoValida(meta2)).toBe(true);
+
+    // 3+ cidades → forma compacta no título.
+    const meta3 = metaPorRota(
+      lerRota("#/comparar?cidades=3550308,3304557,3106200"),
+      { cidadesComparar: spRjBh },
+    );
+    expect(meta3.titulo).toMatch(
+      /São Paulo \(SP\).*Rio de Janeiro \(RJ\).*(\+1|Belo Horizonte)|São Paulo × Rio de Janeiro \(\+1\)/i,
+    );
+    expect(meta3.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(meta3.descricao).toMatch(/São Paulo \(SP\).*Rio de Janeiro \(RJ\)/i);
+    expect(meta3.descricao.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+    expect(meta3.url).toBe(
+      URL_CANONICA + "#/comparar?cidades=3550308,3304557,3106200",
+    );
+    expect(metaSeoValida(meta3)).toBe(true);
+
+    // Códigos ≥2 na rota (sem nomes) → canonical com query; título do hub.
+    const soCodigos = metaPorRota(
+      lerRota("#/comparar?cidades=3550308,3304557"),
+    );
+    expect(soCodigos.titulo).toBe(hub.titulo);
+    expect(soCodigos.descricao).toBe(hub.descricao);
+    expect(soCodigos.url).toBe(
+      URL_CANONICA + "#/comparar?cidades=3550308,3304557",
+    );
+
+    // 0–1 cidade / query vazia / código inválido → hub intacto.
+    expect(metaPorRota(lerRota("#/comparar"), { cidadesComparar: [] })).toEqual(
+      hub,
+    );
+    expect(
+      metaPorRota(lerRota("#/comparar?cidades="), {
+        cidadesComparar: [],
+      }),
+    ).toEqual(hub);
+    expect(
+      metaPorRota(lerRota("#/comparar?cidades=3550308"), {
+        cidadesComparar: [spRj[0]!],
+      }),
+    ).toEqual(hub);
+    expect(metaPorRota(lerRota("#/comparar?cidades=9999999,8888888"))).toEqual(
+      expect.objectContaining({
+        titulo: hub.titulo,
+        descricao: hub.descricao,
+        url: URL_CANONICA + "#/comparar?cidades=9999999,8888888",
+      }),
+    );
+    // Códigos inválidos (não IBGE) → hub sem query.
+    expect(metaPorRota(lerRota("#/comparar?cidades=abc,xyz"))).toEqual(hub);
+    expect(cidadesCompararDoHash("#/comparar")).toEqual([]);
+    expect(cidadesCompararDoHash("#/comparar?cidades=3550308")).toEqual([
+      "3550308",
+    ]);
+    expect(cidadesCompararDoHash("#/comparar?cidades=3550308,3304557")).toEqual(
+      ["3550308", "3304557"],
+    );
+    expect(cidadesCompararDoHash("#/comparar?cidades=abc,12")).toEqual([]);
+    expect(cidadesCompararDoHash("#/comparar/estados?itens=SP,RJ")).toEqual([]);
+
+    // Sem nome real (só código) nos extras → não inventa título.
+    expect(
+      metaPorRota(lerRota("#/comparar?cidades=3550308,3304557"), {
+        cidadesComparar: [
+          { codigo: "3550308", nome: "", uf: "SP" },
+          { codigo: "3304557", nome: "Rio de Janeiro", uf: "RJ" },
+        ],
+      }).titulo,
+    ).toBe(hub.titulo);
+
+    // atualizarMetaPorRota + preservação de document.title dinâmico.
+    const attrs = new Map<string, string>();
+    const scripts = new Map<string, { textContent: string }>();
+    const doc = {
+      title: "",
+      querySelector: (sel: string) => {
+        const chaves: Record<string, string> = {
+          'meta[name="description"]': "description",
+          'meta[property="og:title"]': "og:title",
+          'meta[property="og:description"]': "og:description",
+          'meta[property="og:url"]': "og:url",
+          'meta[name="twitter:title"]': "twitter:title",
+          'meta[name="twitter:description"]': "twitter:description",
+          'link[rel="canonical"]': "canonical",
+        };
+        const chave = chaves[sel];
+        if (!chave) return null;
+        return {
+          setAttribute: (_n: string, v: string) => void attrs.set(chave, v),
+        };
+      },
+      getElementById: (id: string) => {
+        const s = scripts.get(id);
+        if (!s) return null;
+        return {
+          get textContent() {
+            return s.textContent;
+          },
+          set textContent(v: string) {
+            s.textContent = v;
+          },
+          remove: () => void scripts.delete(id),
+        };
+      },
+      head: {
+        appendChild: (el: { id: string; textContent: string }) => {
+          scripts.set(el.id, el);
+        },
+      },
+      createElement: (tag: string) => {
+        if (tag !== "script") throw new Error(tag);
+        return { id: "", type: "", textContent: "" };
+      },
+    };
+
+    atualizarMetaPorRota(lerRota("#/comparar?cidades=3550308,3304557"), doc, {
+      cidadesComparar: spRj,
+    });
+    expect(doc.title).toMatch(
+      /São Paulo \(SP\) × Rio de Janeiro \(RJ\)|São Paulo × Rio de Janeiro/i,
+    );
+    expect(doc.title.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/comparar?cidades=3550308,3304557",
+    );
+    expect(attrs.get("og:title")).toBe(doc.title);
+    expect(attrs.get("description")).toBe(meta2.descricao);
+
+    // Helper de document.title (pós-render) preserva o SEO dinâmico.
+    const aposRender = tituloDocumentCompararCidades(spRj);
+    expect(aposRender).toBe(doc.title);
+    expect(aposRender).not.toMatch(/^Comparar municípios/);
+    expect(aposRender).not.toMatch(/^Comparar frota de carros entre cidades/);
+
+    // Fallback hub quando falta duelo resolvido.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/comparar"), doc, {
+      cidadesComparar: [spRj[0]!],
+    });
+    expect(doc.title).toBe(hub.titulo);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/comparar");
+
+    // Página do comparador sincroniza SEO (não usa tituloPagina genérico).
+    const pagina = lerRaiz("src/pagina-comparar.ts");
+    expect(pagina).toContain("aplicarMetaSeo");
+    expect(pagina).toContain("metaPorRota");
+    expect(pagina).toContain("cidadesComparar");
+    expect(pagina).not.toMatch(/document\.title\s*=\s*tituloPagina\(/);
   });
 
   it("atualizarMetaPorRota deriva tema de extras.hash em #/municipio/<cod>/<tema>", () => {
