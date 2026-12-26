@@ -129,6 +129,8 @@ import {
   topEstadosPorCaminhoes,
   topEstadosPorCaminhonetes,
   topEstadosPorOnibus,
+  topEstadosPorVeiculosEletricos,
+  SLUGS_ELETRICOS as SLUGS_ELETRICOS_SEO,
   topEstadosPorMotocicletas,
   topEstadosPorMotocicletasPorHabitante,
   topMarcasPorRegistros,
@@ -1726,6 +1728,64 @@ describe("rankings específicos (helpers)", () => {
     expect(top).toHaveLength(2);
   });
 
+  it("topEstadosPorVeiculosEletricos soma SLUGS_ELETRICOS e ordena por quantidade", () => {
+    expect(SLUGS_ELETRICOS_SEO).toEqual([
+      "gasolina-eletrico",
+      "eletrico-fonte-externa",
+      "gasolina-alcool-eletrico",
+      "hibrido-plug-in",
+      "hibrido",
+      "eletrico",
+      "eletrico-fonte-interna",
+      "etanol-eletrico",
+      "hibrido-gas-natural-veicular",
+    ]);
+    // Índices alinhados aos slugs acima + extras (incl. diesel-eletrico fora do grupo).
+    const cats = [
+      "alcool-gasolina",
+      "gasolina",
+      "diesel",
+      "gasolina-eletrico",
+      "eletrico-fonte-externa",
+      "gasolina-alcool-eletrico",
+      "hibrido-plug-in",
+      "hibrido",
+      "eletrico",
+      "eletrico-fonte-interna",
+      "diesel-eletrico",
+      "etanol-eletrico",
+      "hibrido-gas-natural-veicular",
+    ];
+    const ufsDim = {
+      SP: {
+        // 10+20+30+40+50+60+70+80+90 = 450; diesel-eletrico=999 fora
+        combustivel: [
+          1000, 2000, 3000, 10, 20, 30, 40, 50, 60, 70, 999, 80, 90,
+        ],
+      },
+      RJ: {
+        combustivel: [500, 600, 700, 5, 5, 5, 5, 5, 5, 5, 100, 5, 5],
+      },
+      MG: {
+        combustivel: [100, 100, 100, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0],
+      },
+    };
+    const top = topEstadosPorVeiculosEletricos(ufsDim, cats, {
+      SP: "São Paulo",
+      RJ: "Rio de Janeiro",
+      MG: "Minas Gerais",
+    });
+    expect(top.map((e) => e.uf)).toEqual(["SP", "RJ"]);
+    expect(top[0]!.eletrificados).toBe(450);
+    expect(top[0]!.totalCombustivel).toBe(1000 + 2000 + 3000 + 450 + 999);
+    expect(top[0]!.participacaoPct).toBeCloseTo(
+      (450 / top[0]!.totalCombustivel) * 100,
+      10,
+    );
+    expect(top[1]!.eletrificados).toBe(45);
+    expect(top).toHaveLength(2);
+  });
+
   it("topEstadosPorAutomoveisPorHabitante ordena pela taxa real", () => {
     const porUf = new Map([
       [
@@ -2165,7 +2225,7 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(16);
+    expect(hub).toHaveLength(17);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "carros-por-habitante/",
@@ -2181,6 +2241,7 @@ describe("rankings específicos (helpers)", () => {
       "estados-mais-caminhonetes/",
       "cidades-mais-onibus/",
       "estados-mais-onibus/",
+      "estados-veiculos-eletricos/",
       "marcas-mais-registradas/",
       "modelos-mais-registrados/",
     ]);
@@ -4333,6 +4394,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-onibus/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-mais-onibus/`);
+    expect(sitemap).toContain(
+      `${URL_BASE}/rankings/estados-veiculos-eletricos/`,
+    );
     expect(sitemap).toContain(`${URL_BASE}/rankings/marcas-mais-registradas/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/modelos-mais-registrados/`);
     expect(sitemap).toContain(`${URL_BASE}/comparar/`);
@@ -4447,7 +4511,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(17);
+    expect(stats.rankings).toBe(18);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -5081,6 +5145,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("estados-mais-caminhonetes/");
     expect(rankings).toContain("cidades-mais-onibus/");
     expect(rankings).toContain("estados-mais-onibus/");
+    expect(rankings).toContain("estados-veiculos-eletricos/");
     expect(rankings).toContain("marcas-mais-registradas/");
     expect(rankings).toContain("modelos-mais-registrados/");
     expect(rankings).toContain("../#/ranking/municipios");
@@ -5554,6 +5619,57 @@ describe("gerarSeoEstatico (integração leve)", () => {
       ...rankEstadosOnibus.matchAll(/href="\.\.\/\.\.\/estado\/[a-z]{2}\//g),
     ]).toHaveLength(27);
 
+    const rankEstadosEletricos = assertPaginaRankingEspecifico(
+      "rankings/estados-veiculos-eletricos",
+      "Estados com mais veículos elétricos e híbridos no Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/estados?indicador=eletricos",
+    );
+    expect(rankEstadosEletricos).toContain("../../estado/sp/");
+    expect(rankEstadosEletricos).toContain("../../estado/mg/");
+    expect(rankEstadosEletricos).toContain("../../estado/df/");
+    expect(rankEstadosEletricos).toContain("../../exclusivos/carros/");
+    expect(rankEstadosEletricos).toContain("../../exclusivos/motos/");
+    expect(rankEstadosEletricos).toContain("../../brasil/combustivel/");
+    expect(rankEstadosEletricos).toContain("../estados-mais-onibus/");
+    expect(rankEstadosEletricos).toContain("../estados-mais-caminhoes/");
+    expect(rankEstadosEletricos).toContain("../estados-mais-caminhonetes/");
+    expect(rankEstadosEletricos).toContain("../estados-mais-motos/");
+    expect(rankEstadosEletricos).toContain("../estados-mais-carros/");
+    expect(rankEstadosEletricos).not.toContain("public/data/");
+    expect(rankEstadosEletricos).not.toContain(".json");
+    expect(rankEstadosEletricos).toMatch(/\(\d[\d.,]*%\)/);
+    expect(rankEstadosEletricos).toContain("d_combustivel");
+    expect(rankEstadosEletricos).toContain(
+      'class="cta" href="../../#/ranking/estados?indicador=eletricos"',
+    );
+    expect(rankEstadosEletricos).toContain(
+      "Abrir ranking interativo de elétricos por estado",
+    );
+    const metaDescEstadosEletricos = rankEstadosEletricos.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescEstadosEletricos).not.toBeNull();
+    expect(metaDescEstadosEletricos![1]!.length).toBeLessThanOrEqual(155);
+    const mLdEstadosEletricos = rankEstadosEletricos.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdEstadosEletricos).not.toBeNull();
+    const ldEstadosEletricos = JSON.parse(mLdEstadosEletricos![1]!);
+    expect(
+      ldEstadosEletricos["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosEletricos["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    // 27 UFs (26 estados + DF) na tabela
+    expect([
+      ...rankEstadosEletricos.matchAll(/href="\.\.\/\.\.\/estado\/[a-z]{2}\//g),
+    ]).toHaveLength(27);
+
     const rankEstadosMotos = assertPaginaRankingEspecifico(
       "rankings/estados-mais-motos",
       "Estados com mais motos no Brasil — Ranking SENATRAN | Quantos Carros",
@@ -6004,6 +6120,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(hubMapaDoSite).toContain('href="../rankings/cidades-mais-onibus/"');
     expect(hubMapaDoSite).toContain('href="../rankings/estados-mais-onibus/"');
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/estados-veiculos-eletricos/"',
+    );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/modelos-mais-registrados/"',
     );
@@ -6917,6 +7036,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "estados-mais-caminhonetes",
         "cidades-mais-onibus",
         "estados-mais-onibus",
+        "estados-veiculos-eletricos",
         "marcas-mais-registradas",
         "modelos-mais-registrados",
       ] as const) {
@@ -8704,6 +8824,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosOnibus,
         canonical: `${URL_BASE}/rankings/estados-mais-onibus/`,
+      },
+      {
+        html: rankEstadosEletricos,
+        canonical: `${URL_BASE}/rankings/estados-veiculos-eletricos/`,
       },
       {
         html: rankMarcas,
