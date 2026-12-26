@@ -641,7 +641,7 @@ function notas(
         ", a partir da série histórica nacional por UF.",
     );
   }
-  if (e.indicador === "eletricos")
+  if (e.indicador === "eletricos" || e.indicador === "eletricos-pct")
     itens.push(
       "Elétricos e híbridos: veículos com combustível elétrico ou híbrido (inclusive híbrido plug-in e flex híbrido), agregados por UF a partir do arquivo de combustível da SENATRAN.",
     );

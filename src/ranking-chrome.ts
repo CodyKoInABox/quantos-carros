@@ -172,7 +172,7 @@ export function fraseCriterioOrientacaoRanking(
   const tipoSlug = slugTipoOrientacao(c.tipo);
   const tipoPlural = tipoSlug ? ROTULO_TIPO_ORIENTACAO[tipoSlug]! : null;
 
-  if (ind === "eletricos") {
+  if (ind === "eletricos" || ind === "eletricos-pct") {
     return `${maior} % de elétricos e híbridos`;
   }
   if (ind === "motos-pct") {

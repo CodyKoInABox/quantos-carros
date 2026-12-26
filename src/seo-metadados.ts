@@ -1583,6 +1583,7 @@ export type IndicadorRankingSeo =
   | "motos-pct"
   | "crescimento"
   | "eletricos"
+  | "eletricos-pct"
   | "tipo-pct";
 
 /**
@@ -1663,6 +1664,7 @@ const INDICADORES_RANKING_SO_TOTAL = new Set<IndicadorRankingSeo>([
   "motos-pct",
   "crescimento",
   "eletricos",
+  "eletricos-pct",
 ]);
 
 /**
@@ -1705,6 +1707,7 @@ export function indicadorRankingSeoValido(
     s === "motos-pct" ||
     s === "crescimento" ||
     s === "eletricos" ||
+    s === "eletricos-pct" ||
     s === "tipo-pct"
   ) {
     return s;
@@ -1859,6 +1862,7 @@ export function rankingFiltroExtraDoHash(
  * - `tipo=caminhao|caminhonete|onibus` → `cidades-mais-{caminhoes,caminhonetes,onibus}`
  * - `tipo=caminhao&indicador=tipo-pct` → `cidades-proporcao-caminhoes` / `estados-proporcao-caminhoes`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
+ * - `indicador=eletricos-pct` → `cidades-proporcao-eletricos` / `estados-proporcao-eletricos`
  * - `indicador=crescimento` → `cidades-crescimento-frota` / `estados-crescimento-frota`
  * - `indicador=motos-pct` → `cidades-proporcao-motos` / `estados-proporcao-motos`
  * - municípios `indicador=por-mil` (frota total) → `cidades-veiculos-por-habitante`
@@ -1940,6 +1944,12 @@ export function urlCanonicoRankingTerritorioSeo(
     return escopo === "municipios"
       ? `${URL_SITE}rankings/cidades-veiculos-eletricos/`
       : `${URL_SITE}rankings/estados-veiculos-eletricos/`;
+  }
+
+  if (indicador === "eletricos-pct") {
+    return escopo === "municipios"
+      ? `${URL_SITE}rankings/cidades-proporcao-eletricos/`
+      : `${URL_SITE}rankings/estados-proporcao-eletricos/`;
   }
 
   if (escopo === "municipios") {
@@ -2050,6 +2060,13 @@ export function comparativoRankingTerritorioSeo(
   }
   if (indicador === "eletricos") {
     return `${mais} elétricos e híbridos`;
+  }
+  if (indicador === "eletricos-pct") {
+    // Comparativo curto o bastante para caber “Cidades/Estados com …” no
+    // limite SERP (evita cair no candidato sem escopo, que colide mun×est).
+    return asc
+      ? "menor proporção de elétricos"
+      : "maior % de elétricos e híbridos";
   }
 
   if (tipo) {
@@ -2300,6 +2317,17 @@ export function descricaoRankingTerritorioBusca(
       asc
         ? `Ranking de ${sujeito} com ${comparativo} na frota — SENATRAN (combustível) e IBGE.`
         : `Ranking de ${sujeito} com maior fatia de elétricos e híbridos na frota — SENATRAN e IBGE.`,
+      `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+    );
+  }
+  if (indicador === "eletricos-pct") {
+    return escolher(
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo} no Brasil — menor participação de elétricos e híbridos na frota, com dados oficiais SENATRAN e população do IBGE.`
+        : `Ranking de ${sujeito} com maior participação de elétricos e híbridos na frota no Brasil — dados oficiais SENATRAN e população do IBGE.`,
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo}: menor participação de elétricos e híbridos na frota — SENATRAN e IBGE.`
+        : `Ranking de ${sujeito} com maior participação de elétricos e híbridos na frota — SENATRAN e IBGE.`,
       `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
     );
   }

@@ -826,7 +826,7 @@ function notas(
         " fora do ranking.",
     );
   }
-  if (e.indicador === "eletricos")
+  if (e.indicador === "eletricos" || e.indicador === "eletricos-pct")
     itens.push(
       "Elétricos e híbridos: veículos com combustível elétrico ou híbrido (inclusive híbrido plug-in e flex híbrido), como % da frota do município no arquivo de combustível da SENATRAN.",
     );

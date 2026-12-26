@@ -879,6 +879,7 @@ const ROTULO_INDICADOR_RANKING_FOLHA: Readonly<
   "motos-pct": "% de motos",
   crescimento: "Crescimento",
   eletricos: "Elétricos",
+  "eletricos-pct": "% de elétricos",
   "tipo-pct": "% por tipo",
 };
 

@@ -132,6 +132,7 @@ export const INDICADORES_SO_TOTAL: readonly IndicadorMunicipios[] = [
   "motos-pct",
   "crescimento",
   "eletricos",
+  "eletricos-pct",
 ];
 
 /** Filtro de região no select (mesma ordem do ranking de estados). */
@@ -200,6 +201,13 @@ export const INDICADORES: readonly InfoIndicador[] = [
     chave: "eletricos",
     rotulo: "Elétricos e híbridos (% da frota)",
     coluna: "Elétricos e híbridos",
+    formato: "pct",
+    extra: "combustivel",
+  },
+  {
+    chave: "eletricos-pct",
+    rotulo: "% de elétricos e híbridos na frota",
+    coluna: "% de elétricos e híbridos",
     formato: "pct",
     extra: "combustivel",
   },
@@ -1044,7 +1052,8 @@ function valoresDoIndicador(
       const m = crescimentoPorCodigo(extras.historico);
       return (codigo) => m.get(codigo) ?? null;
     }
-    case "eletricos": {
+    case "eletricos":
+    case "eletricos-pct": {
       if (!extras.combustivel) throw new Error("Combustível não carregado");
       const m = eletricosPorCodigo(
         extras.combustivel.mapa,

@@ -1337,6 +1337,37 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     );
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "eletricos-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-eletricos/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "eletricos-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-eletricos/",
+    );
+    // `eletricos-pct` zera tipo (SO_TOTAL) — `tipo=` no hash não muda o canonical.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "eletricos-pct",
+        tipoRanking: "caminhao",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-eletricos/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "eletricos-pct",
+        tipoRanking: "caminhao",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-eletricos/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
         tipoRanking: "caminhao",
         indicadorRanking: "tipo-pct",
       }),
@@ -1932,6 +1963,37 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     expect(comparativoRankingTerritorioSeo("motos-pct", null, true)).toMatch(
       /menor proporção de motos/,
     );
+    expect(comparativoRankingTerritorioSeo("eletricos-pct", null, false)).toBe(
+      "maior % de elétricos e híbridos",
+    );
+    expect(comparativoRankingTerritorioSeo("eletricos-pct", null, true)).toBe(
+      "menor proporção de elétricos",
+    );
+    expect(
+      tituloRankingTerritorioBusca("municipios", {
+        indicadorRanking: "eletricos-pct",
+      }),
+    ).toMatch(/cidades com maior % de elétricos e híbridos/i);
+    expect(
+      tituloRankingTerritorioBusca("estados", {
+        indicadorRanking: "eletricos-pct",
+      }),
+    ).toMatch(/estados com maior % de elétricos e híbridos/i);
+    expect(
+      descricaoRankingTerritorioBusca("municipios", {
+        indicadorRanking: "eletricos-pct",
+      }),
+    ).toMatch(/participação de elétricos e híbridos na frota/i);
+    expect(
+      descricaoRankingTerritorioBusca("estados", {
+        indicadorRanking: "eletricos-pct",
+      }),
+    ).toMatch(/participação de elétricos e híbridos na frota/i);
+    expect(
+      descricaoRankingTerritorioBusca("municipios", {
+        indicadorRanking: "eletricos-pct",
+      }),
+    ).not.toMatch(/SENATRAN \(combustível\)|hash|slug|indicador=/i);
     expect(comparativoRankingTerritorioSeo("crescimento", null, true)).toMatch(
       /menor crescimento da frota/,
     );

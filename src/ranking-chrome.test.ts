@@ -114,6 +114,15 @@ describe("abasRanking", () => {
     expect(fraseCriterioOrientacaoRanking({ indicador: "eletricos" })).toBe(
       "maior % de elétricos e híbridos",
     );
+    expect(fraseCriterioOrientacaoRanking({ indicador: "eletricos-pct" })).toBe(
+      "maior % de elétricos e híbridos",
+    );
+    expect(
+      fraseCriterioOrientacaoRanking({
+        indicador: "eletricos-pct",
+        asc: true,
+      }),
+    ).toBe("menor % de elétricos e híbridos");
     expect(
       fraseCriterioOrientacaoRanking({ indicador: "motos-pct", asc: true }),
     ).toBe("menor % de motos");
