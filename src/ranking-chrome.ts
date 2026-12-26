@@ -175,6 +175,11 @@ export function fraseCriterioOrientacaoRanking(
   if (ind === "eletricos" || ind === "eletricos-pct") {
     return `${maior} % de elétricos e híbridos`;
   }
+  if (ind === "diesel-pct") {
+    return asc
+      ? "menor proporção de veículos a diesel"
+      : "maior proporção de veículos a diesel";
+  }
   if (ind === "idade-media") {
     // Asc = menor idade = frota mais nova (padrão do indicador).
     return asc ? "frota mais nova" : "frota mais antiga";

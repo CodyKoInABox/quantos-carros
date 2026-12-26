@@ -8,6 +8,7 @@ import {
   MES_CRESCIMENTO_PRESET,
   SLUG_ELETRICO_PRESET,
 } from "./mes-crescimento";
+import { SLUGS_DIESEL } from "./ranking-municipios-estado";
 import { ESTADO_PADRAO as ESTADO_ESTADOS } from "./ranking-estados";
 import type { EstadoRankingEstados } from "./ranking-estados";
 import {
@@ -167,6 +168,12 @@ describe("hashMapaDoRankingEstados", () => {
     );
     expect(hashMapaDoRankingEstados(est({ indicador: "eletricos" }))).toBe(
       `#/?metrica=pct&dim=combustivel&valor=${SLUG_ELETRICO_PRESET}`,
+    );
+    expect(hashMapaDoRankingEstados(est({ indicador: "eletricos-pct" }))).toBe(
+      `#/?metrica=pct&dim=combustivel&valor=${SLUG_ELETRICO_PRESET}`,
+    );
+    expect(hashMapaDoRankingEstados(est({ indicador: "diesel-pct" }))).toBe(
+      `#/?metrica=pct&dim=combustivel&valor=${SLUGS_DIESEL[0]}`,
     );
   });
 

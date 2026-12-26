@@ -59,6 +59,7 @@ export {
   ORD_RANKING_MUNICIPIOS_PADRAO,
   type OrdemMunicipios,
   type PorteMunicipio,
+  SLUGS_DIESEL,
   SLUGS_ELETRICOS,
   direcaoInicialOrdemMunicipios,
   direcaoPadraoOrdMunicipios,
@@ -133,6 +134,7 @@ export const INDICADORES_SO_TOTAL: readonly IndicadorMunicipios[] = [
   "crescimento",
   "eletricos",
   "eletricos-pct",
+  "diesel-pct",
   "idade-media",
 ];
 
@@ -151,8 +153,11 @@ export interface InfoIndicador {
   /** Cabeçalho da coluna do valor. */
   coluna: string;
   formato: "inteiro" | "por-mil" | "pct" | "pct-variacao" | "anos";
-  /** Arquivo extra que o indicador precisa. */
-  extra: "historico" | "combustivel" | "idade" | null;
+  /**
+   * Arquivo extra que o indicador precisa.
+   * `nacional` = `dim/meta.json` + `dim/nacional.json` (mesmo payload de `idade`).
+   */
+  extra: "historico" | "combustivel" | "idade" | "nacional" | null;
 }
 
 export const INDICADORES: readonly InfoIndicador[] = [
@@ -234,6 +239,19 @@ export const INDICADOR_IDADE_MEDIA: InfoIndicador = {
   coluna: "Idade média",
   formato: "anos",
   extra: "idade",
+};
+
+/**
+ * % de veículos a diesel na frota a partir de `combustivel` em
+ * `dim/nacional.json` (só slug `diesel`). Fora de `INDICADORES`: só no
+ * ranking de estados — alinhado a `/rankings/estados-proporcao-diesel/`.
+ */
+export const INDICADOR_DIESEL_PCT: InfoIndicador = {
+  chave: "diesel-pct",
+  rotulo: "% de veículos a diesel na frota",
+  coluna: "% de diesel",
+  formato: "pct",
+  extra: "nacional",
 };
 
 export const FAIXAS_POPULACAO: readonly { minimo: number; rotulo: string }[] = [
@@ -378,6 +396,7 @@ export function aplicarPresetRankingMunicipios(
 export function infoIndicador(chave: IndicadorMunicipios): InfoIndicador {
   if (chave === "tipo-pct") return INDICADOR_TIPO_PCT;
   if (chave === "idade-media") return INDICADOR_IDADE_MEDIA;
+  if (chave === "diesel-pct") return INDICADOR_DIESEL_PCT;
   return INDICADORES.find((i) => i.chave === chave) ?? INDICADORES[0]!;
 }
 
@@ -1077,6 +1096,7 @@ function valoresDoIndicador(
       return (codigo) => m.get(codigo) ?? null;
     }
     case "idade-media":
+    case "diesel-pct":
       // Só no ranking de estados (`dim/nacional.json` por UF).
       return () => null;
   }

@@ -465,11 +465,17 @@ export function filtrosRankingDoHash(
   try {
     const p = new URLSearchParams(qs);
     const indicador = indicadorRankingSeoValido(p.get("indicador"));
-    // `idade-media` só existe em `#/ranking/estados`; em municípios a SPA
-    // cai no padrão — não propaga para título/canonical.
+    // `idade-media` / `diesel-pct` só existem em `#/ranking/estados`; em
+    // municípios a SPA cai no padrão — não propaga para título/canonical.
     const path = hash.split("?")[0] ?? hash;
     const municipios = /#\/rankings?\/municipios\/?$/i.test(path);
-    if (indicador && !(municipios && indicador === "idade-media")) {
+    if (
+      indicador &&
+      !(
+        municipios &&
+        (indicador === "idade-media" || indicador === "diesel-pct")
+      )
+    ) {
       out.indicadorRanking = indicador;
     }
     const tipo = tipoRankingSeoValido(p.get("tipo"));
@@ -979,6 +985,7 @@ const ROTULO_INDICADOR_RANKING_FOLHA: Readonly<
   crescimento: "Crescimento",
   eletricos: "Elétricos",
   "eletricos-pct": "% de elétricos",
+  "diesel-pct": "% de diesel",
   "idade-media": "Idade média",
   "tipo-pct": "% por tipo",
 };

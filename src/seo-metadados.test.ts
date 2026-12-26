@@ -1437,6 +1437,35 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     );
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "diesel-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-diesel/",
+    );
+    // `diesel-pct` zera tipo (SO_TOTAL); asc / municípios → SPA / hub.
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "diesel-pct",
+        tipoRanking: "caminhao",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-diesel/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "diesel-pct",
+        rankingOrdemAsc: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "diesel-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "idade-media",
       }),
     ).toBe(
@@ -2379,6 +2408,12 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     expect(comparativoRankingTerritorioSeo("eletricos-pct", null, true)).toBe(
       "menor proporção de elétricos",
     );
+    expect(comparativoRankingTerritorioSeo("diesel-pct", null, false)).toBe(
+      "maior proporção de veículos a diesel",
+    );
+    expect(comparativoRankingTerritorioSeo("diesel-pct", null, true)).toBe(
+      "menor proporção de veículos a diesel",
+    );
     expect(comparativoRankingTerritorioSeo("idade-media", null, false)).toBe(
       "a frota mais nova",
     );
@@ -2440,6 +2475,24 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
         indicadorRanking: "eletricos-pct",
       }),
     ).toMatch(/estados com maior % de elétricos e híbridos/i);
+    expect(
+      tituloRankingTerritorioBusca("estados", {
+        indicadorRanking: "diesel-pct",
+      }),
+    ).toMatch(/estados com maior proporção de veículos a diesel/i);
+    expect(
+      descricaoRankingTerritorioBusca("estados", {
+        indicadorRanking: "diesel-pct",
+      }),
+    ).toMatch(/proporção de veículos a diesel|diesel/i);
+    expect(
+      hashRankingTerritorioSeo("#/ranking/estados", {
+        indicadorRanking: "diesel-pct",
+      }),
+    ).toBe("#/ranking/estados?indicador=diesel-pct");
+    expect(
+      recorteRankingSeo({ indicadorRanking: "diesel-pct" }, "municipios"),
+    ).toEqual({ indicador: null, tipo: null });
     expect(
       descricaoRankingTerritorioBusca("municipios", {
         indicadorRanking: "eletricos-pct",
@@ -2854,6 +2907,36 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
         60,
       ),
     ).not.toMatch(/\b(e|de|da|do|em|com)\s*$/iu);
+  });
+});
+
+describe("seo-metadados — diesel-pct estados-proporcao-diesel", () => {
+  it("diesel-pct: canonical, título e description alinham à página estática", () => {
+    const diesel = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      indicadorRanking: "diesel-pct",
+    });
+    expect(diesel.titulo).toMatch(
+      /Estados com maior proporção de veículos a diesel/i,
+    );
+    expect(diesel.descricao).toMatch(/diesel/i);
+    expect(diesel.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-diesel/",
+    );
+    expect(diesel.hash).toBe("#/ranking/estados?indicador=diesel-pct");
+
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "diesel-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    const comRegiao = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      indicadorRanking: "diesel-pct",
+      rankingFiltroExtra: true,
+      regiaoRanking: "centro-oeste",
+    });
+    expect(comRegiao.url).toBeUndefined();
+    expect(comRegiao.hash).toBe("#/ranking/estados?indicador=diesel-pct");
   });
 });
 
