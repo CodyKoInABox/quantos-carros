@@ -14,7 +14,9 @@ import {
   ESTADO_PADRAO,
   hashRankingMunicipios,
 } from "./ranking-municipios-estado";
+import { regiaoPorSlug } from "./regiao-estado-base";
 import { HASH_BRASIL, HASH_EXCLUSIVOS, HASH_PESQUISA } from "./rotas";
+import { slugTipo } from "./selecao";
 
 /** Classe do chrome com polimento tipográfico / divulgação progressiva. */
 export const CLASSE_CHROME_RANKING_MODERNO = "rm-chrome rmm-chrome";
@@ -94,16 +96,170 @@ const DICA_ABA_RANKING: Record<Exclude<AbaRankingAtiva, "resumo">, string> = {
 };
 
 /**
+ * Critério ativo do ranking territorial (Cidades / Estados) para o texto
+ * "Agora: …" sob as abas. Reflete indicador, tipo, ordem crescente na coluna
+ * do valor e, de forma concisa, UF / região / porte.
+ */
+export interface CriterioOrientacaoRanking {
+  /** Indicador (`total`, `eletricos`, `por-mil`, `motos-pct`, …). */
+  indicador?: string;
+  /** Coluna SENATRAN (`TOTAL`, `CAMINHAO`, …) ou slug (`caminhao`). */
+  tipo?: string;
+  /** `true` quando a coluna do indicador está em ordem crescente (`ord=valor-asc`). */
+  asc?: boolean;
+  /** Sigla da UF (ex.: `"SP"`). */
+  uf?: string | null;
+  /** Slug da Grande Região (ex.: `"sudeste"`). */
+  regiao?: string | null;
+  /** Porte populacional (só municípios; ex.: `"acima-500k"`). */
+  porte?: string;
+}
+
+/** Plural natural do tipo SENATRAN para a frase "Agora: …". */
+const ROTULO_TIPO_ORIENTACAO: Readonly<Record<string, string>> = {
+  automovel: "automóveis",
+  bonde: "bondes",
+  caminhao: "caminhões",
+  "caminhao-trator": "caminhões-trator",
+  caminhonete: "caminhonetes",
+  camioneta: "camionetas",
+  "chassi-plataf": "chassis plataforma",
+  ciclomotor: "ciclomotores",
+  "micro-onibus": "micro-ônibus",
+  motocicleta: "motos",
+  motoneta: "motonetas",
+  onibus: "ônibus",
+  quadriciclo: "quadriciclos",
+  reboque: "reboques",
+  "semi-reboque": "semi-reboques",
+  "side-car": "side-cars",
+  outros: "outros veículos",
+  "trator-estei": "tratores de esteira",
+  "trator-rodas": "tratores de rodas",
+  triciclo: "triciclos",
+  utilitario: "utilitários",
+};
+
+/** Sujeito curto do porte (sem “Cidades” — o chamador prefixa). */
+const SUJEITO_PORTE_ORIENTACAO: Readonly<Record<string, string>> = {
+  "ate-20k": "pequenas",
+  "20k-100k": "médias",
+  "100k-500k": "grandes",
+  "acima-500k": "metrópoles",
+};
+
+/** Slug do tipo a partir de coluna SENATRAN ou slug já canônico. */
+function slugTipoOrientacao(tipo: string | null | undefined): string | null {
+  const raw = (tipo ?? "").trim();
+  if (!raw || raw.toUpperCase() === "TOTAL") return null;
+  const slug =
+    raw.includes(" ") || /[A-Z]/.test(raw) ? slugTipo(raw) : raw.toLowerCase();
+  if (!slug || slug === "total") return null;
+  return ROTULO_TIPO_ORIENTACAO[slug] ? slug : null;
+}
+
+/**
+ * Comparativo curto do critério (sem sujeito): "mais veículos",
+ * "maior % de motos", "mais veículos por 1.000 hab.", …
+ */
+export function fraseCriterioOrientacaoRanking(
+  c: CriterioOrientacaoRanking = {},
+): string {
+  const asc = Boolean(c.asc);
+  const mais = asc ? "menos" : "mais";
+  const maior = asc ? "menor" : "maior";
+  const ind = (c.indicador ?? "total").trim().toLowerCase() || "total";
+  const tipoSlug = slugTipoOrientacao(c.tipo);
+  const tipoPlural = tipoSlug ? ROTULO_TIPO_ORIENTACAO[tipoSlug]! : null;
+
+  if (ind === "eletricos") {
+    return `${maior} % de elétricos e híbridos`;
+  }
+  if (ind === "motos-pct") {
+    return `${maior} % de motos`;
+  }
+  if (ind === "crescimento") {
+    return `${maior} crescimento da frota`;
+  }
+  if (ind === "automoveis-por-mil") {
+    return `${mais} automóveis por 1.000 hab.`;
+  }
+  if (ind === "motocicletas-por-mil") {
+    return `${mais} motocicletas por 1.000 hab.`;
+  }
+  if (ind === "por-mil") {
+    return tipoPlural
+      ? `${mais} ${tipoPlural} por 1.000 hab.`
+      : `${mais} veículos por 1.000 hab.`;
+  }
+  if (ind === "tipo-pct") {
+    return tipoPlural
+      ? `${maior} % de ${tipoPlural}`
+      : `${maior} % do tipo na frota`;
+  }
+  // total / padrão
+  return tipoPlural ? `${mais} ${tipoPlural}` : `${mais} veículos`;
+}
+
+/**
+ * Sujeito capitalizado + recorte conciso (UF / região / porte).
+ * Ex.: "Cidades", "Cidades em SP", "Cidades do Sudeste", "Cidades grandes".
+ */
+export function sujeitoOrientacaoRanking(
+  escopo: "municipios" | "estados",
+  c: CriterioOrientacaoRanking = {},
+): string {
+  const base = escopo === "municipios" ? "Cidades" : "Estados";
+  const uf = (c.uf ?? "").trim().toUpperCase();
+  if (uf.length === 2) return `${base} em ${uf}`;
+
+  const reg = c.regiao ? regiaoPorSlug(c.regiao) : null;
+  if (reg) return `${base} do ${reg.nome}`;
+
+  if (escopo === "municipios") {
+    const porte = (c.porte ?? "").trim();
+    const adj = porte ? SUJEITO_PORTE_ORIENTACAO[porte] : undefined;
+    if (adj === "metrópoles") return "Metrópoles";
+    if (adj) return `${base} ${adj}`;
+  }
+  return base;
+}
+
+/**
  * Orientação sob as abas: em ~2s fica claro o que a página mostra
  * (Cidades, Estados, Marcas ou Modelos) e como alternar. Sem jargão.
- * Regiões entram como filtro em Cidades/Estados (não como aba).
+ * Em Cidades/Estados, o critério ativo (indicador, ordem, tipo, recorte)
+ * entra na frase "Agora: …". Regiões entram como filtro (não como aba).
  */
-export function textoOrientacaoRanking(ativa: AbaRankingAtiva): string {
+/** Junta sujeito + critério numa frase "Agora: …." sem ponto duplo (`hab.`). */
+function fraseAgoraOrientacao(
+  sujeito: string,
+  criterio?: CriterioOrientacaoRanking,
+): string {
+  const frase = fraseCriterioOrientacaoRanking(criterio);
+  const corpo = `Agora: ${sujeito} com ${frase}`;
+  return corpo.endsWith(".") ? corpo : `${corpo}.`;
+}
+
+export function textoOrientacaoRanking(
+  ativa: AbaRankingAtiva,
+  criterio?: CriterioOrientacaoRanking,
+): string {
   switch (ativa) {
-    case "municipios":
-      return "Agora: Cidades com mais veículos. Troque de aba para Estados, Marcas ou Modelos.";
-    case "estados":
-      return "Agora: Estados com mais veículos. Troque de aba para Cidades, Marcas ou Modelos.";
+    case "municipios": {
+      const agora = fraseAgoraOrientacao(
+        sujeitoOrientacaoRanking("municipios", criterio),
+        criterio,
+      );
+      return `${agora} Troque de aba para Estados, Marcas ou Modelos.`;
+    }
+    case "estados": {
+      const agora = fraseAgoraOrientacao(
+        sujeitoOrientacaoRanking("estados", criterio),
+        criterio,
+      );
+      return `${agora} Troque de aba para Cidades, Marcas ou Modelos.`;
+    }
     case "marcas":
       return "Agora: Marcas mais comuns na frota. Troque de aba para Modelos, Cidades ou Estados.";
     case "modelos":
@@ -260,8 +416,14 @@ export function hashAbaRankingMM(
  * Em `resumo` (visão geral `#/ranking`), nenhuma aba fica `aria-current`.
  * Inclui orientação, atalhos discretos (exclusivos / regiões) e indicador
  * visual na aba ativa. Não renderiza nem abre o painel Filtros.
+ * Em Cidades/Estados, passe `criterio` para o texto "Agora: …" refletir
+ * indicador, ordem e recorte ativos.
  */
-export function abasRanking(ativa: AbaRankingAtiva, uf: string | null): string {
+export function abasRanking(
+  ativa: AbaRankingAtiva,
+  uf: string | null,
+  criterio?: CriterioOrientacaoRanking,
+): string {
   const aba = (
     chave: Exclude<AbaRankingAtiva, "resumo">,
     href: string,
@@ -289,7 +451,7 @@ export function abasRanking(ativa: AbaRankingAtiva, uf: string | null): string {
       "</a>"
     );
   };
-  const orientacao = textoOrientacaoRanking(ativa);
+  const orientacao = textoOrientacaoRanking(ativa, criterio);
   return (
     '<div class="rm-abas-bloco">' +
     '<nav class="abas-ranking abas-ranking-segmento" aria-label="Tipo de ranking"' +

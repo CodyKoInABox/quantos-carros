@@ -31,8 +31,10 @@ import {
   reconciliarTipoIndicador,
   resolverTipoColuna,
   rotuloTipo,
+  textoOrientacaoRanking,
 } from "./ranking-municipios";
 import type {
+  CriterioOrientacaoRanking,
   IndicadorMunicipios,
   InfoIndicador,
   PresetRankingMunicipios,
@@ -789,4 +791,33 @@ export function slugBuscaRankingEstados(consulta: string, maxLen = 40): string {
   if (!s) return "";
   if (s.length <= maxLen) return s;
   return s.slice(0, maxLen).replace(/-+$/, "");
+}
+
+/**
+ * Critério da orientação "Agora: …" a partir do estado do ranking de
+ * estados. `asc` só quando a coluna do indicador está crescente
+ * (`ord=valor-asc`).
+ */
+export function criterioOrientacaoEstados(
+  e: Pick<
+    EstadoRankingEstados,
+    "indicador" | "tipo" | "ordem" | "ordenarPor" | "regiao"
+  >,
+): CriterioOrientacaoRanking {
+  return {
+    indicador: e.indicador,
+    tipo: e.tipo,
+    asc: e.ordenarPor === "valor" && e.ordem === "asc",
+    regiao: e.regiao,
+  };
+}
+
+/** Texto "Agora: …" das abas Estados, fiel ao critério ativo. */
+export function textoOrientacaoEstados(
+  e: Pick<
+    EstadoRankingEstados,
+    "indicador" | "tipo" | "ordem" | "ordenarPor" | "regiao"
+  >,
+): string {
+  return textoOrientacaoRanking("estados", criterioOrientacaoEstados(e));
 }

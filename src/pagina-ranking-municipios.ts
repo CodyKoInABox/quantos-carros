@@ -71,6 +71,7 @@ import {
   atalhoCompararTopMunicipiosRanking,
   botaoCidadeAleatoriaRanking,
   botaoSortearDueloMunicipiosRanking,
+  criterioOrientacaoMunicipios,
   direcaoInicialOrdemMunicipios,
   ehColunaOrdemMunicipios,
   filtrarLinhasRanking,
@@ -363,7 +364,7 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
       : "") +
     "</div>";
   return htmlBarraRanking({
-    abasHtml: abasRanking("municipios", e.uf),
+    abasHtml: abasRanking("municipios", e.uf, criterioOrientacaoMunicipios(e)),
     buscaHtml: htmlCampoBuscaRanking({
       id: "rm-busca",
       dataPrefixo: "rm",
@@ -888,7 +889,7 @@ export async function renderizarRankingMunicipios(
       titulo: "Ranking de municípios",
       maisAcoesHtml: maisAcoesMunicipios(),
     }) +
-    abasRanking("municipios", e.uf);
+    abasRanking("municipios", e.uf, criterioOrientacaoMunicipios(e));
   const chave = hashRankingMunicipios(e);
   // Troca só de filtro dentro da aba: mantém a rolagem e o foco no controle alterado.
   const mesmaAba = container.dataset.rmAba === "1";
@@ -1223,7 +1224,7 @@ export async function renderizarRankingMunicipios(
               titulo: "Ranking de municípios",
               maisAcoesHtml: "",
             }) +
-            abasRanking("municipios", e.uf),
+            abasRanking("municipios", e.uf, criterioOrientacaoMunicipios(e)),
         },
       );
   }

@@ -20,6 +20,7 @@ import {
   aplicarPresetRankingEstados,
   atalhoCompararTopEstadosRanking,
   botaoSortearDueloEstados,
+  criterioOrientacaoEstados,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
   ehRotaRankingEstados,
@@ -42,6 +43,7 @@ import {
   sortearDueloEstados,
   temUfsParaDueloEstados,
   textoContagemRankingEstados,
+  textoOrientacaoEstados,
   ufsDistintasRankingEstados,
 } from "./ranking-estados";
 import type {
@@ -523,6 +525,71 @@ describe("abas do ranking", () => {
     expect(abasRanking("municipios", null)).toContain(
       'href="#/ranking/estados"',
     );
+  });
+
+  it("orientação Agora: … reflete critério no HTML das abas", () => {
+    const eletricos = abasRanking(
+      "estados",
+      null,
+      criterioOrientacaoEstados(estado({ indicador: "eletricos" })),
+    );
+    expect(eletricos).toContain(
+      "Agora: Estados com maior % de elétricos e híbridos.",
+    );
+    const menos = abasRanking(
+      "estados",
+      null,
+      criterioOrientacaoEstados(estado({ ordem: "asc" })),
+    );
+    expect(menos).toContain("Agora: Estados com menos veículos.");
+  });
+});
+
+describe("textoOrientacaoEstados (Agora: …)", () => {
+  it("padrão: estados com mais veículos", () => {
+    expect(textoOrientacaoEstados(estado())).toBe(
+      "Agora: Estados com mais veículos. Troque de aba para Cidades, Marcas ou Modelos.",
+    );
+  });
+
+  it("ord=valor-asc: estados com menos veículos", () => {
+    expect(textoOrientacaoEstados(estado({ ordem: "asc" }))).toBe(
+      "Agora: Estados com menos veículos. Troque de aba para Cidades, Marcas ou Modelos.",
+    );
+    expect(criterioOrientacaoEstados(estado({ ordem: "asc" })).asc).toBe(true);
+  });
+
+  it("indicador=eletricos e por-mil", () => {
+    expect(textoOrientacaoEstados(estado({ indicador: "eletricos" }))).toBe(
+      "Agora: Estados com maior % de elétricos e híbridos. Troque de aba para Cidades, Marcas ou Modelos.",
+    );
+    expect(textoOrientacaoEstados(estado({ indicador: "por-mil" }))).toBe(
+      "Agora: Estados com mais veículos por 1.000 hab. Troque de aba para Cidades, Marcas ou Modelos.",
+    );
+  });
+
+  it("motos-pct, crescimento, tipo e região", () => {
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "motos-pct" })),
+    ).toContain("maior % de motos");
+    expect(
+      textoOrientacaoEstados(
+        estado({ indicador: "crescimento", ordem: "asc" }),
+      ),
+    ).toContain("menor crescimento da frota");
+    expect(textoOrientacaoEstados(estado({ tipo: "CAMINHAO" }))).toContain(
+      "mais caminhões",
+    );
+    expect(textoOrientacaoEstados(estado({ regiao: "sul" }))).toContain(
+      "Estados do Sul com mais veículos",
+    );
+  });
+
+  it("ordenar por estado não altera mais/menos do indicador", () => {
+    expect(
+      criterioOrientacaoEstados(estado({ ordenarPor: "estado", ordem: "asc" }))
+        .asc,
+    ).toBe(false);
   });
 });
 

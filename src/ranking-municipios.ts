@@ -41,6 +41,10 @@ import {
   reconciliarTipoIndicador,
 } from "./ranking-municipios-estado";
 import { lerPorteQuery, municipioNoPorte } from "./ranking-porte";
+import {
+  textoOrientacaoRanking,
+  type CriterioOrientacaoRanking,
+} from "./ranking-chrome";
 export {
   type ColunaOrdemMunicipios,
   type DirecaoOrdemMunicipios,
@@ -1179,9 +1183,45 @@ export function rotuloEscopo(
   return "Brasil";
 }
 
+/**
+ * Critério da orientação "Agora: …" a partir do estado do ranking de
+ * municípios. `asc` só quando a coluna do indicador está crescente
+ * (`ord=valor-asc`); outras colunas não mudam mais/menos.
+ */
+export function criterioOrientacaoMunicipios(
+  e: Pick<
+    EstadoRankingMunicipios,
+    "indicador" | "tipo" | "ordem" | "uf" | "regiao" | "porte"
+  >,
+): CriterioOrientacaoRanking {
+  const ordem = normalizarOrdemMunicipios(e.ordem);
+  return {
+    indicador: e.indicador,
+    tipo: e.tipo,
+    asc: ordem.coluna === "valor" && ordem.crescente,
+    uf: e.uf,
+    regiao: e.regiao,
+    porte: e.porte || undefined,
+  };
+}
+
+/** Texto "Agora: …" das abas Cidades, fiel ao critério ativo. */
+export function textoOrientacaoMunicipios(
+  e: Pick<
+    EstadoRankingMunicipios,
+    "indicador" | "tipo" | "ordem" | "uf" | "regiao" | "porte"
+  >,
+): string {
+  return textoOrientacaoRanking("municipios", criterioOrientacaoMunicipios(e));
+}
+
 /** Abas do ranking — reexport do chrome compartilhado (Estados | Cidades | Marcas | Modelos). */
 export {
   abasRanking,
   type AbaRankingAtiva,
+  type CriterioOrientacaoRanking,
+  fraseCriterioOrientacaoRanking,
   hashAbaRankingMM,
+  sujeitoOrientacaoRanking,
+  textoOrientacaoRanking,
 } from "./ranking-chrome";
