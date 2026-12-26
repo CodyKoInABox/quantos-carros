@@ -137,7 +137,7 @@ describe("header-busca-global-moderno.css — cobertura visual / a11y", () => {
       /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho\s*\{[\s\S]*?overflow-x:\s*clip/s,
     );
     expect(css).toMatch(
-      /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.busca-global-botao\s*\{[\s\S]*?max-width:\s*16rem/s,
+      /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.busca-global-botao\s*\{[\s\S]*?max-width:\s*18rem/s,
     );
     expect(css).toMatch(
       /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.nav-topo\s*\{[\s\S]*?flex-wrap:\s*nowrap/s,
@@ -155,15 +155,18 @@ describe("header-busca-global-moderno.css — cobertura visual / a11y", () => {
     );
   });
 
-  it("trunca o placeholder da pílula em body.em-pagina para o Ctrl+K não escapar", () => {
-    // Pílula: overflow + min-width 0 + max-width contido — nunca invade .nav-topo.
+  it("contém a pílula em body.em-pagina sem cortar o placeholder no meio da palavra", () => {
+    // Pílula: overflow + min-width 0 + max-width com folga para o label curto.
     expect(css).toMatch(
       /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.busca-global-botao\s*\{[\s\S]*?min-width:\s*0[\s\S]*?overflow:\s*hidden/s,
     );
     expect(css).toMatch(
-      /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.busca-global-botao\s*\{[\s\S]*?max-width:\s*16rem/s,
+      /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.busca-global-botao\s*\{[\s\S]*?max-width:\s*18rem/s,
     );
-    // Texto placeholder encolhe com reticências em vez de empurrar o <kbd>.
+    expect(css).toMatch(
+      /@media \(min-width:\s*68rem\)[\s\S]*?body\.em-pagina header\.cabecalho \.busca-global-botao\s*\{[\s\S]*?flex:\s*0 1 18rem/s,
+    );
+    // Texto encolhe com reticências só como rede de segurança (não empurra o <kbd>).
     expect(css).toMatch(
       /body\.em-pagina header\.cabecalho \.busca-global-botao-texto\s*\{[\s\S]*?min-width:\s*0[\s\S]*?flex:\s*1 1 auto[\s\S]*?overflow:\s*hidden[\s\S]*?text-overflow:\s*ellipsis[\s\S]*?white-space:\s*nowrap/s,
     );
@@ -198,6 +201,18 @@ describe("markup / contratos — header, Explorar e Busca Global", () => {
     expect(pagina).toContain('aria-haspopup="menu"');
     expect(pagina).toContain(`id="${ID_NAV_EXPLORAR_MENU}"`);
     expect(pagina).toContain(ROTULO_NAV_EXPLORAR);
+  });
+
+  it("placeholder da pílula é conciso; aria-label/title seguem descritivos", () => {
+    const pagina = html();
+    // Visível: curto o bastante para caber em 1280–1440px sem cortar no meio.
+    expect(pagina).toMatch(
+      /class="busca-global-botao-texto"\s*>\s*Cidade, marca ou modelo…\s*</,
+    );
+    expect(pagina).not.toContain(">Buscar cidade, marca ou modelo…</");
+    // Acessível: rótulo completo permanece no botão.
+    expect(pagina).toContain('aria-label="Buscar cidade, marca ou modelo"');
+    expect(pagina).toContain('title="Buscar cidade, marca ou modelo (Ctrl+K)"');
   });
 
   it("dialog moderno da busca global permanece com combobox e rodapé", () => {
