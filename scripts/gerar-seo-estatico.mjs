@@ -5814,7 +5814,7 @@ export function gerarSeoEstatico({
         {
           pergunta: "De onde vêm esses números?",
           resposta:
-            "Dos dados oficiais de ano de fabricação da SENATRAN (codificação sequencial oficial), sem cruzamentos artificiais com outras fontes.",
+            "Dados oficiais de ano de fabricação publicados pela SENATRAN.",
         },
       ];
       const secoesExtraAnoFab = [
@@ -6068,7 +6068,7 @@ export function gerarSeoEstatico({
         },
         {
           pergunta: "Qual o crescimento da frota brasileira no período?",
-          resposta: `No intervalo coberto pela série (${primeiro.rotulo} a ${ultimo.rotulo}), a frota ${trechoVar}. Os totais são os valores publicados em cada recorte — sem inventar meses intermediários.`,
+          resposta: `No intervalo coberto pela série (${primeiro.rotulo} a ${ultimo.rotulo}), a frota ${trechoVar}. Os totais são os valores publicados em cada recorte.`,
         },
         {
           pergunta: "De onde vêm esses números do histórico?",
@@ -6793,7 +6793,7 @@ export function gerarSeoEstatico({
     const faq = [
       {
         pergunta: `Quantos carros, motos e caminhões existem em ${nome} (${agg.uf})?`,
-        resposta: `Segundo a SENATRAN (${competenciaRotulo}): automóveis ${formatarNumero(qAuto)}; motocicletas ${formatarNumero(qMoto)}; motonetas ${formatarNumero(qMotoneta)}; caminhonetes ${formatarNumero(qCaminhonete)}; caminhões ${formatarNumero(qCam)}; ônibus ${formatarNumero(qOnibus)}. Totais da mesma planilha de frota por tipo da UF — sem cruzar outras dimensões.`,
+        resposta: `Segundo a SENATRAN (${competenciaRotulo}): automóveis ${formatarNumero(qAuto)}; motocicletas ${formatarNumero(qMoto)}; motonetas ${formatarNumero(qMotoneta)}; caminhonetes ${formatarNumero(qCaminhonete)}; caminhões ${formatarNumero(qCam)}; ônibus ${formatarNumero(qOnibus)}. Totais oficiais da frota por tipo publicados pela SENATRAN.`,
       },
       {
         pergunta: `Qual o tipo de veículo mais comum na frota de ${nome}?`,
@@ -6967,7 +6967,7 @@ export function gerarSeoEstatico({
         },
         {
           pergunta: `Qual o crescimento da frota ${locativo} no período?`,
-          resposta: `No intervalo coberto pela série (${primeiro.rotulo} a ${ultimo.rotulo}), a frota ${locativo} ${trechoVar}. Os totais são os valores publicados em cada recorte — sem inventar meses intermediários.`,
+          resposta: `No intervalo coberto pela série (${primeiro.rotulo} a ${ultimo.rotulo}), a frota ${locativo} ${trechoVar}. Os totais são os valores publicados em cada recorte.`,
         },
         {
           pergunta: `De onde vêm esses números do histórico ${locativo}?`,
@@ -9331,11 +9331,11 @@ export function gerarSeoEstatico({
     const faq = [
       {
         pergunta: `Quantos automóveis e motocicletas há no ${regiao.nome}?`,
-        resposta: `Segundo a SENATRAN (${competenciaRotulo}): automóveis ${formatarNumero(qAuto)}; motocicletas ${formatarNumero(qMoto)}; motonetas ${formatarNumero(qMotoneta)}. Totais da mesma planilha de frota por tipo das UFs da região — sem cruzar outras dimensões.`,
+        resposta: `Segundo a SENATRAN (${competenciaRotulo}): automóveis ${formatarNumero(qAuto)}; motocicletas ${formatarNumero(qMoto)}; motonetas ${formatarNumero(qMotoneta)}. Totais oficiais da frota por tipo das UFs da região publicados pela SENATRAN.`,
       },
       {
         pergunta: `Quantos carros, motos e caminhões existem no ${regiao.nome}?`,
-        resposta: `Segundo a SENATRAN (${competenciaRotulo}): automóveis ${formatarNumero(qAuto)}; motocicletas ${formatarNumero(qMoto)}; motonetas ${formatarNumero(qMotoneta)}; caminhonetes ${formatarNumero(qCaminhonete)}; caminhões ${formatarNumero(qCam)}; ônibus ${formatarNumero(qOnibus)}. Totais da mesma planilha de frota por tipo das UFs da região — sem cruzar outras dimensões.`,
+        resposta: `Segundo a SENATRAN (${competenciaRotulo}): automóveis ${formatarNumero(qAuto)}; motocicletas ${formatarNumero(qMoto)}; motonetas ${formatarNumero(qMotoneta)}; caminhonetes ${formatarNumero(qCaminhonete)}; caminhões ${formatarNumero(qCam)}; ônibus ${formatarNumero(qOnibus)}. Totais oficiais da frota por tipo das UFs da região publicados pela SENATRAN.`,
       },
       {
         pergunta: `Qual o tipo de veículo mais comum na frota do ${regiao.nome}?`,
@@ -9527,7 +9527,7 @@ export function gerarSeoEstatico({
         },
         {
           pergunta: `Qual o crescimento da frota no ${regiao.nome} no período?`,
-          resposta: `No intervalo coberto pela série (${primeiro.rotulo} a ${ultimo.rotulo}), a frota no ${regiao.nome} ${trechoVar}. Os totais são a soma dos valores publicados em cada UF — sem inventar meses intermediários.`,
+          resposta: `No intervalo coberto pela série (${primeiro.rotulo} a ${ultimo.rotulo}), a frota no ${regiao.nome} ${trechoVar}. Os totais são a soma dos valores publicados em cada UF.`,
         },
         {
           pergunta: `Quais estados formam a região ${regiao.nome}?`,
@@ -9887,7 +9887,7 @@ export function gerarSeoEstatico({
           : "De onde vêm esses números?",
         resposta: liderUf
           ? `${liderUf.nome} (${liderUf.uf}) lidera entre os estados com ${formatarNumero(liderUf.total)} unidades deste modelo (agregado SENATRAN por UF).`
-          : "Os totais vêm do índice marca/modelo RENAVAM processado a partir dos dados abertos da SENATRAN, sem cruzamentos artificiais.",
+          : "Os totais vêm da base oficial de marcas e modelos (RENAVAM) publicada pela SENATRAN.",
       },
     ];
 
@@ -10102,7 +10102,7 @@ export function gerarSeoEstatico({
           : "De onde vêm esses números?",
         resposta: liderCidade
           ? `${liderCidade.nome} lidera em ${nomeEstado} com ${formatarNumero(liderCidade.qtd)} unidades deste modelo (${competenciaRotulo}, SENATRAN).`
-          : "Os totais vêm do índice marca/modelo RENAVAM processado a partir dos dados abertos da SENATRAN, sem cruzamentos artificiais.",
+          : "Os totais vêm da base oficial de marcas e modelos (RENAVAM) publicada pela SENATRAN.",
       },
     ];
 
@@ -10381,7 +10381,7 @@ export function gerarSeoEstatico({
         resposta:
           qtdMarcaCid > 0
             ? `A marca ${modelo.marcaNome} tem ${formatarNumero(qtdMarcaCid)} veículos em ${nomeCidade} (${uf}) no mesmo período; o ${modelo.nome} é um dos modelos com registro local.`
-            : "Os totais vêm do índice marca/modelo RENAVAM processado a partir dos dados abertos da SENATRAN, sem cruzamentos artificiais.",
+            : "Os totais vêm da base oficial de marcas e modelos (RENAVAM) publicada pela SENATRAN.",
       },
     ];
 
@@ -14053,7 +14053,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Por que municípios pequenos podem liderar o ranking de proporção de motos?",
         resposta:
-          "A participação é percentual sobre a frota total do próprio município. Bases menores podem concentrar motocicletas e gerar percentuais altos — sem inventar filtros de porte neste ranking estático; o painel interativo permite filtrar por população e UF.",
+          "A participação é percentual sobre a frota total do próprio município. Bases menores podem concentrar motocicletas e gerar percentuais altos. No painel interativo é possível filtrar por população e UF.",
       },
       {
         pergunta:
@@ -14465,7 +14465,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Por que municípios pequenos podem liderar o ranking de proporção de caminhões?",
         resposta:
-          "A participação é percentual sobre a frota total do próprio município. Bases menores podem concentrar caminhões e gerar percentuais altos — sem inventar filtros de porte neste ranking estático; o painel interativo permite filtrar por população e UF.",
+          "A participação é percentual sobre a frota total do próprio município. Bases menores podem concentrar caminhões e gerar percentuais altos. No painel interativo é possível filtrar por população e UF.",
       },
       {
         pergunta:
@@ -14995,7 +14995,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Por que municípios pequenos podem liderar o ranking de crescimento?",
         resposta:
-          "A variação é percentual sobre a frota do primeiro mês da série. Bases iniciais menores podem gerar percentuais altos mesmo com ganhos absolutos modestos — sem inventar filtros de porte neste ranking estático; o painel interativo permite filtrar por população.",
+          "A variação é percentual sobre a frota do primeiro mês da série. Bases iniciais menores podem gerar percentuais altos mesmo com ganhos absolutos modestos. No painel interativo é possível filtrar por população.",
       },
       {
         pergunta:
