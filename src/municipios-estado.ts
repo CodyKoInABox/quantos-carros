@@ -9,7 +9,15 @@ import {
   larguraBarraRanking,
 } from "./comparar-ranking-ux";
 import { gerarCsv, numeroCsv } from "./csv";
-import { formatarInteiro, formatarPorMil, formatarVariacaoPct } from "./format";
+import type { MetaDim, UfDim } from "./dados-dim";
+import { decodificarDimensoes, idadeMediaAnos } from "./dim";
+import {
+  FORMAT_VAZIO,
+  formatarDecimal,
+  formatarInteiro,
+  formatarPorMil,
+  formatarVariacaoPct,
+} from "./format";
 import { botaoFavorito } from "./favoritos";
 import { esc } from "./html";
 import {
@@ -26,6 +34,31 @@ import type { MunicipioLugar } from "./regiao-estado";
 import { hashMunicipio, slugNome } from "./rotas";
 
 export type { PorteMunicipio };
+
+/**
+ * Indicador especial da tabela de `#/estado/<UF>`: idade média da frota
+ * (`?indicador=idade-media`), alinhado a `IndicadorMunicipios` /
+ * `busca-global-intencao` / ranking territorial.
+ */
+export const INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA = "idade-media" as const;
+
+export type IndicadorMunicipiosLugar =
+  typeof INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA;
+
+/** Rótulo do seletor / coluna (pt-BR). */
+export const ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR =
+  "Idade média da frota";
+
+/**
+ * Padrão de `?ord=` com `indicador=idade-media` em `#/estado/<UF>`:
+ * `valor` desc (frota mais antiga primeiro) — mesmo contrato de
+ * `ORD_RANKING_MUNICIPIOS_PADRAO` em `ranking-municipios-estado.ts` e
+ * Ctrl+K (`busca-global-intencao`). Frota mais nova: `ord=valor-asc`.
+ */
+export const ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO: EstadoOrdUrl<"valor"> = {
+  coluna: "valor",
+  direcao: "desc",
+};
 
 /**
  * Quantas linhas ficam visíveis antes do `<details class="uf-blocos-mais">`
@@ -78,6 +111,48 @@ export function lerBuscaMunicipiosLugar(hash: string): string {
     .slice(0, MAX_BUSCA_MUNICIPIOS_LUGAR);
 }
 
+/**
+ * True se o path é `#/estado/<UF>` (com ou sem query). Regiões não entram —
+ * `indicador=idade-media` só existe na página do estado (dim/uf/<UF>.json).
+ */
+export function ehRotaEstadoMunicipiosLugar(hash: string): boolean {
+  return /^#\/estado\/[a-z]{2}\/?$/i.test(partesHash(hash)[0]);
+}
+
+/**
+ * Lê `?indicador=idade-media` em `#/estado/<UF>`. Em `#/regiao` ou valor
+ * desconhecido → `null` (tabela cai no modo frota total).
+ */
+export function lerIndicadorMunicipiosLugar(
+  hash: string,
+): IndicadorMunicipiosLugar | null {
+  if (!ehRotaEstadoMunicipiosLugar(hash)) return null;
+  const ind = new URLSearchParams(partesHash(hash)[1]).get("indicador");
+  return ind === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA
+    ? INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA
+    : null;
+}
+
+/**
+ * Direção de `?ord=valor-asc|valor-desc` quando `indicador=idade-media`.
+ * Sem `ord` / inválido → `desc` (frota mais antiga primeiro).
+ */
+export function lerDirecaoValorIdadeMediaMunicipiosLugar(
+  hash: string,
+): DirecaoOrdUrl {
+  if (
+    lerIndicadorMunicipiosLugar(hash) !== INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA
+  ) {
+    return ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO.direcao;
+  }
+  return lerOrdDoHash(
+    hash,
+    ["valor"] as const,
+    ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO,
+    () => ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO.direcao,
+  ).direcao;
+}
+
 /** Ordenação padrão da tabela de municípios (mais veículos). */
 export const ORD_MUNICIPIOS_LUGAR_PADRAO: EstadoOrdUrl<OrdemMunicipiosEstado> =
   {
@@ -115,18 +190,42 @@ export function lerOrdMunicipiosLugar(hash: string): OrdemMunicipiosEstado {
 }
 
 /**
+ * Opções extras de `hashMunicipiosLugar` / `sincronizarUrlMunicipiosLugar`.
+ * - `ord`: coluna clássica (total / porMil / …); limpa `indicador`.
+ * - `indicador: "idade-media"`: grava `?indicador=idade-media` + `ord=valor-*`.
+ * - `indicador: null`: remove o indicador (volta ao modo frota).
+ * - `direcaoValor`: só com idade-media (`asc` = frota mais nova).
+ */
+export type OpcoesHashMunicipiosLugar = {
+  ord?: OrdemMunicipiosEstado;
+  indicador?: IndicadorMunicipiosLugar | null;
+  direcaoValor?: DirecaoOrdUrl;
+};
+
+function normalizarOpcoesHashMunicipiosLugar(
+  ordOuOpcoes?: OrdemMunicipiosEstado | OpcoesHashMunicipiosLugar,
+): OpcoesHashMunicipiosLugar {
+  if (ordOuOpcoes == null) return {};
+  if (typeof ordOuOpcoes === "string") return { ord: ordOuOpcoes };
+  return ordOuOpcoes;
+}
+
+/**
  * Hash canônico de `#/estado/<uf>` ou `#/regiao/<slug>` com busca textual
  * opcional (`?q=` omitido quando vazio após trim) e ordenação opcional
  * (`?ord=` omitido no padrão). Preserva os demais query params de
  * `hashAtual` quando o path for o mesmo (ex.: `?com_modelo=1`). Com `ord`
- * indefinido, mantém `?ord=` já presente em `hashAtual`.
+ * / `indicador` indefinidos, mantém os params já presentes em `hashAtual`.
+ * O 4º argumento aceita a coluna legada (`"porMil"`) ou
+ * {@link OpcoesHashMunicipiosLugar}.
  */
 export function hashMunicipiosLugar(
   escopo: EscopoUrlMunicipiosLugar,
   q: string = "",
   hashAtual: string = "",
-  ord?: OrdemMunicipiosEstado,
+  ordOuOpcoes?: OrdemMunicipiosEstado | OpcoesHashMunicipiosLugar,
 ): string {
+  const opcoes = normalizarOpcoesHashMunicipiosLugar(ordOuOpcoes);
   const base = pathMunicipiosLugar(escopo);
   const pathAtual = partesHash(hashAtual)[0].replace(/\/$/, "");
   const mesmaRota = pathAtual.toLowerCase() === base.toLowerCase();
@@ -134,20 +233,56 @@ export function hashMunicipiosLugar(
   const busca = q.trim().slice(0, MAX_BUSCA_MUNICIPIOS_LUGAR);
   if (busca) p.set("q", busca);
   else p.delete("q");
-  if (ord !== undefined) {
-    const coluna = ehOrdemMunicipiosEstado(ord)
-      ? ord
-      : ORD_MUNICIPIOS_LUGAR_PADRAO.coluna;
-    const direcao = direcaoPadraoOrdMunicipiosLugar(coluna);
+
+  const idadeMediaAtiva =
+    opcoes.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA ||
+    (opcoes.indicador === undefined &&
+      opcoes.ord === undefined &&
+      p.get("indicador") === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA);
+
+  if (opcoes.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA) {
+    p.set("indicador", INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA);
+    const direcao =
+      opcoes.direcaoValor ?? ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO.direcao;
     aplicarOrdEmParams(
       p,
       formatarOrdUrl(
-        { coluna, direcao },
-        ORD_MUNICIPIOS_LUGAR_PADRAO,
-        direcaoPadraoOrdMunicipiosLugar,
+        { coluna: "valor", direcao },
+        ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO,
+        () => ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO.direcao,
+      ),
+    );
+  } else if (opcoes.indicador === null || opcoes.ord !== undefined) {
+    p.delete("indicador");
+    if (opcoes.ord !== undefined) {
+      const coluna = ehOrdemMunicipiosEstado(opcoes.ord)
+        ? opcoes.ord
+        : ORD_MUNICIPIOS_LUGAR_PADRAO.coluna;
+      const direcao = direcaoPadraoOrdMunicipiosLugar(coluna);
+      aplicarOrdEmParams(
+        p,
+        formatarOrdUrl(
+          { coluna, direcao },
+          ORD_MUNICIPIOS_LUGAR_PADRAO,
+          direcaoPadraoOrdMunicipiosLugar,
+        ),
+      );
+    } else if (opcoes.indicador === null) {
+      // Saiu de idade-media sem nova coluna → volta ao padrão (sem ?ord=).
+      aplicarOrdEmParams(p, null);
+    }
+  } else if (idadeMediaAtiva && opcoes.direcaoValor !== undefined) {
+    // Só inverte a direção mantendo indicador=idade-media.
+    aplicarOrdEmParams(
+      p,
+      formatarOrdUrl(
+        { coluna: "valor", direcao: opcoes.direcaoValor },
+        ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO,
+        () => ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO.direcao,
       ),
     );
   }
+
   const qs = p.toString().replace(/\+/g, "%20");
   return base + (qs ? "?" + qs : "");
 }
@@ -156,7 +291,7 @@ export function hashMunicipiosLugar(
  * Atualiza o hash de `#/estado` / `#/regiao` via `history.replaceState` (não
  * `pushState`, para não poluir o histórico ao digitar letra a letra).
  * Retorna o hash canônico; só chama `replaceState` se mudou.
- * `deps.ord` atualiza `?ord=`; omitido preserva o valor atual da URL.
+ * `deps.ord` / `deps.indicador` atualizam a URL; omitidos preservam o atual.
  */
 export function sincronizarUrlMunicipiosLugar(
   escopo: EscopoUrlMunicipiosLugar,
@@ -165,6 +300,8 @@ export function sincronizarUrlMunicipiosLugar(
     hashAtual?: string;
     replaceState?: (data: unknown, unused: string, url: string) => void;
     ord?: OrdemMunicipiosEstado;
+    indicador?: IndicadorMunicipiosLugar | null;
+    direcaoValor?: DirecaoOrdUrl;
   } = {},
 ): string {
   const hashAtual =
@@ -174,7 +311,11 @@ export function sincronizarUrlMunicipiosLugar(
     ((data, unused, url) => {
       history.replaceState(data, unused, url);
     });
-  const novo = hashMunicipiosLugar(escopo, q, hashAtual, deps.ord);
+  const novo = hashMunicipiosLugar(escopo, q, hashAtual, {
+    ord: deps.ord,
+    indicador: deps.indicador,
+    direcaoValor: deps.direcaoValor,
+  });
   if (novo !== hashAtual) replaceState(null, "", novo);
   return novo;
 }
@@ -203,6 +344,30 @@ export const ORDENS_MUNICIPIOS_ESTADO: {
   { valor: "populacao", rotulo: "População", crescente: false },
   { valor: "nome", rotulo: "Nome A–Z", crescente: true },
 ];
+
+/**
+ * Opções do seletor "Ordenar municípios por". Em `#/estado/<UF>`, inclui
+ * `Idade média da frota` (`valor` = `idade-media`) logo após frota total.
+ */
+export function opcoesSeletorOrdemMunicipiosEstado(
+  incluirIdadeMedia: boolean,
+): { valor: string; rotulo: string }[] {
+  if (!incluirIdadeMedia) {
+    return ORDENS_MUNICIPIOS_ESTADO.map((o) => ({
+      valor: o.valor,
+      rotulo: o.rotulo,
+    }));
+  }
+  const [frota, ...resto] = ORDENS_MUNICIPIOS_ESTADO;
+  return [
+    { valor: frota!.valor, rotulo: frota!.rotulo },
+    {
+      valor: INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA,
+      rotulo: ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR,
+    },
+    ...resto.map((o) => ({ valor: o.valor, rotulo: o.rotulo })),
+  ];
+}
 
 /** Passos de "Mostrar mais": 25 → 75 → 150 → todos. */
 export const PASSOS_MUNICIPIOS_ESTADO = [25, 75, 150] as const;
@@ -386,6 +551,74 @@ export function ordenarMunicipiosEstado(
 }
 
 /**
+ * Idade média da frota (anos) por município a partir de `dim/uf/<UF>.json`.
+ * Mesma fórmula de `idadeMediaPorUf` / `idadeMediaAnos` (ignora ano ≤ 0).
+ * Município sem veículos com ano informado → `null`.
+ */
+export function idadeMediaPorMunicipio(
+  ufDim: UfDim,
+  meta: MetaDim,
+): Map<string, number | null> {
+  const anoRef = Number(meta.mes.slice(0, 4));
+  const out = new Map<string, number | null>();
+  for (const [codigo, bruto] of Object.entries(ufDim.municipios)) {
+    const dims = decodificarDimensoes(meta, bruto);
+    out.set(codigo, idadeMediaAnos(dims?.anos.ano_fabricacao, anoRef));
+  }
+  return out;
+}
+
+/**
+ * Ordena por idade média. `crescente` true = frota mais nova primeiro
+ * (`ord=valor-asc`); false = mais antiga (`ord` omitido / `valor-desc`).
+ * Sem idade (`null`) fica no fim; empate → nome A–Z.
+ */
+export function ordenarMunicipiosPorIdadeMedia(
+  lista: readonly MunicipioLugar[],
+  idades: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+): MunicipioLugar[] {
+  return [...lista].sort((a, b) => {
+    const va = idades.get(a.codigo) ?? null;
+    const vb = idades.get(b.codigo) ?? null;
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null)
+      return a.nome.localeCompare(b.nome, "pt-BR");
+    const c = (va as number) - (vb as number);
+    const primario = crescente ? c : -c;
+    return primario || a.nome.localeCompare(b.nome, "pt-BR");
+  });
+}
+
+/**
+ * Formata idade média para a tabela (`12,35 anos`) — mesmo contrato de
+ * `formatarValorEstados` / indicador `idade-media` no ranking de estados.
+ * `null` → "–" (município sem ano de fabricação informado).
+ */
+export function formatarIdadeMediaMunicipioEstado(
+  idade: number | null | undefined,
+): string {
+  if (idade === null || idade === undefined || !Number.isFinite(idade)) {
+    return FORMAT_VAZIO;
+  }
+  return formatarDecimal(idade) + " anos";
+}
+
+/** Maior idade finita do recorte (mini-barra); 0 se ninguém tiver valor. */
+export function maxLiderIdadeMediaMunicipios(
+  lista: readonly MunicipioLugar[],
+  idades: ReadonlyMap<string, number | null>,
+): number {
+  let max = 0;
+  for (const m of lista) {
+    const v = idades.get(m.codigo);
+    if (v !== null && v !== undefined && Number.isFinite(v) && v > max) max = v;
+  }
+  return max;
+}
+
+/**
  * Filtra (UF + porte + favoritas opcionais + nome) e ordena de uma vez.
  * `favoritas` undefined = sem filtro de favoritas (retrocompatível).
  * `incluirUf` true = a busca textual também casa a sigla da UF (páginas de região).
@@ -411,6 +644,34 @@ export function prepararMunicipiosEstado(
     ),
     ordem,
     crescimentos,
+  );
+}
+
+/**
+ * Filtra como {@link prepararMunicipiosEstado} e ordena por idade média.
+ * `crescente` true = `ord=valor-asc` (mais nova); false = mais antiga.
+ */
+export function prepararMunicipiosEstadoIdadeMedia(
+  lista: readonly MunicipioLugar[],
+  texto: string,
+  idades: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+  uf?: string | null,
+  porte?: PorteMunicipio | null,
+  favoritas?: ReadonlySet<string>,
+  incluirUf?: boolean,
+): MunicipioLugar[] {
+  return ordenarMunicipiosPorIdadeMedia(
+    filtrarMunicipiosEstado(
+      filtrarMunicipiosPorFavoritas(
+        filtrarMunicipiosPorPorte(filtrarMunicipiosPorUf(lista, uf), porte),
+        favoritas,
+      ),
+      texto,
+      { incluirUf },
+    ),
+    idades,
+    crescente,
   );
 }
 
@@ -932,6 +1193,52 @@ export function textoValorOrdenacaoMunicipio(
     return formatarVariacaoPct(g);
   }
   return formatarInteiro(m.total);
+}
+
+/**
+ * Célula da coluna Idade média (com mini-barra vs. o líder do recorte).
+ * `idade` null → "–" sem barra (município sem ano informado).
+ */
+export function htmlCelulaIdadeMediaMunicipioEstado(
+  idade: number | null | undefined,
+  maxLider: number,
+): string {
+  const texto = formatarIdadeMediaMunicipioEstado(idade);
+  if (idade === null || idade === undefined || !Number.isFinite(idade)) {
+    return `<td class="num" data-rotulo="${esc(ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR)}">${texto}</td>`;
+  }
+  return htmlCelulaValorMunicipioEstado(
+    texto,
+    larguraBarraRanking(idade, maxLider),
+    ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR,
+  );
+}
+
+/**
+ * Linhas `<tr>` da tabela de municípios com coluna de idade média ativa
+ * (logo após o nome). Usado pela página do estado e pelos testes de render.
+ */
+export function htmlLinhasMunicipiosEstadoIdadeMedia(
+  linhas: readonly MunicipioLugar[],
+  posicoes: ReadonlyMap<string, number>,
+  idades: ReadonlyMap<string, number | null>,
+  maxLider: number,
+  mostrarUf: boolean,
+): string {
+  return linhas
+    .map((m) => {
+      const pos = posicoes.get(m.codigo) ?? 0;
+      const idade = idades.get(m.codigo) ?? null;
+      return (
+        `<tr><th scope="row">${htmlNomeMunicipioLugar(m, pos, { mostrarUf })}</th>` +
+        htmlCelulaIdadeMediaMunicipioEstado(idade, maxLider) +
+        `<td class="num">${formatarInteiro(m.total)}</td>` +
+        `<td class="num" data-rotulo="Por 1.000 hab.">${m.porMil === null ? FORMAT_VAZIO : formatarPorMil(m.porMil)}</td>` +
+        `<td class="num" data-rotulo="População">${formatarInteiro(m.populacao)}</td>` +
+        `</tr>`
+      );
+    })
+    .join("");
 }
 
 /**
