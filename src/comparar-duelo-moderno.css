@@ -673,6 +673,11 @@ html[data-tema="escuro"] .cmp-pagina-limpa.cmp-moderno .cmp-voltar a:hover,
     margin-inline-start: auto;
   }
 
+  .cmp-pagina-limpa.cmp-moderno .cmp-ficha-acoes button {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
   .cmp-pagina-limpa.cmp-moderno .cmp-placar-a,
   .cmp-pagina-limpa.cmp-moderno .cmp-placar-b {
     font-size: 0.98rem;

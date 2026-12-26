@@ -633,6 +633,11 @@ html[data-tema="escuro"]
     margin-inline-start: auto;
   }
 
+  .cmp-fluxo-ux .cmp-ficha-acoes button {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
   .cmp-topo.cmp-fluxo-ux {
     flex-direction: column;
     align-items: stretch;

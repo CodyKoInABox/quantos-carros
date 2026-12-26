@@ -6411,10 +6411,21 @@ button.cmp-exemplo {
   }
 
   .cmp-duelo-acoes .copiar-link.mun-acao,
-  .cmp-seletor .cmp-ficha-acoes button,
   .cmp-busca input[type="search"] {
     min-height: 44px;
     width: 100%;
+    box-sizing: border-box;
+  }
+
+  /*
+   * ← → × nas fichas: alvo ≥44px sem width:100%.
+   * Com .cmp-ficha-acoes { width: max-content } em ≤360px, width:100%
+   * esticava cada botão (~123px) e empurrava o × para fora da tela.
+   */
+  .cmp-seletor .cmp-ficha-acoes button {
+    min-height: 44px;
+    width: auto;
+    flex: 0 0 auto;
     box-sizing: border-box;
   }
 
