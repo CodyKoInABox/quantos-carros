@@ -202,14 +202,15 @@ export type ContextoSeoMetadados = {
    * `/rankings/<slug>/` (`uf`, `regiao`, `q`, `ord`, `exclusivas`, …).
    * Quando true, canonical permanece hash SPA.
    * Exceção: `ord=valor-asc` / `ordem=asc` sozinhos (frota total
-   * crescente) → `/rankings/cidades-menos-carros/` via
-   * `rankingOrdemAsc`.
+   * crescente) → `/rankings/cidades-menos-carros/` ou
+   * `/rankings/estados-menos-carros/` via `rankingOrdemAsc`.
    */
   rankingFiltroExtra?: boolean;
   /**
-   * `#/ranking/municipios?ord=valor-asc` (canônico) ou `?ordem=asc`
-   * (legado) — frota total em ordem crescente, sem outros recortes.
-   * Mapeia para `/rankings/cidades-menos-carros/` quando não há
+   * `#/ranking/municipios|estados?ord=valor-asc` (canônico) ou
+   * `?ordem=asc` (legado) — frota total em ordem crescente, sem
+   * outros recortes. Mapeia para `/rankings/cidades-menos-carros/`
+   * ou `/rankings/estados-menos-carros/` quando não há
    * `tipo`/`indicador` reais nem `rankingFiltroExtra`.
    * Também personaliza `<title>` / description (“menos” / “menor”).
    */
@@ -1806,9 +1807,10 @@ const PARAMS_FILTRO_EXTRA_RANKING_MM = [
 ] as const;
 
 /**
- * Detecta `?ord=valor-asc` (canônico de `hashRankingMunicipios`) ou
- * `?ordem=asc` (legado) — frota total em ordem crescente.
- * Espelha o CTA de `/rankings/cidades-menos-carros/`.
+ * Detecta `?ord=valor-asc` (canônico de `hashRankingMunicipios` /
+ * `hashRankingEstados`) ou `?ordem=asc` (legado) — frota total em
+ * ordem crescente. Espelha o CTA de `/rankings/cidades-menos-carros/`
+ * e `/rankings/estados-menos-carros/`.
  */
 export function rankingOrdemAscDoHash(hash: string): boolean {
   const i = hash.indexOf("?");
@@ -1829,8 +1831,9 @@ export function rankingOrdemAscDoHash(hash: string): boolean {
  * `/rankings/<slug>/`. `territorio` = municípios/estados; `mm` = marcas/modelos.
  *
  * Em território, `ord=valor-asc` / `ordem=asc` sozinhos NÃO bloqueiam
- * (mapeiam para `/rankings/cidades-menos-carros/`). Outros valores de
- * `ord`/`ordem` e demais params (`uf`, `regiao`, `q`, …) bloqueiam.
+ * (mapeiam para `/rankings/cidades-menos-carros/` ou
+ * `/rankings/estados-menos-carros/`). Outros valores de `ord`/`ordem`
+ * e demais params (`uf`, `regiao`, `q`, …) bloqueiam.
  */
 export function rankingFiltroExtraDoHash(
   hash: string,
@@ -1870,6 +1873,7 @@ export function rankingFiltroExtraDoHash(
  * Mapeamentos (CTA das páginas estáticas / hub padrão):
  * - municípios padrão / `tipo=automovel` → `cidades-mais-carros`
  * - municípios `ord=valor-asc` / `ordem=asc` (frota total) → `cidades-menos-carros`
+ * - estados `ord=valor-asc` / `ordem=asc` (frota total) → `estados-menos-carros`
  * - `indicador=automoveis-por-mil` → `carros-por-habitante`
  * - `tipo=motocicleta` → `cidades-mais-motos`
  * - `indicador=motocicletas-por-mil` → `motos-por-habitante`
@@ -1891,11 +1895,13 @@ export function urlCanonicoRankingTerritorioSeo(
   if (ctx.rankingFiltroExtra) return undefined;
   const { indicador, tipo } = recorteRankingSeo(ctx);
 
-  // Frota total crescente (`?ord=valor-asc`) → cidades-menos-carros.
-  // Com tipo/indicador reais ou em estados → mantém hash SPA.
+  // Frota total crescente (`?ord=valor-asc`) → *-menos-carros.
+  // Com tipo/indicador reais → mantém hash SPA.
   if (ctx.rankingOrdemAsc) {
-    if (escopo === "municipios" && !indicador && !tipo) {
-      return `${URL_SITE}rankings/cidades-menos-carros/`;
+    if (!indicador && !tipo) {
+      return escopo === "municipios"
+        ? `${URL_SITE}rankings/cidades-menos-carros/`
+        : `${URL_SITE}rankings/estados-menos-carros/`;
     }
     return undefined;
   }
