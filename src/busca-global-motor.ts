@@ -173,6 +173,7 @@ export type CategoriaBuscaGlobal =
   | "municipio"
   | "lugar"
   | "marca"
+  | "modelo"
   | "pagina"
   | "recente"
   | "sugestao"
@@ -231,6 +232,7 @@ const CATEGORIAS_RECENTES = new Set<string>([
   "municipio",
   "lugar",
   "marca",
+  "modelo",
   "pagina",
   "recente",
   "sugestao",
@@ -1521,8 +1523,8 @@ export function itemModeloDeFiltros(
   const titulo = f.modelo!.replace(/-/g, " ");
   const marcaRotulo = f.marca!.replace(/-/g, " ");
   return {
-    id: "marca:" + href,
-    categoria: "marca",
+    id: "modelo:" + href,
+    categoria: "modelo",
     titulo: titulo.charAt(0).toUpperCase() + titulo.slice(1),
     detalhe: "modelo · " + marcaRotulo,
     href,
@@ -1729,6 +1731,15 @@ function itemDeBusca(item: ItemBusca): ItemBuscaGlobal {
       categoria: "lugar",
       titulo: item.nome,
       detalhe: detalheLugar(item),
+      href: item.hash,
+    };
+  }
+  if (item.tipo === "modelo") {
+    return {
+      id: "modelo:" + item.hash,
+      categoria: "modelo",
+      titulo: item.nome,
+      detalhe: item.detalhe,
       href: item.hash,
     };
   }
@@ -2272,7 +2283,7 @@ export function buscarGlobal(
       } else if (it.categoria === "lugar") {
         if (!localNorm) continue;
         if (!lugarCasaLocalIntencao(it, localNorm)) continue;
-      } else if (it.categoria === "marca") {
+      } else if (it.categoria === "marca" || it.categoria === "modelo") {
         // Tema de frota não pede marca/modelo soltos no residual.
         continue;
       }
@@ -2554,6 +2565,8 @@ export function rotuloCategoriaBuscaGlobal(cat: CategoriaBuscaGlobal): string {
       return "Estados e regiões";
     case "marca":
       return "Marcas";
+    case "modelo":
+      return "Modelos";
     case "pagina":
       return "Ir direto para";
     case "recente":
