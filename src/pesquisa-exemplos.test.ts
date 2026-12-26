@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import type { Dados } from "./dados";
 import {
-  hashRankingMunicipiosTipoIntencao,
+  HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   interpretarIntencaoBuscaGlobal,
 } from "./busca-global-intencao";
 import {
@@ -103,14 +103,14 @@ describe("ATALHOS_DESTINO_PESQUISA", () => {
       "estados com mais carros",
     );
     expect(porId["dest-ranking-estados"]?.href).toBe("#/ranking/estados");
-    expect(porId["dest-ranking-caminhoes"]?.rotulo).toBe(
-      "cidades com mais caminhões",
+    expect(porId["dest-ranking-motos-por-hab"]?.rotulo).toBe(
+      "cidades com mais motos por habitante",
     );
-    expect(porId["dest-ranking-caminhoes"]?.href).toBe(
-      "#/ranking/municipios?tipo=caminhao",
+    expect(porId["dest-ranking-motos-por-hab"]?.href).toBe(
+      "#/ranking/municipios?indicador=motocicletas-por-mil",
     );
-    expect(porId["dest-ranking-caminhoes"]?.href).toBe(
-      hashRankingMunicipiosTipoIntencao("caminhao"),
+    expect(porId["dest-ranking-motos-por-hab"]?.href).toBe(
+      HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
     );
     expect(porId["dest-cmp-cidades"]?.rotulo).toBe(
       "comparar campinas e curitiba",
@@ -144,15 +144,15 @@ describe("ATALHOS_DESTINO_PESQUISA", () => {
     }
   });
 
-  it("“cidades com mais caminhões” resolve via intenção NL para ranking SENATRAN", () => {
-    const href = hashRankingMunicipiosTipoIntencao("caminhao");
-    expect(href).toBe("#/ranking/municipios?tipo=caminhao");
+  it("“cidades com mais motos por habitante” resolve via intenção NL para ranking densidades", () => {
+    const href = HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO;
+    expect(href).toBe("#/ranking/municipios?indicador=motocicletas-por-mil");
     expect(
-      interpretarIntencaoBuscaGlobal("cidades com mais caminhões")
+      interpretarIntencaoBuscaGlobal("cidades com mais motos por habitante")
         .paginasPrioritarias,
     ).toEqual([href]);
     const atalho = ATALHOS_DESTINO_PESQUISA.find(
-      (a) => a.id === "dest-ranking-caminhoes",
+      (a) => a.id === "dest-ranking-motos-por-hab",
     );
     expect(atalho?.href).toBe(href);
   });
@@ -344,7 +344,7 @@ describe("htmlGaleriaExemplosPesquisa", () => {
     expect(html).toContain("Ir direto para");
     expect(html).toContain("Brasil inteiro");
     expect(html).toContain("estados com mais carros");
-    expect(html).toContain("cidades com mais caminhões");
+    expect(html).toContain("cidades com mais motos por habitante");
     expect(html).toContain("comparar campinas e curitiba");
     expect(html).toContain("comparar sp e rj");
     expect(html).toContain("ferrari vs porsche");
@@ -352,7 +352,9 @@ describe("htmlGaleriaExemplosPesquisa", () => {
     expect(html).toContain("Carros exclusivos");
     expect(html).toContain("Motos exclusivas");
     expect(html).toContain('href="#/ranking/estados"');
-    expect(html).toContain('href="#/ranking/municipios?tipo=caminhao"');
+    expect(html).toContain(
+      'href="#/ranking/municipios?indicador=motocicletas-por-mil"',
+    );
     expect(html).toContain('href="#/comparar?cidades=3509502,4106902"');
     expect(html).toContain('href="#/comparar/estados?itens=SP,RJ"');
     expect(html).toContain('href="#/comparar/marcas?itens=ferrari,porsche"');

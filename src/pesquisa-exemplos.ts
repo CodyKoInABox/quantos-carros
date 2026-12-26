@@ -23,7 +23,7 @@ import {
 import {
   HASH_BRASIL_HISTORICO_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
-  hashRankingMunicipiosTipoIntencao,
+  HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
 } from "./busca-global-intencao";
 import {
   catalogoPadraoParser,
@@ -95,7 +95,7 @@ export const ORDEM_CATEGORIAS_EXEMPLO: readonly CategoriaExemploPesquisa[] = [
 /**
  * Atalhos do estado inicial: frases naturais reais (Ctrl+K / Home) +
  * exclusivos com carros ≠ motos em chips separados.
- * Hrefs canônicos das intenções NL (#976–#1007) — um toque abre o destino.
+ * Hrefs canônicos das intenções NL (#976–#1022) — um toque abre o destino.
  */
 export const ATALHOS_DESTINO_PESQUISA: readonly AtalhoDestinoPesquisa[] = [
   {
@@ -111,10 +111,10 @@ export const ATALHOS_DESTINO_PESQUISA: readonly AtalhoDestinoPesquisa[] = [
     detalhe: "ranking de estados por frota",
   },
   {
-    id: "dest-ranking-caminhoes",
-    rotulo: "cidades com mais caminhões",
-    href: hashRankingMunicipiosTipoIntencao("caminhao"),
-    detalhe: "ranking de municípios por caminhões (SENATRAN)",
+    id: "dest-ranking-motos-por-hab",
+    rotulo: "cidades com mais motos por habitante",
+    href: HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
+    detalhe: "ranking de municípios por motocicletas por mil habitantes",
   },
   {
     id: "dest-cmp-cidades",
