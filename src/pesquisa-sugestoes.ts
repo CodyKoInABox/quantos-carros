@@ -536,6 +536,43 @@ export function textoStatusSugestoesPesquisa(quantidade: number): string {
 }
 
 /**
+ * Índice ativo ao abrir/atualizar o listbox da busca rápida.
+ * Sem pré-seleção: Enter/Buscar executam o texto digitado até o usuário
+ * destacar uma opção com ↑/↓ (evita “Aplicar: Motocicleta” interceptar NL).
+ */
+export function indiceAtivoSugestoesAposAtualizar(
+  quantidadeSugestoes = 0,
+): number {
+  void quantidadeSugestoes;
+  return -1;
+}
+
+/**
+ * Move o destaque do listbox. Com `ativo < 0` (nenhuma pré-selecionada),
+ * ↓ vai para a 1ª opção e ↑ para a última.
+ */
+export function moverIndiceSugestaoPesquisa(
+  ativo: number,
+  delta: 1 | -1,
+  total: number,
+): number {
+  if (total <= 0) return -1;
+  if (ativo < 0) return delta > 0 ? 0 : total - 1;
+  return (ativo + delta + total) % total;
+}
+
+/**
+ * Enter ou o botão “Buscar” só aplicam a sugestão destacada quando o
+ * usuário navegou com ↑/↓ (`ativo ≥ 0`). Caso contrário, usa o texto.
+ */
+export function submitBuscaRapidaUsaSugestao(
+  listaAberta: boolean,
+  ativo: number,
+): boolean {
+  return listaAberta && Number.isInteger(ativo) && ativo >= 0;
+}
+
+/**
  * Markup das opções do listbox de sugestões (combobox da busca rápida).
  * Inclui `aria-selected`, hierarquia discreta tipo/rótulo e classes de
  * descoberta moderna (`pq-descoberta-sug`).
