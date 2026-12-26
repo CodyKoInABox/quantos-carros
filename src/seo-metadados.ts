@@ -313,7 +313,7 @@ const META_TEMA_BRASIL: Record<
     breadcrumb: "Combustível",
     titulo: "Frota por combustível no Brasil",
     descricao:
-      "Frota por combustível no Brasil: elétricos, híbridos, flex, gasolina e diesel com distribuição oficial da SENATRAN — sem cruzar outras dimensões.",
+      "Frota por combustível no Brasil: elétricos, híbridos, flex, gasolina e diesel segundo a distribuição oficial da SENATRAN.",
   },
   cores: {
     breadcrumb: "Cores",
@@ -325,7 +325,7 @@ const META_TEMA_BRASIL: Record<
     breadcrumb: "Ano de fabricação",
     titulo: "Idade da frota por ano de fabricação",
     descricao:
-      "Idade da frota no Brasil por ano de fabricação: distribuição oficial SENATRAN (ano_fabricacao / f_ano_fab_mod), sem cruzar outras planilhas.",
+      "Idade da frota no Brasil por ano de fabricação: distribuição oficial SENATRAN por faixa de ano da frota de veículos registrados.",
   },
   "tipos-de-veiculos": {
     breadcrumb: "Tipos de veículo",
@@ -337,7 +337,7 @@ const META_TEMA_BRASIL: Record<
     breadcrumb: "Histórico",
     titulo: "Evolução da frota de veículos no Brasil",
     descricao:
-      "Histórico de carros no Brasil: evolução mensal da frota com dados oficiais SENATRAN por mês, sem cruzar outras planilhas nem inventar totais.",
+      "Histórico de carros no Brasil: evolução mensal da frota registrada segundo dados oficiais da SENATRAN ao longo do tempo.",
   },
 };
 
@@ -533,7 +533,7 @@ function metaTemaEstadoRegiao(
         ],
         descricao:
           `Frota por combustível ${locativo}: elétricos, híbridos, flex, gasolina e diesel ` +
-          `com distribuição oficial da SENATRAN — sem cruzar outras dimensões.`,
+          `segundo a distribuição oficial da SENATRAN.`,
       };
     case "cores":
       return {
@@ -555,8 +555,8 @@ function metaTemaEstadoRegiao(
           `Idade da frota ${locativo}`,
         ],
         descricao:
-          `Idade da frota ${locativo} por ano de fabricação: distribuição oficial SENATRAN ` +
-          `(ano_fabricacao / f_ano_fab_mod), sem cruzar outras planilhas.`,
+          `Idade da frota ${locativo} por ano de fabricação: distribuição oficial da SENATRAN ` +
+          `por faixa de ano da frota de veículos.`,
       };
     case "tipos-de-veiculos":
       return {
@@ -574,8 +574,8 @@ function metaTemaEstadoRegiao(
         breadcrumb: "Marcas",
         titulos: [`Marcas mais registradas ${locativo}`, `Marcas ${locativo}`],
         descricao:
-          `Marcas de veículos mais registradas ${locativo}: ranking oficial SENATRAN ` +
-          `(marca/modelo RENAVAM), sem inventar totais nem cruzar outras dimensões.`,
+          `Marcas de veículos mais registradas ${locativo}: ranking oficial da SENATRAN ` +
+          `por marca e modelo na frota local registrada.`,
       };
     case "modelos":
       return {
@@ -597,8 +597,8 @@ function metaTemaEstadoRegiao(
           `Exclusivos ${locativo}`,
         ],
         descricao:
-          `Carros e motos exclusivos ${locativo}: marcas e modelos raros com dados ` +
-          `oficiais da SENATRAN — sem inventar totais nem cruzar outras dimensões.`,
+          `Carros e motos exclusivos ${locativo}: marcas e modelos raros segundo dados ` +
+          `oficiais da SENATRAN na frota local registrada.`,
       };
     case "historico":
       return {
@@ -609,8 +609,8 @@ function metaTemaEstadoRegiao(
           `Histórico ${locativo}`,
         ],
         descricao:
-          `Evolução mensal da frota ${locativo}: histórico oficial SENATRAN por mês, ` +
-          `sem cruzar outras planilhas nem inventar totais.`,
+          `Evolução mensal da frota ${locativo}: histórico oficial da SENATRAN com a frota ` +
+          `de veículos registrada ao longo do tempo.`,
       };
   }
 }
@@ -744,8 +744,8 @@ function metaTemaMunicipio(
       breadcrumb: "Exclusivos",
       titulos: [`Carros exclusivos ${locativo}`, `Exclusivos ${locativo}`],
       descricao:
-        `Carros e motos exclusivos ${locativo}: marcas e modelos raros com dados ` +
-        `oficiais da SENATRAN — sem inventar totais nem cruzar outras dimensões.`,
+        `Carros e motos exclusivos ${locativo}: marcas e modelos raros segundo dados ` +
+        `oficiais da SENATRAN na frota local registrada.`,
     };
   }
   return metaTemaEstadoRegiao(tema, locativo);
