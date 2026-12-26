@@ -13,7 +13,13 @@ import {
   type TipoExclusivo,
 } from "./exclusivos";
 import { esc } from "./html";
-import { HASH_EXCLUSIVOS, HASH_PESQUISA, hashMarca, hashModelo } from "./rotas";
+import {
+  HASH_EXCLUSIVOS,
+  HASH_PESQUISA,
+  HASH_RANKING_MARCAS,
+  hashMarca,
+  hashModelo,
+} from "./rotas";
 
 /** Wrapper do bloco de orientação (breadcrumb + atalhos). */
 export const CLASSE_MARCA_NAV = "marca-navegacao";
@@ -42,9 +48,10 @@ export const HASH_INICIO = "#/";
 
 /**
  * Catálogo de marcas (`#/ranking?tipo=marcas`).
- * Não existe rota `#/marcas` — o ranking é o índice.
+ * `#/marcas` / `#/marcas/` são aliases e redirecionam para cá (ver
+ * `hashAliasCanonico` em `rotas.ts`).
  */
-export const HASH_CATALOGO_MARCAS = "#/ranking?tipo=marcas";
+export const HASH_CATALOGO_MARCAS = HASH_RANKING_MARCAS;
 
 /** Entrada do comparador de modelos. */
 export const HASH_COMPARAR_MODELOS = "#/comparar/modelos";

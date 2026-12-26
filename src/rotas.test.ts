@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  HASH_RANKING_MARCAS,
   chavePaginaRota,
+  hashAliasCanonico,
   hashEstado,
   hashMarca,
   hashModelo,
@@ -335,6 +337,34 @@ describe("rotas de ranking", () => {
       pagina: "ranking",
       uf: "sp",
     });
+  });
+
+  it("alias #/marcas e #/marcas/ abrem o catálogo (ranking), não o mapa", () => {
+    expect(lerRota("#/marcas")).toEqual({ pagina: "ranking", uf: null });
+    expect(lerRota("#/marcas/")).toEqual({ pagina: "ranking", uf: null });
+    expect(lerRota("#/marcas?q=vw")).toEqual({ pagina: "ranking", uf: null });
+    expect(lerRota("#/MARCAS/")).toEqual({ pagina: "ranking", uf: null });
+    // Não confundir com ficha de marca ou slugs temáticos.
+    expect(lerRota("#/marca/fiat")).toEqual({
+      pagina: "marca",
+      marca: "fiat",
+    });
+    expect(lerRota("#/marcas/extra")).toEqual({ pagina: "mapa" });
+  });
+
+  it("hashAliasCanonico normaliza #/marcas para #/ranking?tipo=marcas", () => {
+    expect(hashAliasCanonico("#/marcas")).toBe(HASH_RANKING_MARCAS);
+    expect(hashAliasCanonico("#/marcas/")).toBe(HASH_RANKING_MARCAS);
+    expect(hashAliasCanonico("#/MARCAS")).toBe(HASH_RANKING_MARCAS);
+    expect(hashAliasCanonico("#/marcas?q=vw")).toBe(
+      "#/ranking?q=vw&tipo=marcas",
+    );
+    expect(hashAliasCanonico("#/marcas/?tipo=modelos&q=a")).toBe(
+      "#/ranking?tipo=marcas&q=a",
+    );
+    expect(hashAliasCanonico("#/ranking?tipo=marcas")).toBeNull();
+    expect(hashAliasCanonico("#/marca/fiat")).toBeNull();
+    expect(hashAliasCanonico("#/")).toBeNull();
   });
 });
 
