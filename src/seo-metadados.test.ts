@@ -893,6 +893,13 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       "https://codykoinabox.github.io/quantos-carros/rankings/cidades-veiculos-eletricos/",
     );
     expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "crescimento",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-crescimento-frota/",
+    );
+    expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "crescimento",
       }),
@@ -900,6 +907,14 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-crescimento-frota/",
     );
     // `crescimento` zera tipo (SO_TOTAL) — `tipo=` no hash não muda o canonical.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "crescimento",
+        tipoRanking: "caminhao",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-crescimento-frota/",
+    );
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "crescimento",
@@ -935,10 +950,10 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
-    // Municípios · crescimento: página estática em PR paralelo — mantém SPA.
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         indicadorRanking: "crescimento",
+        rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
     expect(
@@ -1006,6 +1021,18 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/municipios?indicador=eletricos&uf=sp",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?indicador=crescimento",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?indicador=crescimento&uf=sp",
         "territorio",
       ),
     ).toBe(true);

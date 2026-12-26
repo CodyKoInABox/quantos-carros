@@ -1732,6 +1732,12 @@ describe("seo-meta — metadados por rota", () => {
         url: URL_CANONICA + "rankings/estados-veiculos-eletricos/",
       },
       {
+        hash: "#/ranking/municipios?indicador=crescimento",
+        titulo: /crescimento da frota/i,
+        descricao: /crescimento da frota/i,
+        url: URL_CANONICA + "rankings/cidades-crescimento-frota/",
+      },
+      {
         hash: "#/ranking/estados?indicador=crescimento",
         titulo: /crescimento da frota/i,
         descricao: /crescimento da frota/i,
@@ -2103,8 +2109,23 @@ describe("seo-meta — metadados por rota", () => {
       URL_CANONICA + "#/ranking/estados?indicador=eletricos",
     );
 
-    // Crescimento (estados) sem filtro → página estática; com região → hash SPA.
-    // Municípios · crescimento permanece hash (página estática em PR paralelo).
+    // Crescimento sem filtro → página estática; com região/UF → hash SPA.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=crescimento",
+    });
+    expect(doc.title).toMatch(/crescimento da frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/cidades-crescimento-frota/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=crescimento&uf=sp",
+    });
+    expect(doc.title).toMatch(/crescimento da frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?indicador=crescimento",
+    );
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
       hash: "#/ranking/estados?indicador=crescimento",
@@ -2120,14 +2141,6 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/crescimento da frota/i);
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "#/ranking/estados?indicador=crescimento",
-    );
-    attrs.clear();
-    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
-      hash: "#/ranking/municipios?indicador=crescimento",
-    });
-    expect(doc.title).toMatch(/crescimento da frota/i);
-    expect(attrs.get("canonical")).toBe(
-      URL_CANONICA + "#/ranking/municipios?indicador=crescimento",
     );
 
     attrs.clear();
@@ -3233,6 +3246,20 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     ]);
     expect(eletricosEst?.at(-1)?.url).toBe(
       URL_CANONICA + "rankings/estados-veiculos-eletricos/",
+    );
+
+    const crescimentoMun = breadcrumbPorRota(
+      lerRota("#/ranking/municipios?indicador=crescimento"),
+      { hash: "#/ranking/municipios?indicador=crescimento" },
+    );
+    expect(crescimentoMun?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Municípios",
+      "Crescimento",
+    ]);
+    expect(crescimentoMun?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/cidades-crescimento-frota/",
     );
 
     const crescimentoEst = breadcrumbPorRota(
