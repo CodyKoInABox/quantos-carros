@@ -27,7 +27,7 @@
  *   /rankings/cidades-mais-caminhonetes/  /rankings/estados-mais-caminhonetes/
  *   /rankings/cidades-mais-onibus/  /rankings/estados-mais-onibus/
  *   /rankings/cidades-veiculos-eletricos/  /rankings/estados-veiculos-eletricos/
- *   /rankings/estados-proporcao-eletricos/
+ *   /rankings/estados-proporcao-eletricos/  /rankings/cidades-proporcao-eletricos/
  *   /rankings/cidades-crescimento-frota/  /rankings/estados-crescimento-frota/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
@@ -2074,6 +2074,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-proporcao-eletricos/`,
       rotulo: "Estados: proporção de elétricos e híbridos",
+    },
+    {
+      href: `${prefix}cidades-proporcao-eletricos/`,
+      rotulo: "Cidades: proporção de elétricos e híbridos",
     },
     {
       href: `${prefix}cidades-crescimento-frota/`,
@@ -5617,6 +5621,10 @@ export function gerarSeoEstatico({
             {
               href: "../../rankings/estados-proporcao-eletricos/",
               rotulo: "Estados: proporção de elétricos e híbridos",
+            },
+            {
+              href: "../../rankings/cidades-proporcao-eletricos/",
+              rotulo: "Cidades: proporção de elétricos e híbridos",
             },
             {
               href: "../../rankings/estados-veiculos-eletricos/",
@@ -13576,8 +13584,14 @@ export function gerarSeoEstatico({
     const linksOutrosRankCidadesEletricos = [
       { href: "../", rotulo: "Hub de rankings" },
       { href: "../../brasil/combustivel/", rotulo: "Frota por combustível" },
+      {
+        href: "../cidades-proporcao-eletricos/",
+        rotulo: "Cidades: proporção de elétricos e híbridos",
+      },
       ...linksRankingsEspecificos(2).filter(
-        (l) => !l.href.includes("cidades-veiculos-eletricos"),
+        (l) =>
+          !l.href.includes("cidades-veiculos-eletricos") &&
+          !l.href.includes("cidades-proporcao-eletricos"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
@@ -15026,6 +15040,10 @@ export function gerarSeoEstatico({
         rotulo: "Estados com maior participação de elétricos",
       },
       {
+        href: "../cidades-proporcao-eletricos/",
+        rotulo: "Cidades: proporção de elétricos e híbridos",
+      },
+      {
         href: "../cidades-veiculos-eletricos/",
         rotulo: "Cidades com maior participação de elétricos",
       },
@@ -15033,6 +15051,7 @@ export function gerarSeoEstatico({
         (l) =>
           !l.href.includes("estados-proporcao-eletricos") &&
           !l.href.includes("estados-veiculos-eletricos") &&
+          !l.href.includes("cidades-proporcao-eletricos") &&
           !l.href.includes("cidades-veiculos-eletricos"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
@@ -15102,6 +15121,173 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-proporcao-eletricos/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-proporcao-eletricos/ ———
+  {
+    // Não força `/cidade/<slug>/` via codigosExtra: o Top 50 de proporção
+    // concentra municípios fora do top de frota; a tabela usa
+    // `#/municipio/<cod>/combustivel` quando não há página estática (igual ao
+    // fallback de cidades-veiculos-eletricos / proporção de motos).
+    // Mesmo critério de frota mínima de cidades-proporcao-motos e
+    // cidades-proporcao-caminhoes: só entram municípios com total de
+    // combustível > 0 (já aplicado em topMunicipiosPorVeiculosEletricos
+    // via eletrificados > 0 e denominador totalCombustivel).
+    const lista = rankingCidadesEletricos.map((c) => {
+      const slug = slugPorCodigo.get(c.codigo);
+      const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        slug: slug ?? null,
+        href: temPagina
+          ? `../../cidade/${slug}/`
+          : `../../#/municipio/${c.codigo}/combustivel`,
+      };
+    });
+    const lider = lista[0];
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 =
+      "Cidades com maior proporção de veículos elétricos e híbridos no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela proporção (%) de veículos elétricos e híbridos na frota em ${competenciaRotulo}, com base nos dados oficiais de combustíveis da SENATRAN. Somamos as categorias elétricas e híbridas oficiais e dividimos pelo total de combustível do próprio município — o mesmo critério do ranking interativo (diesel/elétrico fica fora deste grupo). Só entram municípios com frota de combustível registrada maior que zero — o mesmo mínimo dos rankings de proporção de motos e de caminhões —, para que bases vazias não distorçam o percentual. Municípios muito pequenos ainda podem aparecer com percentuais altos sobre poucas unidades.`;
+    const descricao = lider
+      ? `Cidades com maior proporção de elétricos e híbridos (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
+      : `Cidades com maior proporção de veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-proporcao-eletricos/`;
+    const titulo =
+      "Cidades com maior proporção de veículos elétricos e híbridos no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c, i) => {
+      const eletrificados = Number(c.eletrificados) || 0;
+      const pctFmt = formatarParticipacao(Number(c.participacaoPct) || 0);
+      return {
+        rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+        total: eletrificados,
+        quantidade: `${pctFmt}% · ${formatarNumero(eletrificados)} ${rotuloEletricosHibridos(eletrificados)}`,
+        href: c.href,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual cidade tem a maior proporção de elétricos e híbridos na frota?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}, dados oficiais de combustíveis), ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% da frota em elétricos e híbridos (${formatarNumero(lider.eletrificados)} veículos registrados).`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros calcula a proporção de elétricos e híbridos por município?",
+        resposta: `Os números vêm dos dados oficiais de combustíveis da SENATRAN, competência ${competenciaRotulo}. Somamos as categorias elétricas e híbridas oficiais — as mesmas do ranking interativo (gasolina/elétrico, elétrico fonte externa/interna, híbrido, híbrido plug-in, etanol/elétrico, etc.). Diesel/elétrico fica no grupo diesel e não entra. A proporção (%) é elétricos e híbridos divididos pelo total de combustível do próprio município × 100. A ordenação usa essa %, não a quantidade absoluta.`,
+      },
+      {
+        pergunta:
+          "Por que só entram municípios com frota de combustível registrada?",
+        resposta:
+          "É o mesmo critério dos rankings de proporção de motos e de caminhões: sem frota no denominador não dá para calcular um percentual. Municípios sem registro de combustível na SENATRAN ficam de fora. Ainda assim, cidades com poucas unidades podem ter percentuais altos — o painel interativo permite filtrar por população e UF.",
+      },
+      {
+        pergunta:
+          "Por que municípios pequenos podem liderar o ranking de proporção de elétricos?",
+        resposta:
+          "A proporção é percentual sobre a frota de combustível do próprio município. Bases menores podem concentrar elétricos e híbridos e gerar percentuais altos. No painel interativo é possível filtrar por população e UF.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de proporção de elétricos por município?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de proporção de elétricos por município.",
+      },
+    ];
+    const linksOutrosRankCidadesProporcaoEletricos = [
+      { href: "../", rotulo: "Hub de rankings" },
+      { href: "../../brasil/combustivel/", rotulo: "Frota por combustível" },
+      {
+        href: "../estados-proporcao-eletricos/",
+        rotulo: "Estados: proporção de elétricos e híbridos",
+      },
+      {
+        href: "../cidades-veiculos-eletricos/",
+        rotulo: "Cidades com maior participação de elétricos",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-proporcao-eletricos") &&
+          !l.href.includes("estados-proporcao-eletricos") &&
+          !l.href.includes("cidades-veiculos-eletricos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.eletrificados ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(
+            lider.nome,
+            lider.uf,
+            "% elétricos e híbridos",
+          )
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/municipios?indicador=eletricos",
+          rotulo:
+            "Abrir ranking interativo de proporção de elétricos por município →",
+        },
+      ],
+      destaquesTitulo:
+        "Top municípios por proporção de elétricos e híbridos na frota",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        {
+          nome: "Cidades: proporção de elétricos",
+          url: canonical,
+        },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesProporcaoEletricos,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/combustivel/", rotulo: "Combustível" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios?indicador=eletricos",
+            rotulo: "Painel de municípios (proporção de elétricos)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesProporcaoEletricos,
+      ),
+      faq,
+      datasetNome: `Cidades com maior proporção de veículos elétricos e híbridos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-proporcao-eletricos/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -16427,6 +16613,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-proporcao-eletricos/",
         rotulo: "Estados: proporção de elétricos e híbridos",
+      },
+      {
+        href: "../rankings/cidades-proporcao-eletricos/",
+        rotulo: "Cidades: proporção de elétricos e híbridos",
       },
       {
         href: "../rankings/cidades-crescimento-frota/",
