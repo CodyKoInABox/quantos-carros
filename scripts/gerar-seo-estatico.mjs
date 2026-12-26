@@ -17483,8 +17483,10 @@ export function gerarSeoEstatico({
           "As três: a coluna começa pela proporção (%) — critério de ordenação — depois a quantidade absoluta de veículos flex e a frota total de combustível do município segundo os mesmos dados oficiais.",
       },
       {
-        pergunta: "Posso abrir o mapa interativo de proporção de flex?",
-        resposta: "Sim. Use o botão Abrir mapa de proporção de veículos flex.",
+        pergunta:
+          "Posso abrir o ranking interativo de proporção de flex por município?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de proporção de flex por município.",
       },
     ];
     const linksOutrosRankCidadesProporcaoFlex = [
@@ -17530,8 +17532,9 @@ export function gerarSeoEstatico({
       fonteUrl,
       ctas: [
         {
-          href: "../../#/?metrica=pct&dim=combustivel&valor=alcool-gasolina",
-          rotulo: "Abrir mapa de proporção de veículos flex →",
+          href: "../../#/ranking/municipios?indicador=flex-pct",
+          rotulo:
+            "Abrir ranking interativo de proporção de flex por município →",
         },
       ],
       destaquesTitulo: "Top municípios por proporção de veículos flex na frota",
@@ -17556,8 +17559,8 @@ export function gerarSeoEstatico({
           { href: "../../brasil/combustivel/", rotulo: "Combustível" },
           { href: "../../brasil/", rotulo: "Brasil" },
           {
-            href: "../../#/?metrica=pct&dim=combustivel&valor=alcool-gasolina",
-            rotulo: "Mapa (proporção de flex)",
+            href: "../../#/ranking/municipios?indicador=flex-pct",
+            rotulo: "Painel de municípios (proporção de flex)",
           },
           { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
           { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },

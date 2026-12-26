@@ -1471,7 +1471,7 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-flex/",
     );
-    // `flex-pct` zera tipo (SO_TOTAL); asc / municípios → SPA / hub.
+    // `flex-pct` zera tipo (SO_TOTAL); asc → SPA; municípios → página estática.
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "flex-pct",
@@ -1491,7 +1491,7 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         indicadorRanking: "flex-pct",
       }),
     ).toBe(
-      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-flex/",
     );
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
@@ -2549,7 +2549,17 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
       }),
     ).toMatch(/estados com maior proporção de carros flex/i);
     expect(
+      tituloRankingTerritorioBusca("municipios", {
+        indicadorRanking: "flex-pct",
+      }),
+    ).toMatch(/cidades com maior proporção de carros flex/i);
+    expect(
       descricaoRankingTerritorioBusca("estados", {
+        indicadorRanking: "flex-pct",
+      }),
+    ).toMatch(/proporção de (carros|veículos) flex|alcool-gasolina|flex/i);
+    expect(
+      descricaoRankingTerritorioBusca("municipios", {
         indicadorRanking: "flex-pct",
       }),
     ).toMatch(/proporção de (carros|veículos) flex|alcool-gasolina|flex/i);
@@ -2559,8 +2569,13 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
       }),
     ).toBe("#/ranking/estados?indicador=flex-pct");
     expect(
+      hashRankingTerritorioSeo("#/ranking/municipios", {
+        indicadorRanking: "flex-pct",
+      }),
+    ).toBe("#/ranking/municipios?indicador=flex-pct");
+    expect(
       recorteRankingSeo({ indicadorRanking: "flex-pct" }, "municipios"),
-    ).toEqual({ indicador: null, tipo: null });
+    ).toEqual({ indicador: "flex-pct", tipo: null });
     expect(
       descricaoRankingTerritorioBusca("municipios", {
         indicadorRanking: "eletricos-pct",
@@ -3028,7 +3043,7 @@ describe("seo-metadados — diesel-pct estados/cidades-proporcao-diesel", () => 
   });
 });
 
-describe("seo-metadados — flex-pct estados-proporcao-flex", () => {
+describe("seo-metadados — flex-pct estados/cidades-proporcao-flex", () => {
   it("flex-pct: canonical, título e description alinham à página estática", () => {
     const flex = frasesSeoPorRota(lerRota("#/ranking/estados"), {
       indicadorRanking: "flex-pct",
@@ -3039,6 +3054,18 @@ describe("seo-metadados — flex-pct estados-proporcao-flex", () => {
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-flex/",
     );
     expect(flex.hash).toBe("#/ranking/estados?indicador=flex-pct");
+
+    const flexMun = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      indicadorRanking: "flex-pct",
+    });
+    expect(flexMun.titulo).toMatch(
+      /Cidades com maior proporção de carros flex/i,
+    );
+    expect(flexMun.descricao).toMatch(/flex|alcool-gasolina/i);
+    expect(flexMun.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-flex/",
+    );
+    expect(flexMun.hash).toBe("#/ranking/municipios?indicador=flex-pct");
 
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
@@ -3053,6 +3080,14 @@ describe("seo-metadados — flex-pct estados-proporcao-flex", () => {
     });
     expect(comRegiao.url).toBeUndefined();
     expect(comRegiao.hash).toBe("#/ranking/estados?indicador=flex-pct");
+
+    const comUf = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      indicadorRanking: "flex-pct",
+      rankingFiltroExtra: true,
+      uf: "SP",
+    });
+    expect(comUf.url).toBeUndefined();
+    expect(comUf.hash).toBe("#/ranking/municipios?indicador=flex-pct");
   });
 });
 

@@ -661,7 +661,7 @@ function notas(
     );
   if (e.indicador === "flex-pct")
     itens.push(
-      "Flex: só a categoria oficial Álcool / Gasolina (flex) da SENATRAN (slug alcool-gasolina). Misturas flex + GNV e híbrido flex ficam de fora. A % é flex ÷ total de combustível da UF.",
+      "Flex: só a categoria oficial Álcool / Gasolina (flex) da SENATRAN (slug alcool-gasolina). Misturas flex + GNV e híbrido flex ficam de fora. A % é flex ÷ total de combustível da UF, agregado a partir do arquivo de combustível por município.",
     );
   if (e.indicador === "idade-media")
     itens.push(

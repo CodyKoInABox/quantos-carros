@@ -84,6 +84,20 @@ describe("formatarValor (ranking municípios) — participações minúsculas", 
     );
   });
 
+  it("flex-pct: mesmo piso e 2 casas de pct", () => {
+    const estadoFlexPct = {
+      ...ESTADO_MUNICIPIOS,
+      indicador: "flex-pct" as const,
+    };
+    expect(formatarValorMunicipios(linhaMun(0), estadoFlexPct)).toBe("0,00%");
+    expect(formatarValorMunicipios(linhaMun(0.004), estadoFlexPct)).toBe(
+      "< 0,01%",
+    );
+    expect(formatarValorMunicipios(linhaMun(12.34), estadoFlexPct)).toBe(
+      "12,34%",
+    );
+  });
+
   it("variação com sinal não usa o piso de participação", () => {
     expect(formatarValorMunicipios(linhaMun(0.05), estadoVar)).toMatch(/^\+/);
     expect(formatarValorMunicipios(linhaMun(0.05), estadoVar)).not.toBe(
