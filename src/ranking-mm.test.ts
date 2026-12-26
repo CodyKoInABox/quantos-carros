@@ -21,6 +21,7 @@ import {
   MINIMOS_MM,
   minimoAutomaticoAplicado,
   minimoEfetivo,
+  comModeloEfetivoRankingMM,
   montarRankingMM,
   ORDENS_COLUNAS_MM,
   ordensDisponiveis,
@@ -705,7 +706,7 @@ describe("URL", () => {
     expect(hashRankingMM(null, e({ tipo: "modelos" }))).toBe(
       "#/ranking?tipo=modelos",
     );
-    // Sem tipo explícito, exclusivas=1 implica visão de modelos
+    // Sem tipo explícito, exclusivas=1 implica visão de modelos + com_modelo
     expect(lerEstadoRankingMM("#/ranking?exclusivas=1")).toEqual(
       esperadoMM({
         tipo: "modelos",
@@ -713,12 +714,12 @@ describe("URL", () => {
         min: null,
         q: "",
         exclusivas: "carros",
-        comModelo: false,
+        comModelo: true,
       }),
     );
     expect(
       hashRankingMM("SP", e({ tipo: "modelos", exclusivas: "carros", q: "p" })),
-    ).toBe("#/ranking/sp?tipo=modelos&exclusivas=1&q=p");
+    ).toBe("#/ranking/sp?tipo=modelos&exclusivas=1&com_modelo=1&q=p");
     // Motos: query própria; ?exclusivas=carros também lê como carros
     expect(
       lerEstadoRankingMM("#/ranking?tipo=marcas&exclusivas=motos"),
@@ -829,6 +830,113 @@ describe("filtro só exclusivas", () => {
     expect(
       nomes(montarRankingMM(marcasExc, e({ tipo: "marcas" }), null, "marcas")),
     ).toHaveLength(7);
+  });
+
+  it('modelos + exclusivas exclui "Sem modelo informado" sem ?com_modelo=1', () => {
+    const comSemModelo: ItemRankingMM[] = [
+      ...modelosExc,
+      {
+        id: 20,
+        nome: "Ferrari Sem modelo informado",
+        chave: "ferrari/sem-modelo-informado",
+        qtd: 9,
+      },
+      {
+        id: 21,
+        nome: "Porsche Sem modelo informado",
+        chave: "porsche/sem-modelo-informado",
+        qtd: 8,
+      },
+      {
+        id: 22,
+        nome: "Harley-Davidson Sem modelo informado",
+        chave: "harley-davidson/sem-modelo-informado",
+        qtd: 7,
+      },
+      {
+        id: 23,
+        nome: "Ducati Sem modelo informado",
+        chave: "ducati/sem-modelo-informado",
+        qtd: 6,
+      },
+      {
+        id: 24,
+        nome: "Volkswagen Sem modelo informado",
+        chave: "volkswagen/sem-modelo-informado",
+        qtd: 100,
+      },
+    ];
+
+    // Hash sem &com_modelo=1: estado efetivo liga o filtro (checkbox/URL).
+    for (const hash of [
+      "#/ranking?tipo=modelos&exclusivas=carros",
+      "#/ranking?tipo=modelos&exclusivas=1",
+      "#/ranking?tipo=modelos&exclusivas=motos",
+    ] as const) {
+      const est = lerEstadoRankingMM(hash);
+      expect(est.tipo).toBe("modelos");
+      expect(est.comModelo).toBe(true);
+      expect(comModeloEfetivoRankingMM(est)).toBe(true);
+      expect(hashRankingMM(null, est)).toContain("com_modelo=1");
+    }
+
+    const carros = lerEstadoRankingMM(
+      "#/ranking?tipo=modelos&exclusivas=carros",
+    );
+    expect(carros.exclusivas).toBe("carros");
+    const nomesCarros = nomes(
+      montarRankingMM(
+        comSemModelo,
+        { ...carros, comModelo: false },
+        null,
+        "modelos",
+      ),
+    );
+    expect(nomesCarros).toEqual([
+      "Porsche 911",
+      "Tesla Model 3",
+      "Ferrari 458",
+    ]);
+    expect(nomesCarros.every((n) => !/Sem modelo informado/i.test(n))).toBe(
+      true,
+    );
+
+    const motos = lerEstadoRankingMM("#/ranking?tipo=modelos&exclusivas=motos");
+    expect(motos.exclusivas).toBe("motos");
+    const nomesMotos = nomes(
+      montarRankingMM(
+        comSemModelo,
+        { ...motos, comModelo: false },
+        null,
+        "modelos",
+      ),
+    );
+    expect(nomesMotos).toEqual(["Ducati Panigale"]);
+    expect(nomesMotos.every((n) => !/Sem modelo informado/i.test(n))).toBe(
+      true,
+    );
+
+    // ?com_modelo=1 continua idempotente com exclusivas.
+    const comParam = lerEstadoRankingMM(
+      "#/ranking?tipo=modelos&exclusivas=carros&com_modelo=1",
+    );
+    expect(comParam).toMatchObject({
+      tipo: "modelos",
+      exclusivas: "carros",
+      comModelo: true,
+    });
+    expect(hashRankingMM(null, comParam)).toBe(
+      "#/ranking?tipo=modelos&exclusivas=1&com_modelo=1",
+    );
+
+    // Sem exclusivas, modelos sem ?com_modelo=1 ainda mostram a entrada genérica.
+    const regular = lerEstadoRankingMM("#/ranking?tipo=modelos");
+    expect(regular.comModelo).toBe(false);
+    expect(
+      nomes(montarRankingMM(comSemModelo, regular, null, "modelos")).some((n) =>
+        /Sem modelo informado/i.test(n),
+      ),
+    ).toBe(true);
   });
 
   it("com exclusivas + ordem por idade, mínimo automático não zera a lista", () => {

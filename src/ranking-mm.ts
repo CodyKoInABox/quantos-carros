@@ -247,9 +247,24 @@ export interface EstadoRankingMM {
   exclusivas: false | TipoExclusivo;
   /**
    * Na aba Modelos, ignora entradas `"Sem modelo informado"` (`?com_modelo=1`).
-   * Desligado por padrão (total oficial SENATRAN).
+   * Desligado por padrão (total oficial SENATRAN), exceto com `exclusivas`
+   * ativo — aí o filtro fica ligado (páginas estáticas de modelos exclusivos
+   * nunca listam `"Sem modelo informado"`).
    */
   comModelo: boolean;
+}
+
+/**
+ * Efeito do filtro Ignorar `"Sem modelo informado"` no ranking MM.
+ * Ligado com `?com_modelo=1` ou, na aba modelos com `exclusivas` (carros/motos),
+ * por padrão — alinhado às páginas estáticas de modelos exclusivos.
+ */
+export function comModeloEfetivoRankingMM(
+  e: Pick<EstadoRankingMM, "tipo" | "exclusivas" | "comModelo">,
+  tipo: TipoRankingMM = e.tipo === "marcas" ? "marcas" : "modelos",
+): boolean {
+  if (e.comModelo) return true;
+  return tipo === "modelos" && e.exclusivas !== false;
 }
 
 export const ESTADO_MM_PADRAO: EstadoRankingMM = {
@@ -494,6 +509,9 @@ export function lerEstadoRankingMM(hash: string): EstadoRankingMM {
     (p.get("q") ?? "") !== "";
   if (e.tipo === null && (tipo === "marcas" || tipo === "modelos" || outros))
     e.tipo = "modelos";
+  // Modelos exclusivos: nunca mostrar "Sem modelo informado" por padrão
+  // (espelha /rankings/modelos-*-exclusiv*/ e deixa o checkbox coerente).
+  if (e.tipo === "modelos" && e.exclusivas !== false) e.comModelo = true;
   if (e.tipo !== null) e.q = (p.get("q") ?? "").trim().slice(0, 80);
   return e;
 }
@@ -550,7 +568,10 @@ export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
   if (e.min !== null) p.set("min", String(e.min));
   const exc = valorQueryExclusivasMM(e.exclusivas);
   if (exc) p.set("exclusivas", exc);
-  if (e.tipo === "modelos") aplicarComModeloEmParams(p, e.comModelo);
+  if (e.tipo === "modelos") {
+    // Exclusivas força o filtro (URL canônica com ?com_modelo=1; idempotente).
+    aplicarComModeloEmParams(p, comModeloEfetivoRankingMM(e, "modelos"));
+  }
   if (e.q.trim()) p.set("q", e.q.trim());
   return base + "?" + p.toString().replace(/\+/g, "%20");
 }
@@ -716,9 +737,10 @@ export function montarRankingMM(
   const coluna = ehColunaOrdemRankingMM(e.ordenarPor) ? e.ordenarPor : "qtd";
   const linhas: LinhaRankingMM[] = [];
   let semValor = 0;
+  const ignoraSemModelo = comModeloEfetivoRankingMM(e, tipo);
   for (const it of itens) {
     if (it.qtd < min) continue;
-    if (e.comModelo && itemRankingSemModeloInformado(tipo, it)) continue;
+    if (ignoraSemModelo && itemRankingSemModeloInformado(tipo, it)) continue;
     if (e.exclusivas) {
       const cat = buscarCatalogoExclusivo(slugMarcaDoItem(tipo, it));
       if (!cat || tipoExclusivoDaCategoria(cat.categoria) !== e.exclusivas)

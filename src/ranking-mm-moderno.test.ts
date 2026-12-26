@@ -147,6 +147,20 @@ describe("?com_modelo=1 em controles, contagens e atalhos", () => {
     ).not.toContain("com_modelo");
   });
 
+  it("exclusivas em modelos liga com_modelo e marca o checkbox", () => {
+    for (const hash of [
+      "#/ranking?tipo=modelos&exclusivas=carros",
+      "#/ranking?tipo=modelos&exclusivas=motos",
+    ] as const) {
+      const e = lerEstadoRankingMM(hash);
+      expect(e.comModelo).toBe(true);
+      expect(hashRankingMM(null, e)).toContain("com_modelo=1");
+      const html = controlesMM(e, null);
+      expect(html).toMatch(/id="rmm-com-modelo"[^>]*checked/);
+      expect(html).not.toMatch(/id="rmm-com-modelo"[^>]*disabled/);
+    }
+  });
+
   it("montarRankingMM e KPIs ignoram Sem modelo informado", () => {
     const off = montarRankingMM(
       itens,
