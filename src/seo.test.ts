@@ -22,6 +22,7 @@ import {
   cortarNoLimiteSeo,
   filtrosRankingDoHash,
   filtrosRankingMmDoHash,
+  inserirEscopoNoTituloSeo,
   itensCompararDoHash,
   jsonLdBreadcrumb,
   jsonLdWebPage,
@@ -32,6 +33,8 @@ import {
   sanitizarDescricaoSeo,
   sanitizarTituloSeo,
   textoSeoLimpo,
+  tituloDocumentRankingMm,
+  tituloDocumentRankingTerritorio,
 } from "./seo-meta";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -1619,6 +1622,90 @@ describe("seo-meta — metadados por rota", () => {
       {},
     );
     expect(filtrosRankingDoHash("#/ranking/estados?tipo=foo")).toEqual({});
+  });
+
+  it("document.title após render do ranking territorial respeita ?indicador=/?tipo=", () => {
+    const genericoMun = /^Ranking de municípios – Brasil/;
+    const genericoEst = /^Ranking de estados – Brasil/;
+    const casos: {
+      hash: string;
+      pagina: "ranking-municipios" | "ranking-estados";
+      titulo: RegExp;
+    }[] = [
+      {
+        hash: "#/ranking/municipios?indicador=automoveis-por-mil",
+        pagina: "ranking-municipios",
+        titulo: /cidades com mais carros por habitante/i,
+      },
+      {
+        hash: "#/ranking/municipios?tipo=caminhao",
+        pagina: "ranking-municipios",
+        titulo: /cidades com mais caminhões/i,
+      },
+      {
+        hash: "#/ranking/estados?indicador=automoveis-por-mil",
+        pagina: "ranking-estados",
+        titulo: /estados com mais carros por habitante/i,
+      },
+    ];
+
+    for (const c of casos) {
+      // main.ts aplica SEO; a página reafirma o título ao terminar o render.
+      const doc = { title: "", querySelector: () => null };
+      atualizarMetaPorRota(lerRota(c.hash), doc, { hash: c.hash });
+      expect(doc.title, c.hash + " (meta)").toMatch(c.titulo);
+
+      doc.title = tituloDocumentRankingTerritorio(c.pagina, {
+        hash: c.hash,
+        lugar: "Brasil",
+      });
+      expect(doc.title, c.hash + " (após render)").toMatch(c.titulo);
+      expect(doc.title, c.hash).not.toMatch(
+        c.pagina === "ranking-municipios" ? genericoMun : genericoEst,
+      );
+    }
+
+    // UF/região: filtro SEO + escopo, sem cair no genérico antigo.
+    const comUf = tituloDocumentRankingTerritorio("ranking-municipios", {
+      hash: "#/ranking/municipios?indicador=automoveis-por-mil&uf=sc",
+      lugar: "Santa Catarina",
+    });
+    expect(comUf).toMatch(/carros por habitante/i);
+    expect(comUf).toContain("Santa Catarina");
+    expect(comUf).toMatch(/Quantos Carros$/);
+    expect(comUf).not.toMatch(genericoMun);
+
+    const hubComRegiao = tituloDocumentRankingTerritorio("ranking-estados", {
+      hash: "#/ranking/estados",
+      lugar: "Sul",
+    });
+    expect(hubComRegiao).toContain("Sul");
+    expect(hubComRegiao).toMatch(/Ranking de estados com mais carros/i);
+    expect(inserirEscopoNoTituloSeo("Só o hub", "Brasil")).toBe("Só o hub");
+  });
+
+  it("páginas de ranking usam título SEO dinâmico (não genérico hardcoded)", () => {
+    const mun = lerRaiz("src/pagina-ranking-municipios.ts");
+    const est = lerRaiz("src/pagina-ranking-estados.ts");
+    const mm = lerRaiz("src/pagina-ranking.ts");
+    expect(mun).toContain("tituloDocumentRankingTerritorio");
+    expect(est).toContain("tituloDocumentRankingTerritorio");
+    expect(mm).toContain("tituloDocumentRankingMm");
+    expect(mun).not.toMatch(
+      /document\.title\s*=\s*tituloPagina\(\s*"Ranking de municípios"/,
+    );
+    expect(est).not.toMatch(
+      /document\.title\s*=\s*tituloPagina\(\s*"Ranking de estados"/,
+    );
+    expect(mm).not.toMatch(
+      /document\.title\s*=\s*tituloPagina\(\s*"Catálogo de Marcas e Modelos"/,
+    );
+    expect(tituloDocumentRankingMm(null, "#/ranking?tipo=modelos")).toMatch(
+      /modelos mais registrados/i,
+    );
+    expect(tituloDocumentRankingMm("sp", "#/ranking/sp?tipo=marcas")).toMatch(
+      /marcas mais registradas/i,
+    );
   });
 
   it("#/ranking e #/ranking/:uf personalizam SEO com ?tipo=marcas|modelos", () => {

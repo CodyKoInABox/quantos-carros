@@ -29,7 +29,7 @@ import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { limparCacheCartaoRanking } from "./cartao-ranking-dados";
 import { htmlTerritorioNaoEncontrado } from "./estado-vazio";
 import { renderizarSkeletonPagina } from "./skeleton";
-import { tituloPagina } from "./titulos";
+import { tituloDocumentRankingMm } from "./seo-meta";
 import {
   HASH_DESTAQUES,
   hashEstado,
@@ -586,7 +586,7 @@ export async function renderizarRanking(
       void aplicarFotos(container, () => id === renderAtual);
     };
     render();
-    document.title = tituloPagina("Catálogo de Marcas e Modelos", nomeLugar(c));
+    document.title = tituloDocumentRankingMm(c.uf, window.location.hash);
     const caminho = window.location.hash.split("?")[0]!;
     if (ultimoCaminho !== caminho) window.scrollTo(0, 0);
     ultimoCaminho = caminho;

@@ -312,6 +312,54 @@ export function itensCompararDoHash(
   }
 }
 
+/**
+ * Insere o recorte territorial (UF/região) antes de ` – Quantos Carros`.
+ * Sem escopo (vazio/`Brasil`) devolve o título intacto.
+ */
+export function inserirEscopoNoTituloSeo(
+  titulo: string,
+  escopo: string,
+): string {
+  const lugar = escopo.trim();
+  if (!lugar || lugar === "Brasil") return titulo;
+  const sufixo = ` – ${NOME_SITE}`;
+  if (titulo.endsWith(sufixo)) {
+    return `${titulo.slice(0, -sufixo.length)} – ${lugar}${sufixo}`;
+  }
+  return `${titulo} – ${lugar}`;
+}
+
+/**
+ * `document.title` dos rankings territoriais após o render da página.
+ * Reusa `metaPorRota` (`?indicador=` / `?tipo=`) e preserva UF/região.
+ */
+export function tituloDocumentRankingTerritorio(
+  pagina: "ranking-municipios" | "ranking-estados",
+  opcoes: { hash?: string; lugar?: string } = {},
+): string {
+  const hashPadrao =
+    pagina === "ranking-municipios"
+      ? "#/ranking/municipios"
+      : "#/ranking/estados";
+  const hash = opcoes.hash?.trim() || hashPadrao;
+  const meta = metaPorRota({ pagina }, filtrosRankingDoHash(hash));
+  return inserirEscopoNoTituloSeo(meta.titulo, opcoes.lugar ?? "");
+}
+
+/**
+ * `document.title` de `#/ranking` / `#/ranking/:uf` após o render.
+ * Reusa `metaPorRota` (`?tipo=marcas|modelos`); a UF já entra no SEO.
+ */
+export function tituloDocumentRankingMm(
+  uf: string | null,
+  hash?: string,
+): string {
+  const hashPadrao = uf ? `#/ranking/${uf.toLowerCase()}` : "#/ranking";
+  const h = hash?.trim() || hashPadrao;
+  return metaPorRota({ pagina: "ranking", uf }, filtrosRankingMmDoHash(h))
+    .titulo;
+}
+
 /** Extrai UF de um rótulo `"Nome (UF)"` quando presente. */
 function ufDeRotuloMunicipio(rotulo: string): string | null {
   const m = /\(([A-Za-z]{2})\)\s*$/u.exec(rotulo.trim());
