@@ -1628,6 +1628,7 @@ export type IndicadorRankingSeo =
   | "crescimento"
   | "eletricos"
   | "eletricos-pct"
+  | "diesel-pct"
   | "idade-media"
   | "tipo-pct";
 
@@ -1830,6 +1831,7 @@ const INDICADORES_RANKING_SO_TOTAL = new Set<IndicadorRankingSeo>([
   "crescimento",
   "eletricos",
   "eletricos-pct",
+  "diesel-pct",
   "idade-media",
 ]);
 
@@ -1874,6 +1876,7 @@ export function indicadorRankingSeoValido(
     s === "crescimento" ||
     s === "eletricos" ||
     s === "eletricos-pct" ||
+    s === "diesel-pct" ||
     s === "idade-media" ||
     s === "tipo-pct"
   ) {
@@ -1899,8 +1902,8 @@ export function rotuloTipoRankingSeo(slug: string): string {
 /**
  * Recorte SEO efetivo dos rankings territoriais após reconciliar
  * indicador × tipo (mesma regra da SPA: indicadores SO_TOTAL zeram o tipo).
- * Com `escopo: "municipios"`, `idade-media` é descartado (só existe nos
- * estados — a SPA cai no ranking padrão de frota total).
+ * Com `escopo: "municipios"`, `idade-media` e `diesel-pct` são descartados
+ * (só existem nos estados — a SPA cai no ranking padrão de frota total).
  */
 export function recorteRankingSeo(
   ctx: ContextoSeoMetadados,
@@ -1910,9 +1913,12 @@ export function recorteRankingSeo(
   tipo: string | null;
 } {
   let indicador = indicadorRankingSeoValido(ctx.indicadorRanking);
-  // `idade-media` só existe no ranking de estados; em municípios a SPA cai
-  // para `total` — hash/canonical/título acompanham.
-  if (escopo === "municipios" && indicador === "idade-media") {
+  // `idade-media` / `diesel-pct` só existem no ranking de estados; em
+  // municípios a SPA cai para `total` — hash/canonical/título acompanham.
+  if (
+    escopo === "municipios" &&
+    (indicador === "idade-media" || indicador === "diesel-pct")
+  ) {
     indicador = null;
   }
   let tipo = tipoRankingSeoValido(ctx.tipoRanking);
@@ -2108,6 +2114,7 @@ export function rankingFiltroExtraDoHash(
  * - `tipo=caminhao&indicador=tipo-pct` → `cidades-proporcao-caminhoes` / `estados-proporcao-caminhoes`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - `indicador=eletricos-pct` → `cidades-proporcao-eletricos` / `estados-proporcao-eletricos`
+ * - `indicador=diesel-pct` (só estados) → `estados-proporcao-diesel`
  * - `indicador=idade-media` (só estados, padrão / asc) → `estados-frota-mais-nova`
  * - `indicador=idade-media` + `ord=valor-desc` (só estados) → `estados-frota-mais-antiga`
  * - `indicador=crescimento` → `cidades-crescimento-frota` / `estados-crescimento-frota`
@@ -2210,6 +2217,12 @@ export function urlCanonicoRankingTerritorioSeo(
     return escopo === "municipios"
       ? `${URL_SITE}rankings/cidades-proporcao-eletricos/`
       : `${URL_SITE}rankings/estados-proporcao-eletricos/`;
+  }
+
+  // % diesel só no ranking de estados (`dim/nacional.json` por UF).
+  // Em municípios `recorteRankingSeo` já zera o indicador (hub padrão).
+  if (indicador === "diesel-pct" && escopo === "estados") {
+    return `${URL_SITE}rankings/estados-proporcao-diesel/`;
   }
 
   // Idade média só existe no ranking de estados (`dim/nacional.json` por UF).
@@ -2364,6 +2377,11 @@ export function comparativoRankingTerritorioSeo(
     return asc
       ? "menor proporção de elétricos"
       : "maior % de elétricos e híbridos";
+  }
+  if (indicador === "diesel-pct") {
+    return asc
+      ? "menor proporção de veículos a diesel"
+      : "maior proporção de veículos a diesel";
   }
   if (indicador === "idade-media") {
     // Padrão SPA / asc = frota mais nova; `ord=valor-desc` = mais antiga.
@@ -2529,6 +2547,15 @@ export function tituloRankingTerritorioBusca(
     candidatos.push(`Frota mais ${alvo} por estado`);
   }
 
+  // % diesel nacional: alinhar ao H1 de estados-proporcao-diesel.
+  if (indicador === "diesel-pct" && escopo === "estados" && !comGeo && !asc) {
+    candidatos.push(
+      "Estados com maior proporção de veículos a diesel no Brasil",
+    );
+    candidatos.push("Estados com maior proporção de veículos a diesel");
+    candidatos.push("Maior proporção de diesel por estado");
+  }
+
   // Sem "Ranking de" primeiro quando há porte/geo — cabe o detalhe no SERP.
   for (const s of sujeitos) {
     candidatos.push(`${capitalizarSeo(s)} com ${comparativo}`);
@@ -2673,6 +2700,17 @@ export function descricaoRankingTerritorioBusca(
         ? `Ranking de ${sujeito} com ${comparativo}: menor participação de elétricos e híbridos na frota — SENATRAN e IBGE.`
         : `Ranking de ${sujeito} com maior participação de elétricos e híbridos na frota — SENATRAN e IBGE.`,
       `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+    );
+  }
+  if (indicador === "diesel-pct") {
+    return escolher(
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo} no Brasil — menor participação de veículos a diesel na frota (categoria Diesel SENATRAN), com população do IBGE.`
+        : `Estados com maior proporção de veículos a diesel no Brasil — categoria Diesel SENATRAN (slug diesel), com população do IBGE.`,
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo}: menor participação de diesel na frota — SENATRAN e IBGE.`
+        : `Ranking de ${sujeito} com maior proporção de veículos a diesel na frota — SENATRAN e IBGE.`,
+      `${quem} com ${comparativo} — ranking SENATRAN (combustível) e IBGE.`,
     );
   }
   if (indicador === "idade-media") {

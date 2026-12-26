@@ -15,6 +15,7 @@ import {
   ESTADO_PADRAO,
   ORDENS_RANKING_ESTADOS,
   PRESETS_RANKING_ESTADOS,
+  SLUGS_DIESEL,
   SLUGS_ELETRICOS,
   aoMudarIndicador,
   aoMudarTipo,
@@ -22,6 +23,7 @@ import {
   atalhoCompararTopEstadosRanking,
   botaoSortearDueloEstados,
   criterioOrientacaoEstados,
+  dieselPctPorUf,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
   ehRotaRankingEstados,
@@ -450,6 +452,87 @@ describe("indicadores", () => {
       montarRankingEstados(dados, estado({ indicador: "idade-media" })),
     ).toThrow(/Dimensões nacionais/);
   });
+
+  it("diesel-pct: slug diesel em nacional.json, valor-desc/asc e hash estável", () => {
+    expect(SLUGS_DIESEL).toEqual(["diesel"]);
+    expect(categorias).toContain("diesel");
+    const m = dieselPctPorUf(nacionalDim, categorias);
+    expect(m.size).toBe(27);
+    expect(m.get("MT")!).toBeGreaterThan(m.get("RJ")!);
+    const combMt = nacionalDim.ufs.MT!.combustivel!;
+    const idx = categorias.indexOf("diesel");
+    const esperadoMt =
+      (combMt[idx]! / combMt.reduce((a, v) => a + (Number(v) || 0), 0)) * 100;
+    expect(m.get("MT")!).toBeCloseTo(esperadoMt, 9);
+
+    const desc = montarRankingEstados(
+      dados,
+      estado({ indicador: "diesel-pct" }),
+      extras,
+    );
+    expect(desc.linhas).toHaveLength(27);
+    expect(desc.semValor).toHaveLength(0);
+    expect(desc.linhas.every((l) => l.valor! >= 0 && l.valor! <= 100)).toBe(
+      true,
+    );
+    for (let i = 1; i < desc.linhas.length; i++) {
+      expect(desc.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        desc.linhas[i]!.valor!,
+      );
+    }
+    expect(desc.linhas[0]!.uf).toBe("MT");
+    expect(desc.linhas.find((l) => l.uf === "MT")!.valor!).toBeCloseTo(
+      m.get("MT")!,
+      9,
+    );
+
+    const asc = montarRankingEstados(
+      dados,
+      estado({ indicador: "diesel-pct", ordem: "asc" }),
+      extras,
+    );
+    expect(asc.linhas[0]!.uf).toBe("RJ");
+    for (let i = 1; i < asc.linhas.length; i++) {
+      expect(asc.linhas[i - 1]!.valor!).toBeLessThanOrEqual(
+        asc.linhas[i]!.valor!,
+      );
+    }
+
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?indicador=diesel-pct"),
+    ).toMatchObject({
+      indicador: "diesel-pct",
+      ordem: "desc",
+      ordenarPor: "valor",
+    });
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?indicador=diesel-pct&ord=valor-asc",
+      ),
+    ).toMatchObject({
+      indicador: "diesel-pct",
+      ordem: "asc",
+      ordenarPor: "valor",
+    });
+    expect(hashRankingEstados(estado({ indicador: "diesel-pct" }))).toBe(
+      "#/ranking/estados?indicador=diesel-pct",
+    );
+    expect(
+      hashRankingEstados(estado({ indicador: "diesel-pct", ordem: "asc" })),
+    ).toBe("#/ranking/estados?indicador=diesel-pct&ord=valor-asc");
+    expect(infoIndicador("diesel-pct").formato).toBe("pct");
+    expect(infoIndicador("diesel-pct").extra).toBe("nacional");
+    expect(infoIndicador("diesel-pct").coluna).toBe("% de diesel");
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "diesel-pct" })),
+    ).toContain("maior proporção de veículos a diesel");
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "diesel-pct", ordem: "asc" })),
+    ).toContain("menor proporção de veículos a diesel");
+    expect(() =>
+      montarRankingEstados(dados, estado({ indicador: "diesel-pct" })),
+    ).toThrow(/Dimensões nacionais/);
+  });
 });
 
 describe("filtros e ordem", () => {
@@ -848,7 +931,10 @@ describe("tipo de veículo (SENATRAN)", () => {
     expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
       "idade-media",
     );
-    expect(indicadoresParaTipoEstados("TOTAL")).toHaveLength(9);
+    expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
+      "diesel-pct",
+    );
+    expect(indicadoresParaTipoEstados("TOTAL")).toHaveLength(10);
     expect(
       indicadoresParaTipoEstados("CAMINHAO", tipos).map((i) => i.chave),
     ).toEqual(["total", "por-mil", "tipo-pct"]);
@@ -894,6 +980,21 @@ describe("tipo de veículo (SENATRAN)", () => {
     const cidades = abasRanking("estados", null);
     expect(cidades).toContain('href="#/ranking/municipios"');
     expect(cidades).not.toContain("idade-media");
+  });
+
+  it("diesel-pct não vaza para o ranking de municípios", () => {
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?indicador=diesel-pct")
+        .indicador,
+    ).toBe("total");
+    expect(
+      hashRankingMunicipios(
+        lerEstadoRankingMunicipios("#/ranking/municipios?indicador=diesel-pct"),
+      ),
+    ).toBe("#/ranking/municipios");
+    expect(
+      indicadoresParaTipo("TOTAL").some((i) => i.chave === "diesel-pct"),
+    ).toBe(false);
   });
 
   it("total / por-mil / % da frota para CAMINHAO e CAMINHONETE", () => {

@@ -22,9 +22,11 @@ import {
   type EstadoOrdUrl,
 } from "./ordenacao-url";
 import {
+  INDICADOR_DIESEL_PCT,
   INDICADOR_IDADE_MEDIA,
   INDICADORES,
   PRESETS_RANKING_MUNICIPIOS,
+  SLUGS_DIESEL,
   SLUGS_ELETRICOS,
   aoMudarIndicador,
   aoMudarTipo,
@@ -178,8 +180,10 @@ export function proximaOrdemRankingEstados(
 }
 
 export {
+  INDICADOR_DIESEL_PCT,
   INDICADOR_IDADE_MEDIA,
   INDICADORES,
+  SLUGS_DIESEL,
   SLUGS_ELETRICOS,
   aoMudarIndicador,
   aoMudarTipo,
@@ -193,7 +197,8 @@ export {
 
 /**
  * Indicadores do select em `#/ranking/estados`.
- * Inclui `idade-media` (só estados; fora de `INDICADORES` municipais).
+ * Inclui `diesel-pct` e `idade-media` (só estados; fora de `INDICADORES`
+ * municipais).
  */
 export function indicadoresParaTipoEstados(
   tipo: string,
@@ -201,7 +206,7 @@ export function indicadoresParaTipoEstados(
 ): InfoIndicador[] {
   const base = indicadoresParaTipo(tipo, tipos);
   if (tipo !== "TOTAL") return base;
-  return [...base, INDICADOR_IDADE_MEDIA];
+  return [...base, INDICADOR_DIESEL_PCT, INDICADOR_IDADE_MEDIA];
 }
 
 export type { PresetRankingMunicipios };
@@ -315,6 +320,7 @@ export function lerEstadoRankingEstados(
   if (
     ind === "tipo-pct" ||
     ind === "idade-media" ||
+    ind === "diesel-pct" ||
     INDICADORES.some((i) => i.chave === ind)
   ) {
     indicador = ind as IndicadorEstados;
@@ -447,7 +453,7 @@ export interface ExtrasRankingEstados {
   nacional?: NacionalHistorico | null;
   /** Combustível por município e slugs, só para elétricos e híbridos. */
   combustivel?: { mapa: MapaDim; categorias: readonly string[] } | null;
-  /** Meta + agregados nacionais de dimensões, só para idade média. */
+  /** Meta + agregados nacionais de dimensões (`idade-media`, `diesel-pct`). */
   idade?: { meta: MetaDim; nacional: NacionalDim } | null;
 }
 
@@ -494,6 +500,34 @@ export function idadeMediaPorUf(
   for (const [uf, bruto] of Object.entries(nacional.ufs)) {
     const dims = decodificarDimensoes(meta, bruto);
     out.set(uf, idadeMediaAnos(dims?.anos.ano_fabricacao, anoRef));
+  }
+  return out;
+}
+
+/**
+ * Participação (%) de veículos a diesel na frota de cada UF — mesma conta
+ * de `/rankings/estados-proporcao-diesel/` (`SLUGS_DIESEL` / slug `diesel`
+ * sobre `dim/nacional.json` → `ufs[uf].combustivel`).
+ */
+export function dieselPctPorUf(
+  nacional: NacionalDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_DIESEL.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria diesel encontrada (slug diesel)");
+  const out = new Map<string, number | null>();
+  for (const [uf, bruto] of Object.entries(nacional.ufs)) {
+    const combustivel = bruto.combustivel;
+    if (!Array.isArray(combustivel) || combustivel.length === 0) {
+      out.set(uf, null);
+      continue;
+    }
+    const diesel = indices.reduce((a, i) => a + (combustivel[i] ?? 0), 0);
+    const total = combustivel.reduce((a, v) => a + (Number(v) || 0), 0);
+    out.set(uf, total > 0 ? (diesel / total) * 100 : null);
   }
   return out;
 }
@@ -561,6 +595,14 @@ function valoresDoIndicador(
     case "idade-media": {
       if (!extras.idade) throw new Error("Dimensões nacionais não carregadas");
       const m = idadeMediaPorUf(extras.idade.nacional, extras.idade.meta);
+      return (uf) => m.get(uf) ?? null;
+    }
+    case "diesel-pct": {
+      if (!extras.idade) throw new Error("Dimensões nacionais não carregadas");
+      const categorias = (
+        extras.idade.meta.dimensoes.combustivel?.categorias ?? []
+      ).map((c) => c.slug);
+      const m = dieselPctPorUf(extras.idade.nacional, categorias);
       return (uf) => m.get(uf) ?? null;
     }
   }

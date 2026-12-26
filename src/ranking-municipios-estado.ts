@@ -30,6 +30,7 @@ export type IndicadorMunicipios =
   | "crescimento"
   | "eletricos"
   | "eletricos-pct"
+  | "diesel-pct"
   | "idade-media"
   | "tipo-pct";
 
@@ -217,6 +218,14 @@ export const SLUGS_ELETRICOS: readonly string[] = [
   "etanol-eletrico",
   "hibrido-gas-natural-veicular",
 ];
+
+/**
+ * Categoria Diesel pura SENATRAN (`slug === "diesel"`, bruto `DIESEL`).
+ * Mesmo critério de Destaques, do grupo Diesel do comparador e das páginas
+ * estáticas `estados-proporcao-diesel` / `cidades-proporcao-diesel`.
+ * Misturas (`diesel-eletrico`, `diesel-gas-natural-*`) ficam de fora.
+ */
+export const SLUGS_DIESEL: readonly string[] = ["diesel"];
 
 /**
  * Evita estados impossíveis tipo×indicador.

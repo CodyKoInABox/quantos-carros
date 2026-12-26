@@ -175,7 +175,7 @@ async function carregarExtras(
     );
     return { combustivel: { mapa, categorias } };
   }
-  if (extra === "idade") {
+  if (extra === "idade" || extra === "nacional") {
     const [meta, nacional] = await Promise.all([
       carregarMetaDim(),
       carregarNacionalDim(),
@@ -654,6 +654,10 @@ function notas(
   if (e.indicador === "eletricos" || e.indicador === "eletricos-pct")
     itens.push(
       "Elétricos e híbridos: veículos com combustível elétrico ou híbrido (inclusive híbrido plug-in e flex híbrido), agregados por UF a partir do arquivo de combustível da SENATRAN.",
+    );
+  if (e.indicador === "diesel-pct")
+    itens.push(
+      "Diesel: só a categoria oficial Diesel da SENATRAN (slug diesel). Misturas diesel/elétrico e diesel/GNV ficam de fora. A % é diesel ÷ total de combustível da UF.",
     );
   if (e.indicador === "idade-media")
     itens.push(

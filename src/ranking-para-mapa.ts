@@ -23,6 +23,7 @@ import {
   hashRankingMunicipios,
   reconciliarRegiaoUf,
   reconciliarTipoIndicador,
+  SLUGS_DIESEL,
   SLUGS_ELETRICOS,
 } from "./ranking-municipios-estado";
 import type {
@@ -112,6 +113,16 @@ function selecaoPeriodoDoIndicador(
           metrica: "pct",
           veiculo: null,
           dimensao: { dim: "combustivel", valor: SLUG_ELETRICO_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      };
+    case "diesel-pct":
+      return {
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "combustivel", valor: SLUGS_DIESEL[0]! },
         },
         periodo: PERIODO_ATUAL,
       };

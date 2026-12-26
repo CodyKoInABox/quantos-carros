@@ -104,6 +104,20 @@ describe("formatarValor (ranking estados) — participações minúsculas", () =
     );
   });
 
+  it("diesel-pct: mesmo piso e 2 casas de pct", () => {
+    const estadoDieselPct = {
+      ...ESTADO_ESTADOS,
+      indicador: "diesel-pct" as const,
+    };
+    expect(formatarValorEstados(linhaEst(0), estadoDieselPct)).toBe("0,00%");
+    expect(formatarValorEstados(linhaEst(0.004), estadoDieselPct)).toBe(
+      "< 0,01%",
+    );
+    expect(formatarValorEstados(linhaEst(12.34), estadoDieselPct)).toBe(
+      "12,34%",
+    );
+  });
+
   it("variação com sinal não usa o piso de participação", () => {
     expect(formatarValorEstados(linhaEst(0.05), estadoVar)).toMatch(/^\+/);
     expect(formatarValorEstados(linhaEst(0.05), estadoVar)).not.toBe("< 0,1%");
