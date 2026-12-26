@@ -2276,6 +2276,41 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("marcas com mais motos", ctxNl)[0]?.href).toBe(
       "#/ranking?tipo=marcas&exclusivas=motos",
     );
+    // Ranking MM de exclusivas: carros × motos estritos.
+    expect(buscarGlobal("marcas de carros exclusivos", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=marcas&exclusivas=carros",
+    );
+    expect(buscarGlobal("marcas exclusivas de carros", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=marcas&exclusivas=carros",
+    );
+    expect(buscarGlobal("marcas de supercarros", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=marcas&exclusivas=carros",
+    );
+    expect(buscarGlobal("modelos de carros exclusivos", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=modelos&exclusivas=carros",
+    );
+    expect(buscarGlobal("carros mais exclusivos", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=modelos&exclusivas=carros",
+    );
+    expect(buscarGlobal("marcas de motos exclusivas", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=marcas&exclusivas=motos",
+    );
+    expect(buscarGlobal("modelos de motos exclusivas", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=modelos&exclusivas=motos",
+    );
+    expect(buscarGlobal("motos mais exclusivas", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=modelos&exclusivas=motos",
+    );
+    // Não-regressão: catálogo `#/exclusivos` sem marcas/modelos.
+    expect(buscarGlobal("carros exclusivos", ctxNl)[0]?.href).toBe(
+      "#/exclusivos",
+    );
+    expect(buscarGlobal("ranking de carros exclusivos", ctxNl)[0]?.href).toBe(
+      "#/exclusivos",
+    );
+    expect(buscarGlobal("motos exclusivas", ctxNl)[0]?.href).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
     // Ranking MM por UF (hashRankingMM); município temático preservado.
     expect(buscarGlobal("marcas mais comuns em sp", ctxNl)[0]?.href).toBe(
       "#/ranking/sp?tipo=marcas",

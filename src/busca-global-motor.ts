@@ -40,9 +40,12 @@ import {
   HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MARCAS_INTENCAO,
+  HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
   HASH_RANKING_MARCAS_MOTOS_INTENCAO,
   HASH_RANKING_MODELOS_INTENCAO,
+  HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO,
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
+  HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
@@ -795,10 +798,16 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
-    titulo: "Marcas de motos",
-    detalhe: "ranking · motos",
+    titulo: "Marcas de motos exclusivas",
+    detalhe: "ranking · exclusivos · motos",
     href: HASH_RANKING_MARCAS_MOTOS_INTENCAO,
-    aliases: ["marcas com mais motos", "marcas de motos"],
+    aliases: [
+      "marcas com mais motos",
+      "marcas de motos",
+      "marcas de motos exclusivas",
+      "marcas exclusivas de motos",
+      "ranking marcas motos exclusivas",
+    ],
   },
   {
     titulo: "Modelos de motos",
@@ -811,16 +820,46 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Marcas de carros exclusivos",
+    detalhe: "ranking · exclusivos · carros",
+    href: HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO,
+    aliases: [
+      "marcas de carros exclusivos",
+      "marcas exclusivas de carros",
+      "marcas de supercarros",
+      "ranking marcas carros exclusivos",
+      "ranking de marcas exclusivas",
+      "marcas exclusivas",
+    ],
+  },
+  {
+    titulo: "Modelos de carros exclusivos",
+    detalhe: "ranking · exclusivos · carros",
+    href: HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO,
+    aliases: [
+      "modelos de carros exclusivos",
+      "modelos exclusivos de carros",
+      "carros mais exclusivos",
+      "supercarros mais exclusivos",
+      "ranking modelos carros exclusivos",
+    ],
+  },
+  {
+    titulo: "Modelos de motos exclusivas",
+    detalhe: "ranking · exclusivos · motos",
+    href: HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO,
+    aliases: [
+      "modelos de motos exclusivas",
+      "modelos exclusivos de motos",
+      "motos mais exclusivas",
+      "ranking modelos motos exclusivas",
+    ],
+  },
+  {
     titulo: "Carros exclusivos",
     detalhe: "página",
     href: HASH_EXCLUSIVOS,
-    aliases: [
-      "carros exclusivos",
-      "exclusivos",
-      "marcas exclusivas",
-      "luxo",
-      "raridades",
-    ],
+    aliases: ["carros exclusivos", "exclusivos", "luxo", "raridades"],
   },
   {
     titulo: "Motos exclusivas",
@@ -1018,12 +1057,24 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
     detalhe: "ranking · modelos",
   },
   [HASH_RANKING_MARCAS_MOTOS_INTENCAO]: {
-    titulo: "Marcas de motos",
-    detalhe: "ranking · motos",
+    titulo: "Marcas de motos exclusivas",
+    detalhe: "ranking · exclusivos · motos",
   },
   [HASH_RANKING_MODELOS_MOTOS_INTENCAO]: {
     titulo: "Modelos de motos",
     detalhe: "ranking · motos",
+  },
+  [HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS_INTENCAO]: {
+    titulo: "Marcas de carros exclusivos",
+    detalhe: "ranking · exclusivos · carros",
+  },
+  [HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS_INTENCAO]: {
+    titulo: "Modelos de carros exclusivos",
+    detalhe: "ranking · exclusivos · carros",
+  },
+  [HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS_INTENCAO]: {
+    titulo: "Modelos de motos exclusivas",
+    detalhe: "ranking · exclusivos · motos",
   },
 };
 
@@ -1649,14 +1700,21 @@ export function itemRankingMmUf(
   const nome = ctx.ufs?.[uf] || nomeUfSeo(uf) || uf;
   const locativo = locativoEstadoSeo(nome, uf);
   const soMotos = exclusivas === "motos";
+  const soCarrosExc = exclusivas === "carros" || exclusivas === "1";
   let titulo: string;
   let detalhe: string;
   if (soMotos && tipo === "modelos") {
-    titulo = `Modelos de motos ${locativo}`;
-    detalhe = `ranking · motos · ${uf}`;
+    titulo = `Modelos de motos exclusivas ${locativo}`;
+    detalhe = `ranking · exclusivos · motos · ${uf}`;
   } else if (soMotos) {
-    titulo = `Marcas de motos ${locativo}`;
-    detalhe = `ranking · motos · ${uf}`;
+    titulo = `Marcas de motos exclusivas ${locativo}`;
+    detalhe = `ranking · exclusivos · motos · ${uf}`;
+  } else if (soCarrosExc && tipo === "modelos") {
+    titulo = `Modelos de carros exclusivos ${locativo}`;
+    detalhe = `ranking · exclusivos · carros · ${uf}`;
+  } else if (soCarrosExc) {
+    titulo = `Marcas de carros exclusivos ${locativo}`;
+    detalhe = `ranking · exclusivos · carros · ${uf}`;
   } else if (tipo === "modelos") {
     titulo = `Ranking de modelos ${locativo}`;
     detalhe = `ranking · modelos · ${uf}`;
