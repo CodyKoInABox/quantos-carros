@@ -18,6 +18,7 @@ import {
   ehHrefEstadoRegiaoTematicoIntencao,
   ehHrefMunicipioTematicoIntencao,
   ehHrefRankingIntencao,
+  ehHrefRankingMmIntencao,
   ehHrefTematicoIntencao,
   HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
   HASH_BRASIL_COMBUSTIVEL_INTENCAO,
@@ -1007,6 +1008,48 @@ const RE_TEMA_MUNICIPIO =
   /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/(exclusivos|marcas|modelos|combustivel|cores|ano-fabricacao|tipos-de-veiculos|historico)$/i;
 
 /**
+ * Item de ranking MM por UF (`#/ranking/sp?tipo=marcas` etc. — `hashRankingMM`).
+ * Título com locativo pt-BR; carros × motos nunca se misturam no rótulo.
+ */
+export function itemRankingMmUf(
+  href: string,
+  ctx: ContextoBuscaGlobal,
+): ItemBuscaGlobal | null {
+  if (!ehHrefRankingMmIntencao(href)) return null;
+  const m = /^#\/ranking\/([a-z]{2})\?/i.exec(href);
+  if (!m) return null;
+  const uf = m[1]!.toUpperCase();
+  const params = new URLSearchParams(href.slice(href.indexOf("?") + 1));
+  const tipo = params.get("tipo");
+  const exclusivas = params.get("exclusivas");
+  const nome = ctx.ufs?.[uf] || nomeUfSeo(uf) || uf;
+  const locativo = locativoEstadoSeo(nome, uf);
+  const soMotos = exclusivas === "motos";
+  let titulo: string;
+  let detalhe: string;
+  if (soMotos && tipo === "modelos") {
+    titulo = `Modelos de motos ${locativo}`;
+    detalhe = `ranking · motos · ${uf}`;
+  } else if (soMotos) {
+    titulo = `Marcas de motos ${locativo}`;
+    detalhe = `ranking · motos · ${uf}`;
+  } else if (tipo === "modelos") {
+    titulo = `Ranking de modelos ${locativo}`;
+    detalhe = `ranking · modelos · ${uf}`;
+  } else {
+    titulo = `Ranking de marcas ${locativo}`;
+    detalhe = `ranking · marcas · ${uf}`;
+  }
+  return {
+    id: "pagina:" + href,
+    categoria: "pagina",
+    titulo,
+    detalhe,
+    href,
+  };
+}
+
+/**
  * Item de página temática `#/estado/<UF>/<tema>` ou `#/regiao/<slug>/<tema>`
  * com preposição pt-BR correta (`em São Paulo`, `no Paraná`, `na Bahia`,
  * `no Nordeste`).
@@ -1559,6 +1602,11 @@ export function itensPrioritariosDaIntencao(
     const temaMun = itemTemaMunicipio(href, ctx);
     if (temaMun) {
       add(temaMun);
+      return;
+    }
+    const rankingMmUf = itemRankingMmUf(href, ctx);
+    if (rankingMmUf) {
+      add(rankingMmUf);
       return;
     }
     // Rankings / comparar com query real (`?indicador=`, `?tipo=`, `?itens=`).
