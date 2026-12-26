@@ -868,6 +868,29 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-mais-onibus/",
     );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "eletricos",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-veiculos-eletricos/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "eletricos",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-veiculos-eletricos/",
+    );
+    // `eletricos` zera tipo (SO_TOTAL) — `tipo=` no hash não muda o canonical.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "eletricos",
+        tipoRanking: "caminhao",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-veiculos-eletricos/",
+    );
 
     expect(urlCanonicoRankingMmSeo(null)).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/marcas-mais-registradas/",
@@ -903,6 +926,13 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         indicadorRanking: "eletricos",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "eletricos",
+        rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
     expect(
@@ -937,6 +967,24 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         "territorio",
       ),
     ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?indicador=eletricos",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=eletricos&regiao=sudeste",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?indicador=eletricos&uf=sp",
+        "territorio",
+      ),
+    ).toBe(true);
     expect(
       rankingFiltroExtraDoHash("#/ranking?tipo=marcas&exclusivas=1", "mm"),
     ).toBe(true);
