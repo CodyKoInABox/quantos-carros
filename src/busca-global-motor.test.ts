@@ -37,6 +37,7 @@ import {
   preencherComDestaque,
   resumoFiltrosParser,
   rotuloCategoriaBuscaGlobal,
+  rotuloRankingTerritorialAscIntencao,
   SUGESTOES_BUSCA_GLOBAL,
   trechosDestaque,
   type ContextoBuscaGlobal,
@@ -1713,6 +1714,93 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("cidades medias com mais caminhonetes", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?tipo=caminhonete&porte=20k-100k");
+    // Ordenação crescente (`?ord=valor-asc`) + rótulos naturais.
+    expect(buscarGlobal("cidades com menos carros", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?ord=valor-asc",
+    );
+    expect(buscarGlobal("cidades com menos carros", ctxNl)[0]?.titulo).toBe(
+      "Menos carros",
+    );
+    expect(buscarGlobal("cidades com menor frota", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?ord=valor-asc",
+    );
+    expect(buscarGlobal("menores frotas do brasil", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?ord=valor-asc",
+    );
+    expect(buscarGlobal("estados com menos carros", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?ord=valor-asc",
+    );
+    expect(buscarGlobal("estados com menos motos", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?tipo=motocicleta&ord=valor-asc",
+    );
+    expect(buscarGlobal("estados com menos motos", ctxNl)[0]?.titulo).toBe(
+      "Menos motos",
+    );
+    expect(
+      buscarGlobal("cidades com menos carros por habitante", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=automoveis-por-mil&ord=valor-asc");
+    expect(
+      buscarGlobal("cidades com menos carros por habitante", ctxNl)[0]?.titulo,
+    ).toBe("Menos carros por habitante");
+    expect(
+      buscarGlobal("estados com menor proporcao de motos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=motos-pct&ord=valor-asc");
+    expect(
+      buscarGlobal("estados com menor proporcao de motos", ctxNl)[0]?.titulo,
+    ).toBe("Menor proporção de motos");
+    expect(
+      buscarGlobal("cidades com menor crescimento da frota", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=crescimento&ord=valor-asc");
+    expect(
+      buscarGlobal("cidades com menor crescimento da frota", ctxNl)[0]?.titulo,
+    ).toBe("Menor crescimento da frota");
+    expect(buscarGlobal("cidades com menos eletricos", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=eletricos&ord=valor-asc",
+    );
+    expect(buscarGlobal("cidades com menos eletricos", ctxNl)[0]?.titulo).toBe(
+      "Menos elétricos",
+    );
+    expect(buscarGlobal("cidades com menos caminhoes", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?tipo=caminhao&ord=valor-asc",
+    );
+    expect(buscarGlobal("cidades com menos caminhoes", ctxNl)[0]?.titulo).toBe(
+      "Menos caminhões",
+    );
+    expect(buscarGlobal("cidades de sp com menos carros", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?uf=sp&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal("estados do nordeste com menos motos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=motocicleta&regiao=nordeste&ord=valor-asc");
+    expect(
+      buscarGlobal("cidades grandes com menos carros por habitante", ctxNl)[0]
+        ?.href,
+    ).toBe(
+      "#/ranking/municipios?indicador=automoveis-por-mil&porte=100k-500k&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal("cidades grandes com menos carros por habitante", ctxNl)[0]
+        ?.titulo,
+    ).toBe("Menos carros por habitante");
+    expect(
+      rotuloRankingTerritorialAscIntencao("#/ranking/municipios?ord=valor-asc")
+        ?.titulo,
+    ).toBe("Menos carros");
+    expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/municipios?indicador=motos-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de motos");
+    expect(
+      rotuloRankingTerritorialAscIntencao("#/ranking/municipios"),
+    ).toBeNull();
+    // Não-regressão: padrão decrescente sem ord.
+    expect(buscarGlobal("cidades com mais carros", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios",
+    );
+    expect(buscarGlobal("estados com mais carros", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados",
+    );
     // Estados: porte não entra na query.
     expect(
       buscarGlobal("estados do sul com mais carros por habitante", ctxNl)[0]
