@@ -578,6 +578,29 @@ describe("filtrarExclusivosRegiao — marca / modelo / categoria / posição", (
     expect(preenchido).not.toMatch(/data-reg-exc-limpar="motos"[^>]* hidden/);
     expect(preenchido).toContain('value="ducati"');
   });
+
+  it("placeholder conciso (cabe em 390px) e aria-label separa carros ≠ motos", () => {
+    // Espelha município (#1085): placeholder longo cortava no mobile (~276px).
+    expect(PLACEHOLDER_FILTRO_EXCLUSIVOS_REGIAO).toBe(
+      "Filtrar marca ou modelo…",
+    );
+    expect(PLACEHOLDER_FILTRO_EXCLUSIVOS_REGIAO).not.toMatch(/Ferrari|911/);
+    expect(PLACEHOLDER_FILTRO_EXCLUSIVOS_REGIAO.length).toBeLessThanOrEqual(28);
+
+    const carros = htmlCampoFiltroExclusivosRegiao("carros");
+    expect(carros).toContain(
+      `placeholder="${PLACEHOLDER_FILTRO_EXCLUSIVOS_REGIAO}"`,
+    );
+    expect(carros).toContain('aria-label="Filtrar carros exclusivos"');
+    expect(carros).not.toContain("motos exclusivas");
+
+    const motos = htmlCampoFiltroExclusivosRegiao("motos");
+    expect(motos).toContain(
+      `placeholder="${PLACEHOLDER_FILTRO_EXCLUSIVOS_REGIAO}"`,
+    );
+    expect(motos).toContain('aria-label="Filtrar motos exclusivas"');
+    expect(motos).not.toContain("carros exclusivos");
+  });
 });
 
 describe("hashExclusivosRegiaoTipo / atalho catálogo", () => {

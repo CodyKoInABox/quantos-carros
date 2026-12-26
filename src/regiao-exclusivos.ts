@@ -40,9 +40,9 @@ export const TOP_EXCLUSIVOS_REGIAO = 8;
 export const CRITERIO_RANKING_EXCLUSIVOS_REGIAO =
   "Mais exclusivos primeiro: menor frota no Brasil (catálogo de exclusivos).";
 
-/** Placeholder do filtro rápido dentro do bloco (só quando N > top). */
-export const PLACEHOLDER_FILTRO_EXCLUSIVOS_REGIAO =
-  "Filtrar marca ou modelo (ex.: Ferrari, 911)…";
+/** Placeholder do filtro rápido dentro do bloco (só quando N > top).
+ * Texto curto para caber inteiro em ~390px (input ~276px); detalhes no aria-label. */
+export const PLACEHOLDER_FILTRO_EXCLUSIVOS_REGIAO = "Filtrar marca ou modelo…";
 
 /** Prefixo da mensagem de estado vazio (o trecho entre aspas é a consulta). */
 export const MSG_VAZIO_FILTRO_EXCLUSIVOS_REGIAO =
