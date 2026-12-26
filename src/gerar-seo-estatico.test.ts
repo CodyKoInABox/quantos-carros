@@ -131,7 +131,10 @@ import {
   topEstadosPorOnibus,
   topEstadosPorVeiculosEletricos,
   topEstadosPorCrescimentoFrota,
+  topMunicipiosPorCrescimentoFrota,
   crescimentoSerie as crescimentoSerieSeo,
+  crescimentoSerieMunicipal,
+  decodificarDiferencasHistorico,
   formatarCrescimentoPct,
   SLUGS_ELETRICOS as SLUGS_ELETRICOS_SEO,
   topEstadosPorMotocicletas,
@@ -1762,6 +1765,50 @@ describe("rankings específicos (helpers)", () => {
     expect(top).toHaveLength(3);
   });
 
+  it("topMunicipiosPorCrescimentoFrota espelha crescimentoPorCodigo e ordena por % desc", () => {
+    expect(decodificarDiferencasHistorico([100, 50, null, 25])).toEqual([
+      100,
+      150,
+      null,
+      175,
+    ]);
+    expect(crescimentoSerieMunicipal([100, 150, 200])).toBeCloseTo(100);
+    expect(crescimentoSerieMunicipal([null, 100, 200])).toBeNull();
+    expect(crescimentoSerieMunicipal([0, 10])).toBeNull();
+    const meses = ["2013-12", "2020-12", "2026-10"];
+    const historicoTipo = {
+      meses,
+      municipios: [1504752, 3550308, 5101837, 3304557],
+      // deltas: primeiro = valor; demais = diferença. 5101837 começa null.
+      v: [
+        [14, 86, 4458], // 14 → 100 → 4558 = +32457,14%
+        [1000, 100, 100], // 1000 → 1100 → 1200 = +20%
+        [null, null, 50], // série sem base válida
+        [500, 100, 200], // 500 → 600 → 800 = +60%
+      ],
+    };
+    const top = topMunicipiosPorCrescimentoFrota(
+      historicoTipo,
+      meses,
+      {
+        "1504752": { nome: "Mojuí dos Campos", uf: "PA" },
+        "3550308": { nome: "São Paulo", uf: "SP" },
+        "5101837": { nome: "Boa Esperança do Norte", uf: "MT" },
+        "3304557": { nome: "Rio de Janeiro", uf: "RJ" },
+      },
+      50,
+    );
+    expect(top.map((c) => c.codigo)).toEqual(["1504752", "3304557", "3550308"]);
+    expect(top[0]!.crescimentoPct).toBeCloseTo(((4558 - 14) / 14) * 100);
+    expect(top[0]!.frotaInicial).toBe(14);
+    expect(top[0]!.frotaAtual).toBe(4558);
+    expect(top[0]!.mesInicial).toBe("2013-12");
+    expect(top[0]!.mesAtual).toBe("2026-10");
+    expect(top[0]!.rotuloInicial).toBe("dezembro de 2013");
+    expect(top[0]!.nome).toBe("Mojuí dos Campos");
+    expect(top).toHaveLength(3);
+  });
+
   it("topEstadosPorVeiculosEletricos soma SLUGS_ELETRICOS e ordena por quantidade", () => {
     expect(SLUGS_ELETRICOS_SEO).toEqual([
       "gasolina-eletrico",
@@ -2309,7 +2356,7 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(19);
+    expect(hub).toHaveLength(20);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "carros-por-habitante/",
@@ -2327,6 +2374,7 @@ describe("rankings específicos (helpers)", () => {
       "estados-mais-onibus/",
       "cidades-veiculos-eletricos/",
       "estados-veiculos-eletricos/",
+      "cidades-crescimento-frota/",
       "estados-crescimento-frota/",
       "marcas-mais-registradas/",
       "modelos-mais-registrados/",
@@ -4487,6 +4535,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
       `${URL_BASE}/rankings/estados-veiculos-eletricos/`,
     );
     expect(sitemap).toContain(
+      `${URL_BASE}/rankings/cidades-crescimento-frota/`,
+    );
+    expect(sitemap).toContain(
       `${URL_BASE}/rankings/estados-crescimento-frota/`,
     );
     expect(sitemap).toContain(`${URL_BASE}/rankings/marcas-mais-registradas/`);
@@ -4603,7 +4654,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(20);
+    expect(stats.rankings).toBe(21);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -5239,6 +5290,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("estados-mais-onibus/");
     expect(rankings).toContain("cidades-veiculos-eletricos/");
     expect(rankings).toContain("estados-veiculos-eletricos/");
+    expect(rankings).toContain("cidades-crescimento-frota/");
     expect(rankings).toContain("estados-crescimento-frota/");
     expect(rankings).toContain("marcas-mais-registradas/");
     expect(rankings).toContain("modelos-mais-registrados/");
@@ -5812,6 +5864,63 @@ describe("gerarSeoEstatico (integração leve)", () => {
       ...rankEstadosEletricos.matchAll(/href="\.\.\/\.\.\/estado\/[a-z]{2}\//g),
     ]).toHaveLength(27);
 
+    const rankCidadesCrescimento = assertPaginaRankingEspecifico(
+      "rankings/cidades-crescimento-frota",
+      "Cidades onde a frota de veículos mais cresceu no Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/municipios?indicador=crescimento",
+    );
+    // Líder real (Mojuí dos Campos/PA) fica fora do top de frota → hash historico.
+    expect(rankCidadesCrescimento).toContain(
+      'href="../../#/municipio/1504752/historico"',
+    );
+    expect(rankCidadesCrescimento).toContain("../../brasil/historico/");
+    expect(rankCidadesCrescimento).toContain("../estados-crescimento-frota/");
+    expect(rankCidadesCrescimento).toContain("../cidades-mais-carros/");
+    expect(rankCidadesCrescimento).toContain("../../exclusivos/carros/");
+    expect(rankCidadesCrescimento).toContain("../../exclusivos/motos/");
+    expect(rankCidadesCrescimento).not.toContain("public/data/");
+    expect(rankCidadesCrescimento).not.toContain(".json");
+    expect(rankCidadesCrescimento).toMatch(/\+\d[\d.,]*%/);
+    expect(rankCidadesCrescimento).toContain("dezembro de 2013");
+    expect(rankCidadesCrescimento).toContain("outubro de 2026");
+    expect(rankCidadesCrescimento).toContain("Mojuí dos Campos");
+    expect(rankCidadesCrescimento).toContain(
+      'class="cta" href="../../#/ranking/municipios?indicador=crescimento"',
+    );
+    expect(rankCidadesCrescimento).toContain(
+      "Abrir ranking interativo de crescimento por município",
+    );
+    expect(rankCidadesCrescimento).toContain(
+      "Municípios muito pequenos podem apresentar variações percentuais altas",
+    );
+    const metaDescCidadesCrescimento = rankCidadesCrescimento.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescCidadesCrescimento).not.toBeNull();
+    expect(metaDescCidadesCrescimento![1]!.length).toBeLessThanOrEqual(155);
+    const mLdCidadesCrescimento = rankCidadesCrescimento.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdCidadesCrescimento).not.toBeNull();
+    const ldCidadesCrescimento = JSON.parse(mLdCidadesCrescimento![1]!);
+    expect(
+      ldCidadesCrescimento["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldCidadesCrescimento["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    // 50 linhas: página estática `/cidade/` ou fallback SPA `/historico`.
+    const hrefsCidadesCrescimento = [
+      ...rankCidadesCrescimento.matchAll(
+        /href="\.\.\/\.\.\/(?:cidade\/[^"]+\/|#\/municipio\/\d+\/historico)"/g,
+      ),
+    ];
+    expect(hrefsCidadesCrescimento).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
+
     const rankEstadosCrescimento = assertPaginaRankingEspecifico(
       "rankings/estados-crescimento-frota",
       "Estados onde a frota de veículos mais cresceu no Brasil — Ranking SENATRAN | Quantos Carros",
@@ -6318,6 +6427,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-veiculos-eletricos/"',
+    );
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/cidades-crescimento-frota/"',
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-crescimento-frota/"',
@@ -7237,6 +7349,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "estados-mais-onibus",
         "cidades-veiculos-eletricos",
         "estados-veiculos-eletricos",
+        "cidades-crescimento-frota",
         "estados-crescimento-frota",
         "marcas-mais-registradas",
         "modelos-mais-registrados",
@@ -9033,6 +9146,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosEletricos,
         canonical: `${URL_BASE}/rankings/estados-veiculos-eletricos/`,
+      },
+      {
+        html: rankCidadesCrescimento,
+        canonical: `${URL_BASE}/rankings/cidades-crescimento-frota/`,
       },
       {
         html: rankEstadosCrescimento,
