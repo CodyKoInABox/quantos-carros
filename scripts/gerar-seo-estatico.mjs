@@ -4437,8 +4437,8 @@ function somarVetores(a, b) {
 
 /** CSS enxuto: claro/escuro via prefers-color-scheme, max-width 52rem. */
 export function cssPagina() {
-  return `:root{color-scheme:light dark;--bg:#f4f7fb;--fg:#0f172a;--muted:#475569;--card:#fff;--line:#dbe3ee;--accent:#1d68b2;--accent-fg:#fff;--num:#0b3d6e}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--fg:#e2e8f0;--muted:#94a3b8;--card:#111827;--line:#1f2937;--accent:#3b82f6;--accent-fg:#fff;--num:#93c5fd}.cta{background:#2563eb;color:#fff}}
+  return `:root{color-scheme:light dark;--bg:#f4f7fb;--fg:#0f172a;--muted:#475569;--card:#fff;--line:#dbe3ee;--accent:#1d68b2;--accent-fg:#fff;--cta-bg:#1d4ed8;--num:#0b3d6e}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--fg:#e2e8f0;--muted:#94a3b8;--card:#111827;--line:#1f2937;--accent:#3b82f6;--accent-fg:#fff;--cta-bg:#2563eb;--num:#93c5fd}}
 *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,color-mix(in srgb,var(--accent) 18%,transparent),transparent),var(--bg);color:var(--fg);line-height:1.55}
 main{max-width:52rem;margin:0 auto;padding:1.5rem 1.25rem 3rem}
 .brand{font-size:.95rem;font-weight:700;letter-spacing:.02em;margin:0 0 1rem}
@@ -4458,7 +4458,7 @@ h1{font-size:clamp(1.45rem,3.2vw,2rem);line-height:1.2;margin:0 0 .75rem}
 .destaques th:last-child{text-align:right}
 .destaques tr:last-child td{border-bottom:0}
 .destaques td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-.cta{display:inline-block;background:var(--accent);color:var(--accent-fg);padding:.85rem 1.15rem;border-radius:.65rem;text-decoration:none;font-weight:700;margin:0 0 1.5rem}
+.cta{display:inline-block;background:var(--cta-bg);color:var(--accent-fg);padding:.85rem 1.15rem;border-radius:.65rem;text-decoration:none;font-weight:700;margin:0 0 1.5rem}
 .cta:hover{filter:brightness(1.05)}
 nav.links{display:flex;flex-wrap:wrap;gap:.65rem .9rem;font-size:.95rem}
 nav.links a{color:var(--accent)}
@@ -4732,7 +4732,7 @@ ${ctasHtml}
 ${secaoExtraHtml}
 ${linksNav(links)}
 <footer>
-<p>Dados oficiais da SENATRAN processados pelo ${escapeHtml(NOME_SITE)}. Números agregados — sem inventar cruzamentos.</p>
+<p>Dados oficiais da SENATRAN processados pelo ${escapeHtml(NOME_SITE)}. Dados agregados oficiais da SENATRAN e do IBGE.</p>
 </footer>
 </main>
 </body>
@@ -5928,7 +5928,7 @@ export function gerarSeoEstatico({
         {
           pergunta: "De onde vêm esses números?",
           resposta:
-            "Da agregação nacional da frota por município e tipo nos dados abertos do SENATRAN, com rótulos oficiais — sem inventar cruzamentos.",
+            "Da agregação nacional da frota por município e tipo nos dados abertos do SENATRAN, com rótulos oficiais.",
         },
       ];
       const secoesExtraTipos = [
