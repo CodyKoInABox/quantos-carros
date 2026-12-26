@@ -33,8 +33,12 @@ import {
   tituloModeloBusca,
   tituloMunicipioBusca,
   tituloPesquisaBusca,
+  comparativoRankingTerritorioSeo,
+  descricaoRankingTerritorioBusca,
+  porteRankingSeoValido,
   rankingFiltroExtraDoHash,
   rankingOrdemAscDoHash,
+  tituloRankingTerritorioBusca,
   urlCanonicoBrasil,
   urlCanonicoBrasilTema,
   urlCanonicoCompararSeo,
@@ -1606,5 +1610,267 @@ describe("JSON-LD BreadcrumbList / Dataset", () => {
     expect(
       jsonLdDatasetBusca({ competencia: "invalido" }).temporalCoverage,
     ).toBe(undefined);
+  });
+});
+
+describe("seo-metadados — título/description com porte e ord=valor-asc", () => {
+  it("porteRankingSeoValido aceita slugs canônicos e alias 500k+", () => {
+    expect(porteRankingSeoValido("ate-20k")).toBe("ate-20k");
+    expect(porteRankingSeoValido("20k-100k")).toBe("20k-100k");
+    expect(porteRankingSeoValido("100k-500k")).toBe("100k-500k");
+    expect(porteRankingSeoValido("acima-500k")).toBe("acima-500k");
+    expect(porteRankingSeoValido("500k+")).toBe("acima-500k");
+    expect(porteRankingSeoValido("500k")).toBe("acima-500k");
+    expect(porteRankingSeoValido("gigante")).toBeNull();
+    expect(porteRankingSeoValido("")).toBeNull();
+    expect(porteRankingSeoValido(null)).toBeNull();
+  });
+
+  it("comparativoRankingTerritorioSeo troca mais/maior por menos/menor", () => {
+    expect(comparativoRankingTerritorioSeo(null, null, false)).toBe(
+      "mais carros",
+    );
+    expect(comparativoRankingTerritorioSeo(null, null, true)).toBe(
+      "menos carros",
+    );
+    expect(
+      comparativoRankingTerritorioSeo("automoveis-por-mil", null, true),
+    ).toMatch(/menor taxa de carros por habitante/);
+    expect(comparativoRankingTerritorioSeo("motos-pct", null, true)).toMatch(
+      /menor proporção de motos/,
+    );
+    expect(comparativoRankingTerritorioSeo("crescimento", null, true)).toMatch(
+      /menor crescimento da frota/,
+    );
+    expect(comparativoRankingTerritorioSeo(null, "motocicleta", true)).toBe(
+      "menos motos",
+    );
+    expect(
+      comparativoRankingTerritorioSeo("tipo-pct", "caminhao", true),
+    ).toMatch(/menor proporção de caminhões/);
+  });
+
+  it("ord=valor-asc personaliza título e description (municípios e estados)", () => {
+    const munAsc = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      rankingOrdemAsc: true,
+    });
+    expect(munAsc.titulo).toMatch(/cidades com menos carros/i);
+    expect(munAsc.titulo).not.toMatch(/mais carros/i);
+    expect(munAsc.descricao).toMatch(/menos carros/i);
+    expect(munAsc.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-menos-carros/",
+    );
+
+    const estAsc = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      rankingOrdemAsc: true,
+    });
+    expect(estAsc.titulo).toMatch(/estados com menos carros/i);
+    expect(estAsc.descricao).toMatch(/menos carros/i);
+    // Sem página estática de “menos” para estados → canonical SPA.
+    expect(estAsc.url).toBeUndefined();
+  });
+
+  it("porte personaliza título de municípios (rótulos naturais)", () => {
+    const pequena = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      porteRanking: "ate-20k",
+      rankingFiltroExtra: true,
+    });
+    expect(pequena.titulo).toMatch(/cidades pequenas/i);
+    expect(pequena.titulo).toMatch(/até 20 mil/i);
+    expect(pequena.titulo).toMatch(/mais carros/i);
+    expect(pequena.descricao).toMatch(/cidades pequenas|até 20 mil/i);
+    // Com porte → hash SPA (sem path estático).
+    expect(pequena.url).toBeUndefined();
+
+    const metro = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      porteRanking: "acima-500k",
+      rankingFiltroExtra: true,
+    });
+    expect(metro.titulo).toMatch(/metrópoles/i);
+    expect(metro.titulo).toMatch(/>\s?500 mil/i);
+    expect(metro.titulo).toMatch(/mais carros/i);
+    expect(metro.descricao).toMatch(/metrópoles|> 500 mil/i);
+
+    // Porte inválido / só em estados → hub padrão.
+    expect(
+      tituloRankingTerritorioBusca("municipios", {
+        porteRanking: "xyz" as never,
+      }),
+    ).toBeNull();
+    expect(
+      tituloRankingTerritorioBusca("estados", { porteRanking: "ate-20k" }),
+    ).toBeNull();
+  });
+
+  it("combina uf + ord=valor-asc e porte + uf", () => {
+    const ufAsc = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      rankingOrdemAsc: true,
+      uf: "SP",
+      rankingFiltroExtra: true,
+    });
+    expect(ufAsc.titulo).toMatch(/são paulo/i);
+    expect(ufAsc.titulo).toMatch(/menos carros/i);
+    expect(ufAsc.url).toBeUndefined();
+
+    const porteUf = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      porteRanking: "ate-20k",
+      uf: "SP",
+      rankingFiltroExtra: true,
+    });
+    expect(porteUf.titulo).toMatch(/cidades pequenas/i);
+    expect(porteUf.titulo).toMatch(/são paulo/i);
+    expect(porteUf.titulo).toMatch(/mais carros/i);
+  });
+
+  it("ord=valor-asc com indicadores e tipos distintos", () => {
+    const casos: {
+      ctx: ContextoSeoMetadados;
+      titulo: RegExp;
+      escopo: "municipios" | "estados";
+    }[] = [
+      {
+        escopo: "municipios",
+        ctx: {
+          rankingOrdemAsc: true,
+          indicadorRanking: "automoveis-por-mil",
+          rankingFiltroExtra: true,
+        },
+        titulo: /menor taxa de carros por habitante/i,
+      },
+      {
+        escopo: "municipios",
+        ctx: {
+          rankingOrdemAsc: true,
+          indicadorRanking: "motos-pct",
+          rankingFiltroExtra: true,
+        },
+        titulo: /menor proporção de motos/i,
+      },
+      {
+        escopo: "municipios",
+        ctx: {
+          rankingOrdemAsc: true,
+          indicadorRanking: "crescimento",
+          rankingFiltroExtra: true,
+        },
+        titulo: /menor crescimento da frota/i,
+      },
+      {
+        escopo: "municipios",
+        ctx: {
+          rankingOrdemAsc: true,
+          tipoRanking: "motocicleta",
+          rankingFiltroExtra: true,
+        },
+        titulo: /menos motos/i,
+      },
+      {
+        escopo: "estados",
+        ctx: {
+          rankingOrdemAsc: true,
+          indicadorRanking: "motos-pct",
+          rankingFiltroExtra: true,
+        },
+        titulo: /menor proporção de motos/i,
+      },
+      {
+        escopo: "municipios",
+        ctx: {
+          rankingOrdemAsc: true,
+          porteRanking: "100k-500k",
+          indicadorRanking: "automoveis-por-mil",
+          rankingFiltroExtra: true,
+        },
+        titulo: /cidades grandes|100 mil|menor taxa de carros/i,
+      },
+    ];
+
+    for (const c of casos) {
+      const t = tituloRankingTerritorioBusca(c.escopo, c.ctx);
+      expect(t, JSON.stringify(c.ctx)).toMatch(c.titulo);
+      const d = descricaoRankingTerritorioBusca(c.escopo, c.ctx);
+      expect(d, JSON.stringify(c.ctx)).toBeTruthy();
+      // Com filtro extra / indicador+asc → sem path estático “menos-carros”.
+      expect(urlCanonicoRankingTerritorioSeo(c.escopo, c.ctx)).toBeUndefined();
+    }
+  });
+
+  it("preserva canonical cidades-menos-carros só com ord=valor-asc sozinho", () => {
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-menos-carros/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+        porteRanking: "ate-20k",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+        uf: "SP",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?porte=ate-20k",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?ord=valor-asc&porte=ate-20k",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?ord=valor-asc",
+        "territorio",
+      ),
+    ).toBe(false);
+  });
+
+  it("títulos cabem no limite SERP com porte + uf + asc", () => {
+    const combos: ContextoSeoMetadados[] = [
+      { rankingOrdemAsc: true },
+      { porteRanking: "ate-20k", rankingFiltroExtra: true },
+      {
+        porteRanking: "acima-500k",
+        uf: "SP",
+        rankingOrdemAsc: true,
+        rankingFiltroExtra: true,
+      },
+      {
+        porteRanking: "100k-500k",
+        regiaoRanking: "sudeste",
+        rankingOrdemAsc: true,
+        indicadorRanking: "automoveis-por-mil",
+        rankingFiltroExtra: true,
+      },
+      {
+        rankingOrdemAsc: true,
+        indicadorRanking: "crescimento",
+        uf: "RN",
+        rankingFiltroExtra: true,
+      },
+    ];
+    for (const ctx of combos) {
+      const t = tituloRankingTerritorioBusca("municipios", ctx);
+      expect(t).toBeTruthy();
+      expect(t!.length, t!).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    }
   });
 });
