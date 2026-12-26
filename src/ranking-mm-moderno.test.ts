@@ -227,7 +227,13 @@ describe("acessibilidade do ranking MM moderno", () => {
     expect(html).toContain('aria-label="Ordenar por"');
     expect(html).toContain('aria-label="Filtrar modelo ou marca"');
     expect(html).toContain('for="rmm-q"');
+    expect(html).toContain('placeholder="Filtrar modelo ou marca..."');
     expect(html).toContain("Notas sobre as colunas");
+
+    const marcas = controlesMM({ ...ESTADO_MM_PADRAO, tipo: "marcas" }, null);
+    expect(marcas).toContain('placeholder="Filtrar marca…"');
+    expect(marcas).toContain('aria-label="Filtrar marca"');
+    expect(marcas).not.toContain("Ex.: ferrari");
 
     const duelo = botaoSortearDueloRankingMm(
       [

@@ -330,10 +330,11 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     ).join("");
   const rotuloBusca =
     tipoDe(e) === "marcas" ? "Filtrar marca" : "Filtrar modelo ou marca";
+  // Placeholder conciso: na barra desktop (#/ranking?tipo=marcas) o
+  // input#rmm-q fica estreito (~11–14rem); texto longo cortava no meio
+  // (auditoria Playwright v32). aria-label mantém o rótulo descritivo.
   const placeholderBusca =
-    tipoDe(e) === "marcas"
-      ? "Ex.: ferrari, quantas ferraris…"
-      : "Filtrar modelo ou marca...";
+    tipoDe(e) === "marcas" ? "Filtrar marca…" : "Filtrar modelo ou marca...";
   const ativos = contarFiltrosAtivosMM(e);
   const corpoFiltros =
     faixaPresets(e, uf) +
