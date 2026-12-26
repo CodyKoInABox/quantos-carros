@@ -178,6 +178,17 @@ export const HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=idade-media";
 
 /**
+ * Idade média da frota nos municípios de um estado — query
+ * `?indicador=idade-media` em `#/estado/<UF>` (Ctrl+K). Ordenação alinhada a
+ * `ranking-municipios-estado.ts` (`ORD_RANKING_MUNICIPIOS_PADRAO` = `valor`
+ * desc): frota mais antiga omite `ord`; frota mais nova usa `ord=valor-asc`.
+ * Placeholder sem UF — `interpretarIntencaoBuscaGlobal` reescreve com a
+ * sigla quando a consulta cita o estado.
+ */
+export const HASH_ESTADO_IDADE_MEDIA_INTENCAO =
+  "#/estado/?indicador=idade-media";
+
+/**
  * Valor canônico de `?ord=` para indicador crescente (menor → maior).
  * Contrato real de `formatarOrdUrl` / `serializarOrdemMunicipios` /
  * `hashRankingMunicipios` / `hashRankingEstados` (padrão omitido = `valor` desc,
@@ -380,6 +391,34 @@ export function hashRankingTerritorialComOrdDescIntencao(
 export function ehHrefRankingEstadosIdadeMediaIntencao(href: string): boolean {
   if (!ehHrefRankingEstadosIntencao(href)) return false;
   return /[?&]indicador=idade-media(?:&|$)/i.test(href);
+}
+
+/**
+ * Hash `#/estado/<UF>?indicador=idade-media` — idade média / frota mais
+ * nova|antiga nos municípios do estado. UF em maiúsculas.
+ */
+export function hashEstadoIdadeMediaIntencao(uf: string): string {
+  const u = uf.trim().toUpperCase();
+  return `#/estado/${u}?indicador=idade-media`;
+}
+
+/** True se o href é `#/estado/<UF>?indicador=idade-media` (com `ord`). */
+export function ehHrefEstadoIdadeMediaIntencao(href: string): boolean {
+  if (!/^#\/estado\/[a-z]{2}\?/i.test(href)) return false;
+  return /[?&]indicador=idade-media(?:&|$)/i.test(href);
+}
+
+/**
+ * Acrescenta `ord=valor-asc` a `#/estado/<UF>?indicador=idade-media`
+ * (frota mais nova — padrão municipal é `valor` desc). Null se não for
+ * esse href ou já tiver `ord`.
+ */
+export function hashEstadoIdadeMediaComOrdAscIntencao(
+  hrefBase: string,
+): string | null {
+  if (!ehHrefEstadoIdadeMediaIntencao(hrefBase)) return null;
+  if (/[?&]ord=/i.test(hrefBase)) return null;
+  return hrefBase + "&ord=" + ORD_RANKING_TERRITORIAL_ASC_INTENCAO;
 }
 
 /**
@@ -1427,6 +1466,60 @@ export function temIntencaoIdadeMediaEstadosTokens(
   if (temIdade && (temMedia || temFrota)) return true;
 
   // “estados com frota/carros mais nova(s)/antiga(s)/velha(s)”.
+  if (
+    (temIntencaoFrotaMaisNovaTokens(tokens) ||
+      temIntencaoFrotaMaisAntigaTokens(tokens)) &&
+    temFrota
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * True se a consulta pede idade média / frota mais nova|antiga das
+ * cidades/municípios de um estado (`#/estado/<UF>?indicador=idade-media`).
+ * Exige menção a cidade(s)/município(s) e sinal de idade / frota nova|antiga.
+ * Não compete com o ranking de estados (`temIntencaoIdadeMediaEstadosTokens`),
+ * marcas/modelos, nem com “idade da frota em SP” (sem “cidade/município”).
+ * A UF é resolvida em `interpretarIntencaoBuscaGlobal`.
+ */
+export function temIntencaoIdadeMediaCidadesUfTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  const temCidade =
+    set.has("cidades") ||
+    set.has("cidade") ||
+    set.has("municipios") ||
+    set.has("municipio");
+  if (!temCidade) return false;
+  // Ranking de estados por idade média tem precedência própria.
+  if (temIntencaoIdadeMediaEstadosTokens(tokens)) return false;
+  if (
+    set.has("marca") ||
+    set.has("marcas") ||
+    set.has("modelo") ||
+    set.has("modelos")
+  ) {
+    return false;
+  }
+
+  const temIdade = set.has("idade");
+  const temMedia = set.has("media") || set.has("medias");
+  const temFrota =
+    set.has("frota") ||
+    set.has("frotas") ||
+    set.has("carro") ||
+    set.has("carros") ||
+    set.has("veiculo") ||
+    set.has("veiculos");
+
+  // “idade média da frota das cidades de …” / “idade média das cidades de …”.
+  if (temIdade && (temMedia || temFrota)) return true;
+
+  // “cidades de SP com frota/carros mais nova(s)/antiga(s)/velha(s)”.
   if (
     (temIntencaoFrotaMaisNovaTokens(tokens) ||
       temIntencaoFrotaMaisAntigaTokens(tokens)) &&
@@ -2518,6 +2611,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temMotosPct = temIntencaoMotosPctTokens(tokens);
   const temEletricosPct = temIntencaoEletricosPctTokens(tokens);
   const temIdadeMediaEstados = temIntencaoIdadeMediaEstadosTokens(tokens);
+  const temIdadeMediaCidadesUf = temIntencaoIdadeMediaCidadesUfTokens(tokens);
   const temTipoPct = temIntencaoTipoPctTokens(tokens);
   const temTipoPorMil = temIntencaoTipoPorMilTokens(tokens);
   const temFrotaPorMil = temIntencaoFrotaPorMilTokens(tokens);
@@ -2564,6 +2658,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       temMotosPct ||
       temEletricosPct ||
       temIdadeMediaEstados ||
+      temIdadeMediaCidadesUf ||
       temTipoPct ||
       temTipoPorMil ||
       temFrotaPorMil ||
@@ -2638,6 +2733,10 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     } else if (temTipoPct && slugTipoPct) {
       // “cidades com maior percentual de ônibus/…” → municípios · tipo-pct.
       out.push(hashRankingMunicipiosTipoPctIntencao(slugTipoPct));
+    } else if (temIdadeMediaCidadesUf) {
+      // “cidades de SP com frota mais nova/antiga” — placeholder; `interpretar`
+      // reescreve para `#/estado/<UF>?indicador=idade-media` (+ ord se nova).
+      out.push(HASH_ESTADO_IDADE_MEDIA_INTENCAO);
     } else if (temIdadeMediaEstados) {
       // “estados com frota mais nova/antiga” / “idade média da frota por estado”.
       // Direção antiga → `ord=valor-desc` em `interpretarIntencaoBuscaGlobal`.
@@ -2912,13 +3011,38 @@ export function interpretarIntencaoBuscaGlobal(
       }
     }
   }
+  // Idade média das cidades de um estado → `#/estado/<UF>?indicador=idade-media`.
+  // Padrão municipal (`ranking-municipios-estado.ts`) = `valor` desc (frota mais
+  // antiga); “frota mais nova” → `ord=valor-asc`. Exige UF; sem UF remove o
+  // placeholder. Absorve residual como ranking territorial.
+  let reescreveuIdadeMediaCidadesUf = false;
+  if (temIntencaoIdadeMediaCidadesUfTokens(tokens)) {
+    for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
+      if (paginasPrioritarias[i] !== HASH_ESTADO_IDADE_MEDIA_INTENCAO) continue;
+      if (!ufTematico) {
+        paginasPrioritarias.splice(i, 1);
+        continue;
+      }
+      let href = hashEstadoIdadeMediaIntencao(ufTematico);
+      if (temIntencaoFrotaMaisNovaTokens(tokens)) {
+        href =
+          hashEstadoIdadeMediaComOrdAscIntencao(href) ??
+          href + "&ord=" + ORD_RANKING_TERRITORIAL_ASC_INTENCAO;
+      }
+      paginasPrioritarias[i] = href;
+      reescreveuIdadeMediaCidadesUf = true;
+      reescreveuRankingTerritorial = true;
+    }
+  }
   // Ordenação crescente (`?ord=valor-asc`) — último param útil antes de `q`
   // (contrato de `hashRankingMunicipios` / `hashRankingEstados`).
-  // Não aplica a `idade-media` (padrão já é asc / frota mais nova).
+  // Não aplica a `idade-media` (estados: padrão já é asc; cidades-UF: só
+  // “frota mais nova” acima).
   if (temIntencaoOrdemCrescenteTokens(tokens)) {
     for (let i = 0; i < paginasPrioritarias.length; i++) {
       const href = paginasPrioritarias[i]!;
       if (ehHrefRankingEstadosIdadeMediaIntencao(href)) continue;
+      if (ehHrefEstadoIdadeMediaIntencao(href)) continue;
       const comOrd = hashRankingTerritorialComOrdAscIntencao(href);
       if (comOrd) {
         paginasPrioritarias[i] = comOrd;
@@ -2929,7 +3053,9 @@ export function interpretarIntencaoBuscaGlobal(
   const temConcorrenteEstrutural =
     temPaginaExclusivos ||
     paginasPrioritarias.some(ehHrefCompararIntencao) ||
-    paginasPrioritarias.some(ehHrefRankingIntencao);
+    paginasPrioritarias.some(ehHrefRankingIntencao) ||
+    reescreveuIdadeMediaCidadesUf ||
+    paginasPrioritarias.some(ehHrefEstadoIdadeMediaIntencao);
   const removerBrasilTematico = () => {
     for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
       if (ehHrefBrasilTematicoIntencao(paginasPrioritarias[i]!)) {

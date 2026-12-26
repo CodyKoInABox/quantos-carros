@@ -26,6 +26,7 @@ import {
   HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO,
+  HASH_ESTADO_IDADE_MEDIA_INTENCAO,
   HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
@@ -47,6 +48,9 @@ import {
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   detectarPorteMunicipioIntencao,
+  ehHrefEstadoIdadeMediaIntencao,
+  hashEstadoIdadeMediaComOrdAscIntencao,
+  hashEstadoIdadeMediaIntencao,
   hashRankingEstadosComRegiaoIntencao,
   hashRankingMunicipiosComPorteIntencao,
   hashRankingMunicipiosComRegiaoIntencao,
@@ -61,6 +65,7 @@ import {
   temIntencaoFrotaMaisAntigaTokens,
   temIntencaoFrotaMaisNovaTokens,
   temIntencaoFrotaPorMilTokens,
+  temIntencaoIdadeMediaCidadesUfTokens,
   temIntencaoIdadeMediaEstadosTokens,
   temIntencaoMotosPctTokens,
   temIntencaoOrdemCrescenteTokens,
@@ -910,6 +915,28 @@ describe("detectarPaginasIntencao", () => {
     expect(HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO).toBe(
       "#/ranking/estados?indicador=idade-media",
     );
+    expect(HASH_ESTADO_IDADE_MEDIA_INTENCAO).toBe(
+      "#/estado/?indicador=idade-media",
+    );
+    expect(hashEstadoIdadeMediaIntencao("sp")).toBe(
+      "#/estado/SP?indicador=idade-media",
+    );
+    expect(
+      hashEstadoIdadeMediaComOrdAscIntencao(hashEstadoIdadeMediaIntencao("MG")),
+    ).toBe("#/estado/MG?indicador=idade-media&ord=valor-asc");
+    expect(
+      hashEstadoIdadeMediaComOrdAscIntencao(
+        "#/estado/MG?indicador=idade-media&ord=valor-asc",
+      ),
+    ).toBeNull();
+    expect(
+      ehHrefEstadoIdadeMediaIntencao(
+        "#/estado/SP?indicador=idade-media&ord=valor-asc",
+      ),
+    ).toBe(true);
+    expect(ehHrefEstadoIdadeMediaIntencao("#/estado/SP/ano-fabricacao")).toBe(
+      false,
+    );
     expect(ORD_RANKING_TERRITORIAL_DESC_INTENCAO).toBe("valor-desc");
     expect(
       hashRankingTerritorialComOrdDescIntencao(
@@ -1091,6 +1118,101 @@ describe("detectarPaginasIntencao", () => {
     // Ranking genérico de estados sem sinal de idade.
     expect(
       temIntencaoIdadeMediaEstadosTokens(["ranking", "de", "estados"]),
+    ).toBe(false);
+  });
+
+  it("temIntencaoIdadeMediaCidadesUfTokens — frota mais nova/antiga nas cidades de um estado", () => {
+    expect(
+      temIntencaoIdadeMediaCidadesUfTokens([
+        "cidades",
+        "de",
+        "sp",
+        "com",
+        "frota",
+        "mais",
+        "nova",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoIdadeMediaCidadesUfTokens([
+        "municipios",
+        "de",
+        "mg",
+        "com",
+        "carros",
+        "mais",
+        "antigos",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoIdadeMediaCidadesUfTokens([
+        "cidades",
+        "com",
+        "carros",
+        "mais",
+        "velhos",
+        "no",
+        "parana",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoIdadeMediaCidadesUfTokens([
+        "idade",
+        "media",
+        "da",
+        "frota",
+        "das",
+        "cidades",
+        "de",
+        "sc",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoIdadeMediaCidadesUfTokens([
+        "frota",
+        "mais",
+        "velha",
+        "cidades",
+        "do",
+        "rs",
+      ]),
+    ).toBe(true);
+    // Sem cidade/município → temática / ranking de estados.
+    expect(
+      temIntencaoIdadeMediaCidadesUfTokens([
+        "idade",
+        "da",
+        "frota",
+        "em",
+        "sp",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoIdadeMediaCidadesUfTokens([
+        "estados",
+        "com",
+        "frota",
+        "mais",
+        "nova",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoIdadeMediaCidadesUfTokens([
+        "marcas",
+        "com",
+        "frota",
+        "mais",
+        "nova",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoIdadeMediaCidadesUfTokens([
+        "modelos",
+        "com",
+        "frota",
+        "mais",
+        "antiga",
+      ]),
     ).toBe(false);
   });
 
@@ -2147,6 +2269,25 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       )!,
     ],
     [
+      "cidades de SP com frota mais nova",
+      hashEstadoIdadeMediaComOrdAscIntencao(
+        hashEstadoIdadeMediaIntencao("SP"),
+      )!,
+    ],
+    [
+      "municípios de MG com carros mais antigos",
+      hashEstadoIdadeMediaIntencao("MG"),
+    ],
+    [
+      "cidades com carros mais velhos no paraná",
+      hashEstadoIdadeMediaIntencao("PR"),
+    ],
+    [
+      "idade média da frota das cidades de SC",
+      hashEstadoIdadeMediaIntencao("SC"),
+    ],
+    ["frota mais velha cidades do RS", hashEstadoIdadeMediaIntencao("RS")],
+    [
       "cidades com maior proporção de caminhões",
       hashRankingMunicipiosTipoPctIntencao("caminhao"),
     ],
@@ -2796,6 +2937,61 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       interpretarIntencaoBuscaGlobal("idade da frota em sp", ctx)
         .paginasPrioritarias[0],
     ).toMatch(/^#\/estado\/SP\/ano-fabricacao$/i);
+    // Idade média nas cidades de um estado (padrão municipal = valor desc).
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades de São Paulo com a frota mais nova",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashEstadoIdadeMediaComOrdAscIntencao(hashEstadoIdadeMediaIntencao("SP")),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "municípios de Minas Gerais com carros mais antigos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([hashEstadoIdadeMediaIntencao("MG")]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "idade média das cidades de santa catarina",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([hashEstadoIdadeMediaIntencao("SC")]);
+    // Sem UF citada, o placeholder de idade-média municipal some.
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com frota mais nova", ctx)
+        .paginasPrioritarias,
+    ).not.toContain(HASH_ESTADO_IDADE_MEDIA_INTENCAO);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades com frota mais nova",
+        ctx,
+      ).paginasPrioritarias.some(ehHrefEstadoIdadeMediaIntencao),
+    ).toBe(false);
+    // Não-regressão: elétricos / eletricos-pct / marcas / modelos.
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades de SP com mais eletricos", ctx)
+        .paginasPrioritarias[0],
+    ).toMatch(/indicador=eletricos/i);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades de SP com maior proporção de elétricos",
+        ctx,
+      ).paginasPrioritarias[0],
+    ).toMatch(/eletricos-pct/i);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "marcas com frota mais nova",
+        ctx,
+      ).paginasPrioritarias.some(ehHrefEstadoIdadeMediaIntencao),
+    ).toBe(false);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "modelos com frota mais antiga",
+        ctx,
+      ).paginasPrioritarias.some(ehHrefEstadoIdadeMediaIntencao),
+    ).toBe(false);
     // Nomes próprios com “grande” → município, nunca porte=100k-500k.
     expect(
       interpretarIntencaoBuscaGlobal("Campina Grande", ctx).paginasPrioritarias,

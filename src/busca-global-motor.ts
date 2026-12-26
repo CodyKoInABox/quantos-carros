@@ -53,6 +53,7 @@ import {
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   ORD_RANKING_TERRITORIAL_ASC_INTENCAO,
   ORD_RANKING_TERRITORIAL_DESC_INTENCAO,
+  ehHrefEstadoIdadeMediaIntencao,
   hashRankingEstadosTipoPctIntencao,
   hashRankingEstadosTipoPorMilIntencao,
   hashRankingMunicipiosTipoPctIntencao,
@@ -1435,6 +1436,46 @@ export function rotuloRankingIdadeMediaEstadosIntencao(
 }
 
 /**
+ * Rótulo Ctrl+K para `#/estado/<UF>?indicador=idade-media`.
+ * Títulos descritivos com o nome do estado e a direção (frota mais nova /
+ * mais antiga / idade média). Padrão municipal = `valor` desc (antiga);
+ * `ord=valor-asc` = frota mais nova.
+ */
+export function rotuloEstadoIdadeMediaIntencao(
+  href: string,
+  consultaNormalizada = "",
+  ctx?: Pick<ContextoBuscaGlobal, "ufs">,
+): { titulo: string; detalhe: string } | null {
+  if (!ehHrefEstadoIdadeMediaIntencao(href)) return null;
+  const m = /^#\/estado\/([a-z]{2})\?/i.exec(href);
+  if (!m) return null;
+  const uf = m[1]!.toUpperCase();
+  const params = new URLSearchParams(href.slice(href.indexOf("?") + 1));
+  if (params.get("indicador") !== "idade-media") return null;
+
+  const nome = ctx?.ufs?.[uf] || nomeUfSeo(uf) || uf;
+  const ord = params.get("ord");
+  const tokensConsulta = consultaNormalizada.split(/\s+/).filter(Boolean);
+  let direcao: string;
+  if (ord === ORD_RANKING_TERRITORIAL_ASC_INTENCAO) {
+    direcao = "frota mais nova";
+  } else if (temIntencaoFrotaMaisNovaTokens(tokensConsulta)) {
+    direcao = "frota mais nova";
+  } else if (
+    ord === ORD_RANKING_TERRITORIAL_DESC_INTENCAO ||
+    temIntencaoFrotaMaisAntigaTokens(tokensConsulta)
+  ) {
+    direcao = "frota mais antiga";
+  } else {
+    direcao = "idade média da frota";
+  }
+  return {
+    titulo: `Cidades de ${nome} · ${direcao}`,
+    detalhe: `estado · ${uf}`,
+  };
+}
+
+/**
  * Rótulo Ctrl+K para `#/ranking/municipios|estados` com query conhecida
  * (`?indicador=`, `?tipo=`…). Aceita o href canônico ou o mesmo com
  * `uf` / `regiao` / `porte` / `ord` — o título vem do indicador/tipo;
@@ -2146,6 +2187,21 @@ export function itensPrioritariosDaIntencao(
       });
       return;
     }
+    const rotuloIdadeMediaCidades = rotuloEstadoIdadeMediaIntencao(
+      href,
+      intencao.normalizada,
+      ctx,
+    );
+    if (rotuloIdadeMediaCidades) {
+      add({
+        id: "pagina:" + href,
+        categoria: "pagina",
+        titulo: rotuloIdadeMediaCidades.titulo,
+        detalhe: rotuloIdadeMediaCidades.detalhe,
+        href,
+      });
+      return;
+    }
     const p = paginaPorHref.get(href);
     if (p) {
       add({
@@ -2443,11 +2499,12 @@ export function buscarGlobal(
       ehHrefCompararIntencao(h) ||
       ehHrefRankingIntencao(h) ||
       ehHrefTematicoIntencao(h) ||
+      ehHrefEstadoIdadeMediaIntencao(h) ||
       h === HASH_EXCLUSIVOS ||
       h.startsWith(HASH_EXCLUSIVOS + "?"),
   );
   const rankingEstrutural = intencao.paginasPrioritarias.some(
-    ehHrefRankingIntencao,
+    (h) => ehHrefRankingIntencao(h) || ehHrefEstadoIdadeMediaIntencao(h),
   );
   const marcaComLocal = filtrosSaoMarcaComLocalidade(filtros);
   const dimensaoComLocal = filtrosSaoDimensaoComLocalidade(filtros);
@@ -2456,8 +2513,9 @@ export function buscarGlobal(
     soModelo && !compararComItens ? itemModeloDeFiltros(filtros, ctx) : null;
   const soMarca = !compararComItens && filtrosSaoSoMarca(filtros);
   const consultaProntaOk = consultaPronta && !compararComItens;
-  // Ranking (ex.: cidades de SP com mais elétricos) vence pesquisa avançada
-  // de dimensão+local; “elétricos em SP” (só temático) mantém a pesquisa no topo.
+  // Ranking (ex.: cidades de SP com mais elétricos / frota mais nova) vence
+  // pesquisa avançada de dimensão+local; “elétricos em SP” (só temático)
+  // mantém a pesquisa no topo.
   if (
     consultaProntaOk &&
     (marcaComLocal || dimensaoComLocal) &&
