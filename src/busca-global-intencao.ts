@@ -189,6 +189,17 @@ export const HASH_ESTADO_IDADE_MEDIA_INTENCAO =
   "#/estado/?indicador=idade-media";
 
 /**
+ * Participação de elétricos/híbridos nos municípios de um estado — query
+ * `?indicador=eletricos-pct` em `#/estado/<UF>` (Ctrl+K). Ordenação alinhada a
+ * `ORD_ELETRICOS_PCT_MUNICIPIOS_LUGAR_PADRAO` (`valor` desc = maior % primeiro);
+ * menor proporção usa `ord=valor-asc`. Placeholder sem UF —
+ * `interpretarIntencaoBuscaGlobal` reescreve com a sigla ou cai no ranking
+ * nacional de municípios quando a consulta não cita estado.
+ */
+export const HASH_ESTADO_ELETRICOS_PCT_INTENCAO =
+  "#/estado/?indicador=eletricos-pct";
+
+/**
  * Valor canônico de `?ord=` para indicador crescente (menor → maior).
  * Contrato real de `formatarOrdUrl` / `serializarOrdemMunicipios` /
  * `hashRankingMunicipios` / `hashRankingEstados` (padrão omitido = `valor` desc,
@@ -417,6 +428,34 @@ export function hashEstadoIdadeMediaComOrdAscIntencao(
   hrefBase: string,
 ): string | null {
   if (!ehHrefEstadoIdadeMediaIntencao(hrefBase)) return null;
+  if (/[?&]ord=/i.test(hrefBase)) return null;
+  return hrefBase + "&ord=" + ORD_RANKING_TERRITORIAL_ASC_INTENCAO;
+}
+
+/**
+ * Hash `#/estado/<UF>?indicador=eletricos-pct` — % de elétricos/híbridos
+ * nos municípios do estado. UF em maiúsculas.
+ */
+export function hashEstadoEletricosPctIntencao(uf: string): string {
+  const u = uf.trim().toUpperCase();
+  return `#/estado/${u}?indicador=eletricos-pct`;
+}
+
+/** True se o href é `#/estado/<UF>?indicador=eletricos-pct` (com `ord`). */
+export function ehHrefEstadoEletricosPctIntencao(href: string): boolean {
+  if (!/^#\/estado\/[a-z]{2}\?/i.test(href)) return false;
+  return /[?&]indicador=eletricos-pct(?:&|$)/i.test(href);
+}
+
+/**
+ * Acrescenta `ord=valor-asc` a `#/estado/<UF>?indicador=eletricos-pct`
+ * (menor proporção — padrão municipal é `valor` desc). Null se não for
+ * esse href ou já tiver `ord`.
+ */
+export function hashEstadoEletricosPctComOrdAscIntencao(
+  hrefBase: string,
+): string | null {
+  if (!ehHrefEstadoEletricosPctIntencao(hrefBase)) return null;
   if (/[?&]ord=/i.test(hrefBase)) return null;
   return hrefBase + "&ord=" + ORD_RANKING_TERRITORIAL_ASC_INTENCAO;
 }
@@ -1351,6 +1390,8 @@ export function temLexPctFrotaTokens(tokens: readonly string[]): boolean {
   return (
     set.has("proporcao") ||
     set.has("proporcoes") ||
+    set.has("proporcional") ||
+    set.has("proporcionalmente") ||
     set.has("percentual") ||
     set.has("percentuais") ||
     set.has("porcentagem") ||
@@ -1529,6 +1570,45 @@ export function temIntencaoIdadeMediaCidadesUfTokens(
   }
 
   return false;
+}
+
+/**
+ * True se a consulta pede % / proporção de elétricos/híbridos nas
+ * cidades/municípios de um estado (`#/estado/<UF>?indicador=eletricos-pct`).
+ * Exige menção a cidade(s)/município(s) e lexema de proporção + elétrico.
+ * Não compete com o ranking de estados (`temEstadoTok` em
+ * `detectarPaginasIntencao`), marcas/modelos, nem com volume absoluto
+ * (“mais elétricos”). A UF é resolvida em `interpretarIntencaoBuscaGlobal`;
+ * sem UF o placeholder cai no ranking nacional de municípios.
+ */
+export function temIntencaoEletricosPctCidadesUfTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  const temCidade =
+    set.has("cidades") ||
+    set.has("cidade") ||
+    set.has("municipios") ||
+    set.has("municipio");
+  if (!temCidade) return false;
+  // Ranking de estados por eletricos-pct tem precedência própria.
+  if (
+    set.has("estados") ||
+    set.has("estado") ||
+    set.has("ufs") ||
+    set.has("uf")
+  ) {
+    return false;
+  }
+  if (
+    set.has("marca") ||
+    set.has("marcas") ||
+    set.has("modelo") ||
+    set.has("modelos")
+  ) {
+    return false;
+  }
+  return temIntencaoEletricosPctTokens(tokens);
 }
 
 /**
@@ -2610,6 +2690,8 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temCrescimentoRank = temIntencaoCrescimentoRankingTokens(tokens);
   const temMotosPct = temIntencaoMotosPctTokens(tokens);
   const temEletricosPct = temIntencaoEletricosPctTokens(tokens);
+  const temEletricosPctCidadesUf =
+    temIntencaoEletricosPctCidadesUfTokens(tokens);
   const temIdadeMediaEstados = temIntencaoIdadeMediaEstadosTokens(tokens);
   const temIdadeMediaCidadesUf = temIntencaoIdadeMediaCidadesUfTokens(tokens);
   const temTipoPct = temIntencaoTipoPctTokens(tokens);
@@ -2657,6 +2739,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       temCrescimentoRank ||
       temMotosPct ||
       temEletricosPct ||
+      temEletricosPctCidadesUf ||
       temIdadeMediaEstados ||
       temIdadeMediaCidadesUf ||
       temTipoPct ||
@@ -2703,8 +2786,13 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
     } else if (temEletricosPct && temEstadoTok) {
       // “estados com maior proporção/percentual de elétricos” → `eletricos-pct`.
       out.push(HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO);
+    } else if (temEletricosPctCidadesUf) {
+      // “cidades de SP com maior proporção de elétricos” — placeholder;
+      // `interpretar` reescreve para `#/estado/<UF>?indicador=eletricos-pct`
+      // (+ ord se menor) ou cai no ranking nacional sem UF.
+      out.push(HASH_ESTADO_ELETRICOS_PCT_INTENCAO);
     } else if (temEletricosPct) {
-      // “cidades com maior proporção de elétricos” / “maior % de híbridos”.
+      // “maior % de híbridos” / “proporção de elétricos” (sem cidade/estado).
       out.push(HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO);
     } else if (temEletricoHibrido && temEstadoTok) {
       // “estados com mais elétricos/híbridos” → `?indicador=eletricos`.
@@ -3034,15 +3122,51 @@ export function interpretarIntencaoBuscaGlobal(
       reescreveuRankingTerritorial = true;
     }
   }
+  // % de elétricos nas cidades de um estado → `#/estado/<UF>?indicador=eletricos-pct`.
+  // Padrão municipal = `valor` desc (maior %); “menor/menos” → `ord=valor-asc`.
+  // Com UF reescreve o placeholder; sem UF cai no ranking nacional (reaplica
+  // região/porte já resolvidos antes, pois o placeholder não os recebe).
+  let reescreveuEletricosPctCidadesUf = false;
+  if (temIntencaoEletricosPctCidadesUfTokens(tokens)) {
+    for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
+      if (paginasPrioritarias[i] !== HASH_ESTADO_ELETRICOS_PCT_INTENCAO)
+        continue;
+      if (ufTematico) {
+        let href = hashEstadoEletricosPctIntencao(ufTematico);
+        if (temIntencaoOrdemCrescenteTokens(tokens)) {
+          href =
+            hashEstadoEletricosPctComOrdAscIntencao(href) ??
+            href + "&ord=" + ORD_RANKING_TERRITORIAL_ASC_INTENCAO;
+        }
+        paginasPrioritarias[i] = href;
+        reescreveuEletricosPctCidadesUf = true;
+        reescreveuRankingTerritorial = true;
+        continue;
+      }
+      let href = HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO;
+      if (regiaoTematica) {
+        href =
+          hashRankingMunicipiosComRegiaoIntencao(href, regiaoTematica) ?? href;
+      }
+      if (porteDetectado) {
+        href =
+          hashRankingMunicipiosComPorteIntencao(href, porteDetectado) ?? href;
+      }
+      paginasPrioritarias[i] = href;
+      reescreveuRankingTerritorial = true;
+    }
+  }
   // Ordenação crescente (`?ord=valor-asc`) — último param útil antes de `q`
   // (contrato de `hashRankingMunicipios` / `hashRankingEstados`).
   // Não aplica a `idade-media` (estados: padrão já é asc; cidades-UF: só
-  // “frota mais nova” acima).
+  // “frota mais nova” acima) nem a `eletricos-pct` em `#/estado/<UF>`
+  // (já tratado acima).
   if (temIntencaoOrdemCrescenteTokens(tokens)) {
     for (let i = 0; i < paginasPrioritarias.length; i++) {
       const href = paginasPrioritarias[i]!;
       if (ehHrefRankingEstadosIdadeMediaIntencao(href)) continue;
       if (ehHrefEstadoIdadeMediaIntencao(href)) continue;
+      if (ehHrefEstadoEletricosPctIntencao(href)) continue;
       const comOrd = hashRankingTerritorialComOrdAscIntencao(href);
       if (comOrd) {
         paginasPrioritarias[i] = comOrd;
@@ -3055,7 +3179,9 @@ export function interpretarIntencaoBuscaGlobal(
     paginasPrioritarias.some(ehHrefCompararIntencao) ||
     paginasPrioritarias.some(ehHrefRankingIntencao) ||
     reescreveuIdadeMediaCidadesUf ||
-    paginasPrioritarias.some(ehHrefEstadoIdadeMediaIntencao);
+    reescreveuEletricosPctCidadesUf ||
+    paginasPrioritarias.some(ehHrefEstadoIdadeMediaIntencao) ||
+    paginasPrioritarias.some(ehHrefEstadoEletricosPctIntencao);
   const removerBrasilTematico = () => {
     for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
       if (ehHrefBrasilTematicoIntencao(paginasPrioritarias[i]!)) {

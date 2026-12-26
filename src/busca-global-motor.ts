@@ -53,6 +53,7 @@ import {
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
   ORD_RANKING_TERRITORIAL_ASC_INTENCAO,
   ORD_RANKING_TERRITORIAL_DESC_INTENCAO,
+  ehHrefEstadoEletricosPctIntencao,
   ehHrefEstadoIdadeMediaIntencao,
   hashRankingEstadosTipoPctIntencao,
   hashRankingEstadosTipoPorMilIntencao,
@@ -61,6 +62,7 @@ import {
   interpretarIntencaoBuscaGlobal,
   temIntencaoFrotaMaisAntigaTokens,
   temIntencaoFrotaMaisNovaTokens,
+  temIntencaoOrdemCrescenteTokens,
   type IntencaoBuscaGlobal,
   type SlugTemaIntencao,
   type SlugTemaMunicipioIntencao,
@@ -1476,6 +1478,38 @@ export function rotuloEstadoIdadeMediaIntencao(
 }
 
 /**
+ * Rótulo Ctrl+K para `#/estado/<UF>?indicador=eletricos-pct`.
+ * Título com o nome do estado e a fatia elétrica (coluna
+ * `% de elétricos e híbridos`); `ord=valor-asc` / “menor/menos” →
+ * menor proporção.
+ */
+export function rotuloEstadoEletricosPctIntencao(
+  href: string,
+  consultaNormalizada = "",
+  ctx?: Pick<ContextoBuscaGlobal, "ufs">,
+): { titulo: string; detalhe: string } | null {
+  if (!ehHrefEstadoEletricosPctIntencao(href)) return null;
+  const m = /^#\/estado\/([a-z]{2})\?/i.exec(href);
+  if (!m) return null;
+  const uf = m[1]!.toUpperCase();
+  const params = new URLSearchParams(href.slice(href.indexOf("?") + 1));
+  if (params.get("indicador") !== "eletricos-pct") return null;
+
+  const nome = ctx?.ufs?.[uf] || nomeUfSeo(uf) || uf;
+  const ord = params.get("ord");
+  const tokensConsulta = consultaNormalizada.split(/\s+/).filter(Boolean);
+  const menor =
+    ord === ORD_RANKING_TERRITORIAL_ASC_INTENCAO ||
+    temIntencaoOrdemCrescenteTokens(tokensConsulta);
+  return {
+    titulo: menor
+      ? `Cidades de ${nome} · menor proporção de elétricos`
+      : `Cidades de ${nome} · % de elétricos e híbridos`,
+    detalhe: `estado · ${uf}`,
+  };
+}
+
+/**
  * Rótulo Ctrl+K para `#/ranking/municipios|estados` com query conhecida
  * (`?indicador=`, `?tipo=`…). Aceita o href canônico ou o mesmo com
  * `uf` / `regiao` / `porte` / `ord` — o título vem do indicador/tipo;
@@ -2202,6 +2236,21 @@ export function itensPrioritariosDaIntencao(
       });
       return;
     }
+    const rotuloEletricosPctCidades = rotuloEstadoEletricosPctIntencao(
+      href,
+      intencao.normalizada,
+      ctx,
+    );
+    if (rotuloEletricosPctCidades) {
+      add({
+        id: "pagina:" + href,
+        categoria: "pagina",
+        titulo: rotuloEletricosPctCidades.titulo,
+        detalhe: rotuloEletricosPctCidades.detalhe,
+        href,
+      });
+      return;
+    }
     const p = paginaPorHref.get(href);
     if (p) {
       add({
@@ -2500,11 +2549,15 @@ export function buscarGlobal(
       ehHrefRankingIntencao(h) ||
       ehHrefTematicoIntencao(h) ||
       ehHrefEstadoIdadeMediaIntencao(h) ||
+      ehHrefEstadoEletricosPctIntencao(h) ||
       h === HASH_EXCLUSIVOS ||
       h.startsWith(HASH_EXCLUSIVOS + "?"),
   );
   const rankingEstrutural = intencao.paginasPrioritarias.some(
-    (h) => ehHrefRankingIntencao(h) || ehHrefEstadoIdadeMediaIntencao(h),
+    (h) =>
+      ehHrefRankingIntencao(h) ||
+      ehHrefEstadoIdadeMediaIntencao(h) ||
+      ehHrefEstadoEletricosPctIntencao(h),
   );
   const marcaComLocal = filtrosSaoMarcaComLocalidade(filtros);
   const dimensaoComLocal = filtrosSaoDimensaoComLocalidade(filtros);

@@ -37,6 +37,7 @@ import {
   preencherComDestaque,
   resumoFiltrosParser,
   rotuloCategoriaBuscaGlobal,
+  rotuloEstadoEletricosPctIntencao,
   rotuloEstadoIdadeMediaIntencao,
   rotuloRankingIdadeMediaEstadosIntencao,
   rotuloRankingTerritorialAscIntencao,
@@ -1630,7 +1631,11 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("cidades de sp com maior proporção de elétricos", ctxNl)[0]
         ?.href,
-    ).toBe("#/ranking/municipios?indicador=eletricos-pct&uf=sp");
+    ).toBe("#/estado/SP?indicador=eletricos-pct");
+    expect(
+      buscarGlobal("cidades de sp com maior proporção de elétricos", ctxNl)[0]
+        ?.titulo,
+    ).toBe("Cidades de São Paulo · % de elétricos e híbridos");
     expect(
       buscarGlobal(
         "cidades do sudeste com maior proporção de elétricos",
@@ -1751,14 +1756,41 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("frota mais velha cidades do RS", ctxNl)[0]?.href).toBe(
       "#/estado/RS?indicador=idade-media",
     );
-    // Não-regressão: elétricos / eletricos-pct / marcas / modelos / temática.
+    // Não-regressão: elétricos (volume) / marcas / modelos / temática.
     expect(
       buscarGlobal("cidades de SP com mais eletricos", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?indicador=eletricos&uf=sp");
+    // eletricos-pct + cidade + UF → página do estado (não ranking filtrado).
     expect(
       buscarGlobal("cidades de SP com maior proporção de elétricos", ctxNl)[0]
         ?.href,
-    ).toBe("#/ranking/municipios?indicador=eletricos-pct&uf=sp");
+    ).toBe("#/estado/SP?indicador=eletricos-pct");
+    expect(
+      buscarGlobal(
+        "municípios de MG com mais carros elétricos proporcionalmente",
+        ctxNl,
+      )[0]?.href,
+    ).toBe("#/estado/MG?indicador=eletricos-pct");
+    expect(
+      buscarGlobal(
+        "percentual de carros elétricos nas cidades do Paraná",
+        ctxNl,
+      )[0]?.href,
+    ).toBe("#/estado/PR?indicador=eletricos-pct");
+    expect(
+      buscarGlobal("cidades de SC com menor proporção de elétricos", ctxNl)[0]
+        ?.href,
+    ).toBe("#/estado/SC?indicador=eletricos-pct&ord=valor-asc");
+    expect(
+      buscarGlobal("cidades de SC com menor proporção de elétricos", ctxNl)[0]
+        ?.titulo,
+    ).toBe("Cidades de Santa Catarina · menor proporção de elétricos");
+    expect(
+      buscarGlobal("cidades com maior proporção de elétricos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct");
+    expect(
+      buscarGlobal("estados com maior proporção de elétricos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=eletricos-pct");
     expect(buscarGlobal("cidades que mais cresceram", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=crescimento",
     );
@@ -2151,6 +2183,33 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       titulo: "Cidades de Santa Catarina · idade média da frota",
       detalhe: "estado · SC",
     });
+    expect(
+      rotuloEstadoEletricosPctIntencao(
+        "#/estado/SP?indicador=eletricos-pct",
+        "cidades de SP com maior proporcao de eletricos",
+        ctxNl,
+      ),
+    ).toEqual({
+      titulo: "Cidades de São Paulo · % de elétricos e híbridos",
+      detalhe: "estado · SP",
+    });
+    expect(
+      rotuloEstadoEletricosPctIntencao(
+        "#/estado/SC?indicador=eletricos-pct&ord=valor-asc",
+        "cidades de SC com menor proporcao de eletricos",
+        ctxNl,
+      ),
+    ).toEqual({
+      titulo: "Cidades de Santa Catarina · menor proporção de elétricos",
+      detalhe: "estado · SC",
+    });
+    expect(
+      rotuloEstadoEletricosPctIntencao(
+        "#/estado/MG?indicador=idade-media",
+        "municipios de MG",
+        ctxNl,
+      ),
+    ).toBeNull();
     // Não-regressão: padrão decrescente sem ord.
     expect(buscarGlobal("cidades com mais carros", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios",
