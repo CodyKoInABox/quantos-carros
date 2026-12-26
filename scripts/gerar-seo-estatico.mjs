@@ -33,7 +33,7 @@
  *   /rankings/cidades-veiculos-eletricos/  /rankings/estados-veiculos-eletricos/
  *   /rankings/estados-proporcao-eletricos/  /rankings/cidades-proporcao-eletricos/
  *   /rankings/cidades-crescimento-frota/  /rankings/estados-crescimento-frota/
- *   /rankings/estados-frota-mais-nova/
+ *   /rankings/estados-frota-mais-nova/  /rankings/cidades-frota-mais-nova/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
@@ -156,6 +156,12 @@ export const TOP_RANKINGS_ESPECIFICOS = 50;
  * motocicletas; espelha `POP_MINIMA_POR_MIL` em `src/pagina-mm.ts`).
  */
 export const POP_MINIMA_RANKING_POR_MIL = 5_000;
+/**
+ * Frota mínima (veículos com ano de fabricação informado) para o ranking
+ * `/rankings/cidades-frota-mais-nova/` — evita que municípios minúsculos
+ * distorçam a ordenação nacional por idade média.
+ */
+export const MIN_VEICULOS_ANO_FAB_RANKING_CIDADES = 10_000;
 /** Top municípios com unidades da marca (páginas Marca × Cidade). */
 export const TOP_CIDADES_POR_MARCA = 25;
 /**
@@ -2111,6 +2117,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-frota-mais-nova/`,
       rotulo: "Estados com a frota mais nova",
+    },
+    {
+      href: `${prefix}cidades-frota-mais-nova/`,
+      rotulo: "Cidades com a frota mais nova",
     },
     {
       href: `${prefix}marcas-mais-registradas/`,
@@ -5935,6 +5945,10 @@ export function gerarSeoEstatico({
             {
               href: "../../rankings/estados-frota-mais-nova/",
               rotulo: "Estados com a frota mais nova",
+            },
+            {
+              href: "../../rankings/cidades-frota-mais-nova/",
+              rotulo: "Cidades com a frota mais nova",
             },
             {
               href: "../../rankings/",
@@ -16465,12 +16479,17 @@ export function gerarSeoEstatico({
         rotulo: "Ano de fabricação no Brasil",
       },
       {
+        href: "../cidades-frota-mais-nova/",
+        rotulo: "Cidades com a frota mais nova",
+      },
+      {
         href: "../estados-crescimento-frota/",
         rotulo: "Estados onde a frota mais cresceu",
       },
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("estados-frota-mais-nova") &&
+          !l.href.includes("cidades-frota-mais-nova") &&
           !l.href.includes("estados-crescimento-frota"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
@@ -16543,6 +16562,231 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-frota-mais-nova/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-frota-mais-nova/ ———
+  {
+    // Não força `/cidade/<slug>/` via codigosExtra: o Top 50 por idade média
+    // concentra municípios fora do top de frota; a tabela usa
+    // `#/municipio/<cod>/ano-fabricacao` quando não há página estática.
+    const anoRef = Number(String(mes).slice(0, 4));
+    const brasilIdade = resumoIdadeMediaAnoFabricacao(
+      dimNacional?.brasil?.ano_fabricacao,
+      anoRef,
+    );
+    if (!brasilIdade) {
+      throw new Error(
+        "dim/nacional.json sem ano_fabricacao nacional válido para idade média (cidades)",
+      );
+    }
+    const dirDimUf = join(dirDados, "dim/uf");
+    if (!existsSync(dirDimUf)) {
+      throw new Error(`dim/uf ausente para ranking cidades frota mais nova`);
+    }
+    /** @type {{ codigo: string, nome: string, uf: string, idade: number, anoMedio: number, comAno: number }[]} */
+    const candidatas = [];
+    for (const nomeArq of readdirSync(dirDimUf)) {
+      if (!nomeArq.endsWith(".json")) continue;
+      const pathUf = join(dirDimUf, nomeArq);
+      const cruUf = JSON.parse(readFileSync(pathUf, "utf8"));
+      const ufArq = String(
+        cruUf?.uf ?? nomeArq.replace(/\.json$/i, ""),
+      ).toUpperCase();
+      const mapaMun = cruUf?.municipios;
+      if (!mapaMun || typeof mapaMun !== "object") {
+        throw new Error(
+          `dim/uf/${nomeArq} sem municipios para ranking cidades frota mais nova`,
+        );
+      }
+      for (const [codigo, dims] of Object.entries(mapaMun)) {
+        const resumo = resumoIdadeMediaAnoFabricacao(
+          dims?.ano_fabricacao,
+          anoRef,
+        );
+        if (!resumo) continue;
+        if (resumo.comAno < MIN_VEICULOS_ANO_FAB_RANKING_CIDADES) continue;
+        const info = municipios[codigo] ?? {};
+        candidatas.push({
+          codigo: String(codigo),
+          nome: String(info.nome ?? codigo),
+          uf: String(info.uf ?? ufArq).toUpperCase(),
+          idade: resumo.idade,
+          anoMedio: resumo.anoMedio,
+          comAno: resumo.comAno,
+        });
+      }
+    }
+    candidatas.sort(
+      (a, b) =>
+        a.idade - b.idade ||
+        a.nome.localeCompare(b.nome, "pt-BR") ||
+        a.codigo.localeCompare(b.codigo),
+    );
+    const lista = candidatas.slice(0, TOP_RANKINGS_ESPECIFICOS).map((c) => {
+      const slug = slugPorCodigo.get(c.codigo);
+      const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        slug: slug ?? null,
+        href: temPagina
+          ? `../../cidade/${slug}/`
+          : `../../#/municipio/${c.codigo}/ano-fabricacao`,
+      };
+    });
+    if (lista.length !== TOP_RANKINGS_ESPECIFICOS) {
+      throw new Error(
+        `ranking cidades frota mais nova esperava ${TOP_RANKINGS_ESPECIFICOS} municípios, obteve ${lista.length}`,
+      );
+    }
+    const lider = lista[0];
+    const segundoMaisNova = lista[1];
+    const idadeLiderFmt = lider ? formatarIdadeMediaAnos(lider.idade) : "";
+    const idadeBrasilFmt = formatarIdadeMediaAnos(brasilIdade.idade);
+    const anoMedioBrasilFmt = formatarAnoMedioFabricacao(brasilIdade.anoMedio);
+    const minFrotaFmt = formatarNumero(MIN_VEICULOS_ANO_FAB_RANKING_CIDADES);
+    const h1 = "Cidades com a frota de veículos mais nova do Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios com a frota mais nova (menor idade média) em ${competenciaRotulo}, com base nos dados oficiais de ano de fabricação da SENATRAN. A idade média usa o ano de referência ${anoRef} e só conta veículos com ano informado — o mesmo critério das páginas de ano de fabricação do Brasil, dos estados e de cada município. Só entram cidades com pelo menos ${minFrotaFmt} veículos com ano de fabricação informado, para que municípios muito pequenos não distorçam o ranking nacional. A média do Brasil no mesmo recorte é ${idadeBrasilFmt} (ano médio ${anoMedioBrasilFmt}).`;
+    const descricao = lider
+      ? `Cidades com a frota mais nova no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${idadeLiderFmt}.`
+      : `Cidades com a frota de veículos mais nova do Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-frota-mais-nova/`;
+    const titulo =
+      "Cidades com a frota de veículos mais nova do Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c, i) => {
+      const idadeFmt = formatarIdadeMediaAnos(c.idade);
+      const anoMedioFmt = formatarAnoMedioFabricacao(c.anoMedio);
+      return {
+        rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+        total: c.comAno,
+        quantidade: `${idadeFmt} · ano médio ${anoMedioFmt} · ${formatarNumero(c.comAno)} veículos`,
+        href: c.href,
+      };
+    });
+    const faq = [
+      {
+        pergunta: "Qual cidade tem a frota de carros mais nova do Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}, dados oficiais de ano de fabricação), entre os municípios com pelo menos ${minFrotaFmt} veículos com ano informado, ${lider.nome} (${lider.uf}) tem a frota mais nova, com idade média de ${idadeLiderFmt} (ano médio ${formatarAnoMedioFabricacao(lider.anoMedio)}, ${formatarNumero(lider.comAno)} veículos com ano informado)${
+              segundoMaisNova
+                ? `. Em seguida aparece ${segundoMaisNova.nome} (${segundoMaisNova.uf}), com ${formatarIdadeMediaAnos(segundoMaisNova.idade)}`
+                : ""
+            }. A média do Brasil no mesmo recorte é ${idadeBrasilFmt}.`
+          : "Consulte o ranking de idade média da frota por cidade no Quantos Carros.",
+      },
+      {
+        pergunta: "Quais municípios têm os carros mais novos no Brasil?",
+        resposta: lider
+          ? `Este ranking lista o top ${formatarNumero(lista.length)} pela menor idade média da frota. Em ${competenciaRotulo}, ${lider.nome} (${lider.uf}) aparece em 1º com ${idadeLiderFmt}. A tabela mostra idade média, ano médio de fabricação e quantos veículos têm ano informado em cada cidade.`
+          : "Consulte o ranking de municípios com a frota mais nova no Quantos Carros.",
+      },
+      {
+        pergunta: "Qual a idade média dos carros por cidade no Brasil?",
+        resposta: `A idade média de cada município é o ano de referência ${anoRef} menos a média ponderada dos anos de fabricação informados nos dados oficiais da SENATRAN (${competenciaRotulo}). Veículos sem ano informado ficam de fora do cálculo — o mesmo critério do ranking por estado e das páginas de ano de fabricação. A média do Brasil no mesmo critério é ${idadeBrasilFmt}.`,
+      },
+      {
+        pergunta: `Por que só entram cidades com pelo menos ${minFrotaFmt} veículos com ano informado?`,
+        resposta: `É um mínimo transparente para o ranking nacional: municípios com poucas dezenas ou centenas de veículos com ano informado podem ter idade média atípica e distorcer a lista. Com o corte de ${minFrotaFmt} veículos com ano de fabricação informado, a ordenação reflete melhor cidades com frota relevante. Municípios menores continuam com a página própria de ano de fabricação no painel interativo.`,
+      },
+      {
+        pergunta: "Posso ver o detalhe por ano de fabricação de cada cidade?",
+        resposta:
+          "Sim. Cada linha do ranking abre a página do município (ou o painel interativo de ano de fabricação). Também há a distribuição nacional em Ano de fabricação no Brasil e o ranking por estado com a frota mais nova.",
+      },
+    ];
+    const linksOutrosRankCidadesFrotaNova = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../../brasil/ano-fabricacao/",
+        rotulo: "Ano de fabricação no Brasil",
+      },
+      {
+        href: "../estados-frota-mais-nova/",
+        rotulo: "Estados com a frota mais nova",
+      },
+      {
+        href: "../cidades-crescimento-frota/",
+        rotulo: "Cidades onde a frota mais cresceu",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-frota-mais-nova") &&
+          !l.href.includes("estados-frota-mais-nova") &&
+          !l.href.includes("cidades-crescimento-frota"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.comAno ?? 0,
+      valorNumeroTexto: idadeLiderFmt || undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(
+            lider.nome,
+            lider.uf,
+            "idade média da frota",
+          )
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/brasil/ano-fabricacao",
+          rotulo: "Abrir painel interativo de ano de fabricação no Brasil →",
+        },
+      ],
+      destaquesTitulo:
+        "Top municípios por idade média da frota (mais nova → mais antiga)",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        {
+          nome: "Cidades com a frota mais nova",
+          url: canonical,
+        },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesFrotaNova,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          {
+            href: "../../brasil/ano-fabricacao/",
+            rotulo: "Ano de fabricação",
+          },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/brasil/ano-fabricacao",
+            rotulo: "Painel de ano de fabricação",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesFrotaNova,
+      ),
+      faq,
+      datasetNome: `Cidades com a frota de veículos mais nova do Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-frota-mais-nova/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -17590,6 +17834,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-frota-mais-nova/",
         rotulo: "Estados com a frota mais nova",
+      },
+      {
+        href: "../rankings/cidades-frota-mais-nova/",
+        rotulo: "Cidades com a frota mais nova",
       },
       {
         href: "../rankings/modelos-mais-registrados/",
