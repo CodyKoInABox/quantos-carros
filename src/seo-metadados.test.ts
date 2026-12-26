@@ -1453,7 +1453,7 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/modelos-mais-registrados/",
     );
-    // Marcas exclusivas (carros ≠ motos) → páginas estáticas dedicadas.
+    // Marcas/modelos exclusivos (carros ≠ motos) → páginas estáticas dedicadas.
     expect(
       urlCanonicoRankingMmSeo(null, {
         tipoRankingMm: "marcas",
@@ -1469,6 +1469,23 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       }),
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/marcas-motos-exclusivas/",
+    );
+    expect(
+      urlCanonicoRankingMmSeo(null, {
+        tipoRankingMm: "modelos",
+        exclusivasRankingMm: "carros",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/modelos-carros-exclusivos/",
+    );
+    expect(
+      urlCanonicoRankingMmSeo(null, {
+        tipoRankingMm: "modelos",
+        exclusivasRankingMm: "motos",
+        comModeloRankingMm: true,
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/modelos-motos-exclusivas/",
     );
   });
 
@@ -1860,6 +1877,18 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash("#/ranking?tipo=marcas&exclusivas=motos", "mm"),
     ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking?tipo=modelos&exclusivas=carros",
+        "mm",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking?tipo=modelos&exclusivas=motos&com_modelo=1",
+        "mm",
+      ),
+    ).toBe(false);
     // Com busca/ordem/mínimo, continua filtro extra (hash SPA).
     expect(
       rankingFiltroExtraDoHash(
@@ -1876,6 +1905,12 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking?tipo=marcas&exclusivas=1&min=100",
+        "mm",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking?tipo=modelos&exclusivas=carros&q=cayenne",
         "mm",
       ),
     ).toBe(true);
@@ -1930,15 +1965,9 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       "#/ranking?tipo=marcas&exclusivas=motos",
     );
 
-    // Sem tipo=marcas, exclusivas não cai no hub de marcas-mais-registradas.
+    // Sem tipo=marcas|modelos, exclusivas não cai em página estática.
     expect(
       urlCanonicoRankingMmSeo(null, { exclusivasRankingMm: "motos" }),
-    ).toBeUndefined();
-    expect(
-      urlCanonicoRankingMmSeo(null, {
-        tipoRankingMm: "modelos",
-        exclusivasRankingMm: "carros",
-      }),
     ).toBeUndefined();
     // UF ou filtro extra → hash SPA.
     expect(
@@ -1966,6 +1995,98 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(viaRotaMotos.descricao).toBe(dMotos);
     expect(viaRotaMotos.url).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/marcas-motos-exclusivas/",
+    );
+  });
+
+  it("modelos exclusivos: título/description/canonical separam carros e motos", () => {
+    const carros = {
+      tipoRankingMm: "modelos" as const,
+      exclusivasRankingMm: "carros" as const,
+    };
+    const carrosComModelo = {
+      ...carros,
+      comModeloRankingMm: true,
+    };
+    const motos = {
+      tipoRankingMm: "modelos" as const,
+      exclusivasRankingMm: "motos" as const,
+    };
+    const motosComModelo = {
+      ...motos,
+      comModeloRankingMm: true,
+    };
+
+    const tCarros = tituloRankingMmBusca(null, carros);
+    const dCarros = descricaoRankingMmBusca(null, carros);
+    expect(tCarros).toMatch(/Modelos de carros exclusivos/i);
+    expect(tCarros).not.toMatch(/motos/i);
+    expect(dCarros).toMatch(/modelos de carros exclusivos/i);
+    expect(dCarros).toMatch(/sem misturar motos/i);
+    expect(dCarros).not.toMatch(/motos exclusivas/i);
+    expect(dCarros).toMatch(/SENATRAN/);
+    expect(urlCanonicoRankingMmSeo(null, carros)).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/modelos-carros-exclusivos/",
+    );
+    expect(urlCanonicoRankingMmSeo(null, carrosComModelo)).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/modelos-carros-exclusivos/",
+    );
+    expect(hashRankingMmSeo(null, carros)).toBe(
+      "#/ranking?tipo=modelos&exclusivas=1",
+    );
+    expect(hashRankingMmSeo(null, carrosComModelo)).toBe(
+      "#/ranking?tipo=modelos&com_modelo=1&exclusivas=1",
+    );
+    // com_modelo não muda título/description.
+    expect(tituloRankingMmBusca(null, carrosComModelo)).toBe(tCarros);
+    expect(descricaoRankingMmBusca(null, carrosComModelo)).toBe(dCarros);
+
+    const tMotos = tituloRankingMmBusca(null, motos);
+    const dMotos = descricaoRankingMmBusca(null, motos);
+    expect(tMotos).toMatch(/Modelos de motos exclusivas/i);
+    expect(tMotos).not.toMatch(/carros exclusivos/i);
+    expect(dMotos).toMatch(/modelos de motos exclusivas/i);
+    expect(dMotos).toMatch(/sem misturar carros/i);
+    expect(dMotos).not.toMatch(/carros exclusivos/i);
+    expect(dMotos).toMatch(/SENATRAN/);
+    expect(urlCanonicoRankingMmSeo(null, motos)).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/modelos-motos-exclusivas/",
+    );
+    expect(urlCanonicoRankingMmSeo(null, motosComModelo)).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/modelos-motos-exclusivas/",
+    );
+    expect(hashRankingMmSeo(null, motos)).toBe(
+      "#/ranking?tipo=modelos&exclusivas=motos",
+    );
+    expect(hashRankingMmSeo(null, motosComModelo)).toBe(
+      "#/ranking?tipo=modelos&com_modelo=1&exclusivas=motos",
+    );
+
+    // UF ou filtro extra → hash SPA.
+    expect(
+      urlCanonicoRankingMmSeo("sp", {
+        tipoRankingMm: "modelos",
+        exclusivasRankingMm: "carros",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingMmSeo(null, {
+        tipoRankingMm: "modelos",
+        exclusivasRankingMm: "motos",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+
+    const viaRotaCarros = frasesSeoPorRota(lerRota("#/ranking"), carros);
+    expect(viaRotaCarros.titulo).toBe(tCarros);
+    expect(viaRotaCarros.descricao).toBe(dCarros);
+    expect(viaRotaCarros.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/modelos-carros-exclusivos/",
+    );
+    const viaRotaMotos = frasesSeoPorRota(lerRota("#/ranking"), motos);
+    expect(viaRotaMotos.titulo).toBe(tMotos);
+    expect(viaRotaMotos.descricao).toBe(dMotos);
+    expect(viaRotaMotos.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/modelos-motos-exclusivas/",
     );
   });
 });

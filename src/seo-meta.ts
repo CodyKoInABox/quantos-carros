@@ -417,7 +417,7 @@ export function filtrosRankingDoHash(
  * `#/ranking` ou `#/ranking/:uf`. Só valores reais da SPA (`ranking-mm.ts`).
  * Marca `rankingFiltroExtra` quando há `q`/`ord`/`min`/… que bloqueiam
  * canonical estático `/rankings/<slug>/`. `exclusivas=carros|1|motos`
- * sozinho mapeia para marcas exclusivas (não é filtro extra).
+ * sozinho mapeia para marcas/modelos exclusivos (não é filtro extra).
  */
 export function filtrosRankingMmDoHash(
   hash: string,
@@ -934,7 +934,8 @@ function rotuloBreadcrumbRankingTerritorioRecorte(
 /**
  * Folha natural de `#/ranking` / `#/ranking/:uf` com `?tipo=marcas|modelos`
  * ou `?exclusivas=`. Sem recorte → `null`.
- * Ex.: `"Modelos"`, `"Marcas de carros exclusivos"`, `"Motos exclusivas"`.
+ * Ex.: `"Modelos"`, `"Marcas de carros exclusivos"`,
+ * `"Modelos de motos exclusivas"`, `"Motos exclusivas"`.
  */
 function rotuloBreadcrumbRankingMmRecorte(
   ctx: ContextoSeoMetadados,
@@ -943,14 +944,14 @@ function rotuloBreadcrumbRankingMmRecorte(
   const exclusivas = exclusivasRankingMmSeoValido(ctx.exclusivasRankingMm);
   // Exclusivas tem prioridade sobre a aba (carros ≠ motos).
   if (exclusivas === "motos") {
-    return tipo === "marcas"
-      ? "Marcas de motos exclusivas"
-      : "Motos exclusivas";
+    if (tipo === "marcas") return "Marcas de motos exclusivas";
+    if (tipo === "modelos") return "Modelos de motos exclusivas";
+    return "Motos exclusivas";
   }
   if (exclusivas === "carros") {
-    return tipo === "marcas"
-      ? "Marcas de carros exclusivos"
-      : "Carros exclusivos";
+    if (tipo === "marcas") return "Marcas de carros exclusivos";
+    if (tipo === "modelos") return "Modelos de carros exclusivos";
+    return "Carros exclusivos";
   }
   if (tipo === "modelos") return "Modelos";
   if (tipo === "marcas") return "Marcas";

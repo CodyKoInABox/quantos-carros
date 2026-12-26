@@ -2230,6 +2230,55 @@ describe("seo-meta — metadados por rota", () => {
         url: URL_CANONICA + "#/ranking/sp?tipo=marcas&exclusivas=motos",
         semCarrosExclusivos: true,
       },
+      {
+        hash: "#/ranking?tipo=modelos&exclusivas=carros",
+        titulo: /modelos de carros exclusivos/i,
+        descricao: /carros exclusivos.*sem misturar motos|SENATRAN/i,
+        url: URL_CANONICA + "rankings/modelos-carros-exclusivos/",
+        semMotos: true,
+      },
+      {
+        hash: "#/ranking?tipo=modelos&exclusivas=1",
+        titulo: /modelos de carros exclusivos/i,
+        descricao: /carros exclusivos.*sem misturar motos|SENATRAN/i,
+        url: URL_CANONICA + "rankings/modelos-carros-exclusivos/",
+        semMotos: true,
+      },
+      {
+        hash: "#/ranking?tipo=modelos&exclusivas=carros&com_modelo=1",
+        titulo: /modelos de carros exclusivos/i,
+        descricao: /carros exclusivos.*sem misturar motos|SENATRAN/i,
+        url: URL_CANONICA + "rankings/modelos-carros-exclusivos/",
+        semMotos: true,
+      },
+      {
+        hash: "#/ranking?tipo=modelos&exclusivas=motos",
+        titulo: /modelos de motos exclusivas/i,
+        descricao: /motos exclusivas.*sem misturar carros|SENATRAN/i,
+        url: URL_CANONICA + "rankings/modelos-motos-exclusivas/",
+        semCarrosExclusivos: true,
+      },
+      {
+        hash: "#/ranking?tipo=modelos&exclusivas=motos&com_modelo=1",
+        titulo: /modelos de motos exclusivas/i,
+        descricao: /motos exclusivas.*sem misturar carros|SENATRAN/i,
+        url: URL_CANONICA + "rankings/modelos-motos-exclusivas/",
+        semCarrosExclusivos: true,
+      },
+      {
+        hash: "#/ranking?tipo=modelos&exclusivas=carros&q=cayenne",
+        titulo: /modelos de carros exclusivos/i,
+        descricao: /carros exclusivos.*sem misturar motos|SENATRAN/i,
+        url: URL_CANONICA + "#/ranking?tipo=modelos&exclusivas=1",
+        semMotos: true,
+      },
+      {
+        hash: "#/ranking/sp?tipo=modelos&exclusivas=motos",
+        titulo: /modelos de motos exclusivas em São Paulo/i,
+        descricao: /motos exclusivas.*São Paulo \(SP\)|sem misturar carros/i,
+        url: URL_CANONICA + "#/ranking/sp?tipo=modelos&exclusivas=motos",
+        semCarrosExclusivos: true,
+      },
     ];
 
     for (const c of casos) {
@@ -2323,6 +2372,27 @@ describe("seo-meta — metadados por rota", () => {
       ),
     ).toEqual({
       tipoRankingMm: "marcas",
+      exclusivasRankingMm: "carros",
+      rankingFiltroExtra: true,
+    });
+    expect(
+      filtrosRankingMmDoHash("#/ranking?tipo=modelos&exclusivas=carros"),
+    ).toEqual({ tipoRankingMm: "modelos", exclusivasRankingMm: "carros" });
+    expect(
+      filtrosRankingMmDoHash(
+        "#/ranking?tipo=modelos&exclusivas=motos&com_modelo=1",
+      ),
+    ).toEqual({
+      tipoRankingMm: "modelos",
+      comModeloRankingMm: true,
+      exclusivasRankingMm: "motos",
+    });
+    expect(
+      filtrosRankingMmDoHash(
+        "#/ranking?tipo=modelos&exclusivas=carros&q=cayenne",
+      ),
+    ).toEqual({
+      tipoRankingMm: "modelos",
       exclusivasRankingMm: "carros",
       rankingFiltroExtra: true,
     });
@@ -3851,6 +3921,40 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     expect(comBusca?.at(-1)?.nome).toBe("Marcas de carros exclusivos");
     expect(comBusca?.at(-1)?.url).toContain("exclusivas=1");
     expect(comBusca?.at(-1)?.url).toContain("#/ranking");
+
+    const modelosCarrosExc = breadcrumbPorRota(
+      lerRota("#/ranking?tipo=modelos&exclusivas=carros"),
+      { hash: "#/ranking?tipo=modelos&exclusivas=carros" },
+    );
+    expect(modelosCarrosExc?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Modelos de carros exclusivos",
+    ]);
+    expect(modelosCarrosExc?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/modelos-carros-exclusivos/",
+    );
+
+    const modelosMotosExc = breadcrumbPorRota(
+      lerRota("#/ranking?tipo=modelos&exclusivas=motos&com_modelo=1"),
+      { hash: "#/ranking?tipo=modelos&exclusivas=motos&com_modelo=1" },
+    );
+    expect(modelosMotosExc?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Modelos de motos exclusivas",
+    ]);
+    expect(modelosMotosExc?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/modelos-motos-exclusivas/",
+    );
+
+    const modelosComBusca = breadcrumbPorRota(
+      lerRota("#/ranking?tipo=modelos&exclusivas=carros&q=cayenne"),
+      { hash: "#/ranking?tipo=modelos&exclusivas=carros&q=cayenne" },
+    );
+    expect(modelosComBusca?.at(-1)?.nome).toBe("Modelos de carros exclusivos");
+    expect(modelosComBusca?.at(-1)?.url).toContain("exclusivas=1");
+    expect(modelosComBusca?.at(-1)?.url).toContain("#/ranking");
   });
 
   it("ranking municípios/estados: sem recorte preserva; indicador/tipo acrescentam folha", () => {
