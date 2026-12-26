@@ -1480,19 +1480,6 @@ export const SLUGS_ELETRICOS = Object.freeze([
 ]);
 
 /**
- * Estados ordenados por veículos elétricos e híbridos (planilha
- * `d_combustivel` / `dim/nacional.ufs.*.combustivel`).
- * - `eletrificados`: soma dos slugs em {@link SLUGS_ELETRICOS}
- * - `totalCombustivel`: soma de todas as categorias da mesma planilha da UF
- * - `participacaoPct`: eletrificados / totalCombustivel * 100
- * Sem teto — as 27 UFs com quantidade > 0; ordenação por quantidade
- * decrescente (desempate estável por UF / nome).
- *
- * @param {Record<string, { combustivel?: number[] }>} ufsDim
- * @param {{ slug?: string }[] | string[]} categoriasCombustivel
- * @param {Record<string, string>} [nomesUf]
- */
-/**
  * Crescimento em % do primeiro ao último valor válido — mesma lógica de
  * `crescimentoSerie` em `src/regiao-estado.ts` (usada por
  * `#/ranking/estados?indicador=crescimento`).
@@ -1719,6 +1706,21 @@ export function topMunicipiosPorCrescimentoFrota(
   return n > 0 ? lista.slice(0, n) : lista;
 }
 
+/**
+ * Estados ordenados pela participação (%) de veículos elétricos e híbridos
+ * na frota (planilha de combustível / `dim/nacional.ufs.*.combustivel`).
+ * - `eletrificados`: soma dos slugs em {@link SLUGS_ELETRICOS}
+ * - `totalCombustivel`: soma de todas as categorias da mesma planilha da UF
+ * - `participacaoPct`: eletrificados / totalCombustivel * 100
+ * Mesmo critério de `eletricosPorUf` em `src/ranking-estados.ts` e do
+ * ranking `#/ranking/estados?indicador=eletricos`.
+ * Sem teto — as 27 UFs com quantidade > 0; ordenação por % decrescente
+ * (desempate estável: nome A–Z, depois UF — igual à SPA).
+ *
+ * @param {Record<string, { combustivel?: number[] }>} ufsDim
+ * @param {{ slug?: string }[] | string[]} categoriasCombustivel
+ * @param {Record<string, string>} [nomesUf]
+ */
 export function topEstadosPorVeiculosEletricos(
   ufsDim,
   categoriasCombustivel,
@@ -1772,22 +1774,23 @@ export function topEstadosPorVeiculosEletricos(
   }
   lista.sort(
     (a, b) =>
-      b.eletrificados - a.eletrificados ||
-      a.uf.localeCompare(b.uf) ||
-      a.nome.localeCompare(b.nome, "pt-BR"),
+      b.participacaoPct - a.participacaoPct ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.uf.localeCompare(b.uf, "pt-BR"),
   );
   return lista;
 }
 
 /**
- * Top N municípios por veículos elétricos e híbridos (planilha
- * `d_combustivel` / `dim/mapa/combustivel.json`).
+ * Top N municípios pela participação (%) de veículos elétricos e híbridos
+ * na frota (planilha de combustível / `dim/mapa/combustivel.json`).
  * - `eletrificados`: soma dos slugs em {@link SLUGS_ELETRICOS}
  * - `totalCombustivel`: soma de todas as categorias da mesma planilha do município
  * - `participacaoPct`: eletrificados / totalCombustivel * 100
- * Ordenação por quantidade decrescente (desempate estável por código / nome).
- * Mesmo critério de `eletricosPorCodigo` em `src/ranking-municipios.ts` e do
- * ranking `#/ranking/municipios?indicador=eletricos`.
+ * Ordenação por % decrescente (desempate estável: nome A–Z, depois código
+ * IBGE — igual à SPA). Mesmo critério de `eletricosPorCodigo` em
+ * `src/ranking-municipios.ts` e do ranking
+ * `#/ranking/municipios?indicador=eletricos`.
  *
  * @param {{ municipios?: (string|number)[], v?: number[][] }} mapaCombustivel
  * @param {{ slug?: string }[] | string[]} categoriasCombustivel
@@ -1860,9 +1863,9 @@ export function topMunicipiosPorVeiculosEletricos(
   }
   lista.sort(
     (a, b) =>
-      b.eletrificados - a.eletrificados ||
-      a.codigo.localeCompare(b.codigo) ||
-      a.nome.localeCompare(b.nome, "pt-BR"),
+      b.participacaoPct - a.participacaoPct ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo, "pt-BR"),
   );
   const n = Math.max(0, Number(topN) || 0);
   return n > 0 ? lista.slice(0, n) : lista;
@@ -1971,11 +1974,11 @@ export function linksRankingsEspecificos(profundidade = 1) {
     },
     {
       href: `${prefix}cidades-veiculos-eletricos/`,
-      rotulo: "Cidades com mais veículos elétricos",
+      rotulo: "Cidades com maior participação de elétricos",
     },
     {
       href: `${prefix}estados-veiculos-eletricos/`,
-      rotulo: "Estados com mais veículos elétricos",
+      rotulo: "Estados com maior participação de elétricos",
     },
     {
       href: `${prefix}cidades-crescimento-frota/`,
@@ -13043,45 +13046,45 @@ export function gerarSeoEstatico({
       };
     });
     const lider = lista[0];
-    const h1 = "Cidades com mais veículos elétricos e híbridos no Brasil";
-    const lead = `Top ${formatarNumero(lista.length)} municípios por veículos elétricos e híbridos em ${competenciaRotulo} (SENATRAN, planilha oficial de combustíveis — soma das categorias elétricas e híbridas oficiais; diesel/elétrico fica fora deste grupo).`;
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 =
+      "Cidades com maior participação de veículos elétricos e híbridos na frota";
+    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação (%) de veículos elétricos e híbridos na frota em ${competenciaRotulo} (SENATRAN, planilha oficial de combustíveis — soma das categorias elétricas e híbridas oficiais ÷ total da planilha do município × 100; diesel/elétrico fica fora deste grupo). Mesmo critério do ranking interativo.`;
     const descricao = lider
-      ? `Cidades com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.eletrificados)} elétricos e híbridos.`
-      : `Cidades com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN).`;
+      ? `Cidades com maior % de elétricos e híbridos na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% (${formatarNumero(lider.eletrificados)} veículos).`
+      : `Cidades com maior participação de veículos elétricos e híbridos na frota (${competenciaRotulo}, SENATRAN).`;
     const canonical = `${URL_BASE}/rankings/cidades-veiculos-eletricos/`;
     const titulo =
-      "Cidades com mais veículos elétricos e híbridos no Brasil — Ranking SENATRAN | Quantos Carros";
-    const destaques = lista.map((c) => {
+      "Cidades com maior participação de elétricos e híbridos na frota — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c, i) => {
       const eletrificados = Number(c.eletrificados) || 0;
-      const pct = Number(c.participacaoPct) || 0;
+      const pctFmt = formatarParticipacao(Number(c.participacaoPct) || 0);
       return {
-        rotulo: `${c.nome} (${c.uf})`,
+        rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
         total: eletrificados,
-        quantidade: `${formatarNumero(eletrificados)} (${formatarParticipacao(pct)}%)`,
+        quantidade: `${pctFmt}% · ${formatarNumero(eletrificados)} elétricos e híbridos`,
         href: c.href,
       };
     });
     const faq = [
       {
         pergunta:
-          "Qual cidade tem mais veículos elétricos e híbridos no Brasil?",
+          "Qual cidade tem a maior participação de elétricos e híbridos na frota?",
         resposta: lider
-          ? `Segundo a SENATRAN (${competenciaRotulo}, planilha oficial de combustíveis), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.eletrificados)} veículos elétricos e híbridos registrados${
-              lider.totalCombustivel > 0
-                ? ` — ${formatarParticipacao(lider.participacaoPct)}% da frota do município por combustível`
-                : ""
-            }.`
+          ? `Segundo a SENATRAN (${competenciaRotulo}, planilha oficial de combustíveis), ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% da frota em elétricos e híbridos (${formatarNumero(lider.eletrificados)} veículos registrados).`
           : "Consulte o ranking de municípios do Quantos Carros.",
       },
       {
         pergunta:
-          "Como o Quantos Carros conta elétricos e híbridos por município?",
-        resposta: `Os números vêm da planilha oficial de combustíveis da SENATRAN, competência ${competenciaRotulo}. Somamos as categorias elétricas e híbridas oficiais — as mesmas do ranking interativo de elétricos por município (gasolina/elétrico, elétrico fonte externa/interna, híbrido, híbrido plug-in, etanol/elétrico, etc.). Diesel/elétrico fica no grupo diesel e não entra. A participação (%) é elétricos e híbridos ÷ total da planilha de combustível do próprio município — sem cruzar outras planilhas.`,
+          "Como o Quantos Carros calcula a participação de elétricos e híbridos por município?",
+        resposta: `Os números vêm da planilha oficial de combustíveis da SENATRAN, competência ${competenciaRotulo}. Somamos as categorias elétricas e híbridas oficiais — as mesmas do ranking interativo (gasolina/elétrico, elétrico fonte externa/interna, híbrido, híbrido plug-in, etanol/elétrico, etc.). Diesel/elétrico fica no grupo diesel e não entra. A participação (%) é elétricos e híbridos ÷ total da planilha de combustível do próprio município × 100 — sem cruzar outras planilhas. A ordenação usa essa %, não a quantidade absoluta.`,
       },
       {
         pergunta: "A tabela mostra quantidade ou participação na frota?",
         resposta:
-          "As duas: a coluna lista a quantidade de elétricos e híbridos e, entre parênteses, a participação (%) desses veículos na frota do município segundo a mesma planilha de combustível.",
+          "As duas: a coluna começa pela participação (%) — critério de ordenação — e em seguida a quantidade absoluta de elétricos e híbridos na frota do município segundo a mesma planilha de combustível.",
       },
       {
         pergunta:
@@ -13124,13 +13127,14 @@ export function gerarSeoEstatico({
           rotulo: "Abrir ranking interativo de elétricos por município →",
         },
       ],
-      destaquesTitulo: "Top municípios por veículos elétricos e híbridos",
+      destaquesTitulo:
+        "Top municípios por participação de elétricos e híbridos",
       destaques,
       breadcrumb: [
         breadcrumbInicio(),
         { nome: "Rankings", url: `${URL_BASE}/rankings/` },
         {
-          nome: "Cidades com mais veículos elétricos",
+          nome: "Cidades com maior participação de elétricos",
           url: canonical,
         },
       ],
@@ -13159,7 +13163,7 @@ export function gerarSeoEstatico({
         linksOutrosRankCidadesEletricos,
       ),
       faq,
-      datasetNome: `Cidades com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo})`,
+      datasetNome: `Cidades com maior participação de veículos elétricos e híbridos na frota (${competenciaRotulo})`,
       datasetDescricao: descricao,
       temporalCoverage: mes,
     });
@@ -14337,58 +14341,50 @@ export function gerarSeoEstatico({
   {
     const lista = rankingEstadosEletricos;
     const lider = lista[0];
-    const totalEletrificadosNacional = lista.reduce(
-      (s, e) => s + (Number(e.eletrificados) || 0),
-      0,
-    );
-    const h1 = "Estados com mais veículos elétricos e híbridos no Brasil";
-    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados por veículos elétricos e híbridos em ${competenciaRotulo} (SENATRAN, planilha oficial de combustíveis — soma das categorias elétricas e híbridas oficiais; diesel/elétrico fica fora deste grupo).`;
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 =
+      "Estados com maior participação de veículos elétricos e híbridos na frota";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação (%) de veículos elétricos e híbridos na frota em ${competenciaRotulo} (SENATRAN, planilha oficial de combustíveis — soma das categorias elétricas e híbridas oficiais ÷ total da planilha da UF × 100; diesel/elétrico fica fora deste grupo). Mesmo critério do ranking interativo.`;
     const descricao = lider
-      ? `Estados com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.eletrificados)} elétricos e híbridos.`
-      : `Estados com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN).`;
+      ? `Estados com maior % de elétricos e híbridos na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% (${formatarNumero(lider.eletrificados)} veículos).`
+      : `Estados com maior participação de veículos elétricos e híbridos na frota (${competenciaRotulo}, SENATRAN).`;
     const canonical = `${URL_BASE}/rankings/estados-veiculos-eletricos/`;
     const titulo =
-      "Estados com mais veículos elétricos e híbridos no Brasil — Ranking SENATRAN | Quantos Carros";
-    const destaques = lista.map((e) => {
+      "Estados com maior participação de elétricos e híbridos na frota — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e, i) => {
       const eletrificados = Number(e.eletrificados) || 0;
-      const pct = Number(e.participacaoPct) || 0;
+      const pctFmt = formatarParticipacao(Number(e.participacaoPct) || 0);
       return {
-        rotulo: `${e.nome} (${e.uf})`,
+        rotulo: `${i + 1}. ${e.nome} (${e.uf})`,
         total: eletrificados,
-        quantidade: `${formatarNumero(eletrificados)} (${formatarParticipacao(pct)}%)`,
+        quantidade: `${pctFmt}% · ${formatarNumero(eletrificados)} elétricos e híbridos`,
         href: `../../estado/${e.uf.toLowerCase()}/`,
       };
     });
     const faq = [
       {
         pergunta:
-          "Qual estado tem mais veículos elétricos e híbridos no Brasil?",
+          "Qual estado tem a maior participação de elétricos e híbridos na frota?",
         resposta: lider
-          ? `Segundo a SENATRAN (${competenciaRotulo}, planilha oficial de combustíveis), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.eletrificados)} veículos elétricos e híbridos registrados${
-              lider.totalCombustivel > 0
-                ? ` — ${formatarParticipacao(lider.participacaoPct)}% da frota da UF por combustível`
-                : ""
-            }${
-              totalEletrificadosNacional > 0
-                ? ` (${formatarParticipacao((lider.eletrificados / totalEletrificadosNacional) * 100)}% do total nacional de elétricos e híbridos)`
-                : ""
-            }.`
+          ? `Segundo a SENATRAN (${competenciaRotulo}, planilha oficial de combustíveis), ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% da frota em elétricos e híbridos (${formatarNumero(lider.eletrificados)} veículos registrados).`
           : "Consulte o ranking de estados do Quantos Carros.",
       },
       {
         pergunta:
-          "Como o Quantos Carros conta elétricos e híbridos por estado?",
-        resposta: `Os números vêm da planilha oficial de combustíveis da SENATRAN, competência ${competenciaRotulo}. Somamos as categorias elétricas e híbridas oficiais — as mesmas do ranking interativo de elétricos por estado (gasolina/elétrico, elétrico fonte externa/interna, híbrido, híbrido plug-in, etanol/elétrico, etc.). Diesel/elétrico fica no grupo diesel e não entra. A participação (%) é elétricos e híbridos ÷ total da planilha de combustível da própria UF — sem cruzar outras planilhas.`,
+          "Como o Quantos Carros calcula a participação de elétricos e híbridos por estado?",
+        resposta: `Os números vêm da planilha oficial de combustíveis da SENATRAN, competência ${competenciaRotulo}. Somamos as categorias elétricas e híbridas oficiais — as mesmas do ranking interativo (gasolina/elétrico, elétrico fonte externa/interna, híbrido, híbrido plug-in, etanol/elétrico, etc.). Diesel/elétrico fica no grupo diesel e não entra. A participação (%) é elétricos e híbridos ÷ total da planilha de combustível da própria UF × 100 — sem cruzar outras planilhas. A ordenação usa essa %, não a quantidade absoluta.`,
       },
       {
         pergunta: "A tabela mostra quantidade ou participação na frota?",
         resposta:
-          "As duas: a coluna lista a quantidade de elétricos e híbridos e, entre parênteses, a participação (%) desses veículos na frota da UF segundo a mesma planilha de combustível.",
+          "As duas: a coluna começa pela participação (%) — critério de ordenação — e em seguida a quantidade absoluta de elétricos e híbridos na frota da UF segundo a mesma planilha de combustível.",
       },
       {
         pergunta: "O ranking inclui o Distrito Federal?",
         resposta:
-          "Sim. Os 26 estados e o Distrito Federal entram na ordenação por elétricos e híbridos da planilha de combustível SENATRAN.",
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação pela participação de elétricos e híbridos na frota segundo a planilha de combustível SENATRAN.",
       },
       {
         pergunta: "Posso abrir o ranking interativo de elétricos por estado?",
@@ -14430,13 +14426,14 @@ export function gerarSeoEstatico({
           rotulo: "Abrir ranking interativo de elétricos por estado →",
         },
       ],
-      destaquesTitulo: "Estados por veículos elétricos e híbridos",
+      destaquesTitulo:
+        "Estados por participação de elétricos e híbridos na frota",
       destaques,
       breadcrumb: [
         breadcrumbInicio(),
         { nome: "Rankings", url: `${URL_BASE}/rankings/` },
         {
-          nome: "Estados com mais veículos elétricos",
+          nome: "Estados com maior participação de elétricos",
           url: canonical,
         },
       ],
@@ -14461,7 +14458,7 @@ export function gerarSeoEstatico({
         linksOutrosRankEstadosEletricos,
       ),
       faq,
-      datasetNome: `Estados com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo})`,
+      datasetNome: `Estados com maior participação de veículos elétricos e híbridos na frota (${competenciaRotulo})`,
       datasetDescricao: descricao,
       temporalCoverage: mes,
     });
@@ -14698,7 +14695,7 @@ export function gerarSeoEstatico({
       { href: "../estados-mais-carros/", rotulo: "Estados com mais carros" },
       {
         href: "../estados-veiculos-eletricos/",
-        rotulo: "Estados com mais veículos elétricos",
+        rotulo: "Estados com maior participação de elétricos",
       },
       ...linksRankingsEspecificos(2).filter(
         (l) =>
@@ -15765,11 +15762,11 @@ export function gerarSeoEstatico({
       },
       {
         href: "../rankings/cidades-veiculos-eletricos/",
-        rotulo: "Cidades com mais veículos elétricos",
+        rotulo: "Cidades com maior participação de elétricos",
       },
       {
         href: "../rankings/estados-veiculos-eletricos/",
-        rotulo: "Estados com mais veículos elétricos",
+        rotulo: "Estados com maior participação de elétricos",
       },
       {
         href: "../rankings/cidades-crescimento-frota/",

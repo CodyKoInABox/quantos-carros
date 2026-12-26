@@ -1853,7 +1853,7 @@ describe("rankings específicos (helpers)", () => {
     expect(top).toHaveLength(3);
   });
 
-  it("topEstadosPorVeiculosEletricos soma SLUGS_ELETRICOS e ordena por quantidade", () => {
+  it("topEstadosPorVeiculosEletricos soma SLUGS_ELETRICOS e ordena por % da frota", () => {
     expect(SLUGS_ELETRICOS_SEO).toEqual([
       "gasolina-eletrico",
       "eletrico-fonte-externa",
@@ -1883,10 +1883,14 @@ describe("rankings específicos (helpers)", () => {
     ];
     const ufsDim = {
       SP: {
-        // 10+20+30+40+50+60+70+80+90 = 450; diesel-eletrico=999 fora
+        // 450 elétricos em frota grande → % baixa; diesel-eletrico=999 fora
         combustivel: [
           1000, 2000, 3000, 10, 20, 30, 40, 50, 60, 70, 999, 80, 90,
         ],
+      },
+      DF: {
+        // 90 elétricos em frota pequena → % alta (como eletricosPorUf)
+        combustivel: [100, 100, 100, 10, 10, 10, 10, 10, 10, 10, 0, 10, 10],
       },
       RJ: {
         combustivel: [500, 600, 700, 5, 5, 5, 5, 5, 5, 5, 100, 5, 5],
@@ -1897,21 +1901,32 @@ describe("rankings específicos (helpers)", () => {
     };
     const top = topEstadosPorVeiculosEletricos(ufsDim, cats, {
       SP: "São Paulo",
+      DF: "Distrito Federal",
       RJ: "Rio de Janeiro",
       MG: "Minas Gerais",
     });
-    expect(top.map((e) => e.uf)).toEqual(["SP", "RJ"]);
-    expect(top[0]!.eletrificados).toBe(450);
-    expect(top[0]!.totalCombustivel).toBe(1000 + 2000 + 3000 + 450 + 999);
+    // Ordenação por % (não quantidade absoluta): DF > SP > RJ.
+    expect(top.map((e) => e.uf)).toEqual(["DF", "SP", "RJ"]);
+    expect(top[0]!.eletrificados).toBe(90);
+    expect(top[0]!.eletrificados).toBeLessThan(top[1]!.eletrificados);
+    expect(top[0]!.totalCombustivel).toBe(100 + 100 + 100 + 90);
     expect(top[0]!.participacaoPct).toBeCloseTo(
-      (450 / top[0]!.totalCombustivel) * 100,
+      (90 / top[0]!.totalCombustivel) * 100,
       10,
     );
-    expect(top[1]!.eletrificados).toBe(45);
-    expect(top).toHaveLength(2);
+    expect(top[1]!.eletrificados).toBe(450);
+    expect(top[1]!.participacaoPct).toBeLessThan(top[0]!.participacaoPct);
+    expect(top[2]!.eletrificados).toBe(45);
+    expect(top[0]!.participacaoPct).toBeGreaterThanOrEqual(
+      top[1]!.participacaoPct,
+    );
+    expect(top[1]!.participacaoPct).toBeGreaterThanOrEqual(
+      top[2]!.participacaoPct,
+    );
+    expect(top).toHaveLength(3);
   });
 
-  it("topMunicipiosPorVeiculosEletricos soma SLUGS_ELETRICOS e ordena por quantidade", () => {
+  it("topMunicipiosPorVeiculosEletricos soma SLUGS_ELETRICOS e ordena por % da frota", () => {
     const cats = [
       "alcool-gasolina",
       "gasolina",
@@ -1928,13 +1943,15 @@ describe("rankings específicos (helpers)", () => {
       "hibrido-gas-natural-veicular",
     ];
     const mapa = {
-      municipios: [3550308, 3304557, 3106200],
+      municipios: [3550308, 2605459, 3304557, 3106200],
       v: [
-        // SP: 10+20+30+40+50+60+70+80+90 = 450; diesel-eletrico=999 fora
+        // São Paulo: 450 elétricos, frota grande → % baixa
         [1000, 2000, 3000, 10, 20, 30, 40, 50, 60, 70, 999, 80, 90],
+        // Fernando de Noronha: 90 elétricos, frota pequena → % alta
+        [100, 100, 100, 10, 10, 10, 10, 10, 10, 10, 0, 10, 10],
         // RJ: 45
         [500, 600, 700, 5, 5, 5, 5, 5, 5, 5, 100, 5, 5],
-        // MG: 0 elétricos → excluído
+        // BH: 0 elétricos → excluído
         [100, 100, 100, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0],
       ],
     };
@@ -1943,22 +1960,33 @@ describe("rankings específicos (helpers)", () => {
       cats,
       {
         "3550308": { nome: "São Paulo", uf: "SP" },
+        "2605459": { nome: "Fernando de Noronha", uf: "PE" },
         "3304557": { nome: "Rio de Janeiro", uf: "RJ" },
         "3106200": { nome: "Belo Horizonte", uf: "MG" },
       },
       50,
     );
-    expect(top.map((c) => c.codigo)).toEqual(["3550308", "3304557"]);
-    expect(top[0]!.eletrificados).toBe(450);
-    expect(top[0]!.totalCombustivel).toBe(1000 + 2000 + 3000 + 450 + 999);
+    // Ordenação por % (não quantidade): Fernando de Noronha > São Paulo > RJ.
+    expect(top.map((c) => c.codigo)).toEqual(["2605459", "3550308", "3304557"]);
+    expect(top[0]!.nome).toBe("Fernando de Noronha");
+    expect(top[0]!.uf).toBe("PE");
+    expect(top[0]!.eletrificados).toBe(90);
+    expect(top[0]!.eletrificados).toBeLessThan(top[1]!.eletrificados);
+    expect(top[0]!.totalCombustivel).toBe(100 + 100 + 100 + 90);
     expect(top[0]!.participacaoPct).toBeCloseTo(
-      (450 / top[0]!.totalCombustivel) * 100,
+      (90 / top[0]!.totalCombustivel) * 100,
       10,
     );
-    expect(top[0]!.nome).toBe("São Paulo");
-    expect(top[0]!.uf).toBe("SP");
-    expect(top[1]!.eletrificados).toBe(45);
-    expect(top).toHaveLength(2);
+    expect(top[1]!.nome).toBe("São Paulo");
+    expect(top[1]!.eletrificados).toBe(450);
+    expect(top[2]!.eletrificados).toBe(45);
+    expect(top[0]!.participacaoPct).toBeGreaterThanOrEqual(
+      top[1]!.participacaoPct,
+    );
+    expect(top[1]!.participacaoPct).toBeGreaterThanOrEqual(
+      top[2]!.participacaoPct,
+    );
+    expect(top).toHaveLength(3);
   });
 
   it("topEstadosPorAutomoveisPorHabitante ordena pela taxa real", () => {
@@ -6402,10 +6430,16 @@ describe("gerarSeoEstatico (integração leve)", () => {
 
     const rankCidadesEletricos = assertPaginaRankingEspecifico(
       "rankings/cidades-veiculos-eletricos",
-      "Cidades com mais veículos elétricos e híbridos no Brasil — Ranking SENATRAN | Quantos Carros",
+      "Cidades com maior participação de elétricos e híbridos na frota — Ranking SENATRAN | Quantos Carros",
       "#/ranking/municipios?indicador=eletricos",
     );
-    expect(rankCidadesEletricos).toContain("../../cidade/sao-paulo/");
+    // #1 por % da frota (não São Paulo por contagem absoluta).
+    expect(rankCidadesEletricos).toContain("Fernando de Noronha");
+    expect(rankCidadesEletricos).toMatch(/1\.\s*Fernando de Noronha\s*\(PE\)/);
+    expect(rankCidadesEletricos).toMatch(
+      /\d[\d.,]*% · .+ elétricos e híbridos/,
+    );
+    expect(rankCidadesEletricos).toContain("participação (%)");
     expect(rankCidadesEletricos).toContain("../../exclusivos/carros/");
     expect(rankCidadesEletricos).toContain("../../exclusivos/motos/");
     expect(rankCidadesEletricos).toContain("../../brasil/combustivel/");
@@ -6415,7 +6449,6 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesEletricos).toContain("../cidades-mais-carros/");
     expect(rankCidadesEletricos).not.toContain("public/data/");
     expect(rankCidadesEletricos).not.toContain(".json");
-    expect(rankCidadesEletricos).toMatch(/\(\d[\d.,]*%\)/);
     expect(rankCidadesEletricos).toContain("planilha oficial de combustíveis");
     expect(rankCidadesEletricos).not.toContain("d_combustivel");
     expect(rankCidadesEletricos).toContain(
@@ -6424,11 +6457,35 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesEletricos).toContain(
       "Abrir ranking interativo de elétricos por município",
     );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankCidadesEletricos);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: Fernando de Noronha \(PE\) — elétricos e híbridos$/,
+      );
+      expect(kpi.valor).not.toBe(formatarNumero(166_276)); // SP absoluto
+    }
+    // Tabela em ordem decrescente de % (padrão "X% · N elétricos").
+    {
+      const pcts = [
+        ...rankCidadesEletricos.matchAll(
+          /(\d[\d.,]+|< 0,01)% · [\d.]+ elétricos e híbridos/g,
+        ),
+      ].map((m) => {
+        const raw = m[1]!;
+        if (raw === "< 0,01") return 0;
+        return Number(raw.replace(/\./g, "").replace(",", "."));
+      });
+      expect(pcts.length).toBe(TOP_RANKINGS_ESPECIFICOS);
+      for (let i = 1; i < pcts.length; i += 1) {
+        expect(pcts[i - 1]!).toBeGreaterThanOrEqual(pcts[i]!);
+      }
+    }
     const metaDescCidadesEletricos = rankCidadesEletricos.match(
       /<meta name="description" content="([^"]*)"/,
     );
     expect(metaDescCidadesEletricos).not.toBeNull();
     expect(metaDescCidadesEletricos![1]!.length).toBeLessThanOrEqual(155);
+    expect(metaDescCidadesEletricos![1]!).toContain("Fernando de Noronha");
     const mLdCidadesEletricos = rankCidadesEletricos.match(
       /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
     );
@@ -6444,9 +6501,13 @@ describe("gerarSeoEstatico (integração leve)", () => {
         (n: { "@type": string }) => n["@type"] === "FAQPage",
       ),
     ).toBe(true);
-    expect([
-      ...rankCidadesEletricos.matchAll(/href="\.\.\/\.\.\/cidade\/[^"]+\//g),
-    ]).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
+    // 50 linhas: página estática `/cidade/` ou fallback SPA combustível.
+    const hrefsCidadesEletricos = [
+      ...rankCidadesEletricos.matchAll(
+        /href="\.\.\/\.\.\/(?:cidade\/[^"]+\/|#\/municipio\/\d+\/combustivel)"/g,
+      ),
+    ];
+    expect(hrefsCidadesEletricos).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
 
     const rankEstadosCaminhoes = assertPaginaRankingEspecifico(
       "rankings/estados-mais-caminhoes",
@@ -6737,12 +6798,18 @@ describe("gerarSeoEstatico (integração leve)", () => {
 
     const rankEstadosEletricos = assertPaginaRankingEspecifico(
       "rankings/estados-veiculos-eletricos",
-      "Estados com mais veículos elétricos e híbridos no Brasil — Ranking SENATRAN | Quantos Carros",
+      "Estados com maior participação de elétricos e híbridos na frota — Ranking SENATRAN | Quantos Carros",
       "#/ranking/estados?indicador=eletricos",
     );
+    // #1 por % da frota (Distrito Federal), não São Paulo por contagem absoluta.
+    expect(rankEstadosEletricos).toMatch(/1\.\s*Distrito Federal\s*\(DF\)/);
+    expect(rankEstadosEletricos).toContain("../../estado/df/");
     expect(rankEstadosEletricos).toContain("../../estado/sp/");
     expect(rankEstadosEletricos).toContain("../../estado/mg/");
-    expect(rankEstadosEletricos).toContain("../../estado/df/");
+    expect(rankEstadosEletricos).toMatch(
+      /\d[\d.,]*% · .+ elétricos e híbridos/,
+    );
+    expect(rankEstadosEletricos).toContain("participação (%)");
     expect(rankEstadosEletricos).toContain("../../exclusivos/carros/");
     expect(rankEstadosEletricos).toContain("../../exclusivos/motos/");
     expect(rankEstadosEletricos).toContain("../../brasil/combustivel/");
@@ -6754,7 +6821,6 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosEletricos).toContain("../estados-mais-carros/");
     expect(rankEstadosEletricos).not.toContain("public/data/");
     expect(rankEstadosEletricos).not.toContain(".json");
-    expect(rankEstadosEletricos).toMatch(/\(\d[\d.,]*%\)/);
     expect(rankEstadosEletricos).toContain("planilha oficial de combustíveis");
     expect(rankEstadosEletricos).not.toContain("d_combustivel");
     expect(rankEstadosEletricos).toContain(
@@ -6763,11 +6829,43 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosEletricos).toContain(
       "Abrir ranking interativo de elétricos por estado",
     );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankEstadosEletricos);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: Distrito Federal \(DF\) — elétricos e híbridos$/,
+      );
+      expect(kpi.valor).not.toBe(formatarNumero(379_880)); // SP absoluto
+      // Primeiro estado na tabela é DF (href df/ antes de sp/ na lista).
+      const hrefsUf = [
+        ...rankEstadosEletricos.matchAll(
+          /href="\.\.\/\.\.\/estado\/([a-z]{2})\//g,
+        ),
+      ].map((m) => m[1]!);
+      expect(hrefsUf[0]).toBe("df");
+      expect(hrefsUf).not.toContain("br");
+    }
+    // Tabela em ordem decrescente de % da frota.
+    {
+      const pcts = [
+        ...rankEstadosEletricos.matchAll(
+          /(\d[\d.,]+|< 0,01)% · [\d.]+ elétricos e híbridos/g,
+        ),
+      ].map((m) => {
+        const raw = m[1]!;
+        if (raw === "< 0,01") return 0;
+        return Number(raw.replace(/\./g, "").replace(",", "."));
+      });
+      expect(pcts.length).toBe(27);
+      for (let i = 1; i < pcts.length; i += 1) {
+        expect(pcts[i - 1]!).toBeGreaterThanOrEqual(pcts[i]!);
+      }
+    }
     const metaDescEstadosEletricos = rankEstadosEletricos.match(
       /<meta name="description" content="([^"]*)"/,
     );
     expect(metaDescEstadosEletricos).not.toBeNull();
     expect(metaDescEstadosEletricos![1]!.length).toBeLessThanOrEqual(155);
+    expect(metaDescEstadosEletricos![1]!).toContain("Distrito Federal");
     const mLdEstadosEletricos = rankEstadosEletricos.match(
       /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
     );
