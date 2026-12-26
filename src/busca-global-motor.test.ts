@@ -1422,6 +1422,27 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("cidades com mais motos", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?tipo=motocicleta",
     );
+    expect(buscarGlobal("motos por habitante", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=motocicletas-por-mil",
+    );
+    expect(
+      buscarGlobal("cidades com mais motos por habitante", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=motocicletas-por-mil");
+    expect(
+      buscarGlobal("motocicletas por 1000 habitantes", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=motocicletas-por-mil");
+    expect(buscarGlobal("motos por mil hab", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=motocicletas-por-mil",
+    );
+    expect(buscarGlobal("ranking motos per capita", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=motocicletas-por-mil",
+    );
+    expect(buscarGlobal("moto por habitante", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=motocicletas-por-mil",
+    );
+    expect(buscarGlobal("motocicleta por habitante", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=motocicletas-por-mil",
+    );
     expect(buscarGlobal("ranking de estados", ctxNl)[0]?.href).toBe(
       "#/ranking/estados",
     );
@@ -1440,6 +1461,15 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("estados com mais carros por habitante", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=automoveis-por-mil");
+    expect(
+      buscarGlobal("estados com mais motos por habitante", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=motocicletas-por-mil");
+    expect(
+      buscarGlobal("ufs com mais motos por mil habitantes", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=motocicletas-por-mil");
+    expect(buscarGlobal("estados motos per capita", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=motocicletas-por-mil",
+    );
     expect(buscarGlobal("ranking de marcas", ctxNl)[0]?.href).toBe(
       "#/ranking?tipo=marcas",
     );
