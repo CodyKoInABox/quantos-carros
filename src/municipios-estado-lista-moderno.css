@@ -406,6 +406,38 @@ html[data-tema="escuro"]
   }
 }
 
+/*
+ * Cartões mobile (tabela-cartoes ≤768): com indicador ativo a 1ª td tem
+ * data-rotulo (idade / elétricos). Sem override, max-width 46% do
+ * .rm-valor-celula deixa a Frota total (2ª td) encostar no ::before do
+ * indicador — ex.: "Idade média da frota: 3.699" / "% de elétricos: 113.353".
+ * Frota total já traz data-rotulo próprio nas linhas de indicador.
+ */
+@media (max-width: 768px) {
+  .lug-todos-municipios
+    .lug-tabela-municipios.tabela-cartoes
+    tbody
+    th
+    + td.num[data-rotulo],
+  .lug-todos-municipios
+    .lug-tabela-municipios.tabela-cartoes
+    td.rm-valor-celula[data-rotulo] {
+    flex: 1 1 100%;
+    max-width: 100%;
+    margin-left: 0;
+    align-items: flex-start;
+    box-sizing: border-box;
+  }
+
+  .lug-todos-municipios
+    .lug-tabela-municipios.tabela-cartoes
+    td.num[data-rotulo="Frota total"] {
+    flex: 1 1 100%;
+    margin-left: 0;
+    max-width: 100%;
+  }
+}
+
 /* —— Mobile ~640px: ícone só no atalho (sem linha extra de texto) —— */
 
 @media (max-width: 640px) {
