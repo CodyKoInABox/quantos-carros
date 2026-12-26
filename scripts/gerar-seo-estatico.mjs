@@ -33,8 +33,8 @@
  *   /rankings/cidades-veiculos-eletricos/  /rankings/estados-veiculos-eletricos/
  *   /rankings/estados-proporcao-eletricos/  /rankings/cidades-proporcao-eletricos/
  *   /rankings/cidades-crescimento-frota/  /rankings/estados-crescimento-frota/
- *   /rankings/estados-frota-mais-nova/  /rankings/cidades-frota-mais-nova/
- *   /rankings/cidades-frota-mais-antiga/
+ *   /rankings/estados-frota-mais-nova/  /rankings/estados-frota-mais-antiga/
+ *   /rankings/cidades-frota-mais-nova/  /rankings/cidades-frota-mais-antiga/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
@@ -2119,6 +2119,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-frota-mais-nova/`,
       rotulo: "Estados com a frota mais nova",
+    },
+    {
+      href: `${prefix}estados-frota-mais-antiga/`,
+      rotulo: "Estados com a frota mais antiga",
     },
     {
       href: `${prefix}cidades-frota-mais-nova/`,
@@ -5951,6 +5955,10 @@ export function gerarSeoEstatico({
             {
               href: "../../rankings/estados-frota-mais-nova/",
               rotulo: "Estados com a frota mais nova",
+            },
+            {
+              href: "../../rankings/estados-frota-mais-antiga/",
+              rotulo: "Estados com a frota mais antiga",
             },
             {
               href: "../../rankings/cidades-frota-mais-nova/",
@@ -16489,6 +16497,10 @@ export function gerarSeoEstatico({
         rotulo: "Ano de fabricação no Brasil",
       },
       {
+        href: "../estados-frota-mais-antiga/",
+        rotulo: "Estados com a frota mais antiga",
+      },
+      {
         href: "../cidades-frota-mais-nova/",
         rotulo: "Cidades com a frota mais nova",
       },
@@ -16503,6 +16515,7 @@ export function gerarSeoEstatico({
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("estados-frota-mais-nova") &&
+          !l.href.includes("estados-frota-mais-antiga") &&
           !l.href.includes("cidades-frota-mais-nova") &&
           !l.href.includes("cidades-frota-mais-antiga") &&
           !l.href.includes("estados-crescimento-frota"),
@@ -16577,6 +16590,235 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-frota-mais-nova/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/estados-frota-mais-antiga/ ———
+  {
+    // Mesma agregação UF de ano_fabricacao que `/rankings/estados-frota-mais-nova/`,
+    // ordenando da frota mais antiga (maior idade média) à mais nova.
+    const anoRef = Number(String(mes).slice(0, 4));
+    const ufsDim = dimNacional?.ufs ?? {};
+    const brasilIdade = resumoIdadeMediaAnoFabricacao(
+      dimNacional?.brasil?.ano_fabricacao,
+      anoRef,
+    );
+    if (!brasilIdade) {
+      throw new Error(
+        "dim/nacional.json sem ano_fabricacao nacional válido para idade média (estados antiga)",
+      );
+    }
+    const lista = [];
+    for (const agg of [...porUf.values()]) {
+      const dimUf = ufsDim[agg.uf];
+      if (!dimUf?.ano_fabricacao) {
+        throw new Error(
+          `dim/nacional.json sem ano_fabricacao para UF ${agg.uf} (ranking frota mais antiga)`,
+        );
+      }
+      const resumo = resumoIdadeMediaAnoFabricacao(
+        dimUf.ano_fabricacao,
+        anoRef,
+      );
+      if (!resumo) {
+        throw new Error(
+          `idade média indisponível para UF ${agg.uf} (sem anos informados)`,
+        );
+      }
+      lista.push({
+        uf: agg.uf,
+        nome: agg.nome,
+        idade: resumo.idade,
+        anoMedio: resumo.anoMedio,
+        comAno: resumo.comAno,
+      });
+    }
+    lista.sort(
+      (a, b) => b.idade - a.idade || a.uf.localeCompare(b.uf, "pt-BR"),
+    );
+    if (lista.length !== 27) {
+      throw new Error(
+        `ranking frota mais antiga esperava 27 UFs, obteve ${lista.length}`,
+      );
+    }
+    const lider = lista[0];
+    const maisNova = lista[lista.length - 1];
+    const segundoMaisAntiga = lista[1];
+    const segundoMaisNova = lista[lista.length - 2];
+    const idadeLiderFmt = lider ? formatarIdadeMediaAnos(lider.idade) : "";
+    const idadeBrasilFmt = formatarIdadeMediaAnos(brasilIdade.idade);
+    const anoMedioBrasilFmt = formatarAnoMedioFabricacao(brasilIdade.anoMedio);
+    const idadeNovaFmt = maisNova ? formatarIdadeMediaAnos(maisNova.idade) : "";
+    const h1 = "Estados com a frota de veículos mais antiga do Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados da frota mais antiga (maior idade média) à mais nova em ${competenciaRotulo}, com base nos dados oficiais de ano de fabricação da SENATRAN. A idade média usa o ano de referência ${anoRef} e só conta veículos com ano informado — o mesmo critério das páginas de ano de fabricação do Brasil e de cada estado. A média nacional no mesmo recorte é ${idadeBrasilFmt} (ano médio ${anoMedioBrasilFmt}).`;
+    const descricao = lider
+      ? `Estados com a frota mais antiga no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${idadeLiderFmt}.`
+      : `Estados com a frota de veículos mais antiga do Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-frota-mais-antiga/`;
+    const titulo =
+      "Estados com a frota de veículos mais antiga do Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e, i) => {
+      const idadeFmt = formatarIdadeMediaAnos(e.idade);
+      const anoMedioFmt = formatarAnoMedioFabricacao(e.anoMedio);
+      return {
+        rotulo: `${i + 1}. ${e.nome} (${e.uf})`,
+        total: e.comAno,
+        quantidade: `${idadeFmt} · ano médio ${anoMedioFmt} · ${formatarNumero(e.comAno)} veículos`,
+        href: `../../estado/${e.uf.toLowerCase()}/ano-fabricacao/`,
+      };
+    });
+    const faq = [
+      {
+        pergunta: "Qual estado tem a frota de carros mais antiga do Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}, dados oficiais de ano de fabricação), ${lider.nome} (${lider.uf}) tem a frota mais antiga, com idade média de ${idadeLiderFmt} (ano médio ${formatarAnoMedioFabricacao(lider.anoMedio)}, ${formatarNumero(lider.comAno)} veículos com ano informado)${
+              segundoMaisAntiga
+                ? `. Em seguida aparece ${segundoMaisAntiga.nome} (${segundoMaisAntiga.uf}), com ${formatarIdadeMediaAnos(segundoMaisAntiga.idade)}`
+                : ""
+            }. A média do Brasil no mesmo recorte é ${idadeBrasilFmt}.`
+          : "Consulte o ranking de idade média da frota por estado no Quantos Carros.",
+      },
+      {
+        pergunta: "Quais estados têm os carros mais velhos no Brasil?",
+        resposta: lider
+          ? `Este ranking lista as 27 UFs pela maior idade média da frota. Em ${competenciaRotulo}, ${lider.nome} (${lider.uf}) aparece em 1º com ${idadeLiderFmt}. A tabela mostra idade média, ano médio de fabricação e quantos veículos têm ano informado em cada estado.`
+          : "Consulte o ranking de estados com a frota mais antiga no Quantos Carros.",
+      },
+      {
+        pergunta: "Onde a frota de veículos é mais antiga no Brasil?",
+        resposta: lider
+          ? `Entre os estados e o Distrito Federal, ${lider.nome} (${lider.uf}) concentra a frota mais antiga do ranking, com ${idadeLiderFmt}. A lista completa desta página aponta onde a idade média é mais alta no país.`
+          : "Consulte o ranking de estados com a frota mais antiga no Quantos Carros.",
+      },
+      {
+        pergunta: "Qual estado tem a frota de carros mais nova do Brasil?",
+        resposta: maisNova
+          ? `No mesmo ranking SENATRAN (${competenciaRotulo}), ${maisNova.nome} (${maisNova.uf}) aparece com a frota mais nova, idade média de ${idadeNovaFmt} (ano médio ${formatarAnoMedioFabricacao(maisNova.anoMedio)}, ${formatarNumero(maisNova.comAno)} veículos com ano informado)${
+              segundoMaisNova
+                ? `. Logo acima fica ${segundoMaisNova.nome} (${segundoMaisNova.uf}), com ${formatarIdadeMediaAnos(segundoMaisNova.idade)}`
+                : ""
+            }. A média nacional é ${idadeBrasilFmt}.`
+          : "Consulte o ranking de idade média da frota por estado no Quantos Carros.",
+      },
+      {
+        pergunta: "Qual a idade média da frota por estado no Brasil?",
+        resposta: `A idade média de cada UF é o ano de referência ${anoRef} menos a média ponderada dos anos de fabricação informados nos dados oficiais da SENATRAN (${competenciaRotulo}). Veículos sem ano informado ficam de fora do cálculo. A tabela desta página lista as 27 UFs da mais antiga à mais nova; a média do Brasil no mesmo critério é ${idadeBrasilFmt}.`,
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação pela idade média da frota segundo os dados oficiais de ano de fabricação da SENATRAN.",
+      },
+      {
+        pergunta: "Posso ver o detalhe por ano de fabricação de cada estado?",
+        resposta:
+          "Sim. Cada linha do ranking abre a página de ano de fabricação da UF. Também há a distribuição nacional em Ano de fabricação no Brasil e o ranking dos estados com a frota mais nova.",
+      },
+    ];
+    const linksOutrosRankEstadosFrotaAntiga = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../../brasil/ano-fabricacao/",
+        rotulo: "Ano de fabricação no Brasil",
+      },
+      {
+        href: "../estados-frota-mais-nova/",
+        rotulo: "Estados com a frota mais nova",
+      },
+      {
+        href: "../cidades-frota-mais-antiga/",
+        rotulo: "Cidades com a frota mais antiga",
+      },
+      {
+        href: "../cidades-frota-mais-nova/",
+        rotulo: "Cidades com a frota mais nova",
+      },
+      {
+        href: "../estados-crescimento-frota/",
+        rotulo: "Estados onde a frota mais cresceu",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("estados-frota-mais-antiga") &&
+          !l.href.includes("estados-frota-mais-nova") &&
+          !l.href.includes("cidades-frota-mais-antiga") &&
+          !l.href.includes("cidades-frota-mais-nova") &&
+          !l.href.includes("estados-crescimento-frota"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.comAno ?? 0,
+      valorNumeroTexto: idadeLiderFmt || undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(
+            lider.nome,
+            lider.uf,
+            "idade média da frota",
+          )
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/estados?indicador=idade-media&ord=valor-desc",
+          rotulo:
+            "Abrir ranking interativo de estados com a frota mais antiga →",
+        },
+      ],
+      destaquesTitulo:
+        "Estados por idade média da frota (mais antiga → mais nova)",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        {
+          nome: "Estados com a frota mais antiga",
+          url: canonical,
+        },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosFrotaAntiga,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          {
+            href: "../../brasil/ano-fabricacao/",
+            rotulo: "Ano de fabricação",
+          },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/estados?indicador=idade-media&ord=valor-desc",
+            rotulo: "Painel de idade média por estado",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstadosFrotaAntiga,
+      ),
+      faq,
+      datasetNome: `Estados com a frota de veículos mais antiga do Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-frota-mais-antiga/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -16723,6 +16965,10 @@ export function gerarSeoEstatico({
         rotulo: "Estados com a frota mais nova",
       },
       {
+        href: "../estados-frota-mais-antiga/",
+        rotulo: "Estados com a frota mais antiga",
+      },
+      {
         href: "../cidades-frota-mais-antiga/",
         rotulo: "Cidades com a frota mais antiga",
       },
@@ -16735,6 +16981,7 @@ export function gerarSeoEstatico({
           !l.href.includes("cidades-frota-mais-nova") &&
           !l.href.includes("cidades-frota-mais-antiga") &&
           !l.href.includes("estados-frota-mais-nova") &&
+          !l.href.includes("estados-frota-mais-antiga") &&
           !l.href.includes("cidades-crescimento-frota"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
@@ -16959,6 +17206,10 @@ export function gerarSeoEstatico({
         rotulo: "Cidades com a frota mais nova",
       },
       {
+        href: "../estados-frota-mais-antiga/",
+        rotulo: "Estados com a frota mais antiga",
+      },
+      {
         href: "../estados-frota-mais-nova/",
         rotulo: "Estados com a frota mais nova",
       },
@@ -16970,6 +17221,7 @@ export function gerarSeoEstatico({
         (l) =>
           !l.href.includes("cidades-frota-mais-antiga") &&
           !l.href.includes("cidades-frota-mais-nova") &&
+          !l.href.includes("estados-frota-mais-antiga") &&
           !l.href.includes("estados-frota-mais-nova") &&
           !l.href.includes("cidades-crescimento-frota"),
       ),
@@ -18090,6 +18342,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-frota-mais-nova/",
         rotulo: "Estados com a frota mais nova",
+      },
+      {
+        href: "../rankings/estados-frota-mais-antiga/",
+        rotulo: "Estados com a frota mais antiga",
       },
       {
         href: "../rankings/cidades-frota-mais-nova/",
