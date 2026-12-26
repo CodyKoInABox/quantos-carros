@@ -2867,6 +2867,229 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       true,
     );
   });
+
+  it("exclusivos: sem recorte preserva migalha; com filtro acrescenta folha", () => {
+    const sem = breadcrumbPorRota(lerRota("#/exclusivos"));
+    expect(sem?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Exclusivos",
+      "Carros exclusivos",
+    ]);
+
+    const hash = "#/exclusivos?marca=ferrari&cidade=4106902";
+    const com = breadcrumbPorRota(lerRota(hash), {
+      hash,
+      nomeMarca: "Ferrari",
+      nomeMunicipioExclusivos: "Curitiba",
+      uf: "PR",
+    });
+    expect(com?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Exclusivos",
+      "Carros exclusivos",
+      "Ferrari em Curitiba (PR)",
+    ]);
+    expect(com?.at(-1)?.url).toBe(
+      URL_CANONICA + "#/exclusivos?marca=ferrari&cidade=4106902",
+    );
+
+    const motosHash =
+      "#/exclusivos?cat=motos-exclusivas&marca=ducati&regiao=sul";
+    const motos = breadcrumbPorRota(lerRota(motosHash), {
+      hash: motosHash,
+      grupoExclusivo: "motos",
+      nomeMarca: "Ducati",
+      nomeRegiaoExclusivos: "Sul",
+    });
+    expect(motos?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Exclusivos",
+      "Motos exclusivas",
+      "Ducati no Sul",
+    ]);
+    expect(motos?.at(-1)?.url).toContain("cat=motos-exclusivas");
+    expect(motos?.at(-1)?.url).toContain("marca=ducati");
+  });
+
+  it("pesquisa: sem recorte preserva migalha; com q=/filtros acrescenta folha", () => {
+    expect(
+      breadcrumbPorRota(lerRota("#/pesquisa"))?.map((i) => i.nome),
+    ).toEqual(["Início", "Pesquisa"]);
+
+    const comQ = breadcrumbPorRota(lerRota("#/pesquisa?q=gol"), {
+      hash: "#/pesquisa?q=gol",
+    });
+    expect(comQ?.map((i) => i.nome)).toEqual(["Início", "Pesquisa", "gol"]);
+    expect(comQ?.at(-1)?.url).toBe(URL_CANONICA + "#/pesquisa?q=gol");
+
+    const filtros = "#/pesquisa?marca=ferrari&local=uf:sp";
+    const comFiltros = breadcrumbPorRota(lerRota(filtros), {
+      hash: filtros,
+      nomeMarca: "Ferrari",
+      nomeEstado: "São Paulo",
+      uf: "SP",
+    });
+    expect(comFiltros?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Pesquisa",
+      "Ferrari em São Paulo (SP)",
+    ]);
+    expect(comFiltros?.at(-1)?.url).toContain("marca=ferrari");
+    expect(comFiltros?.at(-1)?.url).toContain("local=uf%3Asp");
+
+    const semModelo = breadcrumbPorRota(
+      lerRota(
+        "#/pesquisa?marca=ferrari&modelo=sem-modelo-informado&local=uf:sp",
+      ),
+      {
+        hash: "#/pesquisa?marca=ferrari&modelo=sem-modelo-informado&local=uf:sp",
+        nomeMarca: "Ferrari",
+        nomeModelo: "Sem modelo informado",
+        nomeEstado: "São Paulo",
+        uf: "SP",
+      },
+    );
+    expect(semModelo?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Pesquisa",
+      "Ferrari em São Paulo (SP)",
+    ]);
+    expect(semModelo?.every((i) => !/Sem modelo informado/i.test(i.nome))).toBe(
+      true,
+    );
+  });
+
+  it("ranking MM: sem recorte preserva migalha; tipo/exclusivas acrescentam folha", () => {
+    expect(breadcrumbPorRota(lerRota("#/ranking"))?.map((i) => i.nome)).toEqual(
+      ["Início", "Ranking"],
+    );
+    expect(
+      breadcrumbPorRota(lerRota("#/ranking/sp"))?.map((i) => i.nome),
+    ).toEqual(["Início", "Ranking", "SP"]);
+
+    const modelos = breadcrumbPorRota(lerRota("#/ranking/sp?tipo=modelos"), {
+      hash: "#/ranking/sp?tipo=modelos",
+    });
+    expect(modelos?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "SP",
+      "Modelos",
+    ]);
+    expect(modelos?.at(-1)?.url).toBe(
+      URL_CANONICA + "#/ranking/sp?tipo=modelos",
+    );
+
+    const marcas = breadcrumbPorRota(lerRota("#/ranking?tipo=marcas"), {
+      hash: "#/ranking?tipo=marcas",
+    });
+    expect(marcas?.map((i) => i.nome)).toEqual(["Início", "Ranking", "Marcas"]);
+
+    const motosExc = breadcrumbPorRota(lerRota("#/ranking?exclusivas=motos"), {
+      hash: "#/ranking?exclusivas=motos",
+    });
+    expect(motosExc?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Motos exclusivas",
+    ]);
+    expect(motosExc?.at(-1)?.url).toContain("exclusivas=motos");
+  });
+
+  it("ranking municípios/estados: sem recorte preserva; indicador/tipo acrescentam folha", () => {
+    expect(
+      breadcrumbPorRota(lerRota("#/ranking/municipios"))?.map((i) => i.nome),
+    ).toEqual(["Início", "Ranking", "Municípios"]);
+    expect(
+      breadcrumbPorRota(lerRota("#/ranking/estados"))?.map((i) => i.nome),
+    ).toEqual(["Início", "Ranking", "Estados"]);
+
+    const caminhoes = breadcrumbPorRota(
+      lerRota("#/ranking/municipios?tipo=caminhao"),
+      { hash: "#/ranking/municipios?tipo=caminhao" },
+    );
+    expect(caminhoes?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Municípios",
+      "Caminhões",
+    ]);
+    expect(caminhoes?.at(-1)?.url).toBe(
+      URL_CANONICA + "#/ranking/municipios?tipo=caminhao",
+    );
+
+    const porHab = breadcrumbPorRota(
+      lerRota("#/ranking/estados?indicador=automoveis-por-mil"),
+      { hash: "#/ranking/estados?indicador=automoveis-por-mil" },
+    );
+    expect(porHab?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Estados",
+      "Carros por habitante",
+    ]);
+    expect(porHab?.at(-1)?.url).toContain("indicador=automoveis-por-mil");
+  });
+
+  it("comparar: sem duelo preserva migalha; duelo válido acrescenta folha", () => {
+    expect(
+      breadcrumbPorRota(lerRota("#/comparar"))?.map((i) => i.nome),
+    ).toEqual(["Início", "Comparar"]);
+    expect(
+      breadcrumbPorRota(lerRota("#/comparar/marcas"))?.map((i) => i.nome),
+    ).toEqual(["Início", "Comparar", "Marcas"]);
+
+    const cidades = breadcrumbPorRota(
+      lerRota("#/comparar?cidades=3550308,3304557"),
+      {
+        hash: "#/comparar?cidades=3550308,3304557",
+        cidadesComparar: [
+          { codigo: "3550308", nome: "São Paulo", uf: "SP" },
+          { codigo: "3304557", nome: "Rio de Janeiro", uf: "RJ" },
+        ],
+      },
+    );
+    expect(cidades?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Comparar",
+      "São Paulo (SP) × Rio de Janeiro (RJ)",
+    ]);
+    expect(cidades?.at(-1)?.url).toBe(
+      URL_CANONICA + "#/comparar?cidades=3550308,3304557",
+    );
+
+    const marcas = breadcrumbPorRota(
+      lerRota("#/comparar/marcas?itens=ferrari,porsche"),
+      { hash: "#/comparar/marcas?itens=ferrari,porsche" },
+    );
+    expect(marcas?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Comparar",
+      "Marcas",
+      "Ferrari × Porsche",
+    ]);
+    expect(marcas?.at(-1)?.url).toBe(
+      URL_CANONICA + "#/comparar/marcas?itens=ferrari,porsche",
+    );
+
+    const estados = breadcrumbPorRota(
+      lerRota("#/comparar/estados?itens=SP,RJ"),
+      { hash: "#/comparar/estados?itens=SP,RJ" },
+    );
+    expect(estados?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Comparar",
+      "Estados",
+      "SP × RJ",
+    ]);
+
+    // Um item só / inválido → sem folha extra.
+    expect(
+      breadcrumbPorRota(lerRota("#/comparar/marcas?itens=ferrari"), {
+        hash: "#/comparar/marcas?itens=ferrari",
+      })?.map((i) => i.nome),
+    ).toEqual(["Início", "Comparar", "Marcas"]);
+  });
 });
 
 describe("seo-meta no chunk inicial", () => {

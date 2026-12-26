@@ -11,19 +11,34 @@ import {
   cidadesCompararSeoResolvidas,
   cidadesCompararSeoValidas,
   frasesSeoPorRota,
+  hashCompararCidadesSeo,
+  hashCompararSeo,
+  hashExclusivosSeo,
+  hashPesquisaSeo,
+  hashRankingMmSeo,
+  hashRankingTerritorioSeo,
   indicadorRankingSeoValido,
   itensCompararSeoValidos,
+  lugarExclusivosSeo,
+  lugarPesquisaSeo,
+  marcaExclusivosSeo,
   marcaPesquisaSeoValida,
   modeloPesquisaSeoValido,
   nomeModeloSeoSeguro,
   nomeRegiaoSeo,
   nomeUfSeo,
   parseLocalPesquisaSeo,
+  recorteRankingMmSeo,
+  recorteRankingSeo,
   rotuloBreadcrumbBrasilTema,
   rotuloBreadcrumbEstadoRegiaoTema,
   rotuloBreadcrumbMunicipioTema,
+  rotuloSlugSeo,
+  rotuloTipoRankingSeo,
+  sanitizarConsultaPesquisaSeo,
   serializarLocalPesquisaSeo,
   slugCidadeSeo,
+  sujeitoPesquisaSeo,
   temaBrasilDoHash,
   temaEstadoDoHash,
   temaMunicipioDoHash,
@@ -34,9 +49,11 @@ import {
   urlCanonicoCidade,
   urlCanonicoEstadoTema,
   urlCanonicoRegiaoTema,
+  type AbaCompararSeo,
   type CidadeCompararSeo,
   type ContextoSeoMetadados,
   type GrupoExclusivoSeo,
+  type IndicadorRankingSeo,
   type TemaBrasilSeo,
   type TemaEstadoRegiaoSeo,
   type TemaMunicipioSeo,
@@ -717,6 +734,204 @@ export function metaPorRota(
   );
 }
 
+/** Capitaliza a primeira letra (pt-BR) para folha de breadcrumb. */
+function capitalizarFolhaSeo(texto: string): string {
+  const t = texto.trim();
+  if (!t) return "";
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Remove "em "/"no " do locativo para folha curta sem sujeito. */
+function lugarSemPreposicaoSeo(lugar: string): string {
+  return capitalizarFolhaSeo(lugar.replace(/^(em|no)\s+/iu, ""));
+}
+
+/** `"A × B"` ou `"A × B (+N)"` para folha de duelo. */
+function dueloFolhaSeo(itens: readonly string[]): string {
+  if (itens.length <= 2) return itens.join(" × ");
+  return `${itens[0]} × ${itens[1]} (+${itens.length - 2})`;
+}
+
+/**
+ * Folha natural do recorte de `#/exclusivos` (`?cidade=` / `?uf=` /
+ * `?regiao=` / `?marca=`). Sem filtro territorial/marca → `null`.
+ * Ex.: `"Ferrari em Curitiba (PR)"`, `"Ducati"`, `"Sul"`.
+ */
+function rotuloBreadcrumbExclusivosRecorte(
+  ctx: ContextoSeoMetadados,
+): string | null {
+  const marca = marcaExclusivosSeo(ctx);
+  const lugar = lugarExclusivosSeo(ctx);
+  const temTerritorial =
+    Boolean(ctx.cidadeExclusivos?.trim()) ||
+    Boolean(ctx.nomeMunicipio?.trim()) ||
+    Boolean(ctx.uf?.trim()) ||
+    Boolean(ctx.regiaoExclusivos?.trim());
+  const temMarca = Boolean(marca);
+  if (!temTerritorial && !temMarca) return null;
+  if (marca && lugar !== "no Brasil") return `${marca} ${lugar}`;
+  if (marca) return marca;
+  if (lugar !== "no Brasil") return lugarSemPreposicaoSeo(lugar);
+  // `?cidade=` só com código IBGE sem mapa: sem rótulo natural.
+  return null;
+}
+
+/**
+ * Folha natural do recorte de `#/pesquisa` (`?q=` ou filtros estruturados).
+ * Nunca devolve `"Sem modelo informado"`. Sem recorte válido → `null`.
+ * Ex.: `"Ferrari em São Paulo (SP)"`, `"Pesquisa: gol"`.
+ */
+function rotuloBreadcrumbPesquisaRecorte(
+  ctx: ContextoSeoMetadados,
+): string | null {
+  const qBruto = sanitizarConsultaPesquisaSeo(ctx.consultaPesquisa ?? "");
+  if (qBruto) {
+    // Nunca expor a entrada genérica RENAVAM na migalha.
+    const q = qBruto
+      .replace(/\s*sem\s+modelo\s+informado\s*/giu, " ")
+      .replace(/\s+/gu, " ")
+      .trim();
+    return q || null;
+  }
+  const sujeito = sujeitoPesquisaSeo(ctx);
+  if (
+    !sujeito &&
+    !parseLocalPesquisaSeo(ctx.localPesquisa) &&
+    !tipoRankingSeoValido(ctx.tipoPesquisa)
+  ) {
+    return null;
+  }
+  const lugar = lugarPesquisaSeo(ctx);
+  if (sujeito && lugar !== "no Brasil") return `${sujeito} ${lugar}`;
+  if (sujeito) return sujeito;
+  if (lugar !== "no Brasil") return lugarSemPreposicaoSeo(lugar);
+  return null;
+}
+
+/** Rótulos curtos de indicador territorial para folha de breadcrumb. */
+const ROTULO_INDICADOR_RANKING_FOLHA: Readonly<
+  Record<IndicadorRankingSeo, string>
+> = {
+  "por-mil": "Por habitante",
+  "automoveis-por-mil": "Carros por habitante",
+  "motocicletas-por-mil": "Motos por habitante",
+  "motos-pct": "% de motos",
+  crescimento: "Crescimento",
+  eletricos: "Elétricos",
+  "tipo-pct": "% por tipo",
+};
+
+/**
+ * Folha natural de `#/ranking/municipios` / `#/ranking/estados` com
+ * `?indicador=` / `?tipo=`. Sem filtro real → `null`.
+ * Ex.: `"Caminhões"`, `"Carros por habitante"`.
+ */
+function rotuloBreadcrumbRankingTerritorioRecorte(
+  ctx: ContextoSeoMetadados,
+): string | null {
+  const { indicador, tipo } = recorteRankingSeo(ctx);
+  if (tipo) {
+    const rotulo = rotuloTipoRankingSeo(tipo);
+    if (!rotulo) return null;
+    const cap = capitalizarFolhaSeo(rotulo);
+    if (indicador === "por-mil") return `${cap} por habitante`;
+    if (indicador === "tipo-pct") return `% de ${rotulo}`;
+    return cap;
+  }
+  if (indicador) return ROTULO_INDICADOR_RANKING_FOLHA[indicador] ?? null;
+  return null;
+}
+
+/**
+ * Lê `?exclusivas=` de `#/ranking` / `#/ranking/:uf` (espelha
+ * `lerFiltroExclusivasMM` sem importar `ranking-mm`).
+ */
+function exclusivasRankingMmDoHash(hash: string): "carros" | "motos" | null {
+  const qs = queryDoHash(hash);
+  if (!qs) return null;
+  try {
+    const v = (new URLSearchParams(qs).get("exclusivas") ?? "")
+      .trim()
+      .toLowerCase();
+    if (v === "1" || v === "carros") return "carros";
+    if (v === "motos") return "motos";
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Folha natural de `#/ranking` / `#/ranking/:uf` com `?tipo=marcas|modelos`
+ * ou `?exclusivas=`. Sem recorte → `null`. Ex.: `"Modelos"`, `"Motos exclusivas"`.
+ */
+function rotuloBreadcrumbRankingMmRecorte(
+  ctx: ContextoSeoMetadados,
+  exclusivas: "carros" | "motos" | null,
+): string | null {
+  const { tipo } = recorteRankingMmSeo(ctx);
+  if (tipo === "modelos") return "Modelos";
+  if (tipo === "marcas") return "Marcas";
+  if (exclusivas === "motos") return "Motos exclusivas";
+  if (exclusivas === "carros") return "Carros exclusivos";
+  return null;
+}
+
+/** Hash canônico do ranking MM incluindo `?exclusivas=` quando ativo. */
+function hashRankingMmBreadcrumbSeo(
+  uf: string | null | undefined,
+  ctx: ContextoSeoMetadados,
+  exclusivas: "carros" | "motos" | null,
+): string {
+  const base = hashRankingMmSeo(uf, ctx);
+  if (!exclusivas) return base;
+  const valor = exclusivas === "carros" ? "1" : "motos";
+  const sep = base.includes("?") ? "&" : "?";
+  return `${base}${sep}exclusivas=${valor}`;
+}
+
+/** Rótulos de itens de duelo para folha de breadcrumb. */
+function rotulosDueloCompararFolha(
+  aba: AbaCompararSeo,
+  itens: readonly string[],
+): string[] {
+  if (aba === "estados") return itens.map((u) => u.toUpperCase());
+  if (aba === "regioes") return itens.map((s) => nomeRegiaoSeo(s) || s);
+  if (aba === "modelos") {
+    return itens.map((chave) => {
+      const partes = chave.split("/");
+      const modelo = rotuloSlugSeo(partes[1] ?? "");
+      return modelo || chave;
+    });
+  }
+  return itens.map((s) => rotuloSlugSeo(s));
+}
+
+/**
+ * Folha natural de duelo em `#/comparar/…` (≥2 itens válidos).
+ * Ex.: `"SP × RJ"`, `"Ferrari × Porsche"`. Sem duelo → `null`.
+ */
+function rotuloBreadcrumbCompararDuelo(
+  aba: AbaCompararSeo,
+  itens: readonly string[] | null | undefined,
+): string | null {
+  const lista = itensCompararSeoValidos(aba, itens);
+  if (lista.length < 2) return null;
+  return dueloFolhaSeo(rotulosDueloCompararFolha(aba, lista));
+}
+
+/**
+ * Folha natural de duelo em `#/comparar?cidades=` (≥2 resolvidas).
+ * Ex.: `"São Paulo (SP) × Rio de Janeiro (RJ)"`. Sem duelo → `null`.
+ */
+function rotuloBreadcrumbCompararCidadesDuelo(
+  cidades: readonly CidadeCompararSeo[] | null | undefined,
+): string | null {
+  const lista = cidadesCompararSeoResolvidas(cidades);
+  if (lista.length < 2) return null;
+  return dueloFolhaSeo(lista.map((c) => `${c.nome} (${c.uf})`));
+}
+
 /**
  * Migalha Schema.org coerente com a rota ativa.
  * Home (`mapa`) devolve `null` — o JSON-LD de breadcrumb é removido.
@@ -734,6 +949,8 @@ export function metaPorRota(
  * - Marca: Início › Marcas › [Marca]
  * - Modelo: Início › Marcas › [Marca] › [Modelo]
  * - Exclusivos: Início › Exclusivos › Carros exclusivos | Motos exclusivas
+ *   (+ folha do recorte `?cidade=` / `?uf=` / `?regiao=` / `?marca=`)
+ * - Pesquisa / ranking / comparar: + folha do filtro ou duelo ativo
  */
 export function breadcrumbPorRota(
   rota: Rota,
@@ -881,14 +1098,36 @@ export function breadcrumbPorRota(
               nome: "Carros exclusivos",
               url: urlHash("#/exclusivos"),
             };
-      return [
+      const itens: ItemBreadcrumb[] = [
         inicio,
         { nome: "Exclusivos", url: urlHash("#/exclusivos") },
         folha,
       ];
+      const ctx = contextoSeoDeExtras(rota, extras);
+      const rotuloRecorte = rotuloBreadcrumbExclusivosRecorte(ctx);
+      if (rotuloRecorte) {
+        itens.push({
+          nome: rotuloRecorte,
+          url: urlHash(hashExclusivosSeo(ctx)),
+        });
+      }
+      return itens;
     }
-    case "pesquisa":
-      return [inicio, { nome: "Pesquisa", url: urlHash("#/pesquisa") }];
+    case "pesquisa": {
+      const itens: ItemBreadcrumb[] = [
+        inicio,
+        { nome: "Pesquisa", url: urlHash("#/pesquisa") },
+      ];
+      const ctx = contextoSeoDeExtras(rota, extras);
+      const rotuloRecorte = rotuloBreadcrumbPesquisaRecorte(ctx);
+      if (rotuloRecorte) {
+        itens.push({
+          nome: rotuloRecorte,
+          url: urlHash(hashPesquisaSeo(ctx)),
+        });
+      }
+      return itens;
+    }
     case "favoritos":
       return [inicio, { nome: "Favoritos", url: urlHash("#/favoritos") }];
     case "ranking": {
@@ -902,10 +1141,19 @@ export function breadcrumbPorRota(
           url: urlHash("#/ranking/" + rota.uf.toLowerCase()),
         });
       }
+      const ctx = contextoSeoDeExtras(rota, extras);
+      const exclusivas = exclusivasRankingMmDoHash(hashEfetivoSeo(extras));
+      const rotuloRecorte = rotuloBreadcrumbRankingMmRecorte(ctx, exclusivas);
+      if (rotuloRecorte) {
+        base.push({
+          nome: rotuloRecorte,
+          url: urlHash(hashRankingMmBreadcrumbSeo(rota.uf, ctx, exclusivas)),
+        });
+      }
       return base;
     }
-    case "ranking-municipios":
-      return [
+    case "ranking-municipios": {
+      const itens: ItemBreadcrumb[] = [
         inicio,
         { nome: "Ranking", url: urlHash("#/ranking") },
         {
@@ -913,8 +1161,18 @@ export function breadcrumbPorRota(
           url: urlHash("#/ranking/municipios"),
         },
       ];
-    case "ranking-estados":
-      return [
+      const ctx = contextoSeoDeExtras(rota, extras);
+      const rotuloRecorte = rotuloBreadcrumbRankingTerritorioRecorte(ctx);
+      if (rotuloRecorte) {
+        itens.push({
+          nome: rotuloRecorte,
+          url: urlHash(hashRankingTerritorioSeo("#/ranking/municipios", ctx)),
+        });
+      }
+      return itens;
+    }
+    case "ranking-estados": {
+      const itens: ItemBreadcrumb[] = [
         inicio,
         { nome: "Ranking", url: urlHash("#/ranking") },
         {
@@ -922,6 +1180,16 @@ export function breadcrumbPorRota(
           url: urlHash("#/ranking/estados"),
         },
       ];
+      const ctx = contextoSeoDeExtras(rota, extras);
+      const rotuloRecorte = rotuloBreadcrumbRankingTerritorioRecorte(ctx);
+      if (rotuloRecorte) {
+        itens.push({
+          nome: rotuloRecorte,
+          url: urlHash(hashRankingTerritorioSeo("#/ranking/estados", ctx)),
+        });
+      }
+      return itens;
+    }
     case "comparar": {
       const rotulosAba: Record<string, string> = {
         cidades: "Cidades",
@@ -939,6 +1207,35 @@ export function breadcrumbPorRota(
           nome: rotulosAba[rota.aba] ?? rota.aba,
           url: urlHash("#/comparar/" + rota.aba),
         });
+      }
+      const ctx = contextoSeoDeExtras(rota, extras);
+      if (rota.aba === "cidades") {
+        const rotuloDuelo = rotuloBreadcrumbCompararCidadesDuelo(
+          ctx.cidadesComparar,
+        );
+        if (rotuloDuelo) {
+          const codigos = cidadesCompararSeoResolvidas(ctx.cidadesComparar).map(
+            (c) => c.codigo,
+          );
+          itens.push({
+            nome: rotuloDuelo,
+            url: urlHash(hashCompararCidadesSeo(codigos)),
+          });
+        }
+      } else {
+        const aba = abaCompararSeoValida(rota.aba);
+        if (aba) {
+          const rotuloDuelo = rotuloBreadcrumbCompararDuelo(
+            aba,
+            ctx.itensComparar,
+          );
+          if (rotuloDuelo) {
+            itens.push({
+              nome: rotuloDuelo,
+              url: urlHash(hashCompararSeo(aba, ctx.itensComparar)),
+            });
+          }
+        }
       }
       return itens;
     }
@@ -1656,12 +1953,14 @@ export function atualizarMetaPorRota(
 ): void {
   const grupo = grupoExclusivoParaRota(rota, extras);
   const ctx = contextoSeoDeExtras(rota, extras);
+  const hash = hashEfetivoSeo(extras);
   const meta = metaPorRota(rota, ctx);
   aplicarMetaSeo(meta, doc);
   aplicarWebPageJsonLd(meta, doc);
   aplicarBreadcrumbJsonLd(
     breadcrumbPorRota(rota, {
       ...extras,
+      hash: hash || extras?.hash,
       grupoExclusivo: grupo ?? extras?.grupoExclusivo,
       temaBrasil: ctx.temaBrasil ?? extras?.temaBrasil,
       temaEstadoRegiao: ctx.temaEstadoRegiao ?? extras?.temaEstadoRegiao,
