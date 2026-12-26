@@ -30,6 +30,7 @@ import {
   SLUGS_UF,
   MIN_VEICULOS_ANO_FAB_RANKING_CIDADES,
   MIN_VEICULOS_PROPORCAO_DIESEL_CIDADES,
+  MIN_VEICULOS_PROPORCAO_FLEX_CIDADES,
   TOP_CIDADES,
   TOP_CIDADES_EXCLUSIVOS,
   TOP_CIDADES_POR_MARCA,
@@ -144,6 +145,7 @@ import {
   topEstadosPorProporcaoDiesel,
   topEstadosPorProporcaoFlex,
   topMunicipiosPorProporcaoDiesel,
+  topMunicipiosPorProporcaoFlex,
   topEstadosPorCrescimentoFrota,
   topMunicipiosPorCrescimentoFrota,
   crescimentoSerie as crescimentoSerieSeo,
@@ -2394,6 +2396,57 @@ describe("rankings específicos (helpers)", () => {
     );
   });
 
+  it("topMunicipiosPorProporcaoFlex usa só slug alcool-gasolina, corta frota < 10.000 e ordena por %", () => {
+    expect(SLUGS_FLEX_SEO).toEqual(["alcool-gasolina"]);
+    expect(MIN_VEICULOS_PROPORCAO_FLEX_CIDADES).toBe(10_000);
+    const cats = [
+      "alcool-gasolina",
+      "gasolina",
+      "diesel",
+      "gasolina-alcool-gas-natural",
+      "gasolina-alcool-eletrico",
+      "eletrico",
+    ];
+    // Totais: A=12.000 (≥10k, % alta), B=20.000 (≥10k, % média),
+    // C=9.999 (<10k apesar de % altíssima), D=15.000 (≥10k, % baixa com misturas).
+    const mapa = {
+      municipios: ["2001", "2002", "2003", "2004"],
+      v: [
+        [8000, 2000, 2000, 0, 0, 0], // 8000/12000 = 66,67%
+        [5000, 5000, 5000, 2000, 1500, 1500], // 5000/20000 = 25%
+        [9799, 100, 100, 0, 0, 0], // 9799/9999 ≈ 98% mas frota < 10k
+        [1000, 4000, 4000, 3000, 1500, 1500], // 1000/15000 ≈ 6,67%; misturas fora
+      ],
+    };
+    const top = topMunicipiosPorProporcaoFlex(
+      mapa,
+      cats,
+      {
+        "2001": { nome: "Alfa", uf: "MG" },
+        "2002": { nome: "Beta", uf: "MA" },
+        "2003": { nome: "Gama", uf: "ES" },
+        "2004": { nome: "Delta", uf: "SP" },
+      },
+      50,
+    );
+    expect(top.map((c) => c.codigo)).toEqual(["2001", "2002", "2004"]);
+    expect(top).toHaveLength(3);
+    expect(top[0]!.nome).toBe("Alfa");
+    expect(top[0]!.flex).toBe(8000);
+    expect(top[0]!.totalCombustivel).toBe(12_000);
+    expect(top[0]!.participacaoPct).toBeCloseTo((8000 / 12_000) * 100, 10);
+    // Misturas não entram no numerador de Delta.
+    expect(top[2]!.flex).toBe(1000);
+    expect(top[2]!.totalCombustivel).toBe(15_000);
+    expect(top.every((c) => c.totalCombustivel >= 10_000)).toBe(true);
+    expect(top[0]!.participacaoPct).toBeGreaterThanOrEqual(
+      top[1]!.participacaoPct,
+    );
+    expect(top[1]!.participacaoPct).toBeGreaterThanOrEqual(
+      top[2]!.participacaoPct,
+    );
+  });
+
   it("topMunicipiosPorVeiculosEletricos soma SLUGS_ELETRICOS e ordena por % da frota", () => {
     const cats = [
       "alcool-gasolina",
@@ -3642,8 +3695,9 @@ describe("rankings específicos (helpers)", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     expect(MIN_VEICULOS_ANO_FAB_RANKING_CIDADES).toBe(10_000);
     expect(MIN_VEICULOS_PROPORCAO_DIESEL_CIDADES).toBe(10_000);
+    expect(MIN_VEICULOS_PROPORCAO_FLEX_CIDADES).toBe(10_000);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(47);
+    expect(hub).toHaveLength(48);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "cidades-maior-frota/",
@@ -3679,6 +3733,7 @@ describe("rankings específicos (helpers)", () => {
       "cidades-proporcao-eletricos/",
       "estados-proporcao-diesel/",
       "estados-proporcao-flex/",
+      "cidades-proporcao-flex/",
       "cidades-proporcao-diesel/",
       "cidades-crescimento-frota/",
       "estados-crescimento-frota/",
@@ -6120,6 +6175,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-proporcao-diesel/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-proporcao-flex/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-proporcao-flex/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-proporcao-diesel/`);
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/cidades-crescimento-frota/`,
@@ -6255,7 +6311,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(48);
+    expect(stats.rankings).toBe(49);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -6935,6 +6991,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("cidades-proporcao-eletricos/");
     expect(rankings).toContain("estados-proporcao-diesel/");
     expect(rankings).toContain("estados-proporcao-flex/");
+    expect(rankings).toContain("cidades-proporcao-flex/");
     expect(rankings).toContain("cidades-proporcao-diesel/");
     expect(rankings).toContain("cidades-crescimento-frota/");
     expect(rankings).toContain("estados-crescimento-frota/");
@@ -6984,6 +7041,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(blocoEletricos).toContain("estados-proporcao-eletricos/");
       expect(blocoEletricos).toContain("estados-proporcao-diesel/");
       expect(blocoEletricos).toContain("estados-proporcao-flex/");
+      expect(blocoEletricos).toContain("cidades-proporcao-flex/");
       expect(blocoEletricos).toContain("cidades-proporcao-diesel/");
       expect(blocoEletricos).toContain("cidades-crescimento-frota/");
       // Diesel municipal logo após o ranking estadual correspondente.
@@ -6993,6 +7051,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       // Flex estadual na mesma seção temática de diesel/elétricos.
       expect(blocoEletricos.indexOf("estados-proporcao-flex/")).toBeGreaterThan(
         blocoEletricos.indexOf("estados-proporcao-diesel/"),
+      );
+      // Flex municipal logo após o ranking estadual correspondente.
+      expect(blocoEletricos.indexOf("cidades-proporcao-flex/")).toBeGreaterThan(
+        blocoEletricos.indexOf("estados-proporcao-flex/"),
       );
       const idxCarrosExc = rankings.indexOf("<h2>Carros exclusivos</h2>");
       const idxMotosExc = rankings.indexOf("<h2>Motos exclusivas</h2>");
@@ -8868,7 +8930,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     const rankEstadosProporcaoDiesel = assertPaginaRankingEspecifico(
       "rankings/estados-proporcao-diesel",
       "Estados com maior proporção de veículos a diesel no Brasil — Ranking SENATRAN | Quantos Carros",
-      "#/?metrica=pct&dim=combustivel&valor=diesel",
+      "#/ranking/estados?indicador=diesel-pct",
     );
     expect(rankEstadosProporcaoDiesel).toMatch(/1\.\s*Mato Grosso\s*\(MT\)/);
     expect(rankEstadosProporcaoDiesel).toContain("../../estado/mt/");
@@ -8890,6 +8952,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       "../estados-proporcao-eletricos/",
     );
     expect(rankEstadosProporcaoDiesel).toContain("../estados-proporcao-flex/");
+    expect(rankEstadosProporcaoDiesel).toContain("../cidades-proporcao-flex/");
     expect(rankEstadosProporcaoDiesel).toContain(
       "../estados-proporcao-caminhoes/",
     );
@@ -8905,10 +8968,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosProporcaoDiesel).not.toContain("d_combustivel");
     expect(rankEstadosProporcaoDiesel).not.toContain("sem inventar");
     expect(rankEstadosProporcaoDiesel).toContain(
-      'class="cta" href="../../#/?metrica=pct&amp;dim=combustivel&amp;valor=diesel"',
+      'class="cta" href="../../#/ranking/estados?indicador=diesel-pct"',
     );
     expect(rankEstadosProporcaoDiesel).toContain(
-      "Abrir mapa de proporção de veículos a diesel",
+      "Abrir ranking interativo de proporção de diesel por estado",
     );
     {
       const kpi = assertKpiRankingPrimeiroColocado(rankEstadosProporcaoDiesel);
@@ -9004,6 +9067,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosProporcaoFlex).toContain(
       "../estados-proporcao-eletricos/",
     );
+    expect(rankEstadosProporcaoFlex).toContain("../cidades-proporcao-flex/");
     expect(rankEstadosProporcaoFlex).toContain("../cidades-proporcao-diesel/");
     expect(rankEstadosProporcaoFlex).toContain(
       "../cidades-proporcao-eletricos/",
@@ -9215,6 +9279,123 @@ describe("gerarSeoEstatico (integração leve)", () => {
         `${URL_BASE}/rankings/cidades-proporcao-diesel/`,
       );
     }
+    expect(rankCidadesProporcaoDiesel).toContain("../cidades-proporcao-flex/");
+
+    const rankCidadesProporcaoFlex = assertPaginaRankingEspecifico(
+      "rankings/cidades-proporcao-flex",
+      "Cidades com maior proporção de carros flex no Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/?metrica=pct&dim=combustivel&valor=alcool-gasolina",
+    );
+    expect(rankCidadesProporcaoFlex).toMatch(/1\.\s*Belo Horizonte\s*\(MG\)/);
+    expect(rankCidadesProporcaoFlex).toContain("Belo Horizonte");
+    expect(rankCidadesProporcaoFlex).toMatch(
+      /\d[\d.,]*% · [\d.]+ flex · [\d.]+ frota/,
+    );
+    expect(rankCidadesProporcaoFlex).toContain("proporção");
+    expect(rankCidadesProporcaoFlex).toContain(
+      "maior proporção de carros flex",
+    );
+    expect(rankCidadesProporcaoFlex).toContain("mais veículos flex");
+    expect(rankCidadesProporcaoFlex).toContain("pelo menos 10.000 veículos");
+    expect(rankCidadesProporcaoFlex).toContain("../../exclusivos/carros/");
+    expect(rankCidadesProporcaoFlex).toContain("../../exclusivos/motos/");
+    expect(rankCidadesProporcaoFlex).toContain("../../brasil/combustivel/");
+    expect(rankCidadesProporcaoFlex).toContain("../estados-proporcao-flex/");
+    expect(rankCidadesProporcaoFlex).toContain("../cidades-proporcao-diesel/");
+    expect(rankCidadesProporcaoFlex).toContain(
+      "../cidades-proporcao-eletricos/",
+    );
+    expect(rankCidadesProporcaoFlex).not.toContain("public/data/");
+    expect(rankCidadesProporcaoFlex).not.toContain(".json");
+    expect(rankCidadesProporcaoFlex).toContain(
+      "dados oficiais de combustíveis da SENATRAN",
+    );
+    expect(rankCidadesProporcaoFlex).toContain("slug alcool-gasolina");
+    expect(rankCidadesProporcaoFlex).toContain("ALCOOL/GASOLINA");
+    expect(rankCidadesProporcaoFlex).toContain("Álcool / Gasolina (flex)");
+    expect(rankCidadesProporcaoFlex).toContain("flex + GNV");
+    expect(rankCidadesProporcaoFlex).toContain("híbrido flex");
+    expect(rankCidadesProporcaoFlex).not.toContain("d_combustivel");
+    expect(rankCidadesProporcaoFlex).not.toContain("sem inventar");
+    expect(rankCidadesProporcaoFlex).toContain(
+      'class="cta" href="../../#/?metrica=pct&amp;dim=combustivel&amp;valor=alcool-gasolina"',
+    );
+    expect(rankCidadesProporcaoFlex).toContain(
+      "Abrir mapa de proporção de veículos flex",
+    );
+    expect(rankCidadesProporcaoFlex).toContain("prefers-color-scheme: dark");
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankCidadesProporcaoFlex);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: Belo Horizonte \(MG\) — % flex$/,
+      );
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(
+        metricaPrimeiraLinhaTabela(rankCidadesProporcaoFlex),
+      );
+    }
+    // Top 50 em ordem decrescente de % flex; frota mínima respeitada.
+    {
+      const linhas = [
+        ...rankCidadesProporcaoFlex.matchAll(
+          /(\d[\d.,]+|< 0,01)% · ([\d.]+) flex · ([\d.]+) frota/g,
+        ),
+      ];
+      expect(linhas.length).toBe(TOP_RANKINGS_ESPECIFICOS);
+      const pcts = linhas.map((m) => {
+        const raw = m[1]!;
+        if (raw === "< 0,01") return 0;
+        return Number(raw.replace(/\./g, "").replace(",", "."));
+      });
+      const frotas = linhas.map((m) => Number(m[3]!.replace(/\./g, "")));
+      for (let i = 1; i < pcts.length; i += 1) {
+        expect(pcts[i - 1]!).toBeGreaterThanOrEqual(pcts[i]!);
+      }
+      for (const n of frotas) {
+        expect(n).toBeGreaterThanOrEqual(MIN_VEICULOS_PROPORCAO_FLEX_CIDADES);
+      }
+    }
+    const hrefsCidadesProporcaoFlex = [
+      ...rankCidadesProporcaoFlex.matchAll(
+        /href="\.\.\/\.\.\/(?:cidade\/[^"]+\/|#\/municipio\/\d+(?:\/combustivel)?)"/g,
+      ),
+    ];
+    expect(hrefsCidadesProporcaoFlex).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
+    expect(rankCidadesProporcaoFlex).toContain("../../cidade/");
+    const metaDescCidadesProporcaoFlex = rankCidadesProporcaoFlex.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescCidadesProporcaoFlex).not.toBeNull();
+    expect(metaDescCidadesProporcaoFlex![1]!.length).toBeLessThanOrEqual(155);
+    expect(metaDescCidadesProporcaoFlex![1]!).toContain("Belo Horizonte");
+    expect(metaDescCidadesProporcaoFlex![1]!).toMatch(/flex/i);
+    expect(metaDescCidadesProporcaoFlex![1]!).toContain(
+      "maior proporção de carros flex",
+    );
+    const mLdCidadesProporcaoFlex = rankCidadesProporcaoFlex.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdCidadesProporcaoFlex).not.toBeNull();
+    const ldCidadesProporcaoFlex = JSON.parse(mLdCidadesProporcaoFlex![1]!);
+    expect(
+      ldCidadesProporcaoFlex["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldCidadesProporcaoFlex["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    expect(
+      ldCidadesProporcaoFlex["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "BreadcrumbList",
+      ),
+    ).toBe(false); // BreadcrumbList fica em script dedicado
+    {
+      const { ultimo } = lerBreadcrumbList(rankCidadesProporcaoFlex);
+      expect(ultimo.item).toBe(`${URL_BASE}/rankings/cidades-proporcao-flex/`);
+    }
 
     const rankCidadesProporcaoEletricos = assertPaginaRankingEspecifico(
       "rankings/cidades-proporcao-eletricos",
@@ -9244,6 +9425,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(rankCidadesProporcaoEletricos).toContain(
       "../cidades-veiculos-eletricos/",
+    );
+    expect(rankCidadesProporcaoEletricos).toContain(
+      "../cidades-proporcao-flex/",
     );
     expect(rankCidadesProporcaoEletricos).toContain(
       "../cidades-proporcao-diesel/",
@@ -10900,7 +11084,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const slugsRankings = linksRankingsEspecificos(1).map((l) =>
         l.href.replace(/\/$/, ""),
       );
-      expect(slugsRankings.length).toBe(47);
+      expect(slugsRankings.length).toBe(48);
       for (const slug of slugsRankings) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${slug}/index.html`),
@@ -11282,6 +11466,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
       'href="../rankings/estados-proporcao-flex/"',
     );
     expect(hubMapaDoSite).toContain(
+      'href="../rankings/cidades-proporcao-flex/"',
+    );
+    expect(hubMapaDoSite).toContain(
       'href="../rankings/cidades-proporcao-diesel/"',
     );
     expect(hubMapaDoSite).toContain(
@@ -11386,7 +11573,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       }
       // Sem inflar com milhares de cidades
       expect(hubMapaDoSite).not.toContain("../cidade/");
-      expect(vistosMapa.size).toBeLessThan(120);
+      expect(vistosMapa.size).toBeLessThan(125);
     }
     // Zero links relativos quebrados
     {
@@ -11514,6 +11701,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       "../../rankings/estados-proporcao-diesel/",
     );
     expect(htmlCombustivel).toContain("../../rankings/estados-proporcao-flex/");
+    expect(htmlCombustivel).toContain("../../rankings/cidades-proporcao-flex/");
     expect(htmlCombustivel).toContain(
       "../../rankings/cidades-proporcao-diesel/",
     );
@@ -12273,6 +12461,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "cidades-proporcao-eletricos",
         "estados-proporcao-diesel",
         "estados-proporcao-flex",
+        "cidades-proporcao-flex",
         "cidades-proporcao-diesel",
         "cidades-crescimento-frota",
         "estados-crescimento-frota",
@@ -14267,6 +14456,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosProporcaoFlex,
         canonical: `${URL_BASE}/rankings/estados-proporcao-flex/`,
+      },
+      {
+        html: rankCidadesProporcaoFlex,
+        canonical: `${URL_BASE}/rankings/cidades-proporcao-flex/`,
       },
       {
         html: rankCidadesProporcaoDiesel,
