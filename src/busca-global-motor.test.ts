@@ -37,6 +37,7 @@ import {
   preencherComDestaque,
   resumoFiltrosParser,
   rotuloCategoriaBuscaGlobal,
+  rotuloRankingIdadeMediaEstadosIntencao,
   rotuloRankingTerritorialAscIntencao,
   rotuloRankingTerritorialQueryIntencao,
   SUGESTOES_BUSCA_GLOBAL,
@@ -1662,6 +1663,63 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("estados com mais carros eletricos", ctxNl)[0]?.titulo,
     ).toMatch(/elétricos/i);
+    // Idade média da frota por estado (padrão SPA = frota mais nova, sem ord).
+    expect(buscarGlobal("estados com a frota mais nova", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=idade-media",
+    );
+    expect(
+      buscarGlobal("estados com a frota mais nova", ctxNl)[0]?.titulo,
+    ).toBe("Estados · frota mais nova");
+    expect(buscarGlobal("estados com carros mais novos", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=idade-media",
+    );
+    expect(
+      buscarGlobal("idade média da frota por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=idade-media");
+    expect(
+      buscarGlobal("idade média da frota por estado", ctxNl)[0]?.titulo,
+    ).toBe("Estados · idade média da frota");
+    expect(
+      buscarGlobal("estados com a frota mais antiga", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=idade-media&ord=valor-desc");
+    expect(
+      buscarGlobal("estados com a frota mais antiga", ctxNl)[0]?.titulo,
+    ).toBe("Estados · frota mais antiga");
+    expect(buscarGlobal("estados com carros mais velhos", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=idade-media&ord=valor-desc",
+    );
+    expect(buscarGlobal("estados com frota mais velha", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=idade-media&ord=valor-desc",
+    );
+    expect(
+      buscarGlobal("estados do sul com a frota mais nova", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=idade-media&regiao=sul");
+    expect(
+      buscarGlobal("estados do sul com a frota mais nova", ctxNl)[0]?.titulo,
+    ).toBe("Estados · frota mais nova");
+    expect(
+      buscarGlobal("estados do sudeste com a frota mais antiga", ctxNl)[0]
+        ?.href,
+    ).toBe(
+      "#/ranking/estados?indicador=idade-media&regiao=sudeste&ord=valor-desc",
+    );
+    expect(
+      buscarGlobal("estados do sudeste com a frota mais antiga", ctxNl)[0]
+        ?.titulo,
+    ).toBe("Estados · frota mais antiga");
+    // Não-regressão: marcas/modelos e páginas temáticas de idade.
+    expect(
+      buscarGlobal("marcas com frota mais nova", ctxNl)[0]?.href,
+    ).not.toMatch(/indicador=idade-media/);
+    expect(
+      buscarGlobal("modelos com frota mais antiga", ctxNl)[0]?.href,
+    ).not.toMatch(/indicador=idade-media/);
+    expect(buscarGlobal("idade da frota em SP", ctxNl)[0]?.href).toBe(
+      "#/estado/SP/ano-fabricacao",
+    );
+    expect(buscarGlobal("idade da frota no brasil", ctxNl)[0]?.href).toBe(
+      "#/brasil/ano-fabricacao",
+    );
     expect(buscarGlobal("cidades que mais cresceram", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=crescimento",
     );
@@ -1989,6 +2047,40 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     ).toEqual({
       titulo: "Elétricos e híbridos",
       detalhe: "ranking · municípios · acima de 500 mil hab.",
+    });
+    expect(
+      rotuloRankingIdadeMediaEstadosIntencao(
+        "#/ranking/estados?indicador=idade-media",
+        "estados com a frota mais nova",
+      )?.titulo,
+    ).toBe("Estados · frota mais nova");
+    expect(
+      rotuloRankingIdadeMediaEstadosIntencao(
+        "#/ranking/estados?indicador=idade-media",
+        "idade media da frota por estado",
+      )?.titulo,
+    ).toBe("Estados · idade média da frota");
+    expect(
+      rotuloRankingIdadeMediaEstadosIntencao(
+        "#/ranking/estados?indicador=idade-media&ord=valor-desc",
+      )?.titulo,
+    ).toBe("Estados · frota mais antiga");
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/estados?indicador=idade-media&regiao=sul",
+        "estados do sul com a frota mais nova",
+      ),
+    ).toEqual({
+      titulo: "Estados · frota mais nova",
+      detalhe: "ranking · estados · sul",
+    });
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/estados?indicador=idade-media&regiao=sudeste&ord=valor-desc",
+      ),
+    ).toEqual({
+      titulo: "Estados · frota mais antiga",
+      detalhe: "ranking · estados · sudeste",
     });
     // Não-regressão: padrão decrescente sem ord.
     expect(buscarGlobal("cidades com mais carros", ctxNl)[0]?.href).toBe(
