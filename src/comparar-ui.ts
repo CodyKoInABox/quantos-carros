@@ -154,6 +154,53 @@ export function envolverDetalheComparar(
   );
 }
 
+/** Classe do `<details>` de ações/sugestões secundárias no topo. */
+export const CLASSE_CMP_TOPO_MAIS = "cmp-topo-mais";
+
+/** Summary padrão do bloco secundário do topo. */
+export const SUMARIO_CMP_TOPO_MAIS = "Mais ações";
+
+/** Summary quando o bloco também traz sugestões/atalhos. */
+export const SUMARIO_CMP_TOPO_MAIS_SUGESTOES = "Mais ações e sugestões";
+
+/**
+ * Divulgação progressiva do chrome secundário no topo das páginas de
+ * comparação: copiar link/PNG/CSV, sortear, atalhos e (opcionalmente)
+ * sugestões de pares. Fechado por padrão — abre sob demanda.
+ * Sem `data-cmp-detalhe` (não forçar abertura na impressão; some no print).
+ */
+export function htmlAcoesSecundariasTopoComparar(
+  itensHtml: readonly string[],
+  opcoes: {
+    aberto?: boolean;
+    sumario?: string;
+    sugestoesHtml?: string;
+  } = {},
+): string {
+  const itens = itensHtml.map((s) => s.trim()).filter(Boolean);
+  const sugestoes = (opcoes.sugestoesHtml ?? "").trim();
+  if (!itens.length && !sugestoes) return "";
+  const sumario =
+    opcoes.sumario ??
+    (sugestoes && itens.length
+      ? SUMARIO_CMP_TOPO_MAIS_SUGESTOES
+      : sugestoes
+        ? "Sugestões e atalhos"
+        : SUMARIO_CMP_TOPO_MAIS);
+  const aberto = opcoes.aberto ? " open" : "";
+  const acoes = itens.length
+    ? `<div class="cmp-topo-mais-acoes" role="group" aria-label="${esc(SUMARIO_CMP_TOPO_MAIS)}">` +
+      itens.join("") +
+      `</div>`
+    : "";
+  return (
+    `<details class="${CLASSE_CMP_TOPO_MAIS} ${CLASSE_CMP_FLUXO_UX}"${aberto} data-cmp-topo-mais>` +
+    `<summary class="cmp-topo-mais-resumo">${esc(sumario)}</summary>` +
+    `<div class="cmp-topo-mais-corpo">${acoes}${sugestoes}</div>` +
+    `</details>`
+  );
+}
+
 /**
  * Skeleton / conteúdo assíncrono já dentro de um `<details>`.
  * O seletor interno (ex. `.cmp-evolucao`) continua sendo o alvo do fill.

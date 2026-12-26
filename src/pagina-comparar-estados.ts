@@ -103,6 +103,7 @@ import {
 } from "./comparar-perfil";
 import type { FrotaLugarMM, IndiceMM } from "./mm";
 import { htmlOrientacaoComparar } from "./comparar-navegacao";
+import { htmlAcoesSecundariasTopoComparar } from "./comparar-ui";
 
 /** Cores dos estados (azul, laranja, roxo), com traços diferentes. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
@@ -188,6 +189,7 @@ function seletor(cols: EstadoCol[], ufs: string[]): string {
 }
 
 function exemplos(dados: Dados, cols: EstadoCol[]): string {
+  // Com comparação ativa as sugestões vão para o `<details>` do topo.
   if (cols.length >= 2) return "";
   if (cols.length === 1) {
     const atual = cols[0]!.uf;
@@ -202,6 +204,15 @@ function exemplos(dados: Dados, cols: EstadoCol[]): string {
   }
   return htmlChipsComparar(
     "Comparações populares",
+    chipsEstadosPopulares((u) => !!dados.meta.ufs[u]),
+  );
+}
+
+/** Sugestões de pares para o `<details>` quando a comparação já está ativa. */
+function exemplosRecolhidos(dados: Dados, cols: EstadoCol[]): string {
+  if (cols.length < 2) return "";
+  return htmlChipsComparar(
+    "Outras comparações",
     chipsEstadosPopulares((u) => !!dados.meta.ufs[u]),
   );
 }
@@ -990,25 +1001,34 @@ export function renderizarComparadorEstados(
             "Exportar CSV da tabela comparativa de estados (indicadores lado a lado)",
         })
       : "";
-  const acoes =
-    `<p class="cmp-voltar cmp-voltar-acoes">${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoCsv + " · " + botaoBaixarCartao() : ""}${cols.length === 2 ? " · " + botaoCartaoImagem("copiar-link cartao-imagem") : ""} · ${botaoImprimir()}` +
-    (botaoSortear ? ` · ${botaoSortear}` : "") +
-    (botaoInverter ? ` · ${botaoInverter}` : "") +
-    (atalhoRegioes ? ` · ${atalhoRegioes}` : "") +
-    (atalhoCapitais ? ` · ${atalhoCapitais}` : "") +
-    `</p>`;
+  const itensAcoes = [
+    botaoCopiarLink(),
+    cols.length >= 2 ? botaoCopiarResumo() : "",
+    botaoCsv,
+    cols.length >= 2 ? botaoBaixarCartao() : "",
+    cols.length === 2 ? botaoCartaoImagem("copiar-link cartao-imagem") : "",
+    botaoImprimir(),
+    botaoSortear,
+    botaoInverter,
+    atalhoRegioes,
+    atalhoCapitais,
+  ];
+  const comparacaoAtiva = cols.length >= 2;
+  const acoesSecundarias = htmlAcoesSecundariasTopoComparar(itensAcoes, {
+    sugestoesHtml: comparacaoAtiva ? exemplosRecolhidos(dados, cols) : "",
+  });
   const titulo =
     cols.length >= 2 ? cols.map((c) => c.nome).join(" × ") : "Comparar estados";
   // Resumo sem crescimento; preenche depois com a série histórica.
   const resumos = ufs.map((u) => resumoEstado(dados, u)!);
   let html =
     htmlOrientacaoComparar("estados") +
-    acoes +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${
       cols.length >= 2 ? "Comparando: " : ""
     }${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Compare até ${MAX_ITENS} estados lado a lado. Dados de ${esc(formatarMes(dados.frota.mes))}.</p></header>` +
     seletor(cols, ufs) +
+    acoesSecundarias +
     exemplos(dados, cols);
   if (cols.length >= 2) {
     const itensResumo = itensComparacaoEstados(dados, ufs);

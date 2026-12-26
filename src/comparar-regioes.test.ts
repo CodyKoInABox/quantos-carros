@@ -539,6 +539,55 @@ describe("Perfil da frota do comparador de regiões", () => {
   });
 });
 
+describe("divulgação progressiva do topo (regiões)", () => {
+  it("com comparação ativa: details fechado e Comparando antes das ações", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorRegioes(raiz, dados, ["sudeste", "nordeste"]);
+      const h = html();
+      expect(h).toContain("Comparando:");
+      expect(h).toContain("data-cmp-topo-mais");
+      expect(h).not.toMatch(/<details class="cmp-topo-mais[^"]*"[^>]*\sopen/);
+      expect(h).not.toContain("cmp-voltar-acoes");
+      expect(h).toContain("data-cmp-csv");
+      expect(h).toContain("Outras comparações");
+      expect(h.indexOf("Comparando:")).toBeLessThan(
+        h.indexOf("data-cmp-topo-mais"),
+      );
+      expect(h.indexOf("data-cmp-topo-mais")).toBeLessThan(
+        h.indexOf("cmp-placar"),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("estado vazio: sugestões rápidas abertas fora do details", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorRegioes(raiz, dados, []);
+      const h = html();
+      expect(h).toContain("Comparações populares");
+      expect(h).toContain("cmp-sugestoes-vazias");
+      expect(h).toContain("data-cmp-topo-mais");
+      expect(h).not.toMatch(/<details class="cmp-topo-mais[^"]*"[^>]*\sopen/);
+      expect(h.indexOf("Comparações populares")).toBeGreaterThan(
+        h.indexOf("cmp-topo-mais-corpo"),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("CSS dedicado Comparar regiões (territórios moderno)", () => {
   const ler = (arquivo: string) =>
     readFileSync(new URL("./" + arquivo, import.meta.url), "utf8");

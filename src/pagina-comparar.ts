@@ -107,6 +107,7 @@ import type { AbaComparar } from "./comparar-mm-rotas";
 import { renderizarComparadorMM } from "./pagina-comparar-mm";
 import {
   calcularPlacarTerritorial,
+  chipsMunicipiosPopulares,
   hashPesquisaDaComparacaoMunicipios,
   htmlCabecalhoDiff,
   htmlCelulaDiffComparacao,
@@ -120,6 +121,7 @@ import {
   botaoInverterSelecao,
   envolverDetalheComparar,
   fichasComInverterEntre,
+  htmlAcoesSecundariasTopoComparar,
   htmlDetalheAssincrono,
   htmlMaisAcoes,
   htmlTopoComparar,
@@ -295,6 +297,7 @@ export function htmlFavoritasComparar(
 }
 
 function exemplos(dados: Dados, cs: Cidade[]): string {
+  // Com comparação ativa as sugestões vão para o `<details>` do topo.
   if (cs.length >= 2) return "";
   if (cs.length === 1) {
     const atual = cs[0]!.codigo;
@@ -308,6 +311,20 @@ function exemplos(dados: Dados, cs: Cidade[]): string {
     return htmlChipsComparar(`Comparar ${cs[0]!.nome} com:`, outras);
   }
   return htmlExemplosCompararVazio((c) => !!dados.municipios[c]);
+}
+
+/** Favoritas + pares populares recolhidos quando a comparação já está ativa. */
+function atalhosRecolhidosComparar(dados: Dados, codigos: string[]): string {
+  if (codigos.length < 2) return "";
+  const fav = htmlFavoritasComparar(dados, codigos);
+  const outras = htmlChipsComparar(
+    "Outras comparações",
+    chipsMunicipiosPopulares((c) => !!dados.municipios[c]),
+  );
+  return htmlAcoesSecundariasTopoComparar([], {
+    sugestoesHtml: fav + outras,
+    sumario: "Sugestões e atalhos",
+  });
 }
 
 function placarMunicipios(dados: Dados, cs: Cidade[]): string {
@@ -1188,16 +1205,18 @@ export function renderizarComparador(
   });
   const titulo =
     cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar municípios";
+  const comparacaoAtiva = cs.length >= 2;
   let html =
     topo +
     htmlOrientacaoComparar("cidades") +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${
-      cs.length >= 2 ? "Comparando: " : ""
+      comparacaoAtiva ? "Comparando: " : ""
     }${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Compare até ${MAX_CIDADES} municípios lado a lado. Dados de ${esc(formatarMes(dados.frota.mes))}.</p></header>` +
     seletor(cs, codigos) +
-    htmlFavoritasComparar(dados, codigos) +
-    exemplos(dados, cs);
+    (comparacaoAtiva
+      ? atalhosRecolhidosComparar(dados, codigos)
+      : htmlFavoritasComparar(dados, codigos) + exemplos(dados, cs));
   if (cs.length >= 2) {
     const itensResumo = itensComparacaoMunicipios(dados, codigos);
     html +=

@@ -355,6 +355,32 @@ describe("métricas com os dados reais", () => {
       expect(h).toContain("Em resumo");
       expect(h).toContain("Exportar CSV");
       expect(h).toContain("data-cmp-csv");
+      // Sugestões/atalhos secundários recolhidos sob details fechado.
+      expect(h).toContain("data-cmp-topo-mais");
+      expect(h).toContain("Sugestões e atalhos");
+      expect(h).not.toMatch(/<details class="cmp-topo-mais[^"]*"[^>]*\sopen/);
+      expect(h).toContain("Outras comparações");
+      expect(h.indexOf("Comparando:")).toBeLessThan(
+        h.indexOf("data-cmp-topo-mais"),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("estado vazio: sugestões rápidas abertas e fáceis de clicar", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparador(raiz, dados, []);
+      const h = html();
+      expect(h).toContain("cmp-ex-moderno");
+      expect(h).toContain("Sugestões rápidas");
+      expect(h).not.toContain("data-cmp-topo-mais");
+      expect(h).toContain("Mais ações");
     } finally {
       vi.unstubAllGlobals();
     }

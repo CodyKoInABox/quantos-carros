@@ -483,7 +483,8 @@
   .cmp-mais-acoes-gatilho,
   .cmp-inverter-selecao,
   .cmp-sugestoes-vazias .cmp-exemplo,
-  .cmp-pagina-limpa .cmp-ficha-acoes button {
+  .cmp-pagina-limpa .cmp-ficha-acoes button,
+  .cmp-topo-mais-resumo::before {
     transition: none;
   }
 
@@ -650,6 +651,99 @@
   display: none;
 }
 
+/* ---- Topo: ações/sugestões secundárias em <details> ---- */
+
+.cmp-topo-mais {
+  margin: 0.55rem 0 0.85rem;
+  padding: 0;
+  border: 1px solid var(--cmp-ui-borda, var(--cor-borda));
+  border-radius: var(--cmp-ui-raio, 8px);
+  background: var(--cmp-ui-superficie, var(--cor-superficie));
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.cmp-topo-mais-resumo {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+  user-select: none;
+  overflow-wrap: anywhere;
+}
+
+.cmp-topo-mais-resumo::-webkit-details-marker {
+  display: none;
+}
+
+.cmp-topo-mais-resumo::before {
+  content: "";
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.cmp-topo-mais[open] > .cmp-topo-mais-resumo::before {
+  transform: translateY(0.1rem) rotate(45deg);
+}
+
+.cmp-topo-mais-resumo:hover {
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie-2) 70%, transparent);
+}
+
+.cmp-topo-mais-resumo:focus-visible {
+  outline: 2px solid var(--cmp-ui-anel, var(--cor-foco, var(--cor-link)));
+  outline-offset: -2px;
+}
+
+.cmp-topo-mais-corpo {
+  padding: 0 0.75rem 0.75rem;
+  border-top: 1px solid var(--cmp-ui-borda, var(--cor-borda));
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.cmp-topo-mais-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+  padding-top: 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cmp-topo-mais-acoes > .copiar-link,
+.cmp-topo-mais-acoes > .copiar-link-area,
+.cmp-topo-mais-acoes > button,
+.cmp-topo-mais-acoes > a,
+.cmp-topo-mais-acoes > .cmp-escalonar {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.cmp-topo-mais-corpo > .cmp-exemplos,
+.cmp-topo-mais-corpo > .cmp-favoritas,
+.cmp-topo-mais-corpo > .cmp-ex-moderno {
+  margin-top: 0.65rem;
+  margin-bottom: 0;
+}
+
 /* ---- Details / divulgação progressiva ---- */
 
 .cmp-detalhe {
@@ -758,6 +852,19 @@
 }
 
 /* ---- Tema escuro: contraste elevado ---- */
+
+html[data-tema="escuro"] .cmp-topo-mais,
+html[data-tema="escuro"] .cmp-topo-mais-corpo,
+:root[data-tema="escuro"] .cmp-topo-mais,
+:root[data-tema="escuro"] .cmp-topo-mais-corpo {
+  border-color: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 92%, transparent);
+}
+
+html[data-tema="escuro"] .cmp-topo-mais-resumo,
+:root[data-tema="escuro"] .cmp-topo-mais-resumo {
+  color: var(--cor-texto-suave);
+}
 
 html[data-tema="escuro"] .municipio-comparar-pagina,
 html[data-tema="escuro"] .cmp-pagina-limpa,
@@ -885,6 +992,9 @@ html[data-tema="escuro"] .cmp-pagina-limpa .cmp-ficha-acoes button,
   .cmp-topo-acoes,
   .cmp-mais-acoes,
   .cmp-mais-acoes-painel,
+  .cmp-topo-mais,
+  .cmp-topo-mais-corpo,
+  .cmp-topo-mais-acoes,
   .cmp-detalhe,
   .cmp-detalhe-corpo,
   .cmp-pagina-limpa .cmp-seletor,
@@ -983,6 +1093,7 @@ html[data-tema="escuro"] .cmp-pagina-limpa .cmp-ficha-acoes button,
   .cmp-topo-acoes,
   .cmp-mais-acoes,
   .cmp-mais-acoes-painel,
+  .cmp-topo-mais,
   .cmp-pagina-limpa .cmp-duelo-acoes,
   .cmp-pagina-limpa .cmp-placar-acoes,
   .cmp-pagina-limpa .cmp-seletor,

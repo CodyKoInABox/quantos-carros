@@ -9,9 +9,13 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
   CLASSE_CMP_FLUXO_UX,
+  CLASSE_CMP_TOPO_MAIS,
+  SUMARIO_CMP_TOPO_MAIS,
+  SUMARIO_CMP_TOPO_MAIS_SUGESTOES,
   botaoInverterSelecao,
   envolverDetalheComparar,
   fichasComInverterEntre,
+  htmlAcoesSecundariasTopoComparar,
   htmlDetalheAssincrono,
   htmlMaisAcoes,
   htmlTopoComparar,
@@ -66,6 +70,56 @@ describe("htmlTopoComparar", () => {
     expect(html).toContain("← Voltar ao mapa");
     expect(html).toContain("Mais ações");
     expect(html).toContain("Duelo aleatório");
+  });
+});
+
+describe("htmlAcoesSecundariasTopoComparar", () => {
+  it("recolhe ações em details fechado por padrão (acessível sob demanda)", () => {
+    const html = htmlAcoesSecundariasTopoComparar([
+      '<button type="button" class="copiar-link" data-copiar-link>Copiar link</button>',
+      '<button type="button" class="copiar-link" data-imprimir>Imprimir / PDF</button>',
+      '<button type="button" data-cmp-csv>Exportar CSV</button>',
+    ]);
+    expect(html).toContain(
+      `class="${CLASSE_CMP_TOPO_MAIS} ${CLASSE_CMP_FLUXO_UX}"`,
+    );
+    expect(html).toContain("data-cmp-topo-mais");
+    expect(html).toContain(SUMARIO_CMP_TOPO_MAIS);
+    expect(html).toContain("data-copiar-link");
+    expect(html).toContain("data-imprimir");
+    expect(html).toContain("data-cmp-csv");
+    expect(html).toContain("cmp-topo-mais-acoes");
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
+    expect(html).not.toContain("data-cmp-detalhe");
+  });
+
+  it("inclui sugestões e usa summary combinado quando há comparação ativa", () => {
+    const html = htmlAcoesSecundariasTopoComparar(
+      ['<button type="button" data-x>X</button>'],
+      {
+        sugestoesHtml:
+          '<div class="cmp-exemplos cmp-sugestoes-vazias">pares</div>',
+      },
+    );
+    expect(html).toContain(SUMARIO_CMP_TOPO_MAIS_SUGESTOES);
+    expect(html).toContain("cmp-sugestoes-vazias");
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
+  });
+
+  it("abre sob demanda quando aberto=true (estado vazio / explicito)", () => {
+    const html = htmlAcoesSecundariasTopoComparar(
+      ['<button type="button" data-y>Y</button>'],
+      { aberto: true },
+    );
+    expect(html).toMatch(/<details[^>]*\sopen/);
+  });
+
+  it("devolve vazio sem itens nem sugestões", () => {
+    expect(htmlAcoesSecundariasTopoComparar([])).toBe("");
+    expect(htmlAcoesSecundariasTopoComparar(["", "  "])).toBe("");
+    expect(htmlAcoesSecundariasTopoComparar([], { sugestoesHtml: "   " })).toBe(
+      "",
+    );
   });
 });
 
@@ -262,10 +316,12 @@ describe("botaoInverterSelecao / fichasComInverterEntre", () => {
 });
 
 describe("CSS dedicado comparar-ui", () => {
-  it("existe e isola impressão do menu Mais ações", () => {
+  it("existe e isola impressão do menu Mais ações e do topo-mais", () => {
     const css = readFileSync(join(raizRepo, "src/comparar-ui.css"), "utf8");
     expect(css).toContain(".cmp-mais-acoes");
     expect(css).toContain(".cmp-detalhe");
+    expect(css).toContain(".cmp-topo-mais");
+    expect(css).toContain(".cmp-topo-mais-acoes");
     expect(css).toContain("@media print");
     expect(css).toContain(".cmp-mais-acoes-painel");
     expect(css).toContain("font-variant-numeric: tabular-nums");
@@ -288,10 +344,15 @@ describe("CSS dedicado comparar-ui", () => {
     expect(css).toMatch(/\.cmp-mais-acoes-gatilho:focus-visible/);
     expect(css).toMatch(/\.cmp-inverter-selecao:focus-visible/);
     expect(css).toMatch(/\.cmp-detalhe-resumo:focus-visible/);
+    expect(css).toMatch(/\.cmp-topo-mais-resumo:focus-visible/);
     expect(css).toMatch(
       /@media print[\s\S]*\.cmp-pagina-limpa \.cmp-ficha-acoes/,
     );
     expect(css).toMatch(/@media print[\s\S]*\.cmp-mais-acoes/);
+    expect(css).toMatch(/@media print[\s\S]*\.cmp-topo-mais/);
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*\.cmp-topo-mais[\s\S]*overflow-x:\s*clip/,
+    );
   });
 
   it("360px: fichas wrap sem cortar nome, selo de exclusivos nem remover", () => {
