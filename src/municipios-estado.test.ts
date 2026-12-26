@@ -9,12 +9,16 @@ import {
 } from "./favoritos";
 import { hashComparar } from "./comparar";
 import type { MetaDim, UfDim } from "./dados-dim";
-import { idadeMediaAnos, decodificarDimensoes } from "./dim";
+import { idadeMediaAnos, decodificarDimensoes, soma } from "./dim";
 import {
   PASSOS_MUNICIPIOS_ESTADO,
   LIMITE_UF_BLOCOS_VISIVEL,
+  INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT,
   INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA,
+  ORD_ELETRICOS_PCT_MUNICIPIOS_LUGAR_PADRAO,
   ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO,
+  ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR,
+  ROTULO_INDICADOR_ELETRICOS_PCT_MUNICIPIOS_LUGAR,
   ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR,
   atalhoCompararCapitalMunicipioEstado,
   botaoCidadeAleatoriaTabela,
@@ -27,39 +31,47 @@ import {
   ehOrdemMunicipiosEstado,
   ehRotaEstadoMunicipiosLugar,
   ehRotaMunicipiosLugar,
+  eletricosPctPorMunicipio,
   fatiarMunicipiosEstado,
   filtrarMunicipiosEstado,
   filtrarMunicipiosPorFavoritas,
   filtrarMunicipiosPorPorte,
   filtrarMunicipiosPorUf,
+  formatarEletricosPctMunicipioEstado,
   formatarIdadeMediaMunicipioEstado,
   atalhoCompararTopMunicipios,
   hashMunicipiosLugar,
   htmlAtalhoCompararCapitalMunicipio,
   htmlBadgeCapitalMunicipio,
+  htmlCelulaEletricosPctMunicipioEstado,
   htmlCelulaIdadeMediaMunicipioEstado,
   htmlCelulaValorMunicipioEstado,
   htmlComUfBlocosMais,
+  htmlLinhasMunicipiosEstadoEletricosPct,
   htmlLinhasMunicipiosEstadoIdadeMedia,
   htmlNomeMunicipioLugar,
   idadeMediaPorMunicipio,
   larguraBarraMunicipioEstado,
   lerBuscaMunicipiosLugar,
+  lerDirecaoValorEletricosPctMunicipiosLugar,
   lerDirecaoValorIdadeMediaMunicipiosLugar,
   lerIndicadorMunicipiosLugar,
   lerOrdMunicipiosLugar,
   limiteInicialMunicipios,
   linkCompararTopMunicipios,
   mapaPosicoesOficiaisMunicipios,
+  maxLiderEletricosPctMunicipios,
   maxLiderIdadeMediaMunicipios,
   maxLiderOrdenacaoMunicipios,
   nomeArquivoCsvMunicipiosEstado,
   opcoesSeletorOrdemMunicipiosEstado,
   partirUfBlocosVisivel,
   ordenarMunicipiosEstado,
+  ordenarMunicipiosPorEletricosPct,
   ordenarMunicipiosPorIdadeMedia,
   pathMunicipiosLugar,
   prepararMunicipiosEstado,
+  prepararMunicipiosEstadoEletricosPct,
   prepararMunicipiosEstadoIdadeMedia,
   proximoLimiteMunicipios,
   resumirMunicipiosEstado,
@@ -79,7 +91,10 @@ import {
 } from "./municipios-estado";
 import type { MunicipioLugar } from "./regiao-estado";
 import type { PorteMunicipio } from "./ranking-municipios";
-import { ORD_RANKING_MUNICIPIOS_PADRAO } from "./ranking-municipios-estado";
+import {
+  ORD_RANKING_MUNICIPIOS_PADRAO,
+  SLUGS_ELETRICOS,
+} from "./ranking-municipios-estado";
 import { hashMunicipio, lerRota } from "./rotas";
 
 function lerJson<T>(rel: string): T {
@@ -2179,7 +2194,8 @@ describe("indicador=idade-media em #/estado/<UF>", () => {
       "Idade média da frota",
     );
     expect(opcoesEstado[0]!.valor).toBe("total");
-    expect(opcoesEstado[1]!.valor).toBe("idade-media");
+    expect(opcoesEstado[1]!.valor).toBe("eletricos-pct");
+    expect(opcoesEstado[2]!.valor).toBe("idade-media");
     expect(
       opcoesSeletorOrdemMunicipiosEstado(false).map((o) => o.valor),
     ).not.toContain("idade-media");
@@ -2202,6 +2218,310 @@ describe("indicador=idade-media em #/estado/<UF>", () => {
     expect(
       hashMunicipiosLugar({ tipo: "estado", uf: "MG" }, "", "", {
         indicador: "idade-media",
+        direcaoValor: "desc",
+      }),
+    ).toBe(mg);
+  });
+});
+
+describe("indicador=eletricos-pct em #/estado/<UF>", () => {
+  const meta = lerJson<MetaDim>("../public/data/dim/meta.json");
+  const spDim = lerJson<UfDim>("../public/data/dim/uf/SP.json");
+
+  it("padrão de ord alinha a ORD_RANKING_MUNICIPIOS_PADRAO (valor desc)", () => {
+    expect(ORD_ELETRICOS_PCT_MUNICIPIOS_LUGAR_PADRAO).toEqual({
+      coluna: "valor",
+      direcao: "desc",
+    });
+    expect(ORD_ELETRICOS_PCT_MUNICIPIOS_LUGAR_PADRAO).toEqual(
+      ORD_RANKING_MUNICIPIOS_PADRAO,
+    );
+    expect(ORD_ELETRICOS_PCT_MUNICIPIOS_LUGAR_PADRAO).toEqual(
+      ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO,
+    );
+    expect(INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT).toBe("eletricos-pct");
+    expect(ROTULO_INDICADOR_ELETRICOS_PCT_MUNICIPIOS_LUGAR).toBe(
+      "Elétricos (%)",
+    );
+    expect(ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR).toBe(
+      "% de elétricos e híbridos",
+    );
+  });
+
+  it("lê indicador e direção da URL (valor-desc = maior %; valor-asc = menor %)", () => {
+    expect(
+      lerIndicadorMunicipiosLugar("#/estado/SP?indicador=eletricos-pct"),
+    ).toBe("eletricos-pct");
+    expect(
+      lerIndicadorMunicipiosLugar(
+        "#/estado/MG?indicador=eletricos-pct&ord=valor-desc",
+      ),
+    ).toBe("eletricos-pct");
+    expect(
+      lerIndicadorMunicipiosLugar(
+        "#/estado/SP?indicador=eletricos-pct&ord=valor-asc",
+      ),
+    ).toBe("eletricos-pct");
+    // Região / slug incompleto → null.
+    expect(
+      lerIndicadorMunicipiosLugar("#/regiao/sul?indicador=eletricos-pct"),
+    ).toBeNull();
+    expect(lerIndicadorMunicipiosLugar("#/estado/SP?indicador=eletricos")).toBe(
+      null,
+    );
+
+    expect(
+      lerDirecaoValorEletricosPctMunicipiosLugar(
+        "#/estado/SP?indicador=eletricos-pct",
+      ),
+    ).toBe("desc");
+    expect(
+      lerDirecaoValorEletricosPctMunicipiosLugar(
+        "#/estado/MG?indicador=eletricos-pct&ord=valor-desc",
+      ),
+    ).toBe("desc");
+    expect(
+      lerDirecaoValorEletricosPctMunicipiosLugar(
+        "#/estado/SP?indicador=eletricos-pct&ord=valor-asc",
+      ),
+    ).toBe("asc");
+    expect(
+      lerOrdMunicipiosLugar(
+        "#/estado/SP?indicador=eletricos-pct&ord=valor-asc",
+      ),
+    ).toBe("total");
+  });
+
+  it("hash e sincronizarUrl gravam indicador=eletricos-pct e ord=valor-*", () => {
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "SP" }, "", "#/estado/SP", {
+        indicador: "eletricos-pct",
+      }),
+    ).toBe("#/estado/SP?indicador=eletricos-pct");
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "sp" }, "", "", {
+        indicador: "eletricos-pct",
+        direcaoValor: "asc",
+      }),
+    ).toBe("#/estado/SP?indicador=eletricos-pct&ord=valor-asc");
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "MG" }, "", "", {
+        indicador: "eletricos-pct",
+        direcaoValor: "desc",
+      }),
+    ).toBe("#/estado/MG?indicador=eletricos-pct");
+    // Sai do indicador → limpa e volta à coluna clássica.
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "",
+        "#/estado/SP?indicador=eletricos-pct&ord=valor-asc",
+        { indicador: null, ord: "total" },
+      ),
+    ).toBe("#/estado/SP");
+    // Preserva indicador ao só atualizar ?q=.
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "santos",
+        "#/estado/SP?indicador=eletricos-pct&ord=valor-asc",
+      ),
+    ).toBe("#/estado/SP?indicador=eletricos-pct&ord=valor-asc&q=santos");
+    // Inverte só a direção mantendo o indicador.
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "",
+        "#/estado/SP?indicador=eletricos-pct",
+        { direcaoValor: "asc" },
+      ),
+    ).toBe("#/estado/SP?indicador=eletricos-pct&ord=valor-asc");
+    // Troca idade-media → eletricos-pct.
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "",
+        "#/estado/SP?indicador=idade-media&ord=valor-asc",
+        { indicador: "eletricos-pct", direcaoValor: "desc" },
+      ),
+    ).toBe("#/estado/SP?indicador=eletricos-pct");
+
+    const calls: string[] = [];
+    const hash = sincronizarUrlMunicipiosLugar(
+      { tipo: "estado", uf: "PR" },
+      "",
+      {
+        hashAtual: "#/estado/PR",
+        replaceState: (_d, _u, url) => {
+          calls.push(url);
+        },
+        indicador: "eletricos-pct",
+        direcaoValor: "asc",
+      },
+    );
+    expect(hash).toBe("#/estado/PR?indicador=eletricos-pct&ord=valor-asc");
+    expect(calls).toEqual([
+      "#/estado/PR?indicador=eletricos-pct&ord=valor-asc",
+    ]);
+  });
+
+  it("eletricosPctPorMunicipio: SLUGS_ELETRICOS / total combustível * 100", () => {
+    const pcts = eletricosPctPorMunicipio(spDim, meta);
+    expect(pcts.size).toBeGreaterThan(600);
+    const dims = decodificarDimensoes(meta, spDim.municipios["3550308"]);
+    const comb = dims!.categorias.combustivel!;
+    const total = soma(comb.values());
+    let eletricos = 0;
+    for (const slug of SLUGS_ELETRICOS) {
+      expect(comb.has(slug)).toBe(true);
+      eletricos += comb.get(slug) ?? 0;
+    }
+    const esperado = (eletricos / total) * 100;
+    expect(pcts.get("3550308")).toBe(esperado);
+    expect(esperado).toBeGreaterThan(0);
+    expect(esperado).toBeLessThan(20);
+    expect(pcts.has("0000000")).toBe(false);
+  });
+
+  it("ordenar: valor-desc = maior % primeiro; valor-asc = menor %", () => {
+    const pcts = new Map<string, number | null>([
+      ["3550308", 2.45], // São Paulo
+      ["3509502", 4.1], // Campinas — maior %
+      ["3518800", 1.2], // Guarulhos — menor %
+      ["3500105", null], // Adamantina — sem dado
+    ]);
+    const base = lista.filter((x) => pcts.has(x.codigo));
+
+    const maiorPrimeiro = ordenarMunicipiosPorEletricosPct(base, pcts, false);
+    expect(maiorPrimeiro.map((x) => x.nome)).toEqual([
+      "Campinas",
+      "São Paulo",
+      "Guarulhos",
+      "Adamantina",
+    ]);
+
+    const menorPrimeiro = ordenarMunicipiosPorEletricosPct(base, pcts, true);
+    expect(menorPrimeiro.map((x) => x.nome)).toEqual([
+      "Guarulhos",
+      "São Paulo",
+      "Campinas",
+      "Adamantina",
+    ]);
+
+    const prepDesc = prepararMunicipiosEstadoEletricosPct(
+      base,
+      "",
+      pcts,
+      false,
+    );
+    expect(prepDesc[0]!.nome).toBe("Campinas");
+    const prepAsc = prepararMunicipiosEstadoEletricosPct(
+      base,
+      "paulo",
+      pcts,
+      true,
+    );
+    expect(prepAsc.map((x) => x.nome)).toEqual(["São Paulo"]);
+  });
+
+  it("formata % em pt-BR (2 casas, piso < 0,01%) e fallback –", () => {
+    expect(formatarEletricosPctMunicipioEstado(2.45)).toBe("2,45%");
+    expect(formatarEletricosPctMunicipioEstado(0)).toBe("0,00%");
+    expect(formatarEletricosPctMunicipioEstado(0.004)).toBe("< 0,01%");
+    expect(formatarEletricosPctMunicipioEstado(0.01)).toBe("0,01%");
+    expect(formatarEletricosPctMunicipioEstado(null)).toBe("–");
+    expect(formatarEletricosPctMunicipioEstado(undefined)).toBe("–");
+    expect(formatarEletricosPctMunicipioEstado(Number.NaN)).toBe("–");
+  });
+
+  it("renderiza coluna % de elétricos e híbridos na tabela do estado", () => {
+    const pcts = new Map<string, number | null>([
+      ["3550308", 2.45],
+      ["3509502", null],
+    ]);
+    const linhas = [
+      m("3550308", "São Paulo", 800, 1000),
+      m("3509502", "Campinas", 300, 500),
+    ];
+    const pos = mapaPosicoesOficiaisMunicipios(linhas);
+    const max = maxLiderEletricosPctMunicipios(linhas, pcts);
+    expect(max).toBe(2.45);
+
+    const cel = htmlCelulaEletricosPctMunicipioEstado(2.45, max);
+    expect(cel).toContain("2,45%");
+    expect(cel).toContain('data-rotulo="% de elétricos e híbridos"');
+    expect(cel).toContain("rm-barra-inline");
+
+    const sem = htmlCelulaEletricosPctMunicipioEstado(null, max);
+    expect(sem).toContain("–");
+    expect(sem).not.toContain("rm-barra-inline");
+
+    const html = htmlLinhasMunicipiosEstadoEletricosPct(
+      linhas,
+      pos,
+      pcts,
+      max,
+      false,
+    );
+    expect(html).toContain("São Paulo");
+    expect(html).toContain("2,45%");
+    expect(html).toContain("Campinas");
+    expect(html).toMatch(/data-rotulo="% de elétricos e híbridos"[^>]*>–</);
+    expect(html).toContain('href="#/municipio/');
+
+    const opcoesEstado = opcoesSeletorOrdemMunicipiosEstado(true);
+    expect(opcoesEstado.map((o) => o.valor)).toContain("eletricos-pct");
+    expect(opcoesEstado.find((o) => o.valor === "eletricos-pct")?.rotulo).toBe(
+      "Elétricos (%)",
+    );
+    expect(opcoesEstado[0]!.valor).toBe("total");
+    expect(opcoesEstado[1]!.valor).toBe("eletricos-pct");
+    expect(
+      opcoesSeletorOrdemMunicipiosEstado(false).map((o) => o.valor),
+    ).not.toContain("eletricos-pct");
+  });
+
+  it("coexiste com idade-media e não vaza para #/regiao", () => {
+    expect(
+      lerIndicadorMunicipiosLugar("#/estado/SP?indicador=eletricos-pct"),
+    ).toBe("eletricos-pct");
+    expect(
+      lerIndicadorMunicipiosLugar("#/estado/SP?indicador=idade-media"),
+    ).toBe("idade-media");
+    expect(
+      lerIndicadorMunicipiosLugar("#/regiao/sudeste?indicador=eletricos-pct"),
+    ).toBeNull();
+    expect(
+      lerIndicadorMunicipiosLugar("#/regiao/sudeste?indicador=idade-media"),
+    ).toBeNull();
+    expect(ehRotaEstadoMunicipiosLugar("#/regiao/sul")).toBe(false);
+
+    // Troca eletricos-pct → idade-media na URL.
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "",
+        "#/estado/SP?indicador=eletricos-pct&ord=valor-asc",
+        { indicador: "idade-media", direcaoValor: "desc" },
+      ),
+    ).toBe("#/estado/SP?indicador=idade-media");
+
+    const sp = "#/estado/SP?indicador=eletricos-pct&ord=valor-asc";
+    expect(lerIndicadorMunicipiosLugar(sp)).toBe("eletricos-pct");
+    expect(lerDirecaoValorEletricosPctMunicipiosLugar(sp)).toBe("asc");
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "SP" }, "", "", {
+        indicador: "eletricos-pct",
+        direcaoValor: "asc",
+      }),
+    ).toBe(sp);
+
+    const mg = "#/estado/MG?indicador=eletricos-pct";
+    expect(lerIndicadorMunicipiosLugar(mg)).toBe("eletricos-pct");
+    expect(lerDirecaoValorEletricosPctMunicipiosLugar(mg)).toBe("desc");
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "MG" }, "", "", {
+        indicador: "eletricos-pct",
         direcaoValor: "desc",
       }),
     ).toBe(mg);

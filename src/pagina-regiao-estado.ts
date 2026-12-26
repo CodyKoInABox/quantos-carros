@@ -156,16 +156,19 @@ import {
   controlesListaMunicipiosVisiveis,
   csvMunicipiosEstado,
   ehOrdemMunicipiosEstado,
+  eletricosPctPorMunicipio,
   fatiarMunicipiosEstado,
   htmlCelulaValorMunicipioEstado,
+  htmlLinhasMunicipiosEstadoEletricosPct,
   htmlLinhasMunicipiosEstadoIdadeMedia,
   htmlNomeMunicipioLugar,
+  INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT,
   INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA,
   infoOrdemMunicipiosEstado,
   idadeMediaPorMunicipio,
   larguraBarraMunicipioEstado,
   lerBuscaMunicipiosLugar,
-  lerDirecaoValorIdadeMediaMunicipiosLugar,
+  lerDirecaoValorIndicadorMunicipiosLugar,
   lerIndicadorMunicipiosLugar,
   atalhoCompararTopMunicipios,
   botaoCidadeAleatoriaTabela,
@@ -173,14 +176,17 @@ import {
   limiteInicialMunicipios,
   rotuloBotaoMaisMunicipios,
   mapaPosicoesOficiaisMunicipios,
+  maxLiderEletricosPctMunicipios,
   maxLiderIdadeMediaMunicipios,
   maxLiderOrdenacaoMunicipios,
   nomeArquivoCsvMunicipiosEstado,
   opcoesSeletorOrdemMunicipiosEstado,
   prepararMunicipiosEstado,
+  prepararMunicipiosEstadoEletricosPct,
   prepararMunicipiosEstadoIdadeMedia,
   proximoLimiteMunicipios,
   resumirMunicipiosEstado,
+  ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR,
   ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR,
   rotuloTodasUfs,
   lerOrdMunicipiosLugar,
@@ -1095,11 +1101,11 @@ function botaoOrdemMun(
 
 function seletorOrdemMun(
   valorSelecionado: string,
-  incluirIdadeMedia: boolean,
+  incluirIndicadoresDim: boolean,
 ): string {
   return (
     `<label class="controle br-ordem-seletor lug-mun-ordem-seletor"><span>Ordenar municípios por</span><select class="lug-mun-ordem">` +
-    opcoesSeletorOrdemMunicipiosEstado(incluirIdadeMedia)
+    opcoesSeletorOrdemMunicipiosEstado(incluirIndicadoresDim)
       .map(
         (o) =>
           `<option value="${esc(o.valor)}"${o.valor === valorSelecionado ? " selected" : ""}>${esc(o.rotulo)}</option>`,
@@ -1109,12 +1115,16 @@ function seletorOrdemMun(
   );
 }
 
-/** Cabeçalho da coluna Idade média (ativa quando `indicador=idade-media`). */
-function botaoOrdemMunIdadeMedia(direcao: DirecaoOrdUrl): string {
+/** Cabeçalho de coluna de indicador especial (`idade-media` / `eletricos-pct`). */
+function botaoOrdemMunIndicador(
+  indicador: IndicadorMunicipiosLugar,
+  rotulo: string,
+  direcao: DirecaoOrdUrl,
+): string {
   const crescente = direcao === "asc";
   return (
     `<th scope="col" class="num" aria-sort="${crescente ? "ascending" : "descending"}">` +
-    `<button type="button" class="br-ordenar lug-mun-ordenar ativo" data-ordem="${INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA}" aria-description="Ordenável">${esc(ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR)}` +
+    `<button type="button" class="br-ordenar lug-mun-ordenar ativo" data-ordem="${esc(indicador)}" aria-description="Ordenável">${esc(rotulo)}` +
     ` <span aria-hidden="true">${crescente ? "▲" : "▼"}</span>` +
     `</button></th>`
   );
@@ -1200,26 +1210,47 @@ function tabelaMunicipiosEstadoHtml(
   );
 }
 
-/** Tabela com coluna Idade média ativa (`?indicador=idade-media`). */
-function tabelaMunicipiosEstadoIdadeMediaHtml(
+/** Tabela com coluna de indicador especial ativa (`?indicador=`). */
+function tabelaMunicipiosEstadoIndicadorHtml(
+  indicador: IndicadorMunicipiosLugar,
   linhas: MunicipioLugar[],
   direcao: DirecaoOrdUrl,
   posicoes: ReadonlyMap<string, number>,
-  idades: ReadonlyMap<string, number | null>,
+  valores: ReadonlyMap<string, number | null>,
   maxLider: number,
   mostrarUf: boolean,
 ): string {
   // Colunas clássicas ficam inativas (trocar reinicia o indicador).
   const ordemInativa = "nome" as OrdemMunicipiosEstado;
+  const rotuloColuna =
+    indicador === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT
+      ? ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR
+      : ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR;
+  const corpo =
+    indicador === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT
+      ? htmlLinhasMunicipiosEstadoEletricosPct(
+          linhas,
+          posicoes,
+          valores,
+          maxLider,
+          mostrarUf,
+        )
+      : htmlLinhasMunicipiosEstadoIdadeMedia(
+          linhas,
+          posicoes,
+          valores,
+          maxLider,
+          mostrarUf,
+        );
   return (
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes lug-tabela-municipios">` +
     `<thead><tr>` +
     botaoOrdemMun("nome", ordemInativa, "Município", false) +
-    botaoOrdemMunIdadeMedia(direcao) +
+    botaoOrdemMunIndicador(indicador, rotuloColuna, direcao) +
     botaoOrdemMun("total", ordemInativa, "Frota total") +
     botaoOrdemMun("porMil", ordemInativa, "Por 1.000 hab.") +
     botaoOrdemMun("populacao", ordemInativa, "População") +
-    `</tr></thead><tbody>${htmlLinhasMunicipiosEstadoIdadeMedia(linhas, posicoes, idades, maxLider, mostrarUf)}</tbody></table></div>`
+    `</tr></thead><tbody>${corpo}</tbody></table></div>`
   );
 }
 
@@ -1236,16 +1267,19 @@ interface EstadoTabelaMun {
   somenteFavoritas: boolean;
   ordem: OrdemMunicipiosEstado;
   /**
-   * `idade-media` em `#/estado/<UF>` (`?indicador=`). Null = modo clássico
-   * (frota / por mil / …).
+   * `idade-media` / `eletricos-pct` em `#/estado/<UF>` (`?indicador=`).
+   * Null = modo clássico (frota / por mil / …).
    */
   indicador: IndicadorMunicipiosLugar | null;
-  /** Direção de `ord=valor-*` quando `indicador=idade-media`. */
+  /** Direção de `ord=valor-*` com indicador especial. */
   direcaoValor: DirecaoOrdUrl;
-  /** Idades por código IBGE; null = ainda não carregou / modo clássico. */
+  /** Idades por código IBGE; null = ainda não carregou. */
   idades: Map<string, number | null> | null;
-  carregandoIdade: boolean;
-  erroIdade: boolean;
+  /** % elétricos/híbridos por código IBGE; null = ainda não carregou. */
+  eletricosPct: Map<string, number | null> | null;
+  /** Lazy-load compartilhado de `dim/uf/<UF>.json` (idade + elétricos). */
+  carregandoDim: boolean;
+  erroDim: boolean;
   limite: number;
 }
 
@@ -1326,26 +1360,24 @@ export function montarTabelaMunicipiosEstado(
     escopo.tipo === "estado"
       ? { tipo: "estado", uf: escopo.uf }
       : { tipo: "regiao", slug: escopo.slug };
-  const incluirIdadeMedia = escopo.tipo === "estado";
+  const incluirIndicadoresDim = escopo.tipo === "estado";
   const hashInicial = window.location.hash;
-  const indicadorInicial = incluirIdadeMedia
+  const indicadorInicial = incluirIndicadoresDim
     ? lerIndicadorMunicipiosLugar(hashInicial)
     : null;
-  // Carregamento inicial: ?q=, ?indicador=idade-media e ?ord=.
+  // Carregamento inicial: ?q=, ?indicador=idade-media|eletricos-pct e ?ord=.
   const estado: EstadoTabelaMun = {
     texto: lerBuscaMunicipiosLugar(hashInicial),
     uf: "",
     porte: "",
     somenteFavoritas: false,
-    ordem:
-      indicadorInicial === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA
-        ? "total"
-        : lerOrdMunicipiosLugar(hashInicial),
+    ordem: indicadorInicial ? "total" : lerOrdMunicipiosLugar(hashInicial),
     indicador: indicadorInicial,
-    direcaoValor: lerDirecaoValorIdadeMediaMunicipiosLugar(hashInicial),
+    direcaoValor: lerDirecaoValorIndicadorMunicipiosLugar(hashInicial),
     idades: null,
-    carregandoIdade: false,
-    erroIdade: false,
+    eletricosPct: null,
+    carregandoDim: false,
+    erroDim: false,
     limite: limiteInicialMunicipios(lista.length),
   };
   const incluirUfNaBusca = escopo.tipo === "regiao";
@@ -1354,15 +1386,32 @@ export function montarTabelaMunicipiosEstado(
     : "Filtrar município";
   const favoritasAtivas = () =>
     estado.somenteFavoritas && qtdFavNoLugar > 0 ? setFav : undefined;
+  const mapaIndicadorAtivo = (): Map<string, number | null> | null => {
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA)
+      return estado.idades;
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT)
+      return estado.eletricosPct;
+    return null;
+  };
   const filtradosAgora = () => {
-    if (
-      estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA &&
-      estado.idades
-    ) {
+    const mapa = mapaIndicadorAtivo();
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA && mapa) {
       return prepararMunicipiosEstadoIdadeMedia(
         lista,
         estado.texto,
-        estado.idades,
+        mapa,
+        estado.direcaoValor === "asc",
+        estado.uf || null,
+        estado.porte || null,
+        favoritasAtivas(),
+        incluirUfNaBusca,
+      );
+    }
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT && mapa) {
+      return prepararMunicipiosEstadoEletricosPct(
+        lista,
+        estado.texto,
+        mapa,
         estado.direcaoValor === "asc",
         estado.uf || null,
         estado.porte || null,
@@ -1381,10 +1430,7 @@ export function montarTabelaMunicipiosEstado(
       incluirUfNaBusca,
     );
   };
-  const valorSeletor = () =>
-    estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA
-      ? INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA
-      : estado.ordem;
+  const valorSeletor = () => estado.indicador ?? estado.ordem;
   const escopoCsv =
     escopo.tipo === "estado"
       ? { tipo: "estado" as const, uf: escopo.uf }
@@ -1404,7 +1450,7 @@ export function montarTabelaMunicipiosEstado(
         `</div>` +
         (mostrarUf ? seletorUfRegiao(ufsRegiao, estado.uf) : "") +
         seletorPorteMun(estado.porte) +
-        seletorOrdemMun(valorSeletor(), incluirIdadeMedia) +
+        seletorOrdemMun(valorSeletor(), incluirIndicadoresDim) +
         (qtdFavNoLugar > 0
           ? `<label class="rm-favoritas"><input type="checkbox" data-lug-favoritas /> Só favoritas (${formatarInteiro(qtdFavNoLugar)})</label>`
           : "") +
@@ -1434,12 +1480,12 @@ export function montarTabelaMunicipiosEstado(
   const mais = el.querySelector<HTMLButtonElement>(".lug-mun-mais");
   const notaEl = el.querySelector<HTMLElement>(".lug-mun-nota");
 
-  let cargaIdadeSeq = 0;
+  let cargaDimSeq = 0;
 
   const sincronizarUrl = () => {
-    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA) {
+    if (estado.indicador) {
       sincronizarUrlMunicipiosLugar(escopoUrl, estado.texto, {
-        indicador: INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA,
+        indicador: estado.indicador,
         direcaoValor: estado.direcaoValor,
       });
       return;
@@ -1450,50 +1496,81 @@ export function montarTabelaMunicipiosEstado(
     });
   };
 
-  const garantirIdades = () => {
+  const mapaProntoParaIndicador = (ind: IndicadorMunicipiosLugar): boolean =>
+    ind === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA
+      ? estado.idades !== null
+      : estado.eletricosPct !== null;
+
+  const garantirDimIndicador = () => {
     if (
-      estado.indicador !== INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA ||
+      !estado.indicador ||
       escopo.tipo !== "estado" ||
-      estado.idades ||
-      estado.carregandoIdade
+      mapaProntoParaIndicador(estado.indicador) ||
+      estado.carregandoDim
     ) {
       return;
     }
-    const seq = ++cargaIdadeSeq;
-    estado.carregandoIdade = true;
-    estado.erroIdade = false;
+    const seq = ++cargaDimSeq;
+    estado.carregandoDim = true;
+    estado.erroDim = false;
     redesenhar();
     void Promise.all([carregarMetaDim(), carregarUfDim(escopo.uf)])
       .then(([meta, ufDim]) => {
-        if (seq !== cargaIdadeSeq || !el.isConnected) return;
+        if (seq !== cargaDimSeq || !el.isConnected) return;
         estado.idades = idadeMediaPorMunicipio(ufDim, meta);
-        estado.carregandoIdade = false;
-        estado.erroIdade = false;
+        estado.eletricosPct = eletricosPctPorMunicipio(ufDim, meta);
+        estado.carregandoDim = false;
+        estado.erroDim = false;
         resetLimite();
         redesenhar();
       })
       .catch((erro) => {
         console.error(erro);
-        if (seq !== cargaIdadeSeq || !el.isConnected) return;
-        estado.carregandoIdade = false;
-        estado.erroIdade = true;
+        if (seq !== cargaDimSeq || !el.isConnected) return;
+        estado.carregandoDim = false;
+        estado.erroDim = true;
         redesenhar();
       });
   };
 
+  const notaIndicadorAtivo = (ind: IndicadorMunicipiosLugar): string => {
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT) {
+      return (
+        "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado (não muda ao filtrar). " +
+        "% de elétricos e híbridos na frota a partir do combustível informado pela SENATRAN (mesmo grupo do ranking territorial). " +
+        "Clique em % de elétricos e híbridos para alternar entre maior e menor participação."
+      );
+    }
+    return (
+      "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado (não muda ao filtrar). " +
+      "Idade média da frota em anos a partir do ano de fabricação informado pela SENATRAN (veículos sem ano ficam de fora da média). " +
+      "Clique em Idade média da frota para alternar entre frota mais antiga e mais nova."
+    );
+  };
+
+  const rotuloCarregandoIndicador = (ind: IndicadorMunicipiosLugar): string =>
+    ind === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT
+      ? "Carregando % de elétricos e híbridos…"
+      : "Carregando idade média da frota…";
+
+  const rotuloErroIndicador = (ind: IndicadorMunicipiosLugar): string =>
+    ind === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT
+      ? ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR
+      : ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR;
+
   const redesenhar = (manterFoco?: string) => {
-    const idadeAtiva =
-      estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA;
+    const indAtivo = estado.indicador;
+    const mapa = mapaIndicadorAtivo();
     if (notaEl) {
-      notaEl.textContent = idadeAtiva
-        ? "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado (não muda ao filtrar). Idade média da frota em anos a partir do ano de fabricação informado pela SENATRAN (veículos sem ano ficam de fora da média). Clique em Idade média da frota para alternar entre frota mais antiga e mais nova."
+      notaEl.textContent = indAtivo
+        ? notaIndicadorAtivo(indAtivo)
         : "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado/região (não muda ao filtrar). Para ordenar, clique no título de uma coluna" +
           (controles.busca ? " ou use o seletor" : "") +
           ". A mini-barra compara com o líder da ordenação ativa. Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.";
     }
 
-    if (idadeAtiva && estado.carregandoIdade && !estado.idades) {
-      contagem.textContent = "Carregando idade média da frota…";
+    if (indAtivo && estado.carregandoDim && !mapa) {
+      contagem.textContent = rotuloCarregandoIndicador(indAtivo);
       resumoEl.hidden = true;
       resumoEl.textContent = "";
       acoes.hidden = true;
@@ -1505,16 +1582,16 @@ export function montarTabelaMunicipiosEstado(
       return;
     }
 
-    if (idadeAtiva && estado.erroIdade && !estado.idades) {
+    if (indAtivo && estado.erroDim && !mapa) {
       contagem.textContent = "";
       resumoEl.hidden = true;
       acoes.hidden = true;
       acoes.innerHTML = "";
       area.removeAttribute("aria-busy");
-      area.innerHTML = markupSecaoErroRede("Idade média da frota");
+      area.innerHTML = markupSecaoErroRede(rotuloErroIndicador(indAtivo));
       ligarErroRede(area, () => {
-        estado.erroIdade = false;
-        garantirIdades();
+        estado.erroDim = false;
+        garantirDimIndicador();
       });
       if (mais) mais.hidden = true;
       if (sel) sel.value = valorSeletor();
@@ -1563,9 +1640,12 @@ export function montarTabelaMunicipiosEstado(
       resumoEl.hidden = true;
     }
     const maxLider =
-      idadeAtiva && estado.idades
+      indAtivo === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA && estado.idades
         ? maxLiderIdadeMediaMunicipios(lista, estado.idades)
-        : maxLiderOrdenacaoMunicipios(lista, estado.ordem);
+        : indAtivo === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT &&
+            estado.eletricosPct
+          ? maxLiderEletricosPctMunicipios(lista, estado.eletricosPct)
+          : maxLiderOrdenacaoMunicipios(lista, estado.ordem);
     area.removeAttribute("aria-busy");
     if (filtrados.length > 0) {
       const cmp = atalhoCompararTopMunicipios(filtrados);
@@ -1584,12 +1664,13 @@ export function montarTabelaMunicipiosEstado(
       acoes.innerHTML = links.join("");
       acoes.hidden = false;
       area.innerHTML =
-        idadeAtiva && estado.idades
-          ? tabelaMunicipiosEstadoIdadeMediaHtml(
+        indAtivo && mapa
+          ? tabelaMunicipiosEstadoIndicadorHtml(
+              indAtivo,
               visiveis,
               estado.direcaoValor,
               posicoesOficiais,
-              estado.idades,
+              mapa,
               maxLider,
               mostrarUf,
             )
@@ -1638,22 +1719,25 @@ export function montarTabelaMunicipiosEstado(
     estado.limite = limiteInicialMunicipios(filtradosAgora().length);
   };
 
-  const ativarIdadeMedia = (direcao: DirecaoOrdUrl = "desc") => {
-    estado.indicador = INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA;
+  const ativarIndicadorEspecial = (
+    indicador: IndicadorMunicipiosLugar,
+    direcao: DirecaoOrdUrl = "desc",
+  ) => {
+    estado.indicador = indicador;
     estado.direcaoValor = direcao;
     sincronizarUrl();
-    if (estado.idades) {
+    if (mapaProntoParaIndicador(indicador)) {
       resetLimite();
-      redesenhar(INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA);
+      redesenhar(indicador);
       return;
     }
-    garantirIdades();
+    garantirDimIndicador();
   };
 
   const ativarOrdemClassica = (ordem: OrdemMunicipiosEstado) => {
     estado.indicador = null;
     estado.ordem = ordem;
-    estado.carregandoIdade = false;
+    estado.carregandoDim = false;
     sincronizarUrl();
     resetLimite();
     redesenhar(ordem);
@@ -1699,8 +1783,12 @@ export function montarTabelaMunicipiosEstado(
   });
   sel?.addEventListener("change", () => {
     const v = sel.value;
-    if (v === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA && incluirIdadeMedia) {
-      ativarIdadeMedia("desc");
+    if (
+      (v === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA ||
+        v === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT) &&
+      incluirIndicadoresDim
+    ) {
+      ativarIndicadorEspecial(v, "desc");
       return;
     }
     if (!ehOrdemMunicipiosEstado(v)) return;
@@ -1740,12 +1828,19 @@ export function montarTabelaMunicipiosEstado(
     const b = t?.closest?.(".lug-mun-ordenar");
     if (b) {
       const v = b.getAttribute("data-ordem") ?? "";
-      if (v === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA && incluirIdadeMedia) {
-        if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA) {
+      if (
+        (v === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA ||
+          v === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT) &&
+        incluirIndicadoresDim
+      ) {
+        if (estado.indicador === v) {
           // Mesma coluna: inverte direção (asc ↔ desc).
-          ativarIdadeMedia(estado.direcaoValor === "asc" ? "desc" : "asc");
+          ativarIndicadorEspecial(
+            v,
+            estado.direcaoValor === "asc" ? "desc" : "asc",
+          );
         } else {
-          ativarIdadeMedia("desc");
+          ativarIndicadorEspecial(v, "desc");
         }
         return;
       }
@@ -1760,8 +1855,8 @@ export function montarTabelaMunicipiosEstado(
     estado.limite = prox;
     redesenhar();
   });
-  if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA) {
-    garantirIdades();
+  if (estado.indicador) {
+    garantirDimIndicador();
   } else {
     redesenhar();
   }
