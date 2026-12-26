@@ -23,6 +23,7 @@ import {
   filtrosRankingDoHash,
   filtrosRankingMmDoHash,
   inserirEscopoNoTituloSeo,
+  itensCompararDoHash,
   jsonLdBreadcrumb,
   jsonLdWebPage,
   limparFinalSeo,
@@ -1917,6 +1918,194 @@ describe("seo-meta — metadados por rota", () => {
     });
     expect(doc.title).toMatch(/Ranking de marcas e modelos/i);
     expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/ranking");
+  });
+
+  it("#/comparar/estados|regioes|marcas personalizam SEO com ?itens= (duelo ativo)", () => {
+    const hubEst = metaPorRota(lerRota("#/comparar/estados"));
+    const hubReg = metaPorRota(lerRota("#/comparar/regioes"));
+    const hubMar = metaPorRota(lerRota("#/comparar/marcas"));
+    expect(hubEst.url).toBe(URL_CANONICA + "#/comparar/estados");
+    expect(hubEst.titulo).toMatch(/Comparar frota de carros entre estados/i);
+    expect(hubReg.titulo).toMatch(/Comparar frota de carros entre regiões/i);
+    expect(hubMar.titulo).toMatch(/Comparar marcas e modelos de carros/i);
+
+    const casos: {
+      hash: string;
+      titulo: RegExp;
+      descricao: RegExp;
+      url: string;
+    }[] = [
+      {
+        hash: "#/comparar/estados?itens=SP,RJ",
+        titulo: /SP × RJ: comparar frota de carros|São Paulo × Rio de Janeiro/i,
+        descricao: /SP e RJ|São Paulo.*Rio de Janeiro/i,
+        url: URL_CANONICA + "#/comparar/estados?itens=SP,RJ",
+      },
+      {
+        hash: "#/comparar/estados?itens=SP,RJ,MG",
+        titulo: /SP, RJ e MG|SP × RJ \(\+1\)/i,
+        descricao: /SP, RJ e MG/i,
+        url: URL_CANONICA + "#/comparar/estados?itens=SP,RJ,MG",
+      },
+      {
+        hash: "#/comparar/regioes?itens=sudeste,sul",
+        titulo: /Sudeste × Sul: comparar frota de carros/i,
+        descricao: /Sudeste e Sul/i,
+        url: URL_CANONICA + "#/comparar/regioes?itens=sudeste,sul",
+      },
+      {
+        hash: "#/comparar/marcas?itens=ferrari,porsche",
+        titulo: /Ferrari × Porsche: comparar marcas/i,
+        descricao: /Ferrari e Porsche/i,
+        url: URL_CANONICA + "#/comparar/marcas?itens=ferrari,porsche",
+      },
+    ];
+
+    for (const c of casos) {
+      const rota = lerRota(c.hash);
+      const filtros = itensCompararDoHash(c.hash);
+      const meta = metaPorRota(rota, filtros);
+      expect(meta.titulo, c.hash).toMatch(c.titulo);
+      expect(meta.titulo.length, c.hash).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+      expect(meta.descricao, c.hash).toMatch(c.descricao);
+      expect(meta.descricao.length, c.hash).toBeGreaterThanOrEqual(
+        LIMITE_DESC_MIN,
+      );
+      expect(meta.descricao.length, c.hash).toBeLessThanOrEqual(
+        LIMITE_DESC_MAX,
+      );
+      expect(meta.url, c.hash).toBe(c.url);
+      expect(metaSeoValida(meta), c.hash).toBe(true);
+      // Rota sozinha (itens no hash) também personaliza — sem extras.
+      const soRota = metaPorRota(rota);
+      expect(soRota.titulo, c.hash).toBe(meta.titulo);
+      expect(soRota.url, c.hash).toBe(meta.url);
+    }
+
+    // 0–1 item / inválidos / vazios preservam o hub (título, desc, canonical).
+    expect(
+      metaPorRota(lerRota("#/comparar/estados"), {
+        ...itensCompararDoHash("#/comparar/estados"),
+      }),
+    ).toEqual(hubEst);
+    expect(
+      metaPorRota(lerRota("#/comparar/estados?itens=SP"), {
+        ...itensCompararDoHash("#/comparar/estados?itens=SP"),
+      }),
+    ).toEqual(hubEst);
+    expect(
+      metaPorRota(lerRota("#/comparar/estados?itens="), {
+        ...itensCompararDoHash("#/comparar/estados?itens="),
+      }),
+    ).toEqual(hubEst);
+    expect(
+      metaPorRota(lerRota("#/comparar/estados?itens=XX,YY"), {
+        ...itensCompararDoHash("#/comparar/estados?itens=XX,YY"),
+      }),
+    ).toEqual(hubEst);
+    expect(
+      metaPorRota(lerRota("#/comparar/estados?itens=SP,XX"), {
+        ...itensCompararDoHash("#/comparar/estados?itens=SP,XX"),
+      }),
+    ).toEqual(hubEst);
+    expect(
+      metaPorRota(lerRota("#/comparar/regioes?itens=xyz,abc"), {
+        ...itensCompararDoHash("#/comparar/regioes?itens=xyz,abc"),
+      }),
+    ).toEqual(hubReg);
+    expect(
+      metaPorRota(lerRota("#/comparar/marcas?itens=!!!"), {
+        ...itensCompararDoHash("#/comparar/marcas?itens=!!!"),
+      }),
+    ).toEqual(hubMar);
+    expect(itensCompararDoHash("#/comparar/estados?itens=XX,YY")).toEqual({});
+    expect(itensCompararDoHash("#/comparar/estados?itens=SP")).toEqual({
+      itensComparar: ["SP"],
+    });
+    expect(itensCompararDoHash("#/comparar/estados?itens=SP,RJ")).toEqual({
+      itensComparar: ["SP", "RJ"],
+    });
+    expect(
+      itensCompararDoHash("#/comparar/marcas?itens=ferrari,porsche"),
+    ).toEqual({ itensComparar: ["ferrari", "porsche"] });
+
+    // atualizarMetaPorRota deriva ?itens= de extras.hash.
+    const attrs = new Map<string, string>();
+    const scripts = new Map<string, { textContent: string }>();
+    const doc = {
+      title: "",
+      querySelector: (sel: string) => {
+        const chaves: Record<string, string> = {
+          'meta[name="description"]': "description",
+          'meta[property="og:title"]': "og:title",
+          'meta[property="og:description"]': "og:description",
+          'meta[property="og:url"]': "og:url",
+          'meta[name="twitter:title"]': "twitter:title",
+          'meta[name="twitter:description"]': "twitter:description",
+          'link[rel="canonical"]': "canonical",
+        };
+        const chave = chaves[sel];
+        if (!chave) return null;
+        return {
+          setAttribute: (_n: string, v: string) => void attrs.set(chave, v),
+        };
+      },
+      getElementById: (id: string) => {
+        const s = scripts.get(id);
+        if (!s) return null;
+        return {
+          get textContent() {
+            return s.textContent;
+          },
+          set textContent(v: string) {
+            s.textContent = v;
+          },
+          remove: () => void scripts.delete(id),
+        };
+      },
+      head: {
+        appendChild: (el: { id: string; textContent: string }) => {
+          scripts.set(el.id, el);
+        },
+      },
+      createElement: (tag: string) => {
+        if (tag !== "script") throw new Error(tag);
+        return {
+          id: "",
+          type: "",
+          textContent: "",
+        };
+      },
+    };
+
+    atualizarMetaPorRota(lerRota("#/comparar/estados"), doc, {
+      hash: "#/comparar/estados?itens=SP,RJ",
+    });
+    expect(doc.title).toMatch(
+      /SP × RJ: comparar frota de carros|São Paulo × Rio de Janeiro/i,
+    );
+    expect(doc.title.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/comparar/estados?itens=SP,RJ",
+    );
+    expect(attrs.get("og:title")).toBe(doc.title);
+
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/comparar/marcas"), doc, {
+      hash: "#/comparar/marcas?itens=ferrari,porsche",
+    });
+    expect(doc.title).toMatch(/Ferrari × Porsche: comparar marcas/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/comparar/marcas?itens=ferrari,porsche",
+    );
+
+    // Query vazia/inválida → hub.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/comparar/estados"), doc, {
+      hash: "#/comparar/estados?itens=XX",
+    });
+    expect(doc.title).toBe(hubEst.titulo);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/comparar/estados");
   });
 
   it("atualizarMetaPorRota deriva tema de extras.hash em #/municipio/<cod>/<tema>", () => {

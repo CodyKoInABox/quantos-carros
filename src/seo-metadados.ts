@@ -161,6 +161,11 @@ export type ContextoSeoMetadados = {
    * informado”). Só faz sentido com `tipoRankingMm === "modelos"`.
    */
   comModeloRankingMm?: boolean;
+  /**
+   * Itens de duelo em `#/comparar/estados|regioes|marcas?itens=`.
+   * Só valores já sanitizados pela SPA (≥2 para personalizar título).
+   */
+  itensComparar?: string[];
 };
 
 export type FrasesSeo = {
@@ -1413,6 +1418,175 @@ export function descricaoRankingMmBusca(
   );
 }
 
+/**
+ * Abas de `#/comparar/…` com duelo via `?itens=` refletido no SEO.
+ * (Modelos/cidades ficam no hub padrão — fora deste recorte.)
+ */
+export type AbaCompararSeo = "estados" | "regioes" | "marcas";
+
+/** Espelho de `MAX_ITENS` / `MAX_REGIOES` em `comparar-mm-rotas.ts`. */
+const MAX_ITENS_COMPARAR_SEO = 3;
+const MAX_REGIOES_COMPARAR_SEO = 5;
+const SLUG_MARCA_COMPARAR_SEO = /^[a-z0-9-]+$/;
+
+/** Aceita só abas com duelo `?itens=` no SEO. */
+export function abaCompararSeoValida(
+  bruto: string | null | undefined,
+): AbaCompararSeo | null {
+  const s = (bruto ?? "").trim().toLowerCase();
+  if (s === "estados" || s === "regioes" || s === "marcas") return s;
+  return null;
+}
+
+/**
+ * Sanitiza itens de duelo por aba (UF IBGE, região IBGE ou slug de marca).
+ * Remove vazios/inválidos/repetidos e aplica o teto da SPA.
+ */
+export function itensCompararSeoValidos(
+  aba: AbaCompararSeo,
+  itens: readonly string[] | null | undefined,
+): string[] {
+  if (!itens?.length) return [];
+  const out: string[] = [];
+  const max =
+    aba === "regioes" ? MAX_REGIOES_COMPARAR_SEO : MAX_ITENS_COMPARAR_SEO;
+  for (const bruto of itens) {
+    if (aba === "estados") {
+      const u = String(bruto ?? "")
+        .trim()
+        .toUpperCase();
+      if (!NOMES_UF[u] || out.includes(u)) continue;
+      out.push(u);
+    } else if (aba === "regioes") {
+      const s = String(bruto ?? "")
+        .trim()
+        .toLowerCase();
+      if (!NOMES_REGIAO[s] || out.includes(s)) continue;
+      out.push(s);
+    } else {
+      const s = String(bruto ?? "")
+        .trim()
+        .toLowerCase();
+      if (!SLUG_MARCA_COMPARAR_SEO.test(s) || out.includes(s)) continue;
+      out.push(s);
+    }
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** Rótulos curtos (UF/slug) e longos (nome) para títulos de duelo. */
+function rotulosCompararSeo(
+  aba: AbaCompararSeo,
+  itens: readonly string[],
+): { curtos: string[]; longos: string[] } {
+  if (aba === "estados") {
+    const curtos = itens.map((u) => u.toUpperCase());
+    return {
+      curtos,
+      longos: curtos.map((u) => nomeUfSeo(u) || u),
+    };
+  }
+  if (aba === "regioes") {
+    const longos = itens.map((s) => nomeRegiaoSeo(s));
+    return { curtos: longos, longos };
+  }
+  const longos = itens.map((s) => rotuloSlugSeo(s));
+  return { curtos: longos, longos };
+}
+
+/** `"SP e RJ"` / `"SP, RJ e MG"`. */
+function juntarItensPtSeo(itens: readonly string[]): string {
+  if (itens.length <= 1) return itens[0] ?? "";
+  if (itens.length === 2) return `${itens[0]} e ${itens[1]}`;
+  return `${itens.slice(0, -1).join(", ")} e ${itens.at(-1)}`;
+}
+
+/** `"SP × RJ"` ou `"SP × RJ (+1)"` para 3+. */
+function dueloCompactoSeo(itens: readonly string[]): string {
+  if (itens.length <= 2) return itens.join(" × ");
+  return `${itens[0]} × ${itens[1]} (+${itens.length - 2})`;
+}
+
+/**
+ * Hash canônico de `#/comparar/{aba}` com `?itens=` só quando há ≥2
+ * itens válidos (hub sem query permanece o padrão).
+ */
+export function hashCompararSeo(
+  aba: AbaCompararSeo,
+  itens: readonly string[] | null | undefined,
+): string {
+  const base = "#/comparar/" + aba;
+  const lista = itensCompararSeoValidos(aba, itens);
+  if (lista.length < 2) return base;
+  return `${base}?itens=${lista.join(",")}`;
+}
+
+/**
+ * Título natural de duelo ativo (`?itens=` com ≥2 válidos).
+ * Sem duelo real → `null` (chamador usa o título padrão da aba).
+ */
+export function tituloCompararDueloBusca(
+  aba: AbaCompararSeo,
+  itens: readonly string[] | null | undefined,
+): string | null {
+  const lista = itensCompararSeoValidos(aba, itens);
+  if (lista.length < 2) return null;
+  const { curtos, longos } = rotulosCompararSeo(aba, lista);
+  const caudaLonga =
+    aba === "marcas" ? "comparar marcas no Brasil" : "comparar frota de carros";
+  const caudaCurta = aba === "marcas" ? "comparar marcas" : "comparar frota";
+  const candidatos: string[] = [];
+
+  if (lista.length === 2) {
+    candidatos.push(`${longos[0]} × ${longos[1]}: ${caudaLonga}`);
+    candidatos.push(`${longos[0]} × ${longos[1]}: ${caudaCurta}`);
+  }
+
+  candidatos.push(`${juntarItensPtSeo(curtos)}: ${caudaLonga}`);
+  candidatos.push(`${juntarItensPtSeo(curtos)}: ${caudaCurta}`);
+  candidatos.push(`${dueloCompactoSeo(curtos)}: ${caudaLonga}`);
+  candidatos.push(`${dueloCompactoSeo(curtos)}: ${caudaCurta}`);
+  candidatos.push(dueloCompactoSeo(curtos));
+  candidatos.push(juntarItensPtSeo(curtos));
+
+  return tituloDentroDoLimite(...candidatos);
+}
+
+/**
+ * Descrição natural do duelo ativo. Sem ≥2 itens válidos → `null`.
+ */
+export function descricaoCompararDueloBusca(
+  aba: AbaCompararSeo,
+  itens: readonly string[] | null | undefined,
+): string | null {
+  const lista = itensCompararSeoValidos(aba, itens);
+  if (lista.length < 2) return null;
+  const { curtos, longos } = rotulosCompararSeo(aba, lista);
+  const fonte = "dados oficiais da SENATRAN";
+
+  if (aba === "marcas") {
+    const marcas = juntarItensPtSeo(longos);
+    return (
+      `Compare ${marcas} na frota brasileira: quantos veículos ` +
+      `cada marca tem, perfil SENATRAN e placar lado a lado com ${fonte}.`
+    );
+  }
+  if (aba === "regioes") {
+    const regioes = juntarItensPtSeo(longos);
+    return (
+      `Compare a frota das regiões ${regioes}: totais, perfil ` +
+      `SENATRAN, exclusivos e duelo lado a lado com ${fonte} e do IBGE.`
+    );
+  }
+  // Estados: cita siglas (compacto) e reforça o duelo territorial.
+  const ufs = juntarItensPtSeo(curtos);
+  return (
+    `Compare a frota de carros entre ${ufs}: totais, perfil ` +
+    `SENATRAN, exclusivos e duelo lado a lado com ${fonte} e do IBGE.`
+  );
+}
+
 export type ItemBreadcrumbSeo = { nome: string; url: string };
 
 /** BreadcrumbList Schema.org a partir de itens. */
@@ -1717,6 +1891,20 @@ export function frasesSeoPorRota(
       );
     }
     case "comparar": {
+      const abaSeo = abaCompararSeoValida(rota.aba);
+      const itensDuelo = abaSeo
+        ? itensCompararSeoValidos(
+            abaSeo,
+            ctx.itensComparar?.length ? ctx.itensComparar : rota.itens,
+          )
+        : [];
+      const tituloDuelo = abaSeo
+        ? tituloCompararDueloBusca(abaSeo, itensDuelo)
+        : null;
+      const descDuelo = abaSeo
+        ? descricaoCompararDueloBusca(abaSeo, itensDuelo)
+        : null;
+
       const descricoesAba: Record<string, string> = {
         cidades:
           "Comparar frota de carros entre cidades do Brasil: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
@@ -1739,19 +1927,23 @@ export function frasesSeoPorRota(
               : rota.aba === "regioes"
                 ? "Comparar frota de carros entre regiões"
                 : "Comparar marcas e modelos de carros no Brasil";
+      const hashHub =
+        rota.aba === "cidades" ? "#/comparar" : "#/comparar/" + rota.aba;
       return pack(
-        tituloDentroDoLimite(
-          tituloAba,
-          rota.aba === "marcas"
-            ? "Comparar marcas de carros no Brasil"
-            : rota.aba === "modelos"
-              ? "Comparar modelos no Brasil"
-              : "Comparar frota de carros no Brasil",
-          "Comparar frota brasileira",
-        ),
-        descricoesAba[rota.aba] ??
+        tituloDuelo ??
+          tituloDentroDoLimite(
+            tituloAba,
+            rota.aba === "marcas"
+              ? "Comparar marcas de carros no Brasil"
+              : rota.aba === "modelos"
+                ? "Comparar modelos no Brasil"
+                : "Comparar frota de carros no Brasil",
+            "Comparar frota brasileira",
+          ),
+        descDuelo ??
+          descricoesAba[rota.aba] ??
           "Compare a frota de carros no Brasil lado a lado com dados oficiais da SENATRAN.",
-        rota.aba === "cidades" ? "#/comparar" : "#/comparar/" + rota.aba,
+        abaSeo ? hashCompararSeo(abaSeo, itensDuelo) : hashHub,
       );
     }
     case "marca": {
