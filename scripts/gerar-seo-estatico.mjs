@@ -21,7 +21,7 @@
  *   /rankings/cidades-mais-caminhonetes/  /rankings/estados-mais-caminhonetes/
  *   /rankings/cidades-mais-onibus/  /rankings/estados-mais-onibus/
  *   /rankings/cidades-veiculos-eletricos/  /rankings/estados-veiculos-eletricos/
- *   /rankings/estados-crescimento-frota/
+ *   /rankings/cidades-crescimento-frota/  /rankings/estados-crescimento-frota/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
@@ -1364,6 +1364,150 @@ export function topEstadosPorCrescimentoFrota(series, meses, nomesUf = {}) {
   return lista;
 }
 
+/**
+ * Desfaz delta-encoding preservando `null` — mesma lógica de
+ * `decodificarDiferencas` em `src/historico.ts`.
+ * Não usar {@link desfazerDelta} aqui: ele trata `null` como 0.
+ * @param {readonly (number|null|undefined)[]} deltas
+ * @returns {(number|null)[]}
+ */
+export function decodificarDiferencasHistorico(deltas) {
+  const out = [];
+  let anterior = 0;
+  for (const d of deltas ?? []) {
+    if (d === null || d === undefined) {
+      out.push(null);
+      continue;
+    }
+    anterior += Number(d);
+    out.push(anterior);
+  }
+  return out;
+}
+
+/**
+ * Crescimento (%) entre o primeiro e o último ponto da série decodificada —
+ * mesma lógica de `crescimentoPorCodigo` em `src/ranking-municipios.ts`
+ * (`serie[0]` → `serie[último]`; `null` se base ≤ 0 ou pontas ausentes).
+ * Diferente de {@link crescimentoSerie} (estados), não procura o “primeiro
+ * ponto válido” no meio da série.
+ * @param {readonly (number|null|undefined)[] | undefined} serie
+ * @returns {number | null}
+ */
+export function crescimentoSerieMunicipal(serie) {
+  if (!serie || serie.length < 2) return null;
+  const de = serie[0];
+  const para = serie[serie.length - 1];
+  if (
+    de === null ||
+    de === undefined ||
+    para === null ||
+    para === undefined ||
+    de <= 0
+  ) {
+    return null;
+  }
+  return ((para - de) / de) * 100;
+}
+
+/**
+ * Top N municípios por crescimento percentual da frota `TOTAL` na série
+ * histórica SENATRAN (`historico/tipo/total.json` + meses de
+ * `historico/meta.json`).
+ * Critério idêntico a `#/ranking/municipios?indicador=crescimento` via
+ * `crescimentoPorCodigo`: decodifica diferenças (preservando `null`) e
+ * calcula ((último − primeiro) / primeiro) × 100 quando o primeiro ponto
+ * existe e é &gt; 0. Sem piso de população — a fórmula em si não aplica.
+ * Ordenação por % decrescente (desempate estável por código / nome).
+ *
+ * @param {{ municipios?: readonly (string|number)[], v?: readonly (readonly (number|null|undefined)[])[], meses?: readonly string[] }} historicoTipo
+ * @param {readonly string[]} meses — ex.: `historico/meta.json` → `meses`
+ * @param {Record<string, { nome?: string, uf?: string }>} [municipiosInfo]
+ * @param {number} [topN]
+ */
+export function topMunicipiosPorCrescimentoFrota(
+  historicoTipo,
+  meses,
+  municipiosInfo = {},
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  if (!Array.isArray(meses) || meses.length < 2) {
+    throw new Error(
+      "historico/meta.json sem meses suficientes para crescimento municipal",
+    );
+  }
+  const codigos = historicoTipo?.municipios;
+  const valores = historicoTipo?.v;
+  if (!Array.isArray(codigos) || !Array.isArray(valores)) {
+    throw new Error(
+      "historico/tipo/total.json inválido (faltam municipios ou v)",
+    );
+  }
+  if (codigos.length !== valores.length) {
+    throw new Error(
+      `historico/tipo/total: ${codigos.length} municípios vs ${valores.length} séries`,
+    );
+  }
+  if (
+    Array.isArray(historicoTipo?.meses) &&
+    (historicoTipo.meses.length !== meses.length ||
+      historicoTipo.meses.some((m, i) => m !== meses[i]))
+  ) {
+    throw new Error(
+      "historico/meta.json e historico/tipo/total.json discordam em meses[]",
+    );
+  }
+  const mesInicial = String(meses[0] ?? "");
+  const mesAtual = String(meses[meses.length - 1] ?? "");
+  const rotuloInicial = rotuloMes(mesInicial);
+  const rotuloAtual = rotuloMes(mesAtual);
+  const lista = [];
+  for (let i = 0; i < codigos.length; i += 1) {
+    const codigo = String(codigos[i] ?? "");
+    if (!codigo) continue;
+    const deltas = valores[i];
+    if (!Array.isArray(deltas)) {
+      throw new Error(
+        `historico/tipo/total sem série para município ${codigo}`,
+      );
+    }
+    if (deltas.length !== meses.length) {
+      throw new Error(
+        `série de ${codigo}: ${deltas.length} pontos para ${meses.length} meses`,
+      );
+    }
+    const serie = decodificarDiferencasHistorico(deltas);
+    const crescimentoPct = crescimentoSerieMunicipal(serie);
+    if (crescimentoPct === null) continue;
+    const frotaInicial = Number(serie[0]);
+    const frotaAtual = Number(serie[serie.length - 1]);
+    if (!Number.isFinite(frotaInicial) || !Number.isFinite(frotaAtual)) {
+      continue;
+    }
+    const info = municipiosInfo[codigo] ?? {};
+    lista.push({
+      codigo,
+      nome: info.nome || codigo,
+      uf: String(info.uf || "").toUpperCase(),
+      crescimentoPct,
+      frotaInicial: Math.trunc(frotaInicial),
+      frotaAtual: Math.trunc(frotaAtual),
+      mesInicial,
+      mesAtual,
+      rotuloInicial,
+      rotuloAtual,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.crescimentoPct - a.crescimentoPct ||
+      a.codigo.localeCompare(b.codigo) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  const n = Math.max(0, Number(topN) || 0);
+  return n > 0 ? lista.slice(0, n) : lista;
+}
+
 export function topEstadosPorVeiculosEletricos(
   ufsDim,
   categoriasCombustivel,
@@ -1597,6 +1741,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-veiculos-eletricos/`,
       rotulo: "Estados com mais veículos elétricos",
+    },
+    {
+      href: `${prefix}cidades-crescimento-frota/`,
+      rotulo: "Cidades onde a frota mais cresceu",
     },
     {
       href: `${prefix}estados-crescimento-frota/`,
@@ -4334,6 +4482,13 @@ export function gerarSeoEstatico({
   const historicoMeta = existsSync(historicoMetaPath)
     ? lerJson(historicoMetaPath)
     : null;
+  const historicoTipoTotalPath = join(dirDados, "historico/tipo/total.json");
+  if (!existsSync(historicoTipoTotalPath)) {
+    throw new Error(
+      `Série histórica municipal ausente: ${historicoTipoTotalPath}`,
+    );
+  }
+  const historicoTipoTotal = lerJson(historicoTipoTotalPath);
   const mes = meta.mes_referencia || indice.mes;
   const frotaPath = join(dirDados, "frota", `${mes}.json`);
   if (!existsSync(frotaPath)) {
@@ -4463,6 +4618,15 @@ export function gerarSeoEstatico({
     mesesHistoricoCrescimento,
     nomesUf,
   );
+  const rankingCidadesCrescimento = topMunicipiosPorCrescimentoFrota(
+    historicoTipoTotal,
+    mesesHistoricoCrescimento,
+    municipios,
+  );
+  // Não força `/cidade/<slug>/` via codigosExtra: o Top 50 de crescimento
+  // concentra municípios fora do top de frota; a tabela usa
+  // `#/municipio/<cod>/historico` quando não há página estática (igual ao
+  // fallback de elétricos).
   const codigosRankingCidades = [
     ...new Set(
       [
@@ -13127,6 +13291,161 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/cidades-crescimento-frota/ ———
+  {
+    const lista = rankingCidadesCrescimento.map((c) => {
+      const slug = slugPorCodigo.get(c.codigo);
+      const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        slug: slug ?? null,
+        href: temPagina
+          ? `../../cidade/${slug}/`
+          : `../../#/municipio/${c.codigo}/historico`,
+      };
+    });
+    const lider = lista[0];
+    const mesIniGlobal = String(mesesHistoricoCrescimento[0] ?? "");
+    const mesFimGlobal = String(
+      mesesHistoricoCrescimento[mesesHistoricoCrescimento.length - 1] ?? "",
+    );
+    const rotuloIniGlobal = rotuloMes(mesIniGlobal);
+    const rotuloFimGlobal = rotuloMes(mesFimGlobal);
+    const periodoRotulo = `${rotuloIniGlobal} a ${rotuloFimGlobal}`;
+    const h1 = "Cidades onde a frota de veículos mais cresceu no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pelo crescimento percentual da frota TOTAL na série histórica SENATRAN (${periodoRotulo}). Variação = (frota no último mês da série − frota no primeiro mês da série) ÷ frota inicial × 100 — a mesma lógica de #/ranking/municipios?indicador=crescimento (crescimentoPorCodigo). Municípios muito pequenos podem apresentar variações percentuais altas sobre bases iniciais menores. Sem cruzar outras planilhas.`;
+    const liderPctFmt = lider
+      ? formatarCrescimentoPct(lider.crescimentoPct)
+      : "";
+    const descricao = lider
+      ? `Cidades onde a frota mais cresceu no Brasil (${periodoRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}.`
+      : `Cidades onde a frota de veículos mais cresceu no Brasil (${periodoRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-crescimento-frota/`;
+    const titulo =
+      "Cidades onde a frota de veículos mais cresceu no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c) => {
+      const pctFmt = formatarCrescimentoPct(c.crescimentoPct);
+      return {
+        rotulo: `${c.nome} (${c.uf})`,
+        total: c.frotaAtual,
+        quantidade: `${pctFmt} · ${formatarNumero(c.frotaInicial)} (${c.rotuloInicial}) → ${formatarNumero(c.frotaAtual)} (${c.rotuloAtual})`,
+        href: c.href,
+      };
+    });
+    const faq = [
+      {
+        pergunta: "Qual cidade teve o maior crescimento da frota no Brasil?",
+        resposta: lider
+          ? `Segundo a série histórica SENATRAN (${periodoRotulo}), ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}: de ${formatarNumero(lider.frotaInicial)} veículos em ${lider.rotuloInicial} para ${formatarNumero(lider.frotaAtual)} em ${lider.rotuloAtual}.`
+          : "Consulte o ranking de crescimento por município do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros calcula o crescimento da frota por município?",
+        resposta: `Usamos a série histórica oficial da frota total por município publicada pela SENATRAN (${periodoRotulo}). O percentual é o mesmo de #/ranking/municipios?indicador=crescimento: (último valor da série − primeiro valor da série) ÷ primeiro valor × 100, após desfazer a codificação em diferenças (valores nulos = município que ainda não existia). Não interpolamos meses nem cruzamos outras planilhas.`,
+      },
+      {
+        pergunta: "Qual o período da série histórica usado neste ranking?",
+        resposta: `O período cobre os recortes publicados pela SENATRAN na série histórica do Quantos Carros: de ${rotuloIniGlobal} a ${rotuloFimGlobal}. Só entram municípios com frota inicial válida e positiva no primeiro mês da série.`,
+      },
+      {
+        pergunta:
+          "Por que municípios pequenos podem liderar o ranking de crescimento?",
+        resposta:
+          "A variação é percentual sobre a frota do primeiro mês da série. Bases iniciais menores podem gerar percentuais altos mesmo com ganhos absolutos modestos — sem inventar filtros de porte neste ranking estático; o painel interativo permite filtrar por população.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de crescimento por município?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de crescimento por município para `#/ranking/municipios?indicador=crescimento`.",
+      },
+    ];
+    const linksOutrosRankCidadesCrescimento = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../../brasil/historico/",
+        rotulo: "Histórico / evolução da frota",
+      },
+      {
+        href: "../estados-crescimento-frota/",
+        rotulo: "Estados onde a frota mais cresceu",
+      },
+      { href: "../cidades-mais-carros/", rotulo: "Cidades com mais carros" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-crescimento-frota") &&
+          !l.href.includes("estados-crescimento-frota") &&
+          !l.href.includes("cidades-mais-carros"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.frotaAtual ?? 0,
+      competenciaRotulo: periodoRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/municipios?indicador=crescimento",
+          rotulo: "Abrir ranking interativo de crescimento por município →",
+        },
+      ],
+      destaquesTitulo: `Top municípios por crescimento da frota (${periodoRotulo})`,
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        {
+          nome: "Cidades onde a frota mais cresceu",
+          url: canonical,
+        },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesCrescimento,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/historico/", rotulo: "Histórico" },
+          {
+            href: "../estados-crescimento-frota/",
+            rotulo: "Estados (crescimento)",
+          },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios?indicador=crescimento",
+            rotulo: "Painel de municípios (crescimento)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesCrescimento,
+      ),
+      faq,
+      datasetNome: `Cidades onde a frota de veículos mais cresceu no Brasil (${periodoRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: `${mesIniGlobal}/${mesFimGlobal}`,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-crescimento-frota/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/estados-crescimento-frota/ ———
   {
     const lista = rankingEstadosCrescimento;
@@ -14231,6 +14550,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-veiculos-eletricos/",
         rotulo: "Estados com mais veículos elétricos",
+      },
+      {
+        href: "../rankings/cidades-crescimento-frota/",
+        rotulo: "Cidades onde a frota mais cresceu",
       },
       {
         href: "../rankings/estados-crescimento-frota/",
