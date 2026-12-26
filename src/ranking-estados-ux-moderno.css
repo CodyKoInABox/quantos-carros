@@ -566,6 +566,33 @@ html[data-tema="escuro"] .rm-destaque-faixa.reux-destaque,
   outline-offset: 2px;
 }
 
+/*
+ * Topo enxuto no mobile (≤640px): contagem/destaque mais baixos para a
+ * tabela de estados entrar na 1ª dobra. Busca/Filtros ≥ 40px de toque.
+ */
+@media (max-width: 640px) {
+  .rf-mostrando.reux-mostrando,
+  .rm-mostrando.rf-mostrando.reux-mostrando {
+    margin-top: 0.22rem;
+    font-size: 0.84rem;
+    line-height: 1.3;
+  }
+
+  .rm-destaque-faixa.reux-destaque {
+    margin-bottom: 0.4rem;
+    padding: 0.32rem 0.55rem;
+    font-size: 0.86rem;
+    gap: 0.25rem 0.45rem;
+  }
+
+  .reux-busca .rf-busca,
+  .reux-busca input[type="search"],
+  .reux-busca .rf-busca-limpar,
+  .reux-filtro-regiao .rf-chip {
+    min-height: 40px;
+  }
+}
+
 /* —— Mobile 360px: zero overflow horizontal —— */
 
 @media (max-width: 600px) {
@@ -581,7 +608,7 @@ html[data-tema="escuro"] .rm-destaque-faixa.reux-destaque,
 
   .reux-busca .rf-busca,
   .reux-busca input[type="search"] {
-    min-height: 44px;
+    min-height: 40px;
   }
 }
 

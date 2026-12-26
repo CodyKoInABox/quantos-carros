@@ -85,6 +85,7 @@ describe("CSS dedicado ranking-territorio-moderno (isolamento)", () => {
     expect(css).toContain("border-radius: 999px");
     expect(css).toContain(":focus-visible");
     expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 640px)");
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
@@ -98,6 +99,18 @@ describe("CSS dedicado ranking-territorio-moderno (isolamento)", () => {
     );
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation:\s*none/s,
+    );
+  });
+
+  it("compacta destaque/contagem no mobile ≤640px com toque ≥40px no porte", () => {
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-destaque-faixa[\s\S]*?margin-bottom:\s*0\.4rem/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-porte-filtro select[\s\S]*?min-height:\s*40px/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*?\.rm-mostrando\.rf-mostrando[\s\S]*?margin-top:\s*0\.22rem/,
     );
   });
 });
