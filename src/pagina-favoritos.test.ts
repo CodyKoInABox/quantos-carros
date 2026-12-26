@@ -570,6 +570,12 @@ describe("CSS da página favoritos", () => {
     expect(fav).toContain(".fav-filtros-uf");
     expect(fav).toMatch(/\.fav-comparar-rapido\s*\{[^}]*min-height:\s*44px/);
     expect(fav).toMatch(/\.fav-filtro[,\s][^}]*min-height:\s*44px/);
+    expect(fav).toMatch(
+      /\.fav-filtros \.mun-nav-secoes-rolagem\s*\{[^}]*flex-wrap:\s*wrap/,
+    );
+    expect(fav).toMatch(
+      /@media \(max-width:\s*540px\)[\s\S]*flex-wrap:\s*wrap/,
+    );
     expect(moderno).toContain(".df-fav-barra");
     expect(moderno).toContain(".fav-vazio");
     expect(moderno).toMatch(/@media \(prefers-reduced-motion:\s*reduce\)/);
@@ -589,6 +595,9 @@ describe("CSS da página favoritos", () => {
     expect(favUx).toContain('data-tema="escuro"');
     expect(favUx).toMatch(/@media \(max-width:\s*360px\)/);
     expect(favUx).toMatch(/@media print[\s\S]*\.fav-limpar-filtros/);
+    expect(favUx).toMatch(
+      /\.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*flex-wrap:\s*wrap/,
+    );
     const favCards = readFileSync(
       new URL("./favoritos-cards-moderno.css", import.meta.url),
       "utf8",

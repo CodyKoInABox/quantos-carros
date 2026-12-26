@@ -55,12 +55,31 @@ describe("mobile-polish.css", () => {
     const texto = css();
     expect(texto).toMatch(/\.mun-nav-secoes-rolagem[\s\S]*overflow-x:\s*auto/);
     expect(texto).toMatch(/\.br-cat-seletor[\s\S]*overflow-x:\s*auto/);
-    expect(texto).toMatch(/\.rm-presets[\s\S]*overflow-x:\s*auto/);
+    expect(texto).toMatch(/\.rm-presets[\s\S]*:not\(\.cat-mm-filtro-chips\)/);
     expect(texto).toMatch(/\.lug-pilulas[\s\S]*overflow-x:\s*auto/);
     expect(texto).toMatch(/scrollbar-width:\s*none/);
     expect(texto).toMatch(/::-webkit-scrollbar[\s\S]*display:\s*none/);
     expect(texto).toMatch(/\.mun-nav-pill[\s\S]*min-height:\s*40px/);
     expect(texto).toMatch(/\.aba-ranking[\s\S]*min-height:\s*40px/);
+  });
+
+  it("chips curtos de ranking marcas e favoritos usam flex-wrap (sem corte oculto)", () => {
+    const texto = css();
+    expect(texto).toMatch(
+      /\.rm-presets\.cat-mm-filtro-chips[\s\S]*flex-wrap:\s*wrap/,
+    );
+    expect(texto).toMatch(
+      /\.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*flex-wrap:\s*wrap/,
+    );
+    expect(texto).toMatch(
+      /\.fav-filtros-uf \.mun-nav-secoes-rolagem[\s\S]*flex-wrap:\s*wrap/,
+    );
+    expect(texto).toMatch(
+      /\.rm-presets\.cat-mm-filtro-chips[\s\S]*overflow-x:\s*visible/,
+    );
+    expect(texto).toMatch(
+      /\.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*overflow-x:\s*visible/,
+    );
   });
 
   it("cabeçalhos de ação quebram sem esmagar botões", () => {

@@ -371,11 +371,33 @@ html[data-tema="escuro"] .mm-podio.mm-ranking-ux .mm-podio-card-1 {
     transform: none;
   }
 
+  /*
+   * Chips Todas / Mais emplacadas / Carros exclusivos / Motos exclusivas:
+   * wrap limpo (vence trilho nowrap de mobile-polish) — sem corte em
+   * 360/390/540px e sem rolagem oculta na borda direita.
+   */
+  body.em-pagina .rm-presets.cat-mm-filtro-chips.mm-ranking-ux,
+  .cat-mm-filtro-chips.mm-ranking-ux,
+  .rmm.mm-ranking-ux .rm-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.45rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: visible;
+    overflow-y: visible;
+    scrollbar-width: auto;
+    touch-action: manipulation;
+    scroll-snap-type: none;
+  }
+
   .cat-mm-filtro-chips.mm-ranking-ux .preset-chip,
   .rmm.mm-ranking-ux .preset-chip {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     justify-content: center;
     text-align: center;
+    max-width: 100%;
   }
 
   .marcas-ord-seletor.mm-ranking-ux {

@@ -70,25 +70,23 @@
 .df-ui.fav-ux .fav-filtros .mun-nav-secoes-rolagem,
 .df-ui.fav-ux .fav-filtros-uf .mun-nav-secoes-rolagem {
   display: flex;
-  flex-wrap: nowrap;
-  gap: 0.35rem;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  overflow-x: visible;
+  overflow-y: visible;
   max-width: 100%;
   min-width: 0;
   padding-block: 0.1rem;
-  scroll-snap-type: x proximity;
+  scroll-snap-type: none;
 }
 
 .df-ui.fav-moderno .fav-filtro.mun-nav-pill,
 .df-ui.fav-moderno .fav-filtro-uf.mun-nav-pill,
 .df-ui.fav-ux .fav-filtro.mun-nav-pill,
 .df-ui.fav-ux .fav-filtro-uf.mun-nav-pill {
-  flex: 0 0 auto;
-  scroll-snap-align: start;
+  flex: 0 1 auto;
+  max-width: 100%;
   min-height: 44px;
   min-width: 44px;
   box-sizing: border-box;
@@ -426,6 +424,29 @@ html[data-tema="escuro"] .df-ui.fav-ux .fav-item:hover {
   .df-ui.fav-ux .fav-remover {
     width: 100%;
     justify-content: center;
+  }
+
+  /*
+   * Abas Todos / Municípios / … / Marcas/Modelos: wrap limpo em ≤540px
+   * (vence trilho nowrap de mobile-polish; chip 100% visível).
+   */
+  body.em-pagina .df-ui.fav-moderno .fav-filtros .mun-nav-secoes-rolagem,
+  body.em-pagina .df-ui.fav-moderno .fav-filtros-uf .mun-nav-secoes-rolagem,
+  body.em-pagina .df-ui.fav-ux .fav-filtros .mun-nav-secoes-rolagem,
+  body.em-pagina .df-ui.fav-ux .fav-filtros-uf .mun-nav-secoes-rolagem,
+  .df-ui.fav-moderno .fav-filtros .mun-nav-secoes-rolagem,
+  .df-ui.fav-moderno .fav-filtros-uf .mun-nav-secoes-rolagem,
+  .df-ui.fav-ux .fav-filtros .mun-nav-secoes-rolagem,
+  .df-ui.fav-ux .fav-filtros-uf .mun-nav-secoes-rolagem {
+    flex-wrap: wrap;
+    gap: 0.35rem 0.45rem;
+    overflow-x: visible;
+    overflow-y: visible;
+    max-width: 100%;
+    min-width: 0;
+    scrollbar-width: auto;
+    touch-action: manipulation;
+    scroll-snap-type: none;
   }
 }
 
