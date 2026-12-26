@@ -34,6 +34,7 @@ import {
   HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
+  HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
@@ -616,6 +617,25 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Estados · % de flex",
+    detalhe: "ranking · estados",
+    href: HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO,
+    aliases: [
+      "estados com maior proporcao de flex",
+      "estados com mais carros flex",
+      "estados com mais veiculos flex",
+      "estados com mais carros bicombustivel",
+      "proporcao de veiculos flex por estado",
+      "ranking de estados por flex",
+      "ranking flex",
+      "percentual de flex por estado",
+      "proporcao de flex por estado",
+      "participacao de flex por estado",
+      "estados com mais alcool e gasolina",
+      "proporcao de alcool e gasolina por estado",
+    ],
+  },
+  {
     titulo: "Estados · idade média da frota",
     detalhe: "ranking · estados",
     href: HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
@@ -998,6 +1018,10 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   },
   [HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]: {
     titulo: "Estados · % de diesel",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO]: {
+    titulo: "Estados · % de flex",
     detalhe: "ranking · estados",
   },
   [HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO]: {
@@ -1693,6 +1717,8 @@ export function rotuloRankingTerritorialAscIntencao(
     titulo = "Menor proporção de elétricos";
   } else if (indicador === "diesel-pct") {
     titulo = "Menor proporção de diesel";
+  } else if (indicador === "flex-pct") {
+    titulo = "Menor proporção de flex";
   } else if (indicador === "tipo-pct" && rotuloTipo) {
     titulo = `Menor proporção de ${rotuloTipo}`;
   } else if (indicador === "crescimento") {

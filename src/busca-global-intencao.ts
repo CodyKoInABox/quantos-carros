@@ -165,6 +165,13 @@ export const HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO =
 export const HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=diesel-pct";
 /**
+ * Estados · % de veículos flex (álcool/gasolina) — `?indicador=flex-pct` em
+ * `#/ranking/estados` (`ranking-estados.ts`). Indicador só de estados
+ * (municípios descartam `flex-pct` e caem no total).
+ */
+export const HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO =
+  HASH_RANKING_ESTADOS_INTENCAO + "?indicador=flex-pct";
+/**
  * Crescimento da frota — `?indicador=crescimento` em `#/ranking/municipios`.
  */
 export const HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO =
@@ -1119,7 +1126,8 @@ const TOKEN_PAGINA = new Set([
   "velho",
   "velhas",
   "velhos",
-  // Participação / proporção (`motos-pct` / `eletricos-pct` / `diesel-pct` / `tipo-pct`).
+  // Participação / proporção (`motos-pct` / `eletricos-pct` / `diesel-pct` /
+  // `flex-pct` / `tipo-pct`).
   "proporcao",
   "proporcoes",
   "percentual",
@@ -1148,6 +1156,8 @@ const TOKEN_PAGINA = new Set([
   "hibrida",
   "hibridas",
   "flex",
+  "bicombustivel",
+  "bicombustiveis",
   "gasolina",
   "diesel",
   "etanol",
@@ -1254,6 +1264,8 @@ const TOKEN_COMB_ESPECIFICO = new Set([
   "hibrida",
   "hibridas",
   "flex",
+  "bicombustivel",
+  "bicombustiveis",
   "gasolina",
   "diesel",
   "etanol",
@@ -1432,7 +1444,8 @@ export function temIntencaoCrescimentoRankingTokens(
 /**
  * True se a consulta cita lexema de proporção / percentual / participação
  * na frota (vocabulário compartilhado por `motos-pct`, `eletricos-pct`,
- * `diesel-pct` e `tipo-pct`). Inclui `%` isolado (“maior % de elétricos”).
+ * `diesel-pct`, `flex-pct` e `tipo-pct`). Inclui `%` isolado (“maior % de
+ * elétricos”).
  */
 export function temLexPctFrotaTokens(tokens: readonly string[]): boolean {
   const set = new Set(tokens);
@@ -1622,6 +1635,79 @@ export function temIntencaoDieselPctEstadosTokens(
     set.has("veiculo") ||
     set.has("veiculos");
   return temComparativo && temFrota;
+}
+
+/**
+ * True se os tokens citam combustível flex / bicombustível / álcool+gasolina
+ * (SENATRAN `alcool-gasolina`). Gasolina ou álcool isolados não contam.
+ */
+export function temTokenFlexCombustivel(set: ReadonlySet<string>): boolean {
+  if (set.has("flex")) return true;
+  if (set.has("bicombustivel") || set.has("bicombustiveis")) return true;
+  // “álcool e gasolina” / “etanol e gasolina”.
+  if ((set.has("alcool") || set.has("etanol")) && set.has("gasolina")) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * True se a consulta pede ranking de estados por participação de flex na
+ * frota (`?indicador=flex-pct`). Exige flex / bicombustível / álcool+gasolina
+ * e menção a estado(s), ou “ranking flex” (indicador só existe em estados).
+ * Mais sinal de proporção / ranking / mais|menos. Não compete com diesel,
+ * elétricos, tipos SENATRAN, cidades, idade média nem marcas/modelos.
+ * Sem “estado” nem ranking a consulta segue a dimensão combustível.
+ */
+export function temIntencaoFlexPctEstadosTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  const temCidade =
+    set.has("cidades") ||
+    set.has("cidade") ||
+    set.has("municipios") ||
+    set.has("municipio");
+  if (temCidade) return false;
+  const temEstado =
+    set.has("estados") || set.has("estado") || set.has("ufs") || set.has("uf");
+  const temTokenRanking =
+    set.has("ranking") ||
+    set.has("rankings") ||
+    set.has("top") ||
+    set.has("maiores") ||
+    set.has("menores");
+  // “ranking flex” sem citar estado ainda aponta ao ranking de estados.
+  if (!temEstado && !temTokenRanking) return false;
+  if (!temTokenFlexCombustivel(set)) return false;
+  // Diesel, elétricos/híbridos e tipos SENATRAN têm indicadores próprios.
+  if (set.has("diesel")) return false;
+  if (temTokenEletricoHibrido(set)) return false;
+  if (detectarSlugTipoRankingIntencao(tokens) != null) return false;
+  if (temIntencaoIdadeMediaEstadosTokens(tokens)) return false;
+  if (
+    set.has("marca") ||
+    set.has("marcas") ||
+    set.has("modelo") ||
+    set.has("modelos")
+  ) {
+    return false;
+  }
+  if (temIntencaoPorHabitanteTokens(tokens)) return false;
+
+  if (temLexPctFrotaTokens(tokens)) return true;
+  if (temTokenRanking) return true;
+
+  // “estados com mais/menos/maior/menor (veículos/carros) flex”.
+  // Também “estados menos flex” (flex como sujeito, sem “frota/carros”).
+  const temComparativo =
+    set.has("mais") ||
+    set.has("menos") ||
+    set.has("maior") ||
+    set.has("menor") ||
+    set.has("maiores") ||
+    set.has("menores");
+  return temComparativo;
 }
 
 /**
@@ -2839,6 +2925,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temEletricosPctCidadesUf =
     temIntencaoEletricosPctCidadesUfTokens(tokens);
   const temDieselPctEstados = temIntencaoDieselPctEstadosTokens(tokens);
+  const temFlexPctEstados = temIntencaoFlexPctEstadosTokens(tokens);
   const temIdadeMediaEstados = temIntencaoIdadeMediaEstadosTokens(tokens);
   const temIdadeMediaCidadesUf = temIntencaoIdadeMediaCidadesUfTokens(tokens);
   const temTipoPct = temIntencaoTipoPctTokens(tokens);
@@ -2893,6 +2980,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       temEletricosPct ||
       temEletricosPctCidadesUf ||
       temDieselPctEstados ||
+      temFlexPctEstados ||
       temIdadeMediaEstados ||
       temIdadeMediaCidadesUf ||
       temTipoPct ||
@@ -2943,6 +3031,11 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       // “estados com maior proporção de diesel” / “mais veículos a diesel”.
       // Direção “menor/menos” → `ord=valor-asc` em `interpretarIntencaoBuscaGlobal`.
       out.push(HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO);
+    } else if (temFlexPctEstados) {
+      // “estados com maior proporção de flex” / “mais carros flex” /
+      // “estados menos flex” / “álcool e gasolina por estado”.
+      // Direção “menor/menos” → `ord=valor-asc` em `interpretarIntencaoBuscaGlobal`.
+      out.push(HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO);
     } else if (temEletricosPctCidadesUf) {
       // “cidades de SP com maior proporção de elétricos” — placeholder;
       // `interpretar` reescreve para `#/estado/<UF>?indicador=eletricos-pct`

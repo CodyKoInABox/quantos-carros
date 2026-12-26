@@ -1892,6 +1892,78 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("idade média da frota por estado", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=idade-media");
+    // flex-pct: % de veículos flex por estado (só estados).
+    expect(
+      buscarGlobal("estados com maior proporção de flex", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=flex-pct");
+    expect(
+      buscarGlobal("estados com maior proporcao de flex", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=flex-pct");
+    expect(buscarGlobal("estados com mais carros flex", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=flex-pct",
+    );
+    expect(buscarGlobal("estados com mais veiculos flex", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=flex-pct",
+    );
+    expect(
+      buscarGlobal("estados com mais carros bicombustível", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=flex-pct");
+    expect(
+      buscarGlobal("estados com mais carros bicombustivel", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=flex-pct");
+    expect(
+      buscarGlobal("proporção de veículos flex por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=flex-pct");
+    expect(
+      buscarGlobal("proporcao de veiculos flex por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=flex-pct");
+    expect(buscarGlobal("ranking de estados por flex", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=flex-pct",
+    );
+    expect(buscarGlobal("ranking flex", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=flex-pct",
+    );
+    expect(
+      buscarGlobal("proporção de álcool e gasolina por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=flex-pct");
+    expect(
+      buscarGlobal("proporcao de alcool e gasolina por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=flex-pct");
+    expect(
+      buscarGlobal("estados com maior proporção de flex", ctxNl)[0]?.titulo,
+    ).toBe("Estados · % de flex");
+    expect(
+      buscarGlobal("estados com menor proporção de flex", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=flex-pct&ord=valor-asc");
+    expect(buscarGlobal("estados menos flex", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=flex-pct&ord=valor-asc",
+    );
+    expect(buscarGlobal("estados com menos carros flex", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=flex-pct&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal("estados com menor proporção de flex", ctxNl)[0]?.titulo,
+    ).toBe("Menor proporção de flex");
+    expect(
+      buscarGlobal("estados do sul com maior proporção de flex", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/estados?indicador=flex-pct&regiao=sul");
+    // Não-regressão flex: diesel / elétricos / cidades / frota / exclusivos.
+    expect(
+      buscarGlobal("estados com maior proporção de diesel", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=diesel-pct");
+    expect(
+      buscarGlobal("cidades com maior proporção de flex", ctxNl)[0]?.href,
+    ).not.toMatch(/indicador=flex-pct/);
+    expect(buscarGlobal("carros flex", ctxNl)[0]?.href).toBe(
+      "#/brasil/combustivel",
+    );
+    expect(buscarGlobal("carros exclusivos", ctxNl)[0]?.href).toBe(
+      "#/exclusivos",
+    );
+    expect(buscarGlobal("motos exclusivas", ctxNl)[0]?.href).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
     expect(buscarGlobal("cidades que mais cresceram", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=crescimento",
     );
@@ -2189,6 +2261,11 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       )?.titulo,
     ).toBe("Menor proporção de diesel");
     expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/estados?indicador=flex-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de flex");
+    expect(
       rotuloRankingTerritorialAscIntencao("#/ranking/municipios"),
     ).toBeNull();
     expect(
@@ -2202,6 +2279,19 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       ),
     ).toEqual({
       titulo: "Estados · % de diesel",
+      detalhe: "ranking · estados · sul",
+    });
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/estados?indicador=flex-pct",
+      )?.titulo,
+    ).toBe("Estados · % de flex");
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/estados?indicador=flex-pct&regiao=sul",
+      ),
+    ).toEqual({
+      titulo: "Estados · % de flex",
       detalhe: "ranking · estados · sul",
     });
     expect(
