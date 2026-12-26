@@ -368,7 +368,7 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/pesquisa",
         titulo: /Pesquisar quantos carros tem/,
         url: URL_CANONICA + "pesquisa/",
-        descricao: /sem cruzamentos/,
+        descricao: /cidade|estado|marca|SENATRAN|IBGE/i,
       },
       {
         hash: "#/favoritos",

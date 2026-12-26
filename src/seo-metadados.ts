@@ -331,7 +331,7 @@ const META_TEMA_BRASIL: Record<
     breadcrumb: "Tipos de veículo",
     titulo: "Frota do Brasil por tipo de veículo",
     descricao:
-      "Frota do Brasil por tipo de veículo: automóveis, motos, caminhões e demais tipos oficiais SENATRAN — composição nacional sem cruzamentos inventados.",
+      "Frota do Brasil por tipo de veículo: automóveis, motos, caminhões e demais categorias oficiais da SENATRAN com a composição nacional.",
   },
   historico: {
     breadcrumb: "Histórico",
@@ -567,7 +567,7 @@ function metaTemaEstadoRegiao(
         ],
         descricao:
           `Frota por tipo de veículo ${locativo}: automóveis, motos, caminhões e demais tipos ` +
-          `oficiais SENATRAN — composição sem cruzamentos inventados.`,
+          `oficiais da SENATRAN com a composição local.`,
       };
     case "marcas":
       return {
@@ -586,7 +586,7 @@ function metaTemaEstadoRegiao(
         ],
         descricao:
           `Modelos de veículos mais registrados ${locativo}: ranking oficial SENATRAN ` +
-          `(marca/modelo RENAVAM), sem entradas genéricas nem cruzamentos inventados.`,
+          `(marca/modelo RENAVAM), sem entradas genéricas no ranking.`,
       };
     case "exclusivos":
       return {
@@ -1523,15 +1523,18 @@ export function descricaoPesquisaBusca(
   const q = sanitizarConsultaPesquisaSeo(ctx.consultaPesquisa ?? "");
   if (q) {
     return (
-      `Pesquisa na frota SENATRAN: “${q}”. Totais oficiais por local, tipo, marca e dimensão — ` +
-      `sem cruzamentos inventados entre planilhas.`
+      `Resultados para “${q}” na frota SENATRAN: totais oficiais por cidade, estado, ` +
+      `marca, modelo e tipo de veículo.`
     );
   }
 
   const sujeito = sujeitoPesquisaSeo(ctx);
   const lugar = lugarPesquisaSeo(ctx);
   if (!sujeito && lugar === "no Brasil") {
-    return "Pesquisa avançada da frota: quantos carros tem por local, tipo, marca e dimensão SENATRAN — totais oficiais sem cruzamentos.";
+    return (
+      "Pesquise a frota brasileira por cidade, estado, marca, modelo, combustível, " +
+      "cor e tipo de veículo nos dados oficiais da SENATRAN e do IBGE."
+    );
   }
 
   const tipo = tipoRankingSeoValido(ctx.tipoPesquisa);
@@ -1546,8 +1549,8 @@ export function descricaoPesquisaBusca(
         ? `${sujeito} no Brasil`
         : `Frota ${lugar}`;
   return (
-    `${cabeca}: pesquisa de ${foco} na frota SENATRAN com filtros oficiais por local, tipo e marca — ` +
-    `totais sem cruzamentos inventados.`
+    `${cabeca}: pesquisa de ${foco} nos dados oficiais da SENATRAN e do IBGE, ` +
+    `com filtros por local, tipo e marca.`
   );
 }
 
