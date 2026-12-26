@@ -7,8 +7,10 @@
 import type { Rota } from "./rotas";
 import {
   DESCRICAO_HOME_BUSCA,
+  abaCompararSeoValida,
   frasesSeoPorRota,
   indicadorRankingSeoValido,
+  itensCompararSeoValidos,
   nomeModeloSeoSeguro,
   nomeRegiaoSeo,
   nomeUfSeo,
@@ -279,6 +281,32 @@ export function filtrosRankingMmDoHash(
       out.comModeloRankingMm = true;
     }
     return out;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Extrai `?itens=` de `#/comparar/estados|regioes|marcas`.
+ * Espelha o parâmetro real da SPA (`comparar-mm-rotas.ts` / `lerRota`);
+ * sanitiza com `itensCompararSeoValidos`. Sem item válido → `{}`.
+ */
+export function itensCompararDoHash(
+  hash: string,
+): Pick<ContextoSeoMetadados, "itensComparar"> {
+  const caminho = hash.split("?")[0]?.replace(/\/$/, "") ?? "";
+  const m = /^#\/comparar\/(estados|regioes|marcas)$/.exec(caminho);
+  const aba = abaCompararSeoValida(m?.[1]);
+  if (!aba) return {};
+  const qs = queryDoHash(hash);
+  if (!qs) return {};
+  try {
+    const bruto = (new URLSearchParams(qs).get("itens") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const itens = itensCompararSeoValidos(aba, bruto);
+    return itens.length ? { itensComparar: itens } : {};
   } catch {
     return {};
   }
@@ -1273,8 +1301,9 @@ function temaMunicipioValido(v: string | undefined): TemaMunicipioSeo | null {
  * Monta o contexto de frases SEO a partir da rota + extras/hash.
  * Em `#/exclusivos`, `#/pesquisa`, `#/brasil/<tema>`, `#/estado/<uf>/<tema>`,
  * `#/regiao/<slug>/<tema>`, `#/municipio/<cod>/<tema>`, `#/ranking/municipios`,
- * `#/ranking/estados` e `#/ranking` (`?tipo=marcas|modelos`), deriva filtros
- * de `extras.hash` (ou `location.hash`) para título/description/OG do recorte.
+ * `#/ranking/estados`, `#/ranking` (`?tipo=marcas|modelos`) e
+ * `#/comparar/{estados|regioes|marcas}` (`?itens=`), deriva filtros de
+ * `extras.hash` (ou `location.hash`) para título/description/OG do recorte.
  */
 export function contextoSeoDeExtras(
   rota: Rota,
@@ -1395,6 +1424,20 @@ export function contextoSeoDeExtras(
       const filtros = filtrosRankingMmDoHash(hash);
       if (filtros.tipoRankingMm) ctx.tipoRankingMm = filtros.tipoRankingMm;
       if (filtros.comModeloRankingMm) ctx.comModeloRankingMm = true;
+    }
+  }
+
+  if (rota.pagina === "comparar" && abaCompararSeoValida(rota.aba)) {
+    const hash = hashEfetivoSeo(extras);
+    if (hash) {
+      const filtros = itensCompararDoHash(hash);
+      if (filtros.itensComparar?.length) {
+        ctx.itensComparar = filtros.itensComparar;
+      }
+    } else if (rota.itens.length) {
+      const aba = abaCompararSeoValida(rota.aba)!;
+      const itens = itensCompararSeoValidos(aba, rota.itens);
+      if (itens.length) ctx.itensComparar = itens;
     }
   }
 
