@@ -1629,6 +1629,7 @@ export type IndicadorRankingSeo =
   | "eletricos"
   | "eletricos-pct"
   | "diesel-pct"
+  | "flex-pct"
   | "idade-media"
   | "tipo-pct";
 
@@ -1832,6 +1833,7 @@ const INDICADORES_RANKING_SO_TOTAL = new Set<IndicadorRankingSeo>([
   "eletricos",
   "eletricos-pct",
   "diesel-pct",
+  "flex-pct",
   "idade-media",
 ]);
 
@@ -1877,6 +1879,7 @@ export function indicadorRankingSeoValido(
     s === "eletricos" ||
     s === "eletricos-pct" ||
     s === "diesel-pct" ||
+    s === "flex-pct" ||
     s === "idade-media" ||
     s === "tipo-pct"
   ) {
@@ -1902,8 +1905,9 @@ export function rotuloTipoRankingSeo(slug: string): string {
 /**
  * Recorte SEO efetivo dos rankings territoriais após reconciliar
  * indicador × tipo (mesma regra da SPA: indicadores SO_TOTAL zeram o tipo).
- * Com `escopo: "municipios"`, `idade-media` e `diesel-pct` são descartados
- * (só existem nos estados — a SPA cai no ranking padrão de frota total).
+ * Com `escopo: "municipios"`, `idade-media`, `diesel-pct` e `flex-pct` são
+ * descartados (só existem nos estados — a SPA cai no ranking padrão de
+ * frota total).
  */
 export function recorteRankingSeo(
   ctx: ContextoSeoMetadados,
@@ -1913,11 +1917,14 @@ export function recorteRankingSeo(
   tipo: string | null;
 } {
   let indicador = indicadorRankingSeoValido(ctx.indicadorRanking);
-  // `idade-media` / `diesel-pct` só existem no ranking de estados; em
-  // municípios a SPA cai para `total` — hash/canonical/título acompanham.
+  // `idade-media` / `diesel-pct` / `flex-pct` só existem no ranking de
+  // estados; em municípios a SPA cai para `total` — hash/canonical/título
+  // acompanham.
   if (
     escopo === "municipios" &&
-    (indicador === "idade-media" || indicador === "diesel-pct")
+    (indicador === "idade-media" ||
+      indicador === "diesel-pct" ||
+      indicador === "flex-pct")
   ) {
     indicador = null;
   }
@@ -2115,6 +2122,7 @@ export function rankingFiltroExtraDoHash(
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - `indicador=eletricos-pct` → `cidades-proporcao-eletricos` / `estados-proporcao-eletricos`
  * - `indicador=diesel-pct` (só estados) → `estados-proporcao-diesel`
+ * - `indicador=flex-pct` (só estados) → `estados-proporcao-flex`
  * - `indicador=idade-media` (só estados, padrão / asc) → `estados-frota-mais-nova`
  * - `indicador=idade-media` + `ord=valor-desc` (só estados) → `estados-frota-mais-antiga`
  * - `indicador=crescimento` → `cidades-crescimento-frota` / `estados-crescimento-frota`
@@ -2223,6 +2231,12 @@ export function urlCanonicoRankingTerritorioSeo(
   // Em municípios `recorteRankingSeo` já zera o indicador (hub padrão).
   if (indicador === "diesel-pct" && escopo === "estados") {
     return `${URL_SITE}rankings/estados-proporcao-diesel/`;
+  }
+
+  // % flex só no ranking de estados (`dim/nacional.json` por UF).
+  // Em municípios `recorteRankingSeo` já zera o indicador (hub padrão).
+  if (indicador === "flex-pct" && escopo === "estados") {
+    return `${URL_SITE}rankings/estados-proporcao-flex/`;
   }
 
   // Idade média só existe no ranking de estados (`dim/nacional.json` por UF).
@@ -2382,6 +2396,11 @@ export function comparativoRankingTerritorioSeo(
     return asc
       ? "menor proporção de veículos a diesel"
       : "maior proporção de veículos a diesel";
+  }
+  if (indicador === "flex-pct") {
+    return asc
+      ? "menor proporção de veículos flex"
+      : "maior proporção de veículos flex";
   }
   if (indicador === "idade-media") {
     // Padrão SPA / asc = frota mais nova; `ord=valor-desc` = mais antiga.
@@ -2556,6 +2575,13 @@ export function tituloRankingTerritorioBusca(
     candidatos.push("Maior proporção de diesel por estado");
   }
 
+  // % flex nacional: alinhar ao H1 de estados-proporcao-flex.
+  if (indicador === "flex-pct" && escopo === "estados" && !comGeo && !asc) {
+    candidatos.push("Estados com maior proporção de carros flex no Brasil");
+    candidatos.push("Estados com maior proporção de carros flex");
+    candidatos.push("Maior proporção de flex por estado");
+  }
+
   // Sem "Ranking de" primeiro quando há porte/geo — cabe o detalhe no SERP.
   for (const s of sujeitos) {
     candidatos.push(`${capitalizarSeo(s)} com ${comparativo}`);
@@ -2710,6 +2736,17 @@ export function descricaoRankingTerritorioBusca(
       asc
         ? `Ranking de ${sujeito} com ${comparativo}: menor participação de diesel na frota — SENATRAN e IBGE.`
         : `Ranking de ${sujeito} com maior proporção de veículos a diesel na frota — SENATRAN e IBGE.`,
+      `${quem} com ${comparativo} — ranking SENATRAN (combustível) e IBGE.`,
+    );
+  }
+  if (indicador === "flex-pct") {
+    return escolher(
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo} no Brasil — menor participação de veículos flex na frota (categoria Álcool / Gasolina SENATRAN), com população do IBGE.`
+        : `Estados com maior proporção de carros flex no Brasil — categoria Álcool / Gasolina (flex) SENATRAN (slug alcool-gasolina), com população do IBGE.`,
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo}: menor participação de flex na frota — SENATRAN e IBGE.`
+        : `Ranking de ${sujeito} com maior proporção de veículos flex na frota — SENATRAN e IBGE.`,
       `${quem} com ${comparativo} — ranking SENATRAN (combustível) e IBGE.`,
     );
   }

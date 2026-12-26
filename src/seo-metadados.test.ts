@@ -1466,6 +1466,35 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     );
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "flex-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-flex/",
+    );
+    // `flex-pct` zera tipo (SO_TOTAL); asc / municípios → SPA / hub.
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "flex-pct",
+        tipoRanking: "caminhao",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-flex/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "flex-pct",
+        rankingOrdemAsc: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "flex-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "idade-media",
       }),
     ).toBe(
@@ -2414,6 +2443,12 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     expect(comparativoRankingTerritorioSeo("diesel-pct", null, true)).toBe(
       "menor proporção de veículos a diesel",
     );
+    expect(comparativoRankingTerritorioSeo("flex-pct", null, false)).toBe(
+      "maior proporção de veículos flex",
+    );
+    expect(comparativoRankingTerritorioSeo("flex-pct", null, true)).toBe(
+      "menor proporção de veículos flex",
+    );
     expect(comparativoRankingTerritorioSeo("idade-media", null, false)).toBe(
       "a frota mais nova",
     );
@@ -2492,6 +2527,24 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     ).toBe("#/ranking/estados?indicador=diesel-pct");
     expect(
       recorteRankingSeo({ indicadorRanking: "diesel-pct" }, "municipios"),
+    ).toEqual({ indicador: null, tipo: null });
+    expect(
+      tituloRankingTerritorioBusca("estados", {
+        indicadorRanking: "flex-pct",
+      }),
+    ).toMatch(/estados com maior proporção de carros flex/i);
+    expect(
+      descricaoRankingTerritorioBusca("estados", {
+        indicadorRanking: "flex-pct",
+      }),
+    ).toMatch(/proporção de (carros|veículos) flex|alcool-gasolina|flex/i);
+    expect(
+      hashRankingTerritorioSeo("#/ranking/estados", {
+        indicadorRanking: "flex-pct",
+      }),
+    ).toBe("#/ranking/estados?indicador=flex-pct");
+    expect(
+      recorteRankingSeo({ indicadorRanking: "flex-pct" }, "municipios"),
     ).toEqual({ indicador: null, tipo: null });
     expect(
       descricaoRankingTerritorioBusca("municipios", {
@@ -2937,6 +2990,34 @@ describe("seo-metadados — diesel-pct estados-proporcao-diesel", () => {
     });
     expect(comRegiao.url).toBeUndefined();
     expect(comRegiao.hash).toBe("#/ranking/estados?indicador=diesel-pct");
+  });
+});
+
+describe("seo-metadados — flex-pct estados-proporcao-flex", () => {
+  it("flex-pct: canonical, título e description alinham à página estática", () => {
+    const flex = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      indicadorRanking: "flex-pct",
+    });
+    expect(flex.titulo).toMatch(/Estados com maior proporção de carros flex/i);
+    expect(flex.descricao).toMatch(/flex|alcool-gasolina/i);
+    expect(flex.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-flex/",
+    );
+    expect(flex.hash).toBe("#/ranking/estados?indicador=flex-pct");
+
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "flex-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    const comRegiao = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      indicadorRanking: "flex-pct",
+      rankingFiltroExtra: true,
+      regiaoRanking: "centro-oeste",
+    });
+    expect(comRegiao.url).toBeUndefined();
+    expect(comRegiao.hash).toBe("#/ranking/estados?indicador=flex-pct");
   });
 });
 

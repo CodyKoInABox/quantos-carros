@@ -132,6 +132,15 @@ describe("abasRanking", () => {
         asc: true,
       }),
     ).toBe("menor proporção de veículos a diesel");
+    expect(fraseCriterioOrientacaoRanking({ indicador: "flex-pct" })).toBe(
+      "maior proporção de veículos flex",
+    );
+    expect(
+      fraseCriterioOrientacaoRanking({
+        indicador: "flex-pct",
+        asc: true,
+      }),
+    ).toBe("menor proporção de veículos flex");
     expect(
       fraseCriterioOrientacaoRanking({ indicador: "idade-media", asc: true }),
     ).toBe("frota mais nova");

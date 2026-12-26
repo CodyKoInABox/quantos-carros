@@ -9045,7 +9045,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     const rankEstadosProporcaoFlex = assertPaginaRankingEspecifico(
       "rankings/estados-proporcao-flex",
       "Estados com maior proporção de carros flex no Brasil — Ranking SENATRAN | Quantos Carros",
-      "#/?metrica=pct&dim=combustivel&valor=alcool-gasolina",
+      "#/ranking/estados?indicador=flex-pct",
     );
     expect(rankEstadosProporcaoFlex).toMatch(/1\.\s*Distrito Federal\s*\(DF\)/);
     expect(rankEstadosProporcaoFlex).toContain("../../estado/df/");
@@ -9085,10 +9085,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosProporcaoFlex).not.toContain("d_combustivel");
     expect(rankEstadosProporcaoFlex).not.toContain("sem inventar");
     expect(rankEstadosProporcaoFlex).toContain(
-      'class="cta" href="../../#/?metrica=pct&amp;dim=combustivel&amp;valor=alcool-gasolina"',
+      'class="cta" href="../../#/ranking/estados?indicador=flex-pct"',
     );
     expect(rankEstadosProporcaoFlex).toContain(
-      "Abrir mapa de proporção de veículos flex",
+      "Abrir ranking interativo de proporção de flex por estado",
     );
     expect(rankEstadosProporcaoFlex).toContain("prefers-color-scheme: dark");
     {

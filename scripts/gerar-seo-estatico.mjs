@@ -17311,8 +17311,10 @@ export function gerarSeoEstatico({
           "Sim. Os 26 estados e o Distrito Federal entram na ordenação pela proporção de veículos flex na frota segundo os dados oficiais de combustíveis da SENATRAN.",
       },
       {
-        pergunta: "Posso abrir o mapa interativo de proporção de flex?",
-        resposta: "Sim. Use o botão Abrir mapa de proporção de veículos flex.",
+        pergunta:
+          "Posso abrir o ranking interativo de proporção de flex por estado?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de proporção de flex por estado.",
       },
     ];
     const linksOutrosRankEstadosProporcaoFlex = [
@@ -17368,8 +17370,8 @@ export function gerarSeoEstatico({
       fonteUrl,
       ctas: [
         {
-          href: "../../#/?metrica=pct&dim=combustivel&valor=alcool-gasolina",
-          rotulo: "Abrir mapa de proporção de veículos flex →",
+          href: "../../#/ranking/estados?indicador=flex-pct",
+          rotulo: "Abrir ranking interativo de proporção de flex por estado →",
         },
       ],
       destaquesTitulo: "Estados por proporção de veículos flex na frota",
@@ -17394,8 +17396,8 @@ export function gerarSeoEstatico({
           { href: "../../brasil/combustivel/", rotulo: "Combustível" },
           { href: "../../brasil/", rotulo: "Brasil" },
           {
-            href: "../../#/?metrica=pct&dim=combustivel&valor=alcool-gasolina",
-            rotulo: "Mapa (proporção de flex)",
+            href: "../../#/ranking/estados?indicador=flex-pct",
+            rotulo: "Painel de estados (proporção de flex)",
           },
           { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
           { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
