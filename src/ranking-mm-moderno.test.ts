@@ -79,6 +79,18 @@ describe("CSS dedicado ranking-mm-moderno (isolamento)", () => {
       /@media print[\s\S]*\[data-rmm-sortear-duelo\][\s\S]*display:\s*none/s,
     );
   });
+
+  it("painel Filtros fica em fluxo no mobile (≤768px) sem sobrepor atalhos", () => {
+    expect(css).toMatch(
+      /@media \(max-width:\s*768px\)[\s\S]*?\.rmm\.rmm-moderno \.rm-filtros-corpo[\s\S]*?position:\s*static/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*768px\)[\s\S]*?\.rm-filtros-corpo[\s\S]*?box-shadow:\s*none/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*768px\)[\s\S]*?data-tema="escuro"[\s\S]*?\.rm-filtros-corpo[\s\S]*?position:\s*static/s,
+    );
+  });
 });
 
 describe("renderização e hierarquia do ranking MM", () => {
@@ -97,6 +109,27 @@ describe("renderização e hierarquia do ranking MM", () => {
     expect(html).toContain("filtro-com-modelo");
     expect(html).toContain("rmm-busca");
     expect(html).toContain('aria-live="polite"');
+  });
+
+  it("atalhos do Filtros usam cat-mm-filtro-chips (wrap mobile, sem overlap)", () => {
+    const html = controlesMM(
+      { ...ESTADO_MM_PADRAO, tipo: "modelos", exclusivas: "carros" },
+      null,
+    );
+    expect(html).toContain(
+      'class="rm-presets cat-mm-filtro-chips mm-ranking-ux"',
+    );
+    expect(html).toContain('aria-label="Atalhos de ranking"');
+    expect(html).toContain("Marcas mais comuns");
+    expect(html).toContain("Modelos mais comuns");
+    expect(html).toContain("Visão geral");
+    // Presets ficam dentro do painel (corpo), não cobertos por popover absoluto.
+    const iCorpo = html.indexOf("rm-filtros-corpo");
+    const iAtalhos = html.indexOf('aria-label="Atalhos de ranking"');
+    const iVisao = html.indexOf(">Visão geral</a>");
+    expect(iCorpo).toBeGreaterThan(-1);
+    expect(iAtalhos).toBeGreaterThan(iCorpo);
+    expect(iVisao).toBeGreaterThan(iAtalhos);
   });
 
   it("cabeçalho da linha separa posição e nome para hierarquia tipográfica", () => {

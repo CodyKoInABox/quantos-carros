@@ -348,6 +348,32 @@ html[data-tema="escuro"] .rmm-moderno .rm-resumo-recorte .rm-resumo-item dd {
   color: var(--cor-texto);
 }
 
+/*
+ * Painel Filtros no mobile: corpo em fluxo (não sobrepõe atalhos/tabela).
+ * Reforça style.css @768px com o seletor do explorador MM; no escuro,
+ * vence o box-shadow do dark-mode-polish (painel embutido, sem popover).
+ */
+@media (max-width: 768px) {
+  .rmm.rmm-moderno .rm-filtros-corpo,
+  .rmm-moderno .rm-filtros-corpo,
+  html[data-tema="escuro"] .rmm.rmm-moderno .rm-filtros-corpo,
+  html[data-tema="escuro"] .rmm-moderno .rm-filtros-corpo,
+  html[data-tema="escuro"] body.em-pagina .rmm.rmm-moderno .rm-filtros-corpo {
+    position: static;
+    z-index: auto;
+    top: auto;
+    right: auto;
+    left: auto;
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    margin-top: 0.45rem;
+    box-shadow: none;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+}
+
 /* —— Mobile / 360px: zero overflow horizontal —— */
 @media (max-width: 600px) {
   .rmm-moderno .rmm-acoes,

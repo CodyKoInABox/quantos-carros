@@ -132,6 +132,15 @@ describe("mm-ranking-ux-moderno.css (isolamento)", () => {
       /@media \(max-width:\s*640px\)[\s\S]*\.cat-mm-filtro-chips\.mm-ranking-ux \.preset-chip[\s\S]*flex:\s*0 1 auto/s,
     );
   });
+
+  it("atalhos do painel Filtros não encolhem nem se sobrepõem em ≤640px", () => {
+    expect(css).toMatch(
+      /@media \(max-width:\s*640px\)[\s\S]*\.rm-filtros-corpo > \.rm-presets[\s\S]*flex-wrap:\s*wrap/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*640px\)[\s\S]*\.rm-filtros-corpo \.preset-chip[\s\S]*flex:\s*0\s+0\s+auto/s,
+    );
+  });
 });
 
 describe("marcador mm-ranking-ux na renderização", () => {

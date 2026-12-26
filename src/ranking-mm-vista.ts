@@ -230,11 +230,16 @@ function itensResumoMM(
   }));
 }
 
-/** Faixa de chips de preset acima da barra de filtros. */
+/**
+ * Faixa de chips de preset no painel Filtros.
+ * `cat-mm-filtro-chips mm-ranking-ux`: no mobile (≤640px) o wrap limpo
+ * vence o trilho nowrap de mobile-polish — sem esmagar "Marcas mais comuns"
+ * / "Visão geral" uns sobre os outros (auditoria Playwright v38, 390px).
+ */
 function faixaPresets(e: EstadoRankingMM, uf: string | null): string {
   const ativo = presetRankingMMAtivo(e, uf);
   return (
-    '<div class="rm-presets" role="group" aria-label="Atalhos de ranking">' +
+    '<div class="rm-presets cat-mm-filtro-chips mm-ranking-ux" role="group" aria-label="Atalhos de ranking">' +
     presetsRankingMMDisponiveis(uf)
       .map((p) => {
         const href = hashRankingMM(uf, aplicarPresetRankingMM(e, p));
