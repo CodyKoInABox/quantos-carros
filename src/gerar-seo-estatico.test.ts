@@ -6871,7 +6871,13 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesEletricos).toContain("../cidades-mais-carros/");
     expect(rankCidadesEletricos).not.toContain("public/data/");
     expect(rankCidadesEletricos).not.toContain(".json");
-    expect(rankCidadesEletricos).toContain("planilha oficial de combustíveis");
+    expect(rankCidadesEletricos).toContain(
+      "dados oficiais de combustíveis da SENATRAN",
+    );
+    expect(rankCidadesEletricos).not.toContain(
+      "planilha oficial de combustíveis",
+    );
+    expect(rankCidadesEletricos).not.toContain("total da planilha");
     expect(rankCidadesEletricos).not.toContain("d_combustivel");
     expect(rankCidadesEletricos).toContain(
       'class="cta" href="../../#/ranking/municipios?indicador=eletricos"',
@@ -7268,7 +7274,13 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosEletricos).toContain("../estados-mais-carros/");
     expect(rankEstadosEletricos).not.toContain("public/data/");
     expect(rankEstadosEletricos).not.toContain(".json");
-    expect(rankEstadosEletricos).toContain("planilha oficial de combustíveis");
+    expect(rankEstadosEletricos).toContain(
+      "dados oficiais de combustíveis da SENATRAN",
+    );
+    expect(rankEstadosEletricos).not.toContain(
+      "planilha oficial de combustíveis",
+    );
+    expect(rankEstadosEletricos).not.toContain("total da planilha");
     expect(rankEstadosEletricos).not.toContain("d_combustivel");
     expect(rankEstadosEletricos).toContain(
       'class="cta" href="../../#/ranking/estados?indicador=eletricos"',
@@ -10547,6 +10559,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "coluna TOTAL",
         "÷ TOTAL",
         "apenas AUTOMOVEL",
+        // Auditoria Playwright v30: jargão interno restante em leads/descrições.
+        "frota TOTAL",
+        "Sem cruzar outras planilhas",
+        "total da planilha",
       ] as const;
 
       for (const arq of paginasRankings) {
