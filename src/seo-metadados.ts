@@ -18,8 +18,15 @@ export const URL_SITE = "https://codykoinabox.github.io/quantos-carros/";
 const LIMITE_TITULO_BUSCA = 65;
 
 /**
- * Preposições/artigos que não devem fechar um nome de município encurtado.
- * (Alinhado à limpeza de `sanitizarTituloSeo`.)
+ * Limite SERP de meta description — espelha `LIMITE_DESC_MAX` em
+ * `seo-meta` (constante local para evitar import circular).
+ */
+const LIMITE_DESC_BUSCA = 155;
+
+/**
+ * Preposições/artigos/conjunções que não devem fechar um nome encurtado
+ * nem o fim de uma description truncada.
+ * (Alinhado à limpeza de `sanitizarTituloSeo` / `sanitizarDescricaoSeo`.)
  */
 const PALAVRAS_NOME_SOLTAS = new Set([
   "de",
@@ -30,6 +37,12 @@ const PALAVRAS_NOME_SOLTAS = new Set([
   "em",
   "e",
   "com",
+  "para",
+  "por",
+  "na",
+  "no",
+  "nas",
+  "nos",
   "a",
   "o",
   "as",
@@ -847,6 +860,128 @@ function nomeSemFinaisSoltos(partes: string[]): string | null {
     out.pop();
   }
   return out.length ? out.join(" ") : null;
+}
+
+/**
+ * Remove pontuação/símbolos e preposições/conjunções soltas no fim
+ * (após truncar description/título).
+ */
+export function limparFinalDescricaoSeo(texto: string): string {
+  let t = String(texto ?? "")
+    .replace(/\s+/gu, " ")
+    .trim();
+  if (!t) return "";
+  // Pontuação / reticências / travessões sobrando no fim.
+  t = t.replace(/[\s,;:·|/—–\-…]+$/u, "").trim();
+  if (/\.{2,}$/u.test(t)) t = t.replace(/\.+$/u, ".");
+  let prev = "";
+  while (t && t !== prev) {
+    prev = t;
+    const partes = t.split(/\s+/u).filter(Boolean);
+    if (!partes.length) return "";
+    const ultima = partes.at(-1)!.replace(/[.,;:!?…]+$/u, "");
+    if (PALAVRAS_NOME_SOLTAS.has(ultima.toLowerCase())) {
+      partes.pop();
+      t = partes
+        .join(" ")
+        .replace(/[\s,;:·|/—–\-…]+$/u, "")
+        .trim();
+      continue;
+    }
+    // Mantém ponto final de frase; remove outros símbolos finais.
+    t = t.replace(/[\s,;:·|/—–\-…]+$/u, "").trim();
+  }
+  return t;
+}
+
+/**
+ * Corta description no limite sem partir palavra e sem deixar
+ * preposição/conjunção/artigo solto no fim (`e`, `de`, `com`, …).
+ */
+export function cortarDescricaoSeo(
+  texto: string,
+  max: number = LIMITE_DESC_BUSCA,
+): string {
+  const t = limparFinalDescricaoSeo(texto);
+  if (!t || t.length <= max || max <= 0) return t;
+  const janela = t.slice(0, max);
+  const espaco = janela.lastIndexOf(" ");
+  const minimoUtil = Math.max(8, Math.floor(max * 0.55));
+  const corte =
+    espaco >= minimoUtil ? janela.slice(0, espaco) : janela.slice(0, max);
+  return limparFinalDescricaoSeo(corte);
+}
+
+/** Mínimo SERP de description — espelha `LIMITE_DESC_MIN` em `seo-meta`. */
+const LIMITE_DESC_MIN_BUSCA = 120;
+
+/**
+ * Escolhe a melhor description no intervalo SERP [min, max].
+ * Preferência: primeira que cabe em `max` e tem ≥ `min`; senão a mais
+ * longa ≤ `max`; por fim corta a mais curta com fim limpo.
+ */
+function descricaoDentroDoLimite(...candidatos: string[]): string {
+  const limpos = candidatos.map((c) => c.trim()).filter(Boolean);
+  for (const c of limpos) {
+    if (c.length >= LIMITE_DESC_MIN_BUSCA && c.length <= LIMITE_DESC_BUSCA) {
+      return c;
+    }
+  }
+  let melhorCurta = "";
+  for (const c of limpos) {
+    if (c.length <= LIMITE_DESC_BUSCA && c.length > melhorCurta.length) {
+      melhorCurta = c;
+    }
+  }
+  if (melhorCurta) return melhorCurta;
+  return cortarDescricaoSeo(limpos.at(-1) ?? "", LIMITE_DESC_BUSCA);
+}
+
+/** Trecho inteiro no título (evita substring acidental). */
+function cabecaTemTrechoSeo(cabeca: string, trecho: string): boolean {
+  const t = trecho.trim();
+  if (!t) return false;
+  const escapado = t.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  return new RegExp(
+    `(?:^|[\\s(–—−-])${escapado}(?=$|[\\s),;:–—−-])`,
+    "iu",
+  ).test(cabeca);
+}
+
+/**
+ * True se a cabeça do `<title>` (antes de ` – Quantos Carros`) já nomeia
+ * o escopo territorial — evita sufixo `" – São Paulo"` duplicado.
+ * Reconhece nome ↔ sigla (`Minas Gerais` / `MG`) e regiões IBGE.
+ */
+export function tituloJaIncluiEscopoSeo(
+  titulo: string,
+  escopo: string,
+): boolean {
+  const lugar = escopo.trim();
+  if (!lugar || lugar === "Brasil") return false;
+  const sufixo = ` – ${NOME_SITE}`;
+  const cabeca = titulo.endsWith(sufixo)
+    ? titulo.slice(0, -sufixo.length)
+    : titulo;
+  if (cabecaTemTrechoSeo(cabeca, lugar)) return true;
+
+  const lugarUp = lugar.toUpperCase();
+  const lugarLow = lugar.toLowerCase();
+  // Nome do estado no lugar → sigla no título (e vice-versa).
+  for (const [uf, nome] of Object.entries(NOMES_UF)) {
+    if (nome.toLowerCase() === lugarLow && cabecaTemTrechoSeo(cabeca, uf)) {
+      return true;
+    }
+    if (uf === lugarUp && cabecaTemTrechoSeo(cabeca, nome)) return true;
+  }
+  // Região: slug ↔ nome (“sul” / “Sul”).
+  for (const [slug, nome] of Object.entries(NOMES_REGIAO)) {
+    if (nome.toLowerCase() === lugarLow && cabecaTemTrechoSeo(cabeca, slug)) {
+      return true;
+    }
+    if (slug === lugarLow && cabecaTemTrechoSeo(cabeca, nome)) return true;
+  }
+  return false;
 }
 
 /**
@@ -2067,6 +2202,9 @@ export function tituloRankingTerritorioBusca(
  * Descrição natural do ranking territorial com filtro.
  * Reflete `indicador`/`tipo`, `ord=valor-asc`, `porte` e `uf`/`regiao`.
  * Sem filtro real → `null` (chamador usa a description padrão).
+ *
+ * Com `porte` + geo + `ord=valor-asc` a redação fica concisa para caber
+ * inteira no limite SERP (sem corte em preposição/conjunção solta).
  */
 export function descricaoRankingTerritorioBusca(
   escopo: "municipios" | "estados",
@@ -2086,38 +2224,85 @@ export function descricaoRankingTerritorioBusca(
   const sujeitos = sujeitosRankingTerritorioSeo(escopo, porte, ctx, comGeo);
   const sujeito =
     sujeitos[0] ?? (escopo === "municipios" ? "cidades" : "estados");
-  const fonte = "dados oficiais da SENATRAN e do IBGE";
+  const fonteLonga = "dados oficiais da SENATRAN e do IBGE";
+  const fonteCurta = "dados SENATRAN e IBGE";
   const quem = capitalizarSeo(sujeito);
 
+  /** Candidatos do mais específico ao mais curto; sempre ≤ limite. */
+  const escolher = (...frases: string[]): string =>
+    descricaoDentroDoLimite(...frases);
+
   if (indicador === "automoveis-por-mil") {
-    return asc
-      ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menores taxas de automóveis por 1.000 habitantes, com ${fonte}.`
-      : `Ranking de ${sujeito} com ${comparativo} no Brasil: automóveis por 1.000 habitantes, com ${fonte}.`;
+    return escolher(
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menores taxas de automóveis por 1.000 habitantes, com ${fonteLonga}.`
+        : `Ranking de ${sujeito} com ${comparativo} no Brasil: automóveis por 1.000 habitantes, com ${fonteLonga}.`,
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo}: menores taxas de automóveis por 1.000 hab., com ${fonteLonga}.`
+        : `Ranking de ${sujeito} com ${comparativo}: automóveis por 1.000 habitantes, com ${fonteLonga}.`,
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo}: menor taxa de carros/1.000 hab. — ${fonteCurta}.`
+        : `Ranking de ${sujeito} com ${comparativo}: carros por 1.000 hab. — ${fonteCurta}.`,
+      `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+    );
   }
   if (indicador === "motocicletas-por-mil") {
-    return asc
-      ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menores taxas de motocicletas por 1.000 habitantes, com ${fonte}.`
-      : `Ranking de ${sujeito} com ${comparativo} no Brasil: motocicletas por 1.000 habitantes, com ${fonte}.`;
+    return escolher(
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menores taxas de motocicletas por 1.000 habitantes, com ${fonteLonga}.`
+        : `Ranking de ${sujeito} com ${comparativo} no Brasil: motocicletas por 1.000 habitantes, com ${fonteLonga}.`,
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo}: menores taxas de motocicletas por 1.000 hab., com ${fonteLonga}.`
+        : `Ranking de ${sujeito} com ${comparativo}: motocicletas por 1.000 habitantes, com ${fonteLonga}.`,
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo}: menor taxa de motos/1.000 hab. — ${fonteCurta}.`
+        : `Ranking de ${sujeito} com ${comparativo}: motos por 1.000 hab. — ${fonteCurta}.`,
+      `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+    );
   }
   if (indicador === "por-mil" && !tipo) {
-    return asc
-      ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menor densidade da frota por 1.000 habitantes, com ${fonte}.`
-      : `Ranking de ${sujeito} com ${comparativo} no Brasil: densidade da frota por 1.000 habitantes, com ${fonte}.`;
+    return escolher(
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menor densidade da frota por 1.000 habitantes, com ${fonteLonga}.`
+        : `Ranking de ${sujeito} com ${comparativo} no Brasil: densidade da frota por 1.000 habitantes, com ${fonteLonga}.`,
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo}: menor densidade da frota por 1.000 hab., com ${fonteLonga}.`
+        : `Ranking de ${sujeito} com ${comparativo}: densidade da frota por 1.000 habitantes, com ${fonteLonga}.`,
+      `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+    );
   }
   if (indicador === "motos-pct") {
-    return asc
-      ? `Ranking de ${sujeito} com ${comparativo} no Brasil — menor participação de motocicletas na frota, com indicadores oficiais SENATRAN e população do IBGE.`
-      : `Ranking de ${sujeito} com maior participação de motocicletas na frota no Brasil — indicadores oficiais SENATRAN e população do IBGE.`;
+    return escolher(
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo} no Brasil — menor participação de motocicletas na frota, com indicadores oficiais SENATRAN e população do IBGE.`
+        : `Ranking de ${sujeito} com maior participação de motocicletas na frota no Brasil — indicadores oficiais SENATRAN e população do IBGE.`,
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo}: menor participação de motos na frota — SENATRAN e IBGE.`
+        : `Ranking de ${sujeito} com maior participação de motos na frota — SENATRAN e IBGE.`,
+      `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+    );
   }
   if (indicador === "crescimento") {
-    return asc
-      ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menor variação oficial SENATRAN na série histórica, com população do IBGE.`
-      : `Ranking de ${sujeito} com ${comparativo} no Brasil: variação oficial SENATRAN na série histórica, com população do IBGE.`;
+    return escolher(
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menor variação oficial SENATRAN na série histórica, com população do IBGE.`
+        : `Ranking de ${sujeito} com ${comparativo} no Brasil: variação oficial SENATRAN na série histórica, com população do IBGE.`,
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo}: menor variação SENATRAN na série histórica, com IBGE.`
+        : `Ranking de ${sujeito} com ${comparativo}: variação SENATRAN na série histórica, com IBGE.`,
+      `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+    );
   }
   if (indicador === "eletricos") {
-    return asc
-      ? `Ranking de ${sujeito} com ${comparativo} na frota no Brasil — dados oficiais SENATRAN (combustível) e IBGE.`
-      : `Ranking de ${sujeito} com maior fatia de elétricos e híbridos na frota no Brasil — dados oficiais SENATRAN (combustível) e IBGE.`;
+    return escolher(
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo} na frota no Brasil — dados oficiais SENATRAN (combustível) e IBGE.`
+        : `Ranking de ${sujeito} com maior fatia de elétricos e híbridos na frota no Brasil — dados oficiais SENATRAN (combustível) e IBGE.`,
+      asc
+        ? `Ranking de ${sujeito} com ${comparativo} na frota — SENATRAN (combustível) e IBGE.`
+        : `Ranking de ${sujeito} com maior fatia de elétricos e híbridos na frota — SENATRAN e IBGE.`,
+      `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+    );
   }
 
   if (tipo) {
@@ -2125,25 +2310,69 @@ export function descricaoRankingTerritorioBusca(
     if (!rotulo) {
       // Sem tipo legível: cai no padrão frota (porte / ord).
     } else if (indicador === "por-mil") {
-      return `Ranking de ${sujeito} com ${comparativo} no Brasil: densidade por 1.000 habitantes (tipo SENATRAN), com ${fonte}.`;
+      return escolher(
+        `Ranking de ${sujeito} com ${comparativo} no Brasil: densidade por 1.000 habitantes (tipo SENATRAN), com ${fonteLonga}.`,
+        `Ranking de ${sujeito} com ${comparativo}: densidade por 1.000 hab. (tipo SENATRAN) — ${fonteCurta}.`,
+        `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+      );
     } else if (indicador === "tipo-pct") {
-      return `Ranking de ${sujeito} com ${comparativo} no Brasil: participação do tipo SENATRAN, com ${fonte}.`;
+      return escolher(
+        `Ranking de ${sujeito} com ${comparativo} no Brasil: participação do tipo SENATRAN, com ${fonteLonga}.`,
+        `Ranking de ${sujeito} com ${comparativo}: participação do tipo SENATRAN — ${fonteCurta}.`,
+        `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+      );
     } else {
-      return `Ranking de ${sujeito} com ${comparativo} no Brasil: frota registrada por tipo SENATRAN, densidade e participação — ${fonte}.`;
+      return escolher(
+        `Ranking de ${sujeito} com ${comparativo} no Brasil: frota registrada por tipo SENATRAN, densidade e participação — ${fonteLonga}.`,
+        `Ranking de ${sujeito} com ${comparativo}: frota por tipo SENATRAN, densidade e participação — ${fonteCurta}.`,
+        `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+      );
     }
   }
 
   // Padrão (frota total) ± porte ± geo ± ordem crescente.
-  const ordemTxt = asc
-    ? "ordem crescente (menor frota primeiro)"
-    : "frota por município, densidade e participação";
   if (escopo === "estados") {
-    return (
-      `${quem} com ${comparativo} no Brasil: frota registrada, densidade e participação — ` +
-      `${fonte}${asc ? "; ordenação crescente." : "."}`
+    return escolher(
+      asc
+        ? `${quem} com ${comparativo} no Brasil: frota registrada, densidade e participação — ${fonteLonga}; ordenação crescente.`
+        : `${quem} com ${comparativo} no Brasil: frota registrada, densidade e participação — ${fonteLonga}.`,
+      asc
+        ? `${quem} com ${comparativo}: frota, densidade e participação — ${fonteCurta}; ordem crescente.`
+        : `${quem} com ${comparativo}: frota, densidade e participação — ${fonteCurta}.`,
+      `${quem} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
     );
   }
-  return `${quem} com ${comparativo} no Brasil: ${ordemTxt}, com ${fonte}.`;
+
+  // Municípios: candidatos longos → curtos para caber com porte + UF/região.
+  const candidatos: string[] = [];
+  for (const s of sujeitos) {
+    const q = capitalizarSeo(s);
+    if (asc) {
+      candidatos.push(
+        `${q} com ${comparativo} no Brasil: ordem crescente (menor frota primeiro), com ${fonteLonga}.`,
+      );
+      candidatos.push(
+        `${q} com ${comparativo}: menor frota primeiro — ${fonteLonga}.`,
+      );
+      candidatos.push(
+        `${q} com ${comparativo}: menor frota primeiro — ${fonteCurta}.`,
+      );
+    } else {
+      candidatos.push(
+        `${q} com ${comparativo} no Brasil: frota por município, densidade e participação, com ${fonteLonga}.`,
+      );
+      candidatos.push(
+        `${q} com ${comparativo}: frota, densidade e participação — ${fonteLonga}.`,
+      );
+      candidatos.push(
+        `${q} com ${comparativo}: frota, densidade e participação — ${fonteCurta}.`,
+      );
+    }
+    candidatos.push(
+      `${q} com ${comparativo} — ranking SENATRAN e população do IBGE.`,
+    );
+  }
+  return escolher(...candidatos);
 }
 
 /**

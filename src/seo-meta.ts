@@ -28,12 +28,14 @@ import {
   nomeRegiaoSeo,
   nomeUfSeo,
   parseLocalPesquisaSeo,
+  cortarDescricaoSeo,
   porteRankingSeoValido,
   rankingFiltroExtraDoHash,
   rankingOrdemAscDoHash,
   regiaoRankingSeoValida,
   recorteRankingMmSeo,
   recorteRankingSeo,
+  tituloJaIncluiEscopoSeo,
   rotuloBreadcrumbBrasilTema,
   rotuloBreadcrumbEstadoRegiaoTema,
   rotuloBreadcrumbMunicipioTema,
@@ -517,6 +519,8 @@ export function tituloDocumentCompararModelos(
 /**
  * Insere o recorte territorial (UF/região) antes de ` – Quantos Carros`.
  * Sem escopo (vazio/`Brasil`) devolve o título intacto.
+ * Se a cabeça do título já nomeia o estado/região (ex.: “Cidades de São
+ * Paulo com menos carros”), não repete o sufixo `" – São Paulo"`.
  */
 export function inserirEscopoNoTituloSeo(
   titulo: string,
@@ -524,6 +528,7 @@ export function inserirEscopoNoTituloSeo(
 ): string {
   const lugar = escopo.trim();
   if (!lugar || lugar === "Brasil") return titulo;
+  if (tituloJaIncluiEscopoSeo(titulo, lugar)) return titulo;
   const sufixo = ` – ${NOME_SITE}`;
   if (titulo.endsWith(sufixo)) {
     return `${titulo.slice(0, -sufixo.length)} – ${lugar}${sufixo}`;
@@ -696,14 +701,15 @@ function cortarCabecaTituloSeo(cabeca: string, max: number): string {
 }
 
 /**
- * Meta description limpa: sem corte no meio da palavra e sem símbolos sobrando.
+ * Meta description limpa: sem corte no meio da palavra, sem símbolos
+ * sobrando e sem preposição/conjunção solta no fim (`e`, `de`, `com`, …).
  * Use `LIMITE_DESC_MAX_PADRAO` na home; demais rotas preferem `LIMITE_DESC_MAX`.
  */
 export function sanitizarDescricaoSeo(
   texto: string,
   max: number = LIMITE_DESC_MAX,
 ): string {
-  return cortarNoLimiteSeo(texto, max);
+  return cortarDescricaoSeo(texto, max);
 }
 
 /**
