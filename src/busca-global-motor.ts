@@ -31,6 +31,7 @@ import {
   HASH_COMPARAR_MODELOS_INTENCAO,
   HASH_COMPARAR_REGIOES_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
@@ -41,6 +42,7 @@ import {
   HASH_RANKING_MARCAS_MOTOS_INTENCAO,
   HASH_RANKING_MODELOS_INTENCAO,
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
@@ -510,6 +512,29 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Elétricos e híbridos",
+    detalhe: "ranking · municípios",
+    href: HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
+    aliases: [
+      "cidades com mais carros eletricos",
+      "cidades com mais eletricos",
+      "municipios com mais veiculos eletricos",
+      "ranking de hibridos",
+      "ranking de eletricos",
+    ],
+  },
+  {
+    titulo: "Estados · elétricos e híbridos",
+    detalhe: "ranking · estados",
+    href: HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
+    aliases: [
+      "estados com mais carros eletricos",
+      "estados com mais eletricos",
+      "ranking de estados com mais eletricos",
+      "estados com mais hibridos",
+    ],
+  },
+  {
     titulo: "Maior % de motos",
     detalhe: "ranking · municípios",
     href: HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
@@ -848,6 +873,14 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   },
   [HASH_RANKING_ESTADOS_MOTOS_INTENCAO]: {
     titulo: "Estados com mais motos",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO]: {
+    titulo: "Elétricos e híbridos",
+    detalhe: "ranking · municípios",
+  },
+  [HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO]: {
+    titulo: "Estados · elétricos e híbridos",
     detalhe: "ranking · estados",
   },
   [HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO]: {
@@ -1322,6 +1355,51 @@ const ROTULO_PORTE_RANKING: Readonly<Record<string, string>> = {
   "100k-500k": "100–500 mil hab.",
   "acima-500k": "acima de 500 mil hab.",
 };
+
+/**
+ * Rótulo Ctrl+K para `#/ranking/municipios|estados` com query conhecida
+ * (`?indicador=`, `?tipo=`…). Aceita o href canônico ou o mesmo com
+ * `uf` / `regiao` / `porte` / `ord` — o título vem do indicador/tipo;
+ * o detalhe acrescenta o recorte quando houver.
+ */
+export function rotuloRankingTerritorialQueryIntencao(
+  href: string,
+): { titulo: string; detalhe: string } | null {
+  const exact = ROTULO_HREF_INTENCAO_QUERY[href];
+  if (exact) return exact;
+
+  const q = href.indexOf("?");
+  if (q < 0) return null;
+  const base = href.slice(0, q);
+  if (
+    base !== HASH_RANKING_MUNICIPIOS_INTENCAO &&
+    base !== HASH_RANKING_ESTADOS_INTENCAO
+  ) {
+    return null;
+  }
+  const params = new URLSearchParams(href.slice(q + 1));
+  const uf = params.get("uf");
+  const regiao = params.get("regiao");
+  const porte = params.get("porte");
+  params.delete("uf");
+  params.delete("regiao");
+  params.delete("porte");
+  params.delete("ord");
+  const qs = params.toString();
+  if (!qs) return null;
+  const rotulo = ROTULO_HREF_INTENCAO_QUERY[base + "?" + qs];
+  if (!rotulo) return null;
+
+  let detalhe = rotulo.detalhe;
+  if (porte && ROTULO_PORTE_RANKING[porte]) {
+    detalhe += " · " + ROTULO_PORTE_RANKING[porte];
+  } else if (uf) {
+    detalhe += " · " + uf.toUpperCase();
+  } else if (regiao) {
+    detalhe += " · " + regiao;
+  }
+  return { titulo: rotulo.titulo, detalhe };
+}
 
 /**
  * Rótulo Ctrl+K para ranking territorial com `?ord=valor-asc` (menor → maior).
@@ -2017,7 +2095,7 @@ export function itensPrioritariosDaIntencao(
       });
       return;
     }
-    const rotuloQuery = ROTULO_HREF_INTENCAO_QUERY[href];
+    const rotuloQuery = rotuloRankingTerritorialQueryIntencao(href);
     if (rotuloQuery) {
       add({
         id: "pagina:" + href,

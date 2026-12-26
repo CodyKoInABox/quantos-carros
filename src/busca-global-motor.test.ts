@@ -38,6 +38,7 @@ import {
   resumoFiltrosParser,
   rotuloCategoriaBuscaGlobal,
   rotuloRankingTerritorialAscIntencao,
+  rotuloRankingTerritorialQueryIntencao,
   SUGESTOES_BUSCA_GLOBAL,
   trechosDestaque,
   type ContextoBuscaGlobal,
@@ -1579,6 +1580,12 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("cidades com mais carros elétricos", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?indicador=eletricos");
+    expect(
+      buscarGlobal("cidades com mais carros elétricos", ctxNl)[0]?.titulo,
+    ).toMatch(/elétricos/i);
+    expect(
+      buscarGlobal("cidades com mais carros eletricos", ctxNl)[0]?.titulo,
+    ).toBe("Elétricos e híbridos");
     expect(buscarGlobal("ranking de híbridos", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=eletricos",
     );
@@ -1586,8 +1593,17 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       buscarGlobal("estados com mais carros elétricos", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=eletricos");
     expect(
+      buscarGlobal("estados com mais carros elétricos", ctxNl)[0]?.titulo,
+    ).toMatch(/elétricos/i);
+    expect(
+      buscarGlobal("estados com mais carros eletricos", ctxNl)[0]?.titulo,
+    ).toBe("Estados · elétricos e híbridos");
+    expect(
       buscarGlobal("cidades de sp com mais carros elétricos", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?indicador=eletricos&uf=sp");
+    expect(
+      buscarGlobal("cidades de sp com mais carros elétricos", ctxNl)[0]?.titulo,
+    ).toMatch(/elétricos/i);
     // Elétricos-pct: proporção / % (não volume absoluto).
     expect(
       buscarGlobal("cidades com maior proporção de carros elétricos", ctxNl)[0]
@@ -1636,10 +1652,16 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       buscarGlobal("cidades com menor proporção de elétricos", ctxNl)[0]
         ?.titulo,
     ).toBe("Menor proporção de elétricos");
-    // Não-regressão: volume absoluto continua em `eletricos`.
+    // Não-regressão: volume absoluto continua em `eletricos` (título explícito).
     expect(
       buscarGlobal("cidades com mais carros eletricos", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?indicador=eletricos");
+    expect(
+      buscarGlobal("cidades com mais carros eletricos", ctxNl)[0]?.titulo,
+    ).toMatch(/elétricos/i);
+    expect(
+      buscarGlobal("estados com mais carros eletricos", ctxNl)[0]?.titulo,
+    ).toMatch(/elétricos/i);
     expect(buscarGlobal("cidades que mais cresceram", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=crescimento",
     );
@@ -1793,6 +1815,10 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       buscarGlobal("estados do sudeste com mais carros elétricos", ctxNl)[0]
         ?.href,
     ).toBe("#/ranking/estados?indicador=eletricos&regiao=sudeste");
+    expect(
+      buscarGlobal("estados do sudeste com mais carros elétricos", ctxNl)[0]
+        ?.titulo,
+    ).toMatch(/elétricos/i);
     // Porte populacional (`?porte=` — só municípios; nunca nomes próprios).
     expect(
       buscarGlobal("cidades pequenas com mais carros por habitante", ctxNl)[0]
@@ -1804,6 +1830,9 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("metropoles com mais eletricos", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=eletricos&porte=acima-500k",
     );
+    expect(
+      buscarGlobal("metropoles com mais eletricos", ctxNl)[0]?.titulo,
+    ).toMatch(/elétricos/i);
     expect(
       buscarGlobal(
         "cidades grandes do sul com maior crescimento da frota",
@@ -1927,6 +1956,40 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       rotuloRankingTerritorialAscIntencao("#/ranking/municipios"),
     ).toBeNull();
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/municipios?indicador=eletricos",
+      )?.titulo,
+    ).toBe("Elétricos e híbridos");
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/estados?indicador=eletricos",
+      )?.titulo,
+    ).toBe("Estados · elétricos e híbridos");
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/municipios?indicador=eletricos&uf=sp",
+      ),
+    ).toEqual({
+      titulo: "Elétricos e híbridos",
+      detalhe: "ranking · municípios · SP",
+    });
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/estados?indicador=eletricos&regiao=sudeste",
+      ),
+    ).toEqual({
+      titulo: "Estados · elétricos e híbridos",
+      detalhe: "ranking · estados · sudeste",
+    });
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/municipios?indicador=eletricos&porte=acima-500k",
+      ),
+    ).toEqual({
+      titulo: "Elétricos e híbridos",
+      detalhe: "ranking · municípios · acima de 500 mil hab.",
+    });
     // Não-regressão: padrão decrescente sem ord.
     expect(buscarGlobal("cidades com mais carros", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios",
