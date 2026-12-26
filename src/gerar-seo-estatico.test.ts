@@ -143,6 +143,7 @@ import {
   topEstadosPorProporcaoCaminhoes,
   topMarcasPorRegistros,
   topMunicipiosPorAutomoveis,
+  topMunicipiosPorMenorFrotaTotal,
   topMunicipiosPorAutomoveisPorHabitante,
   topMunicipiosPorCaminhoes,
   topMunicipiosPorCaminhonetes,
@@ -2383,6 +2384,128 @@ describe("rankings específicos (helpers)", () => {
     expect(empate.map((c) => c.codigo)).toEqual(["1", "3", "2"]);
   });
 
+  it("topMunicipiosPorMenorFrotaTotal ordena TOTAL crescente (ord=valor-asc)", () => {
+    const lista = [
+      {
+        codigo: "3550308",
+        nome: "São Paulo",
+        uf: "SP",
+        populacao: 12_000_000,
+        total: 1000,
+        automoveis: 700,
+        motocicletas: 100,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "1200013",
+        nome: "Acrelândia",
+        uf: "AC",
+        populacao: 15_000,
+        total: 50,
+        automoveis: 20,
+        motocicletas: 10,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "4300001",
+        nome: "Beta Pequena",
+        uf: "RS",
+        populacao: 1_000,
+        total: 10,
+        automoveis: 5,
+        motocicletas: 2,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "4300002",
+        nome: "Alfa Pequena",
+        uf: "RS",
+        populacao: 900,
+        total: 10,
+        automoveis: 4,
+        motocicletas: 3,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "1100015",
+        nome: "Sem Frota",
+        uf: "RO",
+        populacao: 100,
+        total: 0,
+        automoveis: 0,
+        motocicletas: 0,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+    ];
+    const top = topMunicipiosPorMenorFrotaTotal(lista, 10);
+    // Empate em 10 → Alfa antes de Beta; Sem Frota (total 0) fora.
+    expect(top.map((c) => c.codigo)).toEqual([
+      "4300002",
+      "4300001",
+      "1200013",
+      "3550308",
+    ]);
+    expect(top[0]!.total).toBe(10);
+    expect(top[0]!.automoveis).toBe(4);
+    expect(top[0]!.motocicletas).toBe(3);
+    expect(top[0]!.populacao).toBe(900);
+    expect(top).toHaveLength(4);
+
+    // Desempate estável: mesmo total → nome A–Z, depois código IBGE.
+    const empate = topMunicipiosPorMenorFrotaTotal(
+      [
+        {
+          codigo: "2",
+          nome: "Beta",
+          uf: "SP",
+          populacao: 1,
+          total: 5,
+          automoveis: 1,
+          motocicletas: 1,
+          caminhoes: 0,
+          caminhonetes: 0,
+          onibus: 0,
+        },
+        {
+          codigo: "1",
+          nome: "Alfa",
+          uf: "RJ",
+          populacao: 1,
+          total: 5,
+          automoveis: 1,
+          motocicletas: 1,
+          caminhoes: 0,
+          caminhonetes: 0,
+          onibus: 0,
+        },
+        {
+          codigo: "3",
+          nome: "Alfa",
+          uf: "MG",
+          populacao: 1,
+          total: 5,
+          automoveis: 1,
+          motocicletas: 1,
+          caminhoes: 0,
+          caminhonetes: 0,
+          onibus: 0,
+        },
+      ],
+      10,
+    );
+    expect(empate.map((c) => c.codigo)).toEqual(["1", "3", "2"]);
+  });
+
   it("topMarcasPorRegistros exclui Sem modelo informado", () => {
     const indiceMarcas = {
       nome: ["Honda", NOME_SEM_MODELO_INFORMADO, "Fiat"],
@@ -2718,9 +2841,10 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(24);
+    expect(hub).toHaveLength(25);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
+      "cidades-menos-carros/",
       "carros-por-habitante/",
       "estados-mais-carros/",
       "estados-carros-por-habitante/",
@@ -4873,6 +4997,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/exclusivos/motos/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-carros/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-menos-carros/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/carros-por-habitante/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-mais-carros/`);
     expect(sitemap).toContain(
@@ -5028,7 +5153,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(25);
+    expect(stats.rankings).toBe(26);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -5649,6 +5774,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("../modelos/");
     expect(rankings).toContain("../pesquisa/");
     expect(rankings).toContain("cidades-mais-carros/");
+    expect(rankings).toContain("cidades-menos-carros/");
     expect(rankings).toContain("carros-por-habitante/");
     expect(rankings).toContain("estados-mais-carros/");
     expect(rankings).toContain("estados-carros-por-habitante/");
@@ -5759,6 +5885,58 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidAutos).toContain("../../cidade/sao-paulo/");
     expect(rankCidAutos).toContain("São Paulo");
     expect(rankCidAutos).toContain("../carros-por-habitante/");
+
+    const rankCidMenosCarros = assertPaginaRankingEspecifico(
+      "rankings/cidades-menos-carros",
+      "Cidades com menos carros do Brasil — menores frotas registradas | Quantos Carros",
+      "#/ranking/municipios?ord=valor-asc",
+    );
+    expect(rankCidMenosCarros).toContain("../cidades-mais-carros/");
+    expect(rankCidMenosCarros).toContain("../carros-por-habitante/");
+    expect(rankCidMenosCarros).toContain("../estados-mais-carros/");
+    expect(rankCidMenosCarros).toContain("../");
+    expect(rankCidMenosCarros).toContain("../../exclusivos/carros/");
+    expect(rankCidMenosCarros).toContain("../../exclusivos/motos/");
+    expect(rankCidMenosCarros).toMatch(/ord=valor-asc/);
+    expect(rankCidMenosCarros).toMatch(/TOTAL/);
+    expect(rankCidMenosCarros).toMatch(
+      /\d[\d.]* frota · .+ autos · .+ motos · .+ hab\./,
+    );
+    expect(rankCidMenosCarros).not.toContain("public/data/");
+    expect(rankCidMenosCarros).not.toContain(".json");
+    expect(rankCidMenosCarros).toContain(
+      'class="cta" href="../../#/ranking/municipios?ord=valor-asc"',
+    );
+    expect(rankCidMenosCarros).toContain(
+      "Abrir ranking interativo de menor frota total por município",
+    );
+    const metaDescCidMenosCarros = rankCidMenosCarros.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescCidMenosCarros).not.toBeNull();
+    expect(metaDescCidMenosCarros![1]!.length).toBeLessThanOrEqual(155);
+    const mLdCidMenosCarros = rankCidMenosCarros.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdCidMenosCarros).not.toBeNull();
+    const ldCidMenosCarros = JSON.parse(mLdCidMenosCarros![1]!);
+    expect(
+      ldCidMenosCarros["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldCidMenosCarros["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    // 50 linhas: página estática `/cidade/` ou fallback SPA `#/municipio/<cod>`.
+    const hrefsCidMenosCarros = [
+      ...rankCidMenosCarros.matchAll(
+        /href="\.\.\/\.\.\/(?:cidade\/[^"]+\/|#\/municipio\/\d+)"/g,
+      ),
+    ];
+    expect(hrefsCidMenosCarros).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
 
     const rankPorHab = assertPaginaRankingEspecifico(
       "rankings/carros-por-habitante",
@@ -7019,6 +7197,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubMapaDoSite).toContain('href="../brasil/ano-fabricacao/"');
     expect(hubMapaDoSite).toContain('href="../brasil/tipos-de-veiculos/"');
     expect(hubMapaDoSite).toContain('href="../rankings/"');
+    expect(hubMapaDoSite).toContain('href="../rankings/cidades-menos-carros/"');
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-carros-por-habitante/"',
     );
@@ -7965,6 +8144,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
 
       for (const sub of [
         "cidades-mais-carros",
+        "cidades-menos-carros",
         "carros-por-habitante",
         "estados-mais-carros",
         "estados-carros-por-habitante",
@@ -9721,6 +9901,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankCidAutos,
         canonical: `${URL_BASE}/rankings/cidades-mais-carros/`,
+      },
+      {
+        html: rankCidMenosCarros,
+        canonical: `${URL_BASE}/rankings/cidades-menos-carros/`,
       },
       {
         html: rankPorHab,
