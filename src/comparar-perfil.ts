@@ -334,8 +334,8 @@ function tabelaIdade(
     htmlResumosIdadeComparacao(nomes, dims, anoRef) +
     tabela("Idade (ano de fabricação)", linhas) +
     `<p class="nota">Idade pelo ano de fabricação, com referência em ${anoRef}. ` +
-    `O resumo recente / intermediária / antiga usa as planilhas de ano (` +
-    `<code>f_ano_fab_mod</code>); as demais dimensões vêm de planilhas separadas. ` +
+    `O resumo recente / intermediária / antiga usa os dados oficiais de ano de ` +
+    `fabricação da SENATRAN, publicados separadamente das demais características. ` +
     `Em destaque, o maior valor.</p>`
   );
 }

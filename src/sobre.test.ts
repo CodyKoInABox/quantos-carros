@@ -143,6 +143,10 @@ describe("página sobre", () => {
     expect(html).toContain('href="#/brasil"');
     expect(html).toContain('href="#/exclusivos"');
     expect(html).toContain('href="#/pesquisa"');
+    expect(html).toContain(">página de pesquisa</a>");
+    const buscaGlobal = /sobre-atalho-teclado[\s\S]*?<\/li>/.exec(html)?.[0];
+    expect(buscaGlobal).toBeTruthy();
+    expect(buscaGlobal).not.toMatch(/>#\/pesquisa</);
     expect(html).toContain("Exclusivos");
     expect(html).toContain("Pesquisa avançada");
     expect(html).toContain("Busca global");

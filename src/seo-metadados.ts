@@ -3327,7 +3327,7 @@ export function frasesSeoPorRota(
           "Sobre a frota de carros: SENATRAN e IBGE",
           "Sobre os dados SENATRAN e IBGE",
         ),
-        "Fontes, metodologia e licença do Quantos Carros: SENATRAN (Ministério dos Transportes), IBGE, planilhas por dimensão sem cruzamento individual e código aberto sob GPL-3.0.",
+        "Fontes, metodologia e licença do Quantos Carros: dados oficiais SENATRAN (Ministério dos Transportes) e IBGE, com código aberto sob GPL-3.0.",
         "#/sobre",
       );
     default: {
