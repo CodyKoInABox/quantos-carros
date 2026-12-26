@@ -13,7 +13,8 @@
  *   /marca/<marca-slug>/<uf>/  (curadoria Marca × Estado; uf em minúsculas)
  *   /marca/<marca-slug>/regiao/<regiao>/  (curadoria Marca × Região IBGE)
  *   /exclusivos/carros/  /exclusivos/motos/  /rankings/  /comparar/
- *   /rankings/cidades-mais-carros/  /rankings/cidades-menos-carros/
+ *   /rankings/cidades-mais-carros/  /rankings/cidades-maior-frota/
+ *   /rankings/cidades-menos-carros/
  *   /rankings/cidades-carros-exclusivos/
  *   /rankings/cidades-motos-exclusivas/
  *   /rankings/carros-por-habitante/
@@ -1026,6 +1027,30 @@ export function topMunicipiosPorAutomoveis(
         b.automoveis - a.automoveis ||
         a.codigo.localeCompare(b.codigo) ||
         a.nome.localeCompare(b.nome, "pt-BR"),
+    )
+    .slice(0, topN);
+}
+
+/**
+ * Top N municípios com maior frota total registrada (coluna TOTAL).
+ * Mesmo critério de `#/ranking/municipios` (padrão SPA) com
+ * `indicador: "total"`, `tipo: "TOTAL"` em `src/ranking-municipios.ts`
+ * (`ordenarLinhasRankingMunicipios` com `ordem: { coluna: "valor", crescente: false }`).
+ * Exige frota TOTAL > 0; ordenação decrescente (desempate estável: nome A–Z,
+ * depois código IBGE — igual à SPA). Diferente de
+ * `topMunicipiosPorAutomoveis` (só coluna AUTOMOVEL).
+ */
+export function topMunicipiosPorMaiorFrotaTotal(
+  lista,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  return [...lista]
+    .filter((c) => (Number(c.total) || 0) > 0)
+    .sort(
+      (a, b) =>
+        (Number(b.total) || 0) - (Number(a.total) || 0) ||
+        a.nome.localeCompare(b.nome, "pt-BR") ||
+        a.codigo.localeCompare(b.codigo),
     )
     .slice(0, topN);
 }
@@ -2079,6 +2104,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
       rotulo: "Cidades com mais carros",
     },
     {
+      href: `${prefix}cidades-maior-frota/`,
+      rotulo: "Cidades com maior frota de veículos",
+    },
+    {
       href: `${prefix}cidades-carros-exclusivos/`,
       rotulo: "Cidades com mais carros exclusivos",
     },
@@ -2294,6 +2323,7 @@ export function secoesRankingsEspecificos(profundidade = 1) {
       titulo: "Carros e frota por habitante",
       links: pegar(
         "cidades-mais-carros",
+        "cidades-maior-frota",
         "cidades-menos-carros",
         "carros-por-habitante",
         "estados-mais-carros",
@@ -5267,6 +5297,8 @@ export function gerarSeoEstatico({
     colunas,
   });
   const rankingCidadesAutos = topMunicipiosPorAutomoveis(municipiosFrota);
+  const rankingCidadesMaiorFrota =
+    topMunicipiosPorMaiorFrotaTotal(municipiosFrota);
   const rankingCidadesMenosCarros =
     topMunicipiosPorMenorFrotaTotal(municipiosFrota);
   const rankingCidadesMotos = topMunicipiosPorMotocicletas(municipiosFrota);
@@ -5360,6 +5392,7 @@ export function gerarSeoEstatico({
     ...new Set(
       [
         ...rankingCidadesAutos,
+        ...rankingCidadesMaiorFrota,
         ...rankingCidadesMotos,
         ...rankingCidadesCaminhoes,
         ...rankingCidadesCaminhonetes,
@@ -12395,7 +12428,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "O ranking usa a frota total ou só automóveis?",
         resposta:
-          "Esta página ordena municípios pelos automóveis de passeio registrados na SENATRAN — não pela frota total.",
+          "Esta página ordena municípios pelos automóveis de passeio registrados na SENATRAN — não pela frota total. Para todos os tipos de veículo somados, veja o ranking de cidades com maior frota.",
       },
       {
         pergunta: "Posso abrir o ranking interativo de municípios?",
@@ -12405,8 +12438,19 @@ export function gerarSeoEstatico({
     ];
     const linksOutrosRankCidadesCarros = [
       { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../cidades-maior-frota/",
+        rotulo: "Cidades com maior frota de veículos",
+      },
+      {
+        href: "../cidades-veiculos-por-habitante/",
+        rotulo: "Cidades: veículos por habitante",
+      },
       ...linksRankingsEspecificos(2).filter(
-        (l) => !l.href.includes("cidades-mais-carros"),
+        (l) =>
+          !l.href.includes("cidades-mais-carros") &&
+          !l.href.includes("cidades-maior-frota") &&
+          !l.href.includes("cidades-veiculos-por-habitante"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
     ];
@@ -12458,6 +12502,155 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/cidades-mais-carros/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-maior-frota/ ———
+  {
+    // Top 50 por frota TOTAL entra em codigosRankingCidades → páginas
+    // `/cidade/<slug>/` garantidas; fallback SPA se faltar slug.
+    const lista = rankingCidadesMaiorFrota.map((c) => {
+      const slug = slugPorCodigo.get(c.codigo);
+      const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+      const taxa = porMil(c.total, c.populacao);
+      const taxaFmt = taxa == null ? null : formatarPorMil(taxa);
+      return {
+        ...c,
+        slug: slug ?? null,
+        taxaFmt,
+        href: temPagina
+          ? `../../cidade/${slug}/`
+          : `../../#/municipio/${c.codigo}`,
+      };
+    });
+    const lider = lista[0];
+    const h1 = "Cidades com maior frota de veículos no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios pela frota total registrada em ${competenciaRotulo} (SENATRAN) — automóveis, motos, caminhões, ônibus e demais tipos somados. Mesmo critério do ranking interativo padrão de municípios (frota total, ordem decrescente). Diferente de cidades com mais carros (só automóveis) e de veículos por habitante (taxa de motorização).`;
+    const descricao = lider
+      ? `Cidades com maior frota de veículos no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.total)} veículos.`
+      : `Cidades com maior frota de veículos no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-maior-frota/`;
+    const titulo =
+      "Cidades com maior frota de veículos no Brasil — SENATRAN | Quantos Carros";
+    const destaques = lista.map((c, i) => ({
+      rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+      total: c.total,
+      quantidade: c.taxaFmt
+        ? `${formatarNumero(c.total)} frota · ${formatarNumero(c.automoveis)} autos · ${c.taxaFmt}/1.000 · ${formatarNumero(c.populacao)} hab.`
+        : `${formatarNumero(c.total)} frota · ${formatarNumero(c.automoveis)} autos · ${formatarNumero(c.motocicletas)} motos · ${formatarNumero(c.populacao)} hab.`,
+      href: c.href,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual cidade tem a maior frota de veículos no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem a maior frota total registrada, com ${formatarNumero(lider.total)} veículos (${formatarNumero(lider.automoveis)} automóveis e ${formatarNumero(lider.motocicletas)} motocicletas; população IBGE ${formatarNumero(lider.populacao)}${lider.taxaFmt ? `; ${lider.taxaFmt} veículos por 1.000 hab.` : ""}).`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Qual a diferença entre maior frota, mais carros e veículos por habitante?",
+        resposta: `Maior frota ordena pela frota total SENATRAN (todos os tipos). Cidades com mais carros usam só automóveis de passeio. Veículos por habitante divide a frota total pela população IBGE × 1.000 (taxa de motorização). O mês de referência desta página é ${competenciaRotulo}.`,
+      },
+      {
+        pergunta: "O ranking usa a frota total ou só automóveis?",
+        resposta:
+          "A ordenação usa a frota total registrada — automóveis, motos, caminhões, ônibus e demais tipos. Automóveis, taxa por habitante e população IBGE aparecem na tabela só como contexto.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de maior frota por município?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de maior frota total por município — o mesmo recorte padrão do painel de municípios (frota total).",
+      },
+    ];
+    const linksOutrosRankCidadesMaiorFrota = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../cidades-mais-carros/",
+        rotulo: "Cidades com mais carros",
+      },
+      {
+        href: "../cidades-veiculos-por-habitante/",
+        rotulo: "Cidades: veículos por habitante",
+      },
+      {
+        href: "../cidades-menos-carros/",
+        rotulo: "Cidades com menos carros",
+      },
+      {
+        href: "../carros-por-habitante/",
+        rotulo: "Carros por habitante",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-maior-frota") &&
+          !l.href.includes("cidades-mais-carros") &&
+          !l.href.includes("cidades-veiculos-por-habitante") &&
+          !l.href.includes("cidades-menos-carros") &&
+          l.href !== "../carros-por-habitante/",
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota total")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/municipios",
+          rotulo:
+            "Abrir ranking interativo de maior frota total por município →",
+        },
+      ],
+      destaquesTitulo: "Top municípios por frota total registrada",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Cidades com maior frota", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesMaiorFrota,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios",
+            rotulo: "Painel de municípios (frota total)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesMaiorFrota,
+      ),
+      faq,
+      datasetNome: `Cidades com maior frota de veículos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-maior-frota/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -12838,6 +13031,10 @@ export function gerarSeoEstatico({
     const linksOutrosRankCidadesMenosCarros = [
       { href: "../", rotulo: "Hub de rankings" },
       {
+        href: "../cidades-maior-frota/",
+        rotulo: "Cidades com maior frota de veículos",
+      },
+      {
         href: "../cidades-mais-carros/",
         rotulo: "Cidades com mais carros",
       },
@@ -12856,6 +13053,7 @@ export function gerarSeoEstatico({
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("cidades-menos-carros") &&
+          !l.href.includes("cidades-maior-frota") &&
           !l.href.includes("cidades-mais-carros") &&
           l.href !== "../carros-por-habitante/" &&
           !l.href.includes("estados-menos-carros") &&
@@ -13795,6 +13993,10 @@ export function gerarSeoEstatico({
     const linksOutrosRankCidadesVeiculosPorHab = [
       { href: "../", rotulo: "Hub de rankings" },
       {
+        href: "../cidades-maior-frota/",
+        rotulo: "Cidades com maior frota de veículos",
+      },
+      {
         href: "../estados-veiculos-por-habitante/",
         rotulo: "Estados: veículos por habitante",
       },
@@ -13809,6 +14011,7 @@ export function gerarSeoEstatico({
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("cidades-veiculos-por-habitante") &&
+          !l.href.includes("cidades-maior-frota") &&
           !l.href.includes("estados-veiculos-por-habitante") &&
           !/(?:^|\/)carros-por-habitante\/$/.test(l.href) &&
           !/(?:^|\/)motos-por-habitante\/$/.test(l.href),
