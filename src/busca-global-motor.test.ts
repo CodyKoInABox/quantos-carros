@@ -1608,6 +1608,53 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("cidades com maior proporção de motos", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?indicador=motos-pct");
+    // por-mil: per capita de outros tipos SENATRAN / frota total.
+    expect(
+      buscarGlobal("cidades com mais caminhões por habitante", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhao&indicador=por-mil");
+    expect(
+      buscarGlobal("estados com mais ônibus por habitante", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=onibus&indicador=por-mil");
+    expect(buscarGlobal("caminhonetes por 1000 hab", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?tipo=caminhonete&indicador=por-mil",
+    );
+    expect(buscarGlobal("veículos por habitante", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=por-mil",
+    );
+    expect(buscarGlobal("frota por habitante", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=por-mil",
+    );
+    expect(buscarGlobal("taxa de motorização", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=por-mil",
+    );
+    expect(buscarGlobal("motorização por cidade", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=por-mil",
+    );
+    expect(
+      buscarGlobal("estados com mais veículos por habitante", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=por-mil");
+    // Carros/motos por habitante não regredem.
+    expect(buscarGlobal("carros por habitante", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=automoveis-por-mil",
+    );
+    expect(buscarGlobal("automóveis por habitante", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=automoveis-por-mil",
+    );
+    expect(buscarGlobal("motos por habitante", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=motocicletas-por-mil",
+    );
+    // Volume absoluto sem habitante permanece em ?tipo=.
+    expect(buscarGlobal("cidades com mais caminhões", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?tipo=caminhao",
+    );
+    expect(
+      buscarGlobal("cidades de mg com mais caminhões por habitante", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhao&indicador=por-mil&uf=mg");
+    expect(
+      buscarGlobal("estados do sul com mais ônibus por habitante", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/estados?tipo=onibus&indicador=por-mil&regiao=sul");
     expect(
       buscarGlobal("estados do sul com mais carros por habitante", ctxNl)[0]
         ?.href,

@@ -24,6 +24,7 @@ import {
   HASH_MOTOS_EXCLUSIVAS_INTENCAO,
   HASH_RANKING_ESTADOS_CRESCIMENTO_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
+  HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO,
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
@@ -36,6 +37,7 @@ import {
   HASH_RANKING_MODELOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
@@ -46,9 +48,12 @@ import {
   hashRankingMunicipiosComUfIntencao,
   hashRankingMunicipiosIndicadorComUfIntencao,
   temIntencaoCrescimentoRankingTokens,
+  temIntencaoFrotaPorMilTokens,
   temIntencaoMotosPctTokens,
   temIntencaoPorHabitanteTokens,
   temIntencaoTipoPctTokens,
+  temIntencaoTipoPorMilTokens,
+  temLexMotorizacaoTokens,
   temLexPctFrotaTokens,
   temTokenEletricoHibrido,
   ehHrefCompararIntencao,
@@ -65,9 +70,11 @@ import {
   hashCompararRegioesIntencao,
   hashRankingEstadosTipoIntencao,
   hashRankingEstadosTipoPctIntencao,
+  hashRankingEstadosTipoPorMilIntencao,
   hashRankingMmUfIntencao,
   hashRankingMunicipiosTipoIntencao,
   hashRankingMunicipiosTipoPctIntencao,
+  hashRankingMunicipiosTipoPorMilIntencao,
   hashTemaEstadoIntencao,
   hashTemaMunicipioIntencao,
   hashTemaRegiaoIntencao,
@@ -473,6 +480,63 @@ describe("detectarPaginasIntencao", () => {
         "motos",
       ]),
     ).toEqual([HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO]);
+    // por-mil: per capita de outros tipos SENATRAN / frota total.
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "mais",
+        "caminhoes",
+        "por",
+        "habitante",
+      ]),
+    ).toEqual([hashRankingMunicipiosTipoPorMilIntencao("caminhao")]);
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "mais",
+        "onibus",
+        "por",
+        "habitante",
+      ]),
+    ).toEqual([hashRankingEstadosTipoPorMilIntencao("onibus")]);
+    expect(
+      detectarPaginasIntencao(["caminhonetes", "por", "1000", "hab"]),
+    ).toEqual([hashRankingMunicipiosTipoPorMilIntencao("caminhonete")]);
+    expect(detectarPaginasIntencao(["veiculos", "por", "habitante"])).toEqual([
+      HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["frota", "por", "habitante"])).toEqual([
+      HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["taxa", "de", "motorizacao"])).toEqual([
+      HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["motorizacao", "por", "cidade"])).toEqual([
+      HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
+    ]);
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "mais",
+        "veiculos",
+        "por",
+        "habitante",
+      ]),
+    ).toEqual([HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO]);
+    // Carros/motos por habitante não regredem para por-mil genérico/tipo.
+    expect(detectarPaginasIntencao(["carros", "por", "habitante"])).toEqual([
+      HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["motos", "por", "habitante"])).toEqual([
+      HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
+    ]);
+    // Volume absoluto sem habitante permanece em ?tipo=.
+    expect(
+      detectarPaginasIntencao(["cidades", "com", "mais", "caminhoes"]),
+    ).toEqual([hashRankingMunicipiosTipoIntencao("caminhao")]);
     expect(detectarPaginasIntencao(["ranking"])).toEqual([
       HASH_RANKING_INTENCAO,
     ]);
@@ -683,6 +747,19 @@ describe("detectarPaginasIntencao", () => {
     expect(hashRankingMunicipiosTipoPctIntencao("automovel")).toBe(
       "#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
     );
+    // por-mil: mesmo contrato (`tipo` antes de `indicador`).
+    expect(hashRankingMunicipiosTipoPorMilIntencao("caminhao")).toBe(
+      "#/ranking/municipios?tipo=caminhao&indicador=por-mil",
+    );
+    expect(hashRankingEstadosTipoPorMilIntencao("onibus")).toBe(
+      "#/ranking/estados?tipo=onibus&indicador=por-mil",
+    );
+    expect(HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO).toBe(
+      "#/ranking/municipios?indicador=por-mil",
+    );
+    expect(HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO).toBe(
+      "#/ranking/estados?indicador=por-mil",
+    );
   });
 
   it("temIntencaoMotosPctTokens — proporção / percentual / mais moto que carro", () => {
@@ -787,6 +864,69 @@ describe("detectarPaginasIntencao", () => {
       temIntencaoPorHabitanteTokens(["cidades", "com", "mais", "motos"]),
     ).toBe(false);
     expect(temIntencaoPorHabitanteTokens(["carros"])).toBe(false);
+  });
+
+  it("temIntencaoTipoPorMilTokens / frota — per capita de tipos e frota total", () => {
+    expect(temLexMotorizacaoTokens(["taxa", "de", "motorizacao"])).toBe(true);
+    expect(
+      temIntencaoTipoPorMilTokens([
+        "cidades",
+        "com",
+        "mais",
+        "caminhoes",
+        "por",
+        "habitante",
+      ]),
+    ).toBe(true);
+    expect(temIntencaoTipoPorMilTokens(["onibus", "por", "1000", "hab"])).toBe(
+      true,
+    );
+    expect(
+      temIntencaoTipoPorMilTokens(["caminhonetes", "por", "habitante"]),
+    ).toBe(true);
+    // Volume absoluto sem habitante não é por-mil.
+    expect(
+      temIntencaoTipoPorMilTokens(["cidades", "com", "mais", "caminhoes"]),
+    ).toBe(false);
+    // Carros/motos ficam nos indicadores dedicados.
+    expect(temIntencaoTipoPorMilTokens(["carros", "por", "habitante"])).toBe(
+      false,
+    );
+    expect(temIntencaoTipoPorMilTokens(["motos", "por", "habitante"])).toBe(
+      false,
+    );
+    expect(temIntencaoFrotaPorMilTokens(["veiculos", "por", "habitante"])).toBe(
+      true,
+    );
+    expect(temIntencaoFrotaPorMilTokens(["frota", "por", "habitante"])).toBe(
+      true,
+    );
+    expect(temIntencaoFrotaPorMilTokens(["taxa", "de", "motorizacao"])).toBe(
+      true,
+    );
+    expect(temIntencaoFrotaPorMilTokens(["motorizacao", "por", "cidade"])).toBe(
+      true,
+    );
+    expect(
+      temIntencaoFrotaPorMilTokens([
+        "estados",
+        "com",
+        "mais",
+        "veiculos",
+        "por",
+        "habitante",
+      ]),
+    ).toBe(true);
+    // Carros/motos/tipos concretos não são frota total.
+    expect(temIntencaoFrotaPorMilTokens(["carros", "por", "habitante"])).toBe(
+      false,
+    );
+    expect(temIntencaoFrotaPorMilTokens(["motos", "por", "habitante"])).toBe(
+      false,
+    );
+    expect(
+      temIntencaoFrotaPorMilTokens(["caminhoes", "por", "habitante"]),
+    ).toBe(false);
   });
 
   it("resolverHrefRankingMmIntencao — marcas/modelos com rotas reais", () => {
@@ -1630,6 +1770,26 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       "cidades com maior proporção de carros",
       hashRankingMunicipiosTipoPctIntencao("automovel"),
     ],
+    [
+      "cidades com mais caminhões por habitante",
+      hashRankingMunicipiosTipoPorMilIntencao("caminhao"),
+    ],
+    [
+      "estados com mais ônibus por habitante",
+      hashRankingEstadosTipoPorMilIntencao("onibus"),
+    ],
+    [
+      "caminhonetes por 1000 hab",
+      hashRankingMunicipiosTipoPorMilIntencao("caminhonete"),
+    ],
+    ["veículos por habitante", HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO],
+    ["frota por habitante", HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO],
+    ["taxa de motorização", HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO],
+    ["motorização por cidade", HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO],
+    [
+      "estados com mais veículos por habitante",
+      HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO,
+    ],
     ["estados com mais carros", HASH_RANKING_ESTADOS_INTENCAO],
     ["estados com mais veiculos", HASH_RANKING_ESTADOS_INTENCAO],
     ["ranking de estados", HASH_RANKING_ESTADOS_INTENCAO],
@@ -1641,6 +1801,10 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     [
       "estados com mais carros por habitante",
       HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
+    ],
+    [
+      "automoveis por habitante",
+      HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
     ],
     [
       "motos por habitante",
@@ -1994,6 +2158,40 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       hashRankingEstadosComRegiaoIntencao(
         hashRankingEstadosTipoPctIntencao("caminhao"),
         "sul",
+      ),
+    ]);
+    // por-mil + UF / região.
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades de mg com mais caminhões por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComUfIntencao(
+        hashRankingMunicipiosTipoPorMilIntencao("caminhao"),
+        "MG",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados do sul com mais ônibus por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingEstadosComRegiaoIntencao(
+        hashRankingEstadosTipoPorMilIntencao("onibus"),
+        "sul",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades do sudeste com mais veículos por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComRegiaoIntencao(
+        HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
+        "sudeste",
       ),
     ]);
     expect(
