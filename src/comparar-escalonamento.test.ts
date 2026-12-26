@@ -390,13 +390,15 @@ describe("linkCompararModelosLideresDasMarcas", () => {
   it('sempre exclui "Sem modelo informado" ao escolher o líder', () => {
     const bugatti = marcaPorSlug("bugatti");
     const porsche = marcaPorSlug("porsche");
-    const oficial = topModelosDaMarcaComparar(
+    const lider = topModelosDaMarcaComparar(
       indice,
       bugatti.marca,
       1,
       false,
     )[0]!;
-    expect(oficial.nome).toBe(NOME_SEM_MODELO_INFORMADO);
+    expect(lider.nome).not.toBe(NOME_SEM_MODELO_INFORMADO);
+    expect(lider.nome).toBe("Chiron");
+    expect(eModeloSemInformacao(lider)).toBe(false);
 
     const r = linkCompararModelosLideresDasMarcas([bugatti, porsche], indice);
     expect(r).not.toBeNull();
