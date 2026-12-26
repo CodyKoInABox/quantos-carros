@@ -1859,6 +1859,9 @@ export function buscarGlobal(
       h === HASH_EXCLUSIVOS ||
       h.startsWith(HASH_EXCLUSIVOS + "?"),
   );
+  const rankingEstrutural = intencao.paginasPrioritarias.some(
+    ehHrefRankingIntencao,
+  );
   const marcaComLocal = filtrosSaoMarcaComLocalidade(filtros);
   const dimensaoComLocal = filtrosSaoDimensaoComLocalidade(filtros);
   const soModelo = filtrosSaoSoModelo(filtros);
@@ -1866,7 +1869,13 @@ export function buscarGlobal(
     soModelo && !compararComItens ? itemModeloDeFiltros(filtros, ctx) : null;
   const soMarca = !compararComItens && filtrosSaoSoMarca(filtros);
   const consultaProntaOk = consultaPronta && !compararComItens;
-  if (consultaProntaOk && (marcaComLocal || dimensaoComLocal)) {
+  // Ranking (ex.: cidades de SP com mais elétricos) vence pesquisa avançada
+  // de dimensão+local; “elétricos em SP” (só temático) mantém a pesquisa no topo.
+  if (
+    consultaProntaOk &&
+    (marcaComLocal || dimensaoComLocal) &&
+    !rankingEstrutural
+  ) {
     out.push(consultaPronta!);
     out.push(...prioritarios);
   } else if (itemModelo) {
