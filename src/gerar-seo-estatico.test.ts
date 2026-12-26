@@ -127,6 +127,7 @@ import {
   topEstadosPorAutomoveis,
   topEstadosPorAutomoveisPorHabitante,
   topEstadosPorCaminhoes,
+  topEstadosPorCaminhonetes,
   topEstadosPorMotocicletas,
   topEstadosPorMotocicletasPorHabitante,
   topMarcasPorRegistros,
@@ -1640,6 +1641,45 @@ describe("rankings específicos (helpers)", () => {
     expect(top).toHaveLength(2);
   });
 
+  it("topEstadosPorCaminhonetes ordena pelas caminhonetes do vetor", () => {
+    const porUf = new Map([
+      [
+        "SP",
+        {
+          uf: "SP",
+          nome: "São Paulo",
+          vetor: [0, 50, 200, 120, 500],
+          total: 300,
+          populacao: 1,
+        },
+      ],
+      [
+        "MG",
+        {
+          uf: "MG",
+          nome: "Minas Gerais",
+          vetor: [0, 40, 100, 80, 700],
+          total: 400,
+          populacao: 1,
+        },
+      ],
+      [
+        "RJ",
+        {
+          uf: "RJ",
+          nome: "Rio de Janeiro",
+          vetor: [0, 30, 80, 0, 0],
+          total: 100,
+          populacao: 1,
+        },
+      ],
+    ]);
+    const top = topEstadosPorCaminhonetes(porUf, 4);
+    expect(top.map((e) => e.uf)).toEqual(["MG", "SP"]);
+    expect(top[0]!.caminhonetes).toBe(700);
+    expect(top).toHaveLength(2);
+  });
+
   it("topEstadosPorAutomoveisPorHabitante ordena pela taxa real", () => {
     const porUf = new Map([
       [
@@ -2079,7 +2119,7 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(13);
+    expect(hub).toHaveLength(14);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "carros-por-habitante/",
@@ -2092,6 +2132,7 @@ describe("rankings específicos (helpers)", () => {
       "cidades-mais-caminhoes/",
       "estados-mais-caminhoes/",
       "cidades-mais-caminhonetes/",
+      "estados-mais-caminhonetes/",
       "marcas-mais-registradas/",
       "modelos-mais-registrados/",
     ]);
@@ -4239,6 +4280,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/cidades-mais-caminhonetes/`,
     );
+    expect(sitemap).toContain(
+      `${URL_BASE}/rankings/estados-mais-caminhonetes/`,
+    );
     expect(sitemap).toContain(`${URL_BASE}/rankings/marcas-mais-registradas/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/modelos-mais-registrados/`);
     expect(sitemap).toContain(`${URL_BASE}/comparar/`);
@@ -4353,7 +4397,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(14);
+    expect(stats.rankings).toBe(15);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -4984,6 +5028,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("cidades-mais-caminhoes/");
     expect(rankings).toContain("estados-mais-caminhoes/");
     expect(rankings).toContain("cidades-mais-caminhonetes/");
+    expect(rankings).toContain("estados-mais-caminhonetes/");
     expect(rankings).toContain("marcas-mais-registradas/");
     expect(rankings).toContain("modelos-mais-registrados/");
     expect(rankings).toContain("../#/ranking/municipios");
@@ -5197,6 +5242,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCaminhoes).toContain("../estados-mais-carros/");
     expect(rankCaminhoes).toContain("../estados-mais-caminhoes/");
     expect(rankCaminhoes).toContain("../cidades-mais-caminhonetes/");
+    expect(rankCaminhoes).toContain("../estados-mais-caminhonetes/");
     expect(rankCaminhoes).not.toContain("public/data/");
     expect(rankCaminhoes).not.toContain(".json");
     expect(rankCaminhoes).toContain(
@@ -5234,6 +5280,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCaminhonetes).toContain("../cidades-mais-caminhoes/");
     expect(rankCaminhonetes).toContain("../cidades-mais-carros/");
     expect(rankCaminhonetes).toContain("../estados-mais-caminhoes/");
+    expect(rankCaminhonetes).toContain("../estados-mais-caminhonetes/");
     expect(rankCaminhonetes).not.toContain("public/data/");
     expect(rankCaminhonetes).not.toContain(".json");
     expect(rankCaminhonetes).toContain(
@@ -5275,6 +5322,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosCaminhoes).toContain("../../exclusivos/motos/");
     expect(rankEstadosCaminhoes).toContain("../cidades-mais-caminhoes/");
     expect(rankEstadosCaminhoes).toContain("../cidades-mais-caminhonetes/");
+    expect(rankEstadosCaminhoes).toContain("../estados-mais-caminhonetes/");
     expect(rankEstadosCaminhoes).toContain("../estados-mais-motos/");
     expect(rankEstadosCaminhoes).toContain("../estados-mais-carros/");
     expect(rankEstadosCaminhoes).not.toContain("public/data/");
@@ -5306,6 +5354,54 @@ describe("gerarSeoEstatico (integração leve)", () => {
     // 27 UFs (26 estados + DF) na tabela
     expect([
       ...rankEstadosCaminhoes.matchAll(/href="\.\.\/\.\.\/estado\/[a-z]{2}\//g),
+    ]).toHaveLength(27);
+
+    const rankEstadosCaminhonetes = assertPaginaRankingEspecifico(
+      "rankings/estados-mais-caminhonetes",
+      "Estados com mais caminhonetes no Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/estados?tipo=caminhonete",
+    );
+    expect(rankEstadosCaminhonetes).toContain("../../estado/sp/");
+    expect(rankEstadosCaminhonetes).toContain("../../estado/mg/");
+    expect(rankEstadosCaminhonetes).toContain("../../estado/pr/");
+    expect(rankEstadosCaminhonetes).toContain("../../exclusivos/carros/");
+    expect(rankEstadosCaminhonetes).toContain("../../exclusivos/motos/");
+    expect(rankEstadosCaminhonetes).toContain("../cidades-mais-caminhonetes/");
+    expect(rankEstadosCaminhonetes).toContain("../estados-mais-caminhoes/");
+    expect(rankEstadosCaminhonetes).toContain("../cidades-mais-caminhoes/");
+    expect(rankEstadosCaminhonetes).toContain("../estados-mais-motos/");
+    expect(rankEstadosCaminhonetes).toContain("../estados-mais-carros/");
+    expect(rankEstadosCaminhonetes).not.toContain("public/data/");
+    expect(rankEstadosCaminhonetes).not.toContain(".json");
+    expect(rankEstadosCaminhonetes).toMatch(/\(\d[\d.,]*%\)/);
+    expect(rankEstadosCaminhonetes).toContain(
+      'class="cta" href="../../#/ranking/estados?tipo=caminhonete"',
+    );
+    const metaDescEstadosCaminhonetes = rankEstadosCaminhonetes.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescEstadosCaminhonetes).not.toBeNull();
+    expect(metaDescEstadosCaminhonetes![1]!.length).toBeLessThanOrEqual(155);
+    const mLdEstadosCaminhonetes = rankEstadosCaminhonetes.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdEstadosCaminhonetes).not.toBeNull();
+    const ldEstadosCaminhonetes = JSON.parse(mLdEstadosCaminhonetes![1]!);
+    expect(
+      ldEstadosCaminhonetes["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosCaminhonetes["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    // 27 UFs (26 estados + DF) na tabela
+    expect([
+      ...rankEstadosCaminhonetes.matchAll(
+        /href="\.\.\/\.\.\/estado\/[a-z]{2}\//g,
+      ),
     ]).toHaveLength(27);
 
     const rankEstadosMotos = assertPaginaRankingEspecifico(
@@ -5752,6 +5848,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/cidades-mais-caminhonetes/"',
+    );
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/estados-mais-caminhonetes/"',
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/modelos-mais-registrados/"',
@@ -6663,6 +6762,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "cidades-mais-caminhoes",
         "estados-mais-caminhoes",
         "cidades-mais-caminhonetes",
+        "estados-mais-caminhonetes",
         "marcas-mais-registradas",
         "modelos-mais-registrados",
       ] as const) {
@@ -8438,6 +8538,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankCaminhonetes,
         canonical: `${URL_BASE}/rankings/cidades-mais-caminhonetes/`,
+      },
+      {
+        html: rankEstadosCaminhonetes,
+        canonical: `${URL_BASE}/rankings/estados-mais-caminhonetes/`,
       },
       {
         html: rankMarcas,
