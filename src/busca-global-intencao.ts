@@ -105,23 +105,83 @@ export function hashRankingEstadosTipoIntencao(slug: string): string {
 }
 
 /**
- * Acrescenta `&uf=<sigla>` a um ranking de municípios por indicador
- * (`eletricos` / `crescimento`) — contrato real de `hashRankingMunicipios`
- * (`uf` em minúsculas). Null se o href base ou a UF forem inválidos.
+ * True se o href é `#/ranking/municipios` (com ou sem query de tipo/indicador),
+ * ainda sem `uf`/`regiao`.
+ */
+export function ehHrefRankingMunicipiosSemEscopoIntencao(
+  href: string,
+): boolean {
+  const base = href.split("?")[0] ?? href;
+  if (base !== HASH_RANKING_MUNICIPIOS_INTENCAO) return false;
+  return !/[?&](?:uf|regiao)=/i.test(href);
+}
+
+/**
+ * True se o href é `#/ranking/estados` (com ou sem query de tipo/indicador),
+ * ainda sem `regiao`.
+ */
+export function ehHrefRankingEstadosSemEscopoIntencao(href: string): boolean {
+  const base = href.split("?")[0] ?? href;
+  if (base !== HASH_RANKING_ESTADOS_INTENCAO) return false;
+  return !/[?&]regiao=/i.test(href);
+}
+
+/**
+ * Acrescenta `uf=<sigla>` a um ranking de municípios — contrato real de
+ * `hashRankingMunicipios` (`tipo`/`indicador` antes; `uf` em minúsculas).
+ * Null se o href não for `#/ranking/municipios` sem escopo ou a UF for inválida.
+ */
+export function hashRankingMunicipiosComUfIntencao(
+  hrefBase: string,
+  uf: string,
+): string | null {
+  if (!ehHrefRankingMunicipiosSemEscopoIntencao(hrefBase)) return null;
+  const u = uf.trim().toLowerCase();
+  if (!/^[a-z]{2}$/.test(u)) return null;
+  return hrefBase.includes("?") ? hrefBase + "&uf=" + u : hrefBase + "?uf=" + u;
+}
+
+/**
+ * Alias de `hashRankingMunicipiosComUfIntencao` (PR #1045 — indicadores
+ * `eletricos` / `crescimento`). Mantido para callers/testes existentes.
  */
 export function hashRankingMunicipiosIndicadorComUfIntencao(
   hrefIndicador: string,
   uf: string,
 ): string | null {
-  if (
-    hrefIndicador !== HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO &&
-    hrefIndicador !== HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO
-  ) {
-    return null;
-  }
-  const u = uf.trim().toLowerCase();
-  if (!/^[a-z]{2}$/.test(u)) return null;
-  return hrefIndicador + "&uf=" + u;
+  return hashRankingMunicipiosComUfIntencao(hrefIndicador, uf);
+}
+
+/**
+ * Acrescenta `regiao=<slug>` a um ranking de municípios — contrato real de
+ * `hashRankingMunicipios` (sem UF; slug IBGE). Null se inválido.
+ */
+export function hashRankingMunicipiosComRegiaoIntencao(
+  hrefBase: string,
+  regiao: string,
+): string | null {
+  if (!ehHrefRankingMunicipiosSemEscopoIntencao(hrefBase)) return null;
+  const slug = regiao.trim().toLowerCase();
+  if (!REGIOES.some((r) => r.slug === slug)) return null;
+  return hrefBase.includes("?")
+    ? hrefBase + "&regiao=" + slug
+    : hrefBase + "?regiao=" + slug;
+}
+
+/**
+ * Acrescenta `regiao=<slug>` a um ranking de estados — contrato real de
+ * `hashRankingEstados` (`tipo`/`indicador` antes; slug IBGE). Null se inválido.
+ */
+export function hashRankingEstadosComRegiaoIntencao(
+  hrefBase: string,
+  regiao: string,
+): string | null {
+  if (!ehHrefRankingEstadosSemEscopoIntencao(hrefBase)) return null;
+  const slug = regiao.trim().toLowerCase();
+  if (!REGIOES.some((r) => r.slug === slug)) return null;
+  return hrefBase.includes("?")
+    ? hrefBase + "&regiao=" + slug
+    : hrefBase + "?regiao=" + slug;
 }
 /**
  * Ranking nacional de marcas (`#/ranking?tipo=marcas` em `ranking-mm.ts`).
@@ -2101,18 +2161,40 @@ export function interpretarIntencaoBuscaGlobal(
       }
     }
   }
-  // Ranking municípios por indicador (elétricos / crescimento) + UF citada
-  // → `?indicador=…&uf=<sigla>` (`hashRankingMunicipios`).
-  let reescreveuRankingMunUf = false;
+  // Ranking territorial + UF/região citada → query real de
+  // `hashRankingMunicipios` / `hashRankingEstados` (`uf` ou `regiao`).
+  // UF vence região (URL canônica sem `regiao` redundante).
+  let reescreveuRankingTerritorial = false;
   if (ufTematico) {
     for (let i = 0; i < paginasPrioritarias.length; i++) {
-      const comUf = hashRankingMunicipiosIndicadorComUfIntencao(
+      const comUf = hashRankingMunicipiosComUfIntencao(
         paginasPrioritarias[i]!,
         ufTematico,
       );
       if (comUf) {
         paginasPrioritarias[i] = comUf;
-        reescreveuRankingMunUf = true;
+        reescreveuRankingTerritorial = true;
+      }
+    }
+  } else if (regiaoTematica) {
+    for (let i = 0; i < paginasPrioritarias.length; i++) {
+      const href = paginasPrioritarias[i]!;
+      const comRegMun = hashRankingMunicipiosComRegiaoIntencao(
+        href,
+        regiaoTematica,
+      );
+      if (comRegMun) {
+        paginasPrioritarias[i] = comRegMun;
+        reescreveuRankingTerritorial = true;
+        continue;
+      }
+      const comRegEst = hashRankingEstadosComRegiaoIntencao(
+        href,
+        regiaoTematica,
+      );
+      if (comRegEst) {
+        paginasPrioritarias[i] = comRegEst;
+        reescreveuRankingTerritorial = true;
       }
     }
   }
@@ -2227,12 +2309,13 @@ export function interpretarIntencaoBuscaGlobal(
     marcas = [];
   }
 
-  // Comparar com pares / ranking MM / ranking mun. com UF: não vaza residual.
+  // Comparar com pares / ranking MM / ranking territorial com UF/região:
+  // não vaza residual.
   let localFinal = localCandidato;
   let marcasFinais = marcas;
   let tokensUteisFinais = tokensUteis;
   const temRankingMm = paginasPrioritarias.some(ehHrefRankingMmIntencao);
-  if (temCompararComItens || temRankingMm || reescreveuRankingMunUf) {
+  if (temCompararComItens || temRankingMm || reescreveuRankingTerritorial) {
     localFinal = null;
     marcasFinais = [];
     tokensUteisFinais = [];
