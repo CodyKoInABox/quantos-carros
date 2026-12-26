@@ -3464,7 +3464,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       painelLugar(
         "lug-perfil-painel",
         "Cor, combustível, ano e potência",
-        "Dimensões SENATRAN",
+        "Perfil oficial da frota",
         `<div class="lug-perfil" aria-busy="true">` +
           `<div id="lug-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
           `<div id="lug-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
@@ -3474,7 +3474,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       painelLugar(
         "lug-marcas",
         "Marcas e modelos",
-        "Ranking interno da frota",
+        "Mais comuns e destaques",
         `<div class="lug-mm" aria-busy="true"><section class="secao">${renderizarSkeletonLista(6)}</section></div>`,
         false,
       ) +

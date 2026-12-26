@@ -2113,7 +2113,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
       painelBrasil(
         "br-perfil-painel",
         "Cor, combustível, ano e potência",
-        "Dimensões SENATRAN",
+        "Perfil oficial da frota",
         `<div class="br-perfil" aria-busy="true">` +
           `<div id="br-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
           `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
@@ -2123,7 +2123,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
       painelBrasil(
         "br-marcas",
         "Marcas e modelos",
-        "Ranking interno e exclusivos",
+        "Mais comuns e exclusivos",
         `<div class="br-mm" aria-busy="true"><section class="secao"><h2>Marcas e modelos</h2>${renderizarSkeletonLista(6)}</section></div>`,
         false,
       ) +
