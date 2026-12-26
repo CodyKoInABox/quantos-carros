@@ -3699,13 +3699,27 @@ describe("cssPagina", () => {
 
   it("a.cta no modo escuro usa fundo mais escuro para contraste WCAG AA ≥ 4,5:1", () => {
     const css = cssPagina();
-    // Links mantêm --accent claro (#3b82f6) no dark; só o botão .cta escurece
-    // (#2563eb + #fff ≈ 5,17:1; o antigo #3b82f6 + #fff ≈ 3,68:1 falhava AA).
+    // Links mantêm --accent claro (#3b82f6) no dark; o botão .cta usa --cta-bg
+    // (#2563eb + #fff ≈ 5,17:1; o antigo var(--accent)/#3b82f6 + #fff ≈ 3,68:1 falhava AA).
+    // --cta-bg evita a cascata quebrada em que .cta{background:#2563eb} vinha ANTES
+    // da regra base .cta{background:var(--accent)} (mesma especificidade → base vencia).
+    expect(css).toContain("--cta-bg:#1d4ed8");
     expect(css).toContain(
-      "@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--fg:#e2e8f0;--muted:#94a3b8;--card:#111827;--line:#1f2937;--accent:#3b82f6;--accent-fg:#fff;--num:#93c5fd}.cta{background:#2563eb;color:#fff}}",
+      "@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--fg:#e2e8f0;--muted:#94a3b8;--card:#111827;--line:#1f2937;--accent:#3b82f6;--accent-fg:#fff;--cta-bg:#2563eb;--num:#93c5fd}}",
     );
-    expect(css).toContain(".cta{background:#2563eb;color:#fff}");
+    expect(css).toContain(
+      ".cta{display:inline-block;background:var(--cta-bg);",
+    );
+    expect(css).not.toContain(".cta{background:var(--accent)");
     expect(css).not.toContain(".cta{background:#3b82f6");
+    const idxCtaBgDark = css.indexOf("--cta-bg:#2563eb");
+    const idxCtaRule = css.indexOf(
+      ".cta{display:inline-block;background:var(--cta-bg)",
+    );
+    expect(idxCtaBgDark).toBeGreaterThan(-1);
+    expect(idxCtaRule).toBeGreaterThan(-1);
+    // Variável escura definida no :root dark; a regra .cta consome var(--cta-bg) depois.
+    expect(idxCtaRule).toBeGreaterThan(idxCtaBgDark);
   });
 });
 
@@ -3766,6 +3780,10 @@ describe("montarHtmlPagina", () => {
     expect(numeroKpiLider(html)).toBe(formatarNumero(7_032_236));
     expect(html).toContain('class="kpi-lider-valor"');
     expect(html).not.toMatch(/class="numero-valor">7\.032\.236</);
+    // Rodapé: frase natural para o leitor (auditoria Playwright v32).
+    expect(html).toContain("Dados agregados oficiais da SENATRAN e do IBGE.");
+    expect(html).not.toContain("sem inventar cruzamentos");
+    expect(html).not.toContain("Números agregados —");
   });
 
   it("aceita rotuloNumero customizado no KPI .numero (aria-label = legenda)", () => {
@@ -4272,9 +4290,31 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(stats.marcaRegioes).toBeLessThanOrEqual(150);
   });
 
+  it("páginas geradas não usam jargão interno «sem inventar cruzamentos»", () => {
+    const comJargao: string[] = [];
+    const visitar = (dir: string) => {
+      for (const nome of readdirSync(dir)) {
+        const caminho = join(dir, nome);
+        if (statSync(caminho).isDirectory()) {
+          visitar(caminho);
+          continue;
+        }
+        if (!nome.endsWith(".html")) continue;
+        const html = readFileSync(caminho, "utf8");
+        if (html.includes("sem inventar cruzamentos")) {
+          comJargao.push(caminho.slice(dirDist.length + 1));
+        }
+      }
+    };
+    visitar(dirDist);
+    expect(comJargao).toEqual([]);
+  });
+
   it("grava brasil, estado, cidade, marca, marca×cidade, marca×estado, marca×região, modelo×estado, modelo×cidade e sitemap com números reais", () => {
     const brasil = readFileSync(join(dirDist, "brasil/index.html"), "utf8");
     expect(brasil).toContain("Quantos carros tem no Brasil?");
+    expect(brasil).toContain("Dados agregados oficiais da SENATRAN e do IBGE.");
+    expect(brasil).not.toContain("sem inventar cruzamentos");
     expect(brasil).toMatch(/\d{1,3}(\.\d{3})+/); // número formatado
     expect(brasil).toContain(
       'rel="canonical" href="https://codykoinabox.github.io/quantos-carros/brasil/"',
@@ -8563,8 +8603,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(htmlCores).toContain("Frota por cor nas regiões");
     expect(htmlCores).toContain("dados oficiais de cores da SENATRAN");
     expect(htmlCores).not.toContain("planilha oficial");
-    // CSS embutido: contraste do CTA no modo escuro (auditoria Playwright v31).
-    expect(htmlCores).toContain(".cta{background:#2563eb;color:#fff}");
+    // CSS embutido: contraste do CTA no modo escuro (auditoria Playwright v32).
+    expect(htmlCores).toContain("--cta-bg:#2563eb");
+    expect(htmlCores).toContain("background:var(--cta-bg)");
     for (const r of REGIOES) {
       expect(htmlCores).toContain(`../../regiao/${r.slug}/cores/`);
     }
