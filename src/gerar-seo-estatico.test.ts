@@ -3149,9 +3149,10 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(30);
+    expect(hub).toHaveLength(31);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
+      "cidades-carros-exclusivos/",
       "cidades-menos-carros/",
       "carros-por-habitante/",
       "estados-mais-carros/",
@@ -5490,6 +5491,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(`${URL_BASE}/exclusivos/motos/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-carros/`);
+    expect(sitemap).toContain(
+      `${URL_BASE}/rankings/cidades-carros-exclusivos/`,
+    );
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-menos-carros/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/carros-por-habitante/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-mais-carros/`);
@@ -5659,7 +5663,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(31);
+    expect(stats.rankings).toBe(32);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -5686,6 +5690,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(excCarros).toContain("Carros exclusivos por região");
     expect(excCarros).toContain("Carros exclusivos por estado");
     expect(excCarros).toContain("Principais cidades com carros exclusivos");
+    expect(excCarros).toContain("Ranking de cidades");
+    expect(excCarros).toContain(
+      'href="../../rankings/cidades-carros-exclusivos/"',
+    );
     expect(excCarros).toContain("Carros exclusivos por marca e cidade");
     expect(excCarros).toContain("../../brasil/historico/");
     expect(excCarros).toContain(">Evolução histórica no Brasil</a>");
@@ -6280,6 +6288,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("../modelos/");
     expect(rankings).toContain("../pesquisa/");
     expect(rankings).toContain("cidades-mais-carros/");
+    expect(rankings).toContain("cidades-carros-exclusivos/");
     expect(rankings).toContain("cidades-menos-carros/");
     expect(rankings).toContain("carros-por-habitante/");
     expect(rankings).toContain("estados-mais-carros/");
@@ -6396,9 +6405,121 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidAutos).toContain("../../cidade/sao-paulo/");
     expect(rankCidAutos).toContain("São Paulo");
     expect(rankCidAutos).toContain("../carros-por-habitante/");
+    expect(rankCidAutos).toContain("../cidades-carros-exclusivos/");
     {
       const kpi = assertKpiRankingPrimeiroColocado(rankCidAutos);
       expect(kpi.rotulo).toMatch(/1º colocado: São Paulo \(SP\) — automóveis/);
+    }
+
+    const rankCidCarrosExclusivos = assertPaginaRankingEspecifico(
+      "rankings/cidades-carros-exclusivos",
+      "Cidades com mais carros exclusivos no Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/exclusivos",
+    );
+    expect(rankCidCarrosExclusivos).toContain("São Paulo");
+    expect(rankCidCarrosExclusivos).toMatch(/1\.\s*São Paulo\s*\(SP\)/);
+    expect(rankCidCarrosExclusivos).toContain(
+      "../../exclusivos/carros/sao-paulo/",
+    );
+    expect(rankCidCarrosExclusivos).toContain("../../exclusivos/carros/");
+    expect(rankCidCarrosExclusivos).toContain("../cidades-mais-carros/");
+    expect(rankCidCarrosExclusivos).toContain("../../exclusivos/motos/");
+    expect(rankCidCarrosExclusivos).toContain("carros exclusivos");
+    expect(rankCidCarrosExclusivos).toContain("de luxo");
+    expect(rankCidCarrosExclusivos).toContain("superesportivos");
+    expect(rankCidCarrosExclusivos).toContain("só de carros");
+    expect(rankCidCarrosExclusivos).not.toMatch(/<td>Ducati<\/td>/);
+    expect(rankCidCarrosExclusivos).not.toMatch(/<td>Harley-Davidson<\/td>/);
+    expect(rankCidCarrosExclusivos).not.toMatch(/<td>MV Agusta<\/td>/);
+    expect(rankCidCarrosExclusivos).not.toMatch(/<td>Triumph<\/td>/);
+    expect(rankCidCarrosExclusivos).not.toMatch(/<td>Indian<\/td>/);
+    expect(rankCidCarrosExclusivos).not.toContain("motos-exclusivas");
+    expect(rankCidCarrosExclusivos).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(rankCidCarrosExclusivos).not.toContain("sem-modelo-informado");
+    expect(rankCidCarrosExclusivos).not.toContain("public/data/");
+    expect(rankCidCarrosExclusivos).not.toContain(".json");
+    expect(rankCidCarrosExclusivos).not.toContain(
+      "sem cruzamentos artificiais",
+    );
+    expect(rankCidCarrosExclusivos).not.toContain("da mesma planilha");
+    expect(rankCidCarrosExclusivos).not.toContain("sem inventar");
+    expect(rankCidCarrosExclusivos).toContain(
+      'class="cta" href="../../#/exclusivos"',
+    );
+    expect(rankCidCarrosExclusivos).toContain(
+      "Abrir painel de carros exclusivos",
+    );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankCidCarrosExclusivos);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: São Paulo \(SP\) — carros exclusivos$/,
+      );
+    }
+    const metaDescCidCarrosExc = rankCidCarrosExclusivos.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescCidCarrosExc).not.toBeNull();
+    expect(metaDescCidCarrosExc![1]!.length).toBeLessThanOrEqual(155);
+    expect(metaDescCidCarrosExc![1]!).toContain("São Paulo");
+    const mLdCidCarrosExc = rankCidCarrosExclusivos.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdCidCarrosExc).not.toBeNull();
+    const ldCidCarrosExc = JSON.parse(mLdCidCarrosExc![1]!);
+    expect(
+      ldCidCarrosExc["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldCidCarrosExc["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    expect(
+      ldCidCarrosExc["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    {
+      const { ultimo } = lerBreadcrumbList(rankCidCarrosExclusivos);
+      expect(ultimo.item).toBe(
+        `${URL_BASE}/rankings/cidades-carros-exclusivos/`,
+      );
+    }
+    // Mesmas cidades do hub `/exclusivos/carros/` (páginas geradas).
+    const hrefsCidCarrosExc = [
+      ...rankCidCarrosExclusivos.matchAll(
+        /href="\.\.\/\.\.\/exclusivos\/carros\/([^"]+)\/"/g,
+      ),
+    ]
+      .map((m) => m[1]!)
+      .filter((slug) => slug && !ehSlugUf(slug));
+    expect(hrefsCidCarrosExc.length).toBe(stats.exclusivosCarrosCid);
+    expect(hrefsCidCarrosExc).toContain("sao-paulo");
+    for (const slug of hrefsCidCarrosExc) {
+      expect(
+        existsSync(join(dirDist, `exclusivos/carros/${slug}/index.html`)),
+      ).toBe(true);
+    }
+    // Totais da tabela batem com as páginas de cidade exclusivas.
+    {
+      const tbody = rankCidCarrosExclusivos.match(/<tbody>[\s\S]*?<\/tbody>/);
+      expect(tbody).not.toBeNull();
+      const linhas = [
+        ...tbody![0]!.matchAll(
+          /href="\.\.\/\.\.\/exclusivos\/carros\/([^"]+)\/"[\s\S]*?<td>([\d.]+)<\/td>/g,
+        ),
+      ];
+      expect(linhas.length).toBe(stats.exclusivosCarrosCid);
+      for (const [, slug, qtdFmt] of linhas) {
+        const htmlCid = readFileSync(
+          join(dirDist, `exclusivos/carros/${slug}/index.html`),
+          "utf8",
+        );
+        const kpiCid = kpiNumeroPrincipal(htmlCid);
+        expect(kpiCid.valor).toBe(qtdFmt!);
+      }
     }
 
     const rankCidMenosCarros = assertPaginaRankingEspecifico(
@@ -8127,7 +8248,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const slugsRankings = linksRankingsEspecificos(1).map((l) =>
         l.href.replace(/\/$/, ""),
       );
-      expect(slugsRankings.length).toBe(30);
+      expect(slugsRankings.length).toBe(31);
       for (const slug of slugsRankings) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${slug}/index.html`),
@@ -8424,6 +8545,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubMapaDoSite).toContain('href="../brasil/ano-fabricacao/"');
     expect(hubMapaDoSite).toContain('href="../brasil/tipos-de-veiculos/"');
     expect(hubMapaDoSite).toContain('href="../rankings/"');
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/cidades-carros-exclusivos/"',
+    );
     expect(hubMapaDoSite).toContain('href="../rankings/cidades-menos-carros/"');
     expect(hubMapaDoSite).toContain('href="../rankings/estados-menos-carros/"');
     expect(hubMapaDoSite).toContain(
@@ -9410,6 +9534,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
 
       for (const sub of [
         "cidades-mais-carros",
+        "cidades-carros-exclusivos",
         "cidades-menos-carros",
         "carros-por-habitante",
         "estados-mais-carros",
@@ -11261,6 +11386,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankCidAutos,
         canonical: `${URL_BASE}/rankings/cidades-mais-carros/`,
+      },
+      {
+        html: rankCidCarrosExclusivos,
+        canonical: `${URL_BASE}/rankings/cidades-carros-exclusivos/`,
       },
       {
         html: rankCidMenosCarros,

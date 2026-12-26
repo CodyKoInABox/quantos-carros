@@ -14,6 +14,7 @@
  *   /marca/<marca-slug>/regiao/<regiao>/  (curadoria Marca × Região IBGE)
  *   /exclusivos/carros/  /exclusivos/motos/  /rankings/  /comparar/
  *   /rankings/cidades-mais-carros/  /rankings/cidades-menos-carros/
+ *   /rankings/cidades-carros-exclusivos/
  *   /rankings/carros-por-habitante/
  *   /rankings/estados-mais-carros/  /rankings/estados-menos-carros/
  *   /rankings/estados-carros-por-habitante/
@@ -1978,6 +1979,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}cidades-mais-carros/`,
       rotulo: "Cidades com mais carros",
+    },
+    {
+      href: `${prefix}cidades-carros-exclusivos/`,
+      rotulo: "Cidades com mais carros exclusivos",
     },
     {
       href: `${prefix}cidades-menos-carros/`,
@@ -10710,6 +10715,15 @@ export function gerarSeoEstatico({
         links: linksCidadesExcCarros,
       });
     }
+    secoesExtraCarros.push({
+      titulo: "Ranking de cidades",
+      links: [
+        {
+          href: "../../rankings/cidades-carros-exclusivos/",
+          rotulo: "Cidades com mais carros exclusivos",
+        },
+      ],
+    });
     if (linksMcCarros.length > 0) {
       secoesExtraCarros.push({
         titulo: "Carros exclusivos por marca e cidade",
@@ -10751,6 +10765,10 @@ export function gerarSeoEstatico({
           rotulo: "Evolução histórica no Brasil",
         },
         { href: "../motos/", rotulo: "Motos exclusivas" },
+        {
+          href: "../../rankings/cidades-carros-exclusivos/",
+          rotulo: "Cidades com mais carros exclusivos",
+        },
         { href: "../../rankings/", rotulo: "Rankings" },
         { href: "../../comparar/", rotulo: "Comparar frotas" },
         {
@@ -12023,6 +12041,144 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/cidades-mais-carros/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-carros-exclusivos/ ———
+  {
+    // Mesma lista de `topCidadesExclusivos` usada em `/exclusivos/carros/` e
+    // `/exclusivos/carros/<slug>/` — só o catálogo de carros exclusivos
+    // (nunca motos). Totais = soma real das marcas do catálogo por município.
+    const lista = topExcCarrosCid.map((c) => {
+      const temExc =
+        setExcCarrosCid.has(c.codigo) && c.slug && !ehSlugUf(c.slug);
+      const temCidade = Boolean(c.slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        href: temExc
+          ? `../../exclusivos/carros/${c.slug}/`
+          : temCidade
+            ? `../../cidade/${c.slug}/`
+            : `../../#/municipio/${c.codigo}`,
+      };
+    });
+    const lider = lista[0];
+    const h1 = "Cidades com mais carros exclusivos no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios com mais carros exclusivos e de luxo registrados em ${competenciaRotulo} (SENATRAN) — Ferrari, Lamborghini, Porsche e outras marcas do catálogo de carros exclusivos. Recorte só de carros: motos exclusivas ficam em página separada.`;
+    const descricao = lider
+      ? `Cidades com mais carros exclusivos no Brasil (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.qtd)} unidades.`
+      : `Cidades com mais carros exclusivos e de luxo no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-carros-exclusivos/`;
+    const titulo =
+      "Cidades com mais carros exclusivos no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c, i) => ({
+      rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+      total: c.qtd,
+      href: c.href,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual cidade tem mais carros exclusivos no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.qtd)} carros exclusivos registrados — o mesmo recorte do hub de carros exclusivos do Quantos Carros.`
+          : "Consulte o ranking de carros exclusivos do Quantos Carros.",
+      },
+      {
+        pergunta: "Onde tem mais carros de luxo e superesportivos no Brasil?",
+        resposta: lider
+          ? `No recorte de carros exclusivos da SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) concentra a maior frota, com ${formatarNumero(lider.qtd)} unidades. O ranking cobre marcas como Ferrari, Lamborghini, Porsche e outras do catálogo de carros exclusivos.`
+          : "Consulte o ranking de carros exclusivos por cidade no Quantos Carros.",
+      },
+      {
+        pergunta: "Este ranking mistura carros e motos exclusivas?",
+        resposta:
+          "Não. Esta página ordena municípios só pelos carros exclusivos. Motos exclusivas ficam em páginas e no painel separados.",
+      },
+      {
+        pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
+        resposta:
+          "Não. Modelos sem nome útil no RENAVAM ficam de fora das listas de destaque nas páginas de carros exclusivos. Os totais por cidade somam as marcas do catálogo oficial SENATRAN.",
+      },
+      {
+        pergunta: "Posso abrir o painel interativo de carros exclusivos?",
+        resposta:
+          "Sim. Use o botão Abrir painel de carros exclusivos — com os mesmos dados oficiais.",
+      },
+    ];
+    const linksOutrosRankCidadesCarrosExc = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../../exclusivos/carros/",
+        rotulo: "Carros exclusivos",
+      },
+      {
+        href: "../cidades-mais-carros/",
+        rotulo: "Cidades com mais carros",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-carros-exclusivos") &&
+          !l.href.includes("cidades-mais-carros"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.qtd ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "carros exclusivos")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: `../../${HASH_EXCLUSIVOS_CARROS}`,
+          rotulo: "Abrir painel de carros exclusivos →",
+        },
+      ],
+      destaquesTitulo: "Top municípios por carros exclusivos",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Cidades com mais carros exclusivos", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesCarrosExc,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: `../../${HASH_EXCLUSIVOS_CARROS}`,
+            rotulo: "Painel de carros exclusivos",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesCarrosExc,
+      ),
+      faq,
+      datasetNome: `Cidades com mais carros exclusivos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-carros-exclusivos/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -16530,6 +16686,10 @@ export function gerarSeoEstatico({
         rotulo: "Tipos de veículo",
       },
       { href: "../rankings/", rotulo: "Rankings de cidades e estados" },
+      {
+        href: "../rankings/cidades-carros-exclusivos/",
+        rotulo: "Cidades com mais carros exclusivos",
+      },
       {
         href: "../rankings/cidades-menos-carros/",
         rotulo: "Cidades com menos carros",
