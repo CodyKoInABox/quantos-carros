@@ -75,10 +75,12 @@ import {
   locaisIguais,
   opcoesDimensao,
   quantidadeCriterios,
+  regiaoPorSlug,
   removerChipFiltro,
   rotuloConsultaPesquisa,
   rotuloLocalPesquisa,
   serializarAno,
+  serializarLocal,
   soConsultaNaturalPendente,
   totaisUfCartogramaPesquisa,
   trocarLocaisPesquisa,
@@ -122,9 +124,12 @@ import {
 import { REGIOES } from "./regiao-estado-base";
 import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { ordenarTipos } from "./selecao";
-import { URL_CANONICA, aplicarMetaSeo } from "./seo-meta";
+import {
+  nomeModeloSeoSeguro,
+  type ContextoSeoMetadados,
+} from "./seo-metadados";
+import { aplicarMetaSeo, filtrosPesquisaDoHash, metaPorRota } from "./seo-meta";
 import { renderizarSkeletonPagina } from "./skeleton";
-import { tituloPagina } from "./titulos";
 
 const pctRel = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
@@ -2030,22 +2035,34 @@ export async function renderizarPesquisa(
     });
   }
 
-  const tituloSeo =
-    critsSeo.length === 0
-      ? tituloPagina("Pesquisa avançada")
-      : tituloPagina(
-          critsSeo.map((c) => c.rotulo).join(" · ") + " — " + localTxt,
-        );
-  document.title = tituloSeo;
-  const descSeo =
-    critsSeo.length === 0
-      ? "Pesquisa avançada da frota brasileira: combine localização com tipo, marca, cor, combustível, ano, potência e outras dimensões oficiais da SENATRAN."
-      : `Consulta oficial SENATRAN: ${critsSeo.map((c) => c.rotulo).join("; ")} em ${localTxt}. Totais exatos por planilha, sem cruzamentos inventados.`;
-  aplicarMetaSeo({
-    titulo: tituloSeo,
-    descricao: descSeo.slice(0, 300),
-    url: URL_CANONICA + hrefConsulta,
-  });
+  // SEO dinâmico: ?q= tem prioridade; senão filtros estruturados com nomes reais.
+  // Não sobrescreve document.title com título genérico via tituloPagina.
+  const nomeModeloSeo = nomeModelo
+    ? nomeModeloSeoSeguro(nomeModelo, e.modelo ?? "")
+    : "";
+  const ctxSeo: ContextoSeoMetadados = {
+    ...filtrosPesquisaDoHash(hrefConsulta),
+    ...(e.q.trim() ? { consultaPesquisa: e.q.trim() } : {}),
+    ...(nomeMarca ? { nomeMarca } : {}),
+    ...(nomeModeloSeo ? { nomeModelo: nomeModeloSeo } : {}),
+  };
+  if (e.local.tipo === "municipio") {
+    const m = dados.municipios[e.local.codigo];
+    if (m) {
+      ctxSeo.nomeMunicipio = m.nome;
+      ctxSeo.uf = m.uf;
+      ctxSeo.localPesquisa = serializarLocal(e.local) ?? undefined;
+    }
+  } else if (e.local.tipo === "uf") {
+    ctxSeo.uf = e.local.uf;
+    ctxSeo.nomeEstado = dados.meta.ufs[e.local.uf] || e.local.uf;
+    ctxSeo.localPesquisa = serializarLocal(e.local) ?? undefined;
+  } else if (e.local.tipo === "regiao") {
+    const reg = regiaoPorSlug(e.local.slug);
+    if (reg) ctxSeo.nomeRegiaoExclusivos = reg.nome;
+    ctxSeo.localPesquisa = serializarLocal(e.local) ?? undefined;
+  }
+  aplicarMetaSeo(metaPorRota({ pagina: "pesquisa" }, ctxSeo));
 
   const temResultado = resultado.modo !== "vazio";
   const htmlHistorico = htmlHistoricoPesquisa(lerPesquisaHistorico(), {

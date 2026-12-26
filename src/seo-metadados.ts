@@ -119,9 +119,32 @@ export type ContextoSeoMetadados = {
   marcaExclusivos?: string;
   /**
    * Texto de `?q=` em `#/pesquisa` (já decodificado).
-   * Vazio/ausente = página genérica de pesquisa.
+   * Quando presente e não vazio, tem prioridade sobre filtros estruturados
+   * (`marca` / `modelo` / `tipo` / `local`) no título e na description.
    */
   consultaPesquisa?: string;
+  /**
+   * Slug de `?marca=` em `#/pesquisa` (ex.: `"ferrari"`).
+   * O nome de exibição pode vir em `nomeMarca`.
+   */
+  marcaPesquisa?: string;
+  /**
+   * Slug de `?modelo=` em `#/pesquisa` (requer marca).
+   * Nunca `"sem-modelo-informado"` — omitido do título/description/canonical.
+   * O nome de exibição pode vir em `nomeModelo`.
+   */
+  modeloPesquisa?: string;
+  /**
+   * Slug SENATRAN de `?tipo=` em `#/pesquisa` (`caminhao`, `motocicleta`, …).
+   * Ausente/`total`/desconhecido = sem filtro de tipo.
+   */
+  tipoPesquisa?: string;
+  /**
+   * Valor canônico de `?local=` (`uf:sp`, `municipio:3550308`, `regiao:sul`).
+   * Nomes resolvidos: `nomeMunicipio` / `uf` / `nomeEstado` /
+   * `nomeRegiaoExclusivos`.
+   */
+  localPesquisa?: string;
   /**
    * Slug temático de `#/brasil/<tema>` (espelha `/brasil/<tema>/` estático).
    * Sem valor: painel genérico `#/brasil`.
@@ -1035,47 +1058,294 @@ export function descricaoExclusivosBusca(
   );
 }
 
+/** Slug seguro de marca/modelo/dimensão em `#/pesquisa` (`[a-z0-9-]+`). */
+const SLUG_PESQUISA_SEO = /^[a-z0-9-]+$/;
+
+/** Tipos SENATRAN de duas rodas — copy SEO não mistura com “carros”. */
+const TIPOS_MOTO_PESQUISA_SEO = new Set([
+  "motocicleta",
+  "motoneta",
+  "ciclomotor",
+]);
+
+/** Aceita slug de marca em `#/pesquisa`; vazio/inválido → `""`. */
+export function marcaPesquisaSeoValida(
+  bruto: string | null | undefined,
+): string {
+  const s = (bruto ?? "").trim().toLowerCase();
+  if (!s || !SLUG_PESQUISA_SEO.test(s)) return "";
+  // Marca genérica RENAVAM não entra em título/canonical.
+  if (s === "sem-modelo-informado") return "";
+  return s;
+}
+
 /**
- * Título natural de `#/pesquisa?q=…`.
- * Ex.: `"Pesquisa: Ferrari em Curitiba – Quantos Carros"`.
+ * Aceita slug de modelo só com marca válida e fora de
+ * `"sem-modelo-informado"`.
  */
-export function tituloPesquisaBusca(consulta: string): string {
-  const q = sanitizarConsultaPesquisaSeo(consulta);
-  if (!q) {
+export function modeloPesquisaSeoValido(
+  bruto: string | null | undefined,
+  marcaSlug: string,
+): string {
+  if (!marcaSlug) return "";
+  const s = (bruto ?? "").trim().toLowerCase();
+  if (!s || !SLUG_PESQUISA_SEO.test(s)) return "";
+  if (s === "sem-modelo-informado") return "";
+  return s;
+}
+
+/**
+ * Interpreta `?local=` canônico da pesquisa (`uf:sp`, `municipio:…`,
+ * `regiao:…`). Aceita atalho `cidade:` (alias de `municipio:`) e formas
+ * curtas (`sp`, código IBGE, slug de região). Inválido → `null`.
+ */
+export function parseLocalPesquisaSeo(
+  bruto: string | null | undefined,
+):
+  | { tipo: "uf"; uf: string }
+  | { tipo: "municipio"; codigo: string }
+  | { tipo: "regiao"; slug: string }
+  | null {
+  const s = (bruto ?? "").trim().toLowerCase();
+  if (!s || s === "brasil" || s === "br") return null;
+  if (s.startsWith("uf:")) {
+    const uf = s.slice(3).toUpperCase();
+    return NOMES_UF[uf] ? { tipo: "uf", uf } : null;
+  }
+  if (s.startsWith("municipio:") || s.startsWith("cidade:")) {
+    const codigo = s.startsWith("cidade:") ? s.slice(7) : s.slice(10);
+    return /^\d{7}$/.test(codigo) ? { tipo: "municipio", codigo } : null;
+  }
+  if (s.startsWith("regiao:")) {
+    const slug = s.slice(7);
+    return NOMES_REGIAO[slug] ? { tipo: "regiao", slug } : null;
+  }
+  if (/^[a-z]{2}$/.test(s) && NOMES_UF[s.toUpperCase()]) {
+    return { tipo: "uf", uf: s.toUpperCase() };
+  }
+  if (NOMES_REGIAO[s]) return { tipo: "regiao", slug: s };
+  if (/^\d{7}$/.test(s)) return { tipo: "municipio", codigo: s };
+  return null;
+}
+
+/** Serializa local SEO no formato canônico da SPA (`uf:sp`, …). */
+export function serializarLocalPesquisaSeo(
+  local: NonNullable<ReturnType<typeof parseLocalPesquisaSeo>>,
+): string {
+  if (local.tipo === "uf") return "uf:" + local.uf.toLowerCase();
+  if (local.tipo === "municipio") return "municipio:" + local.codigo;
+  return "regiao:" + local.slug;
+}
+
+/** Normaliza contexto aceitando string legada (`?q=`). */
+function ctxPesquisaSeo(
+  ctxOuConsulta: ContextoSeoMetadados | string = {},
+): ContextoSeoMetadados {
+  return typeof ctxOuConsulta === "string"
+    ? { consultaPesquisa: ctxOuConsulta }
+    : ctxOuConsulta;
+}
+
+/** Nome de exibição da marca em `#/pesquisa?marca=`. */
+export function marcaPesquisaSeo(ctx: ContextoSeoMetadados): string {
+  const nome = ctx.nomeMarca?.trim() ?? "";
+  if (nome) return nome;
+  const slug = marcaPesquisaSeoValida(ctx.marcaPesquisa);
+  return slug ? rotuloSlugSeo(slug) : "";
+}
+
+/**
+ * Nome de modelo seguro para SEO da pesquisa.
+ * Nunca devolve `"Sem modelo informado"`.
+ */
+export function modeloPesquisaSeo(ctx: ContextoSeoMetadados): string {
+  const marca = marcaPesquisaSeoValida(ctx.marcaPesquisa);
+  const slug = modeloPesquisaSeoValido(ctx.modeloPesquisa, marca);
+  return nomeModeloSeoSeguro(ctx.nomeModelo?.trim() ?? "", slug);
+}
+
+/** Sujeito do título: marca[+modelo] ou plural do tipo SENATRAN. */
+export function sujeitoPesquisaSeo(ctx: ContextoSeoMetadados): string {
+  const marca = marcaPesquisaSeo(ctx);
+  const modelo = modeloPesquisaSeo(ctx);
+  if (marca && modelo) return `${marca} ${modelo}`;
+  if (marca) return marca;
+  const tipo = tipoRankingSeoValido(ctx.tipoPesquisa);
+  if (!tipo) return "";
+  const rotulo = rotuloTipoRankingSeo(tipo);
+  if (!rotulo) return "";
+  return rotulo.charAt(0).toUpperCase() + rotulo.slice(1);
+}
+
+/**
+ * Locativo pt-BR do filtro `?local=` da pesquisa.
+ * Município: `em Curitiba (PR)`. UF: `em São Paulo (SP)` / `no Paraná (PR)`.
+ * Região: `no Sul`. Sem local válido → `"no Brasil"`.
+ * Nunca inventa nome de cidade — sem mapa, cai para UF/Brasil.
+ */
+export function lugarPesquisaSeo(ctx: ContextoSeoMetadados): string {
+  const local = parseLocalPesquisaSeo(ctx.localPesquisa);
+  if (!local) return "no Brasil";
+
+  if (local.tipo === "municipio") {
+    const nome = ctx.nomeMunicipio?.trim() ?? "";
+    const uf = ctx.uf?.trim().toUpperCase() ?? "";
+    if (nome && uf) return `em ${nome} (${uf})`;
+    if (nome) return `em ${nome}`;
+    if (uf) return locativoUfSeo(uf);
+    return "no Brasil";
+  }
+
+  if (local.tipo === "uf") {
+    const uf = local.uf;
+    const nome = ctx.nomeEstado?.trim() || nomeUfSeo(uf);
+    if (nome) return `${preposicaoEmUfSeo(uf)} ${nome} (${uf})`;
+    return locativoUfSeo(uf);
+  }
+
+  const nome =
+    ctx.nomeRegiaoExclusivos?.trim() || nomeRegiaoSeo(local.slug) || local.slug;
+  return locativoRegiaoSeo(nome);
+}
+
+/** Variantes locativas (com/sem sigla) para caber no limite SERP. */
+function lugaresPesquisaCandidatos(ctx: ContextoSeoMetadados): string[] {
+  const local = parseLocalPesquisaSeo(ctx.localPesquisa);
+  if (!local) return [];
+  if (local.tipo === "uf") {
+    const uf = local.uf;
+    const nome = ctx.nomeEstado?.trim() || nomeUfSeo(uf);
+    const out: string[] = [];
+    if (nome) {
+      out.push(`${preposicaoEmUfSeo(uf)} ${nome} (${uf})`);
+      out.push(locativoEstadoSeo(nome, uf));
+    }
+    out.push(locativoUfSeo(uf));
+    return out;
+  }
+  const um = lugarPesquisaSeo(ctx);
+  return um !== "no Brasil" ? [um] : [];
+}
+
+/**
+ * Título natural de `#/pesquisa`.
+ * Com `?q=` → `"Pesquisa: … – Quantos Carros"` (comportamento legado).
+ * Com filtros estruturados → `"Ferrari em São Paulo (SP): pesquisa de frota – Quantos Carros"`.
+ * Aceita `string` (consulta) ou {@link ContextoSeoMetadados}.
+ */
+export function tituloPesquisaBusca(
+  ctxOuConsulta: ContextoSeoMetadados | string = {},
+): string {
+  const ctx = ctxPesquisaSeo(ctxOuConsulta);
+  const q = sanitizarConsultaPesquisaSeo(ctx.consultaPesquisa ?? "");
+  if (q) {
+    const cheio = `Pesquisa: ${q}`;
+    // Encurta a consulta palavra a palavra se a frase completa estourar o SERP.
+    const partes = q.split(/\s+/u).filter(Boolean);
+    const candidatos: string[] = [cheio];
+    for (let n = partes.length - 1; n >= 1; n--) {
+      const curto = nomeSemFinaisSoltos(partes.slice(0, n));
+      if (!curto || curto === q) continue;
+      candidatos.push(`Pesquisa: ${curto}`);
+    }
+    candidatos.push("Pesquisa avançada da frota");
+    return tituloDentroDoLimite(...candidatos);
+  }
+
+  const sujeito = sujeitoPesquisaSeo(ctx);
+  const lugares = lugaresPesquisaCandidatos(ctx);
+  if (!sujeito && lugares.length === 0) {
     return comSite("Pesquisar quantos carros tem por cidade");
   }
-  const cheio = `Pesquisa: ${q}`;
-  // Encurta a consulta palavra a palavra se a frase completa estourar o SERP.
-  const partes = q.split(/\s+/u).filter(Boolean);
-  const candidatos: string[] = [cheio];
-  for (let n = partes.length - 1; n >= 1; n--) {
-    const curto = nomeSemFinaisSoltos(partes.slice(0, n));
-    if (!curto || curto === q) continue;
-    candidatos.push(`Pesquisa: ${curto}`);
+
+  const candidatos: string[] = [];
+  if (sujeito && lugares.length) {
+    for (const lugar of lugares) {
+      candidatos.push(`${sujeito} ${lugar}: pesquisa de frota`);
+      candidatos.push(`${sujeito} ${lugar}`);
+    }
+    candidatos.push(`${sujeito}: pesquisa de frota`);
+    candidatos.push(sujeito);
+  } else if (sujeito) {
+    candidatos.push(`${sujeito}: pesquisa de frota`);
+    candidatos.push(`${sujeito} no Brasil: pesquisa de frota`);
+    candidatos.push(sujeito);
+  } else {
+    for (const lugar of lugares) {
+      candidatos.push(`Frota ${lugar}: pesquisa`);
+      candidatos.push(`Pesquisa de frota ${lugar}`);
+      candidatos.push(`Pesquisa ${lugar}`);
+    }
   }
-  candidatos.push("Pesquisa avançada da frota");
   return tituloDentroDoLimite(...candidatos);
 }
 
-/** Descrição de `#/pesquisa` com consulta sanitizada (ou genérica). */
-export function descricaoPesquisaBusca(consulta: string): string {
-  const q = sanitizarConsultaPesquisaSeo(consulta);
-  if (!q) {
+/**
+ * Descrição de `#/pesquisa` (consulta `?q=` ou filtros estruturados).
+ * ≤155 após sanitização em `metaPorRota`. Sem inventar totais.
+ */
+export function descricaoPesquisaBusca(
+  ctxOuConsulta: ContextoSeoMetadados | string = {},
+): string {
+  const ctx = ctxPesquisaSeo(ctxOuConsulta);
+  const q = sanitizarConsultaPesquisaSeo(ctx.consultaPesquisa ?? "");
+  if (q) {
+    return (
+      `Pesquisa na frota SENATRAN: “${q}”. Totais oficiais por local, tipo, marca e dimensão — ` +
+      `sem cruzamentos inventados entre planilhas.`
+    );
+  }
+
+  const sujeito = sujeitoPesquisaSeo(ctx);
+  const lugar = lugarPesquisaSeo(ctx);
+  if (!sujeito && lugar === "no Brasil") {
     return "Pesquisa avançada da frota: quantos carros tem por local, tipo, marca e dimensão SENATRAN — totais oficiais sem cruzamentos.";
   }
+
+  const tipo = tipoRankingSeoValido(ctx.tipoPesquisa);
+  const eMoto = Boolean(tipo && TIPOS_MOTO_PESQUISA_SEO.has(tipo));
+  const eCarro = tipo === "automovel";
+  // Carros × Motos: tipo de moto não fala em “carros”; automóvel não fala em “motos”.
+  const foco = eMoto ? "motos" : eCarro ? "carros" : "veículos";
+  const cabeca =
+    sujeito && lugar !== "no Brasil"
+      ? `${sujeito} ${lugar}`
+      : sujeito
+        ? `${sujeito} no Brasil`
+        : `Frota ${lugar}`;
   return (
-    `Pesquisa na frota SENATRAN: “${q}”. Totais oficiais por local, tipo, marca e dimensão — ` +
-    `sem cruzamentos inventados entre planilhas.`
+    `${cabeca}: pesquisa de ${foco} na frota SENATRAN com filtros oficiais por local, tipo e marca — ` +
+    `totais sem cruzamentos inventados.`
   );
 }
 
-/** Hash canônico de `#/pesquisa` com `?q=` quando a consulta não é vazia. */
-export function hashPesquisaSeo(consulta: string): string {
-  const q = sanitizarConsultaPesquisaSeo(consulta);
-  if (!q) return "#/pesquisa";
+/**
+ * Hash canônico de `#/pesquisa`.
+ * Com `?q=` válido → só `q` (prioridade legada).
+ * Sem `q` → `local` / `tipo` / `marca` / `modelo` válidos (sem vazios).
+ * Aceita `string` (consulta) ou {@link ContextoSeoMetadados}.
+ */
+export function hashPesquisaSeo(
+  ctxOuConsulta: ContextoSeoMetadados | string = {},
+): string {
+  const ctx = ctxPesquisaSeo(ctxOuConsulta);
+  const q = sanitizarConsultaPesquisaSeo(ctx.consultaPesquisa ?? "");
+  if (q) {
+    const p = new URLSearchParams();
+    p.set("q", q);
+    return "#/pesquisa?" + p.toString().replace(/\+/g, "%20");
+  }
   const p = new URLSearchParams();
-  p.set("q", q);
-  return "#/pesquisa?" + p.toString().replace(/\+/g, "%20");
+  const local = parseLocalPesquisaSeo(ctx.localPesquisa);
+  if (local) p.set("local", serializarLocalPesquisaSeo(local));
+  const tipo = tipoRankingSeoValido(ctx.tipoPesquisa);
+  if (tipo) p.set("tipo", tipo);
+  const marca = marcaPesquisaSeoValida(ctx.marcaPesquisa);
+  if (marca) p.set("marca", marca);
+  const modelo = modeloPesquisaSeoValido(ctx.modeloPesquisa, marca);
+  if (modelo) p.set("modelo", modelo);
+  const qs = p.toString().replace(/\+/g, "%20");
+  return qs ? "#/pesquisa?" + qs : "#/pesquisa";
 }
 
 /**
@@ -2048,11 +2318,11 @@ export function frasesSeoPorRota(
       );
     }
     case "pesquisa": {
-      const consulta = ctx.consultaPesquisa ?? "";
+      // `?q=` tem prioridade; sem q, filtros estruturados (marca/modelo/tipo/local).
       return pack(
-        tituloPesquisaBusca(consulta),
-        descricaoPesquisaBusca(consulta),
-        hashPesquisaSeo(consulta),
+        tituloPesquisaBusca(ctx),
+        descricaoPesquisaBusca(ctx),
+        hashPesquisaSeo(ctx),
       );
     }
     case "favoritos":

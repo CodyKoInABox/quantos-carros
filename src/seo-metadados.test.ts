@@ -525,6 +525,99 @@ describe("seo-metadados — pesquisa com ?q=", () => {
     expect(t).toContain(NOME_SITE);
     expect(t).toMatch(/^Pesquisa:/);
   });
+
+  it("filtros estruturados geram título natural; ?q= tem prioridade", () => {
+    const marcaUf = frasesSeoPorRota(lerRota("#/pesquisa"), {
+      marcaPesquisa: "ferrari",
+      nomeMarca: "Ferrari",
+      localPesquisa: "uf:sp",
+      nomeEstado: "São Paulo",
+      uf: "SP",
+    });
+    expect(marcaUf.titulo).toMatch(
+      /Ferrari em São Paulo \(SP\).*pesquisa de frota/i,
+    );
+    expect(marcaUf.titulo).toContain(NOME_SITE);
+    expect(marcaUf.descricao.length).toBeLessThanOrEqual(
+      LIMITE_DESC_MAX_PADRAO,
+    );
+    expect(marcaUf.descricao).toMatch(/Ferrari/);
+    expect(marcaUf.descricao).toMatch(/SENATRAN/);
+    expect(marcaUf.hash).toBe("#/pesquisa?local=uf%3Asp&marca=ferrari");
+
+    const tipoUf = frasesSeoPorRota(lerRota("#/pesquisa"), {
+      tipoPesquisa: "caminhao",
+      localPesquisa: "uf:pr",
+      nomeEstado: "Paraná",
+      uf: "PR",
+    });
+    expect(tipoUf.titulo).toMatch(/Caminhões no Paraná/i);
+    expect(tipoUf.titulo).toMatch(/pesquisa de frota/i);
+    expect(tipoUf.hash).toBe("#/pesquisa?local=uf%3Apr&tipo=caminhao");
+
+    const marcaCidade = frasesSeoPorRota(lerRota("#/pesquisa"), {
+      marcaPesquisa: "ferrari",
+      nomeMarca: "Ferrari",
+      localPesquisa: "municipio:3550308",
+      nomeMunicipio: "São Paulo",
+      uf: "SP",
+    });
+    expect(marcaCidade.titulo).toMatch(
+      /Ferrari em São Paulo \(SP\).*pesquisa de frota/i,
+    );
+    expect(marcaCidade.hash).toBe(
+      "#/pesquisa?local=municipio%3A3550308&marca=ferrari",
+    );
+
+    const soMarca = tituloPesquisaBusca({
+      marcaPesquisa: "porsche",
+      nomeMarca: "Porsche",
+    });
+    expect(soMarca).toMatch(/Porsche.*pesquisa de frota/i);
+
+    // ?q= prevalece sobre filtros estruturados no título/hash.
+    const comQ = frasesSeoPorRota(lerRota("#/pesquisa"), {
+      consultaPesquisa: "Ferrari em Curitiba",
+      marcaPesquisa: "ferrari",
+      localPesquisa: "uf:pr",
+    });
+    expect(comQ.titulo).toBe("Pesquisa: Ferrari em Curitiba – Quantos Carros");
+    expect(comQ.hash).toBe("#/pesquisa?q=Ferrari%20em%20Curitiba");
+
+    // Fallback sem filtros.
+    expect(tituloPesquisaBusca({})).toMatch(/Pesquisar quantos carros tem/i);
+    expect(hashPesquisaSeo({})).toBe("#/pesquisa");
+  });
+
+  it("pesquisa nunca inclui Sem modelo informado no título/description/hash", () => {
+    const f = frasesSeoPorRota(lerRota("#/pesquisa"), {
+      marcaPesquisa: "ferrari",
+      nomeMarca: "Ferrari",
+      modeloPesquisa: "sem-modelo-informado",
+      nomeModelo: "Sem modelo informado",
+      localPesquisa: "uf:sp",
+      nomeEstado: "São Paulo",
+      uf: "SP",
+    });
+    expect(f.titulo).not.toMatch(/Sem modelo informado/i);
+    expect(f.descricao).not.toMatch(/Sem modelo informado/i);
+    expect(f.hash).not.toMatch(/sem-modelo-informado/);
+    expect(f.hash).toContain("marca=ferrari");
+    expect(f.titulo).toMatch(/Ferrari em São Paulo/i);
+  });
+
+  it("tipo moto não mistura copy de carros na description da pesquisa", () => {
+    const f = descricaoPesquisaBusca({
+      tipoPesquisa: "motocicleta",
+      localPesquisa: "uf:sc",
+      nomeEstado: "Santa Catarina",
+      uf: "SC",
+    });
+    expect(f).toMatch(/Motos/i);
+    expect(f).toMatch(/pesquisa de motos/i);
+    expect(f).not.toMatch(/pesquisa de carros/i);
+    expect(f).toMatch(/SENATRAN/);
+  });
 });
 
 describe("seo-metadados — Sem modelo informado", () => {
