@@ -15,7 +15,8 @@
  *   /exclusivos/carros/  /exclusivos/motos/  /rankings/  /comparar/
  *   /rankings/cidades-mais-carros/  /rankings/carros-por-habitante/
  *   /rankings/estados-mais-carros/  /rankings/estados-carros-por-habitante/
- *   /rankings/cidades-mais-motos/  /rankings/estados-mais-motos/
+ *   /rankings/cidades-mais-motos/  /rankings/motos-por-habitante/
+ *   /rankings/estados-mais-motos/
  *   /rankings/cidades-mais-caminhoes/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
@@ -135,8 +136,8 @@ export const TOP_RANKINGS = 15;
 /** Top N nas páginas `/rankings/<slug>/` de alta busca natural. */
 export const TOP_RANKINGS_ESPECIFICOS = 50;
 /**
- * População mínima IBGE para ranking de automóveis por 1.000 habitantes
- * (espelha `POP_MINIMA_POR_MIL` em `src/pagina-mm.ts`).
+ * População mínima IBGE para rankings por 1.000 habitantes (automóveis ou
+ * motocicletas; espelha `POP_MINIMA_POR_MIL` em `src/pagina-mm.ts`).
  */
 export const POP_MINIMA_RANKING_POR_MIL = 5_000;
 /** Top municípios com unidades da marca (páginas Marca × Cidade). */
@@ -953,6 +954,34 @@ export function topMunicipiosPorAutomoveisPorHabitante(
 }
 
 /**
+ * Top N municípios por motocicletas por 1.000 habitantes (IBGE + SENATRAN).
+ * Exige população ≥ `popMinima` e motocicletas > 0 — mesma regra de
+ * `topMunicipiosPorAutomoveisPorHabitante`.
+ */
+export function topMunicipiosPorMotocicletasPorHabitante(
+  lista,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+  popMinima = POP_MINIMA_RANKING_POR_MIL,
+) {
+  const comTaxa = [];
+  for (const c of lista) {
+    const motos = Number(c.motocicletas) || 0;
+    const pop = Number(c.populacao) || 0;
+    if (motos <= 0 || pop < popMinima) continue;
+    const taxa = porMil(motos, pop);
+    if (taxa == null) continue;
+    comTaxa.push({ ...c, taxa });
+  }
+  comTaxa.sort(
+    (a, b) =>
+      b.taxa - a.taxa ||
+      b.motocicletas - a.motocicletas ||
+      a.codigo.localeCompare(b.codigo),
+  );
+  return comTaxa.slice(0, topN);
+}
+
+/**
  * Estados ordenados por automóveis (`agg.vetor[iAutomovel]` ou `agg.automoveis`).
  * Sem teto por padrão — os 27 estados da federação.
  */
@@ -1085,6 +1114,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}cidades-mais-motos/`,
       rotulo: "Cidades com mais motos",
+    },
+    {
+      href: `${prefix}motos-por-habitante/`,
+      rotulo: "Motos por habitante",
     },
     {
       href: `${prefix}estados-mais-motos/`,
@@ -3890,6 +3923,8 @@ export function gerarSeoEstatico({
   const rankingCidadesCaminhoes = topMunicipiosPorCaminhoes(municipiosFrota);
   const rankingCidadesPorHab =
     topMunicipiosPorAutomoveisPorHabitante(municipiosFrota);
+  const rankingCidadesMotosPorHab =
+    topMunicipiosPorMotocicletasPorHabitante(municipiosFrota);
   const rankingEstadosAutos = topEstadosPorAutomoveis(porUf, iAutomovel);
   const rankingEstadosPorHab = topEstadosPorAutomoveisPorHabitante(
     porUf,
@@ -3903,6 +3938,7 @@ export function gerarSeoEstatico({
         ...rankingCidadesMotos,
         ...rankingCidadesCaminhoes,
         ...rankingCidadesPorHab,
+        ...rankingCidadesMotosPorHab,
       ].map((c) => c.codigo),
     ),
   ];
@@ -11279,6 +11315,134 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/motos-por-habitante/ ———
+  {
+    const lista = rankingCidadesMotosPorHab
+      .map((c) => {
+        const slug = slugPorCodigo.get(c.codigo);
+        if (!slug) return null;
+        const taxaFmt = formatarPorMil(c.taxa);
+        if (taxaFmt == null) return null;
+        return { ...c, slug, taxaFmt };
+      })
+      .filter(Boolean);
+    const lider = lista[0];
+    const h1 = "Cidades com mais motos por habitante no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios por motocicletas por 1.000 habitantes (SENATRAN + população IBGE, ${competenciaRotulo}; mínimo de ${formatarNumero(POP_MINIMA_RANKING_POR_MIL)} habitantes).`;
+    const descricao = lider
+      ? `Cidades com mais motos por habitante no Brasil (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${lider.taxaFmt} motocicletas por 1.000 habitantes.`
+      : `Cidades com mais motos por habitante no Brasil (${competenciaRotulo}, SENATRAN + IBGE).`;
+    const canonical = `${URL_BASE}/rankings/motos-por-habitante/`;
+    const titulo =
+      "Cidades com mais motos por habitante no Brasil — SENATRAN | Quantos Carros";
+    const destaques = lista.map((c) => ({
+      rotulo: `${c.nome} (${c.uf})`,
+      total: Math.round(c.taxa),
+      quantidade: c.taxaFmt,
+      href: `../../cidade/${c.slug}/`,
+    }));
+    // UFs distintas do top → links `/estado/<uf>/` (além de `/cidade/<slug>/`).
+    const linksEstadosNoTop = [
+      ...new Map(
+        lista.map((c) => {
+          const agg = porUf.get(c.uf);
+          const nomeUf = agg?.nome ?? c.uf;
+          return [
+            c.uf,
+            {
+              href: `../../estado/${c.uf.toLowerCase()}/`,
+              rotulo: `${nomeUf} (${c.uf})`,
+            },
+          ];
+        }),
+      ).values(),
+    ];
+    const faq = [
+      {
+        pergunta: "Qual cidade tem mais motos por habitante no Brasil?",
+        resposta: lider
+          ? `Com dados SENATRAN e população IBGE (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem ${lider.taxaFmt} motocicletas por 1.000 habitantes.`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta: "Por que há um mínimo de habitantes?",
+        resposta: `Para reduzir distorções de municípios muito pequenos, só entram cidades com pelo menos ${formatarNumero(POP_MINIMA_RANKING_POR_MIL)} habitantes (IBGE) — o mesmo critério de carros por habitante.`,
+      },
+      {
+        pergunta: "O ranking usa motocicleta ou a frota total?",
+        resposta:
+          "Esta página ordena municípios pela coluna MOTOCICLETA da SENATRAN dividida pela população estimada do IBGE (por 1.000 habitantes) — não a frota total.",
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo de motos por habitante?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios?indicador=motocicletas-por-mil`.",
+      },
+    ];
+    const linksOutrosRankMotosPorHab = [
+      { href: "../", rotulo: "Hub de rankings" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) => !l.href.endsWith("motos-por-habitante/"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider ? Math.round(lider.taxa) : 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../../#/ranking/municipios?indicador=motocicletas-por-mil",
+      destaquesTitulo: "Top municípios por motocicletas / 1.000 hab.",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Motos por habitante", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankMotosPorHab,
+        },
+        {
+          titulo: "Estados no ranking",
+          links: linksEstadosNoTop,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios?indicador=motocicletas-por-mil",
+            rotulo: "Painel de municípios (motos / 1.000 hab.)",
+          },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+        ],
+        [...linksOutrosRankMotosPorHab, ...linksEstadosNoTop],
+      ),
+      faq,
+      datasetNome: `Motos por habitante no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/motos-por-habitante/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/cidades-mais-caminhoes/ ———
   {
     const lista = rankingCidadesCaminhoes
@@ -12420,6 +12584,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-mais-motos/",
         rotulo: "Estados com mais motos",
+      },
+      {
+        href: "../rankings/motos-por-habitante/",
+        rotulo: "Motos por habitante",
       },
       {
         href: "../rankings/cidades-mais-caminhoes/",
