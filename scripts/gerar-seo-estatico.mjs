@@ -18,6 +18,7 @@
  *   /rankings/cidades-motos-exclusivas/
  *   /rankings/carros-por-habitante/
  *   /rankings/estados-mais-carros/  /rankings/estados-menos-carros/
+ *   /rankings/estados-carros-exclusivos/
  *   /rankings/estados-carros-por-habitante/
  *   /rankings/estados-veiculos-por-habitante/
  *   /rankings/cidades-veiculos-por-habitante/
@@ -2000,6 +2001,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-mais-carros/`,
       rotulo: "Estados com mais carros",
+    },
+    {
+      href: `${prefix}estados-carros-exclusivos/`,
+      rotulo: "Estados com mais carros exclusivos",
     },
     {
       href: `${prefix}estados-menos-carros/`,
@@ -10721,11 +10726,15 @@ export function gerarSeoEstatico({
       });
     }
     secoesExtraCarros.push({
-      titulo: "Ranking de cidades",
+      titulo: "Rankings de carros exclusivos",
       links: [
         {
           href: "../../rankings/cidades-carros-exclusivos/",
           rotulo: "Cidades com mais carros exclusivos",
+        },
+        {
+          href: "../../rankings/estados-carros-exclusivos/",
+          rotulo: "Estados com mais carros exclusivos",
         },
       ],
     });
@@ -10773,6 +10782,10 @@ export function gerarSeoEstatico({
         {
           href: "../../rankings/cidades-carros-exclusivos/",
           rotulo: "Cidades com mais carros exclusivos",
+        },
+        {
+          href: "../../rankings/estados-carros-exclusivos/",
+          rotulo: "Estados com mais carros exclusivos",
         },
         { href: "../../rankings/", rotulo: "Rankings" },
         { href: "../../comparar/", rotulo: "Comparar frotas" },
@@ -12133,6 +12146,10 @@ export function gerarSeoEstatico({
         rotulo: "Carros exclusivos",
       },
       {
+        href: "../estados-carros-exclusivos/",
+        rotulo: "Estados com mais carros exclusivos",
+      },
+      {
         href: "../cidades-mais-carros/",
         rotulo: "Cidades com mais carros",
       },
@@ -12143,6 +12160,7 @@ export function gerarSeoEstatico({
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("cidades-carros-exclusivos") &&
+          !l.href.includes("estados-carros-exclusivos") &&
           !l.href.includes("cidades-motos-exclusivas") &&
           !l.href.includes("cidades-mais-carros"),
       ),
@@ -12715,6 +12733,164 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-mais-carros/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/estados-carros-exclusivos/ ———
+  {
+    // Mesma agregação de `listarExclusivosNoEstado` usada em
+    // `/exclusivos/carros/<uf>/` — só o catálogo de carros exclusivos
+    // (nunca motos). Totais = soma real das marcas do catálogo por UF.
+    const lista = [...porUf.values()]
+      .map((agg) => {
+        const exc = listarExclusivosNoEstado({
+          marcas: exclusivosCarros,
+          porUfPorSlug: porUfPorSlugExclusivos,
+          uf: agg.uf,
+          nomesModelos: indice.modelos.nome,
+        });
+        const ufLower = agg.uf.toLowerCase();
+        return {
+          uf: agg.uf,
+          nome: agg.nome,
+          qtd: exc.total,
+          href: `../../exclusivos/carros/${ufLower}/`,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.qtd - a.qtd ||
+          a.nome.localeCompare(b.nome, "pt-BR") ||
+          a.uf.localeCompare(b.uf),
+      );
+    const lider = lista[0];
+    const h1 = "Estados com mais carros exclusivos no Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pelos carros exclusivos e de luxo registrados em ${competenciaRotulo} (SENATRAN) — Ferrari, Lamborghini, Porsche e outras marcas do catálogo de carros exclusivos. Recorte só de carros: motos exclusivas ficam em página separada.`;
+    const descricao = lider
+      ? `Estados com mais carros exclusivos no Brasil (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.qtd)} unidades.`
+      : `Estados com mais carros exclusivos e de luxo no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-carros-exclusivos/`;
+    const titulo =
+      "Estados com mais carros exclusivos no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e, i) => ({
+      rotulo: `${i + 1}. ${e.nome} (${e.uf})`,
+      total: e.qtd,
+      href: e.href,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual estado tem mais carros exclusivos no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.qtd)} carros exclusivos registrados — o mesmo recorte das páginas de carros exclusivos por estado do Quantos Carros.`
+          : "Consulte o ranking de carros exclusivos por estado do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Quais estados têm mais carros de luxo e superesportivos no Brasil?",
+        resposta: lider
+          ? `No recorte de carros exclusivos da SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) concentra a maior frota, com ${formatarNumero(lider.qtd)} unidades. O ranking cobre os 26 estados e o Distrito Federal com marcas como Ferrari, Lamborghini, Porsche e outras do catálogo de carros exclusivos.`
+          : "Consulte o ranking de carros exclusivos por estado no Quantos Carros.",
+      },
+      {
+        pergunta: "Este ranking mistura carros e motos exclusivas?",
+        resposta:
+          "Não. Esta página ordena os estados só pelos carros exclusivos. Motos exclusivas têm ranking e painel próprios.",
+      },
+      {
+        pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
+        resposta:
+          "Não. Modelos sem nome útil no RENAVAM ficam de fora das listas de destaque nas páginas de carros exclusivos. Os totais por estado somam as marcas do catálogo oficial SENATRAN.",
+      },
+      {
+        pergunta: "Posso abrir o painel interativo de carros exclusivos?",
+        resposta:
+          "Sim. Use o botão Abrir painel de carros exclusivos — com os mesmos dados oficiais.",
+      },
+    ];
+    const linksOutrosRankEstadosCarrosExc = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../../exclusivos/carros/",
+        rotulo: "Carros exclusivos",
+      },
+      {
+        href: "../cidades-carros-exclusivos/",
+        rotulo: "Cidades com mais carros exclusivos",
+      },
+      {
+        href: "../estados-mais-carros/",
+        rotulo: "Estados com mais carros",
+      },
+      {
+        href: "../cidades-motos-exclusivas/",
+        rotulo: "Cidades com mais motos exclusivas",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("estados-carros-exclusivos") &&
+          !l.href.includes("cidades-carros-exclusivos") &&
+          !l.href.includes("estados-mais-carros") &&
+          !l.href.includes("cidades-motos-exclusivas"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.qtd ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "carros exclusivos")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: `../../${HASH_EXCLUSIVOS_CARROS}`,
+          rotulo: "Abrir painel de carros exclusivos →",
+        },
+      ],
+      destaquesTitulo: "Estados por carros exclusivos",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Estados com mais carros exclusivos", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosCarrosExc,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: `../../${HASH_EXCLUSIVOS_CARROS}`,
+            rotulo: "Painel de carros exclusivos",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstadosCarrosExc,
+      ),
+      faq,
+      datasetNome: `Estados com mais carros exclusivos no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-carros-exclusivos/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -16855,6 +17031,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/cidades-carros-exclusivos/",
         rotulo: "Cidades com mais carros exclusivos",
+      },
+      {
+        href: "../rankings/estados-carros-exclusivos/",
+        rotulo: "Estados com mais carros exclusivos",
       },
       {
         href: "../rankings/cidades-motos-exclusivas/",
