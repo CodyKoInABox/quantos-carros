@@ -6,8 +6,11 @@ import { catalogoPadraoParser } from "./pesquisa-parser";
 import {
   gerarSugestoesPesquisa,
   htmlListaSugestoesPesquisa,
+  indiceAtivoSugestoesAposAtualizar,
+  moverIndiceSugestaoPesquisa,
   partesSugestaoPesquisa,
   rotuloFiltrosParser,
+  submitBuscaRapidaUsaSugestao,
 } from "./pesquisa-sugestoes";
 
 describe("gerarSugestoesPesquisa", () => {
@@ -172,6 +175,91 @@ describe("gerarSugestoesPesquisa", () => {
     expect(rotuloFiltrosParser({ resto: [], exclusivos: "motos" }, ctx)).toBe(
       "Motos exclusivas",
     );
+  });
+});
+
+describe("Enter/Buscar na busca rápida — sem pré-seleção automática", () => {
+  const cat = {
+    ...catalogoPadraoParser(),
+    municipios: new Map([
+      ["4106902", ["curitiba", "curitiba pr"]],
+      ["3509502", ["campinas", "campinas sp"]],
+    ]),
+  };
+  const ctx = {
+    tipos: [
+      { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+      { coluna: "MOTOCICLETA", rotulo: "Motocicleta" },
+      { coluna: "CAMINHAO", rotulo: "Caminhão" },
+    ],
+    ufs: { SP: "São Paulo", PR: "Paraná" },
+    municipios: {
+      "4106902": { nome: "Curitiba", uf: "PR" },
+      "3509502": { nome: "Campinas", uf: "SP" },
+    },
+  };
+
+  const frasesNl = [
+    "cidades com mais motos por habitante",
+    "comparar campinas e curitiba",
+    "cidades com mais caminhões",
+  ] as const;
+
+  it("não pré-seleciona a 1ª sugestão ao atualizar o listbox", () => {
+    expect(indiceAtivoSugestoesAposAtualizar(0)).toBe(-1);
+    expect(indiceAtivoSugestoesAposAtualizar(3)).toBe(-1);
+  });
+
+  it("Enter/Buscar sem ↑/↓ usam o texto (não a prévia Aplicar)", () => {
+    for (const q of frasesNl) {
+      const s = gerarSugestoesPesquisa(q, cat, ctx);
+      // Frases NL costumam gerar "Aplicar: …" parcial — o bug era interceptá-la.
+      expect(s.length, q).toBeGreaterThan(0);
+      expect(s[0]!.tipo, q).toBe("aplicar");
+      const ativo = indiceAtivoSugestoesAposAtualizar(s.length);
+      expect(ativo, q).toBe(-1);
+      expect(submitBuscaRapidaUsaSugestao(true, ativo), q).toBe(false);
+      expect(submitBuscaRapidaUsaSugestao(false, 0), q).toBe(false);
+    }
+  });
+
+  it("↓ + Enter aplica a sugestão destacada explicitamente", () => {
+    const s = gerarSugestoesPesquisa(
+      "cidades com mais motos por habitante",
+      cat,
+      ctx,
+    );
+    expect(s.length).toBeGreaterThan(0);
+    let ativo = indiceAtivoSugestoesAposAtualizar(s.length);
+    expect(submitBuscaRapidaUsaSugestao(true, ativo)).toBe(false);
+    ativo = moverIndiceSugestaoPesquisa(ativo, 1, s.length);
+    expect(ativo).toBe(0);
+    expect(submitBuscaRapidaUsaSugestao(true, ativo)).toBe(true);
+    expect(s[ativo]!.tipo).toBe("aplicar");
+  });
+
+  it("moverIndiceSugestaoPesquisa: ↑ sem destaque vai à última opção", () => {
+    expect(moverIndiceSugestaoPesquisa(-1, -1, 4)).toBe(3);
+    expect(moverIndiceSugestaoPesquisa(0, -1, 4)).toBe(3);
+    expect(moverIndiceSugestaoPesquisa(3, 1, 4)).toBe(0);
+    expect(moverIndiceSugestaoPesquisa(-1, 1, 0)).toBe(-1);
+  });
+
+  it("html sem destaque: nenhuma opção aria-selected=true", () => {
+    const html = htmlListaSugestoesPesquisa(
+      [
+        {
+          id: "aplicar",
+          tipo: "aplicar",
+          rotulo: "Aplicar: Motocicleta",
+          filtros: { resto: [], tipo: "motocicleta" },
+        },
+      ],
+      indiceAtivoSugestoesAposAtualizar(1),
+    );
+    expect(html).toContain('aria-selected="false"');
+    expect(html).not.toContain('aria-selected="true"');
+    expect(html).not.toContain(" ativa");
   });
 });
 

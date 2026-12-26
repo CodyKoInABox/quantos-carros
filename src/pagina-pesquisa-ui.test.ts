@@ -2,10 +2,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
+  hashRankingMunicipiosTipoIntencao,
   interpretarIntencaoBuscaGlobal,
 } from "./busca-global-intencao";
-import type { Municipios } from "./dados";
-import { formatarPctFrotaPesquisa } from "./pagina-pesquisa";
+import type { Dados, Municipios } from "./dados";
+import {
+  formatarPctFrotaPesquisa,
+  hrefIntencaoEstruturalPesquisa,
+} from "./pagina-pesquisa";
 import {
   ESTADO_PESQUISA_PADRAO,
   hashConsultaNaturalPendente,
@@ -18,6 +22,10 @@ import {
   htmlGaleriaExemplosPesquisa,
 } from "./pesquisa-exemplos";
 import { catalogoPadraoParser } from "./pesquisa-parser";
+import {
+  indiceAtivoSugestoesAposAtualizar,
+  submitBuscaRapidaUsaSugestao,
+} from "./pesquisa-sugestoes";
 import { pctDaFrota } from "./selecao";
 
 const src = readFileSync(
@@ -135,6 +143,21 @@ describe("visual moderno de #/pesquisa", () => {
     expect(src).toContain("criarIndiceVeiculos");
   });
 
+  it("busca rápida: Enter/Buscar sem ↑/↓ usam o texto (não pré-selecionam Aplicar)", () => {
+    expect(src).toContain("indiceAtivoSugestoesAposAtualizar");
+    expect(src).toContain("submitBuscaRapidaUsaSugestao");
+    expect(src).toContain("moverIndiceSugestaoPesquisa");
+    expect(src).toContain("submeterBuscaRapida");
+    // Regressão: não voltar a pré-selecionar a 1ª sugestão.
+    expect(src).not.toMatch(/ativo\s*=\s*sugestoes\.length\s*\?\s*0\s*:\s*-1/);
+  });
+
+  it("mobile ≤600px: botão Buscar acima do dropdown de sugestões", () => {
+    expect(modernaCss).toMatch(
+      /@media \(max-width:\s*600px\)[\s\S]*\.pq-buscar-btn[\s\S]*z-index:\s*50/,
+    );
+  });
+
   it("expõe atalho clicável “cidades com mais motos por habitante” → ranking densidades", () => {
     const href = HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO;
     expect(href).toBe("#/ranking/municipios?indicador=motocicletas-por-mil");
@@ -189,6 +212,50 @@ describe("visual moderno de #/pesquisa", () => {
     expect(modernaCss).toContain('data-tema="escuro"');
     expect(modernaCss).toContain('html[data-tema="escuro"]');
     expect(modernaCss).toContain("@media (max-width: 360px)");
+  });
+});
+
+describe("#pq-busca-rapida — Enter / Buscar com intenção natural", () => {
+  const municipios: Municipios = {
+    "4106902": { nome: "Curitiba", uf: "PR", populacao: 1_800_000 },
+    "3509502": { nome: "Campinas", uf: "SP", populacao: 1_200_000 },
+    "3550308": { nome: "São Paulo", uf: "SP", populacao: 12_000_000 },
+  };
+  const dados = {
+    meta: {
+      tipos: [
+        { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+        { coluna: "MOTOCICLETA", rotulo: "Motocicleta" },
+        { coluna: "CAMINHAO", rotulo: "Caminhão" },
+      ],
+      ufs: { SP: "São Paulo", PR: "Paraná" },
+    },
+    municipios,
+  } as unknown as Dados;
+
+  it.each([
+    [
+      "cidades com mais motos por habitante",
+      HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
+    ],
+    ["comparar campinas e curitiba", "#/comparar?cidades=3509502,4106902"],
+    [
+      "cidades com mais caminhões",
+      hashRankingMunicipiosTipoIntencao("caminhao"),
+    ],
+  ] as const)(
+    "Enter/Buscar em %j → %s (texto, sem sugestão pré-selecionada)",
+    (q, href) => {
+      const ativo = indiceAtivoSugestoesAposAtualizar(3);
+      expect(submitBuscaRapidaUsaSugestao(true, ativo)).toBe(false);
+      expect(hrefIntencaoEstruturalPesquisa(q, dados, null)).toBe(href);
+    },
+  );
+
+  it("↓ + Enter numa sugestão: submit usa a sugestão destacada", () => {
+    expect(submitBuscaRapidaUsaSugestao(true, 0)).toBe(true);
+    expect(submitBuscaRapidaUsaSugestao(true, 2)).toBe(true);
+    expect(submitBuscaRapidaUsaSugestao(false, 0)).toBe(false);
   });
 });
 

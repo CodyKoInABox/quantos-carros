@@ -474,7 +474,10 @@ html[data-tema="escuro"] .pq-moderna .pq-exemplo-chip:hover {
     padding: 0.4rem;
   }
 
+  /* Acima de .pq-busca-sugestoes (z-index: 40): o dropdown não engole o toque. */
   .pq-moderna .pq-buscar-btn {
+    position: relative;
+    z-index: 50;
     flex: 1 1 100%;
     min-height: 48px;
   }

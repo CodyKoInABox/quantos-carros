@@ -108,6 +108,9 @@ import {
 import {
   gerarSugestoesPesquisa,
   htmlListaSugestoesPesquisa,
+  indiceAtivoSugestoesAposAtualizar,
+  moverIndiceSugestaoPesquisa,
+  submitBuscaRapidaUsaSugestao,
   type CtxRotulosSugestao,
   type SugestaoPesquisa,
 } from "./pesquisa-sugestoes";
@@ -233,7 +236,7 @@ function catalogoComMunicipios(
  * `"ferrari vs porsche"` (só marca) ou `"comparar sp e rj"` (só UF).
  * Não inclui páginas temáticas de combustível/cores (ficam no parser local).
  */
-function hrefIntencaoEstruturalPesquisa(
+export function hrefIntencaoEstruturalPesquisa(
   texto: string,
   dados: Dados,
   indice: IndiceMM | null,
@@ -1720,7 +1723,9 @@ function ligarBuscaRapidaAutocomplete(
 
   const atualizarSugestoes = () => {
     sugestoes = gerarSugestoesPesquisa(buscaRapida.value, catDe(), ctxSug);
-    ativo = sugestoes.length ? 0 : -1;
+    // Sem pré-selecionar a 1ª opção — Enter/Buscar usam o texto digitado
+    // até o usuário destacar uma sugestão com ↑/↓.
+    ativo = indiceAtivoSugestoesAposAtualizar(sugestoes.length);
     pintarLista();
   };
 
@@ -1730,6 +1735,19 @@ function ligarBuscaRapidaAutocomplete(
       atualizarSugestoes,
       DEBOUNCE_SUGESTOES_MS,
     );
+  };
+
+  const submeterBuscaRapida = () => {
+    if (
+      submitBuscaRapidaUsaSugestao(!lista.hidden, ativo) &&
+      sugestoes[ativo]
+    ) {
+      aplicarSugestao(sugestoes[ativo]!);
+      fecharLista();
+      return;
+    }
+    aplicarTexto(buscaRapida.value);
+    fecharLista();
   };
 
   buscaRapida.addEventListener("input", agendarSugestoes);
@@ -1742,17 +1760,20 @@ function ligarBuscaRapidaAutocomplete(
     if (key === "ArrowDown") {
       if (!sugestoes.length) {
         atualizarSugestoes();
-        return;
+        if (!sugestoes.length) return;
       }
       ev.preventDefault();
-      ativo = (ativo + 1) % sugestoes.length;
+      ativo = moverIndiceSugestaoPesquisa(ativo, 1, sugestoes.length);
       pintarLista();
       return;
     }
     if (key === "ArrowUp") {
-      if (!sugestoes.length) return;
+      if (!sugestoes.length) {
+        atualizarSugestoes();
+        if (!sugestoes.length) return;
+      }
       ev.preventDefault();
-      ativo = (ativo - 1 + sugestoes.length) % sugestoes.length;
+      ativo = moverIndiceSugestaoPesquisa(ativo, -1, sugestoes.length);
       pintarLista();
       return;
     }
@@ -1765,13 +1786,7 @@ function ligarBuscaRapidaAutocomplete(
     }
     if (key === "Enter") {
       ev.preventDefault();
-      if (!lista.hidden && ativo >= 0 && sugestoes[ativo]) {
-        aplicarSugestao(sugestoes[ativo]!);
-        fecharLista();
-        return;
-      }
-      aplicarTexto(buscaRapida.value);
-      fecharLista();
+      submeterBuscaRapida();
     }
   });
 
@@ -1795,16 +1810,13 @@ function ligarBuscaRapidaAutocomplete(
     }, 120);
   });
 
+  // No mobile o listbox absoluto pode sobrepor o botão; z-index em
+  // .pq-buscar-btn (pesquisa-moderna.css ≤600px) garante que o clique
+  // chegue aqui em vez de numa sugestão.
   container
     .querySelector("[data-pq-aplicar-busca]")
     ?.addEventListener("click", () => {
-      if (!lista.hidden && ativo >= 0 && sugestoes[ativo]) {
-        aplicarSugestao(sugestoes[ativo]!);
-        fecharLista();
-        return;
-      }
-      aplicarTexto(buscaRapida.value);
-      fecharLista();
+      submeterBuscaRapida();
     });
 }
 
