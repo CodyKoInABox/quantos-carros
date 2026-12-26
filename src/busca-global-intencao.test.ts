@@ -38,6 +38,9 @@ import {
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+  hashRankingEstadosComRegiaoIntencao,
+  hashRankingMunicipiosComRegiaoIntencao,
+  hashRankingMunicipiosComUfIntencao,
   hashRankingMunicipiosIndicadorComUfIntencao,
   temIntencaoCrescimentoRankingTokens,
   temIntencaoPorHabitanteTokens,
@@ -492,6 +495,70 @@ describe("detectarPaginasIntencao", () => {
         HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
         "SP",
       ),
+    ).toBeNull();
+    // Helpers generalizados: UF/região em qualquer ranking territorial.
+    expect(
+      hashRankingMunicipiosComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_INTENCAO,
+        "SP",
+      ),
+    ).toBe("#/ranking/municipios?uf=sp");
+    expect(
+      hashRankingMunicipiosComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+        "MG",
+      ),
+    ).toBe("#/ranking/municipios?tipo=motocicleta&uf=mg");
+    expect(
+      hashRankingMunicipiosComUfIntencao(
+        hashRankingMunicipiosTipoIntencao("caminhao"),
+        "PR",
+      ),
+    ).toBe("#/ranking/municipios?tipo=caminhao&uf=pr");
+    expect(
+      hashRankingMunicipiosComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+        "SP",
+      ),
+    ).toBe("#/ranking/municipios?indicador=automoveis-por-mil&uf=sp");
+    expect(
+      hashRankingMunicipiosComRegiaoIntencao(
+        HASH_RANKING_MUNICIPIOS_INTENCAO,
+        "sudeste",
+      ),
+    ).toBe("#/ranking/municipios?regiao=sudeste");
+    expect(
+      hashRankingMunicipiosComRegiaoIntencao(
+        HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+        "nordeste",
+      ),
+    ).toBe("#/ranking/municipios?tipo=motocicleta&regiao=nordeste");
+    expect(
+      hashRankingEstadosComRegiaoIntencao(
+        HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
+        "nordeste",
+      ),
+    ).toBe("#/ranking/estados?tipo=motocicleta&regiao=nordeste");
+    expect(
+      hashRankingEstadosComRegiaoIntencao(
+        HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
+        "sul",
+      ),
+    ).toBe("#/ranking/estados?indicador=automoveis-por-mil&regiao=sul");
+    expect(
+      hashRankingEstadosComRegiaoIntencao(
+        HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
+        "sudeste",
+      ),
+    ).toBe("#/ranking/estados?indicador=eletricos&regiao=sudeste");
+    expect(
+      hashRankingMunicipiosComRegiaoIntencao(
+        HASH_RANKING_MUNICIPIOS_INTENCAO,
+        "atlantida",
+      ),
+    ).toBeNull();
+    expect(
+      hashRankingMunicipiosComUfIntencao("#/ranking/municipios?uf=sp", "MG"),
     ).toBeNull();
   });
 
@@ -1485,7 +1552,7 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
         ctx,
       ).paginasPrioritarias,
     ).toEqual([
-      hashRankingMunicipiosIndicadorComUfIntencao(
+      hashRankingMunicipiosComUfIntencao(
         HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
         "SP",
       ),
@@ -1494,7 +1561,7 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       interpretarIntencaoBuscaGlobal("cidades de sc que mais cresceram", ctx)
         .paginasPrioritarias,
     ).toEqual([
-      hashRankingMunicipiosIndicadorComUfIntencao(
+      hashRankingMunicipiosComUfIntencao(
         HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
         "SC",
       ),
@@ -1532,6 +1599,149 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       interpretarIntencaoBuscaGlobal("crescimento da frota no brasil", ctx)
         .paginasPrioritarias,
     ).toEqual([HASH_BRASIL_HISTORICO_INTENCAO]);
+  });
+
+  it("ranking territorial + UF/região → query real (hashRankingMunicipios/Estados)", () => {
+    // Municípios + UF.
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades de sp com mais carros", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_INTENCAO,
+        "SP",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades de mg com mais motos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+        "MG",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades do pr com mais caminhões", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComUfIntencao(
+        hashRankingMunicipiosTipoIntencao("caminhao"),
+        "PR",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades de sc com mais caminhonetes", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComUfIntencao(
+        hashRankingMunicipiosTipoIntencao("caminhonete"),
+        "SC",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades da ba com mais ônibus", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComUfIntencao(
+        hashRankingMunicipiosTipoIntencao("onibus"),
+        "BA",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades de sp com mais carros por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+        "SP",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades do ce com mais motos por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComUfIntencao(
+        HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
+        "CE",
+      ),
+    ]);
+    // Municípios + região (sem UF).
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades do sudeste com mais carros", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComRegiaoIntencao(
+        HASH_RANKING_MUNICIPIOS_INTENCAO,
+        "sudeste",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades do nordeste com mais motos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComRegiaoIntencao(
+        HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+        "nordeste",
+      ),
+    ]);
+    // Estados + região.
+    expect(
+      interpretarIntencaoBuscaGlobal("estados do nordeste com mais motos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingEstadosComRegiaoIntencao(
+        HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
+        "nordeste",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados do sul com mais carros por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingEstadosComRegiaoIntencao(
+        HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
+        "sul",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados do sudeste com mais carros elétricos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingEstadosComRegiaoIntencao(
+        HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
+        "sudeste",
+      ),
+    ]);
+    // Não-regressão: sem ranking → lugar/temática; MM por UF intacto.
+    expect(
+      interpretarIntencaoBuscaGlobal("quantos carros em sp", ctx)
+        .paginasPrioritarias,
+    ).toEqual([]);
+    expect(
+      interpretarIntencaoBuscaGlobal("quantos carros em sp", ctx)
+        .localCandidato,
+    ).toBe("sp");
+    expect(
+      interpretarIntencaoBuscaGlobal("quantas motos no nordeste", ctx)
+        .paginasPrioritarias,
+    ).toEqual([]);
+    expect(
+      interpretarIntencaoBuscaGlobal("quantas motos no nordeste", ctx)
+        .localCandidato,
+    ).toBe("nordeste");
+    expect(
+      interpretarIntencaoBuscaGlobal("marcas mais registradas em sp", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashRankingMmUfIntencao("SP", HASH_RANKING_MARCAS_INTENCAO)]);
   });
 
   it("tipo SENATRAN + território → temática local (não ranking nacional)", () => {

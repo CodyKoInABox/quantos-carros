@@ -1495,6 +1495,57 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("cidades de sc que mais cresceram", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?indicador=crescimento&uf=sc");
+    // Ranking territorial + UF/região (query real de hashRanking*).
+    expect(buscarGlobal("cidades de sp com mais carros", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?uf=sp",
+    );
+    expect(buscarGlobal("cidades de mg com mais motos", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?tipo=motocicleta&uf=mg",
+    );
+    expect(
+      buscarGlobal("cidades do pr com mais caminhões", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhao&uf=pr");
+    expect(
+      buscarGlobal("cidades de sc com mais caminhonetes", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhonete&uf=sc");
+    expect(buscarGlobal("cidades da ba com mais ônibus", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?tipo=onibus&uf=ba",
+    );
+    expect(
+      buscarGlobal("cidades de sp com mais carros por habitante", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=automoveis-por-mil&uf=sp");
+    expect(
+      buscarGlobal("cidades do ce com mais motos por habitante", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=motocicletas-por-mil&uf=ce");
+    expect(
+      buscarGlobal("cidades do sudeste com mais carros", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?regiao=sudeste");
+    expect(
+      buscarGlobal("cidades do nordeste com mais motos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=motocicleta&regiao=nordeste");
+    expect(
+      buscarGlobal("estados do nordeste com mais motos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=motocicleta&regiao=nordeste");
+    expect(
+      buscarGlobal("estados do sul com mais carros por habitante", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/estados?indicador=automoveis-por-mil&regiao=sul");
+    expect(
+      buscarGlobal("estados do sudeste com mais carros elétricos", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/estados?indicador=eletricos&regiao=sudeste");
+    // Sem ranking: lugar / MM por UF intactos.
+    expect(buscarGlobal("quantos carros em sp", ctxNl)[0]?.href).toBe(
+      "#/estado/SP",
+    );
+    expect(buscarGlobal("quantas motos no nordeste", ctxNl)[0]?.href).toMatch(
+      /^#\/(regiao\/nordeste|pesquisa)/,
+    );
+    expect(buscarGlobal("marcas mais registradas em sp", ctxNl)[0]?.href).toBe(
+      "#/ranking/sp?tipo=marcas",
+    );
     // Sem ranking: elétricos / crescimento seguem temáticos.
     expect(buscarGlobal("carros eletricos no brasil", ctxNl)[0]?.href).toBe(
       "#/brasil/combustivel",
