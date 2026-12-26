@@ -1743,6 +1743,12 @@ describe("seo-meta — metadados por rota", () => {
         descricao: /crescimento da frota/i,
         url: URL_CANONICA + "rankings/estados-crescimento-frota/",
       },
+      {
+        hash: "#/ranking/estados?indicador=motos-pct",
+        titulo: /% de motos na frota/i,
+        descricao: /motocicletas na frota/i,
+        url: URL_CANONICA + "rankings/estados-proporcao-motos/",
+      },
     ];
 
     const titulos = new Set<string>();
@@ -2141,6 +2147,33 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/crescimento da frota/i);
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "#/ranking/estados?indicador=crescimento",
+    );
+
+    // motos-pct (estados) sem filtro → página estática; com região → hash SPA.
+    // Municípios · motos-pct permanece hash (página estática em PR paralelo).
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=motos-pct",
+    });
+    expect(doc.title).toMatch(/% de motos na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-motos/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=motos-pct&regiao=sudeste",
+    });
+    expect(doc.title).toMatch(/% de motos na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?indicador=motos-pct",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=motos-pct",
+    });
+    expect(doc.title).toMatch(/% de motos na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?indicador=motos-pct",
     );
 
     attrs.clear();
@@ -3274,6 +3307,20 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     ]);
     expect(crescimentoEst?.at(-1)?.url).toBe(
       URL_CANONICA + "rankings/estados-crescimento-frota/",
+    );
+
+    const motosPctEst = breadcrumbPorRota(
+      lerRota("#/ranking/estados?indicador=motos-pct"),
+      { hash: "#/ranking/estados?indicador=motos-pct" },
+    );
+    expect(motosPctEst?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Estados",
+      "% de motos",
+    ]);
+    expect(motosPctEst?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-motos/",
     );
   });
 
