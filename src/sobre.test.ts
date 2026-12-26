@@ -223,7 +223,7 @@ describe("página sobre", () => {
     expect(html).toContain("SENATRAN");
     expect(html).toContain("IBGE");
     expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
-    expect(html).toContain("sem inventar a interseção entre dimensões");
+    expect(html).toContain("sem cruzar dimensões diferentes entre si");
     expect(html).toContain("100% no navegador");
     expect(html).toContain("sem rastreadores");
     expect(html).toContain("GPL-3.0");
@@ -234,7 +234,7 @@ describe("página sobre", () => {
     expect(html).toContain("base principal de frota municipal");
     expect(html).toContain("base de características da frota");
     expect(html).toContain("índice de marcas e modelos");
-    expect(html).toContain("sem inventar a interseção entre dimensões");
+    expect(html).toContain("sem cruzar dimensões diferentes entre si");
     expect(html).toContain("perfil local SENATRAN");
     expect(html).toContain("cartograma de 27 UFs");
     expect(html).toContain("filtros sincronizados na URL");
@@ -351,12 +351,13 @@ describe("página sobre", () => {
   });
 
   it("documenta Pesquisa avançada (NL, chips, cartograma, Ver no mapa) e UX recente (#524–#545)", () => {
-    expect(html).toContain("linguagem natural em PT-BR");
+    expect(html).toContain("linguagem natural em português");
     expect(html).toContain("autocomplete e chips removíveis");
     expect(html).toContain("compara 2 locais");
     expect(html).toContain("cartograma das 27 UFs");
     expect(html).toContain("Ver no mapa");
-    expect(html).toContain("sem cruzamentos inventados");
+    expect(html).toContain("totais oficiais publicados pela SENATRAN");
+    expect(html).not.toContain("sem cruzamentos inventados");
     expect(html).toContain("barra de navegação inferior fixa");
     expect(html).toContain("cartão rápido");
     expect(html).toContain("Web Share API");
@@ -365,7 +366,8 @@ describe("página sobre", () => {
     expect(html).toContain("resumo de idade da frota");
     expect(html).toContain("mini-barras proporcionais");
     expect(html).toContain("manifest.webmanifest");
-    expect(html).toContain("até 20 em qc-favoritos");
+    expect(html).toContain("favoritos salvos no navegador (até 20 itens)");
+    expect(html).not.toContain("até 20 em qc-favoritos");
     // Acorde g inclui pesquisa (g p) e exclusivos (g x).
     expect(html).toContain(
       "exclusivos com <kbd>g</kbd> <kbd>x</kbd>, pesquisa com <kbd>g</kbd> <kbd>p</kbd>, sobre)",
@@ -1274,13 +1276,13 @@ describe("página sobre", () => {
     );
     expect(html).toContain("<kbd>i</kbd> Inverter ordem");
     expect(html).toContain(
-      "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em #/exclusivos)",
+      "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em Exclusivos)",
     );
     expect(html).toContain(
       "<kbd>m</kbd> Alternar Ignorar &quot;Sem modelo informado&quot; (cede a <kbd>g</kbd> <kbd>m</kbd> Mapa)",
     );
     expect(html).toContain(
-      "<kbd>v</kbd> favoritar ou desfavoritar a cidade atual (#/municipio/&lt;ibge&gt; ou seleção do mapa)",
+      "<kbd>v</kbd> favoritar ou desfavoritar a cidade atual (na página do município ou na seleção do mapa)",
     );
     expect(html).toContain("<kbd>t</kbd> tema");
     expect(html).toContain("<kbd>l</kbd> copiar link");
@@ -1389,7 +1391,7 @@ describe("página sobre", () => {
       "botão Aleatório, que sorteia entre os presets visíveis sem repetir o atual (também pelo atalho <kbd>s</kbd>)",
     );
     expect(html).toContain(
-      "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em #/exclusivos) ou, no mapa, Aleatório dos presets rápidos",
+      "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em Exclusivos) ou, no mapa, Aleatório dos presets rápidos",
     );
 
     const readme = readFileSync(
