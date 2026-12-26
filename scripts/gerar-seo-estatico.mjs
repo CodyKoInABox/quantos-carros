@@ -5443,7 +5443,7 @@ export function gerarSeoEstatico({
       ]);
       const h1 =
         "Quantos carros elétricos, híbridos, flex e a gasolina existem no Brasil";
-      const lead = `Distribuição oficial da frota nacional por combustível em ${competenciaRotulo}, segundo dados abertos da SENATRAN (dimensão combustível / d_combustivel).`;
+      const lead = `Distribuição oficial da frota nacional por combustível em ${competenciaRotulo}, segundo dados abertos da SENATRAN (planilha oficial de combustíveis).`;
       const descricao = lider
         ? `Frota por combustível no Brasil (${competenciaRotulo}, SENATRAN): ${lider.rotulo} lidera com ${formatarNumero(lider.total)}. Elétricos, híbridos, flex, gasolina e diesel com números oficiais.`
         : `Distribuição oficial da frota por combustível no Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -5548,7 +5548,7 @@ export function gerarSeoEstatico({
     {
       const lider = itensCores[0];
       const h1 = "Qual a cor de carro mais comum no Brasil";
-      const lead = `Distribuição oficial da frota nacional por cor em ${competenciaRotulo}, segundo dados abertos da SENATRAN (dimensão cor / c_cor).`;
+      const lead = `Distribuição oficial da frota nacional por cor em ${competenciaRotulo}, segundo dados abertos da SENATRAN (planilha oficial de cores).`;
       const descricao = lider
         ? `Cor de carro mais comum no Brasil (${competenciaRotulo}, SENATRAN): ${lider.rotulo} com ${formatarNumero(lider.total)} veículos.`
         : `Distribuição oficial das cores da frota no Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -5658,7 +5658,7 @@ export function gerarSeoEstatico({
       const semAno = itensAnos.find((a) => a.ano === 0);
       const h1 =
         "Qual a idade da frota de veículos no Brasil (por ano de fabricação)";
-      const lead = `Distribuição oficial da frota nacional por ano de fabricação em ${competenciaRotulo}, segundo dados abertos da SENATRAN (ano_fabricacao / f_ano_fab_mod).`;
+      const lead = `Distribuição oficial da frota nacional por ano de fabricação em ${competenciaRotulo}, segundo dados abertos da SENATRAN (planilha oficial de ano de fabricação).`;
       const descricao = lider
         ? `Idade da frota no Brasil por ano de fabricação (${competenciaRotulo}, SENATRAN): o ano ${lider.rotulo} concentra ${formatarNumero(lider.total)} veículos.`
         : `Distribuição oficial por ano de fabricação no Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -6252,7 +6252,7 @@ export function gerarSeoEstatico({
         },
         {
           pergunta: `Como a frota por combustível de ${nome} se compara ao Brasil?`,
-          resposta: `Os números de ${nome} vêm da dimensão combustível da UF (mesma fonte SENATRAN / d_combustivel). Compare com a distribuição nacional em /brasil/combustivel/.`,
+          resposta: `Os números de ${nome} vêm da dimensão combustível da UF (mesma fonte SENATRAN — planilha oficial de combustíveis). Compare com a distribuição nacional em /brasil/combustivel/.`,
         },
       ];
       const destaques = itensCombustivel.map((c) => {
@@ -6390,7 +6390,7 @@ export function gerarSeoEstatico({
         },
         {
           pergunta: `Como a frota por cor de ${nome} se compara ao Brasil?`,
-          resposta: `Os números de ${nome} vêm da dimensão cor da UF (mesma fonte SENATRAN / c_cor). Compare com a distribuição nacional em /brasil/cores/.`,
+          resposta: `Os números de ${nome} vêm da dimensão cor da UF (mesma fonte SENATRAN — planilha oficial de cores). Compare com a distribuição nacional em /brasil/cores/.`,
         },
       ];
       const destaques = itensCoresUf.map((c) => {
@@ -6532,7 +6532,7 @@ export function gerarSeoEstatico({
         },
         {
           pergunta: `Como a frota por ano de fabricação de ${nome} se compara ao Brasil?`,
-          resposta: `Os números de ${nome} vêm da dimensão ano_fabricacao da UF (mesma fonte SENATRAN / f_ano_fab_mod). Compare com a distribuição nacional em /brasil/ano-fabricacao/.`,
+          resposta: `Os números de ${nome} vêm da dimensão de ano de fabricação da UF (mesma fonte SENATRAN — planilha oficial de ano de fabricação). Compare com a distribuição nacional em /brasil/ano-fabricacao/.`,
         },
       ];
       const destaques = itensAnosUf.map((a) => {
@@ -8640,7 +8640,7 @@ export function gerarSeoEstatico({
           ? [
               {
                 pergunta: `Quantos carros elétricos há no ${regiao.nome}?`,
-                resposta: `Segundo a SENATRAN (${competenciaRotulo}), no ${regiao.nome} há ${formatarNumero(qEletricos)} veículos em categorias elétricas oficiais e ${formatarNumero(qHibridos)} em categorias híbridas oficiais (mesma planilha de combustível / d_combustivel — sem cruzar outras dimensões).`,
+                resposta: `Segundo a SENATRAN (${competenciaRotulo}), no ${regiao.nome} há ${formatarNumero(qEletricos)} veículos em categorias elétricas oficiais e ${formatarNumero(qHibridos)} em categorias híbridas oficiais (mesma planilha oficial de combustíveis da SENATRAN — sem cruzar outras dimensões).`,
               },
             ]
           : []),
@@ -8827,7 +8827,7 @@ export function gerarSeoEstatico({
           ? [
               {
                 pergunta: `Quantos veículos brancos há no ${regiao.nome}?`,
-                resposta: `Segundo a SENATRAN (${competenciaRotulo}), no ${regiao.nome} há ${formatarNumero(qBranca)} veículos na cor branca (mesma planilha de cor / c_cor — sem cruzar outras dimensões).`,
+                resposta: `Segundo a SENATRAN (${competenciaRotulo}), no ${regiao.nome} há ${formatarNumero(qBranca)} veículos na cor branca (mesma planilha oficial de cores da SENATRAN — sem cruzar outras dimensões).`,
               },
             ]
           : []),
@@ -10498,7 +10498,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "Os números misturam carros e motos exclusivas?",
         resposta:
-          "Não. Esta página e o painel `#/exclusivos` tratam só carros exclusivos. Motos exclusivas ficam em página e aba separadas (`#/exclusivos?cat=motos-exclusivas`).",
+          "Não. Esta página e o painel interativo de exclusivos tratam só carros exclusivos. Motos exclusivas ficam em página e aba separadas.",
       },
       {
         pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
@@ -10672,7 +10672,7 @@ export function gerarSeoEstatico({
       {
         pergunta: `Os números misturam carros e motos exclusivas no ${regiao.nome}?`,
         resposta:
-          "Não. Esta página e o painel `#/exclusivos?regiao=` tratam só carros exclusivos na região. Motos exclusivas ficam em página e aba separadas.",
+          "Não. Esta página e o painel interativo de exclusivos filtrado por região tratam só carros exclusivos na região. Motos exclusivas ficam em página e aba separadas.",
       },
       {
         pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
@@ -10796,7 +10796,7 @@ export function gerarSeoEstatico({
       {
         pergunta: `Os números misturam carros e motos exclusivas em ${nome}?`,
         resposta:
-          "Não. Esta página e o painel `#/exclusivos?uf=` tratam só carros exclusivos no estado. Motos exclusivas ficam em página e aba separadas.",
+          "Não. Esta página e o painel interativo de exclusivos filtrado por estado tratam só carros exclusivos no estado. Motos exclusivas ficam em página e aba separadas.",
       },
       {
         pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
@@ -10947,7 +10947,7 @@ export function gerarSeoEstatico({
       {
         pergunta: `Os números misturam carros e motos exclusivas em ${cid.nome}?`,
         resposta:
-          "Não. Esta página e o painel `#/exclusivos?cidade=` tratam só carros exclusivos no município. Motos exclusivas ficam em página e aba separadas.",
+          "Não. Esta página e o painel interativo de exclusivos filtrado por município tratam só carros exclusivos no município. Motos exclusivas ficam em página e aba separadas.",
       },
       {
         pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
@@ -11093,7 +11093,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "Os números misturam motos e carros exclusivos?",
         resposta:
-          "Não. Esta página e o painel `#/exclusivos?cat=motos-exclusivas` tratam só motos exclusivas. Carros exclusivos ficam em página e aba separadas (`#/exclusivos`).",
+          "Não. Esta página e o painel interativo de motos exclusivas tratam só motos. Carros exclusivos ficam em página e aba separadas.",
       },
       {
         pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
@@ -11267,7 +11267,7 @@ export function gerarSeoEstatico({
       {
         pergunta: `Os números misturam motos e carros exclusivos no ${regiao.nome}?`,
         resposta:
-          "Não. Esta página e o painel `#/exclusivos?cat=motos-exclusivas&regiao=` tratam só motos exclusivas na região. Carros exclusivos ficam em página e aba separadas.",
+          "Não. Esta página e o painel interativo de motos exclusivas filtrado por região tratam só motos na região. Carros exclusivos ficam em página e aba separadas.",
       },
       {
         pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
@@ -11391,7 +11391,7 @@ export function gerarSeoEstatico({
       {
         pergunta: `Os números misturam motos e carros exclusivos em ${nome}?`,
         resposta:
-          "Não. Esta página e o painel `#/exclusivos?cat=motos-exclusivas&uf=` tratam só motos exclusivas no estado. Carros exclusivos ficam em página e aba separadas.",
+          "Não. Esta página e o painel interativo de motos exclusivas filtrado por estado tratam só motos no estado. Carros exclusivos ficam em página e aba separadas.",
       },
       {
         pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
@@ -11542,7 +11542,7 @@ export function gerarSeoEstatico({
       {
         pergunta: `Os números misturam motos e carros exclusivos em ${cid.nome}?`,
         resposta:
-          "Não. Esta página e o painel `#/exclusivos?cat=motos-exclusivas&cidade=` tratam só motos exclusivas no município. Carros exclusivos ficam em página e aba separadas.",
+          "Não. Esta página e o painel interativo de motos exclusivas filtrado por município tratam só motos no município. Carros exclusivos ficam em página e aba separadas.",
       },
       {
         pergunta: "As listas de modelos incluem entradas genéricas do RENAVAM?",
@@ -11802,7 +11802,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "Posso abrir o ranking interativo de municípios?",
         resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios` com os mesmos dados oficiais.",
+          "Sim. Use o botão Abrir painel interativo completo — com os mesmos dados oficiais.",
       },
     ];
     const linksOutrosRankCidadesCarros = [
@@ -11882,7 +11882,7 @@ export function gerarSeoEstatico({
     });
     const lider = lista[0];
     const h1 = "Cidades com menos carros do Brasil";
-    const lead = `Top ${formatarNumero(lista.length)} municípios com menor frota total registrada em ${competenciaRotulo} (SENATRAN). Critério idêntico a #/ranking/municipios?ord=valor-asc (indicador frota total, tipo TOTAL, ordem crescente por valor): coluna TOTAL — desempate por nome A–Z e código IBGE. Sem cruzar outras planilhas; população IBGE entra só como coluna informativa na tabela.`;
+    const lead = `Top ${formatarNumero(lista.length)} municípios com menor frota total registrada em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo (frota total, ordem crescente por valor): coluna TOTAL — desempate por nome A–Z e código IBGE. Sem cruzar outras planilhas; população IBGE entra só como coluna informativa na tabela.`;
     const descricao = lider
       ? `Cidades com menos carros (${competenciaRotulo}): ${lider.nome} (${lider.uf}) tem a menor frota, com ${formatarNumero(lider.total)} veículos.`
       : `Cidades com menos carros do Brasil — menores frotas (${competenciaRotulo}, SENATRAN).`;
@@ -11905,17 +11905,17 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros monta o ranking de cidades com menos carros?",
-        resposta: `Usamos exatamente o mesmo critério de #/ranking/municipios?ord=valor-asc: frota total (coluna TOTAL da SENATRAN) em ordem crescente, com desempate por nome do município (A–Z) e código IBGE. O mês de referência é ${competenciaRotulo}. Automóveis, motocicletas e população IBGE aparecem na tabela só como contexto — não entram no critério de ordenação. Não cruzamos outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: frota total (coluna TOTAL da SENATRAN) em ordem crescente, com desempate por nome do município (A–Z) e código IBGE. O mês de referência é ${competenciaRotulo}. Automóveis, motocicletas e população IBGE aparecem na tabela só como contexto — não entram no critério de ordenação. Não cruzamos outras planilhas.`,
       },
       {
         pergunta: "O ranking usa a frota total ou só automóveis?",
         resposta:
-          "A ordenação usa a frota total registrada (coluna TOTAL), não só automóveis. É o inverso do painel padrão de municípios ordenado por valor decrescente — aqui `ord=valor-asc`.",
+          "A ordenação usa a frota total registrada (coluna TOTAL), não só automóveis. É o inverso do painel padrão de municípios ordenado por valor decrescente — aqui a ordem é crescente.",
       },
       {
         pergunta: "Posso abrir o ranking interativo de menor frota?",
         resposta:
-          "Sim. Use o botão Abrir ranking interativo de menor frota total por município para `#/ranking/municipios?ord=valor-asc`.",
+          "Sim. Use o botão Abrir ranking interativo de menor frota total por município.",
       },
     ];
     const linksOutrosRankCidadesMenosCarros = [
@@ -12040,7 +12040,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "Posso abrir o ranking interativo?",
         resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios` com os mesmos indicadores.",
+          "Sim. Use o botão Abrir painel interativo completo — com os mesmos indicadores.",
       },
     ];
     const linksOutrosRankPorHab = [
@@ -12134,8 +12134,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: "Posso abrir o ranking interativo de estados?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankEstados = [
@@ -12236,8 +12235,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: "Posso abrir o ranking interativo de estados por habitante?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados?indicador=automoveis-por-mil`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankEstadosPorHab = [
@@ -12311,7 +12309,7 @@ export function gerarSeoEstatico({
       .filter(Boolean);
     const lider = lista[0];
     const h1 = "Estados com mais veículos por habitante no Brasil";
-    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela taxa de motorização — veículos totais por 1.000 habitantes (SENATRAN TOTAL + população IBGE, ${competenciaRotulo}). Critério idêntico a #/ranking/estados?indicador=por-mil: TOTAL ÷ população × 1.000 — toda a frota, não só automóveis. Diferente de /rankings/estados-carros-por-habitante/ (apenas AUTOMOVEL).`;
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela taxa de motorização — veículos totais por 1.000 habitantes (SENATRAN TOTAL + população IBGE, ${competenciaRotulo}). Mesmo critério do ranking interativo: TOTAL ÷ população × 1.000 — toda a frota, não só automóveis. Diferente de /rankings/estados-carros-por-habitante/ (apenas AUTOMOVEL).`;
     const descricao = lider
       ? `Estados com mais veículos por habitante (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${lider.taxaFmt}/1.000 hab.`
       : `Estados com mais veículos por habitante no Brasil (${competenciaRotulo}, SENATRAN + IBGE).`;
@@ -12341,7 +12339,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: "Como a taxa de motorização é calculada?",
-        resposta: `Usamos exatamente o mesmo critério de #/ranking/estados?indicador=por-mil com tipo TOTAL: divisão da coluna TOTAL da frota SENATRAN agregada por UF pela população estimada do IBGE, multiplicada por 1.000 (${competenciaRotulo}). Não inventamos números nem cruzamos outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo com a frota total: divisão da coluna TOTAL da frota SENATRAN agregada por UF pela população estimada do IBGE, multiplicada por 1.000 (${competenciaRotulo}). Não inventamos números nem cruzamos outras planilhas.`,
       },
       {
         pergunta: "O ranking inclui o Distrito Federal?",
@@ -12352,7 +12350,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Posso abrir o ranking interativo de estados por veículos por habitante?",
         resposta:
-          "Sim. Use o botão Abrir ranking interativo de veículos por habitante por estado para `#/ranking/estados?indicador=por-mil`.",
+          "Sim. Use o botão Abrir ranking interativo de veículos por habitante por estado.",
       },
     ];
     const linksOutrosRankEstadosVeiculosPorHab = [
@@ -12475,8 +12473,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: "Posso abrir o ranking interativo?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankCidadesMotos = [
@@ -12599,8 +12596,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: "Posso abrir o ranking interativo de motos por habitante?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios?indicador=motocicletas-por-mil`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankMotosPorHab = [
@@ -12707,8 +12703,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Posso abrir o ranking interativo de municípios por caminhão?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios?tipo=caminhao`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankCidadesCaminhoes = [
@@ -12809,8 +12804,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Posso abrir o ranking interativo de municípios por caminhonete?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios?tipo=caminhonete`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankCidadesCaminhonetes = [
@@ -12910,8 +12904,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: "Posso abrir o ranking interativo de municípios por ônibus?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/municipios?tipo=onibus`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankCidadesOnibus = [
@@ -12989,7 +12982,7 @@ export function gerarSeoEstatico({
     });
     const lider = lista[0];
     const h1 = "Cidades com mais veículos elétricos e híbridos no Brasil";
-    const lead = `Top ${formatarNumero(lista.length)} municípios por veículos elétricos e híbridos em ${competenciaRotulo} (SENATRAN, planilha de combustível / d_combustivel — soma das categorias elétricas e híbridas oficiais; diesel/elétrico fica fora deste grupo).`;
+    const lead = `Top ${formatarNumero(lista.length)} municípios por veículos elétricos e híbridos em ${competenciaRotulo} (SENATRAN, planilha oficial de combustíveis — soma das categorias elétricas e híbridas oficiais; diesel/elétrico fica fora deste grupo).`;
     const descricao = lider
       ? `Cidades com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.eletrificados)} elétricos e híbridos.`
       : `Cidades com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -13011,7 +13004,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Qual cidade tem mais veículos elétricos e híbridos no Brasil?",
         resposta: lider
-          ? `Segundo a SENATRAN (${competenciaRotulo}, planilha de combustível / d_combustivel), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.eletrificados)} veículos elétricos e híbridos registrados${
+          ? `Segundo a SENATRAN (${competenciaRotulo}, planilha oficial de combustíveis), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.eletrificados)} veículos elétricos e híbridos registrados${
               lider.totalCombustivel > 0
                 ? ` — ${formatarParticipacao(lider.participacaoPct)}% da frota do município por combustível`
                 : ""
@@ -13021,7 +13014,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros conta elétricos e híbridos por município?",
-        resposta: `Os números vêm da planilha de combustível (d_combustivel) da SENATRAN, competência ${competenciaRotulo}. Somamos as categorias elétricas e híbridas oficiais — as mesmas do ranking interativo #/ranking/municipios?indicador=eletricos (gasolina/elétrico, elétrico fonte externa/interna, híbrido, híbrido plug-in, etanol/elétrico, etc.). Diesel/elétrico fica no grupo diesel e não entra. A participação (%) é elétricos e híbridos ÷ total da planilha de combustível do próprio município — sem cruzar outras planilhas.`,
+        resposta: `Os números vêm da planilha oficial de combustíveis da SENATRAN, competência ${competenciaRotulo}. Somamos as categorias elétricas e híbridas oficiais — as mesmas do ranking interativo de elétricos por município (gasolina/elétrico, elétrico fonte externa/interna, híbrido, híbrido plug-in, etanol/elétrico, etc.). Diesel/elétrico fica no grupo diesel e não entra. A participação (%) é elétricos e híbridos ÷ total da planilha de combustível do próprio município — sem cruzar outras planilhas.`,
       },
       {
         pergunta: "A tabela mostra quantidade ou participação na frota?",
@@ -13032,7 +13025,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Posso abrir o ranking interativo de elétricos por município?",
         resposta:
-          "Sim. Use o botão Abrir ranking interativo de elétricos por município para `#/ranking/municipios?indicador=eletricos`.",
+          "Sim. Use o botão Abrir ranking interativo de elétricos por município.",
       },
     ];
     const linksOutrosRankCidadesEletricos = [
@@ -13159,8 +13152,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: "Posso abrir o ranking interativo de estados por motos?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados?tipo=motocicleta`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankEstadosMotos = [
@@ -13267,8 +13259,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Posso abrir o ranking interativo de estados por motos por habitante?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados?indicador=motocicletas-por-mil`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankEstadosMotosPorHab = [
@@ -13339,7 +13330,7 @@ export function gerarSeoEstatico({
       ? formatarParticipacao(lider.participacaoPct)
       : "";
     const h1 = "Estados com maior proporção de motos na frota do Brasil";
-    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação de motocicletas na frota TOTAL em ${competenciaRotulo} (SENATRAN). Critério idêntico a #/ranking/estados?indicador=motos-pct: coluna MOTOCICLETA ÷ TOTAL × 100 — sem MOTONETA, ciclomotor ou outras categorias, e sem cruzar outras planilhas.`;
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação de motocicletas na frota TOTAL em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: coluna MOTOCICLETA ÷ TOTAL × 100 — sem MOTONETA, ciclomotor ou outras categorias, e sem cruzar outras planilhas.`;
     const descricao = lider
       ? `Estados com maior proporção de motos na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
       : `Estados com maior proporção de motos na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -13366,7 +13357,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros calcula a proporção de motos na frota por estado?",
-        resposta: `Usamos exatamente o mesmo critério de #/ranking/estados?indicador=motos-pct: divisão da coluna MOTOCICLETA pela coluna TOTAL da frota SENATRAN agregada por UF (${competenciaRotulo}), multiplicada por 100. MOTONETA, ciclomotor, triciclo e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão da coluna MOTOCICLETA pela coluna TOTAL da frota SENATRAN agregada por UF (${competenciaRotulo}), multiplicada por 100. MOTONETA, ciclomotor, triciclo e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
       },
       {
         pergunta: "O ranking inclui motonetas e ciclomotores?",
@@ -13382,7 +13373,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Posso abrir o ranking interativo de estados por proporção de motos?",
         resposta:
-          "Sim. Use o botão Abrir ranking interativo de proporção de motos por estado para `#/ranking/estados?indicador=motos-pct`.",
+          "Sim. Use o botão Abrir ranking interativo de proporção de motos por estado.",
       },
     ];
     const linksOutrosRankEstadosProporcaoMotos = [
@@ -13482,7 +13473,7 @@ export function gerarSeoEstatico({
       ? formatarParticipacao(lider.participacaoPct)
       : "";
     const h1 = "Cidades com maior proporção de motos na frota do Brasil";
-    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação de motocicletas na frota total em ${competenciaRotulo} (SENATRAN). Critério idêntico a #/ranking/municipios?indicador=motos-pct: coluna MOTOCICLETA ÷ TOTAL × 100 — sem MOTONETA, ciclomotor ou outras categorias, e sem cruzar outras planilhas.`;
+    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação de motocicletas na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: coluna MOTOCICLETA ÷ TOTAL × 100 — sem MOTONETA, ciclomotor ou outras categorias, e sem cruzar outras planilhas.`;
     const descricao = lider
       ? `Cidades com maior proporção de motos na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
       : `Cidades com maior proporção de motos na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -13509,7 +13500,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros calcula a proporção de motos na frota por município?",
-        resposta: `Usamos exatamente o mesmo critério de #/ranking/municipios?indicador=motos-pct: divisão da coluna MOTOCICLETA pela coluna TOTAL da frota SENATRAN do município (${competenciaRotulo}), multiplicada por 100. MOTONETA, ciclomotor, triciclo e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão da coluna MOTOCICLETA pela coluna TOTAL da frota SENATRAN do município (${competenciaRotulo}), multiplicada por 100. MOTONETA, ciclomotor, triciclo e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
       },
       {
         pergunta: "O ranking inclui motonetas e ciclomotores?",
@@ -13526,7 +13517,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Posso abrir o ranking interativo de municípios por proporção de motos?",
         resposta:
-          "Sim. Use o botão Abrir ranking interativo de proporção de motos por município para `#/ranking/municipios?indicador=motos-pct`.",
+          "Sim. Use o botão Abrir ranking interativo de proporção de motos por município.",
       },
     ];
     const linksOutrosRankCidadesProporcaoMotos = [
@@ -13661,8 +13652,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: "Posso abrir o ranking interativo de estados por caminhão?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados?tipo=caminhao`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankEstadosCaminhoes = [
@@ -13733,7 +13723,7 @@ export function gerarSeoEstatico({
       ? formatarParticipacao(lider.participacaoPct)
       : "";
     const h1 = "Estados com maior proporção de caminhões na frota do Brasil";
-    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação de caminhões na frota total em ${competenciaRotulo} (SENATRAN). Critério idêntico a #/ranking/estados?tipo=caminhao&indicador=tipo-pct: coluna CAMINHAO ÷ TOTAL × 100 — sem CAMINHAO TRATOR nem outras categorias, e sem cruzar outras planilhas.`;
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação de caminhões na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: coluna CAMINHAO ÷ TOTAL × 100 — sem CAMINHAO TRATOR nem outras categorias, e sem cruzar outras planilhas.`;
     const descricao = lider
       ? `Estados com maior proporção de caminhões na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
       : `Estados com maior proporção de caminhões na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -13761,7 +13751,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros calcula a proporção de caminhões na frota por estado?",
-        resposta: `Usamos exatamente o mesmo critério de #/ranking/estados?tipo=caminhao&indicador=tipo-pct: divisão da coluna CAMINHAO pela coluna TOTAL da frota SENATRAN agregada por UF (${competenciaRotulo}), multiplicada por 100. CAMINHAO TRATOR e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão da coluna CAMINHAO pela coluna TOTAL da frota SENATRAN agregada por UF (${competenciaRotulo}), multiplicada por 100. CAMINHAO TRATOR e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
       },
       {
         pergunta: "O ranking inclui caminhão-trator?",
@@ -13777,7 +13767,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Posso abrir o ranking interativo de estados por proporção de caminhões?",
         resposta:
-          "Sim. Use o botão Abrir ranking interativo de proporção de caminhões por estado para `#/ranking/estados?tipo=caminhao&indicador=tipo-pct`.",
+          "Sim. Use o botão Abrir ranking interativo de proporção de caminhões por estado.",
       },
     ];
     const linksOutrosRankEstadosProporcaoCaminhoes = [
@@ -13884,7 +13874,7 @@ export function gerarSeoEstatico({
       ? formatarParticipacao(lider.participacaoPct)
       : "";
     const h1 = "Cidades com maior proporção de caminhões na frota do Brasil";
-    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação de caminhões na frota total em ${competenciaRotulo} (SENATRAN). Critério idêntico a #/ranking/municipios?tipo=caminhao&indicador=tipo-pct: coluna CAMINHAO ÷ TOTAL × 100 — sem CAMINHAO TRATOR nem outras categorias, e sem cruzar outras planilhas.`;
+    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação de caminhões na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: coluna CAMINHAO ÷ TOTAL × 100 — sem CAMINHAO TRATOR nem outras categorias, e sem cruzar outras planilhas.`;
     const descricao = lider
       ? `Cidades com maior proporção de caminhões na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
       : `Cidades com maior proporção de caminhões na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -13911,7 +13901,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros calcula a proporção de caminhões na frota por município?",
-        resposta: `Usamos exatamente o mesmo critério de #/ranking/municipios?tipo=caminhao&indicador=tipo-pct: divisão da coluna CAMINHAO pela coluna TOTAL da frota SENATRAN do município (${competenciaRotulo}), multiplicada por 100. CAMINHAO TRATOR e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão da coluna CAMINHAO pela coluna TOTAL da frota SENATRAN do município (${competenciaRotulo}), multiplicada por 100. CAMINHAO TRATOR e demais categorias não entram no numerador. Não cruzamos população IBGE nem outras planilhas.`,
       },
       {
         pergunta: "O ranking inclui caminhão-trator?",
@@ -13928,7 +13918,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Posso abrir o ranking interativo de municípios por proporção de caminhões?",
         resposta:
-          "Sim. Use o botão Abrir ranking interativo de proporção de caminhões por município para `#/ranking/municipios?tipo=caminhao&indicador=tipo-pct`.",
+          "Sim. Use o botão Abrir ranking interativo de proporção de caminhões por município.",
       },
     ];
     const linksOutrosRankCidadesProporcaoCaminhoes = [
@@ -14066,8 +14056,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Posso abrir o ranking interativo de estados por caminhonete?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados?tipo=caminhonete`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankEstadosCaminhonetes = [
@@ -14185,8 +14174,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: "Posso abrir o ranking interativo de estados por ônibus?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados?tipo=onibus`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const linksOutrosRankEstadosOnibus = [
@@ -14258,7 +14246,7 @@ export function gerarSeoEstatico({
       0,
     );
     const h1 = "Estados com mais veículos elétricos e híbridos no Brasil";
-    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados por veículos elétricos e híbridos em ${competenciaRotulo} (SENATRAN, planilha de combustível / d_combustivel — soma das categorias elétricas e híbridas oficiais; diesel/elétrico fica fora deste grupo).`;
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados por veículos elétricos e híbridos em ${competenciaRotulo} (SENATRAN, planilha oficial de combustíveis — soma das categorias elétricas e híbridas oficiais; diesel/elétrico fica fora deste grupo).`;
     const descricao = lider
       ? `Estados com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.eletrificados)} elétricos e híbridos.`
       : `Estados com mais veículos elétricos e híbridos no Brasil (${competenciaRotulo}, SENATRAN).`;
@@ -14280,7 +14268,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Qual estado tem mais veículos elétricos e híbridos no Brasil?",
         resposta: lider
-          ? `Segundo a SENATRAN (${competenciaRotulo}, planilha de combustível / d_combustivel), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.eletrificados)} veículos elétricos e híbridos registrados${
+          ? `Segundo a SENATRAN (${competenciaRotulo}, planilha oficial de combustíveis), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.eletrificados)} veículos elétricos e híbridos registrados${
               lider.totalCombustivel > 0
                 ? ` — ${formatarParticipacao(lider.participacaoPct)}% da frota da UF por combustível`
                 : ""
@@ -14294,7 +14282,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros conta elétricos e híbridos por estado?",
-        resposta: `Os números vêm da planilha de combustível (d_combustivel) da SENATRAN, competência ${competenciaRotulo}. Somamos as categorias elétricas e híbridas oficiais — as mesmas do ranking interativo #/ranking/estados?indicador=eletricos (gasolina/elétrico, elétrico fonte externa/interna, híbrido, híbrido plug-in, etanol/elétrico, etc.). Diesel/elétrico fica no grupo diesel e não entra. A participação (%) é elétricos e híbridos ÷ total da planilha de combustível da própria UF — sem cruzar outras planilhas.`,
+        resposta: `Os números vêm da planilha oficial de combustíveis da SENATRAN, competência ${competenciaRotulo}. Somamos as categorias elétricas e híbridas oficiais — as mesmas do ranking interativo de elétricos por estado (gasolina/elétrico, elétrico fonte externa/interna, híbrido, híbrido plug-in, etanol/elétrico, etc.). Diesel/elétrico fica no grupo diesel e não entra. A participação (%) é elétricos e híbridos ÷ total da planilha de combustível da própria UF — sem cruzar outras planilhas.`,
       },
       {
         pergunta: "A tabela mostra quantidade ou participação na frota?",
@@ -14309,7 +14297,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "Posso abrir o ranking interativo de elétricos por estado?",
         resposta:
-          "Sim. Use o botão Abrir ranking interativo de elétricos por estado para `#/ranking/estados?indicador=eletricos`.",
+          "Sim. Use o botão Abrir ranking interativo de elétricos por estado.",
       },
     ];
     const linksOutrosRankEstadosEletricos = [
@@ -14404,7 +14392,7 @@ export function gerarSeoEstatico({
     const rotuloFimGlobal = rotuloMes(mesFimGlobal);
     const periodoRotulo = `${rotuloIniGlobal} a ${rotuloFimGlobal}`;
     const h1 = "Cidades onde a frota de veículos mais cresceu no Brasil";
-    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pelo crescimento percentual da frota TOTAL na série histórica SENATRAN (${periodoRotulo}). Variação = (frota no último mês da série − frota no primeiro mês da série) ÷ frota inicial × 100 — a mesma lógica de #/ranking/municipios?indicador=crescimento (crescimentoPorCodigo). Municípios muito pequenos podem apresentar variações percentuais altas sobre bases iniciais menores. Sem cruzar outras planilhas.`;
+    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pelo crescimento percentual da frota TOTAL na série histórica SENATRAN (${periodoRotulo}). Variação = (frota no último mês da série − frota no primeiro mês da série) ÷ frota inicial × 100 — a mesma lógica do ranking interativo. Municípios muito pequenos podem apresentar variações percentuais altas sobre bases iniciais menores. Sem cruzar outras planilhas.`;
     const liderPctFmt = lider
       ? formatarCrescimentoPct(lider.crescimentoPct)
       : "";
@@ -14433,7 +14421,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros calcula o crescimento da frota por município?",
-        resposta: `Usamos a série histórica oficial da frota total por município publicada pela SENATRAN (${periodoRotulo}). O percentual é o mesmo de #/ranking/municipios?indicador=crescimento: (último valor da série − primeiro valor da série) ÷ primeiro valor × 100, após desfazer a codificação em diferenças (valores nulos = município que ainda não existia). Não interpolamos meses nem cruzamos outras planilhas.`,
+        resposta: `Usamos a série histórica oficial da frota total por município publicada pela SENATRAN (${periodoRotulo}). O percentual é o mesmo do ranking interativo: (último valor da série − primeiro valor da série) ÷ primeiro valor × 100, após desfazer a codificação em diferenças (valores nulos = município que ainda não existia). Não interpolamos meses nem cruzamos outras planilhas.`,
       },
       {
         pergunta: "Qual o período da série histórica usado neste ranking?",
@@ -14449,7 +14437,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Posso abrir o ranking interativo de crescimento por município?",
         resposta:
-          "Sim. Use o botão Abrir ranking interativo de crescimento por município para `#/ranking/municipios?indicador=crescimento`.",
+          "Sim. Use o botão Abrir ranking interativo de crescimento por município.",
       },
     ];
     const linksOutrosRankCidadesCrescimento = [
@@ -14549,7 +14537,7 @@ export function gerarSeoEstatico({
     const rotuloFimGlobal = rotuloMes(mesFimGlobal);
     const periodoRotulo = `${rotuloIniGlobal} a ${rotuloFimGlobal}`;
     const h1 = "Estados onde a frota de veículos mais cresceu no Brasil";
-    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pelo crescimento percentual da frota TOTAL na série histórica SENATRAN (${periodoRotulo}). Variação = (frota no último mês da série − frota no primeiro mês válido) ÷ frota inicial × 100 — a mesma lógica de #/ranking/estados?indicador=crescimento. Sem cruzar outras planilhas.`;
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pelo crescimento percentual da frota TOTAL na série histórica SENATRAN (${periodoRotulo}). Variação = (frota no último mês da série − frota no primeiro mês válido) ÷ frota inicial × 100 — a mesma lógica do ranking interativo. Sem cruzar outras planilhas.`;
     const liderPctFmt = lider
       ? formatarCrescimentoPct(lider.crescimentoPct)
       : "";
@@ -14578,7 +14566,7 @@ export function gerarSeoEstatico({
       {
         pergunta:
           "Como o Quantos Carros calcula o crescimento da frota por estado?",
-        resposta: `Usamos a série histórica oficial da frota TOTAL por UF publicada pela SENATRAN (${periodoRotulo}). O percentual é o mesmo de #/ranking/estados?indicador=crescimento: (último valor válido − primeiro valor válido) ÷ primeiro valor válido × 100. Não interpolamos meses nem cruzamos outras planilhas.`,
+        resposta: `Usamos a série histórica oficial da frota TOTAL por UF publicada pela SENATRAN (${periodoRotulo}). O percentual é o mesmo do ranking interativo: (último valor válido − primeiro valor válido) ÷ primeiro valor válido × 100. Não interpolamos meses nem cruzamos outras planilhas.`,
       },
       {
         pergunta: "Qual o período da série histórica usado neste ranking?",
@@ -14592,7 +14580,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "Posso abrir o ranking interativo de crescimento por estado?",
         resposta:
-          "Sim. Use o botão Abrir ranking interativo de crescimento por estado para `#/ranking/estados?indicador=crescimento`.",
+          "Sim. Use o botão Abrir ranking interativo de crescimento por estado.",
       },
     ];
     const linksOutrosRankEstadosCrescimento = [
@@ -14713,8 +14701,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: "Posso abrir o ranking interativo de marcas?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking?tipo=marcas`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const secoesExtra = [
@@ -14872,8 +14859,7 @@ export function gerarSeoEstatico({
       },
       {
         pergunta: "Posso abrir o ranking interativo de modelos?",
-        resposta:
-          "Sim. Use o botão Abrir painel interativo completo para `#/ranking?tipo=modelos&com_modelo=1`.",
+        resposta: "Sim. Use o botão Abrir painel interativo completo.",
       },
     ];
     const secoesExtra = [
@@ -15198,7 +15184,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "Como ver o ranking interativo de marcas?",
         resposta:
-          "Use o botão Abrir painel interativo completo para `#/ranking?tipo=marcas` com os mesmos totais SENATRAN.",
+          "Use o botão Abrir painel interativo completo com os mesmos totais SENATRAN.",
       },
     ];
     const estadosOrdenados = [...porUf.values()].sort(
@@ -15333,7 +15319,7 @@ export function gerarSeoEstatico({
       {
         pergunta: "Como pesquisar um modelo específico?",
         resposta:
-          "Use o botão Abrir painel interativo completo para a pesquisa avançada (`#/pesquisa`) com os mesmos dados SENATRAN.",
+          "Use o botão Abrir painel interativo completo para a pesquisa avançada com os mesmos dados SENATRAN.",
       },
     ];
     const estadosOrdenadosModelos = [...porUf.values()].sort(
@@ -15435,7 +15421,7 @@ export function gerarSeoEstatico({
         pergunta:
           "Como pesquisar quantos carros existem por marca e cidade no Brasil?",
         resposta:
-          "Use a pesquisa avançada do Quantos Carros (`#/pesquisa`) ou abra as páginas estáticas de cidade, marca e exclusivos com os totais SENATRAN.",
+          "Use a pesquisa avançada do Quantos Carros ou abra as páginas estáticas de cidade, marca e exclusivos com os totais SENATRAN.",
       },
       {
         pergunta: cidadeLider
