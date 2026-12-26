@@ -29,6 +29,7 @@ import {
   nomeUfSeo,
   parseLocalPesquisaSeo,
   cortarDescricaoSeo,
+  exclusivasRankingMmSeoValido,
   porteRankingSeoValido,
   rankingFiltroExtraDoHash,
   rankingOrdemAscDoHash,
@@ -412,21 +413,28 @@ export function filtrosRankingDoHash(
 }
 
 /**
- * Extrai `?tipo=marcas|modelos` e `?com_modelo=1` de `#/ranking` ou
- * `#/ranking/:uf`. Só valores reais da SPA (`ranking-mm.ts`).
- * Marca `rankingFiltroExtra` quando há `exclusivas`/`q`/`ord`/… que
- * bloqueiam canonical estático `/rankings/<slug>/`.
+ * Extrai `?tipo=marcas|modelos`, `?com_modelo=1` e `?exclusivas=` de
+ * `#/ranking` ou `#/ranking/:uf`. Só valores reais da SPA (`ranking-mm.ts`).
+ * Marca `rankingFiltroExtra` quando há `q`/`ord`/`min`/… que bloqueiam
+ * canonical estático `/rankings/<slug>/`. `exclusivas=carros|1|motos`
+ * sozinho mapeia para marcas exclusivas (não é filtro extra).
  */
 export function filtrosRankingMmDoHash(
   hash: string,
 ): Pick<
   ContextoSeoMetadados,
-  "tipoRankingMm" | "comModeloRankingMm" | "rankingFiltroExtra"
+  | "tipoRankingMm"
+  | "comModeloRankingMm"
+  | "exclusivasRankingMm"
+  | "rankingFiltroExtra"
 > {
   const qs = queryDoHash(hash);
   const out: Pick<
     ContextoSeoMetadados,
-    "tipoRankingMm" | "comModeloRankingMm" | "rankingFiltroExtra"
+    | "tipoRankingMm"
+    | "comModeloRankingMm"
+    | "exclusivasRankingMm"
+    | "rankingFiltroExtra"
   > = {};
   if (rankingFiltroExtraDoHash(hash, "mm")) {
     out.rankingFiltroExtra = true;
@@ -439,6 +447,8 @@ export function filtrosRankingMmDoHash(
     if (tipo === "modelos" && p.get("com_modelo") === "1") {
       out.comModeloRankingMm = true;
     }
+    const exclusivas = exclusivasRankingMmSeoValido(p.get("exclusivas"));
+    if (exclusivas) out.exclusivasRankingMm = exclusivas;
     return out;
   } catch {
     return out;
@@ -922,51 +932,29 @@ function rotuloBreadcrumbRankingTerritorioRecorte(
 }
 
 /**
- * Lê `?exclusivas=` de `#/ranking` / `#/ranking/:uf` (espelha
- * `lerFiltroExclusivasMM` sem importar `ranking-mm`).
- */
-function exclusivasRankingMmDoHash(hash: string): "carros" | "motos" | null {
-  const qs = queryDoHash(hash);
-  if (!qs) return null;
-  try {
-    const v = (new URLSearchParams(qs).get("exclusivas") ?? "")
-      .trim()
-      .toLowerCase();
-    if (v === "1" || v === "carros") return "carros";
-    if (v === "motos") return "motos";
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-/**
  * Folha natural de `#/ranking` / `#/ranking/:uf` com `?tipo=marcas|modelos`
- * ou `?exclusivas=`. Sem recorte → `null`. Ex.: `"Modelos"`, `"Motos exclusivas"`.
+ * ou `?exclusivas=`. Sem recorte → `null`.
+ * Ex.: `"Modelos"`, `"Marcas de carros exclusivos"`, `"Motos exclusivas"`.
  */
 function rotuloBreadcrumbRankingMmRecorte(
   ctx: ContextoSeoMetadados,
-  exclusivas: "carros" | "motos" | null,
 ): string | null {
   const { tipo } = recorteRankingMmSeo(ctx);
+  const exclusivas = exclusivasRankingMmSeoValido(ctx.exclusivasRankingMm);
+  // Exclusivas tem prioridade sobre a aba (carros ≠ motos).
+  if (exclusivas === "motos") {
+    return tipo === "marcas"
+      ? "Marcas de motos exclusivas"
+      : "Motos exclusivas";
+  }
+  if (exclusivas === "carros") {
+    return tipo === "marcas"
+      ? "Marcas de carros exclusivos"
+      : "Carros exclusivos";
+  }
   if (tipo === "modelos") return "Modelos";
   if (tipo === "marcas") return "Marcas";
-  if (exclusivas === "motos") return "Motos exclusivas";
-  if (exclusivas === "carros") return "Carros exclusivos";
   return null;
-}
-
-/** Hash canônico do ranking MM incluindo `?exclusivas=` quando ativo. */
-function hashRankingMmBreadcrumbSeo(
-  uf: string | null | undefined,
-  ctx: ContextoSeoMetadados,
-  exclusivas: "carros" | "motos" | null,
-): string {
-  const base = hashRankingMmSeo(uf, ctx);
-  if (!exclusivas) return base;
-  const valor = exclusivas === "carros" ? "1" : "motos";
-  const sep = base.includes("?") ? "&" : "?";
-  return `${base}${sep}exclusivas=${valor}`;
 }
 
 /** Rótulos de itens de duelo para folha de breadcrumb. */
@@ -1238,9 +1226,7 @@ export function breadcrumbPorRota(
         });
       }
       const ctx = contextoSeoDeExtras(rota, extras);
-      const exclusivas = exclusivasRankingMmDoHash(hashEfetivoSeo(extras));
-      if (exclusivas) ctx.rankingFiltroExtra = true;
-      const rotuloRecorte = rotuloBreadcrumbRankingMmRecorte(ctx, exclusivas);
+      const rotuloRecorte = rotuloBreadcrumbRankingMmRecorte(ctx);
       const urlEstatica = urlCanonicoRankingMmSeo(rota.uf, ctx);
       if (!rota.uf && !rotuloRecorte && urlEstatica) {
         base[1] = { nome: "Ranking", url: urlEstatica };
@@ -1248,9 +1234,7 @@ export function breadcrumbPorRota(
       if (rotuloRecorte) {
         base.push({
           nome: rotuloRecorte,
-          url:
-            urlEstatica ??
-            urlHash(hashRankingMmBreadcrumbSeo(rota.uf, ctx, exclusivas)),
+          url: urlEstatica ?? urlHash(hashRankingMmSeo(rota.uf, ctx)),
         });
       }
       return base;
@@ -2048,6 +2032,8 @@ export function contextoSeoDeExtras(
       const filtros = filtrosRankingMmDoHash(hash);
       if (filtros.tipoRankingMm) ctx.tipoRankingMm = filtros.tipoRankingMm;
       if (filtros.comModeloRankingMm) ctx.comModeloRankingMm = true;
+      if (filtros.exclusivasRankingMm)
+        ctx.exclusivasRankingMm = filtros.exclusivasRankingMm;
       if (filtros.rankingFiltroExtra) ctx.rankingFiltroExtra = true;
     }
   }
