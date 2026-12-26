@@ -837,6 +837,10 @@ function notas(
     itens.push(
       "Diesel: só a categoria oficial Diesel da SENATRAN (slug diesel). Misturas diesel/elétrico e diesel/GNV ficam de fora. A % é diesel ÷ total de combustível do município.",
     );
+  if (e.indicador === "flex-pct")
+    itens.push(
+      "Flex: só a categoria oficial Álcool / Gasolina (flex) da SENATRAN (slug alcool-gasolina). Misturas flex + GNV e híbrido flex ficam de fora. A % é flex ÷ total de combustível do município.",
+    );
   const ordem = normalizarOrdemMunicipios(e.ordem);
   if (
     e.pop === 0 &&

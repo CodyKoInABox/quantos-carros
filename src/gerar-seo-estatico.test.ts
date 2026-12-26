@@ -9284,7 +9284,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     const rankCidadesProporcaoFlex = assertPaginaRankingEspecifico(
       "rankings/cidades-proporcao-flex",
       "Cidades com maior proporção de carros flex no Brasil — Ranking SENATRAN | Quantos Carros",
-      "#/?metrica=pct&dim=combustivel&valor=alcool-gasolina",
+      "#/ranking/municipios?indicador=flex-pct",
     );
     expect(rankCidadesProporcaoFlex).toMatch(/1\.\s*Belo Horizonte\s*\(MG\)/);
     expect(rankCidadesProporcaoFlex).toContain("Belo Horizonte");
@@ -9318,10 +9318,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesProporcaoFlex).not.toContain("d_combustivel");
     expect(rankCidadesProporcaoFlex).not.toContain("sem inventar");
     expect(rankCidadesProporcaoFlex).toContain(
-      'class="cta" href="../../#/?metrica=pct&amp;dim=combustivel&amp;valor=alcool-gasolina"',
+      'class="cta" href="../../#/ranking/municipios?indicador=flex-pct"',
     );
     expect(rankCidadesProporcaoFlex).toContain(
-      "Abrir mapa de proporção de veículos flex",
+      "Abrir ranking interativo de proporção de flex por município",
     );
     expect(rankCidadesProporcaoFlex).toContain("prefers-color-scheme: dark");
     {

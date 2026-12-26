@@ -100,6 +100,12 @@ describe("hashMapaDoRankingMunicipios", () => {
     );
   });
 
+  it("flex-pct usa dimensão combustível (slug alcool-gasolina)", () => {
+    expect(hashMapaDoRankingMunicipios(mun({ indicador: "flex-pct" }))).toBe(
+      `#/?metrica=pct&dim=combustivel&valor=${SLUGS_FLEX[0]}`,
+    );
+  });
+
   it("preserva uf ou região no foco", () => {
     expect(
       hashMapaDoRankingMunicipios(

@@ -32,6 +32,7 @@ import {
   ORD_RANKING_MUNICIPIOS_PADRAO,
   SLUGS_DIESEL,
   SLUGS_ELETRICOS,
+  SLUGS_FLEX,
   direcaoInicialOrdemMunicipios,
   direcaoPadraoOrdMunicipios,
   ehColunaOrdemMunicipios,
@@ -227,6 +228,13 @@ export const INDICADORES: readonly InfoIndicador[] = [
     formato: "pct",
     extra: "combustivel",
   },
+  {
+    chave: "flex-pct",
+    rotulo: "% de veículos flex na frota",
+    coluna: "% de flex",
+    formato: "pct",
+    extra: "combustivel",
+  },
 ];
 
 /** Indicador `% da frota` (só com tipo ≠ TOTAL); fora de `INDICADORES` para não aparecer no ranking de estados. */
@@ -266,16 +274,17 @@ export const INDICADOR_DIESEL_PCT: InfoIndicador = {
 };
 
 /**
- * % de veículos flex na frota a partir de `combustivel` em
- * `dim/nacional.json` (só slug `alcool-gasolina`). Fora de `INDICADORES`:
- * só no ranking de estados — alinhado a `/rankings/estados-proporcao-flex/`.
+ * % de veículos flex na frota a partir de `dim/mapa/combustivel.json`
+ * (só slug `alcool-gasolina`). Espelho do item em `INDICADORES` — reexportado
+ * pelos estados. Alinhado a `/rankings/cidades-proporcao-flex/` e
+ * `/rankings/estados-proporcao-flex/`.
  */
 export const INDICADOR_FLEX_PCT: InfoIndicador = {
   chave: "flex-pct",
   rotulo: "% de veículos flex na frota",
   coluna: "% de flex",
   formato: "pct",
-  extra: "nacional",
+  extra: "combustivel",
 };
 
 export const FAIXAS_POPULACAO: readonly { minimo: number; rotulo: string }[] = [
@@ -420,7 +429,6 @@ export function aplicarPresetRankingMunicipios(
 export function infoIndicador(chave: IndicadorMunicipios): InfoIndicador {
   if (chave === "tipo-pct") return INDICADOR_TIPO_PCT;
   if (chave === "idade-media") return INDICADOR_IDADE_MEDIA;
-  if (chave === "flex-pct") return INDICADOR_FLEX_PCT;
   return INDICADORES.find((i) => i.chave === chave) ?? INDICADORES[0]!;
 }
 
@@ -999,7 +1007,7 @@ export function resumirLinhasRanking(
 export interface ExtrasRanking {
   /** Série histórica do total, só para o indicador de crescimento. */
   historico?: TipoHistorico | null;
-  /** Combustível por município e slugs (`eletricos`, `eletricos-pct`, `diesel-pct`). */
+  /** Combustível por município e slugs (`eletricos`, `eletricos-pct`, `diesel-pct`, `flex-pct`). */
   combustivel?: { mapa: MapaDim; categorias: readonly string[] } | null;
 }
 
@@ -1072,6 +1080,30 @@ export function dieselPorCodigo(
     const total = linha.reduce((a, b) => a + b, 0);
     const diesel = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
     out.set(String(codigo), total > 0 ? (diesel / total) * 100 : null);
+  });
+  return out;
+}
+
+/**
+ * Participação (%) de veículos flex na frota do município, por código.
+ * Mesmo critério de `/rankings/cidades-proporcao-flex/` e do ranking de
+ * estados (`SLUGS_FLEX` / slug `alcool-gasolina` sobre o total de combustível).
+ */
+export function flexPorCodigo(
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_FLEX.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria flex encontrada (slug alcool-gasolina)");
+  const out = new Map<string, number | null>();
+  mapa.municipios.forEach((codigo, i) => {
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const flex = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    out.set(String(codigo), total > 0 ? (flex / total) * 100 : null);
   });
   return out;
 }
@@ -1151,8 +1183,15 @@ function valoresDoIndicador(
       );
       return (codigo) => m.get(codigo) ?? null;
     }
+    case "flex-pct": {
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = flexPorCodigo(
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
+      return (codigo) => m.get(codigo) ?? null;
+    }
     case "idade-media":
-    case "flex-pct":
       // Só no ranking de estados (`dim/nacional.json` por UF).
       return () => null;
   }
