@@ -43,7 +43,9 @@ import {
   HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
   HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+  detectarPorteMunicipioIntencao,
   hashRankingEstadosComRegiaoIntencao,
+  hashRankingMunicipiosComPorteIntencao,
   hashRankingMunicipiosComRegiaoIntencao,
   hashRankingMunicipiosComUfIntencao,
   hashRankingMunicipiosIndicadorComUfIntencao,
@@ -103,6 +105,8 @@ const ufs = {
   GO: "Goiás",
   PB: "Paraíba",
   PI: "Piauí",
+  MS: "Mato Grosso do Sul",
+  MT: "Mato Grosso",
 };
 
 const municipios = {
@@ -123,6 +127,7 @@ const municipios = {
   "4209102": { nome: "Joinville", uf: "SC", populacao: 590_000 },
   // Homônimo menor — população resolve quando a UF é omitida.
   "2504009": { nome: "Campina Grande", uf: "PB", populacao: 400_000 },
+  "5002704": { nome: "Campo Grande", uf: "MS", populacao: 900_000 },
   "2202709": { nome: "Campinas", uf: "PI", populacao: 5_000 },
 };
 
@@ -694,6 +699,107 @@ describe("detectarPaginasIntencao", () => {
     expect(
       hashRankingMunicipiosComUfIntencao("#/ranking/municipios?uf=sp", "MG"),
     ).toBeNull();
+    // Porte populacional (`?porte=` — ordem após uf/regiao em hashRankingMunicipios).
+    expect(
+      hashRankingMunicipiosComPorteIntencao(
+        HASH_RANKING_MUNICIPIOS_INTENCAO,
+        "ate-20k",
+      ),
+    ).toBe("#/ranking/municipios?porte=ate-20k");
+    expect(
+      hashRankingMunicipiosComPorteIntencao(
+        HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+        "ate-20k",
+      ),
+    ).toBe("#/ranking/municipios?indicador=automoveis-por-mil&porte=ate-20k");
+    expect(
+      hashRankingMunicipiosComPorteIntencao(
+        hashRankingMunicipiosComUfIntencao(
+          HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+          "MG",
+        )!,
+        "20k-100k",
+      ),
+    ).toBe("#/ranking/municipios?tipo=motocicleta&uf=mg&porte=20k-100k");
+    expect(
+      hashRankingMunicipiosComPorteIntencao(
+        HASH_RANKING_ESTADOS_INTENCAO,
+        "ate-20k",
+      ),
+    ).toBeNull();
+    expect(
+      hashRankingMunicipiosComPorteIntencao(
+        "#/ranking/municipios?porte=ate-20k",
+        "20k-100k",
+      ),
+    ).toBeNull();
+    expect(
+      hashRankingMunicipiosComPorteIntencao(
+        HASH_RANKING_MUNICIPIOS_INTENCAO,
+        "gigante",
+      ),
+    ).toBeNull();
+  });
+
+  it("detectarPorteMunicipioIntencao — frases explícitas, nunca nomes próprios", () => {
+    expect(detectarPorteMunicipioIntencao(["cidades", "pequenas"])).toBe(
+      "ate-20k",
+    );
+    expect(detectarPorteMunicipioIntencao(["municipios", "pequenos"])).toBe(
+      "ate-20k",
+    );
+    expect(detectarPorteMunicipioIntencao(["porte", "pequeno"])).toBe(
+      "ate-20k",
+    );
+    expect(detectarPorteMunicipioIntencao(["ate", "20", "mil"])).toBe(
+      "ate-20k",
+    );
+    expect(detectarPorteMunicipioIntencao(["cidades", "medias"])).toBe(
+      "20k-100k",
+    );
+    expect(detectarPorteMunicipioIntencao(["municipios", "medios"])).toBe(
+      "20k-100k",
+    );
+    expect(detectarPorteMunicipioIntencao(["porte", "medio"])).toBe("20k-100k");
+    expect(detectarPorteMunicipioIntencao(["cidades", "grandes"])).toBe(
+      "100k-500k",
+    );
+    expect(detectarPorteMunicipioIntencao(["municipios", "grandes"])).toBe(
+      "100k-500k",
+    );
+    expect(detectarPorteMunicipioIntencao(["porte", "grande"])).toBe(
+      "100k-500k",
+    );
+    expect(detectarPorteMunicipioIntencao(["metropoles"])).toBe("acima-500k");
+    expect(detectarPorteMunicipioIntencao(["metropole"])).toBe("acima-500k");
+    expect(detectarPorteMunicipioIntencao(["acima", "de", "500", "mil"])).toBe(
+      "acima-500k",
+    );
+    expect(detectarPorteMunicipioIntencao(["mais", "de", "500", "mil"])).toBe(
+      "acima-500k",
+    );
+    // Nomes próprios com “grande” / “grosso” — nunca viram porte.
+    expect(detectarPorteMunicipioIntencao(["campina", "grande"])).toBeNull();
+    expect(detectarPorteMunicipioIntencao(["campo", "grande"])).toBeNull();
+    expect(detectarPorteMunicipioIntencao(["rio", "grande"])).toBeNull();
+    expect(detectarPorteMunicipioIntencao(["praia", "grande"])).toBeNull();
+    expect(detectarPorteMunicipioIntencao(["varzea", "grande"])).toBeNull();
+    expect(detectarPorteMunicipioIntencao(["mato", "grosso"])).toBeNull();
+    expect(
+      detectarPorteMunicipioIntencao([
+        "cidades",
+        "do",
+        "rio",
+        "grande",
+        "do",
+        "sul",
+        "com",
+        "mais",
+        "carros",
+      ]),
+    ).toBeNull();
+    expect(detectarPorteMunicipioIntencao(["grande"])).toBeNull();
+    expect(detectarPorteMunicipioIntencao(["pequenas"])).toBeNull();
   });
 
   it("detectarSlugTipoRankingIntencao — slugs SENATRAN reais", () => {
@@ -2237,6 +2343,172 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       interpretarIntencaoBuscaGlobal("marcas mais registradas em sp", ctx)
         .paginasPrioritarias,
     ).toEqual([hashRankingMmUfIntencao("SP", HASH_RANKING_MARCAS_INTENCAO)]);
+  });
+
+  it("ranking municipal + porte populacional → ?porte= (hashRankingMunicipios)", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades pequenas com mais carros por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComPorteIntencao(
+        HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+        "ate-20k",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades medias de mg com mais motos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComPorteIntencao(
+        hashRankingMunicipiosComUfIntencao(
+          HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+          "MG",
+        )!,
+        "20k-100k",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("metropoles com mais eletricos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComPorteIntencao(
+        HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
+        "acima-500k",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades grandes do sul com maior crescimento da frota",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComPorteIntencao(
+        hashRankingMunicipiosComRegiaoIntencao(
+          HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO,
+          "sul",
+        )!,
+        "100k-500k",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades pequenas com mais carros", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComPorteIntencao(
+        HASH_RANKING_MUNICIPIOS_INTENCAO,
+        "ate-20k",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "municipios medios com mais veiculos por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComPorteIntencao(
+        HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
+        "20k-100k",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades grandes com maior proporção de motos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComPorteIntencao(
+        HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO,
+        "100k-500k",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades pequenas com maior proporção de caminhões",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComPorteIntencao(
+        hashRankingMunicipiosTipoPctIntencao("caminhao"),
+        "ate-20k",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "metropoles com mais caminhões por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComPorteIntencao(
+        hashRankingMunicipiosTipoPorMilIntencao("caminhao"),
+        "acima-500k",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades medias com mais caminhonetes",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComPorteIntencao(
+        hashRankingMunicipiosTipoIntencao("caminhonete"),
+        "20k-100k",
+      ),
+    ]);
+    // Estados: porte NÃO se aplica.
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados do sul com mais carros por habitante",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingEstadosComRegiaoIntencao(
+        HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
+        "sul",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com mais eletricos", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO]);
+    // Nomes próprios com “grande” → município, nunca porte=100k-500k.
+    expect(
+      interpretarIntencaoBuscaGlobal("Campina Grande", ctx).paginasPrioritarias,
+    ).toEqual([]);
+    expect(
+      interpretarIntencaoBuscaGlobal("Campina Grande", ctx).localCandidato,
+    ).toBe("campina grande");
+    expect(
+      interpretarIntencaoBuscaGlobal("Campo Grande", ctx).paginasPrioritarias,
+    ).toEqual([]);
+    expect(
+      interpretarIntencaoBuscaGlobal("Campo Grande", ctx).localCandidato,
+    ).toBe("campo grande");
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "quantos carros em Campina Grande",
+        ctx,
+      ).paginasPrioritarias.some((h) => h.includes("porte=")),
+    ).toBe(false);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "quantos carros em Campo Grande",
+        ctx,
+      ).paginasPrioritarias.some((h) => h.includes("porte=")),
+    ).toBe(false);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "Campina Grande",
+        ctx,
+      ).paginasPrioritarias.some((h) => h.includes("porte=100k-500k")),
+    ).toBe(false);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "Campo Grande",
+        ctx,
+      ).paginasPrioritarias.some((h) => h.includes("porte=100k-500k")),
+    ).toBe(false);
   });
 
   it("tipo SENATRAN + território → temática local (não ranking nacional)", () => {

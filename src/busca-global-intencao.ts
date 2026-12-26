@@ -11,8 +11,12 @@ import {
   type ItemBusca,
 } from "./busca";
 import { REGIOES } from "./regiao-estado-base";
+import type { PorteMunicipio } from "./ranking-municipios-estado";
 import { HASH_BRASIL, HASH_EXCLUSIVOS } from "./rotas";
 import { hashMunicipioTema, nomeUfSeo } from "./seo-metadados";
+
+/** Slug de porte populacional na URL (`PorteMunicipio` sem `""`). */
+export type PorteMunicipioIntencao = Exclude<PorteMunicipio, "">;
 
 export const HASH_COMPARAR_INTENCAO = "#/comparar";
 /** Comparador de estados. Rota real em `rotas.ts` / `comparar-mm-rotas.ts`. */
@@ -248,6 +252,149 @@ export function hashRankingEstadosComRegiaoIntencao(
     ? hrefBase + "&regiao=" + slug
     : hrefBase + "?regiao=" + slug;
 }
+
+/**
+ * True se o href é `#/ranking/municipios` (com ou sem `tipo`/`indicador`/
+ * `uf`/`regiao`), ainda sem `porte`. Rankings de estados nunca passam.
+ */
+export function ehHrefRankingMunicipiosSemPorteIntencao(href: string): boolean {
+  const base = href.split("?")[0] ?? href;
+  if (base !== HASH_RANKING_MUNICIPIOS_INTENCAO) return false;
+  return !/[?&]porte=/i.test(href);
+}
+
+const PORTES_MUNICIPIO_INTENCAO = new Set<string>([
+  "ate-20k",
+  "20k-100k",
+  "100k-500k",
+  "acima-500k",
+]);
+
+/**
+ * Acrescenta `porte=<slug>` a um ranking de municípios — contrato real de
+ * `hashRankingMunicipios` (`tipo`/`indicador`/`uf|regiao` antes; `porte`
+ * depois, como em `hashRankingMunicipios`). Null se inválido ou se já há
+ * `porte` / não for ranking de municípios (nunca estados).
+ */
+export function hashRankingMunicipiosComPorteIntencao(
+  hrefBase: string,
+  porte: string,
+): string | null {
+  if (!ehHrefRankingMunicipiosSemPorteIntencao(hrefBase)) return null;
+  const p = porte.trim().toLowerCase();
+  if (!PORTES_MUNICIPIO_INTENCAO.has(p)) return null;
+  return hrefBase.includes("?")
+    ? hrefBase + "&porte=" + p
+    : hrefBase + "?porte=" + p;
+}
+
+/**
+ * True se `tokens[i..]` casa a frase (tokens consecutivos).
+ * Usado para porte populacional sem confundir nomes próprios
+ * (“Campina Grande”, “Rio Grande do Sul”).
+ */
+function casarFraseTokens(
+  tokens: readonly string[],
+  i: number,
+  frase: readonly string[],
+): boolean {
+  if (i + frase.length > tokens.length) return false;
+  for (let k = 0; k < frase.length; k++) {
+    if (tokens[i + k] !== frase[k]) return false;
+  }
+  return true;
+}
+
+function temFraseTokens(
+  tokens: readonly string[],
+  frase: readonly string[],
+): boolean {
+  for (let i = 0; i <= tokens.length - frase.length; i++) {
+    if (casarFraseTokens(tokens, i, frase)) return true;
+  }
+  return false;
+}
+
+/**
+ * Detecta porte populacional em linguagem natural (slugs de `PorteMunicipio`).
+ * Só frases explícitas — nunca “grande” solto (evita “Campina Grande”,
+ * “Campo Grande”, “Rio Grande”, “Praia Grande”, “Várzea Grande”).
+ *
+ * - cidades/municípios pequenos · porte pequeno · até 20 mil → `ate-20k`
+ * - cidades/municípios médios · porte médio → `20k-100k`
+ * - cidades/municípios grandes · porte grande → `100k-500k`
+ * - metrópoles · acima/mais de 500 mil → `acima-500k`
+ *
+ * O chamador só aplica o slug em rankings de municípios (nunca estados).
+ */
+export function detectarPorteMunicipioIntencao(
+  tokens: readonly string[],
+): PorteMunicipioIntencao | null {
+  if (!tokens.length) return null;
+
+  // Metrópoles / faixa 500k+ (antes de “mais …” genérico de ranking).
+  if (
+    temFraseTokens(tokens, ["metropole"]) ||
+    temFraseTokens(tokens, ["metropoles"])
+  ) {
+    return "acima-500k";
+  }
+  if (
+    temFraseTokens(tokens, ["acima", "de", "500", "mil"]) ||
+    temFraseTokens(tokens, ["mais", "de", "500", "mil"]) ||
+    temFraseTokens(tokens, ["acima", "500", "mil"])
+  ) {
+    return "acima-500k";
+  }
+
+  // Até 20 mil hab.
+  if (
+    temFraseTokens(tokens, ["ate", "20", "mil"]) ||
+    temFraseTokens(tokens, ["ate", "20", "mil", "hab"]) ||
+    temFraseTokens(tokens, ["ate", "20", "mil", "habitantes"])
+  ) {
+    return "ate-20k";
+  }
+
+  // Frases cidade/município/porte + adjetivo (adjacentes).
+  const frasesPequeno: readonly (readonly string[])[] = [
+    ["cidades", "pequenas"],
+    ["cidade", "pequena"],
+    ["municipios", "pequenos"],
+    ["municipio", "pequeno"],
+    ["porte", "pequeno"],
+    ["porte", "pequena"],
+  ];
+  for (const f of frasesPequeno) {
+    if (temFraseTokens(tokens, f)) return "ate-20k";
+  }
+
+  const frasesMedio: readonly (readonly string[])[] = [
+    ["cidades", "medias"],
+    ["cidade", "media"],
+    ["municipios", "medios"],
+    ["municipio", "medio"],
+    ["porte", "medio"],
+    ["porte", "media"],
+  ];
+  for (const f of frasesMedio) {
+    if (temFraseTokens(tokens, f)) return "20k-100k";
+  }
+
+  const frasesGrande: readonly (readonly string[])[] = [
+    ["cidades", "grandes"],
+    ["cidade", "grande"],
+    ["municipios", "grandes"],
+    ["municipio", "grande"],
+    ["porte", "grande"],
+  ];
+  for (const f of frasesGrande) {
+    if (temFraseTokens(tokens, f)) return "100k-500k";
+  }
+
+  return null;
+}
+
 /**
  * Ranking nacional de marcas (`#/ranking?tipo=marcas` em `ranking-mm.ts`).
  */
@@ -724,6 +871,22 @@ const TOKEN_PAGINA = new Set([
   "cresceu",
   "ufs",
   "uf",
+  // Porte populacional (`?porte=` em `#/ranking/municipios`).
+  "porte",
+  "pequeno",
+  "pequena",
+  "pequenos",
+  "pequenas",
+  "medio",
+  "media",
+  "medios",
+  "medias",
+  "grande",
+  "grandes",
+  "metropole",
+  "metropoles",
+  "ate",
+  "acima",
   // Participação / proporção de motos (`?indicador=motos-pct`).
   "proporcao",
   "proporcoes",
@@ -2453,6 +2616,21 @@ export function interpretarIntencaoBuscaGlobal(
       );
       if (comRegEst) {
         paginasPrioritarias[i] = comRegEst;
+        reescreveuRankingTerritorial = true;
+      }
+    }
+  }
+  // Porte populacional (`?porte=`) — só municípios; após UF/região
+  // (ordem canônica de `hashRankingMunicipios`). Nunca estados.
+  const porteDetectado = detectarPorteMunicipioIntencao(tokens);
+  if (porteDetectado) {
+    for (let i = 0; i < paginasPrioritarias.length; i++) {
+      const comPorte = hashRankingMunicipiosComPorteIntencao(
+        paginasPrioritarias[i]!,
+        porteDetectado,
+      );
+      if (comPorte) {
+        paginasPrioritarias[i] = comPorte;
         reescreveuRankingTerritorial = true;
       }
     }

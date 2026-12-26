@@ -61,6 +61,7 @@ const municipios = {
   "4314902": { nome: "Porto Alegre", uf: "RS", populacao: 1_400_000 },
   "3509502": { nome: "Campinas", uf: "SP", populacao: 1_200_000 },
   "2504009": { nome: "Campina Grande", uf: "PB", populacao: 400_000 },
+  "5002704": { nome: "Campo Grande", uf: "MS", populacao: 900_000 },
   "5300108": { nome: "Brasília", uf: "DF", populacao: 3_000_000 },
   "3500001": { nome: "Paulo Afonso", uf: "BA", populacao: 100_000 },
   "4202008": { nome: "Balneário Camboriú", uf: "SC", populacao: 150_000 },
@@ -1663,6 +1664,76 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       buscarGlobal("estados do sudeste com mais carros elétricos", ctxNl)[0]
         ?.href,
     ).toBe("#/ranking/estados?indicador=eletricos&regiao=sudeste");
+    // Porte populacional (`?porte=` — só municípios; nunca nomes próprios).
+    expect(
+      buscarGlobal("cidades pequenas com mais carros por habitante", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=automoveis-por-mil&porte=ate-20k");
+    expect(
+      buscarGlobal("cidades medias de mg com mais motos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=motocicleta&uf=mg&porte=20k-100k");
+    expect(buscarGlobal("metropoles com mais eletricos", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=eletricos&porte=acima-500k",
+    );
+    expect(
+      buscarGlobal(
+        "cidades grandes do sul com maior crescimento da frota",
+        ctxNl,
+      )[0]?.href,
+    ).toBe(
+      "#/ranking/municipios?indicador=crescimento&regiao=sul&porte=100k-500k",
+    );
+    expect(
+      buscarGlobal("cidades pequenas com mais carros", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?porte=ate-20k");
+    expect(
+      buscarGlobal(
+        "municipios medios com mais veiculos por habitante",
+        ctxNl,
+      )[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=por-mil&porte=20k-100k");
+    expect(
+      buscarGlobal("cidades grandes com maior proporção de motos", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=motos-pct&porte=100k-500k");
+    expect(
+      buscarGlobal(
+        "cidades pequenas com maior proporção de caminhões",
+        ctxNl,
+      )[0]?.href,
+    ).toBe(
+      "#/ranking/municipios?tipo=caminhao&indicador=tipo-pct&porte=ate-20k",
+    );
+    expect(
+      buscarGlobal("metropoles com mais caminhões por habitante", ctxNl)[0]
+        ?.href,
+    ).toBe(
+      "#/ranking/municipios?tipo=caminhao&indicador=por-mil&porte=acima-500k",
+    );
+    expect(
+      buscarGlobal("cidades medias com mais caminhonetes", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhonete&porte=20k-100k");
+    // Estados: porte não entra na query.
+    expect(
+      buscarGlobal("estados do sul com mais carros por habitante", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/estados?indicador=automoveis-por-mil&regiao=sul");
+    expect(
+      buscarGlobal("Campina Grande", ctxNl).some((i) =>
+        i.href.includes("porte="),
+      ),
+    ).toBe(false);
+    expect(buscarGlobal("Campina Grande", ctxNl)[0]?.titulo).toMatch(
+      /Campina Grande/i,
+    );
+    expect(
+      buscarGlobal("Campo Grande", ctxNl).some((i) =>
+        i.href.includes("porte="),
+      ),
+    ).toBe(false);
+    expect(buscarGlobal("Campo Grande", ctxNl)[0]?.titulo).toMatch(
+      /Campo Grande/i,
+    );
     // Sem ranking: lugar / MM por UF intactos.
     expect(buscarGlobal("quantos carros em sp", ctxNl)[0]?.href).toBe(
       "#/estado/SP",
