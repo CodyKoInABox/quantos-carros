@@ -132,6 +132,7 @@ import {
   topMunicipiosPorAutomoveisPorHabitante,
   topMunicipiosPorCaminhoes,
   topMunicipiosPorMotocicletas,
+  topMunicipiosPorMotocicletasPorHabitante,
   selecionarMarcasExclusivas,
   selecionarMarcasParaMarcaCidade,
   selecionarMarcasParaMarcaEstado,
@@ -1507,6 +1508,17 @@ describe("rankings específicos (helpers)", () => {
     expect(porHab.map((c) => c.codigo)).not.toContain("1100015");
     expect(porHab[0]!.codigo).toBe("4305439");
     expect(porHab[0]!.taxa).toBeCloseTo(porMil(90, 6409)!, 5);
+    const motosPorHab = topMunicipiosPorMotocicletasPorHabitante(
+      lista,
+      10,
+      POP_MINIMA_RANKING_POR_MIL,
+    );
+    expect(
+      motosPorHab.every((c) => c.populacao >= POP_MINIMA_RANKING_POR_MIL),
+    ).toBe(true);
+    expect(motosPorHab.map((c) => c.codigo)).not.toContain("1100015");
+    expect(motosPorHab[0]!.codigo).toBe("4305439");
+    expect(motosPorHab[0]!.taxa).toBeCloseTo(porMil(5, 6409)!, 5);
   });
 
   it("topEstadosPorAutomoveis ordena pelos autos do vetor", () => {
@@ -1963,13 +1975,14 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(9);
+    expect(hub).toHaveLength(10);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "carros-por-habitante/",
       "estados-mais-carros/",
       "estados-carros-por-habitante/",
       "cidades-mais-motos/",
+      "motos-por-habitante/",
       "estados-mais-motos/",
       "cidades-mais-caminhoes/",
       "marcas-mais-registradas/",
@@ -4109,6 +4122,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       `${URL_BASE}/rankings/estados-carros-por-habitante/`,
     );
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-motos/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/motos-por-habitante/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-mais-motos/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-caminhoes/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/marcas-mais-registradas/`);
@@ -4225,7 +4239,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(10);
+    expect(stats.rankings).toBe(11);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -4850,6 +4864,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("estados-mais-carros/");
     expect(rankings).toContain("estados-carros-por-habitante/");
     expect(rankings).toContain("cidades-mais-motos/");
+    expect(rankings).toContain("motos-por-habitante/");
     expect(rankings).toContain("estados-mais-motos/");
     expect(rankings).toContain("cidades-mais-caminhoes/");
     expect(rankings).toContain("marcas-mais-registradas/");
@@ -5006,6 +5021,48 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankMotos).toContain("../../cidade/sao-paulo/");
     expect(rankMotos).toContain("../../exclusivos/motos/");
     expect(rankMotos).toContain("../../exclusivos/carros/");
+    expect(rankMotos).toContain("../motos-por-habitante/");
+
+    const rankMotosPorHab = assertPaginaRankingEspecifico(
+      "rankings/motos-por-habitante",
+      "Cidades com mais motos por habitante no Brasil — SENATRAN | Quantos Carros",
+      "#/ranking/municipios?indicador=motocicletas-por-mil",
+    );
+    expect(rankMotosPorHab).toMatch(/por 1\.000 habitantes/i);
+    expect(rankMotosPorHab).toContain("../../cidade/");
+    expect(rankMotosPorHab).toContain("../../estado/");
+    expect(rankMotosPorHab).toContain("../../exclusivos/motos/");
+    expect(rankMotosPorHab).toContain("../../exclusivos/carros/");
+    expect(rankMotosPorHab).toContain("../cidades-mais-motos/");
+    expect(rankMotosPorHab).toContain("../carros-por-habitante/");
+    expect(rankMotosPorHab).toMatch(/mínimo de .+ habitantes/i);
+    expect(rankMotosPorHab).not.toContain("public/data/");
+    expect(rankMotosPorHab).not.toContain(".json");
+    expect(rankMotosPorHab).toContain(
+      'class="cta" href="../../#/ranking/municipios?indicador=motocicletas-por-mil"',
+    );
+    const mLdMotosPorHab = rankMotosPorHab.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdMotosPorHab).not.toBeNull();
+    const ldMotosPorHab = JSON.parse(mLdMotosPorHab![1]!);
+    expect(
+      ldMotosPorHab["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldMotosPorHab["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    expect([
+      ...rankMotosPorHab.matchAll(/href="\.\.\/\.\.\/cidade\/[^"]+\//g),
+    ]).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
+    expect(
+      [...rankMotosPorHab.matchAll(/href="\.\.\/\.\.\/estado\/[a-z]{2}\//g)]
+        .length,
+    ).toBeGreaterThan(0);
 
     const rankCaminhoes = assertPaginaRankingEspecifico(
       "rankings/cidades-mais-caminhoes",
@@ -5430,6 +5487,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       'href="../rankings/estados-carros-por-habitante/"',
     );
     expect(hubMapaDoSite).toContain('href="../rankings/estados-mais-motos/"');
+    expect(hubMapaDoSite).toContain('href="../rankings/motos-por-habitante/"');
     expect(hubMapaDoSite).toContain(
       'href="../rankings/cidades-mais-caminhoes/"',
     );
@@ -6337,6 +6395,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "estados-mais-carros",
         "estados-carros-por-habitante",
         "cidades-mais-motos",
+        "motos-por-habitante",
         "estados-mais-motos",
         "cidades-mais-caminhoes",
         "marcas-mais-registradas",
@@ -8090,6 +8149,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankMotos,
         canonical: `${URL_BASE}/rankings/cidades-mais-motos/`,
+      },
+      {
+        html: rankMotosPorHab,
+        canonical: `${URL_BASE}/rankings/motos-por-habitante/`,
       },
       {
         html: rankEstadosMotos,
