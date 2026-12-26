@@ -16,6 +16,7 @@
  *   /rankings/cidades-mais-carros/  /rankings/cidades-menos-carros/
  *   /rankings/carros-por-habitante/
  *   /rankings/estados-mais-carros/  /rankings/estados-carros-por-habitante/
+ *   /rankings/estados-veiculos-por-habitante/
  *   /rankings/cidades-mais-motos/  /rankings/motos-por-habitante/
  *   /rankings/estados-mais-motos/  /rankings/estados-motos-por-habitante/
  *   /rankings/estados-proporcao-motos/  /rankings/cidades-proporcao-motos/
@@ -1188,6 +1189,45 @@ export function topEstadosPorAutomoveisPorHabitante(porUf, iAutomovel = -1) {
 }
 
 /**
+ * Estados ordenados por veículos totais por 1.000 habitantes (SENATRAN
+ * TOTAL + população IBGE agregada por UF). Mesmo critério de
+ * `#/ranking/estados?indicador=por-mil` com tipo TOTAL em
+ * `src/ranking-estados.ts` — taxa de motorização (toda a frota, não só
+ * automóveis). Sem teto — as 27 UFs com TOTAL > 0 e população > 0;
+ * ordenação por taxa decrescente (desempate estável por frota / UF / nome).
+ *
+ * @param {Map<string, object>} porUf
+ */
+export function topEstadosPorVeiculosPorHabitante(porUf) {
+  const lista = [];
+  for (const agg of porUf.values()) {
+    const total = Number(agg.total) || 0;
+    const populacao = Number(agg.populacao) || 0;
+    if (total <= 0 || populacao <= 0) continue;
+    const taxa = porMil(total, populacao);
+    if (taxa == null) continue;
+    const reg = regiaoDaUf(agg.uf);
+    lista.push({
+      uf: agg.uf,
+      nome: agg.nome,
+      total,
+      populacao,
+      taxa,
+      regiao: reg?.nome ?? "",
+      regiaoSlug: reg?.slug ?? "",
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.taxa - a.taxa ||
+      b.total - a.total ||
+      a.uf.localeCompare(b.uf) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  return lista;
+}
+
+/**
  * Estados ordenados por motocicletas (`agg.vetor[iMotocicleta]` ou
  * `agg.motocicletas`). Sem teto — os 27 estados + DF com coluna MOTOCICLETA.
  */
@@ -1868,6 +1908,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-carros-por-habitante/`,
       rotulo: "Estados: carros por habitante",
+    },
+    {
+      href: `${prefix}estados-veiculos-por-habitante/`,
+      rotulo: "Estados: veículos por habitante",
     },
     {
       href: `${prefix}cidades-mais-motos/`,
@@ -4770,6 +4814,7 @@ export function gerarSeoEstatico({
     porUf,
     iAutomovel,
   );
+  const rankingEstadosVeiculosPorHab = topEstadosPorVeiculosPorHabitante(porUf);
   const rankingEstadosMotos = topEstadosPorMotocicletas(porUf, iMotocicleta);
   const rankingEstadosMotosPorHab = topEstadosPorMotocicletasPorHabitante(
     porUf,
@@ -12255,6 +12300,144 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/estados-veiculos-por-habitante/ ———
+  {
+    const lista = rankingEstadosVeiculosPorHab
+      .map((e) => {
+        const taxaFmt = formatarPorMil(e.taxa);
+        if (taxaFmt == null) return null;
+        return { ...e, taxaFmt };
+      })
+      .filter(Boolean);
+    const lider = lista[0];
+    const h1 = "Estados com mais veículos por habitante no Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela taxa de motorização — veículos totais por 1.000 habitantes (SENATRAN TOTAL + população IBGE, ${competenciaRotulo}). Critério idêntico a #/ranking/estados?indicador=por-mil: TOTAL ÷ população × 1.000 — toda a frota, não só automóveis. Diferente de /rankings/estados-carros-por-habitante/ (apenas AUTOMOVEL).`;
+    const descricao = lider
+      ? `Estados com mais veículos por habitante (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${lider.taxaFmt}/1.000 hab.`
+      : `Estados com mais veículos por habitante no Brasil (${competenciaRotulo}, SENATRAN + IBGE).`;
+    const canonical = `${URL_BASE}/rankings/estados-veiculos-por-habitante/`;
+    const titulo =
+      "Estados com mais veículos por habitante no Brasil — taxa de motorização | Quantos Carros";
+    const destaques = lista.map((e, i) => {
+      const regiao = e.regiao ? ` — ${e.regiao}` : "";
+      return {
+        rotulo: `${i + 1}. ${e.nome} (${e.uf})${regiao}`,
+        total: Math.round(e.taxa),
+        quantidade: `${e.taxaFmt} / 1.000 · ${formatarNumero(e.total)} frota · ${formatarNumero(e.populacao)} hab.`,
+        href: `../../estado/${e.uf.toLowerCase()}/`,
+      };
+    });
+    const faq = [
+      {
+        pergunta: "Qual estado tem mais veículos por habitante no Brasil?",
+        resposta: lider
+          ? `Com dados SENATRAN e população IBGE (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem ${lider.taxaFmt} veículos por 1.000 habitantes (${formatarNumero(lider.total)} veículos na frota total e população estimada de ${formatarNumero(lider.populacao)}).`
+          : "Consulte o ranking de estados do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Qual a diferença entre veículos por habitante e carros por habitante?",
+        resposta: `Veículos por habitante (taxa de motorização) usa a frota TOTAL da SENATRAN — automóveis, motos, caminhões, ônibus e demais tipos — dividida pela população IBGE × 1.000. Carros por habitante em /rankings/estados-carros-por-habitante/ usa só a coluna AUTOMOVEL. O mês de referência desta página é ${competenciaRotulo}.`,
+      },
+      {
+        pergunta: "Como a taxa de motorização é calculada?",
+        resposta: `Usamos exatamente o mesmo critério de #/ranking/estados?indicador=por-mil com tipo TOTAL: divisão da coluna TOTAL da frota SENATRAN agregada por UF pela população estimada do IBGE, multiplicada por 1.000 (${competenciaRotulo}). Não inventamos números nem cruzamos outras planilhas.`,
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação por veículos totais por 1.000 habitantes (SENATRAN + IBGE).",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de estados por veículos por habitante?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de veículos por habitante por estado para `#/ranking/estados?indicador=por-mil`.",
+      },
+    ];
+    const linksOutrosRankEstadosVeiculosPorHab = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-carros-por-habitante/",
+        rotulo: "Estados: carros por habitante",
+      },
+      {
+        href: "../estados-motos-por-habitante/",
+        rotulo: "Estados: motos por habitante",
+      },
+      {
+        href: "../estados-mais-carros/",
+        rotulo: "Estados com mais carros",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("estados-veiculos-por-habitante") &&
+          !l.href.includes("estados-carros-por-habitante") &&
+          !l.href.includes("estados-motos-por-habitante") &&
+          !l.href.includes("estados-mais-carros"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider ? Math.round(lider.taxa) : 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/estados?indicador=por-mil",
+          rotulo:
+            "Abrir ranking interativo de veículos por habitante por estado →",
+        },
+      ],
+      destaquesTitulo:
+        "Estados por veículos / 1.000 hab. (taxa de motorização)",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Estados: veículos por habitante", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosVeiculosPorHab,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/estados?indicador=por-mil",
+            rotulo: "Painel de estados (por habitante)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstadosVeiculosPorHab,
+      ),
+      faq,
+      datasetNome: `Estados com mais veículos por habitante no Brasil — taxa de motorização (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-veiculos-por-habitante/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/cidades-mais-motos/ ———
   {
     const lista = rankingCidadesMotos
@@ -15418,6 +15601,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-carros-por-habitante/",
         rotulo: "Estados: carros por habitante",
+      },
+      {
+        href: "../rankings/estados-veiculos-por-habitante/",
+        rotulo: "Estados: veículos por habitante",
       },
       {
         href: "../rankings/estados-mais-motos/",

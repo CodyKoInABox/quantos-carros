@@ -126,6 +126,7 @@ import {
   selecionarMarcas,
   topEstadosPorAutomoveis,
   topEstadosPorAutomoveisPorHabitante,
+  topEstadosPorVeiculosPorHabitante,
   topEstadosPorCaminhoes,
   topEstadosPorCaminhonetes,
   topEstadosPorOnibus,
@@ -1974,6 +1975,57 @@ describe("rankings específicos (helpers)", () => {
     expect(top).toHaveLength(2);
   });
 
+  it("topEstadosPorVeiculosPorHabitante usa TOTAL/população (por-mil)", () => {
+    const porUf = new Map([
+      [
+        "SP",
+        {
+          uf: "SP",
+          nome: "São Paulo",
+          total: 400,
+          populacao: 1000,
+        },
+      ],
+      [
+        "DF",
+        {
+          uf: "DF",
+          nome: "Distrito Federal",
+          total: 200,
+          populacao: 500,
+        },
+      ],
+      [
+        "RJ",
+        {
+          uf: "RJ",
+          nome: "Rio de Janeiro",
+          total: 100,
+          populacao: 0,
+        },
+      ],
+      [
+        "AC",
+        {
+          uf: "AC",
+          nome: "Acre",
+          total: 0,
+          populacao: 100,
+        },
+      ],
+    ]);
+    const top = topEstadosPorVeiculosPorHabitante(porUf);
+    // DF 400/1.000, SP 400/1.000 — desempate por frota total (SP 400 > DF 200).
+    expect(top.map((e) => e.uf)).toEqual(["SP", "DF"]);
+    expect(top[0]!.taxa).toBeCloseTo(400, 5);
+    expect(top[1]!.taxa).toBeCloseTo(400, 5);
+    expect(top[0]!.total).toBe(400);
+    expect(top[0]!.populacao).toBe(1000);
+    expect(top[0]!.regiao).toBe("Sudeste");
+    expect(top[1]!.regiao).toBe("Centro-Oeste");
+    expect(top).toHaveLength(2);
+  });
+
   it("topEstadosPorMotocicletasPorHabitante ordena pela taxa real", () => {
     const porUf = new Map([
       [
@@ -2841,13 +2893,14 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(25);
+    expect(hub).toHaveLength(26);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "cidades-menos-carros/",
       "carros-por-habitante/",
       "estados-mais-carros/",
       "estados-carros-por-habitante/",
+      "estados-veiculos-por-habitante/",
       "cidades-mais-motos/",
       "motos-por-habitante/",
       "estados-mais-motos/",
@@ -5003,6 +5056,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/estados-carros-por-habitante/`,
     );
+    expect(sitemap).toContain(
+      `${URL_BASE}/rankings/estados-veiculos-por-habitante/`,
+    );
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-motos/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/motos-por-habitante/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-mais-motos/`);
@@ -5153,7 +5209,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(26);
+    expect(stats.rankings).toBe(27);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -5778,6 +5834,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("carros-por-habitante/");
     expect(rankings).toContain("estados-mais-carros/");
     expect(rankings).toContain("estados-carros-por-habitante/");
+    expect(rankings).toContain("estados-veiculos-por-habitante/");
     expect(rankings).toContain("cidades-mais-motos/");
     expect(rankings).toContain("motos-por-habitante/");
     expect(rankings).toContain("estados-mais-motos/");
@@ -5995,6 +6052,69 @@ describe("gerarSeoEstatico (integração leve)", () => {
     // 27 UFs (26 estados + DF) na tabela
     expect([
       ...rankEstadosPorHab.matchAll(/href="\.\.\/\.\.\/estado\/[a-z]{2}\//g),
+    ]).toHaveLength(27);
+
+    const rankEstadosVeiculosPorHab = assertPaginaRankingEspecifico(
+      "rankings/estados-veiculos-por-habitante",
+      "Estados com mais veículos por habitante no Brasil — taxa de motorização | Quantos Carros",
+      "#/ranking/estados?indicador=por-mil",
+    );
+    expect(rankEstadosVeiculosPorHab).toContain("../../estado/sp/");
+    expect(rankEstadosVeiculosPorHab).toContain("../../estado/df/");
+    expect(rankEstadosVeiculosPorHab).toContain("../../estado/sc/");
+    expect(rankEstadosVeiculosPorHab).toContain("../../exclusivos/carros/");
+    expect(rankEstadosVeiculosPorHab).toContain("../../exclusivos/motos/");
+    expect(rankEstadosVeiculosPorHab).toContain(
+      "../estados-carros-por-habitante/",
+    );
+    expect(rankEstadosVeiculosPorHab).toContain(
+      "../estados-motos-por-habitante/",
+    );
+    expect(rankEstadosVeiculosPorHab).toContain("../estados-mais-carros/");
+    expect(rankEstadosVeiculosPorHab).toContain("../");
+    expect(rankEstadosVeiculosPorHab).toMatch(/por 1\.000 habitantes/i);
+    expect(rankEstadosVeiculosPorHab).toMatch(/taxa de motorização/i);
+    expect(rankEstadosVeiculosPorHab).toMatch(/indicador=por-mil/);
+    expect(rankEstadosVeiculosPorHab).toMatch(
+      /\/ 1\.000 · .+ frota · .+ hab\./,
+    );
+    expect(rankEstadosVeiculosPorHab).toMatch(
+      /— (Norte|Nordeste|Sudeste|Sul|Centro-Oeste)/,
+    );
+    expect(rankEstadosVeiculosPorHab).toContain("estados-carros-por-habitante");
+    expect(rankEstadosVeiculosPorHab).not.toContain("public/data/");
+    expect(rankEstadosVeiculosPorHab).not.toContain(".json");
+    expect(rankEstadosVeiculosPorHab).toContain(
+      'class="cta" href="../../#/ranking/estados?indicador=por-mil"',
+    );
+    expect(rankEstadosVeiculosPorHab).toContain(
+      "Abrir ranking interativo de veículos por habitante por estado",
+    );
+    const metaDescEstadosVeiculosPorHab = rankEstadosVeiculosPorHab.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescEstadosVeiculosPorHab).not.toBeNull();
+    expect(metaDescEstadosVeiculosPorHab![1]!.length).toBeLessThanOrEqual(155);
+    const mLdEstadosVeiculosPorHab = rankEstadosVeiculosPorHab.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdEstadosVeiculosPorHab).not.toBeNull();
+    const ldEstadosVeiculosPorHab = JSON.parse(mLdEstadosVeiculosPorHab![1]!);
+    expect(
+      ldEstadosVeiculosPorHab["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosVeiculosPorHab["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    // 27 UFs (26 estados + DF) na tabela
+    expect([
+      ...rankEstadosVeiculosPorHab.matchAll(
+        /href="\.\.\/\.\.\/estado\/[a-z]{2}\//g,
+      ),
     ]).toHaveLength(27);
 
     const rankMotos = assertPaginaRankingEspecifico(
@@ -7201,6 +7321,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-carros-por-habitante/"',
     );
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/estados-veiculos-por-habitante/"',
+    );
     expect(hubMapaDoSite).toContain('href="../rankings/estados-mais-motos/"');
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-motos-por-habitante/"',
@@ -8148,6 +8271,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "carros-por-habitante",
         "estados-mais-carros",
         "estados-carros-por-habitante",
+        "estados-veiculos-por-habitante",
         "cidades-mais-motos",
         "motos-por-habitante",
         "estados-mais-motos",
@@ -9917,6 +10041,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosPorHab,
         canonical: `${URL_BASE}/rankings/estados-carros-por-habitante/`,
+      },
+      {
+        html: rankEstadosVeiculosPorHab,
+        canonical: `${URL_BASE}/rankings/estados-veiculos-por-habitante/`,
       },
       {
         html: rankMotos,
