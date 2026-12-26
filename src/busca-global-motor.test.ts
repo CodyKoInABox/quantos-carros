@@ -1838,6 +1838,60 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("estados com maior proporção de elétricos", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=eletricos-pct");
+    // diesel-pct: % de veículos a diesel por estado (só estados).
+    expect(
+      buscarGlobal("estados com maior proporção de diesel", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=diesel-pct");
+    expect(
+      buscarGlobal("estados com maior proporcao de diesel", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=diesel-pct");
+    expect(
+      buscarGlobal("estados com mais veículos a diesel", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=diesel-pct");
+    expect(
+      buscarGlobal("estados com mais veiculos a diesel", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=diesel-pct");
+    expect(
+      buscarGlobal("estados com mais carros a diesel", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=diesel-pct");
+    expect(buscarGlobal("ranking de estados por diesel", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?indicador=diesel-pct",
+    );
+    expect(
+      buscarGlobal("percentual de diesel por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=diesel-pct");
+    expect(
+      buscarGlobal("estados com maior proporção de diesel", ctxNl)[0]?.titulo,
+    ).toBe("Estados · % de diesel");
+    expect(
+      buscarGlobal("estados com menor proporção de diesel", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=diesel-pct&ord=valor-asc");
+    expect(
+      buscarGlobal("estados com menos veículos a diesel", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=diesel-pct&ord=valor-asc");
+    expect(
+      buscarGlobal("estados com menor proporção de diesel", ctxNl)[0]?.titulo,
+    ).toBe("Menor proporção de diesel");
+    expect(
+      buscarGlobal("estados do sul com maior proporção de diesel", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/estados?indicador=diesel-pct&regiao=sul");
+    // Não-regressão: elétricos / caminhões / cidades / frota total / idade.
+    expect(
+      buscarGlobal("estados com maior proporção de elétricos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=eletricos-pct");
+    expect(buscarGlobal("estados com mais caminhões", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?tipo=caminhao",
+    );
+    expect(
+      buscarGlobal("cidades com maior proporção de diesel", ctxNl)[0]?.href,
+    ).not.toMatch(/indicador=diesel-pct/);
+    expect(buscarGlobal("estados com maior frota", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados",
+    );
+    expect(
+      buscarGlobal("idade média da frota por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=idade-media");
     expect(buscarGlobal("cidades que mais cresceram", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?indicador=crescimento",
     );
@@ -2130,8 +2184,26 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       )?.titulo,
     ).toBe("Menor proporção de elétricos");
     expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/estados?indicador=diesel-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de diesel");
+    expect(
       rotuloRankingTerritorialAscIntencao("#/ranking/municipios"),
     ).toBeNull();
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/estados?indicador=diesel-pct",
+      )?.titulo,
+    ).toBe("Estados · % de diesel");
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/estados?indicador=diesel-pct&regiao=sul",
+      ),
+    ).toEqual({
+      titulo: "Estados · % de diesel",
+      detalhe: "ranking · estados · sul",
+    });
     expect(
       rotuloRankingTerritorialQueryIntencao(
         "#/ranking/municipios?indicador=eletricos",

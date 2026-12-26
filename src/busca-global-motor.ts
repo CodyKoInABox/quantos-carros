@@ -33,6 +33,7 @@ import {
   HASH_RANKING_ESTADOS_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
+  HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
@@ -601,6 +602,20 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Estados · % de diesel",
+    detalhe: "ranking · estados",
+    href: HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
+    aliases: [
+      "estados com maior proporcao de diesel",
+      "estados com mais veiculos a diesel",
+      "estados com mais carros a diesel",
+      "ranking de estados por diesel",
+      "percentual de diesel por estado",
+      "proporcao de diesel por estado",
+      "participacao de diesel por estado",
+    ],
+  },
+  {
     titulo: "Estados · idade média da frota",
     detalhe: "ranking · estados",
     href: HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
@@ -979,6 +994,10 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   },
   [HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO]: {
     titulo: "Estados · % de elétricos",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]: {
+    titulo: "Estados · % de diesel",
     detalhe: "ranking · estados",
   },
   [HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO]: {
@@ -1672,6 +1691,8 @@ export function rotuloRankingTerritorialAscIntencao(
     titulo = "Menor proporção de motos";
   } else if (indicador === "eletricos-pct") {
     titulo = "Menor proporção de elétricos";
+  } else if (indicador === "diesel-pct") {
+    titulo = "Menor proporção de diesel";
   } else if (indicador === "tipo-pct" && rotuloTipo) {
     titulo = `Menor proporção de ${rotuloTipo}`;
   } else if (indicador === "crescimento") {

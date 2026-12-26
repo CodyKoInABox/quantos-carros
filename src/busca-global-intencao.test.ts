@@ -25,6 +25,7 @@ import {
   HASH_RANKING_ESTADOS_CRESCIMENTO_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO,
   HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
+  HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO,
   HASH_ESTADO_ELETRICOS_PCT_INTENCAO,
   HASH_ESTADO_IDADE_MEDIA_INTENCAO,
@@ -69,6 +70,7 @@ import {
   ORD_RANKING_TERRITORIAL_ASC_INTENCAO,
   ORD_RANKING_TERRITORIAL_DESC_INTENCAO,
   temIntencaoCrescimentoRankingTokens,
+  temIntencaoDieselPctEstadosTokens,
   temIntencaoEletricosPctCidadesUfTokens,
   temIntencaoEletricosPctTokens,
   temIntencaoFrotaMaisAntigaTokens,
@@ -663,6 +665,60 @@ describe("detectarPaginasIntencao", () => {
     expect(
       detectarPaginasIntencao(["estados", "com", "mais", "eletricos"]),
     ).toEqual([HASH_RANKING_ESTADOS_ELETRICOS_INTENCAO]);
+    // diesel-pct: só estados; proporção / mais veículos a diesel.
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "diesel",
+      ]),
+    ).toEqual([HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]);
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "mais",
+        "veiculos",
+        "a",
+        "diesel",
+      ]),
+    ).toEqual([HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["ranking", "de", "estados", "por", "diesel"]),
+    ).toEqual([HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["percentual", "de", "diesel", "por", "estado"]),
+    ).toEqual([HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]);
+    // Sem “estado” / cidades → não hijack diesel-pct.
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "diesel",
+      ]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(detectarPaginasIntencao(["carros", "a", "diesel"])).toEqual([
+      HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+    ]);
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "eletricos",
+      ]),
+    ).toEqual([HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["estados", "com", "mais", "caminhoes"]),
+    ).toEqual([hashRankingEstadosTipoIntencao("caminhao")]);
     expect(
       detectarPaginasIntencao(["cidades", "que", "mais", "cresceram"]),
     ).toEqual([HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO]);
@@ -997,6 +1053,9 @@ describe("detectarPaginasIntencao", () => {
     );
     expect(HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO).toBe(
       "#/ranking/estados?indicador=eletricos-pct",
+    );
+    expect(HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO).toBe(
+      "#/ranking/estados?indicador=diesel-pct",
     );
     expect(HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO).toBe(
       "#/ranking/estados?indicador=idade-media",
@@ -1417,6 +1476,133 @@ describe("detectarPaginasIntencao", () => {
         "proporcao",
         "de",
         "eletricos",
+      ]),
+    ).toBe(false);
+  });
+
+  it("temIntencaoDieselPctEstadosTokens — % de diesel por estado", () => {
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "diesel",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "estados",
+        "com",
+        "mais",
+        "veiculos",
+        "a",
+        "diesel",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "estados",
+        "com",
+        "mais",
+        "carros",
+        "a",
+        "diesel",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "ranking",
+        "de",
+        "estados",
+        "por",
+        "diesel",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "percentual",
+        "de",
+        "diesel",
+        "por",
+        "estado",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "estados",
+        "com",
+        "menor",
+        "proporcao",
+        "de",
+        "diesel",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "estados",
+        "com",
+        "menos",
+        "veiculos",
+        "a",
+        "diesel",
+      ]),
+    ).toBe(true);
+    // Sem estado → dimensão combustível / outro destino.
+    expect(
+      temIntencaoDieselPctEstadosTokens(["maior", "proporcao", "de", "diesel"]),
+    ).toBe(false);
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "cidades",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "diesel",
+      ]),
+    ).toBe(false);
+    // Não hijack: elétricos, caminhões, frota total, idade média, marcas.
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "eletricos",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "estados",
+        "com",
+        "mais",
+        "caminhoes",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoDieselPctEstadosTokens(["estados", "com", "maior", "frota"]),
+    ).toBe(false);
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "estados",
+        "com",
+        "a",
+        "frota",
+        "mais",
+        "nova",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoDieselPctEstadosTokens([
+        "marcas",
+        "com",
+        "mais",
+        "carros",
+        "a",
+        "diesel",
       ]),
     ).toBe(false);
   });
@@ -2708,6 +2894,35 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
     ],
     [
+      "estados com maior proporção de diesel",
+      HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
+    ],
+    [
+      "estados com mais veículos a diesel",
+      HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
+    ],
+    [
+      "estados com mais carros a diesel",
+      HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
+    ],
+    ["ranking de estados por diesel", HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO],
+    [
+      "percentual de diesel por estado",
+      HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
+    ],
+    [
+      "estados com menor proporção de diesel",
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
+      )!,
+    ],
+    [
+      "estados com menos veículos a diesel",
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
+      )!,
+    ],
+    [
       "estados com a frota mais nova",
       HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
     ],
@@ -3415,6 +3630,79 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
         )!,
       ),
     ]);
+    // diesel-pct por estado (padrão desc; menor/menos → ord=valor-asc).
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados com maior proporção de diesel",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com mais veiculos a diesel", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com mais carros a diesel", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("ranking de estados por diesel", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("percentual de diesel por estado", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados com menor proporção de diesel",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com menos veiculos a diesel", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados do sul com maior proporção de diesel",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingEstadosComRegiaoIntencao(
+        HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
+        "sul",
+      ),
+    ]);
+    // Não-regressão: sem “estado”, cidades, elétricos, caminhões, frota total.
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades com maior proporção de diesel",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados com maior proporção de elétricos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com mais caminhões", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashRankingEstadosTipoIntencao("caminhao")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com maior frota", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_INTENCAO]);
     // Não-regressão: idade da frota sem “estado” continua temática.
     expect(
       interpretarIntencaoBuscaGlobal("idade da frota no brasil", ctx)
