@@ -911,20 +911,35 @@ html[data-tema="escuro"] .cmp-pagina-limpa .cmp-ficha-acoes button,
     gap: 0.5rem;
   }
 
+  /*
+   * Fichas A/B em 360px: nomes (Ferrari/Porsche), selos de exclusivos e
+   * botão remover nunca cortam — wrap limpo + min-width: 0 (sem ellipsis).
+   */
   .cmp-pagina-limpa .cmp-ficha {
     width: 100%;
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 0.3rem;
-    padding: 0.3rem 0.3rem 0.3rem 0.55rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.35rem 0.4rem;
+    padding: 0.35rem 0.4rem 0.35rem 0.55rem;
   }
 
   .cmp-pagina-limpa .cmp-ficha a {
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    max-width: 100%;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .cmp-pagina-limpa .cmp-ficha .cmp-exc-chip {
+    flex: 1 1 8rem;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .cmp-pagina-limpa .cmp-ficha > .btn-favorito,
@@ -933,7 +948,8 @@ html[data-tema="escuro"] .cmp-pagina-limpa .cmp-ficha-acoes button,
   }
 
   .cmp-pagina-limpa .cmp-ficha-acoes {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    margin-inline-start: auto;
   }
 
   .cmp-pagina-limpa .cmp-ficha-acoes button {

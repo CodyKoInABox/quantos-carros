@@ -495,6 +495,28 @@ describe("CSS dedicado comparar-mm-moderno", () => {
     expect(bloco360).toContain("max-width: 100%");
   });
 
+  it("360px: cartões/fichas em 1 coluna sem cortar nome nem selo de exclusivos", () => {
+    const bloco360 = css.slice(css.indexOf("@media (max-width: 360px)"));
+    const fim360 = bloco360.search(/\n@media /);
+    const mobile = fim360 === -1 ? bloco360 : bloco360.slice(0, fim360);
+
+    expect(mobile).toMatch(
+      /\.cmp-mm-cartoes\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-fichas\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/,
+    );
+    expect(mobile).toMatch(/\.cmp-ficha\s*\{[\s\S]*?flex-wrap:\s*wrap/);
+    expect(mobile).toMatch(
+      /\.cmp-ficha a[\s\S]*?white-space:\s*normal[\s\S]*?overflow-wrap:\s*anywhere/,
+    );
+    expect(mobile).toContain(".cmp-exc-chip");
+    expect(mobile).toContain(".exc-selo-mm");
+    expect(mobile).toContain(".exc-selo-link");
+    expect(mobile).toMatch(/\.cmp-ficha-acoes\s*\{[\s\S]*?flex-wrap:\s*wrap/);
+    expect(mobile).not.toMatch(/text-overflow:\s*ellipsis/);
+  });
+
   it("marcarCompararMmModerno liga e desliga o escopo", () => {
     expect(CLASSE_CMP_MM_MODERNO).toBe("cmp-mm-moderno");
     const el = {

@@ -556,6 +556,44 @@ html[data-tema="escuro"] .cmp-mm-moderno {
     box-sizing: border-box;
   }
 
+  /* Empilha cartões em 1 coluna quando 2+ colunas ficam estreitas demais. */
+  .cmp-mm-moderno .cmp-mm-cartoes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cmp-mm-moderno .cmp-fichas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    gap: 0.45rem;
+  }
+
+  .cmp-mm-moderno .cmp-ficha {
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.4rem;
+  }
+
+  .cmp-mm-moderno .cmp-ficha a,
+  .cmp-mm-moderno .cmp-ficha .cmp-exc-chip,
+  .cmp-mm-moderno .cmp-mm-cartao h4,
+  .cmp-mm-moderno .cmp-mm-cartao .exc-selo-mm,
+  .cmp-mm-moderno .cmp-mm-cartao .exc-selo-link {
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .cmp-mm-moderno .cmp-ficha-acoes {
+    flex: none;
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+  }
+
   .cmp-mm-moderno .cmp-mm-tabela {
     font-size: 0.64rem;
     table-layout: fixed;

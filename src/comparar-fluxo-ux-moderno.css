@@ -598,6 +598,38 @@ html[data-tema="escuro"]
     gap: 0.65rem;
   }
 
+  .cmp-fluxo-ux .cmp-fichas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .cmp-fluxo-ux .cmp-ficha {
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.4rem;
+  }
+
+  .cmp-fluxo-ux .cmp-ficha a,
+  .cmp-fluxo-ux .cmp-ficha .cmp-exc-chip,
+  .cmp-fluxo-ux .cmp-mm-cartao h4,
+  .cmp-fluxo-ux .cmp-mm-cartao .exc-selo-mm,
+  .cmp-fluxo-ux .cmp-mm-cartao .exc-selo-link {
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .cmp-fluxo-ux .cmp-ficha-acoes {
+    flex: none;
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+  }
+
   .cmp-topo.cmp-fluxo-ux {
     flex-direction: column;
     align-items: stretch;
