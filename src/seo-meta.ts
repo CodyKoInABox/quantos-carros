@@ -28,8 +28,10 @@ import {
   nomeRegiaoSeo,
   nomeUfSeo,
   parseLocalPesquisaSeo,
+  porteRankingSeoValido,
   rankingFiltroExtraDoHash,
   rankingOrdemAscDoHash,
+  regiaoRankingSeoValida,
   recorteRankingMmSeo,
   recorteRankingSeo,
   rotuloBreadcrumbBrasilTema,
@@ -335,17 +337,25 @@ export function tituloDocumentPesquisa(
 }
 
 /**
- * Extrai `?indicador=` / `?tipo=` de `#/ranking/municipios` ou
- * `#/ranking/estados`. Só valores reais da SPA; desconhecidos são ignorados.
+ * Extrai `?indicador=` / `?tipo=` / `?porte=` / `?uf=` / `?regiao=` de
+ * `#/ranking/municipios` ou `#/ranking/estados`. Só valores reais da SPA;
+ * desconhecidos são ignorados.
  * Marca `rankingFiltroExtra` quando há `uf`/`regiao`/`q`/`ord`/… que
  * bloqueiam canonical estático `/rankings/<slug>/` (exceto
  * `ord=valor-asc` / `ordem=asc` → `rankingOrdemAsc`).
+ * `porte` / `rankingOrdemAsc` / geo também personalizam título e description.
  */
 export function filtrosRankingDoHash(
   hash: string,
 ): Pick<
   ContextoSeoMetadados,
-  "indicadorRanking" | "tipoRanking" | "rankingFiltroExtra" | "rankingOrdemAsc"
+  | "indicadorRanking"
+  | "tipoRanking"
+  | "rankingFiltroExtra"
+  | "rankingOrdemAsc"
+  | "porteRanking"
+  | "regiaoRanking"
+  | "uf"
 > {
   const qs = queryDoHash(hash);
   const out: Pick<
@@ -354,6 +364,9 @@ export function filtrosRankingDoHash(
     | "tipoRanking"
     | "rankingFiltroExtra"
     | "rankingOrdemAsc"
+    | "porteRanking"
+    | "regiaoRanking"
+    | "uf"
   > = {};
   if (rankingFiltroExtraDoHash(hash, "territorio")) {
     out.rankingFiltroExtra = true;
@@ -368,6 +381,12 @@ export function filtrosRankingDoHash(
     if (indicador) out.indicadorRanking = indicador;
     const tipo = tipoRankingSeoValido(p.get("tipo"));
     if (tipo) out.tipoRanking = tipo;
+    const porte = porteRankingSeoValido(p.get("porte"));
+    if (porte) out.porteRanking = porte;
+    const uf = (p.get("uf") ?? "").trim().toUpperCase();
+    if (/^[A-Z]{2}$/.test(uf) && nomeUfSeo(uf)) out.uf = uf;
+    const regiao = regiaoRankingSeoValida(p.get("regiao"));
+    if (regiao) out.regiaoRanking = regiao;
     return out;
   } catch {
     return out;
@@ -1985,6 +2004,9 @@ export function contextoSeoDeExtras(
       if (filtros.tipoRanking) ctx.tipoRanking = filtros.tipoRanking;
       if (filtros.rankingFiltroExtra) ctx.rankingFiltroExtra = true;
       if (filtros.rankingOrdemAsc) ctx.rankingOrdemAsc = true;
+      if (filtros.porteRanking) ctx.porteRanking = filtros.porteRanking;
+      if (filtros.regiaoRanking) ctx.regiaoRanking = filtros.regiaoRanking;
+      if (filtros.uf && !ctx.uf) ctx.uf = filtros.uf;
     }
   }
 

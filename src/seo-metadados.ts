@@ -198,8 +198,21 @@ export type ContextoSeoMetadados = {
    * (legado) — frota total em ordem crescente, sem outros recortes.
    * Mapeia para `/rankings/cidades-menos-carros/` quando não há
    * `tipo`/`indicador` reais nem `rankingFiltroExtra`.
+   * Também personaliza `<title>` / description (“menos” / “menor”).
    */
   rankingOrdemAsc?: boolean;
+  /**
+   * Slug `?porte=` em `#/ranking/municipios` (`ate-20k`, `20k-100k`,
+   * `100k-500k`, `acima-500k` — espelho de `FAIXAS_PORTE` /
+   * `PorteMunicipio` em `ranking-porte.ts`). Inválido/ausente = sem recorte.
+   * Só municípios; estados ignoram.
+   */
+  porteRanking?: PorteRankingSeo;
+  /**
+   * Slug `?regiao=` em rankings territoriais (`sul`, `sudeste`, …).
+   * Nome de exibição pode vir em `nomeRegiaoExclusivos`.
+   */
+  regiaoRanking?: string;
   /**
    * Itens de duelo em `#/comparar/estados|regioes|marcas|modelos?itens=`.
    * Só valores já sanitizados pela SPA (≥2 para personalizar título).
@@ -1457,6 +1470,77 @@ export type IndicadorRankingSeo =
   | "eletricos"
   | "tipo-pct";
 
+/**
+ * Slugs canônicos de `?porte=` no ranking de municípios.
+ * Espelho de `PorteMunicipio` / `FAIXAS_PORTE` em `ranking-porte.ts`
+ * (sem importar aquele módulo — evita CSS no chunk de metadados).
+ */
+export type PorteRankingSeo =
+  "ate-20k" | "20k-100k" | "100k-500k" | "acima-500k";
+
+/**
+ * Copy SEO do porte populacional (sujeito + detalhe entre parênteses).
+ * Rótulos alinhados a `FAIXAS_PORTE` / busca natural (“cidades pequenas”,
+ * “metrópoles”).
+ */
+const META_PORTE_RANKING_SEO: Readonly<
+  Record<
+    PorteRankingSeo,
+    { sujeito: string; detalhe: string; detalheCurto: string; curto: string }
+  >
+> = {
+  "ate-20k": {
+    sujeito: "cidades pequenas",
+    detalhe: "até 20 mil hab.",
+    detalheCurto: "até 20 mil",
+    curto: "cidades ≤20 mil",
+  },
+  "20k-100k": {
+    sujeito: "cidades médias",
+    detalhe: "20 mil a 100 mil hab.",
+    detalheCurto: "20–100 mil",
+    curto: "cidades 20–100 mil",
+  },
+  "100k-500k": {
+    sujeito: "cidades grandes",
+    detalhe: "100 mil a 500 mil hab.",
+    detalheCurto: "100–500 mil",
+    curto: "cidades 100–500 mil",
+  },
+  "acima-500k": {
+    sujeito: "metrópoles",
+    detalhe: "> 500 mil hab.",
+    detalheCurto: ">500 mil",
+    curto: "metrópoles >500 mil",
+  },
+};
+
+/** Aceita só slugs canônicos de porte; inválido/vazio → null. */
+export function porteRankingSeoValido(
+  bruto: string | null | undefined,
+): PorteRankingSeo | null {
+  const s = (bruto ?? "").trim().toLowerCase();
+  // Alias legível de `lerPorteQuery` (`500k+` / `500k ` via URLSearchParams).
+  if (s === "500k+" || s === "500k") return "acima-500k";
+  if (
+    s === "ate-20k" ||
+    s === "20k-100k" ||
+    s === "100k-500k" ||
+    s === "acima-500k"
+  ) {
+    return s;
+  }
+  return null;
+}
+
+/** Aceita slug IBGE de região; inválido → null. */
+export function regiaoRankingSeoValida(
+  bruto: string | null | undefined,
+): string | null {
+  const s = (bruto ?? "").trim().toLowerCase();
+  return NOMES_REGIAO[s] ? s : null;
+}
+
 /** Indicadores que forçam frota total (tipo TOTAL) na SPA. */
 const INDICADORES_RANKING_SO_TOTAL = new Set<IndicadorRankingSeo>([
   "automoveis-por-mil",
@@ -1799,7 +1883,150 @@ export function urlCanonicoRankingMmSeo(
 }
 
 /**
+ * Frase comparativa do ranking territorial (sem sujeito).
+ * `asc` troca “mais/maior” por “menos/menor” em português natural.
+ */
+export function comparativoRankingTerritorioSeo(
+  indicador: IndicadorRankingSeo | null,
+  tipo: string | null,
+  asc: boolean,
+): string {
+  const mais = asc ? "menos" : "mais";
+
+  if (indicador === "automoveis-por-mil") {
+    return asc
+      ? "menor taxa de carros por habitante"
+      : "mais carros por habitante";
+  }
+  if (indicador === "motocicletas-por-mil") {
+    return asc
+      ? "menor taxa de motos por habitante"
+      : "mais motos por habitante";
+  }
+  if (indicador === "por-mil" && !tipo) {
+    return asc
+      ? "menor taxa de veículos por habitante"
+      : "mais veículos por habitante";
+  }
+  if (indicador === "motos-pct") {
+    return asc ? "menor proporção de motos" : "maior % de motos na frota";
+  }
+  if (indicador === "crescimento") {
+    return asc ? "menor crescimento da frota" : "maior crescimento da frota";
+  }
+  if (indicador === "eletricos") {
+    return `${mais} elétricos e híbridos`;
+  }
+
+  if (tipo) {
+    const rotulo = rotuloTipoRankingSeo(tipo);
+    if (!rotulo) return asc ? "menos carros" : "mais carros";
+    if (indicador === "por-mil") {
+      return asc
+        ? `menor taxa de ${rotulo} por habitante`
+        : `mais ${rotulo} por habitante`;
+    }
+    if (indicador === "tipo-pct") {
+      return asc
+        ? `menor proporção de ${rotulo}`
+        : `maior % de ${rotulo} na frota`;
+    }
+    return `${mais} ${rotulo}`;
+  }
+
+  return `${mais} carros`;
+}
+
+/**
+ * Complementos geográficos para o sujeito do ranking (do mais longo ao
+ * mais curto). Ex.: `" de São Paulo"`, `" em SP"`, `""`.
+ */
+function complementosGeoRankingTerritorioSeo(
+  ctx: ContextoSeoMetadados,
+): string[] {
+  const uf = (ctx.uf ?? "").trim().toUpperCase();
+  if (uf && NOMES_UF[uf]) {
+    const nome = ctx.nomeEstado?.trim() || nomeUfSeo(uf);
+    const out: string[] = [];
+    if (nome) out.push(` de ${nome}`);
+    out.push(` em ${uf}`);
+    out.push("");
+    return out;
+  }
+  const slug = regiaoRankingSeoValida(ctx.regiaoRanking);
+  if (slug) {
+    const nome =
+      ctx.nomeRegiaoExclusivos?.trim() ||
+      NOMES_REGIAO[slug] ||
+      rotuloSlugSeo(slug);
+    return [` do ${nome}`, ""];
+  }
+  return [""];
+}
+
+/**
+ * Sujeitos candidatos do ranking (porte + geo), do mais específico ao
+ * mais curto — para caber no limite SERP.
+ *
+ * `uf`/`regiao` só entram no sujeito quando há `porte` ou ordem crescente
+ * (evita mudar títulos já indexados de indicador/tipo sem recorte extra).
+ */
+function sujeitosRankingTerritorioSeo(
+  escopo: "municipios" | "estados",
+  porte: PorteRankingSeo | null,
+  ctx: ContextoSeoMetadados,
+  comGeo: boolean,
+): string[] {
+  const geos = comGeo ? complementosGeoRankingTerritorioSeo(ctx) : [""];
+  const base = escopo === "municipios" ? "cidades" : "estados";
+  const out: string[] = [];
+  const visto = new Set<string>();
+  const add = (s: string) => {
+    const t = s.trim();
+    if (!t || visto.has(t)) return;
+    visto.add(t);
+    out.push(t);
+  };
+
+  // Geo não-vazio primeiro — preferir “em SP” a perder o recorte territorial.
+  const geosCom = geos.filter((g) => g);
+  const geosOrdem = [...geosCom, ""];
+
+  if (escopo === "municipios" && porte) {
+    const meta = META_PORTE_RANKING_SEO[porte];
+    // Detalhe curto + geo → sujeito + geo → detalhe sem geo.
+    for (const g of geosCom) {
+      add(`${meta.sujeito} (${meta.detalheCurto})${g}`);
+    }
+    for (const g of geosCom) {
+      add(`${meta.sujeito} (${meta.detalhe})${g}`);
+    }
+    for (const g of geosCom) {
+      add(`${meta.sujeito}${g}`);
+    }
+    add(`${meta.sujeito} (${meta.detalheCurto})`);
+    add(`${meta.sujeito} (${meta.detalhe})`);
+    add(meta.curto);
+    add(meta.sujeito);
+  }
+
+  for (const g of geosOrdem) {
+    add(`${base}${g}`);
+  }
+  if (escopo === "municipios") add("municípios");
+
+  return out;
+}
+
+/** Capitaliza a primeira letra (sujeito pt-BR). */
+function capitalizarSeo(s: string): string {
+  if (!s) return s;
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/**
  * Título natural de `#/ranking/municipios` / `#/ranking/estados` com filtro.
+ * Reflete `indicador`/`tipo`, `ord=valor-asc`, `porte` e `uf`/`regiao`.
  * Sem filtro real → `null` (chamador usa o título padrão da rota).
  */
 export function tituloRankingTerritorioBusca(
@@ -1807,74 +2034,38 @@ export function tituloRankingTerritorioBusca(
   ctx: ContextoSeoMetadados = {},
 ): string | null {
   const { indicador, tipo } = recorteRankingSeo(ctx);
-  const quem = escopo === "municipios" ? "cidades" : "estados";
+  const asc = Boolean(ctx.rankingOrdemAsc);
+  const porte =
+    escopo === "municipios" ? porteRankingSeoValido(ctx.porteRanking) : null;
+  // Sem recorte real (indicador/tipo/porte/ordem crescente) → hub padrão.
+  if (!indicador && !tipo && !porte && !asc) return null;
+  // tipo inválido sem outros recortes: não inventa título.
+  if (tipo && !rotuloTipoRankingSeo(tipo) && !indicador && !porte && !asc) {
+    return null;
+  }
+
+  const comGeo = Boolean(porte || asc);
+  const comparativo = comparativoRankingTerritorioSeo(indicador, tipo, asc);
+  const sujeitos = sujeitosRankingTerritorioSeo(escopo, porte, ctx, comGeo);
   const curto = escopo === "municipios" ? "municípios" : "estados";
+  const candidatos: string[] = [];
 
-  if (indicador === "automoveis-por-mil") {
-    return tituloDentroDoLimite(
-      `Ranking de ${quem} com mais carros por habitante`,
-      `${quem[0]!.toUpperCase()}${quem.slice(1)} com mais carros por habitante`,
-      `Mais carros por habitante — ${curto}`,
-    );
+  // Sem "Ranking de" primeiro quando há porte/geo — cabe o detalhe no SERP.
+  for (const s of sujeitos) {
+    candidatos.push(`${capitalizarSeo(s)} com ${comparativo}`);
   }
-  if (indicador === "motocicletas-por-mil") {
-    return tituloDentroDoLimite(
-      `Ranking de ${quem} com mais motos por habitante`,
-      `${quem[0]!.toUpperCase()}${quem.slice(1)} com mais motos por habitante`,
-      `Mais motos por habitante — ${curto}`,
-    );
+  for (const s of sujeitos) {
+    candidatos.push(`Ranking de ${s} com ${comparativo}`);
   }
-  if (indicador === "por-mil" && !tipo) {
-    return tituloDentroDoLimite(
-      `Ranking de ${quem} com mais veículos por habitante`,
-      `Mais veículos por habitante — ${curto}`,
-      `Ranking de ${curto} por habitante`,
-    );
-  }
-  if (indicador === "motos-pct") {
-    return tituloDentroDoLimite(
-      `Ranking de ${quem} com maior % de motos na frota`,
-      `Maior % de motos na frota — ${curto}`,
-      `Ranking de ${curto} por % de motos`,
-    );
-  }
-  if (indicador === "crescimento") {
-    return tituloDentroDoLimite(
-      `Ranking de ${quem} com maior crescimento da frota`,
-      `Maior crescimento da frota — ${curto}`,
-      `Ranking de ${curto} por crescimento`,
-    );
-  }
-  if (indicador === "eletricos") {
-    return tituloDentroDoLimite(
-      `Ranking de ${quem} com mais elétricos e híbridos`,
-      `Mais elétricos e híbridos — ${curto}`,
-      `Ranking de ${curto} elétricos`,
-    );
-  }
+  candidatos.push(`${capitalizarSeo(comparativo)} — ${curto}`);
+  candidatos.push(capitalizarSeo(comparativo));
 
-  if (tipo) {
-    const rotulo = rotuloTipoRankingSeo(tipo);
-    if (!rotulo) return null;
-    const porHab =
-      indicador === "por-mil"
-        ? `mais ${rotulo} por habitante`
-        : indicador === "tipo-pct"
-          ? `maior % de ${rotulo} na frota`
-          : `mais ${rotulo}`;
-    return tituloDentroDoLimite(
-      `Ranking de ${quem} com ${porHab} no Brasil`,
-      `Ranking de ${quem} com ${porHab}`,
-      `${quem[0]!.toUpperCase()}${quem.slice(1)} com ${porHab}`,
-      `Ranking de ${curto} — ${rotulo}`,
-    );
-  }
-
-  return null;
+  return tituloDentroDoLimite(...candidatos);
 }
 
 /**
  * Descrição natural do ranking territorial com filtro.
+ * Reflete `indicador`/`tipo`, `ord=valor-asc`, `porte` e `uf`/`regiao`.
  * Sem filtro real → `null` (chamador usa a description padrão).
  */
 export function descricaoRankingTerritorioBusca(
@@ -1882,41 +2073,77 @@ export function descricaoRankingTerritorioBusca(
   ctx: ContextoSeoMetadados = {},
 ): string | null {
   const { indicador, tipo } = recorteRankingSeo(ctx);
-  const quem = escopo === "municipios" ? "cidades" : "estados";
+  const asc = Boolean(ctx.rankingOrdemAsc);
+  const porte =
+    escopo === "municipios" ? porteRankingSeoValido(ctx.porteRanking) : null;
+  if (!indicador && !tipo && !porte && !asc) return null;
+  if (tipo && !rotuloTipoRankingSeo(tipo) && !indicador && !porte && !asc) {
+    return null;
+  }
+
+  const comGeo = Boolean(porte || asc);
+  const comparativo = comparativoRankingTerritorioSeo(indicador, tipo, asc);
+  const sujeitos = sujeitosRankingTerritorioSeo(escopo, porte, ctx, comGeo);
+  const sujeito =
+    sujeitos[0] ?? (escopo === "municipios" ? "cidades" : "estados");
   const fonte = "dados oficiais da SENATRAN e do IBGE";
+  const quem = capitalizarSeo(sujeito);
 
   if (indicador === "automoveis-por-mil") {
-    return `Ranking de ${quem} com mais carros por habitante no Brasil: automóveis por 1.000 habitantes, com ${fonte}.`;
+    return asc
+      ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menores taxas de automóveis por 1.000 habitantes, com ${fonte}.`
+      : `Ranking de ${sujeito} com ${comparativo} no Brasil: automóveis por 1.000 habitantes, com ${fonte}.`;
   }
   if (indicador === "motocicletas-por-mil") {
-    return `Ranking de ${quem} com mais motos por habitante no Brasil: motocicletas por 1.000 habitantes, com ${fonte}.`;
+    return asc
+      ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menores taxas de motocicletas por 1.000 habitantes, com ${fonte}.`
+      : `Ranking de ${sujeito} com ${comparativo} no Brasil: motocicletas por 1.000 habitantes, com ${fonte}.`;
   }
   if (indicador === "por-mil" && !tipo) {
-    return `Ranking de ${quem} com mais veículos por habitante no Brasil: densidade da frota por 1.000 habitantes, com ${fonte}.`;
+    return asc
+      ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menor densidade da frota por 1.000 habitantes, com ${fonte}.`
+      : `Ranking de ${sujeito} com ${comparativo} no Brasil: densidade da frota por 1.000 habitantes, com ${fonte}.`;
   }
   if (indicador === "motos-pct") {
-    return `Ranking de ${quem} com maior participação de motocicletas na frota no Brasil — indicadores oficiais SENATRAN e população do IBGE.`;
+    return asc
+      ? `Ranking de ${sujeito} com ${comparativo} no Brasil — menor participação de motocicletas na frota, com indicadores oficiais SENATRAN e população do IBGE.`
+      : `Ranking de ${sujeito} com maior participação de motocicletas na frota no Brasil — indicadores oficiais SENATRAN e população do IBGE.`;
   }
   if (indicador === "crescimento") {
-    return `Ranking de ${quem} com maior crescimento da frota no Brasil: variação oficial SENATRAN na série histórica, com população do IBGE.`;
+    return asc
+      ? `Ranking de ${sujeito} com ${comparativo} no Brasil: menor variação oficial SENATRAN na série histórica, com população do IBGE.`
+      : `Ranking de ${sujeito} com ${comparativo} no Brasil: variação oficial SENATRAN na série histórica, com população do IBGE.`;
   }
   if (indicador === "eletricos") {
-    return `Ranking de ${quem} com maior fatia de elétricos e híbridos na frota no Brasil — dados oficiais SENATRAN (combustível) e IBGE.`;
+    return asc
+      ? `Ranking de ${sujeito} com ${comparativo} na frota no Brasil — dados oficiais SENATRAN (combustível) e IBGE.`
+      : `Ranking de ${sujeito} com maior fatia de elétricos e híbridos na frota no Brasil — dados oficiais SENATRAN (combustível) e IBGE.`;
   }
 
   if (tipo) {
     const rotulo = rotuloTipoRankingSeo(tipo);
-    if (!rotulo) return null;
-    if (indicador === "por-mil") {
-      return `Ranking de ${quem} com mais ${rotulo} por habitante no Brasil: densidade por 1.000 habitantes (tipo SENATRAN), com ${fonte}.`;
+    if (!rotulo) {
+      // Sem tipo legível: cai no padrão frota (porte / ord).
+    } else if (indicador === "por-mil") {
+      return `Ranking de ${sujeito} com ${comparativo} no Brasil: densidade por 1.000 habitantes (tipo SENATRAN), com ${fonte}.`;
+    } else if (indicador === "tipo-pct") {
+      return `Ranking de ${sujeito} com ${comparativo} no Brasil: participação do tipo SENATRAN, com ${fonte}.`;
+    } else {
+      return `Ranking de ${sujeito} com ${comparativo} no Brasil: frota registrada por tipo SENATRAN, densidade e participação — ${fonte}.`;
     }
-    if (indicador === "tipo-pct") {
-      return `Ranking de ${quem} com maior % de ${rotulo} na frota no Brasil: participação do tipo SENATRAN, com ${fonte}.`;
-    }
-    return `Ranking de ${quem} com mais ${rotulo} no Brasil: frota registrada por tipo SENATRAN, densidade e participação — ${fonte}.`;
   }
 
-  return null;
+  // Padrão (frota total) ± porte ± geo ± ordem crescente.
+  const ordemTxt = asc
+    ? "ordem crescente (menor frota primeiro)"
+    : "frota por município, densidade e participação";
+  if (escopo === "estados") {
+    return (
+      `${quem} com ${comparativo} no Brasil: frota registrada, densidade e participação — ` +
+      `${fonte}${asc ? "; ordenação crescente." : "."}`
+    );
+  }
+  return `${quem} com ${comparativo} no Brasil: ${ordemTxt}, com ${fonte}.`;
 }
 
 /**
