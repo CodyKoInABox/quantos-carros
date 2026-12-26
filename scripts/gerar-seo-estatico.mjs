@@ -15,7 +15,8 @@
  *   /exclusivos/carros/  /exclusivos/motos/  /rankings/  /comparar/
  *   /rankings/cidades-mais-carros/  /rankings/cidades-menos-carros/
  *   /rankings/carros-por-habitante/
- *   /rankings/estados-mais-carros/  /rankings/estados-carros-por-habitante/
+ *   /rankings/estados-mais-carros/  /rankings/estados-menos-carros/
+ *   /rankings/estados-carros-por-habitante/
  *   /rankings/estados-veiculos-por-habitante/
  *   /rankings/cidades-veiculos-por-habitante/
  *   /rankings/cidades-mais-motos/  /rankings/motos-por-habitante/
@@ -1198,6 +1199,43 @@ export function topEstadosPorAutomoveis(porUf, iAutomovel = -1) {
 }
 
 /**
+ * Estados ordenados pela menor frota total registrada (SENATRAN TOTAL
+ * agregada por UF). Mesmo critério de `#/ranking/estados?ord=valor-asc`
+ * com `indicador: "total"` em `src/ranking-estados.ts`
+ * (`compararLinhasRankingEstados` com `ordenarPor: "valor"`, `ordem: "asc"`).
+ * Exige frota TOTAL > 0; ordenação crescente (desempate estável: nome A–Z,
+ * depois UF — igual à SPA). Sem teto — as 27 UFs.
+ *
+ * @param {Map<string, object>} porUf
+ * @param {number} [iAutomovel=-1] índice AUTOMOVEL no vetor (opcional)
+ */
+export function topEstadosPorMenorFrotaTotal(porUf, iAutomovel = -1) {
+  const lista = [];
+  for (const agg of porUf.values()) {
+    const total = Number(agg.total) || 0;
+    if (total <= 0) continue;
+    const autos =
+      iAutomovel >= 0 && Array.isArray(agg.vetor)
+        ? Number(agg.vetor[iAutomovel]) || 0
+        : Number(agg.automoveis) || 0;
+    lista.push({
+      uf: agg.uf,
+      nome: agg.nome,
+      total,
+      automoveis: autos,
+      populacao: Number(agg.populacao) || 0,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      a.total - b.total ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.uf.localeCompare(b.uf),
+  );
+  return lista;
+}
+
+/**
  * Estados ordenados por automóveis por 1.000 habitantes (SENATRAN AUTOMOVEL
  * + população IBGE agregada por UF). Sem teto — os 27 estados + DF com
  * automóveis > 0 e população estimada > 0.
@@ -1951,6 +1989,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}estados-mais-carros/`,
       rotulo: "Estados com mais carros",
+    },
+    {
+      href: `${prefix}estados-menos-carros/`,
+      rotulo: "Estados com menos carros",
     },
     {
       href: `${prefix}estados-carros-por-habitante/`,
@@ -4894,6 +4936,10 @@ export function gerarSeoEstatico({
   const rankingCidadesProporcaoCaminhoes =
     topMunicipiosPorProporcaoCaminhoes(municipiosFrota);
   const rankingEstadosAutos = topEstadosPorAutomoveis(porUf, iAutomovel);
+  const rankingEstadosMenosCarros = topEstadosPorMenorFrotaTotal(
+    porUf,
+    iAutomovel,
+  );
   const rankingEstadosPorHab = topEstadosPorAutomoveisPorHabitante(
     porUf,
     iAutomovel,
@@ -12019,6 +12065,10 @@ export function gerarSeoEstatico({
         rotulo: "Carros por habitante",
       },
       {
+        href: "../estados-menos-carros/",
+        rotulo: "Estados com menos carros",
+      },
+      {
         href: "../estados-mais-carros/",
         rotulo: "Estados com mais carros",
       },
@@ -12027,6 +12077,7 @@ export function gerarSeoEstatico({
           !l.href.includes("cidades-menos-carros") &&
           !l.href.includes("cidades-mais-carros") &&
           l.href !== "../carros-por-habitante/" &&
+          !l.href.includes("estados-menos-carros") &&
           l.href !== "../estados-mais-carros/",
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
@@ -12251,8 +12302,19 @@ export function gerarSeoEstatico({
     ];
     const linksOutrosRankEstados = [
       { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-menos-carros/",
+        rotulo: "Estados com menos carros",
+      },
+      {
+        href: "../cidades-menos-carros/",
+        rotulo: "Cidades com menos carros",
+      },
       ...linksRankingsEspecificos(2).filter(
-        (l) => !l.href.includes("estados-mais-carros"),
+        (l) =>
+          !l.href.includes("estados-mais-carros") &&
+          !l.href.includes("estados-menos-carros") &&
+          !l.href.includes("cidades-menos-carros"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
     ];
@@ -12301,6 +12363,140 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-mais-carros/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/estados-menos-carros/ ———
+  {
+    const lista = rankingEstadosMenosCarros;
+    const lider = lista[0];
+    const h1 = "Estados com menos carros do Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela menor frota total registrada em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: frota total em ordem crescente, com desempate por nome do estado (A–Z). População IBGE entra só como informação complementar.`;
+    const descricao = lider
+      ? `Estados com menos carros (${competenciaRotulo}): ${lider.nome} (${lider.uf}) tem a menor frota, com ${formatarNumero(lider.total)} veículos.`
+      : `Estados com menos carros do Brasil — menor frota por UF (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-menos-carros/`;
+    const titulo =
+      "Estados com menos carros do Brasil — menor frota por UF | Quantos Carros";
+    const destaques = lista.map((e, i) => {
+      const pct = totalNacional > 0 ? (e.total / totalNacional) * 100 : 0;
+      const pctFmt = formatarParticipacao(pct);
+      return {
+        rotulo: `${i + 1}. ${e.nome} (${e.uf})`,
+        total: e.total,
+        quantidade: `${formatarNumero(e.total)} frota · ${formatarNumero(e.automoveis)} autos · ${pctFmt}% do Brasil`,
+        href: `../../estado/${e.uf.toLowerCase()}/`,
+      };
+    });
+    const faq = [
+      {
+        pergunta: "Qual estado tem a menor frota de veículos no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem a menor frota total registrada, com ${formatarNumero(lider.total)} veículos (${formatarNumero(lider.automoveis)} automóveis; população IBGE estimada de ${formatarNumero(lider.populacao)}).`
+          : "Consulte o ranking de estados do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros monta o ranking de estados com menos carros?",
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: frota total da SENATRAN agregada por UF em ordem crescente, com desempate por nome do estado (A–Z) e sigla da UF. O mês de referência é ${competenciaRotulo}. Automóveis e população IBGE aparecem na tabela só como contexto — não entram no critério de ordenação.`,
+      },
+      {
+        pergunta: "O ranking usa a frota total ou só automóveis?",
+        resposta:
+          "A ordenação usa a frota total registrada, não só automóveis. É o inverso do painel padrão de estados ordenado por valor decrescente — aqui a ordem é crescente.",
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação pela menor frota total SENATRAN.",
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo de menor frota por estado?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de menor frota total por estado.",
+      },
+    ];
+    const linksOutrosRankEstadosMenosCarros = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-mais-carros/",
+        rotulo: "Estados com mais carros",
+      },
+      {
+        href: "../cidades-menos-carros/",
+        rotulo: "Cidades com menos carros",
+      },
+      {
+        href: "../cidades-mais-carros/",
+        rotulo: "Cidades com mais carros",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("estados-menos-carros") &&
+          !l.href.includes("estados-mais-carros") &&
+          !l.href.includes("cidades-menos-carros") &&
+          !l.href.includes("cidades-mais-carros"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "menor frota")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/estados?ord=valor-asc",
+          rotulo: "Abrir ranking interativo de menor frota total por estado →",
+        },
+      ],
+      destaquesTitulo: "Estados com menor frota total registrada",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Estados com menos carros", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosMenosCarros,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/estados?ord=valor-asc",
+            rotulo: "Painel de estados (menor frota)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstadosMenosCarros,
+      ),
+      faq,
+      datasetNome: `Estados com menos carros do Brasil — menor frota por UF (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-menos-carros/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -15977,6 +16173,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/cidades-menos-carros/",
         rotulo: "Cidades com menos carros",
+      },
+      {
+        href: "../rankings/estados-menos-carros/",
+        rotulo: "Estados com menos carros",
       },
       {
         href: "../rankings/estados-carros-por-habitante/",
