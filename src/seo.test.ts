@@ -2160,6 +2160,10 @@ describe("seo-meta — metadados por rota", () => {
       titulo: RegExp;
       descricao: RegExp;
       url: string;
+      /** Título/description de carros exclusivos não misturam motos. */
+      semMotos?: boolean;
+      /** Título/description de motos exclusivas não misturam carros. */
+      semCarrosExclusivos?: boolean;
     }[] = [
       {
         hash: "#/ranking?tipo=modelos",
@@ -2191,6 +2195,41 @@ describe("seo-meta — metadados por rota", () => {
         descricao: /marcas.*Minas Gerais \(MG\)|por marca.*SENATRAN/i,
         url: URL_CANONICA + "#/ranking/mg?tipo=marcas",
       },
+      {
+        hash: "#/ranking?tipo=marcas&exclusivas=carros",
+        titulo: /marcas de carros exclusivos/i,
+        descricao: /carros exclusivos.*sem misturar motos|SENATRAN/i,
+        url: URL_CANONICA + "rankings/marcas-carros-exclusivos/",
+        semMotos: true,
+      },
+      {
+        hash: "#/ranking?tipo=marcas&exclusivas=1",
+        titulo: /marcas de carros exclusivos/i,
+        descricao: /carros exclusivos.*sem misturar motos|SENATRAN/i,
+        url: URL_CANONICA + "rankings/marcas-carros-exclusivos/",
+        semMotos: true,
+      },
+      {
+        hash: "#/ranking?tipo=marcas&exclusivas=motos",
+        titulo: /marcas de motos exclusivas/i,
+        descricao: /motos exclusivas.*sem misturar carros|SENATRAN/i,
+        url: URL_CANONICA + "rankings/marcas-motos-exclusivas/",
+        semCarrosExclusivos: true,
+      },
+      {
+        hash: "#/ranking?tipo=marcas&exclusivas=carros&q=ferrari",
+        titulo: /marcas de carros exclusivos/i,
+        descricao: /carros exclusivos.*sem misturar motos|SENATRAN/i,
+        url: URL_CANONICA + "#/ranking?tipo=marcas&exclusivas=1",
+        semMotos: true,
+      },
+      {
+        hash: "#/ranking/sp?tipo=marcas&exclusivas=motos",
+        titulo: /marcas de motos exclusivas em São Paulo/i,
+        descricao: /motos exclusivas.*São Paulo \(SP\)|sem misturar carros/i,
+        url: URL_CANONICA + "#/ranking/sp?tipo=marcas&exclusivas=motos",
+        semCarrosExclusivos: true,
+      },
     ];
 
     for (const c of casos) {
@@ -2208,6 +2247,14 @@ describe("seo-meta — metadados por rota", () => {
       );
       expect(meta.url, c.hash).toBe(c.url);
       expect(metaSeoValida(meta), c.hash).toBe(true);
+      if (c.semMotos) {
+        expect(meta.titulo, c.hash).not.toMatch(/motos/i);
+        expect(meta.descricao, c.hash).not.toMatch(/motos exclusivas/i);
+      }
+      if (c.semCarrosExclusivos) {
+        expect(meta.titulo, c.hash).not.toMatch(/carros exclusivos/i);
+        expect(meta.descricao, c.hash).not.toMatch(/carros exclusivos/i);
+      }
       const hub = c.hash.startsWith("#/ranking/sp")
         ? hubSp
         : c.hash.startsWith("#/ranking/mg")
@@ -2261,6 +2308,24 @@ describe("seo-meta — metadados por rota", () => {
     expect(
       filtrosRankingMmDoHash("#/ranking?tipo=modelos&com_modelo=1"),
     ).toEqual({ tipoRankingMm: "modelos", comModeloRankingMm: true });
+    expect(
+      filtrosRankingMmDoHash("#/ranking?tipo=marcas&exclusivas=carros"),
+    ).toEqual({ tipoRankingMm: "marcas", exclusivasRankingMm: "carros" });
+    expect(
+      filtrosRankingMmDoHash("#/ranking?tipo=marcas&exclusivas=1"),
+    ).toEqual({ tipoRankingMm: "marcas", exclusivasRankingMm: "carros" });
+    expect(
+      filtrosRankingMmDoHash("#/ranking?tipo=marcas&exclusivas=motos"),
+    ).toEqual({ tipoRankingMm: "marcas", exclusivasRankingMm: "motos" });
+    expect(
+      filtrosRankingMmDoHash(
+        "#/ranking?tipo=marcas&exclusivas=carros&q=ferrari",
+      ),
+    ).toEqual({
+      tipoRankingMm: "marcas",
+      exclusivasRankingMm: "carros",
+      rankingFiltroExtra: true,
+    });
   });
 
   it("atualizarMetaPorRota deriva ?indicador=/?tipo= de extras.hash nos rankings", () => {
@@ -3751,6 +3816,41 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Motos exclusivas",
     ]);
     expect(motosExc?.at(-1)?.url).toContain("exclusivas=motos");
+
+    const marcasCarrosExc = breadcrumbPorRota(
+      lerRota("#/ranking?tipo=marcas&exclusivas=carros"),
+      { hash: "#/ranking?tipo=marcas&exclusivas=carros" },
+    );
+    expect(marcasCarrosExc?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Marcas de carros exclusivos",
+    ]);
+    expect(marcasCarrosExc?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/marcas-carros-exclusivos/",
+    );
+
+    const marcasMotosExc = breadcrumbPorRota(
+      lerRota("#/ranking?tipo=marcas&exclusivas=motos"),
+      { hash: "#/ranking?tipo=marcas&exclusivas=motos" },
+    );
+    expect(marcasMotosExc?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Marcas de motos exclusivas",
+    ]);
+    expect(marcasMotosExc?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/marcas-motos-exclusivas/",
+    );
+
+    // Com busca, canonical permanece hash SPA.
+    const comBusca = breadcrumbPorRota(
+      lerRota("#/ranking?tipo=marcas&exclusivas=carros&q=ferrari"),
+      { hash: "#/ranking?tipo=marcas&exclusivas=carros&q=ferrari" },
+    );
+    expect(comBusca?.at(-1)?.nome).toBe("Marcas de carros exclusivos");
+    expect(comBusca?.at(-1)?.url).toContain("exclusivas=1");
+    expect(comBusca?.at(-1)?.url).toContain("#/ranking");
   });
 
   it("ranking municípios/estados: sem recorte preserva; indicador/tipo acrescentam folha", () => {

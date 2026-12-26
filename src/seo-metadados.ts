@@ -204,14 +204,24 @@ export type ContextoSeoMetadados = {
    */
   comModeloRankingMm?: boolean;
   /**
+   * `?exclusivas=carros|1` / `?exclusivas=motos` em `#/ranking`
+   * (espelha `lerFiltroExclusivasMM`). Com `tipo=marcas` e sem outros
+   * recortes, mapeia para `/rankings/marcas-carros-exclusivos/` ou
+   * `/rankings/marcas-motos-exclusivas/`. Carros ≠ motos.
+   */
+  exclusivasRankingMm?: "carros" | "motos";
+  /**
    * Há filtro de recorte além de indicador/tipo/aba mapeável a
-   * `/rankings/<slug>/` (`uf`, `regiao`, `q`, `ord`, `exclusivas`, …).
+   * `/rankings/<slug>/` (`uf`, `regiao`, `q`, `ord`, …).
    * Quando true, canonical permanece hash SPA.
    * Exceções que NÃO bloqueiam sozinhas:
    * - `ord=valor-asc` / `ordem=asc` → `rankingOrdemAsc` (frota total
    *   crescente → `*-menos-carros`; `idade-media` → frota mais nova)
    * - `ord=valor-desc` / `ordem=desc` com `indicador=idade-media` →
    *   `rankingOrdemDesc` (estados → `/rankings/estados-frota-mais-antiga/`)
+   * - `exclusivas=carros|1|motos` → `exclusivasRankingMm` (marcas
+   *   exclusivas → `/rankings/marcas-carros-exclusivos/` ou
+   *   `/rankings/marcas-motos-exclusivas/`)
    */
   rankingFiltroExtra?: boolean;
   /**
@@ -1811,6 +1821,9 @@ const PARAMS_FILTRO_EXTRA_RANKING_TERRITORIO = [
 /**
  * Params de query que mudam o recorte de `#/ranking` (MM) e bloqueiam
  * canonical estático (espelha `hashRankingMM` além de tipo/com_modelo).
+ * `exclusivas=carros|1|motos` sozinho NÃO bloqueia — mapeia para
+ * `/rankings/marcas-carros-exclusivos/` ou
+ * `/rankings/marcas-motos-exclusivas/` via `exclusivasRankingMm`.
  */
 const PARAMS_FILTRO_EXTRA_RANKING_MM = [
   "exclusivas",
@@ -1819,6 +1832,19 @@ const PARAMS_FILTRO_EXTRA_RANKING_MM = [
   "ordem",
   "min",
 ] as const;
+
+/**
+ * Aceita `?exclusivas=` do ranking MM: `1`/`carros` → carros, `motos` →
+ * motos (espelha `lerFiltroExclusivasMM`). Outros valores → null.
+ */
+export function exclusivasRankingMmSeoValido(
+  bruto: string | null | undefined,
+): "carros" | "motos" | null {
+  const s = (bruto ?? "").trim().toLowerCase();
+  if (s === "1" || s === "carros") return "carros";
+  if (s === "motos") return "motos";
+  return null;
+}
 
 /**
  * Detecta `?ord=valor-asc` (canônico de `hashRankingMunicipios` /
@@ -1870,7 +1896,8 @@ export function rankingOrdemDescDoHash(hash: string): boolean {
  *   `estados-frota-mais-antiga`
  *
  * Outros valores de `ord`/`ordem` e demais params (`uf`, `regiao`,
- * `q`, …) bloqueiam.
+ * `q`, …) bloqueiam. Em MM, `exclusivas=carros|1|motos` sozinho não
+ * bloqueia (página estática de marcas exclusivas).
  */
 export function rankingFiltroExtraDoHash(
   hash: string,
@@ -1907,6 +1934,9 @@ export function rankingFiltroExtraDoHash(
         ) {
           continue;
         }
+      } else if (k === "exclusivas" && exclusivasRankingMmSeoValido(v)) {
+        // Marcas exclusivas (carros ≠ motos) → página estática nacional.
+        continue;
       }
       return true;
     }
@@ -2095,10 +2125,12 @@ export function urlCanonicoRankingTerritorioSeo(
 
 /**
  * URL canônica path de `#/ranking` (marcas/modelos) quando há página
- * estática correspondente, sem UF e sem filtros extras (`exclusivas`,
- * `q`, `ord`, …).
+ * estática correspondente, sem UF e sem filtros extras (`q`, `ord`, …).
  * - hub / `tipo=marcas` → `/rankings/marcas-mais-registradas/`
+ * - `tipo=marcas` + `exclusivas=carros|1` → `/rankings/marcas-carros-exclusivos/`
+ * - `tipo=marcas` + `exclusivas=motos` → `/rankings/marcas-motos-exclusivas/`
  * - `tipo=modelos` (± `com_modelo=1`) → `/rankings/modelos-mais-registrados/`
+ * Exclusivas sem `tipo=marcas` (ou com outros recortes) → hash SPA.
  */
 export function urlCanonicoRankingMmSeo(
   uf: string | null | undefined,
@@ -2107,6 +2139,14 @@ export function urlCanonicoRankingMmSeo(
   if ((uf ?? "").trim()) return undefined;
   if (ctx.rankingFiltroExtra) return undefined;
   const { tipo } = recorteRankingMmSeo(ctx);
+  const exclusivas = exclusivasRankingMmSeoValido(ctx.exclusivasRankingMm);
+  if (exclusivas) {
+    // Só a aba marcas tem página estática de exclusivos (carros ≠ motos).
+    if (tipo !== "marcas") return undefined;
+    return exclusivas === "motos"
+      ? `${URL_SITE}rankings/marcas-motos-exclusivas/`
+      : `${URL_SITE}rankings/marcas-carros-exclusivos/`;
+  }
   if (!tipo || tipo === "marcas") {
     return `${URL_SITE}rankings/marcas-mais-registradas/`;
   }
@@ -2580,7 +2620,9 @@ export function recorteRankingMmSeo(ctx: ContextoSeoMetadados): {
 
 /**
  * Hash canônico de `#/ranking` / `#/ranking/:uf` com `?tipo=` MM real
- * (e `?com_modelo=1` só na aba modelos).
+ * (e `?com_modelo=1` só na aba modelos; `?exclusivas=` quando ativo).
+ * Carros exclusivos → `exclusivas=1` (legado de `hashRankingMM`);
+ * motos → `exclusivas=motos`.
  */
 export function hashRankingMmSeo(
   uf: string | null | undefined,
@@ -2588,11 +2630,15 @@ export function hashRankingMmSeo(
 ): string {
   const base = uf ? "#/ranking/" + uf.trim().toLowerCase() : "#/ranking";
   const { tipo, comModelo } = recorteRankingMmSeo(ctx);
-  if (!tipo) return base;
+  const exclusivas = exclusivasRankingMmSeoValido(ctx.exclusivasRankingMm);
+  if (!tipo && !exclusivas) return base;
   const p = new URLSearchParams();
-  p.set("tipo", tipo);
+  if (tipo) p.set("tipo", tipo);
   if (comModelo) p.set("com_modelo", "1");
-  return `${base}?${p.toString().replace(/\+/g, "%20")}`;
+  if (exclusivas === "carros") p.set("exclusivas", "1");
+  else if (exclusivas === "motos") p.set("exclusivas", "motos");
+  const qs = p.toString().replace(/\+/g, "%20");
+  return qs ? `${base}?${qs}` : base;
 }
 
 /** Locativo pt-BR do ranking MM: `"no Brasil"` ou `"em São Paulo"` / `"em SP"`. */
@@ -2607,9 +2653,11 @@ function lugarRankingMmSeo(
 }
 
 /**
- * Título natural de `#/ranking` / `#/ranking/:uf` com `?tipo=marcas|modelos`.
+ * Título natural de `#/ranking` / `#/ranking/:uf` com `?tipo=marcas|modelos`
+ * (e `?exclusivas=carros|motos` na aba marcas).
  * Sem aba real → `null` (chamador usa o título padrão da rota).
  * `?com_modelo=1` não muda o título (só a canonical).
+ * Carros exclusivos e motos exclusivas ficam estritamente separados.
  */
 export function tituloRankingMmBusca(
   uf: string | null | undefined,
@@ -2620,6 +2668,29 @@ export function tituloRankingMmBusca(
   const lugar = lugarRankingMmSeo(uf, ctx);
   const u = (uf ?? ctx.uf ?? "").trim().toUpperCase();
   const sigla = u || null;
+  const exclusivas = exclusivasRankingMmSeoValido(ctx.exclusivasRankingMm);
+
+  if (tipo === "marcas" && exclusivas === "motos") {
+    return tituloDentroDoLimite(
+      `Marcas de motos exclusivas ${lugar}`,
+      `Ranking de marcas de motos exclusivas ${lugar}`,
+      sigla
+        ? `Marcas de motos exclusivas em ${sigla}`
+        : "Marcas de motos exclusivas no Brasil",
+      sigla ? `Motos exclusivas em ${sigla}` : "Marcas de motos exclusivas",
+    );
+  }
+
+  if (tipo === "marcas" && exclusivas === "carros") {
+    return tituloDentroDoLimite(
+      `Marcas de carros exclusivos ${lugar}`,
+      `Ranking de marcas de carros exclusivos ${lugar}`,
+      sigla
+        ? `Marcas de carros exclusivos em ${sigla}`
+        : "Marcas de carros exclusivos no Brasil",
+      sigla ? `Carros exclusivos em ${sigla}` : "Marcas de carros exclusivos",
+    );
+  }
 
   if (tipo === "modelos") {
     return tituloDentroDoLimite(
@@ -2639,8 +2710,9 @@ export function tituloRankingMmBusca(
 }
 
 /**
- * Descrição natural do ranking MM com `?tipo=marcas|modelos`.
- * Sem aba real → `null`. `?com_modelo=1` não muda a description.
+ * Descrição natural do ranking MM com `?tipo=marcas|modelos`
+ * (e `?exclusivas=` na aba marcas). Sem aba real → `null`.
+ * `?com_modelo=1` não muda a description. Carros ≠ motos.
  */
 export function descricaoRankingMmBusca(
   uf: string | null | undefined,
@@ -2652,6 +2724,23 @@ export function descricaoRankingMmBusca(
   const u = (uf ?? ctx.uf ?? "").trim().toUpperCase();
   const lugarDesc = u && lugar !== "no Brasil" ? `${lugar} (${u})` : lugar;
   const fonte = "dados oficiais da SENATRAN";
+  const exclusivas = exclusivasRankingMmSeoValido(ctx.exclusivasRankingMm);
+
+  if (tipo === "marcas" && exclusivas === "motos") {
+    return (
+      `Ranking de marcas de motos exclusivas e de luxo ${lugarDesc}: ` +
+      `Harley-Davidson, Ducati, Triumph e outras — sem misturar carros. ` +
+      `Dados oficiais da SENATRAN.`
+    );
+  }
+
+  if (tipo === "marcas" && exclusivas === "carros") {
+    return (
+      `Ranking de marcas de carros exclusivos e de luxo ${lugarDesc}: ` +
+      `Ferrari, Porsche, Lamborghini e outras — sem misturar motos. ` +
+      `Dados oficiais da SENATRAN.`
+    );
+  }
 
   if (tipo === "modelos") {
     return (
