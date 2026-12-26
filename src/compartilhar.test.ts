@@ -172,9 +172,10 @@ describe("rótulos de compartilhar", () => {
 
 describe("normalizarHashCompartilhar / normalizarUrlCompartilhar", () => {
   it("remove parâmetros vazios e defaults redundantes", () => {
+    // Na marca, ?com_modelo=0 é override explícito (filtro ligado por padrão).
     expect(
       normalizarHashCompartilhar("#/marca/fiat?q=&com_modelo=0&ord="),
-    ).toBe("#/marca/fiat");
+    ).toBe("#/marca/fiat?com_modelo=0");
     expect(normalizarHashCompartilhar("#/brasil?q=")).toBe("#/brasil");
     expect(normalizarHashCompartilhar("#/exclusivos?cat=todas&raras=0")).toBe(
       "#/exclusivos",

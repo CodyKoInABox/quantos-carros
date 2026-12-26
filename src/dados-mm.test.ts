@@ -3,17 +3,21 @@ import {
   NOME_SEM_MODELO_INFORMADO,
   PARAM_COM_MODELO,
   QUERY_COM_MODELO,
+  QUERY_COM_MODELO_OFF,
   ROTULO_IGNORAR_SEM_MODELO,
   SLUG_SEM_MODELO_INFORMADO,
   SUFIXO_COM_MODELO_ATIVO,
   VALOR_COM_MODELO,
+  VALOR_COM_MODELO_OFF,
   aplicarComModeloEmParams,
+  comModeloMarcaNoHash,
   comModeloNoHash,
   eModeloSemInformacao,
   eModeloSemInformacaoPorChave,
   eNomeSemModeloInformado,
   eSemModeloInformado,
   lerComModeloDoHash,
+  lerComModeloMarcaDoHash,
   serializarComModelo,
   somarModelosDefinidos,
 } from "./dados-mm";
@@ -165,6 +169,52 @@ describe("lerComModeloDoHash / serializarComModelo", () => {
     expect(
       comModeloNoHash("#/comparar/modelos?itens=fiat/uno,volkswagen/gol", true),
     ).toBe("#/comparar/modelos?itens=fiat/uno,volkswagen/gol&com_modelo=1");
+  });
+});
+
+describe("lerComModeloMarcaDoHash / comModeloMarcaNoHash", () => {
+  it("liga por padrão e só ?com_modelo=0 desliga", () => {
+    expect(lerComModeloMarcaDoHash("#/marca/ferrari")).toBe(true);
+    expect(lerComModeloMarcaDoHash("#/marca/ferrari?q=sp")).toBe(true);
+    expect(lerComModeloMarcaDoHash("#/marca/ferrari?com_modelo=1")).toBe(true);
+    expect(lerComModeloMarcaDoHash("#/marca/ferrari?com_modelo=1&q=sp")).toBe(
+      true,
+    );
+    expect(lerComModeloMarcaDoHash("#/marca/ferrari?com_modelo=0")).toBe(false);
+    expect(lerComModeloMarcaDoHash("#/marca/ferrari?q=sp&com_modelo=0")).toBe(
+      false,
+    );
+    expect(lerComModeloMarcaDoHash("#/marca/ferrari?com_modelo=")).toBe(true);
+    expect(VALOR_COM_MODELO_OFF).toBe("0");
+    expect(QUERY_COM_MODELO_OFF).toBe("com_modelo=0");
+  });
+
+  it("serializa ligado=1 e desligado=0 preservando demais params", () => {
+    expect(comModeloMarcaNoHash("#/marca/ferrari", true)).toBe(
+      "#/marca/ferrari?com_modelo=1",
+    );
+    expect(comModeloMarcaNoHash("#/marca/ferrari", false)).toBe(
+      "#/marca/ferrari?com_modelo=0",
+    );
+    expect(comModeloMarcaNoHash("#/marca/ferrari?q=sp&ord=pct", true)).toBe(
+      "#/marca/ferrari?q=sp&ord=pct&com_modelo=1",
+    );
+    expect(
+      comModeloMarcaNoHash("#/marca/ferrari?com_modelo=1&q=sp", false),
+    ).toBe("#/marca/ferrari?q=sp&com_modelo=0");
+    expect(
+      comModeloMarcaNoHash("#/marca/ferrari?com_modelo=0&q=sp", true),
+    ).toBe("#/marca/ferrari?q=sp&com_modelo=1");
+  });
+
+  it("ida e volta: checkbox liga/desliga mantém o estado na URL", () => {
+    const base = "#/marca/ferrari?q=sp";
+    const desligado = comModeloMarcaNoHash(base, false);
+    expect(desligado).toBe("#/marca/ferrari?q=sp&com_modelo=0");
+    expect(lerComModeloMarcaDoHash(desligado)).toBe(false);
+    const ligado = comModeloMarcaNoHash(desligado, true);
+    expect(ligado).toBe("#/marca/ferrari?q=sp&com_modelo=1");
+    expect(lerComModeloMarcaDoHash(ligado)).toBe(true);
   });
 });
 

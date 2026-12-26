@@ -288,10 +288,10 @@ de exclusivos ganham o selo clicável **Exclusivos · categoria** (com origem cl
 página da marca, a faixa **Outras marcas** da mesma categoria lista rivais com frota > 0, com
 **Comparar com concorrentes** e link para o catálogo; no topo há também **Outra marca exclusiva**
 (sorteia outra do catálogo) e, fora do catálogo, **Outra marca** (sorteia outra do Brasil); na
-seção de modelos, **Ignorar "Sem modelo informado"** (`?com_modelo=1`, desligado por padrão para
-preservar o total oficial da SENATRAN; só aparece quando a marca tem entradas genéricas) atualiza
-tabela, resumo, Comparar top 3, CSV e cartão PNG e propaga o filtro nos links para
-`#/comparar/marcas` e de volta a `#/exclusivos`; marcas fora do catálogo ganham **Marcas de porte
+seção de modelos, **Ignorar "Sem modelo informado"** (`?com_modelo=1` ligado por padrão; `?com_modelo=0`
+mostra todos; o total SENATRAN da marca permanece intacto nos KPIs; só aparece quando a marca tem
+entradas genéricas) atualiza tabela, resumo, Comparar top 3, CSV e cartão PNG e propaga o filtro
+nos links para `#/comparar/marcas` e de volta a `#/exclusivos`; marcas fora do catálogo ganham **Marcas de porte
 parecido** (até 6 chips, **Comparar com marcas vizinhas** e link para `#/ranking`). Nas duas
 páginas, **Por estado** e **Por região** são ordenáveis pelos cabeçalhos (com **Baixar CSV** na
 ordem ativa e `?ord=` na URL, preservando `?q=` / `?com_modelo=1`; o seletor **Ordenar por**

@@ -42,8 +42,14 @@ export const PARAM_COM_MODELO = "com_modelo";
 /** Valor canônico que liga o filtro (só `"1"` conta). */
 export const VALOR_COM_MODELO = "1";
 
+/** Valor explícito que desliga o filtro na página de marca (`?com_modelo=0`). */
+export const VALOR_COM_MODELO_OFF = "0";
+
 /** Query canônica `com_modelo=1` (sem `?` / `&`). */
 export const QUERY_COM_MODELO = `${PARAM_COM_MODELO}=${VALOR_COM_MODELO}`;
+
+/** Query explícita `com_modelo=0` (página de marca; sem parâmetro = ligado). */
+export const QUERY_COM_MODELO_OFF = `${PARAM_COM_MODELO}=${VALOR_COM_MODELO_OFF}`;
 
 /** Rótulo canônico do checkbox / chip / atalho (pt-BR). */
 export const ROTULO_IGNORAR_SEM_MODELO = `Ignorar "${NOME_SEM_MODELO_INFORMADO}"`;
@@ -118,6 +124,7 @@ export function eModeloSemInformacaoPorChave(
 /**
  * Lê `?com_modelo=1` de um hash (`#/…?com_modelo=1`).
  * Desligado por padrão (preserva o total oficial da SENATRAN).
+ * Na página de marca (`#/marca/:slug`), use {@link lerComModeloMarcaDoHash}.
  */
 export function lerComModeloDoHash(hash: string): boolean {
   const i = hash.indexOf("?");
@@ -126,6 +133,19 @@ export function lerComModeloDoHash(hash: string): boolean {
     new URLSearchParams(hash.slice(i + 1)).get(PARAM_COM_MODELO) ===
     VALOR_COM_MODELO
   );
+}
+
+/**
+ * Filtro Ignorar `"Sem modelo informado"` na página de marca.
+ * Ligado por padrão: sem parâmetro ou `?com_modelo=1` → `true`;
+ * só `?com_modelo=0` desliga (mostra a entrada genérica).
+ */
+export function lerComModeloMarcaDoHash(hash: string): boolean {
+  const i = hash.indexOf("?");
+  if (i < 0) return true;
+  const v = new URLSearchParams(hash.slice(i + 1)).get(PARAM_COM_MODELO);
+  if (v === VALOR_COM_MODELO_OFF) return false;
+  return true;
 }
 
 /**
@@ -147,6 +167,21 @@ export function serializarComModelo(comModelo: boolean): string {
   return comModelo ? QUERY_COM_MODELO : "";
 }
 
+/** Remove `com_modelo` de uma query bruta, preservando as demais partes. */
+function partesSemComModelo(bruto: string): string[] {
+  if (!bruto) return [];
+  return bruto.split("&").filter((par) => {
+    if (!par) return false;
+    const eq = par.indexOf("=");
+    const chaveBruta = eq < 0 ? par : par.slice(0, eq);
+    try {
+      return decodeURIComponent(chaveBruta) !== PARAM_COM_MODELO;
+    } catch {
+      return chaveBruta !== PARAM_COM_MODELO;
+    }
+  });
+}
+
 /**
  * Acrescenta ou remove `com_modelo=1` num hash (`#/…` ou `#/…?…`).
  * Preserva os demais parâmetros na forma bruta (não reencoda `itens=a/b,c/d`).
@@ -155,21 +190,22 @@ export function serializarComModelo(comModelo: boolean): string {
 export function comModeloNoHash(hash: string, comModelo: boolean): string {
   const i = hash.indexOf("?");
   const caminho = i < 0 ? hash : hash.slice(0, i);
-  const bruto = i < 0 ? "" : hash.slice(i + 1);
-  const partes = bruto
-    ? bruto.split("&").filter((par) => {
-        if (!par) return false;
-        const eq = par.indexOf("=");
-        const chaveBruta = eq < 0 ? par : par.slice(0, eq);
-        try {
-          return decodeURIComponent(chaveBruta) !== PARAM_COM_MODELO;
-        } catch {
-          return chaveBruta !== PARAM_COM_MODELO;
-        }
-      })
-    : [];
+  const partes = partesSemComModelo(i < 0 ? "" : hash.slice(i + 1));
   if (comModelo) partes.push(QUERY_COM_MODELO);
   return caminho + (partes.length ? "?" + partes.join("&") : "");
+}
+
+/**
+ * Serializa o filtro na página de marca: `com_modelo=1` quando ligado;
+ * `com_modelo=0` quando desligado (sem parâmetro também significa ligado).
+ * Preserva os demais parâmetros na forma bruta.
+ */
+export function comModeloMarcaNoHash(hash: string, comModelo: boolean): string {
+  const i = hash.indexOf("?");
+  const caminho = i < 0 ? hash : hash.slice(0, i);
+  const partes = partesSemComModelo(i < 0 ? "" : hash.slice(i + 1));
+  partes.push(comModelo ? QUERY_COM_MODELO : QUERY_COM_MODELO_OFF);
+  return caminho + "?" + partes.join("&");
 }
 
 /**

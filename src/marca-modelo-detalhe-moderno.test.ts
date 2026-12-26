@@ -174,6 +174,9 @@ describe("markup da ficha marca/modelo", () => {
   it("respeita ?com_modelo=1 e exclusivos carros/motos na página", () => {
     expect(pagina).toContain("htmlCheckboxComModelo");
     expect(pagina).toContain("htmlDetalheComModelo");
+    expect(pagina).toContain("htmlVazioModelosMarca");
+    expect(pagina).toContain("lerComModeloMarcaDoHash");
+    expect(pagina).toContain("comModeloMarcaNoHash");
     expect(pagina).toContain('id: "mm-com-modelo"');
     expect(pagina).toContain("ehCategoriaMoto");
     expect(pagina).toContain("hashExclusivosDoGrupo");
