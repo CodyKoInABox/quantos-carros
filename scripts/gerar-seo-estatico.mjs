@@ -19,7 +19,7 @@
  *   /rankings/estados-mais-motos/  /rankings/estados-motos-por-habitante/
  *   /rankings/cidades-mais-caminhoes/  /rankings/estados-mais-caminhoes/
  *   /rankings/cidades-mais-caminhonetes/  /rankings/estados-mais-caminhonetes/
- *   /rankings/cidades-mais-onibus/
+ *   /rankings/cidades-mais-onibus/  /rankings/estados-mais-onibus/
  *   /rankings/marcas-mais-registradas/
  *   /rankings/modelos-mais-registrados/
  *   /marcas/  /modelos/  /pesquisa/  (hubs de topo de funil)
@@ -1208,6 +1208,35 @@ export function topEstadosPorCaminhonetes(porUf, iCaminhonete = -1) {
 }
 
 /**
+ * Estados ordenados por ônibus (`agg.vetor[iOnibus]` ou `agg.onibus`).
+ * Sem teto — os 27 estados + DF com coluna ONIBUS (ônibus, não micro-ônibus).
+ */
+export function topEstadosPorOnibus(porUf, iOnibus = -1) {
+  const lista = [];
+  for (const agg of porUf.values()) {
+    const onibus =
+      iOnibus >= 0 && Array.isArray(agg.vetor)
+        ? Number(agg.vetor[iOnibus]) || 0
+        : Number(agg.onibus) || 0;
+    if (onibus <= 0) continue;
+    lista.push({
+      uf: agg.uf,
+      nome: agg.nome,
+      onibus,
+      total: Number(agg.total) || 0,
+      populacao: Number(agg.populacao) || 0,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.onibus - a.onibus ||
+      a.uf.localeCompare(b.uf) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  return lista;
+}
+
+/**
  * Top N marcas por registros, sem entradas `"Sem modelo informado"`.
  */
 export function topMarcasPorRegistros(
@@ -1279,6 +1308,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}cidades-mais-onibus/`,
       rotulo: "Cidades com mais ônibus",
+    },
+    {
+      href: `${prefix}estados-mais-onibus/`,
+      rotulo: "Estados com mais ônibus",
     },
     {
       href: `${prefix}marcas-mais-registradas/`,
@@ -4036,6 +4069,7 @@ export function gerarSeoEstatico({
   const iMotocicleta = colunas.indexOf("MOTOCICLETA");
   const iCaminhao = colunas.indexOf("CAMINHAO");
   const iCaminhonete = colunas.indexOf("CAMINHONETE");
+  const iOnibus = colunas.indexOf("ONIBUS");
 
   for (const [codigo, vals] of Object.entries(frota.municipios)) {
     const total = vals[iTotal] || 0;
@@ -4098,6 +4132,7 @@ export function gerarSeoEstatico({
     porUf,
     iCaminhonete,
   );
+  const rankingEstadosOnibus = topEstadosPorOnibus(porUf, iOnibus);
   const codigosRankingCidades = [
     ...new Set(
       [
@@ -12374,6 +12409,125 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/estados-mais-onibus/ ———
+  {
+    const lista = rankingEstadosOnibus;
+    const lider = lista[0];
+    const totalOnibusNacional = lista.reduce(
+      (s, e) => s + (Number(e.onibus) || 0),
+      0,
+    );
+    const h1 = "Estados com mais ônibus no Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados por ônibus em ${competenciaRotulo} (SENATRAN).`;
+    const descricao = lider
+      ? `Estados com mais ônibus no Brasil (${competenciaRotulo}, SENATRAN): ${lider.nome} (${lider.uf}) lidera com ${formatarNumero(lider.onibus)} ônibus.`
+      : `Estados com mais ônibus no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-mais-onibus/`;
+    const titulo =
+      "Estados com mais ônibus no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e) => {
+      const onibus = Number(e.onibus) || 0;
+      const pct =
+        totalOnibusNacional > 0 ? (onibus / totalOnibusNacional) * 100 : 0;
+      return {
+        rotulo: `${e.nome} (${e.uf})`,
+        total: onibus,
+        quantidade: `${formatarNumero(onibus)} (${formatarParticipacao(pct)}%)`,
+        href: `../../estado/${e.uf.toLowerCase()}/`,
+      };
+    });
+    const faq = [
+      {
+        pergunta: "Qual estado tem mais ônibus no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem ${formatarNumero(lider.onibus)} ônibus registrados${
+              totalOnibusNacional > 0
+                ? ` — ${formatarParticipacao((lider.onibus / totalOnibusNacional) * 100)}% do total nacional de ônibus`
+                : ""
+            }.`
+          : "Consulte o ranking de estados do Quantos Carros.",
+      },
+      {
+        pergunta: "Quantos ônibus há por estado no Brasil?",
+        resposta:
+          "A tabela desta página lista as 27 UFs ordenadas pela coluna ONIBUS da SENATRAN, com quantidade e participação no total nacional.",
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação por ônibus SENATRAN.",
+      },
+      {
+        pergunta: "O ranking inclui micro-ônibus?",
+        resposta:
+          "Não. Esta página ordena UFs pela coluna ONIBUS da SENATRAN — ônibus, não micro-ônibus nem a frota total.",
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo de estados por ônibus?",
+        resposta:
+          "Sim. Use o botão Abrir painel interativo completo para `#/ranking/estados?tipo=onibus`.",
+      },
+    ];
+    const linksOutrosRankEstadosOnibus = [
+      { href: "../", rotulo: "Hub de rankings" },
+      ...linksRankingsEspecificos(2).filter(
+        (l) => !l.href.includes("estados-mais-onibus"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.onibus ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctaHref: "../../#/ranking/estados?tipo=onibus",
+      destaquesTitulo: "Estados por ônibus",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Estados com mais ônibus", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosOnibus,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/estados?tipo=onibus",
+            rotulo: "Painel de estados (ônibus)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstadosOnibus,
+      ),
+      faq,
+      datasetNome: `Estados com mais ônibus no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-mais-onibus/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/marcas-mais-registradas/ ———
   {
     const lista = rankingMarcas;
@@ -13327,6 +13481,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/cidades-mais-onibus/",
         rotulo: "Cidades com mais ônibus",
+      },
+      {
+        href: "../rankings/estados-mais-onibus/",
+        rotulo: "Estados com mais ônibus",
       },
       {
         href: "../rankings/modelos-mais-registrados/",
