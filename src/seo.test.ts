@@ -384,14 +384,15 @@ describe("seo-meta — metadados por rota", () => {
       },
       {
         hash: "#/rankings/municipios",
-        titulo: /Ranking de cidades com mais carros/i,
-        url: URL_CANONICA + "rankings/cidades-mais-carros/",
+        titulo: /maior frota/i,
+        url: URL_CANONICA + "rankings/cidades-maior-frota/",
+        descricao: /frota total|maior frota/i,
       },
       {
         hash: "#/ranking/estados",
-        titulo: /Ranking de estados com mais carros/i,
-        url: URL_CANONICA + "rankings/estados-mais-carros/",
-        descricao: /densidade|participação|carros/,
+        titulo: /maior frota/i,
+        url: URL_CANONICA + "rankings/estados-maior-frota/",
+        descricao: /frota total|maior frota/i,
       },
       {
         hash: "#/comparar",
@@ -1798,10 +1799,13 @@ describe("seo-meta — metadados por rota", () => {
   it("#/ranking/municipios e #/ranking/estados personalizam SEO com ?indicador= e ?tipo=", () => {
     const hubMun = metaPorRota(lerRota("#/ranking/municipios"));
     const hubEst = metaPorRota(lerRota("#/ranking/estados"));
-    expect(hubMun.url).toBe(URL_CANONICA + "rankings/cidades-mais-carros/");
-    expect(hubMun.titulo).toMatch(/Ranking de cidades com mais carros/i);
-    expect(hubEst.url).toBe(URL_CANONICA + "rankings/estados-mais-carros/");
-    expect(hubEst.titulo).toMatch(/Ranking de estados com mais carros/i);
+    // Hub padrão = frota total → *-maior-frota (não *-mais-carros).
+    expect(hubMun.url).toBe(URL_CANONICA + "rankings/cidades-maior-frota/");
+    expect(hubMun.titulo).toMatch(/maior frota/i);
+    expect(hubMun.descricao).toMatch(/frota total|maior frota/i);
+    expect(hubEst.url).toBe(URL_CANONICA + "rankings/estados-maior-frota/");
+    expect(hubEst.titulo).toMatch(/maior frota/i);
+    expect(hubEst.descricao).toMatch(/frota total|maior frota/i);
 
     const casos: {
       hash: string;
@@ -1809,6 +1813,18 @@ describe("seo-meta — metadados por rota", () => {
       descricao: RegExp;
       url: string;
     }[] = [
+      {
+        hash: "#/ranking/municipios?tipo=automovel",
+        titulo: /cidades com mais (carros|automóveis)/i,
+        descricao: /mais (carros|automóveis)|tipo SENATRAN/i,
+        url: URL_CANONICA + "rankings/cidades-mais-carros/",
+      },
+      {
+        hash: "#/ranking/estados?tipo=automovel",
+        titulo: /estados com mais (carros|automóveis)/i,
+        descricao: /mais (carros|automóveis)|tipo SENATRAN/i,
+        url: URL_CANONICA + "rankings/estados-mais-carros/",
+      },
       {
         hash: "#/ranking/municipios?indicador=automoveis-por-mil",
         titulo: /cidades com mais carros por habitante/i,
@@ -2214,7 +2230,7 @@ describe("seo-meta — metadados por rota", () => {
       lugar: "Sul",
     });
     expect(hubComRegiao).toContain("Sul");
-    expect(hubComRegiao).toMatch(/Ranking de estados com mais carros/i);
+    expect(hubComRegiao).toMatch(/maior frota/i);
     expect(inserirEscopoNoTituloSeo("Só o hub", "Brasil")).toBe("Só o hub");
 
     // porte/asc já trazem o estado no sujeito → sem sufixo duplicado.
@@ -2576,14 +2592,14 @@ describe("seo-meta — metadados por rota", () => {
     );
     expect(attrs.get("description")).toMatch(/motos/i);
 
-    // Desconhecido → hub (canonical estático do padrão).
+    // Desconhecido → hub (canonical estático do padrão = frota total).
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
       hash: "#/ranking/municipios?tipo=dragao",
     });
-    expect(doc.title).toMatch(/Ranking de cidades com mais carros/i);
+    expect(doc.title).toMatch(/maior frota/i);
     expect(attrs.get("canonical")).toBe(
-      URL_CANONICA + "rankings/cidades-mais-carros/",
+      URL_CANONICA + "rankings/cidades-maior-frota/",
     );
 
     // Filtro extra (uf) → canonical permanece hash SPA.
@@ -4080,7 +4096,7 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Municípios",
     ]);
     expect(hubMun?.at(-1)?.url).toBe(
-      URL_CANONICA + "rankings/cidades-mais-carros/",
+      URL_CANONICA + "rankings/cidades-maior-frota/",
     );
     const hubEst = breadcrumbPorRota(lerRota("#/ranking/estados"));
     expect(hubEst?.map((i) => i.nome)).toEqual([
@@ -4089,7 +4105,7 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "Estados",
     ]);
     expect(hubEst?.at(-1)?.url).toBe(
-      URL_CANONICA + "rankings/estados-mais-carros/",
+      URL_CANONICA + "rankings/estados-maior-frota/",
     );
 
     const caminhoes = breadcrumbPorRota(
