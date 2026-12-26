@@ -135,6 +135,7 @@ import {
   topMunicipiosPorAutomoveisPorHabitante,
   topMunicipiosPorCaminhoes,
   topMunicipiosPorCaminhonetes,
+  topMunicipiosPorOnibus,
   topMunicipiosPorMotocicletas,
   topMunicipiosPorMotocicletasPorHabitante,
   selecionarMarcasExclusivas,
@@ -1478,6 +1479,7 @@ describe("rankings específicos (helpers)", () => {
     "MOTOCICLETA",
     "CAMINHAO",
     "CAMINHONETE",
+    "ONIBUS",
   ];
   const municipios = {
     "3550308": { nome: "São Paulo", uf: "SP", populacao: 12_000_000 },
@@ -1486,13 +1488,13 @@ describe("rankings específicos (helpers)", () => {
     "1100015": { nome: "Alta Floresta D'Oeste", uf: "RO", populacao: 500 },
   };
   const frotaMunicipios = {
-    "3550308": [1000, 800, 150, 40, 300],
-    "3304557": [500, 400, 200, 80, 90],
-    "4305439": [100, 90, 5, 0, 0],
-    "1100015": [20, 15, 3, 12, 8],
+    "3550308": [1000, 800, 150, 40, 300, 120],
+    "3304557": [500, 400, 200, 80, 90, 50],
+    "4305439": [100, 90, 5, 0, 0, 0],
+    "1100015": [20, 15, 3, 12, 8, 2],
   };
 
-  it("listarMunicipiosComFrota e tops por autos/motos/caminhões/caminhonetes/por habitante", () => {
+  it("listarMunicipiosComFrota e tops por autos/motos/caminhões/caminhonetes/ônibus/por habitante", () => {
     const lista = listarMunicipiosComFrota({
       municipios,
       frotaMunicipios,
@@ -1511,6 +1513,10 @@ describe("rankings específicos (helpers)", () => {
     expect(caminhonetes.map((c) => c.codigo)).toEqual(["3550308", "3304557"]);
     expect(caminhonetes[0]!.caminhonetes).toBe(300);
     expect(caminhonetes.map((c) => c.codigo)).not.toContain("4305439");
+    const onibus = topMunicipiosPorOnibus(lista, 2);
+    expect(onibus.map((c) => c.codigo)).toEqual(["3550308", "3304557"]);
+    expect(onibus[0]!.onibus).toBe(120);
+    expect(onibus.map((c) => c.codigo)).not.toContain("4305439");
     const porHab = topMunicipiosPorAutomoveisPorHabitante(
       lista,
       10,
@@ -2119,7 +2125,7 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(14);
+    expect(hub).toHaveLength(15);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "carros-por-habitante/",
@@ -2133,6 +2139,7 @@ describe("rankings específicos (helpers)", () => {
       "estados-mais-caminhoes/",
       "cidades-mais-caminhonetes/",
       "estados-mais-caminhonetes/",
+      "cidades-mais-onibus/",
       "marcas-mais-registradas/",
       "modelos-mais-registrados/",
     ]);
@@ -4283,6 +4290,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/estados-mais-caminhonetes/`,
     );
+    expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-onibus/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/marcas-mais-registradas/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/modelos-mais-registrados/`);
     expect(sitemap).toContain(`${URL_BASE}/comparar/`);
@@ -4397,7 +4405,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(15);
+    expect(stats.rankings).toBe(16);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -5029,6 +5037,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("estados-mais-caminhoes/");
     expect(rankings).toContain("cidades-mais-caminhonetes/");
     expect(rankings).toContain("estados-mais-caminhonetes/");
+    expect(rankings).toContain("cidades-mais-onibus/");
     expect(rankings).toContain("marcas-mais-registradas/");
     expect(rankings).toContain("modelos-mais-registrados/");
     expect(rankings).toContain("../#/ranking/municipios");
@@ -5243,6 +5252,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCaminhoes).toContain("../estados-mais-caminhoes/");
     expect(rankCaminhoes).toContain("../cidades-mais-caminhonetes/");
     expect(rankCaminhoes).toContain("../estados-mais-caminhonetes/");
+    expect(rankCaminhoes).toContain("../cidades-mais-onibus/");
     expect(rankCaminhoes).not.toContain("public/data/");
     expect(rankCaminhoes).not.toContain(".json");
     expect(rankCaminhoes).toContain(
@@ -5281,6 +5291,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCaminhonetes).toContain("../cidades-mais-carros/");
     expect(rankCaminhonetes).toContain("../estados-mais-caminhoes/");
     expect(rankCaminhonetes).toContain("../estados-mais-caminhonetes/");
+    expect(rankCaminhonetes).toContain("../cidades-mais-onibus/");
     expect(rankCaminhonetes).not.toContain("public/data/");
     expect(rankCaminhonetes).not.toContain(".json");
     expect(rankCaminhonetes).toContain(
@@ -5310,6 +5321,47 @@ describe("gerarSeoEstatico (integração leve)", () => {
       ...rankCaminhonetes.matchAll(/href="\.\.\/\.\.\/cidade\/[^"]+\//g),
     ]).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
 
+    const rankOnibus = assertPaginaRankingEspecifico(
+      "rankings/cidades-mais-onibus",
+      "Cidades com mais ônibus no Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/municipios?tipo=onibus",
+    );
+    expect(rankOnibus).toContain("../../cidade/sao-paulo/");
+    expect(rankOnibus).toContain("../../exclusivos/carros/");
+    expect(rankOnibus).toContain("../../exclusivos/motos/");
+    expect(rankOnibus).toContain("../cidades-mais-caminhoes/");
+    expect(rankOnibus).toContain("../cidades-mais-caminhonetes/");
+    expect(rankOnibus).toContain("../cidades-mais-carros/");
+    expect(rankOnibus).toContain("../estados-mais-caminhoes/");
+    expect(rankOnibus).not.toContain("public/data/");
+    expect(rankOnibus).not.toContain(".json");
+    expect(rankOnibus).toContain(
+      'class="cta" href="../../#/ranking/municipios?tipo=onibus"',
+    );
+    const metaDescOnibus = rankOnibus.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescOnibus).not.toBeNull();
+    expect(metaDescOnibus![1]!.length).toBeLessThanOrEqual(155);
+    const mLdOnibus = rankOnibus.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdOnibus).not.toBeNull();
+    const ldOnibus = JSON.parse(mLdOnibus![1]!);
+    expect(
+      ldOnibus["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldOnibus["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    expect([
+      ...rankOnibus.matchAll(/href="\.\.\/\.\.\/cidade\/[^"]+\//g),
+    ]).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
+
     const rankEstadosCaminhoes = assertPaginaRankingEspecifico(
       "rankings/estados-mais-caminhoes",
       "Estados com mais caminhões no Brasil — Ranking SENATRAN | Quantos Carros",
@@ -5323,6 +5375,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosCaminhoes).toContain("../cidades-mais-caminhoes/");
     expect(rankEstadosCaminhoes).toContain("../cidades-mais-caminhonetes/");
     expect(rankEstadosCaminhoes).toContain("../estados-mais-caminhonetes/");
+    expect(rankEstadosCaminhoes).toContain("../cidades-mais-onibus/");
     expect(rankEstadosCaminhoes).toContain("../estados-mais-motos/");
     expect(rankEstadosCaminhoes).toContain("../estados-mais-carros/");
     expect(rankEstadosCaminhoes).not.toContain("public/data/");
@@ -5369,6 +5422,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosCaminhonetes).toContain("../cidades-mais-caminhonetes/");
     expect(rankEstadosCaminhonetes).toContain("../estados-mais-caminhoes/");
     expect(rankEstadosCaminhonetes).toContain("../cidades-mais-caminhoes/");
+    expect(rankEstadosCaminhonetes).toContain("../cidades-mais-onibus/");
     expect(rankEstadosCaminhonetes).toContain("../estados-mais-motos/");
     expect(rankEstadosCaminhonetes).toContain("../estados-mais-carros/");
     expect(rankEstadosCaminhonetes).not.toContain("public/data/");
@@ -5852,6 +5906,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-mais-caminhonetes/"',
     );
+    expect(hubMapaDoSite).toContain('href="../rankings/cidades-mais-onibus/"');
     expect(hubMapaDoSite).toContain(
       'href="../rankings/modelos-mais-registrados/"',
     );
@@ -6763,6 +6818,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "estados-mais-caminhoes",
         "cidades-mais-caminhonetes",
         "estados-mais-caminhonetes",
+        "cidades-mais-onibus",
         "marcas-mais-registradas",
         "modelos-mais-registrados",
       ] as const) {
@@ -8542,6 +8598,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosCaminhonetes,
         canonical: `${URL_BASE}/rankings/estados-mais-caminhonetes/`,
+      },
+      {
+        html: rankOnibus,
+        canonical: `${URL_BASE}/rankings/cidades-mais-onibus/`,
       },
       {
         html: rankMarcas,
