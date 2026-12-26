@@ -6311,7 +6311,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesEletricos).not.toContain("public/data/");
     expect(rankCidadesEletricos).not.toContain(".json");
     expect(rankCidadesEletricos).toMatch(/\(\d[\d.,]*%\)/);
-    expect(rankCidadesEletricos).toContain("d_combustivel");
+    expect(rankCidadesEletricos).toContain("planilha oficial de combustíveis");
+    expect(rankCidadesEletricos).not.toContain("d_combustivel");
     expect(rankCidadesEletricos).toContain(
       'class="cta" href="../../#/ranking/municipios?indicador=eletricos"',
     );
@@ -6641,7 +6642,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosEletricos).not.toContain("public/data/");
     expect(rankEstadosEletricos).not.toContain(".json");
     expect(rankEstadosEletricos).toMatch(/\(\d[\d.,]*%\)/);
-    expect(rankEstadosEletricos).toContain("d_combustivel");
+    expect(rankEstadosEletricos).toContain("planilha oficial de combustíveis");
+    expect(rankEstadosEletricos).not.toContain("d_combustivel");
     expect(rankEstadosEletricos).toContain(
       'class="cta" href="../../#/ranking/estados?indicador=eletricos"',
     );
@@ -9756,6 +9758,51 @@ describe("gerarSeoEstatico (integração leve)", () => {
         expect(html, arq).not.toContain("Painel #/");
         // MIME application/ld+json não contém o literal ".json"; caminhos *.json sim.
         expect(html, arq).not.toContain(".json");
+      }
+    }
+
+    // ——— Texto visível de /rankings/: sem rotas hash, funções JS nem nomes de planilha ———
+    {
+      const textoVisivelHtml = (html: string): string =>
+        html
+          .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+          .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+      const coletarRankingsHtml = (dir: string): string[] => {
+        const out: string[] = [];
+        for (const nome of readdirSync(dir)) {
+          const full = join(dir, nome);
+          if (statSync(full).isDirectory()) {
+            out.push(...coletarRankingsHtml(full));
+          } else if (nome === "index.html") {
+            out.push(full);
+          }
+        }
+        return out;
+      };
+
+      const dirRankings = join(dirDist, "rankings");
+      expect(existsSync(dirRankings)).toBe(true);
+      const paginasRankings = coletarRankingsHtml(dirRankings);
+      expect(paginasRankings.length).toBeGreaterThan(10);
+
+      const proibidos = [
+        "#/",
+        "crescimentoPorCodigo",
+        "d_combustivel",
+        "SLUGS_ELETRICOS",
+      ] as const;
+
+      for (const arq of paginasRankings) {
+        const texto = textoVisivelHtml(readFileSync(arq, "utf8"));
+        for (const termo of proibidos) {
+          expect(texto, `${arq} texto visível contém ${termo}`).not.toContain(
+            termo,
+          );
+        }
       }
     }
 
