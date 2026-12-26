@@ -1491,9 +1491,9 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("marcas com mais motos", ctxNl)[0]?.href).toBe(
       "#/ranking?tipo=marcas&exclusivas=motos",
     );
-    // Temática territorial preservada (não vira ranking MM nacional).
+    // Ranking MM por UF (hashRankingMM); município temático preservado.
     expect(buscarGlobal("marcas mais comuns em sp", ctxNl)[0]?.href).toBe(
-      "#/estado/SP/marcas",
+      "#/ranking/sp?tipo=marcas",
     );
     expect(buscarGlobal("marcas em campinas", ctxNl)[0]?.href).toBe(
       "#/municipio/3509502/marcas",
@@ -1641,14 +1641,14 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("tipos de veiculos no centro-oeste", ctxNl)[0]?.href,
     ).toBe("#/regiao/centro-oeste/tipos-de-veiculos");
-    expect(buscarGlobal("marcas mais comuns em sp", ctxNl)[0]?.href).toBe(
+    expect(buscarGlobal("marcas em sp", ctxNl)[0]?.href).toBe(
       "#/estado/SP/marcas",
     );
     expect(buscarGlobal("marcas no nordeste", ctxNl)[0]?.href).toBe(
       "#/regiao/nordeste/marcas",
     );
-    expect(buscarGlobal("modelos mais comuns em sp", ctxNl)[0]?.href).toBe(
-      "#/estado/SP/modelos",
+    expect(buscarGlobal("modelos em mg", ctxNl)[0]?.href).toBe(
+      "#/estado/MG/modelos",
     );
     expect(buscarGlobal("modelos no sudeste", ctxNl)[0]?.href).toBe(
       "#/regiao/sudeste/modelos",
@@ -1720,6 +1720,58 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     );
     expect(buscarGlobal("quantos carros em curitiba", ctxNl)[0]?.titulo).toBe(
       "Curitiba",
+    );
+  });
+
+  it("ranking MM por UF (sigla e nome) — marcas/modelos × carros/motos", () => {
+    expect(buscarGlobal("marcas mais registradas em SP", ctxNl)[0]?.href).toBe(
+      "#/ranking/sp?tipo=marcas",
+    );
+    expect(
+      buscarGlobal("ranking de marcas em Minas Gerais", ctxNl)[0]?.href,
+    ).toBe("#/ranking/mg?tipo=marcas");
+    expect(buscarGlobal("marcas mais comuns no PR", ctxNl)[0]?.href).toBe(
+      "#/ranking/pr?tipo=marcas",
+    );
+    expect(buscarGlobal("modelos mais registrados no RJ", ctxNl)[0]?.href).toBe(
+      "#/ranking/rj?tipo=modelos&com_modelo=1",
+    );
+    expect(
+      buscarGlobal("carros mais populares em Santa Catarina", ctxNl)[0]?.href,
+    ).toBe("#/ranking/sc?tipo=modelos&com_modelo=1");
+    expect(buscarGlobal("modelos mais comuns em MG", ctxNl)[0]?.href).toBe(
+      "#/ranking/mg?tipo=modelos&com_modelo=1",
+    );
+    expect(buscarGlobal("marcas de motos em SP", ctxNl)[0]?.href).toBe(
+      "#/ranking/sp?tipo=marcas&exclusivas=motos",
+    );
+    expect(buscarGlobal("motos mais comuns em MG", ctxNl)[0]?.href).toBe(
+      "#/ranking/mg?tipo=modelos&exclusivas=motos&com_modelo=1",
+    );
+    expect(buscarGlobal("modelos de motos na Bahia", ctxNl)[0]?.href).toBe(
+      "#/ranking/ba?tipo=modelos&exclusivas=motos&com_modelo=1",
+    );
+    expect(
+      buscarGlobal("ranking de marcas em São Paulo", ctxNl)[0]?.titulo,
+    ).toMatch(/em são paulo/i);
+    // Não-regressão: marca específica, temática e ranking nacional.
+    expect(buscarGlobal("ferrari em SP", ctxNl)[0]?.href).toMatch(
+      /marca=ferrari/,
+    );
+    expect(buscarGlobal("porsche no RJ", ctxNl)[0]?.href).toMatch(
+      /marca=porsche/,
+    );
+    expect(buscarGlobal("combustivel em SP", ctxNl)[0]?.href).toBe(
+      "#/estado/SP/combustivel",
+    );
+    expect(buscarGlobal("cores em MG", ctxNl)[0]?.href).toBe(
+      "#/estado/MG/cores",
+    );
+    expect(buscarGlobal("ranking de marcas", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=marcas",
+    );
+    expect(buscarGlobal("modelos mais comuns", ctxNl)[0]?.href).toBe(
+      "#/ranking?tipo=modelos&com_modelo=1",
     );
   });
 

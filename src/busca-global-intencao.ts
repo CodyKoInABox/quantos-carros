@@ -105,6 +105,37 @@ export const HASH_RANKING_MODELOS_MOTOS_INTENCAO =
 export const HASH_MOTOS_EXCLUSIVAS_INTENCAO =
   HASH_EXCLUSIVOS + "?cat=motos-exclusivas";
 
+/**
+ * Hrefs nacionais de ranking MM (`hashRankingMM` sem UF) — base para
+ * reescrever `#/ranking/<uf>?…`.
+ */
+const HREFS_RANKING_MM_NACIONAL = new Set([
+  HASH_RANKING_MARCAS_INTENCAO,
+  HASH_RANKING_MODELOS_INTENCAO,
+  HASH_RANKING_MARCAS_MOTOS_INTENCAO,
+  HASH_RANKING_MODELOS_MOTOS_INTENCAO,
+]);
+
+/**
+ * Ranking MM filtrado por UF (`hashRankingMM` em `ranking-mm.ts`):
+ * `#/ranking/sp?tipo=marcas` etc. Só aceita hrefs nacionais conhecidos.
+ */
+export function hashRankingMmUfIntencao(
+  uf: string,
+  hrefNacional: string,
+): string | null {
+  if (!HREFS_RANKING_MM_NACIONAL.has(hrefNacional)) return null;
+  const u = uf.trim().toLowerCase();
+  if (!/^[a-z]{2}$/.test(u)) return null;
+  // `#/ranking` + `?tipo=…` → `#/ranking/<uf>?tipo=…` (mesmo contrato da SPA).
+  return (
+    HASH_RANKING_INTENCAO +
+    "/" +
+    u +
+    hrefNacional.slice(HASH_RANKING_INTENCAO.length)
+  );
+}
+
 /** Máximo de UFs no comparador (`MAX_ITENS` em `comparar-mm-rotas.ts`). */
 const MAX_UFS_COMPARAR_INTENCAO = 3;
 /** Máximo de regiões no comparador (`MAX_REGIOES` em `comparar-mm-rotas.ts`). */
@@ -179,17 +210,24 @@ export function ehHrefRankingIntencao(href: string): boolean {
   const base = href.split("?")[0] ?? href;
   return (
     base === HASH_RANKING_INTENCAO ||
+    /^#\/ranking\/[a-z]{2}$/i.test(base) ||
     base === HASH_RANKING_MUNICIPIOS_INTENCAO ||
     base === HASH_RANKING_ESTADOS_INTENCAO
   );
 }
 
-/** True se o href é ranking MM de marcas/modelos (`#/ranking?tipo=…`). */
+/**
+ * True se o href é ranking MM de marcas/modelos
+ * (`#/ranking?tipo=…` ou `#/ranking/<uf>?tipo=…`).
+ */
 export function ehHrefRankingMmIntencao(href: string): boolean {
-  if (!href.startsWith(HASH_RANKING_INTENCAO + "?")) return false;
-  const tipo = new URLSearchParams(href.slice(href.indexOf("?") + 1)).get(
-    "tipo",
-  );
+  const q = href.indexOf("?");
+  if (q < 0) return false;
+  const base = href.slice(0, q);
+  if (base !== HASH_RANKING_INTENCAO && !/^#\/ranking\/[a-z]{2}$/i.test(base)) {
+    return false;
+  }
+  const tipo = new URLSearchParams(href.slice(q + 1)).get("tipo");
   return tipo === "marcas" || tipo === "modelos";
 }
 
@@ -1617,12 +1655,12 @@ export function resolverHrefCompararIntencao(
 }
 
 /**
- * Ranking nacional de marcas/modelos a partir dos tokens.
+ * Ranking de marcas/modelos a partir dos tokens (href nacional).
  * Rotas reais de `hashRankingMM` (`ranking-mm.ts`): `?tipo=marcas|modelos`,
  * `?com_modelo=1` na aba modelos, `?exclusivas=motos` para motos (nunca mistura
  * com carros). Null sem intenção clara de ranking MM.
- * O chamador só usa o resultado sem UF/região/município (lá a temática
- * `#/estado|…/marcas` tem precedência).
+ * O chamador reaplica UF via `hashRankingMmUfIntencao` quando há estado;
+ * região/município seguem temáticos (`#/regiao|municipio/…/marcas|modelos`).
  */
 export function resolverHrefRankingMmIntencao(
   tokens: readonly string[],
@@ -1663,13 +1701,17 @@ export function resolverHrefRankingMmIntencao(
     (temCarro || temMoto) &&
     !temMarcaTok &&
     !temModeloTok;
+  // “marcas/modelos de motos” (sem “mais”) — atalho de ranking MM de motos.
+  const marcasModelosDeMotos =
+    temMoto && !temCarro && (temMarcaTok || temModeloTok);
 
   const sinal =
     temTokenRanking ||
     temMaisComum ||
     temPopular ||
     temMaisMarcaModelo ||
-    carrosMotosComuns;
+    carrosMotosComuns ||
+    marcasModelosDeMotos;
   if (!sinal) return null;
   if (!temMarcaTok && !temModeloTok && !carrosMotosComuns) return null;
 
@@ -1924,15 +1966,17 @@ export function interpretarIntencaoBuscaGlobal(
     localCandidato,
     ctx,
   );
-  // Ranking MM nacional (marcas/modelos): só sem UF/região/município.
-  // Com território, `#/estado|regiao|municipio/…/marcas|modelos` vence.
-  const temLocalTerritorial = !!(
-    ufTematico ||
-    regiaoTematica ||
-    codigoMunTematico
-  );
-  if (!temLocalTerritorial) {
-    const hrefMm = resolverHrefRankingMmIntencao(tokens);
+  // Ranking MM (marcas/modelos): nacional sem território; com UF →
+  // `#/ranking/<uf>?tipo=…` (`hashRankingMM`). Região/município seguem
+  // temáticos (`#/regiao|municipio/…/marcas|modelos`).
+  const hrefMmNacional = resolverHrefRankingMmIntencao(tokens);
+  if (hrefMmNacional) {
+    const hrefMm =
+      ufTematico != null
+        ? hashRankingMmUfIntencao(ufTematico, hrefMmNacional)
+        : !regiaoTematica && !codigoMunTematico
+          ? hrefMmNacional
+          : null;
     if (hrefMm) {
       for (let i = paginasPrioritarias.length - 1; i >= 0; i--) {
         if (paginasPrioritarias[i] === HASH_RANKING_INTENCAO) {

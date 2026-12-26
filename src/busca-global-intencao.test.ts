@@ -48,6 +48,7 @@ import {
   hashCompararModelosIntencao,
   hashCompararRegioesIntencao,
   hashRankingEstadosTipoIntencao,
+  hashRankingMmUfIntencao,
   hashRankingMunicipiosTipoIntencao,
   hashTemaEstadoIntencao,
   hashTemaMunicipioIntencao,
@@ -500,12 +501,32 @@ describe("detectarPaginasIntencao", () => {
     expect(
       resolverHrefRankingMmIntencao(["marcas", "com", "mais", "motos"]),
     ).toBe(HASH_RANKING_MARCAS_MOTOS_INTENCAO);
+    expect(resolverHrefRankingMmIntencao(["marcas", "de", "motos"])).toBe(
+      HASH_RANKING_MARCAS_MOTOS_INTENCAO,
+    );
+    expect(resolverHrefRankingMmIntencao(["modelos", "de", "motos"])).toBe(
+      HASH_RANKING_MODELOS_MOTOS_INTENCAO,
+    );
     expect(resolverHrefRankingMmIntencao(["ranking"])).toBeNull();
     expect(resolverHrefRankingMmIntencao(["marcas", "exclusivas"])).toBeNull();
     expect(ehHrefRankingMmIntencao(HASH_RANKING_MARCAS_INTENCAO)).toBe(true);
     expect(ehHrefRankingMmIntencao(HASH_RANKING_MODELOS_INTENCAO)).toBe(true);
+    expect(ehHrefRankingMmIntencao("#/ranking/sp?tipo=marcas")).toBe(true);
+    expect(
+      ehHrefRankingMmIntencao(
+        "#/ranking/mg?tipo=modelos&exclusivas=motos&com_modelo=1",
+      ),
+    ).toBe(true);
     expect(ehHrefRankingMmIntencao(HASH_RANKING_INTENCAO)).toBe(false);
+    expect(ehHrefRankingMmIntencao("#/ranking/sp")).toBe(false);
     expect(ehHrefRankingMmIntencao(HASH_RANKING_ESTADOS_INTENCAO)).toBe(false);
+    expect(hashRankingMmUfIntencao("SP", HASH_RANKING_MARCAS_INTENCAO)).toBe(
+      "#/ranking/sp?tipo=marcas",
+    );
+    expect(
+      hashRankingMmUfIntencao("MG", HASH_RANKING_MODELOS_MOTOS_INTENCAO),
+    ).toBe("#/ranking/mg?tipo=modelos&exclusivas=motos&com_modelo=1");
+    expect(hashRankingMmUfIntencao("SP", HASH_RANKING_INTENCAO)).toBeNull();
   });
 
   it("dimensões temáticas nacionais (combustível / cores / ano / tipos / histórico)", () => {
@@ -1422,19 +1443,23 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     expect(marcasBr.consultaBusca).toBe("");
   });
 
-  it("ranking MM nacional não quebra marcas/modelos em UF/cidade", () => {
+  it("ranking MM por UF usa #/ranking/<uf>; município/região temáticos e nacionais intactos", () => {
     expect(
       interpretarIntencaoBuscaGlobal("marcas mais comuns em sp", ctx)
         .paginasPrioritarias,
-    ).toEqual([hashTemaEstadoIntencao("SP", "marcas")]);
+    ).toEqual([hashRankingMmUfIntencao("SP", HASH_RANKING_MARCAS_INTENCAO)]);
     expect(
       interpretarIntencaoBuscaGlobal("modelos mais comuns em sp", ctx)
         .paginasPrioritarias,
-    ).toEqual([hashTemaEstadoIntencao("SP", "modelos")]);
+    ).toEqual([hashRankingMmUfIntencao("SP", HASH_RANKING_MODELOS_INTENCAO)]);
     expect(
       interpretarIntencaoBuscaGlobal("marcas em campinas", ctx)
         .paginasPrioritarias,
     ).toEqual([hashTemaMunicipioIntencao("3509502", "marcas")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("ranking de marcas", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MARCAS_INTENCAO]);
   });
 
   it("não quebra intenções já existentes (marca, exclusivos, cores)", () => {
@@ -1566,10 +1591,11 @@ describe("interpretarIntencaoBuscaGlobal — dimensões + estado/região", () =>
       "tipos de veiculos no centro-oeste",
       hashTemaRegiaoIntencao("centro-oeste", "tipos-de-veiculos"),
     ],
-    ["marcas mais comuns em sp", hashTemaEstadoIntencao("SP", "marcas")],
     ["marcas no nordeste", hashTemaRegiaoIntencao("nordeste", "marcas")],
-    ["modelos mais comuns em sp", hashTemaEstadoIntencao("SP", "modelos")],
     ["modelos no sudeste", hashTemaRegiaoIntencao("sudeste", "modelos")],
+    // Sem sinal de ranking (“mais”/“ranking”/…) → temática de estado.
+    ["marcas em sp", hashTemaEstadoIntencao("SP", "marcas")],
+    ["modelos em mg", hashTemaEstadoIntencao("MG", "modelos")],
     ["evolucao da frota em sp", hashTemaEstadoIntencao("SP", "historico")],
     [
       "historico de carros em minas gerais",
@@ -1600,6 +1626,15 @@ describe("interpretarIntencaoBuscaGlobal — dimensões + estado/região", () =>
     expect(ferrari.paginasPrioritarias).not.toContain(
       hashTemaEstadoIntencao("SP", "marcas"),
     );
+    expect(ferrari.paginasPrioritarias).not.toContain(
+      hashRankingMmUfIntencao("SP", HASH_RANKING_MARCAS_INTENCAO),
+    );
+
+    const porsche = interpretarIntencaoBuscaGlobal("porsche no rj", ctx);
+    expect(porsche.marcasCandidatas).toContain("porsche");
+    expect(porsche.paginasPrioritarias).not.toContain(
+      hashRankingMmUfIntencao("RJ", HASH_RANKING_MARCAS_INTENCAO),
+    );
 
     const corolla = interpretarIntencaoBuscaGlobal("corolla em curitiba", ctx);
     expect(corolla.marcasCandidatas).toContain("corolla");
@@ -1609,6 +1644,88 @@ describe("interpretarIntencaoBuscaGlobal — dimensões + estado/região", () =>
     expect(corolla.paginasPrioritarias).not.toContain(
       hashTemaMunicipioIntencao("4106902", "modelos"),
     );
+  });
+});
+
+describe("interpretarIntencaoBuscaGlobal — ranking MM por UF", () => {
+  it.each([
+    [
+      "marcas mais registradas em SP",
+      hashRankingMmUfIntencao("SP", HASH_RANKING_MARCAS_INTENCAO),
+    ],
+    [
+      "ranking de marcas em Minas Gerais",
+      hashRankingMmUfIntencao("MG", HASH_RANKING_MARCAS_INTENCAO),
+    ],
+    [
+      "marcas mais comuns no PR",
+      hashRankingMmUfIntencao("PR", HASH_RANKING_MARCAS_INTENCAO),
+    ],
+    [
+      "marcas mais comuns em São Paulo",
+      hashRankingMmUfIntencao("SP", HASH_RANKING_MARCAS_INTENCAO),
+    ],
+    [
+      "modelos mais registrados no RJ",
+      hashRankingMmUfIntencao("RJ", HASH_RANKING_MODELOS_INTENCAO),
+    ],
+    [
+      "carros mais populares em Santa Catarina",
+      hashRankingMmUfIntencao("SC", HASH_RANKING_MODELOS_INTENCAO),
+    ],
+    [
+      "modelos mais comuns em MG",
+      hashRankingMmUfIntencao("MG", HASH_RANKING_MODELOS_INTENCAO),
+    ],
+    [
+      "marcas de motos em SP",
+      hashRankingMmUfIntencao("SP", HASH_RANKING_MARCAS_MOTOS_INTENCAO),
+    ],
+    [
+      "motos mais comuns em MG",
+      hashRankingMmUfIntencao("MG", HASH_RANKING_MODELOS_MOTOS_INTENCAO),
+    ],
+    [
+      "modelos de motos na Bahia",
+      hashRankingMmUfIntencao("BA", HASH_RANKING_MODELOS_MOTOS_INTENCAO),
+    ],
+  ])("“%s” → %s", (q, href) => {
+    const i = interpretarIntencaoBuscaGlobal(q, ctx);
+    expect(i.paginasPrioritarias).toEqual([href]);
+    expect(i.paginasPrioritarias[0]).toMatch(/^#\/ranking\/[a-z]{2}\?/);
+    expect(i.paginasPrioritarias).not.toContain(
+      hashTemaEstadoIntencao("SP", "marcas"),
+    );
+    expect(i.consultaBusca).toBe("");
+    expect(i.grupoExclusivos).toBeNull();
+  });
+
+  it("não regressa ranking nacional nem temática sem ranking", () => {
+    expect(
+      interpretarIntencaoBuscaGlobal("ranking de marcas", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MARCAS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("modelos mais comuns", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MODELOS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("combustivel em SP", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaEstadoIntencao("SP", "combustivel")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cores em MG", ctx).paginasPrioritarias,
+    ).toEqual([hashTemaEstadoIntencao("MG", "cores")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("marcas no nordeste", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashTemaRegiaoIntencao("nordeste", "marcas")]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "modelos mais comuns em belo horizonte",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([hashTemaMunicipioIntencao("3106200", "modelos")]);
   });
 });
 

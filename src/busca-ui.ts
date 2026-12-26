@@ -38,7 +38,11 @@ import {
   ehHrefTematicoIntencao,
   interpretarIntencaoBuscaGlobal,
 } from "./busca-global-intencao";
-import { itemTemaEstadoRegiao, itemTemaMunicipio } from "./busca-global-motor";
+import {
+  itemRankingMmUf,
+  itemTemaEstadoRegiao,
+  itemTemaMunicipio,
+} from "./busca-global-motor";
 import { hashComparar } from "./comparar";
 import { TEXTO_RESUMO_COPIADO, gerarResumoFavoritas } from "./copiar-resumo";
 import { TEXTO_FALHOU, copiarTexto, mostrarAviso } from "./copiar-link";
@@ -609,6 +613,17 @@ export function sugestoesFrotaRankingHome(
       continue;
     }
     const ctxTema = { municipios, ufs };
+    const rankingMmUf = itemRankingMmUf(href, ctxTema);
+    if (rankingMmUf) {
+      vistos.add(href);
+      out.push({
+        tipo: "ranking",
+        nome: rankingMmUf.titulo,
+        detalhe: rankingMmUf.detalhe,
+        href,
+      });
+      continue;
+    }
     const temaEst = itemTemaEstadoRegiao(href, ctxTema);
     if (temaEst) {
       vistos.add(href);
