@@ -20,6 +20,7 @@ import {
   temaEstadoDoHash,
   temaMunicipioDoHash,
   temaRegiaoDoHash,
+  tipoRankingMmSeoValido,
   tipoRankingSeoValido,
   urlCanonicoBrasilTema,
   urlCanonicoCidade,
@@ -251,6 +252,32 @@ export function filtrosRankingDoHash(
     if (indicador) out.indicadorRanking = indicador;
     const tipo = tipoRankingSeoValido(p.get("tipo"));
     if (tipo) out.tipoRanking = tipo;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Extrai `?tipo=marcas|modelos` e `?com_modelo=1` de `#/ranking` ou
+ * `#/ranking/:uf`. Só valores reais da SPA (`ranking-mm.ts`).
+ */
+export function filtrosRankingMmDoHash(
+  hash: string,
+): Pick<ContextoSeoMetadados, "tipoRankingMm" | "comModeloRankingMm"> {
+  const qs = queryDoHash(hash);
+  if (!qs) return {};
+  try {
+    const p = new URLSearchParams(qs);
+    const out: Pick<
+      ContextoSeoMetadados,
+      "tipoRankingMm" | "comModeloRankingMm"
+    > = {};
+    const tipo = tipoRankingMmSeoValido(p.get("tipo"));
+    if (tipo) out.tipoRankingMm = tipo;
+    if (tipo === "modelos" && p.get("com_modelo") === "1") {
+      out.comModeloRankingMm = true;
+    }
     return out;
   } catch {
     return {};
@@ -1245,9 +1272,9 @@ function temaMunicipioValido(v: string | undefined): TemaMunicipioSeo | null {
 /**
  * Monta o contexto de frases SEO a partir da rota + extras/hash.
  * Em `#/exclusivos`, `#/pesquisa`, `#/brasil/<tema>`, `#/estado/<uf>/<tema>`,
- * `#/regiao/<slug>/<tema>`, `#/municipio/<cod>/<tema>`, `#/ranking/municipios`
- * e `#/ranking/estados`, deriva filtros de `extras.hash` (ou `location.hash`)
- * para título/description/OG do recorte.
+ * `#/regiao/<slug>/<tema>`, `#/municipio/<cod>/<tema>`, `#/ranking/municipios`,
+ * `#/ranking/estados` e `#/ranking` (`?tipo=marcas|modelos`), deriva filtros
+ * de `extras.hash` (ou `location.hash`) para título/description/OG do recorte.
  */
 export function contextoSeoDeExtras(
   rota: Rota,
@@ -1359,6 +1386,15 @@ export function contextoSeoDeExtras(
       if (filtros.indicadorRanking)
         ctx.indicadorRanking = filtros.indicadorRanking;
       if (filtros.tipoRanking) ctx.tipoRanking = filtros.tipoRanking;
+    }
+  }
+
+  if (rota.pagina === "ranking") {
+    const hash = hashEfetivoSeo(extras);
+    if (hash) {
+      const filtros = filtrosRankingMmDoHash(hash);
+      if (filtros.tipoRankingMm) ctx.tipoRankingMm = filtros.tipoRankingMm;
+      if (filtros.comModeloRankingMm) ctx.comModeloRankingMm = true;
     }
   }
 
