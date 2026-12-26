@@ -31,6 +31,7 @@ import {
 } from "./comparar-ui";
 import "./comparar-duelo-moderno.css";
 import "./duelo-modelos-moderno.css";
+import { aplicarMetaSeo, aplicarWebPageJsonLd, metaPorRota } from "./seo-meta";
 import { tituloPagina } from "./titulos";
 import { lerComModeloDoHash, NOTA_COM_MODELO_LISTA } from "./dados-mm";
 import { htmlCheckboxComModelo } from "./filtro-modelo";
@@ -1144,10 +1145,22 @@ export async function renderizarComparadorMM(
           img.hidden = true;
         }),
       );
-    document.title =
-      cols.length >= 2
-        ? tituloPagina(titulo, "Comparar " + plural)
-        : tituloPagina("Comparar " + plural);
+    if (aba === "modelos") {
+      // SEO dinâmico do duelo (`?itens=`): não sobrescreve com título genérico.
+      const metaCmp = metaPorRota({
+        pagina: "comparar",
+        aba: "modelos",
+        cidades: [],
+        itens: chaves,
+      });
+      aplicarMetaSeo(metaCmp);
+      aplicarWebPageJsonLd(metaCmp);
+    } else {
+      document.title =
+        cols.length >= 2
+          ? tituloPagina(titulo, "Comparar " + plural)
+          : tituloPagina("Comparar " + plural);
+    }
     ligarSeletor(
       container,
       aba,
