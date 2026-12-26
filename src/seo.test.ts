@@ -865,16 +865,35 @@ describe("seo-meta — metadados por rota", () => {
     expect(uma).toBe(duas);
     expect(uma.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
     expect(uma).not.toMatch(/[—–,;:·…|\-/]$/u);
+    expect(uma).not.toMatch(/\b(e|de|da|do|em|com|para|por)\s*$/iu);
     // slice(0, N) clássico quebraria no meio; sanitizar não.
     const pedaco = (bruto + "palavraextremamentelonga").slice(0, 90);
     const limpo = sanitizarDescricaoSeo(pedaco, 90);
     expect(limpo.length).toBeLessThanOrEqual(90);
+    expect(limpo).not.toMatch(/\b(e|de|da|do|em|com|para|por)\s*$/iu);
     if (limpo.includes(" ")) {
-      const ultima = limpo.split(" ").at(-1)!;
+      const ultima = limpo
+        .split(" ")
+        .at(-1)!
+        .replace(/[.,;:!?…]+$/u, "");
       expect(
-        pedaco.split(" ").includes(ultima) || limpo === pedaco.trim(),
+        pedaco
+          .split(" ")
+          .some((p) => p.replace(/[.,;:!?…]+$/u, "") === ultima) ||
+          limpo === pedaco.trim(),
       ).toBe(true);
     }
+  });
+
+  it("sanitizarDescricaoSeo não deixa conjunção/preposição solta no fim", () => {
+    // Caso da auditoria Playwright v29: corte em "SENATRAN e".
+    const auditoria =
+      "Cidades pequenas (até 20 mil) de Minas Gerais com mais carros no Brasil: frota por município, densidade e participação, com dados oficiais da SENATRAN e do IBGE.";
+    expect(auditoria.length).toBeGreaterThan(LIMITE_DESC_MAX);
+    const limpa = sanitizarDescricaoSeo(auditoria, LIMITE_DESC_MAX);
+    expect(limpa.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+    expect(limpa).not.toMatch(/SENATRAN e\s*$/u);
+    expect(limpa).not.toMatch(/\b(e|de|da|do|em|com|para|por|a|o)\s*$/iu);
   });
 
   it("sanitizarTituloSeo preserva o sufixo do site ao encurtar", () => {
@@ -1940,6 +1959,7 @@ describe("seo-meta — metadados por rota", () => {
     }
 
     // UF/região: filtro SEO + escopo, sem cair no genérico antigo.
+    // indicador sem porte/asc → geo só no sufixo (não no sujeito do ranking).
     const comUf = tituloDocumentRankingTerritorio("ranking-municipios", {
       hash: "#/ranking/municipios?indicador=automoveis-por-mil&uf=sc",
       lugar: "Santa Catarina",
@@ -1956,6 +1976,24 @@ describe("seo-meta — metadados por rota", () => {
     expect(hubComRegiao).toContain("Sul");
     expect(hubComRegiao).toMatch(/Ranking de estados com mais carros/i);
     expect(inserirEscopoNoTituloSeo("Só o hub", "Brasil")).toBe("Só o hub");
+
+    // porte/asc já trazem o estado no sujeito → sem sufixo duplicado.
+    const spAsc = tituloDocumentRankingTerritorio("ranking-municipios", {
+      hash: "#/ranking/municipios?uf=SP&ord=valor-asc",
+      lugar: "São Paulo",
+    });
+    expect(spAsc).toMatch(/são paulo/i);
+    expect(spAsc).toMatch(/menos carros/i);
+    expect(spAsc).toBe(inserirEscopoNoTituloSeo(spAsc, "São Paulo"));
+    expect(spAsc.match(/São Paulo/gi)?.length).toBe(1);
+
+    const mgPorte = tituloDocumentRankingTerritorio("ranking-municipios", {
+      hash: "#/ranking/municipios?porte=ate-20k&uf=MG",
+      lugar: "Minas Gerais",
+    });
+    expect(mgPorte).toMatch(/minas gerais|em mg/i);
+    expect(mgPorte).not.toMatch(/Minas Gerais\s*[–—-]\s*Minas Gerais/u);
+    expect(mgPorte).toBe(inserirEscopoNoTituloSeo(mgPorte, "Minas Gerais"));
   });
 
   it("páginas de ranking usam título SEO dinâmico (não genérico hardcoded)", () => {

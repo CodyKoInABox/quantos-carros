@@ -34,10 +34,13 @@ import {
   tituloMunicipioBusca,
   tituloPesquisaBusca,
   comparativoRankingTerritorioSeo,
+  cortarDescricaoSeo,
   descricaoRankingTerritorioBusca,
+  limparFinalDescricaoSeo,
   porteRankingSeoValido,
   rankingFiltroExtraDoHash,
   rankingOrdemAscDoHash,
+  tituloJaIncluiEscopoSeo,
   tituloRankingTerritorioBusca,
   urlCanonicoBrasil,
   urlCanonicoBrasilTema,
@@ -52,8 +55,45 @@ import {
   urlCanonicoRegiaoTema,
   type ContextoSeoMetadados,
 } from "./seo-metadados";
-import { LIMITE_DESC_MAX_PADRAO, LIMITE_TITULO_SEO } from "./seo-meta";
+import {
+  LIMITE_DESC_MAX,
+  LIMITE_DESC_MAX_PADRAO,
+  LIMITE_DESC_MIN,
+  LIMITE_TITULO_SEO,
+  filtrosRankingDoHash,
+  inserirEscopoNoTituloSeo,
+  metaPorRota,
+  sanitizarDescricaoSeo,
+  tituloDocumentRankingTerritorio,
+} from "./seo-meta";
 import { NOME_SITE, TITULO_MAPA } from "./titulos";
+
+/** Última palavra sem pontuação — para assert de fim limpo. */
+function ultimaPalavraSeo(texto: string): string {
+  const t = texto.trim().replace(/[.,;:!?…]+$/u, "");
+  return (t.split(/\s+/u).at(-1) ?? "").toLowerCase();
+}
+
+const PREPOSICOES_SOLTAS_SEO = new Set([
+  "de",
+  "da",
+  "do",
+  "dos",
+  "das",
+  "em",
+  "e",
+  "com",
+  "para",
+  "por",
+  "na",
+  "no",
+  "nas",
+  "nos",
+  "a",
+  "o",
+  "as",
+  "os",
+]);
 
 describe("seo-metadados — constantes da home", () => {
   it("título e descrição cabem nos limites SERP e casam com buscas naturais", () => {
@@ -1872,5 +1912,136 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
       expect(t).toBeTruthy();
       expect(t!.length, t!).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
     }
+  });
+
+  it("não duplica UF/região no <title> quando o recorte já está no ranking", () => {
+    const casos: { hash: string; lugar: string; noTitulo: RegExp }[] = [
+      {
+        hash: "#/ranking/municipios?uf=SP&ord=valor-asc",
+        lugar: "São Paulo",
+        noTitulo: /são paulo/i,
+      },
+      {
+        hash: "#/ranking/municipios?porte=ate-20k&uf=MG",
+        lugar: "Minas Gerais",
+        noTitulo: /minas gerais/i,
+      },
+      {
+        hash: "#/ranking/municipios?porte=ate-20k&uf=MG&ord=valor-asc",
+        lugar: "Minas Gerais",
+        noTitulo: /minas gerais|em mg/i,
+      },
+      {
+        hash: "#/ranking/municipios?porte=20k-100k&uf=SP&ord=valor-asc",
+        lugar: "São Paulo",
+        noTitulo: /são paulo|em sp/i,
+      },
+      {
+        hash: "#/ranking/municipios?porte=ate-20k&regiao=sul&ord=valor-asc",
+        lugar: "Sul",
+        noTitulo: /\bsul\b/i,
+      },
+      {
+        hash: "#/ranking/municipios?porte=100k-500k&regiao=nordeste&ord=valor-asc",
+        lugar: "Nordeste",
+        noTitulo: /nordeste/i,
+      },
+    ];
+
+    for (const c of casos) {
+      const filtros = filtrosRankingDoHash(c.hash);
+      const meta = metaPorRota(lerRota(c.hash), filtros);
+      expect(meta.titulo, c.hash).toMatch(c.noTitulo);
+      expect(tituloJaIncluiEscopoSeo(meta.titulo, c.lugar), c.hash).toBe(true);
+
+      const docTitle = tituloDocumentRankingTerritorio("ranking-municipios", {
+        hash: c.hash,
+        lugar: c.lugar,
+      });
+      // Escopo já no ranking → document.title = meta (sem " – São Paulo" extra).
+      expect(docTitle, c.hash).toBe(meta.titulo);
+      expect(docTitle, c.hash).toMatch(c.noTitulo);
+      expect(docTitle, c.hash).not.toMatch(
+        new RegExp(
+          `(${c.lugar.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}|MG|SP|Sul|Nordeste)\\s*[–—-]\\s*${c.lugar.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}`,
+          "i",
+        ),
+      );
+      expect(docTitle, c.hash).not.toMatch(
+        /\s[–—-]\s*(São Paulo|Minas Gerais|Sul|Nordeste)\s[–—-]\s*Quantos Carros$/u,
+      );
+
+      expect(inserirEscopoNoTituloSeo(meta.titulo, c.lugar), c.hash).toBe(
+        meta.titulo,
+      );
+    }
+  });
+
+  it("descriptions de porte+uf/região+asc cabem inteiras sem conjunção solta", () => {
+    const casos: { hash: string }[] = [
+      { hash: "#/ranking/municipios?porte=ate-20k&uf=MG" },
+      { hash: "#/ranking/municipios?porte=ate-20k&uf=MG&ord=valor-asc" },
+      { hash: "#/ranking/municipios?uf=SP&ord=valor-asc" },
+      { hash: "#/ranking/municipios?porte=20k-100k&uf=SP&ord=valor-asc" },
+      { hash: "#/ranking/municipios?porte=ate-20k&regiao=sul&ord=valor-asc" },
+      {
+        hash: "#/ranking/municipios?porte=acima-500k&regiao=sudeste&ord=valor-asc",
+      },
+      {
+        hash: "#/ranking/municipios?porte=100k-500k&uf=RN&ord=valor-asc",
+      },
+    ];
+
+    for (const c of casos) {
+      const filtros = filtrosRankingDoHash(c.hash);
+      const bruto = descricaoRankingTerritorioBusca("municipios", filtros);
+      expect(bruto, c.hash).toBeTruthy();
+      expect(bruto!.length, c.hash + " bruto=" + bruto).toBeGreaterThanOrEqual(
+        LIMITE_DESC_MIN,
+      );
+      expect(bruto!.length, c.hash + " bruto=" + bruto).toBeLessThanOrEqual(
+        LIMITE_DESC_MAX,
+      );
+      expect(
+        PREPOSICOES_SOLTAS_SEO.has(ultimaPalavraSeo(bruto!)),
+        bruto ?? undefined,
+      ).toBe(false);
+
+      const meta = metaPorRota(lerRota(c.hash), filtros);
+      expect(meta.descricao.length, c.hash).toBeGreaterThanOrEqual(
+        LIMITE_DESC_MIN,
+      );
+      expect(meta.descricao.length, c.hash).toBeLessThanOrEqual(
+        LIMITE_DESC_MAX,
+      );
+      expect(
+        PREPOSICOES_SOLTAS_SEO.has(ultimaPalavraSeo(meta.descricao)),
+        meta.descricao,
+      ).toBe(false);
+      expect(meta.descricao, c.hash).not.toMatch(
+        /\b(e|de|da|do|em|com|para|por)\s*$/iu,
+      );
+      // Não termina a meio da frase clássica da auditoria.
+      expect(meta.descricao, c.hash).not.toMatch(/SENATRAN e\s*$/u);
+    }
+  });
+
+  it("cortarDescricaoSeo nunca termina em preposição/conjunção solta", () => {
+    const cortada = cortarDescricaoSeo(
+      "Cidades pequenas de Minas Gerais com mais carros no Brasil: frota por município, densidade e participação, com dados oficiais da SENATRAN e do IBGE.",
+      152,
+    );
+    expect(cortada.length).toBeLessThanOrEqual(152);
+    expect(cortada).not.toMatch(/\b(e|de|da|do|em|com|para|por)\s*$/iu);
+    expect(PREPOSICOES_SOLTAS_SEO.has(ultimaPalavraSeo(cortada))).toBe(false);
+    expect(limparFinalDescricaoSeo("dados oficiais da SENATRAN e")).toBe(
+      "dados oficiais da SENATRAN",
+    );
+    expect(
+      sanitizarDescricaoSeo(
+        "Ranking longo com dados oficiais da SENATRAN e do IBGE e mais texto que estoura.",
+        60,
+      ),
+    ).not.toMatch(/\b(e|de|da|do|em|com)\s*$/iu);
   });
 });
