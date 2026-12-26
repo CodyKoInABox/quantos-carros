@@ -1570,7 +1570,10 @@ export function rankingFiltroExtraDoHash(
  * - `tipo=caminhao|caminhonete|onibus` → `cidades-mais-{caminhoes,caminhonetes,onibus}`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - `indicador=crescimento` → `cidades-crescimento-frota` / `estados-crescimento-frota`
+ * - `indicador=motos-pct` (só estados) → `estados-proporcao-motos`
  * - estados: espelhos em `estados-mais-*` / `estados-*-por-habitante`
+ *
+ * Fora de escopo (PR paralelo): `cidades-proporcao-motos`.
  */
 export function urlCanonicoRankingTerritorioSeo(
   escopo: "municipios" | "estados",
@@ -1579,12 +1582,15 @@ export function urlCanonicoRankingTerritorioSeo(
   if (ctx.rankingFiltroExtra) return undefined;
   const { indicador, tipo } = recorteRankingSeo(ctx);
 
-  if (
-    indicador === "por-mil" ||
-    indicador === "motos-pct" ||
-    indicador === "tipo-pct"
-  ) {
+  if (indicador === "por-mil" || indicador === "tipo-pct") {
     return undefined;
+  }
+
+  if (indicador === "motos-pct") {
+    // Municípios: página estática ainda não mapeada aqui (PR paralelo).
+    return escopo === "estados"
+      ? `${URL_SITE}rankings/estados-proporcao-motos/`
+      : undefined;
   }
 
   if (indicador === "crescimento") {

@@ -923,6 +923,22 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-crescimento-frota/",
     );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "motos-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-motos/",
+    );
+    // `motos-pct` zera tipo (SO_TOTAL) — `tipo=` no hash não muda o canonical.
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "motos-pct",
+        tipoRanking: "caminhao",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-motos/",
+    );
 
     expect(urlCanonicoRankingMmSeo(null)).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/marcas-mais-registradas/",
@@ -971,6 +987,18 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "crescimento",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    // Municípios · motos-pct: página estática em PR paralelo — mantém SPA.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "motos-pct",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "motos-pct",
         rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
@@ -1045,6 +1073,18 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/estados?indicador=crescimento&regiao=sudeste",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=motos-pct",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=motos-pct&regiao=sudeste",
         "territorio",
       ),
     ).toBe(true);
