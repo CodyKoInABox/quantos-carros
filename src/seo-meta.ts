@@ -46,12 +46,15 @@ import {
   temaRegiaoDoHash,
   tipoRankingMmSeoValido,
   tipoRankingSeoValido,
+  urlCanonicoBrasil,
   urlCanonicoBrasilTema,
   urlCanonicoCidade,
+  urlCanonicoEstado,
   urlCanonicoEstadoTema,
   urlCanonicoExclusivosSeo,
   urlCanonicoRankingMmSeo,
   urlCanonicoRankingTerritorioSeo,
+  urlCanonicoRegiao,
   urlCanonicoRegiaoTema,
   type AbaCompararSeo,
   type CidadeCompararSeo,
@@ -994,7 +997,7 @@ export function breadcrumbPorRota(
     case "brasil": {
       const brasil: ItemBreadcrumb = {
         nome: "Brasil",
-        url: urlHash("#/brasil"),
+        url: urlCanonicoBrasil(),
       };
       const tema =
         extras?.temaBrasil ??
@@ -1013,9 +1016,10 @@ export function breadcrumbPorRota(
     }
     case "estado": {
       const uf = rota.uf.toUpperCase();
+      const urlHubEstado = urlCanonicoEstado(uf) ?? urlHash("#/estado/" + uf);
       const hubEstado: ItemBreadcrumb = {
         nome: uf,
-        url: urlHash("#/estado/" + uf),
+        url: urlHubEstado,
       };
       const tema =
         extras?.temaEstadoRegiao ??
@@ -1024,10 +1028,10 @@ export function breadcrumbPorRota(
         const nomeEstado = extras?.nomeEstado?.trim() || nomeUfSeo(uf) || uf;
         return [
           inicio,
-          { nome: "Brasil", url: urlHash("#/brasil") },
+          { nome: "Brasil", url: urlCanonicoBrasil() },
           {
             nome: nomeEstado,
-            url: urlHash("#/estado/" + uf),
+            url: urlHubEstado,
           },
           {
             nome: rotuloBreadcrumbEstadoRegiaoTema(tema),
@@ -1041,11 +1045,13 @@ export function breadcrumbPorRota(
       const nome = NOMES_REGIAO[rota.slug] ?? rotuloSlug(rota.slug);
       const brasil: ItemBreadcrumb = {
         nome: "Brasil",
-        url: urlHash("#/brasil"),
+        url: urlCanonicoBrasil(),
       };
+      const urlHubRegiao =
+        urlCanonicoRegiao(rota.slug) ?? urlHash("#/regiao/" + rota.slug);
       const hubRegiao: ItemBreadcrumb = {
         nome: `Região ${nome}`,
-        url: urlHash("#/regiao/" + rota.slug),
+        url: urlHubRegiao,
       };
       const tema =
         extras?.temaEstadoRegiao ??
@@ -1058,7 +1064,7 @@ export function breadcrumbPorRota(
           brasil,
           {
             nome: nomeRegiaoSeo(rota.slug) || nome,
-            url: urlHash("#/regiao/" + rota.slug),
+            url: urlHubRegiao,
           },
           {
             nome: rotuloBreadcrumbEstadoRegiaoTema(tema),
@@ -1088,7 +1094,10 @@ export function breadcrumbPorRota(
           : urlHash("#/municipio/" + rota.codigo);
         return [
           inicio,
-          { nome: uf, url: urlHash("#/estado/" + uf) },
+          {
+            nome: uf,
+            url: urlCanonicoEstado(uf) ?? urlHash("#/estado/" + uf),
+          },
           { nome: nomeMun, url: urlCidade },
           {
             nome: rotuloBreadcrumbMunicipioTema(tema),
@@ -1098,7 +1107,10 @@ export function breadcrumbPorRota(
       }
       const itens: ItemBreadcrumb[] = [inicio, estados];
       if (uf) {
-        itens.push({ nome: uf, url: urlHash("#/estado/" + uf) });
+        itens.push({
+          nome: uf,
+          url: urlCanonicoEstado(uf) ?? urlHash("#/estado/" + uf),
+        });
       }
       itens.push({
         nome: nomeMun,

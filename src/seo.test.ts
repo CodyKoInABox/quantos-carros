@@ -334,17 +334,17 @@ describe("seo-meta — metadados por rota", () => {
       {
         hash: "#/brasil",
         titulo: /Quantos carros tem no Brasil/,
-        url: URL_CANONICA + "#/brasil",
+        url: URL_CANONICA + "brasil/",
       },
       {
         hash: "#/estado/SP",
         titulo: /Quantos carros tem em SP/,
-        url: URL_CANONICA + "#/estado/SP",
+        url: URL_CANONICA + "estado/sp/",
       },
       {
         hash: "#/regiao/nordeste",
         titulo: /Região Nordeste/,
-        url: URL_CANONICA + "#/regiao/nordeste",
+        url: URL_CANONICA + "regiao/nordeste/",
       },
       {
         hash: "#/municipio/3550308-sao-paulo",
@@ -1015,21 +1015,22 @@ describe("seo-meta — metadados por rota", () => {
     expect(attrs.get("description")).toMatch(/Brasil/);
     expect(attrs.get("og:title")).toBe(doc.title);
     expect(attrs.get("og:description")).toMatch(/Brasil/);
-    expect(attrs.get("og:url")).toBe(URL_CANONICA + "#/brasil");
+    expect(attrs.get("og:url")).toBe(URL_CANONICA + "brasil/");
     expect(attrs.get("twitter:title")).toBe(doc.title);
     expect(attrs.get("twitter:description")).toMatch(/Brasil/);
-    expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/brasil");
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "brasil/");
     const ld = JSON.parse(doc.scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
     expect(ld["@type"]).toBe("BreadcrumbList");
     expect(ld.itemListElement.map((i: { name: string }) => i.name)).toEqual([
       "Início",
       "Brasil",
     ]);
+    expect(ld.itemListElement[1].item).toBe(URL_CANONICA + "brasil/");
   });
 
   it("#/brasil/<tema> personaliza título, description, canonical path e breadcrumb", () => {
     const hub = metaPorRota(lerRota("#/brasil"));
-    expect(hub.url).toBe(URL_CANONICA + "#/brasil");
+    expect(hub.url).toBe(URL_CANONICA + "brasil/");
     expect(hub.titulo).toMatch(/Quantos carros tem no Brasil/);
     expect(breadcrumbPorRota(lerRota("#/brasil"))?.map((i) => i.nome)).toEqual([
       "Início",
@@ -1113,7 +1114,7 @@ describe("seo-meta — metadados por rota", () => {
         hash,
       ).toEqual(["Início", "Brasil", c.breadcrumb]);
       expect(bc?.[0]?.url).toBe(URL_CANONICA + "#/");
-      expect(bc?.[1]?.url).toBe(URL_CANONICA + "#/brasil");
+      expect(bc?.[1]?.url).toBe(URL_CANONICA + "brasil/");
       expect(bc?.[2]?.url).toBe(URL_CANONICA + c.url);
 
       titulos.add(meta.titulo);
@@ -1189,7 +1190,7 @@ describe("seo-meta — metadados por rota", () => {
 
   it("#/estado/SP/<tema> personaliza título, description, canonical e breadcrumb", () => {
     const hub = metaPorRota(lerRota("#/estado/SP"));
-    expect(hub.url).toBe(URL_CANONICA + "#/estado/SP");
+    expect(hub.url).toBe(URL_CANONICA + "estado/sp/");
     expect(hub.titulo).toMatch(/Quantos carros tem em SP/);
     expect(
       breadcrumbPorRota(lerRota("#/estado/SP"))?.map((i) => i.nome),
@@ -1297,8 +1298,8 @@ describe("seo-meta — metadados por rota", () => {
         hash,
       ).toEqual(["Início", "Brasil", "São Paulo", c.breadcrumb]);
       expect(bc?.[0]?.url).toBe(URL_CANONICA + "#/");
-      expect(bc?.[1]?.url).toBe(URL_CANONICA + "#/brasil");
-      expect(bc?.[2]?.url).toBe(URL_CANONICA + "#/estado/SP");
+      expect(bc?.[1]?.url).toBe(URL_CANONICA + "brasil/");
+      expect(bc?.[2]?.url).toBe(URL_CANONICA + "estado/sp/");
       expect(bc?.[3]?.url).toBe(URL_CANONICA + c.url);
 
       titulos.add(meta.titulo);
@@ -1317,7 +1318,7 @@ describe("seo-meta — metadados por rota", () => {
 
   it("#/regiao/sudeste/<tema> personaliza título, description, canonical e breadcrumb", () => {
     const hub = metaPorRota(lerRota("#/regiao/sudeste"));
-    expect(hub.url).toBe(URL_CANONICA + "#/regiao/sudeste");
+    expect(hub.url).toBe(URL_CANONICA + "regiao/sudeste/");
     expect(hub.titulo).toMatch(/Região Sudeste/);
     expect(
       breadcrumbPorRota(lerRota("#/regiao/sudeste"))?.map((i) => i.nome),
@@ -1425,8 +1426,8 @@ describe("seo-meta — metadados por rota", () => {
         hash,
       ).toEqual(["Início", "Brasil", "Sudeste", c.breadcrumb]);
       expect(bc?.[0]?.url).toBe(URL_CANONICA + "#/");
-      expect(bc?.[1]?.url).toBe(URL_CANONICA + "#/brasil");
-      expect(bc?.[2]?.url).toBe(URL_CANONICA + "#/regiao/sudeste");
+      expect(bc?.[1]?.url).toBe(URL_CANONICA + "brasil/");
+      expect(bc?.[2]?.url).toBe(URL_CANONICA + "regiao/sudeste/");
       expect(bc?.[3]?.url).toBe(URL_CANONICA + c.url);
 
       titulos.add(meta.titulo);
@@ -1630,7 +1631,7 @@ describe("seo-meta — metadados por rota", () => {
         hash,
       ).toEqual(["Início", "SP", "São Paulo", c.breadcrumb]);
       expect(bc?.[0]?.url).toBe(URL_CANONICA + "#/");
-      expect(bc?.[1]?.url).toBe(URL_CANONICA + "#/estado/SP");
+      expect(bc?.[1]?.url).toBe(URL_CANONICA + "estado/sp/");
       expect(bc?.[2]?.url).toBe(URL_CANONICA + "cidade/sao-paulo/");
       expect(bc?.[3]?.url).toBe(URL_CANONICA + "cidade/sao-paulo/");
 
@@ -2858,7 +2859,7 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
       "SP",
       "São Paulo",
     ]);
-    expect(itens?.[2]?.url).toBe(URL_CANONICA + "#/estado/SP");
+    expect(itens?.[2]?.url).toBe(URL_CANONICA + "estado/sp/");
     expect(itens?.[3]?.url).toBe(URL_CANONICA + "#/municipio/3550308");
   });
 

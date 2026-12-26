@@ -216,7 +216,9 @@ export type FrasesSeo = {
   hash: string;
   /**
    * URL canônica absoluta (path estático). Quando ausente, deriva de
-   * `URL_SITE + hash` (SPA). Temas de `#/brasil/<tema>` apontam para
+   * `URL_SITE + hash` (SPA). Hubs `#/brasil`, `#/estado/<uf>` e
+   * `#/regiao/<slug>` apontam para `/brasil/`, `/estado/<uf>/` e
+   * `/regiao/<slug>/`. Temas `#/brasil/<tema>` apontam para
    * `/brasil/<tema>/`.
    */
   url?: string;
@@ -321,6 +323,14 @@ export function temaBrasilDoHash(hash: string): TemaBrasilSeo | null {
 /** Hash canônico SPA: `#/brasil` ou `#/brasil/<tema>`. */
 export function hashBrasilTema(tema?: TemaBrasilSeo | null): string {
   return tema ? `#/brasil/${tema}` : "#/brasil";
+}
+
+/**
+ * URL canônica do hub Brasil (espelha `/brasil/` estático).
+ * Ex.: `https://…/quantos-carros/brasil/`.
+ */
+export function urlCanonicoBrasil(): string {
+  return `${URL_SITE}brasil/`;
 }
 
 /**
@@ -616,6 +626,17 @@ export function hashRegiaoTema(
 }
 
 /**
+ * URL canônica do hub de estado (UF válida das 27; path em minúsculas).
+ * Ex.: `https://…/quantos-carros/estado/sp/`.
+ * UF desconhecida → `undefined` (canonical permanece hash SPA).
+ */
+export function urlCanonicoEstado(uf: string): string | undefined {
+  const u = uf.trim().toUpperCase();
+  if (!NOMES_UF[u]) return undefined;
+  return `${URL_SITE}estado/${u.toLowerCase()}/`;
+}
+
+/**
  * URL canônica path do tema de estado (UF em minúsculas).
  * Ex.: `https://…/quantos-carros/estado/sp/combustivel/`,
  * `https://…/quantos-carros/estado/sp/historico/`.
@@ -628,6 +649,17 @@ export function urlCanonicoEstadoTema(
   const u = uf.trim().toLowerCase();
   if (tema === "exclusivos") return `${URL_SITE}exclusivos/carros/${u}/`;
   return `${URL_SITE}estado/${u}/${tema}/`;
+}
+
+/**
+ * URL canônica do hub de região (slug IBGE válido em `NOMES_REGIAO`).
+ * Ex.: `https://…/quantos-carros/regiao/sudeste/`.
+ * Slug desconhecido → `undefined` (canonical permanece hash SPA).
+ */
+export function urlCanonicoRegiao(slug: string): string | undefined {
+  const s = slug.trim().toLowerCase();
+  if (!NOMES_REGIAO[s]) return undefined;
+  return `${URL_SITE}regiao/${s}/`;
 }
 
 /**
@@ -2436,6 +2468,7 @@ export function frasesSeoPorRota(
         comSite("Quantos carros tem no Brasil? Frota nacional SENATRAN"),
         "Quantos carros tem no Brasil? Painel da frota nacional por tipo, marca, modelo e evolução mensal — dados oficiais da SENATRAN e população do IBGE.",
         "#/brasil",
+        urlCanonicoBrasil(),
       );
     }
     case "estado": {
@@ -2457,6 +2490,7 @@ export function frasesSeoPorRota(
         tituloDentroDoLimite(`${pergunta} Frota por município`, pergunta),
         `Frota de veículos em ${uf}: quantos carros tem em cada município, marcas, modelos e perfil SENATRAN, com indicadores per capita do IBGE.`,
         "#/estado/" + rota.uf,
+        urlCanonicoEstado(uf),
       );
     }
     case "regiao": {
@@ -2481,6 +2515,7 @@ export function frasesSeoPorRota(
         ),
         `Quantos carros tem na Região ${nome}? Frota por estado e município, marcas e perfil SENATRAN, com população do IBGE e comparativos regionais.`,
         "#/regiao/" + rota.slug,
+        urlCanonicoRegiao(rota.slug),
       );
     }
     case "municipio": {
