@@ -1530,6 +1530,7 @@ export function rankingFiltroExtraDoHash(
  * - `tipo=motocicleta` → `cidades-mais-motos`
  * - `indicador=motocicletas-por-mil` → `motos-por-habitante`
  * - `tipo=caminhao|caminhonete|onibus` → `cidades-mais-{caminhoes,caminhonetes,onibus}`
+ * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - estados: espelhos em `estados-mais-*` / `estados-*-por-habitante`
  */
 export function urlCanonicoRankingTerritorioSeo(
@@ -1543,10 +1544,15 @@ export function urlCanonicoRankingTerritorioSeo(
     indicador === "por-mil" ||
     indicador === "motos-pct" ||
     indicador === "crescimento" ||
-    indicador === "eletricos" ||
     indicador === "tipo-pct"
   ) {
     return undefined;
+  }
+
+  if (indicador === "eletricos") {
+    return escopo === "municipios"
+      ? `${URL_SITE}rankings/cidades-veiculos-eletricos/`
+      : `${URL_SITE}rankings/estados-veiculos-eletricos/`;
   }
 
   if (escopo === "municipios") {

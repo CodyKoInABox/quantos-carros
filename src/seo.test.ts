@@ -1692,6 +1692,18 @@ describe("seo-meta — metadados por rota", () => {
         descricao: /mais caminhões|tipo SENATRAN/i,
         url: URL_CANONICA + "rankings/estados-mais-caminhoes/",
       },
+      {
+        hash: "#/ranking/municipios?indicador=eletricos",
+        titulo: /cidades com mais elétricos e híbridos/i,
+        descricao: /elétricos e híbridos/i,
+        url: URL_CANONICA + "rankings/cidades-veiculos-eletricos/",
+      },
+      {
+        hash: "#/ranking/estados?indicador=eletricos",
+        titulo: /estados com mais elétricos e híbridos/i,
+        descricao: /elétricos e híbridos/i,
+        url: URL_CANONICA + "rankings/estados-veiculos-eletricos/",
+      },
     ];
 
     const titulos = new Set<string>();
@@ -2022,6 +2034,40 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/cidades com mais caminhões/i);
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "#/ranking/municipios?tipo=caminhao",
+    );
+
+    // Elétricos sem filtro → páginas estáticas; com uf/região → hash SPA.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=eletricos",
+    });
+    expect(doc.title).toMatch(/cidades com mais elétricos e híbridos/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/cidades-veiculos-eletricos/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=eletricos",
+    });
+    expect(doc.title).toMatch(/estados com mais elétricos e híbridos/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-veiculos-eletricos/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=eletricos&uf=sp",
+    });
+    expect(doc.title).toMatch(/elétricos e híbridos/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?indicador=eletricos",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=eletricos&regiao=sudeste",
+    });
+    expect(doc.title).toMatch(/elétricos e híbridos/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?indicador=eletricos",
     );
 
     attrs.clear();
@@ -3066,6 +3112,34 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     ]);
     expect(porHab?.at(-1)?.url).toBe(
       URL_CANONICA + "rankings/estados-carros-por-habitante/",
+    );
+
+    const eletricosMun = breadcrumbPorRota(
+      lerRota("#/ranking/municipios?indicador=eletricos"),
+      { hash: "#/ranking/municipios?indicador=eletricos" },
+    );
+    expect(eletricosMun?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Municípios",
+      "Elétricos",
+    ]);
+    expect(eletricosMun?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/cidades-veiculos-eletricos/",
+    );
+
+    const eletricosEst = breadcrumbPorRota(
+      lerRota("#/ranking/estados?indicador=eletricos"),
+      { hash: "#/ranking/estados?indicador=eletricos" },
+    );
+    expect(eletricosEst?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Estados",
+      "Elétricos",
+    ]);
+    expect(eletricosEst?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/estados-veiculos-eletricos/",
     );
   });
 
