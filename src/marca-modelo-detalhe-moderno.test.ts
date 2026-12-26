@@ -99,6 +99,25 @@ describe("marca-modelo-detalhe-moderno.css (isolamento)", () => {
     expect(css).not.toContain("htmlAcoesLeituraRankingMM");
     expect(marcasLeitura).toContain(".rmm.marcas-leitura");
   });
+
+  it("empilha as duas tabelas de cidades (#mm-cidades) em 1 coluna na coluna ~1024px", () => {
+    // Causa raiz: style.css `.pagina-colunas` @900px → 1fr 1fr espreme
+    // tabelas ~610px em ~447px e esconde "Por 1.000 hab." / "% da frota".
+    expect(pagina).toContain("data-mm-cidades-secao");
+    expect(pagina).toMatch(
+      /data-mm-cidades-secao[\s\S]*?pagina-colunas[\s\S]*?Em quantidade[\s\S]*?Por 1\.000 habitantes/,
+    );
+    expect(css).toContain(
+      ".mm-detalhe.marca-modelo-detalhe [data-mm-cidades-secao] .pagina-colunas",
+    );
+    expect(css).toMatch(
+      /\[data-mm-cidades-secao\]\s*\.pagina-colunas\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s,
+    );
+    // Não reabre 2 colunas no desktop da ficha (mantém empilhado em 1440).
+    expect(css).not.toMatch(
+      /\[data-mm-cidades-secao\]\s*\.pagina-colunas[\s\S]{0,400}?grid-template-columns:\s*(?:1fr\s+1fr|repeat\(\s*2\s*,)/,
+    );
+  });
 });
 
 describe("markup da ficha marca/modelo", () => {

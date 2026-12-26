@@ -419,6 +419,22 @@ html[data-tema="escuro"] .mm-detalhe.marca-modelo-detalhe,
   box-sizing: border-box;
 }
 
+/*
+ * #mm-cidades / mm-cidades-aberta: "Em quantidade" + "Por 1.000 habitantes".
+ * `.pagina-colunas` em style.css (@900px) usa 2 colunas; na coluna central
+ * ~1024px sobra ~447px por tabela (~610px necessárias) e as colunas
+ * "Por 1.000 hab." / "% da frota" ficam atrás do scroll horizontal.
+ * Empilha em 1 coluna no desktop sem mudar o grid global de outras páginas.
+ */
+.mm-detalhe.marca-modelo-detalhe [data-mm-cidades-secao] .pagina-colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
 .mm-detalhe.marca-modelo-detalhe [data-mm-modelos-secao] .tabela thead th,
 .mm-detalhe.marca-modelo-detalhe [data-mm-reg-secao] .tabela thead th,
 .mm-detalhe.marca-modelo-detalhe [data-mm-uf-secao] .tabela thead th,
