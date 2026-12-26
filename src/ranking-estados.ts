@@ -477,7 +477,8 @@ function valoresDoIndicador(
       const series = extras.nacional.series;
       return (uf) => crescimentoSerie(series[uf]?.TOTAL);
     }
-    case "eletricos": {
+    case "eletricos":
+    case "eletricos-pct": {
       if (!extras.combustivel) throw new Error("Combustível não carregado");
       const m = eletricosPorUf(
         dados,

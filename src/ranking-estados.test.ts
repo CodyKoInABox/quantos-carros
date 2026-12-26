@@ -343,12 +343,45 @@ describe("indicadores", () => {
     expect(sp.valor!).toBeCloseTo(20, 9);
   });
 
+  it("eletricos-pct: mesma agregação por UF, ordenado e hash estável", () => {
+    const m = eletricosPorUf(dados, combustivelMapa, categorias);
+    const r = montarRankingEstados(
+      dados,
+      estado({ indicador: "eletricos-pct" }),
+      extras,
+    );
+    expect(r.linhas).toHaveLength(27);
+    expect(r.semValor).toHaveLength(0);
+    expect(r.linhas.every((l) => l.valor! >= 0 && l.valor! <= 100)).toBe(true);
+    for (let i = 1; i < r.linhas.length; i++)
+      expect(r.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        r.linhas[i]!.valor!,
+      );
+    expect(r.linhas.find((l) => l.uf === "SP")!.valor!).toBeCloseTo(
+      m.get("SP")!,
+      9,
+    );
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?indicador=eletricos-pct")
+        .indicador,
+    ).toBe("eletricos-pct");
+    expect(hashRankingEstados(estado({ indicador: "eletricos-pct" }))).toBe(
+      "#/ranking/estados?indicador=eletricos-pct",
+    );
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "eletricos-pct" })),
+    ).toContain("maior % de elétricos e híbridos");
+  });
+
   it("crescimento e elétricos exigem os arquivos extras", () => {
     expect(() =>
       montarRankingEstados(dados, estado({ indicador: "crescimento" })),
     ).toThrow();
     expect(() =>
       montarRankingEstados(dados, estado({ indicador: "eletricos" })),
+    ).toThrow();
+    expect(() =>
+      montarRankingEstados(dados, estado({ indicador: "eletricos-pct" })),
     ).toThrow();
   });
 });
@@ -745,7 +778,7 @@ describe("tipo de veículo (SENATRAN)", () => {
   });
 
   it("rótulos dinâmicos e indicadores disponíveis por tipo", () => {
-    expect(indicadoresParaTipo("TOTAL")).toHaveLength(7);
+    expect(indicadoresParaTipo("TOTAL")).toHaveLength(8);
     expect(indicadoresParaTipo("CAMINHAO", tipos).map((i) => i.chave)).toEqual([
       "total",
       "por-mil",

@@ -105,6 +105,7 @@ function selecaoPeriodoDoIndicador(
         periodo: { modo: "crescimento", de: MES_CRESCIMENTO_PRESET },
       };
     case "eletricos":
+    case "eletricos-pct":
       return {
         selecao: {
           tipo: "TOTAL",

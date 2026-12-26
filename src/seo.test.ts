@@ -1799,6 +1799,18 @@ describe("seo-meta — metadados por rota", () => {
         url: URL_CANONICA + "rankings/cidades-proporcao-motos/",
       },
       {
+        hash: "#/ranking/estados?indicador=eletricos-pct",
+        titulo: /estados com maior % de elétricos e híbridos/i,
+        descricao: /elétricos e híbridos na frota/i,
+        url: URL_CANONICA + "rankings/estados-proporcao-eletricos/",
+      },
+      {
+        hash: "#/ranking/municipios?indicador=eletricos-pct",
+        titulo: /cidades com maior % de elétricos e híbridos/i,
+        descricao: /elétricos e híbridos na frota/i,
+        url: URL_CANONICA + "rankings/cidades-proporcao-eletricos/",
+      },
+      {
         hash: "#/ranking/estados?tipo=caminhao&indicador=tipo-pct",
         titulo: /% de caminhões na frota/i,
         descricao: /% de caminhões na frota/i,
@@ -2406,6 +2418,40 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/% de motos na frota/i);
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "#/ranking/municipios?indicador=motos-pct",
+    );
+
+    // eletricos-pct sem filtro → página estática; com recorte → hash SPA.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=eletricos-pct",
+    });
+    expect(doc.title).toMatch(/estados com maior % de elétricos e híbridos/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-eletricos/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=eletricos-pct&regiao=sudeste",
+    });
+    expect(doc.title).toMatch(/% de elétricos e híbridos/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?indicador=eletricos-pct",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=eletricos-pct",
+    });
+    expect(doc.title).toMatch(/cidades com maior % de elétricos e híbridos/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/cidades-proporcao-eletricos/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?indicador=eletricos-pct&uf=sp",
+    });
+    expect(doc.title).toMatch(/% de elétricos e híbridos/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?indicador=eletricos-pct",
     );
 
     // por-mil (frota total) → *-veiculos-por-habitante;
@@ -3774,6 +3820,34 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     ]);
     expect(motosPctMun?.at(-1)?.url).toBe(
       URL_CANONICA + "rankings/cidades-proporcao-motos/",
+    );
+
+    const eletricosPctEst = breadcrumbPorRota(
+      lerRota("#/ranking/estados?indicador=eletricos-pct"),
+      { hash: "#/ranking/estados?indicador=eletricos-pct" },
+    );
+    expect(eletricosPctEst?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Estados",
+      "% de elétricos",
+    ]);
+    expect(eletricosPctEst?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-eletricos/",
+    );
+
+    const eletricosPctMun = breadcrumbPorRota(
+      lerRota("#/ranking/municipios?indicador=eletricos-pct"),
+      { hash: "#/ranking/municipios?indicador=eletricos-pct" },
+    );
+    expect(eletricosPctMun?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Municípios",
+      "% de elétricos",
+    ]);
+    expect(eletricosPctMun?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/cidades-proporcao-eletricos/",
     );
 
     const caminhoesPctEst = breadcrumbPorRota(

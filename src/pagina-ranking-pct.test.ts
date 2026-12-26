@@ -39,6 +39,10 @@ function linhaEst(valor: number): LinhaRankingEstado {
 
 describe("formatarValor (ranking municípios) — participações minúsculas", () => {
   const estadoPct = { ...ESTADO_MUNICIPIOS, indicador: "motos-pct" as const };
+  const estadoEletricosPct = {
+    ...ESTADO_MUNICIPIOS,
+    indicador: "eletricos-pct" as const,
+  };
   const estadoVar = {
     ...ESTADO_MUNICIPIOS,
     indicador: "crescimento" as const,
@@ -49,6 +53,21 @@ describe("formatarValor (ranking municípios) — participações minúsculas", 
     expect(formatarValorMunicipios(linhaMun(0.004), estadoPct)).toBe("< 0,01%");
     expect(formatarValorMunicipios(linhaMun(0.01), estadoPct)).toBe("0,01%");
     expect(formatarValorMunicipios(linhaMun(12.34), estadoPct)).toBe("12,34%");
+  });
+
+  it("eletricos-pct: mesmo piso e 2 casas de motos-pct / tipo-pct", () => {
+    expect(formatarValorMunicipios(linhaMun(0), estadoEletricosPct)).toBe(
+      "0,00%",
+    );
+    expect(formatarValorMunicipios(linhaMun(0.004), estadoEletricosPct)).toBe(
+      "< 0,01%",
+    );
+    expect(formatarValorMunicipios(linhaMun(0.01), estadoEletricosPct)).toBe(
+      "0,01%",
+    );
+    expect(formatarValorMunicipios(linhaMun(12.34), estadoEletricosPct)).toBe(
+      "12,34%",
+    );
   });
 
   it("variação com sinal não usa o piso de participação", () => {
@@ -62,6 +81,10 @@ describe("formatarValor (ranking municípios) — participações minúsculas", 
 
 describe("formatarValor (ranking estados) — participações minúsculas", () => {
   const estadoPct = { ...ESTADO_ESTADOS, indicador: "motos-pct" as const };
+  const estadoEletricosPct = {
+    ...ESTADO_ESTADOS,
+    indicador: "eletricos-pct" as const,
+  };
   const estadoVar = { ...ESTADO_ESTADOS, indicador: "crescimento" as const };
 
   it("2 casas: zero real, limiar < 0,01% e valores normais", () => {
@@ -69,6 +92,16 @@ describe("formatarValor (ranking estados) — participações minúsculas", () =
     expect(formatarValorEstados(linhaEst(0.004), estadoPct)).toBe("< 0,01%");
     expect(formatarValorEstados(linhaEst(0.04), estadoPct)).toBe("0,04%");
     expect(formatarValorEstados(linhaEst(12.34), estadoPct)).toBe("12,34%");
+  });
+
+  it("eletricos-pct: mesmo piso e 2 casas de motos-pct / tipo-pct", () => {
+    expect(formatarValorEstados(linhaEst(0), estadoEletricosPct)).toBe("0,00%");
+    expect(formatarValorEstados(linhaEst(0.004), estadoEletricosPct)).toBe(
+      "< 0,01%",
+    );
+    expect(formatarValorEstados(linhaEst(12.34), estadoEletricosPct)).toBe(
+      "12,34%",
+    );
   });
 
   it("variação com sinal não usa o piso de participação", () => {

@@ -29,6 +29,7 @@ export type IndicadorMunicipios =
   | "motos-pct"
   | "crescimento"
   | "eletricos"
+  | "eletricos-pct"
   | "tipo-pct";
 
 /**

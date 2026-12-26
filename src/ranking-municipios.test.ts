@@ -41,6 +41,7 @@ import {
   sincronizarUrlRankingMunicipios,
   hrefRankingTipoVeiculo,
   indicadoresParaTipo,
+  infoIndicador,
   infoIndicadorEstado,
   lerEstadoRankingMunicipios,
   montarRankingMunicipios,
@@ -139,6 +140,14 @@ describe("textoOrientacaoMunicipios (Agora: …)", () => {
   it("indicador=motos-pct: maior % de motos", () => {
     expect(textoOrientacaoMunicipios(estado({ indicador: "motos-pct" }))).toBe(
       "Agora: Cidades com maior % de motos. Troque de aba para Estados, Marcas ou Modelos.",
+    );
+  });
+
+  it("indicador=eletricos-pct: maior % de elétricos e híbridos", () => {
+    expect(
+      textoOrientacaoMunicipios(estado({ indicador: "eletricos-pct" })),
+    ).toBe(
+      "Agora: Cidades com maior % de elétricos e híbridos. Troque de aba para Estados, Marcas ou Modelos.",
     );
   });
 
@@ -510,12 +519,53 @@ describe("indicadores", () => {
     expect(r.linhas[0]!.valor!).toBeCloseTo(25, 9);
   });
 
+  it("eletricos-pct: % = elétricos e híbridos / total combustível, ordenado e sem frota zero", () => {
+    const idx = SLUGS_ELETRICOS.map((s) => categorias.indexOf(s));
+    const r = montarRankingMunicipios(
+      dados,
+      estado({ indicador: "eletricos-pct", uf: "AC" }),
+      extras,
+    );
+    expect(r.linhas.length).toBeGreaterThan(0);
+    for (const l of r.linhas) {
+      const k = combustivelMapa.municipios.indexOf(Number(l.codigo));
+      expect(k).toBeGreaterThanOrEqual(0);
+      const linha = combustivelMapa.v[k]!;
+      const total = linha.reduce((a, b) => a + b, 0);
+      const eletr = idx.reduce((a, j) => a + (linha[j] ?? 0), 0);
+      expect(total).toBeGreaterThan(0);
+      expect(l.valor!).toBeCloseTo((eletr / total) * 100, 9);
+      expect(l.valor!).toBeGreaterThanOrEqual(0);
+      expect(l.valor!).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < r.linhas.length; i++)
+      expect(r.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        r.linhas[i]!.valor!,
+      );
+    expect(infoIndicador("eletricos-pct").formato).toBe("pct");
+    expect(infoIndicador("eletricos-pct").extra).toBe("combustivel");
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?indicador=eletricos-pct")
+        .indicador,
+    ).toBe("eletricos-pct");
+    expect(hashRankingMunicipios(estado({ indicador: "eletricos-pct" }))).toBe(
+      "#/ranking/municipios?indicador=eletricos-pct",
+    );
+    expect(reconciliarTipoIndicador("CAMINHAO", "eletricos-pct")).toEqual({
+      tipo: "TOTAL",
+      indicador: "eletricos-pct",
+    });
+  });
+
   it("crescimento e elétricos exigem os arquivos extras", () => {
     expect(() =>
       montarRankingMunicipios(dados, estado({ indicador: "crescimento" })),
     ).toThrow();
     expect(() =>
       montarRankingMunicipios(dados, estado({ indicador: "eletricos" })),
+    ).toThrow();
+    expect(() =>
+      montarRankingMunicipios(dados, estado({ indicador: "eletricos-pct" })),
     ).toThrow();
   });
 });
@@ -1329,7 +1379,10 @@ describe("tipo de veículo (SENATRAN)", () => {
   });
 
   it("rótulos dinâmicos e indicadores disponíveis por tipo", () => {
-    expect(indicadoresParaTipo("TOTAL")).toHaveLength(7);
+    expect(indicadoresParaTipo("TOTAL")).toHaveLength(8);
+    expect(
+      indicadoresParaTipo("TOTAL").some((i) => i.chave === "eletricos-pct"),
+    ).toBe(true);
     expect(indicadoresParaTipo("CAMINHAO", tipos).map((i) => i.chave)).toEqual([
       "total",
       "por-mil",
