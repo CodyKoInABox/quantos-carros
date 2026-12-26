@@ -8,9 +8,14 @@ import {
   rotuloAcessivelFavorito,
 } from "./favoritos";
 import { hashComparar } from "./comparar";
+import type { MetaDim, UfDim } from "./dados-dim";
+import { idadeMediaAnos, decodificarDimensoes } from "./dim";
 import {
   PASSOS_MUNICIPIOS_ESTADO,
   LIMITE_UF_BLOCOS_VISIVEL,
+  INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA,
+  ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO,
+  ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR,
   atalhoCompararCapitalMunicipioEstado,
   botaoCidadeAleatoriaTabela,
   botaoSortearDueloMunicipiosTabela,
@@ -20,31 +25,42 @@ import {
   csvMunicipiosEstado,
   ehCapitalMunicipioEstado,
   ehOrdemMunicipiosEstado,
+  ehRotaEstadoMunicipiosLugar,
   ehRotaMunicipiosLugar,
   fatiarMunicipiosEstado,
   filtrarMunicipiosEstado,
   filtrarMunicipiosPorFavoritas,
   filtrarMunicipiosPorPorte,
   filtrarMunicipiosPorUf,
+  formatarIdadeMediaMunicipioEstado,
   atalhoCompararTopMunicipios,
   hashMunicipiosLugar,
   htmlAtalhoCompararCapitalMunicipio,
   htmlBadgeCapitalMunicipio,
+  htmlCelulaIdadeMediaMunicipioEstado,
   htmlCelulaValorMunicipioEstado,
   htmlComUfBlocosMais,
+  htmlLinhasMunicipiosEstadoIdadeMedia,
   htmlNomeMunicipioLugar,
+  idadeMediaPorMunicipio,
   larguraBarraMunicipioEstado,
   lerBuscaMunicipiosLugar,
+  lerDirecaoValorIdadeMediaMunicipiosLugar,
+  lerIndicadorMunicipiosLugar,
   lerOrdMunicipiosLugar,
   limiteInicialMunicipios,
   linkCompararTopMunicipios,
   mapaPosicoesOficiaisMunicipios,
+  maxLiderIdadeMediaMunicipios,
   maxLiderOrdenacaoMunicipios,
   nomeArquivoCsvMunicipiosEstado,
+  opcoesSeletorOrdemMunicipiosEstado,
   partirUfBlocosVisivel,
   ordenarMunicipiosEstado,
+  ordenarMunicipiosPorIdadeMedia,
   pathMunicipiosLugar,
   prepararMunicipiosEstado,
+  prepararMunicipiosEstadoIdadeMedia,
   proximoLimiteMunicipios,
   resumirMunicipiosEstado,
   rotuloBotaoMaisMunicipios,
@@ -63,7 +79,12 @@ import {
 } from "./municipios-estado";
 import type { MunicipioLugar } from "./regiao-estado";
 import type { PorteMunicipio } from "./ranking-municipios";
+import { ORD_RANKING_MUNICIPIOS_PADRAO } from "./ranking-municipios-estado";
 import { hashMunicipio, lerRota } from "./rotas";
+
+function lerJson<T>(rel: string): T {
+  return JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8")) as T;
+}
 
 const m = (
   codigo: string,
@@ -1904,5 +1925,285 @@ describe("estrela de favoritar nas tabelas (#/estado e #/regiao)", () => {
     expect(aoMudar).toHaveBeenCalledTimes(2);
 
     limpar();
+  });
+});
+
+describe("indicador=idade-media em #/estado/<UF>", () => {
+  const meta = lerJson<MetaDim>("../public/data/dim/meta.json");
+  const spDim = lerJson<UfDim>("../public/data/dim/uf/SP.json");
+
+  it("padrão de ord alinha a ORD_RANKING_MUNICIPIOS_PADRAO (valor desc)", () => {
+    expect(ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO).toEqual({
+      coluna: "valor",
+      direcao: "desc",
+    });
+    expect(ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO).toEqual(
+      ORD_RANKING_MUNICIPIOS_PADRAO,
+    );
+    expect(INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA).toBe("idade-media");
+    expect(ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR).toBe(
+      "Idade média da frota",
+    );
+  });
+
+  it("lê indicador e direção da URL (valor-asc = mais nova; omitido/desc = mais antiga)", () => {
+    expect(
+      ehRotaEstadoMunicipiosLugar("#/estado/SP?indicador=idade-media"),
+    ).toBe(true);
+    expect(
+      ehRotaEstadoMunicipiosLugar("#/regiao/sul?indicador=idade-media"),
+    ).toBe(false);
+    expect(lerIndicadorMunicipiosLugar("#/estado/SP")).toBeNull();
+    expect(
+      lerIndicadorMunicipiosLugar("#/estado/SP?indicador=idade-media"),
+    ).toBe("idade-media");
+    expect(
+      lerIndicadorMunicipiosLugar(
+        "#/estado/MG?indicador=idade-media&ord=valor-desc",
+      ),
+    ).toBe("idade-media");
+    expect(
+      lerIndicadorMunicipiosLugar(
+        "#/estado/SP?indicador=idade-media&ord=valor-asc",
+      ),
+    ).toBe("idade-media");
+    // Região / indicador desconhecido → null (não vaza para a tabela).
+    expect(
+      lerIndicadorMunicipiosLugar("#/regiao/sul?indicador=idade-media"),
+    ).toBeNull();
+    expect(lerIndicadorMunicipiosLugar("#/estado/SP?indicador=eletricos")).toBe(
+      null,
+    );
+
+    expect(
+      lerDirecaoValorIdadeMediaMunicipiosLugar(
+        "#/estado/SP?indicador=idade-media",
+      ),
+    ).toBe("desc");
+    expect(
+      lerDirecaoValorIdadeMediaMunicipiosLugar(
+        "#/estado/MG?indicador=idade-media&ord=valor-desc",
+      ),
+    ).toBe("desc");
+    expect(
+      lerDirecaoValorIdadeMediaMunicipiosLugar(
+        "#/estado/SP?indicador=idade-media&ord=valor-asc",
+      ),
+    ).toBe("asc");
+    expect(
+      lerDirecaoValorIdadeMediaMunicipiosLugar(
+        "#/estado/SP?indicador=idade-media&ord=valor",
+      ),
+    ).toBe("desc");
+    // Sem indicador ativo, a direção cai no padrão (não interpreta ord=valor).
+    expect(lerDirecaoValorIdadeMediaMunicipiosLugar("#/estado/SP")).toBe(
+      "desc",
+    );
+    // ?ord=valor-asc sem indicador não vira coluna clássica.
+    expect(
+      lerOrdMunicipiosLugar("#/estado/SP?indicador=idade-media&ord=valor-asc"),
+    ).toBe("total");
+  });
+
+  it("hash e sincronizarUrl gravam indicador=idade-media e ord=valor-*", () => {
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "SP" }, "", "#/estado/SP", {
+        indicador: "idade-media",
+      }),
+    ).toBe("#/estado/SP?indicador=idade-media");
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "sp" }, "", "", {
+        indicador: "idade-media",
+        direcaoValor: "asc",
+      }),
+    ).toBe("#/estado/SP?indicador=idade-media&ord=valor-asc");
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "MG" }, "", "", {
+        indicador: "idade-media",
+        direcaoValor: "desc",
+      }),
+    ).toBe("#/estado/MG?indicador=idade-media");
+    // Sai do indicador → limpa e volta à coluna clássica.
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "",
+        "#/estado/SP?indicador=idade-media&ord=valor-asc",
+        { indicador: null, ord: "total" },
+      ),
+    ).toBe("#/estado/SP");
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "campinas",
+        "#/estado/SP?indicador=idade-media",
+        { indicador: null, ord: "porMil" },
+      ),
+    ).toBe("#/estado/SP?q=campinas&ord=porMil");
+    // Preserva indicador ao só atualizar ?q=.
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "santos",
+        "#/estado/SP?indicador=idade-media&ord=valor-asc",
+      ),
+    ).toBe("#/estado/SP?indicador=idade-media&ord=valor-asc&q=santos");
+    // Inverte só a direção mantendo o indicador.
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "",
+        "#/estado/SP?indicador=idade-media",
+        { direcaoValor: "asc" },
+      ),
+    ).toBe("#/estado/SP?indicador=idade-media&ord=valor-asc");
+
+    const calls: string[] = [];
+    const hash = sincronizarUrlMunicipiosLugar(
+      { tipo: "estado", uf: "PR" },
+      "",
+      {
+        hashAtual: "#/estado/PR",
+        replaceState: (_d, _u, url) => {
+          calls.push(url);
+        },
+        indicador: "idade-media",
+        direcaoValor: "asc",
+      },
+    );
+    expect(hash).toBe("#/estado/PR?indicador=idade-media&ord=valor-asc");
+    expect(calls).toEqual(["#/estado/PR?indicador=idade-media&ord=valor-asc"]);
+  });
+
+  it("idadeMediaPorMunicipio: mesma fórmula de idadeMediaAnos (ignora ano 0)", () => {
+    const idades = idadeMediaPorMunicipio(spDim, meta);
+    const anoRef = Number(meta.mes.slice(0, 4));
+    expect(idades.size).toBeGreaterThan(600);
+    const sp = idades.get("3550308");
+    expect(sp).not.toBeNull();
+    expect(sp).toBeGreaterThan(5);
+    expect(sp).toBeLessThan(40);
+    const dims = decodificarDimensoes(meta, spDim.municipios["3550308"]);
+    expect(sp).toBe(idadeMediaAnos(dims?.anos.ano_fabricacao, anoRef));
+    // Município fabricado inexistente no mapa → ausente ou null.
+    expect(idades.has("0000000")).toBe(false);
+  });
+
+  it("ordenar: valor-desc = mais antiga primeiro; valor-asc = mais nova", () => {
+    const idades = new Map<string, number | null>([
+      ["3550308", 14.2], // São Paulo
+      ["3509502", 10.1], // Campinas — mais nova
+      ["3518800", 18.5], // Guarulhos — mais antiga
+      ["3500105", null], // Adamantina — sem ano
+    ]);
+    const base = lista.filter((x) => idades.has(x.codigo));
+
+    const antigaPrimeiro = ordenarMunicipiosPorIdadeMedia(base, idades, false);
+    expect(antigaPrimeiro.map((x) => x.nome)).toEqual([
+      "Guarulhos",
+      "São Paulo",
+      "Campinas",
+      "Adamantina",
+    ]);
+
+    const novaPrimeiro = ordenarMunicipiosPorIdadeMedia(base, idades, true);
+    expect(novaPrimeiro.map((x) => x.nome)).toEqual([
+      "Campinas",
+      "São Paulo",
+      "Guarulhos",
+      "Adamantina",
+    ]);
+
+    const prepDesc = prepararMunicipiosEstadoIdadeMedia(
+      base,
+      "",
+      idades,
+      false,
+    );
+    expect(prepDesc[0]!.nome).toBe("Guarulhos");
+    const prepAsc = prepararMunicipiosEstadoIdadeMedia(
+      base,
+      "paulo",
+      idades,
+      true,
+    );
+    expect(prepAsc.map((x) => x.nome)).toEqual(["São Paulo"]);
+  });
+
+  it("formata idade em anos (vírgula decimal) e fallback –", () => {
+    expect(formatarIdadeMediaMunicipioEstado(12.345)).toBe("12,35 anos");
+    expect(formatarIdadeMediaMunicipioEstado(0)).toBe("0,00 anos");
+    expect(formatarIdadeMediaMunicipioEstado(null)).toBe("–");
+    expect(formatarIdadeMediaMunicipioEstado(undefined)).toBe("–");
+    expect(formatarIdadeMediaMunicipioEstado(Number.NaN)).toBe("–");
+  });
+
+  it("renderiza coluna Idade média na ranking de municípios do estado", () => {
+    const idades = new Map<string, number | null>([
+      ["3550308", 12.4],
+      ["3509502", null],
+    ]);
+    const linhas = [
+      m("3550308", "São Paulo", 800, 1000),
+      m("3509502", "Campinas", 300, 500),
+    ];
+    const pos = mapaPosicoesOficiaisMunicipios(linhas);
+    const max = maxLiderIdadeMediaMunicipios(linhas, idades);
+    expect(max).toBe(12.4);
+
+    const cel = htmlCelulaIdadeMediaMunicipioEstado(12.4, max);
+    expect(cel).toContain("12,40 anos");
+    expect(cel).toContain('data-rotulo="Idade média da frota"');
+    expect(cel).toContain("rm-barra-inline");
+
+    const semAno = htmlCelulaIdadeMediaMunicipioEstado(null, max);
+    expect(semAno).toContain("–");
+    expect(semAno).not.toContain("rm-barra-inline");
+
+    const html = htmlLinhasMunicipiosEstadoIdadeMedia(
+      linhas,
+      pos,
+      idades,
+      max,
+      false,
+    );
+    expect(html).toContain("São Paulo");
+    expect(html).toContain("12,40 anos");
+    expect(html).toContain("Campinas");
+    expect(html).toMatch(/data-rotulo="Idade média da frota"[^>]*>–</);
+    expect(html).toContain('href="#/municipio/');
+
+    const opcoesEstado = opcoesSeletorOrdemMunicipiosEstado(true);
+    expect(opcoesEstado.map((o) => o.valor)).toContain("idade-media");
+    expect(opcoesEstado.find((o) => o.valor === "idade-media")?.rotulo).toBe(
+      "Idade média da frota",
+    );
+    expect(opcoesEstado[0]!.valor).toBe("total");
+    expect(opcoesEstado[1]!.valor).toBe("idade-media");
+    expect(
+      opcoesSeletorOrdemMunicipiosEstado(false).map((o) => o.valor),
+    ).not.toContain("idade-media");
+  });
+
+  it("ida e volta URL ↔ estado: SP valor-asc e MG padrão (desc)", () => {
+    const sp = "#/estado/SP?indicador=idade-media&ord=valor-asc";
+    expect(lerIndicadorMunicipiosLugar(sp)).toBe("idade-media");
+    expect(lerDirecaoValorIdadeMediaMunicipiosLugar(sp)).toBe("asc");
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "SP" }, "", "", {
+        indicador: "idade-media",
+        direcaoValor: "asc",
+      }),
+    ).toBe(sp);
+
+    const mg = "#/estado/MG?indicador=idade-media";
+    expect(lerIndicadorMunicipiosLugar(mg)).toBe("idade-media");
+    expect(lerDirecaoValorIdadeMediaMunicipiosLugar(mg)).toBe("desc");
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "MG" }, "", "", {
+        indicador: "idade-media",
+        direcaoValor: "desc",
+      }),
+    ).toBe(mg);
   });
 });
