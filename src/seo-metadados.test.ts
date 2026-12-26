@@ -34,11 +34,14 @@ import {
   tituloMunicipioBusca,
   tituloPesquisaBusca,
   rankingFiltroExtraDoHash,
+  urlCanonicoBrasil,
   urlCanonicoBrasilTema,
+  urlCanonicoEstado,
   urlCanonicoEstadoTema,
   urlCanonicoExclusivosSeo,
   urlCanonicoRankingMmSeo,
   urlCanonicoRankingTerritorioSeo,
+  urlCanonicoRegiao,
   urlCanonicoRegiaoTema,
   type ContextoSeoMetadados,
 } from "./seo-metadados";
@@ -650,6 +653,102 @@ describe("seo-metadados — Sem modelo informado", () => {
     expect(f.descricao).not.toMatch(/Sem modelo informado/i);
     expect(f.ogTitle).not.toMatch(/Sem modelo informado/i);
     expect(f.ogDescription).not.toMatch(/Sem modelo informado/i);
+  });
+});
+
+describe("seo-metadados — canonicals estáticos de hubs territoriais", () => {
+  it("hub Brasil aponta para /brasil/", () => {
+    expect(urlCanonicoBrasil()).toBe(
+      "https://codykoinabox.github.io/quantos-carros/brasil/",
+    );
+    const f = frasesSeoPorRota(lerRota("#/brasil"));
+    expect(f.hash).toBe("#/brasil");
+    expect(f.url).toBe("https://codykoinabox.github.io/quantos-carros/brasil/");
+  });
+
+  it("hubs de estado (27 UFs) apontam para /estado/<uf>/", () => {
+    const ufs = [
+      "AC",
+      "AL",
+      "AM",
+      "AP",
+      "BA",
+      "CE",
+      "DF",
+      "ES",
+      "GO",
+      "MA",
+      "MG",
+      "MS",
+      "MT",
+      "PA",
+      "PB",
+      "PE",
+      "PI",
+      "PR",
+      "RJ",
+      "RN",
+      "RO",
+      "RR",
+      "RS",
+      "SC",
+      "SE",
+      "SP",
+      "TO",
+    ];
+    expect(ufs).toHaveLength(27);
+    for (const uf of ufs) {
+      expect(urlCanonicoEstado(uf), uf).toBe(
+        `https://codykoinabox.github.io/quantos-carros/estado/${uf.toLowerCase()}/`,
+      );
+      const f = frasesSeoPorRota(lerRota(`#/estado/${uf}`));
+      expect(f.url, uf).toBe(
+        `https://codykoinabox.github.io/quantos-carros/estado/${uf.toLowerCase()}/`,
+      );
+    }
+    expect(urlCanonicoEstado("sp")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/sp/",
+    );
+    expect(urlCanonicoEstado("XX")).toBeUndefined();
+    expect(urlCanonicoEstado("")).toBeUndefined();
+  });
+
+  it("hubs de região IBGE apontam para /regiao/<slug>/", () => {
+    const regioes = ["norte", "nordeste", "sudeste", "sul", "centro-oeste"];
+    for (const slug of regioes) {
+      expect(urlCanonicoRegiao(slug), slug).toBe(
+        `https://codykoinabox.github.io/quantos-carros/regiao/${slug}/`,
+      );
+      const f = frasesSeoPorRota(lerRota(`#/regiao/${slug}`));
+      expect(f.url, slug).toBe(
+        `https://codykoinabox.github.io/quantos-carros/regiao/${slug}/`,
+      );
+    }
+    expect(urlCanonicoRegiao("SUDESTE")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/regiao/sudeste/",
+    );
+    expect(urlCanonicoRegiao("atlantida")).toBeUndefined();
+  });
+
+  it("temas territoriais preservam canonical estático próprio (não o hub)", () => {
+    const brasilTema = frasesSeoPorRota(lerRota("#/brasil"), {
+      temaBrasil: "cores",
+    });
+    expect(brasilTema.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/brasil/cores/",
+    );
+    const estadoTema = frasesSeoPorRota(lerRota("#/estado/SP"), {
+      temaEstadoRegiao: "marcas",
+    });
+    expect(estadoTema.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/sp/marcas/",
+    );
+    const regiaoTema = frasesSeoPorRota(lerRota("#/regiao/sudeste"), {
+      temaEstadoRegiao: "historico",
+    });
+    expect(regiaoTema.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/regiao/sudeste/historico/",
+    );
   });
 });
 
