@@ -60,6 +60,7 @@ import {
   botaoSortearDueloRankingMm,
   carregarDetalhesMM,
   colunaPrecisaDetalhesMM,
+  comModeloEfetivoRankingMM,
   direcaoPadraoColunaRankingMM,
   ehColunaOrdemRankingMM,
   filtrarLinhasRankingMM,
@@ -176,7 +177,8 @@ function filtrosResumoMM(
   if (min > 0) out.push(`≥ ${formatarInteiro(min)} veículos`);
   const exc = rotuloFiltroExclusivasMM(e.exclusivas);
   if (exc) out.push(exc);
-  if (e.comModelo && e.tipo === "modelos") out.push(SUFIXO_COM_MODELO_ATIVO);
+  if (comModeloEfetivoRankingMM(e) && e.tipo === "modelos")
+    out.push(SUFIXO_COM_MODELO_ATIVO);
   const busca = e.q.trim();
   if (busca) out.push(`busca “${busca}”`);
   return out;
@@ -293,7 +295,7 @@ function contarFiltrosAtivosMM(e: EstadoRankingMM): number {
   let n = 0;
   if (e.min !== null && e.min > 0) n++;
   if (e.exclusivas) n++;
-  if (e.comModelo) n++;
+  if (comModeloEfetivoRankingMM(e)) n++;
   // Na aba marcas, os 3 atalhos do seletor compacto não abrem o painel.
   const atalhoMarcas = e.tipo === "marcas" ? ordemMarcasDeEstado(e) : null;
   if (atalhoMarcas === null && (e.ordenarPor !== "qtd" || e.ordem !== "desc")) {
@@ -355,7 +357,7 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     `</select></label>` +
     htmlCheckboxComModelo({
       id: "rmm-com-modelo",
-      checked: e.comModelo,
+      checked: comModeloEfetivoRankingMM(e),
       disabled: e.tipo !== "modelos",
     }) +
     `</div>`;
@@ -556,7 +558,7 @@ export function ligarVistaMM(
       e.min,
       e.q,
       e.exclusivas,
-      e.comModelo,
+      comModeloEfetivoRankingMM(e, tipo),
     ]);
     if (chave !== chavePagina) {
       chavePagina = chave;
@@ -573,8 +575,9 @@ export function ligarVistaMM(
     const linhas = filtrarLinhasRankingMM(ranking, e.q);
     const comDetalhes = detalhesCache !== null && !o.uf;
     const mostradas = linhas.slice(0, limite);
+    const comModeloEfetivo = comModeloEfetivoRankingMM(e, tipo);
     const comparar = atalhoCompararTopRankingMM(tipo, linhas, {
-      comModelo: e.comModelo,
+      comModelo: comModeloEfetivo,
     });
     const min = minimoEfetivo(e);
     const rotExc = rotuloFiltroExclusivasMM(e.exclusivas);
@@ -599,7 +602,7 @@ export function ligarVistaMM(
       (botaoLimparContagem ? " " + botaoLimparContagem : "") +
       (min > 0 ? ` · ≥ ${formatarInteiro(min)} veículos` : "") +
       (rotExc ? ` · ${rotExc}` : "") +
-      (e.comModelo && tipo === "modelos"
+      (comModeloEfetivo && tipo === "modelos"
         ? ` · ${esc(SUFIXO_COM_MODELO_ATIVO)}`
         : "") +
       ` · ${esc(rotuloOrdemAtivaMM(e))}` +
@@ -662,7 +665,7 @@ export function ligarVistaMM(
         ? null
         : selecionarPodioMM(tipo, linhas, o.totalFrota, {
             nacionais: ranking,
-            comModelo: e.comModelo,
+            comModelo: comModeloEfetivo,
             preferirNacionalSeVazio: filtrando,
           });
     const faixaPodio = podio ? htmlPodioMM(podio) : "";
@@ -767,7 +770,7 @@ export function ligarVistaMM(
           linhas,
           tipo,
           Math.random,
-          e.comModelo,
+          comModeloEfetivo,
         );
         if (hash) window.location.hash = hash;
       });
@@ -846,7 +849,17 @@ export function ligarVistaMM(
         (ev.target as HTMLSelectElement).value || null,
       );
       const e = estado();
-      ir({ ...e, tipo: e.tipo ?? "modelos", exclusivas });
+      const tipo = e.tipo ?? "modelos";
+      // Modelos exclusivos: liga Ignorar "Sem modelo informado" (padrão das
+      // páginas estáticas; carros e motos permanecem separados no seletor).
+      ir({
+        ...e,
+        tipo,
+        exclusivas,
+        ...(tipo === "modelos" && exclusivas !== false
+          ? { comModelo: true }
+          : {}),
+      });
     });
   container
     .querySelector<HTMLInputElement>("#rmm-com-modelo")
