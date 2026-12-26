@@ -21,6 +21,7 @@ import {
   linhasMmMun,
   linhasModelos,
   nomeArquivoCsvMmMun,
+  notaVeiculosSemAnoIdade,
   ordenarMmMun,
   pct,
   proximaOrdemMmMun,
@@ -1510,5 +1511,31 @@ describe("pct (participação parte/total)", () => {
   it("total ≤ 0 → travessão", () => {
     expect(pct(10, 0)).toBe("–");
     expect(pct(10, -1)).toBe("–");
+  });
+});
+
+describe("notaVeiculosSemAnoIdade (concordância singular/plural)", () => {
+  it("usa singular e fica com 1 veículo", () => {
+    expect(notaVeiculosSemAnoIdade(1)).toBe(
+      "1 veículo sem ano informado fica de fora.",
+    );
+  });
+
+  it("usa plural e ficam com mais de um veículo", () => {
+    expect(notaVeiculosSemAnoIdade(4)).toBe(
+      "4 veículos sem ano informado ficam de fora.",
+    );
+    expect(notaVeiculosSemAnoIdade(0)).toBe(
+      "0 veículos sem ano informado ficam de fora.",
+    );
+  });
+
+  it("fonte não usa abreviatura veículo(s)", () => {
+    const fonte = readFileSync(
+      new URL("./municipio-mm.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain("notaVeiculosSemAnoIdade");
+    expect(fonte).not.toContain("veículo(s)");
   });
 });

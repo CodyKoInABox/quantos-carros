@@ -255,7 +255,7 @@ export function htmlPerfilLocalExclusivo(
     `<section class="exc-perfil-local" aria-label="Perfil oficial da frota local">` +
     `<h4 class="exc-perfil-titulo">Perfil oficial da frota em ${esc(lugar)}</h4>` +
     `<p class="exc-perfil-legenda">Cor, ano, potência e combustível — o SENATRAN não divulga cor/ano por modelo individual. ` +
-    `Os números abaixo são da frota <strong>inteira</strong> de ${esc(lugar)} (fonte: planilhas oficiais por município/UF).</p>` +
+    `Os números abaixo são da frota <strong>inteira</strong> de ${esc(lugar)} (dados oficiais da SENATRAN por município/UF).</p>` +
     `<dl class="exc-perfil-kpis">` +
     `<div><dt>Frota local</dt><dd>${esc(formatarInteiro(resumo.totalFrota))}</dd></div>` +
     `<div><dt>Fabricação 2020+</dt><dd>${esc(formatarInteiro(resumo.fab2020Mais.qtd))}` +

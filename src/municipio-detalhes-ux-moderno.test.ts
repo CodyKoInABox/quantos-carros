@@ -8,6 +8,7 @@ import { renderizarComposicaoMunicipio } from "./municipio-composicao";
 import { htmlBlocoContextoMunicipio } from "./municipio-contexto";
 import {
   htmlNotaMetodologicaDim,
+  notaTiposCombustivelZerados,
   notaVeiculosSemAnoDim,
   secaoAnosPlaceholder,
   secaoDimensoesPlaceholder,
@@ -214,7 +215,9 @@ describe("htmlNotaMetodologicaDim (divulgação progressiva)", () => {
     expect(dim).toContain("Fonte dos anos e o que fica de fora");
     expect(dim).toContain("Fontes SENATRAN deste perfil");
     expect(dim).toContain("notaVeiculosSemAnoDim");
+    expect(dim).toContain("notaTiposCombustivelZerados");
     expect(dim).not.toContain("veículo(s)");
+    expect(dim).not.toContain("tipo(s)");
   });
 });
 
@@ -231,6 +234,20 @@ describe("notaVeiculosSemAnoDim (concordância singular/plural)", () => {
     );
     expect(notaVeiculosSemAnoDim(1, 1)).toBe(
       "1 veículo sem ano de fabricação e 1 sem ano do modelo ficam de fora das porcentagens.",
+    );
+  });
+});
+
+describe("notaTiposCombustivelZerados (concordância singular/plural)", () => {
+  it("usa singular e fica com 1 tipo", () => {
+    expect(notaTiposCombustivelZerados(1)).toBe(
+      " 1 tipo de combustível sem nenhum veículo aqui fica de fora.",
+    );
+  });
+
+  it("usa plural e ficam com mais de um tipo", () => {
+    expect(notaTiposCombustivelZerados(3)).toBe(
+      " 3 tipos de combustível sem nenhum veículo aqui ficam de fora.",
     );
   });
 });

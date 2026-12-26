@@ -45,6 +45,9 @@ describe("resumirPerfilLocal", () => {
     const html = htmlPerfilLocalExclusivo(resumo, { marcaSlug: "ferrari" });
     expect(html).toContain("Perfil oficial da frota em São Paulo, SP");
     expect(html).toContain("SENATRAN não divulga cor/ano por modelo");
+    expect(html).toContain("dados oficiais da SENATRAN por município/UF");
+    expect(html).not.toContain("planilhas oficiais");
+    expect(html).not.toContain("fonte: planilhas");
     expect(html).toContain("#/pesquisa");
     expect(html).toContain("marca=ferrari");
     expect(html).toContain("exc-perfil-kpis");
@@ -77,6 +80,14 @@ describe("resumirPerfilLocal", () => {
     });
     expect(resumo.totalFrota).toBeGreaterThan(0);
     expect(resumo.escopo.tipo).toBe("uf");
+  });
+});
+
+describe("copy do perfil local", () => {
+  it("usa dados oficiais da SENATRAN em vez de jargão de planilhas", () => {
+    expect(fonte).toContain("dados oficiais da SENATRAN por município/UF");
+    expect(fonte).not.toContain("planilhas oficiais");
+    expect(fonte).not.toContain("fonte: planilhas");
   });
 });
 
