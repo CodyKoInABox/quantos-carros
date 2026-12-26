@@ -180,6 +180,7 @@ import {
   topEstadosDoModelo,
   topModelosCarrosExclusivos,
   topModelosDaMarca,
+  topModelosMotosExclusivas,
   topModelosNacionais,
 } from "../scripts/gerar-seo-estatico.mjs";
 
@@ -853,6 +854,59 @@ describe("eModeloSemInformacao / topModelos / exclusivos", () => {
     expect(
       top.some((m: { marcaSlug: string }) =>
         (MARCAS_MOTOS_EXCLUSIVAS as readonly string[]).includes(m.marcaSlug),
+      ),
+    ).toBe(false);
+    expect(
+      top.some((m: { nome: string }) => m.nome === NOME_SEM_MODELO_INFORMADO),
+    ).toBe(false);
+    expect(top.every((m: { slug: string }) => m.slug !== "")).toBe(true);
+  });
+
+  it("topModelosMotosExclusivas só motos exclusivas e sem genéricos", () => {
+    const indice = {
+      marcas: {
+        nome: ["Ferrari", "Ducati", "Fiat", "Harley-Davidson", "Triumph"],
+        slug: ["ferrari", "ducati", "fiat", "harley-davidson", "triumph"],
+        total: [100, 500, 2000, 800, 900],
+      },
+      modelos: {
+        marca: [0, 1, 1, 2, 3, 4, 4],
+        nome: [
+          "458",
+          NOME_SEM_MODELO_INFORMADO,
+          "Monster",
+          "Uno",
+          "XL883N",
+          "Tiger",
+          "Scrambler",
+        ],
+        slug: [
+          "458",
+          "sem-modelo-informado",
+          "monster",
+          "uno",
+          "xl883n",
+          "tiger",
+          "scrambler",
+        ],
+        total: [20, 300, 200, 2000, 150, 400, 90],
+      },
+    };
+    const top = topModelosMotosExclusivas(indice, 10);
+    expect(top.map((m: { slug: string }) => m.slug)).toEqual([
+      "tiger",
+      "monster",
+      "xl883n",
+      "scrambler",
+    ]);
+    expect(
+      top.every((m: { marcaSlug: string }) =>
+        (MARCAS_MOTOS_EXCLUSIVAS as readonly string[]).includes(m.marcaSlug),
+      ),
+    ).toBe(true);
+    expect(
+      top.some((m: { marcaSlug: string }) =>
+        (MARCAS_CARROS_EXCLUSIVOS as readonly string[]).includes(m.marcaSlug),
       ),
     ).toBe(false);
     expect(
@@ -3223,7 +3277,7 @@ describe("rankings específicos (helpers)", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     expect(MIN_VEICULOS_ANO_FAB_RANKING_CIDADES).toBe(10_000);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(41);
+    expect(hub).toHaveLength(42);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "cidades-carros-exclusivos/",
@@ -3266,6 +3320,7 @@ describe("rankings específicos (helpers)", () => {
       "marcas-motos-exclusivas/",
       "modelos-mais-registrados/",
       "modelos-carros-exclusivos/",
+      "modelos-motos-exclusivas/",
     ]);
     const sub = linksRankingsEspecificos(2);
     expect(sub.every((l) => l.href.startsWith("../"))).toBe(true);
@@ -5653,6 +5708,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/modelos-carros-exclusivos/`,
     );
+    expect(sitemap).toContain(`${URL_BASE}/rankings/modelos-motos-exclusivas/`);
     expect(sitemap).toContain(`${URL_BASE}/comparar/`);
     expect(sitemap).toContain(`${URL_BASE}/marcas/`);
     expect(sitemap).toContain(`${URL_BASE}/modelos/`);
@@ -5765,7 +5821,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(42);
+    expect(stats.rankings).toBe(43);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -5906,6 +5962,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(excMotos).toContain("Rankings de motos exclusivas");
     expect(excMotos).toContain(
       'href="../../rankings/marcas-motos-exclusivas/"',
+    );
+    expect(excMotos).toContain(
+      'href="../../rankings/modelos-motos-exclusivas/"',
     );
     expect(excMotos).toContain(
       'href="../../rankings/cidades-motos-exclusivas/"',
@@ -6449,6 +6508,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("marcas-motos-exclusivas/");
     expect(rankings).toContain("modelos-mais-registrados/");
     expect(rankings).toContain("modelos-carros-exclusivos/");
+    expect(rankings).toContain("modelos-motos-exclusivas/");
     expect(rankings).toContain("../#/ranking/municipios");
     expect(rankings).toContain("../#/ranking/estados");
     expect(rankings).toContain("../#/ranking?tipo=marcas");
@@ -6669,6 +6729,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(rankCidMotosExclusivas).toContain("../../exclusivos/motos/");
     expect(rankCidMotosExclusivas).toContain("../marcas-motos-exclusivas/");
+    expect(rankCidMotosExclusivas).toContain("../modelos-motos-exclusivas/");
     expect(rankCidMotosExclusivas).toContain("../estados-motos-exclusivas/");
     expect(rankCidMotosExclusivas).toContain("../cidades-mais-motos/");
     expect(rankCidMotosExclusivas).toContain("../cidades-carros-exclusivos/");
@@ -8887,6 +8948,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosMotosExclusivas).toContain("../../exclusivos/motos/");
     expect(rankEstadosMotosExclusivas).toContain("../marcas-motos-exclusivas/");
     expect(rankEstadosMotosExclusivas).toContain(
+      "../modelos-motos-exclusivas/",
+    );
+    expect(rankEstadosMotosExclusivas).toContain(
       "../cidades-motos-exclusivas/",
     );
     expect(rankEstadosMotosExclusivas).toContain("../estados-mais-motos/");
@@ -9333,10 +9397,14 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankMarcasMotosExclusivas).toContain("Ducati");
     expect(rankMarcasMotosExclusivas).toContain("% das motos exclusivas");
     expect(rankMarcasMotosExclusivas).toContain("modelo mais registrado:");
+    expect(rankMarcasMotosExclusivas).toContain("../modelos-motos-exclusivas/");
     expect(rankMarcasMotosExclusivas).toContain("../cidades-motos-exclusivas/");
     expect(rankMarcasMotosExclusivas).toContain("../estados-motos-exclusivas/");
     expect(rankMarcasMotosExclusivas).toContain("../marcas-mais-registradas/");
     expect(rankMarcasMotosExclusivas).toContain("../marcas-carros-exclusivos/");
+    expect(rankMarcasMotosExclusivas).toContain(
+      "../modelos-carros-exclusivos/",
+    );
     expect(rankMarcasMotosExclusivas).toContain("../../exclusivos/motos/");
     expect(rankMarcasMotosExclusivas).toContain("../../exclusivos/carros/");
     expect(rankMarcasMotosExclusivas).toContain("motos exclusivas");
@@ -9450,6 +9518,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankModelos).toContain("../../modelos/");
     expect(rankModelos).toContain("../marcas-mais-registradas/");
     expect(rankModelos).toContain("../modelos-carros-exclusivos/");
+    expect(rankModelos).toContain("../modelos-motos-exclusivas/");
     expect(rankModelos).toContain(
       'class="cta" href="../../#/ranking?tipo=modelos&amp;com_modelo=1"',
     );
@@ -9506,6 +9575,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(rankModelosCarrosExclusivos).toContain(
       "../modelos-mais-registrados/",
+    );
+    expect(rankModelosCarrosExclusivos).toContain(
+      "../modelos-motos-exclusivas/",
     );
     expect(rankModelosCarrosExclusivos).toContain("../../exclusivos/carros/");
     expect(rankModelosCarrosExclusivos).toContain("../../exclusivos/motos/");
@@ -9611,6 +9683,133 @@ describe("gerarSeoEstatico (integração leve)", () => {
       );
     }
 
+    const rankModelosMotosExclusivas = assertPaginaRankingEspecifico(
+      "rankings/modelos-motos-exclusivas",
+      "Modelos de motos exclusivas no Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking?tipo=modelos&exclusivas=motos&com_modelo=1",
+    );
+    expect(rankModelosMotosExclusivas).toContain("../../modelo/");
+    expect(rankModelosMotosExclusivas).toContain("../../marca/");
+    expect(rankModelosMotosExclusivas).toContain("Triumph");
+    expect(rankModelosMotosExclusivas).toContain("Tiger");
+    expect(rankModelosMotosExclusivas).toContain("Harley-Davidson");
+    expect(rankModelosMotosExclusivas).toContain("Ducati");
+    expect(rankModelosMotosExclusivas).toContain("% das motos exclusivas");
+    expect(rankModelosMotosExclusivas).toContain("% da marca");
+    expect(rankModelosMotosExclusivas).toContain("../marcas-motos-exclusivas/");
+    expect(rankModelosMotosExclusivas).toContain(
+      "../cidades-motos-exclusivas/",
+    );
+    expect(rankModelosMotosExclusivas).toContain(
+      "../estados-motos-exclusivas/",
+    );
+    expect(rankModelosMotosExclusivas).toContain(
+      "../modelos-mais-registrados/",
+    );
+    expect(rankModelosMotosExclusivas).toContain(
+      "../modelos-carros-exclusivos/",
+    );
+    expect(rankModelosMotosExclusivas).toContain("../../exclusivos/motos/");
+    expect(rankModelosMotosExclusivas).toContain("../../exclusivos/carros/");
+    expect(rankModelosMotosExclusivas).toContain("motos exclusivas");
+    expect(rankModelosMotosExclusivas).toContain("de luxo");
+    expect(rankModelosMotosExclusivas).toContain("só de motos");
+    expect(rankModelosMotosExclusivas).not.toMatch(/<td>\d+\.\s*Ferrari\s/i);
+    expect(rankModelosMotosExclusivas).not.toMatch(/<td>\d+\.\s*Porsche\s/i);
+    expect(rankModelosMotosExclusivas).not.toMatch(
+      /<td>\d+\.\s*Lamborghini\s/i,
+    );
+    expect(rankModelosMotosExclusivas).not.toMatch(/<td>\d+\.\s*McLaren\s/i);
+    expect(rankModelosMotosExclusivas).not.toMatch(/<td>\d+\.\s*Bentley\s/i);
+    expect(rankModelosMotosExclusivas).not.toContain("exclusivas=carros");
+    expect(rankModelosMotosExclusivas).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(rankModelosMotosExclusivas).not.toContain("sem-modelo-informado");
+    expect(rankModelosMotosExclusivas).not.toContain("public/data/");
+    expect(rankModelosMotosExclusivas).not.toContain(".json");
+    expect(rankModelosMotosExclusivas).toContain(
+      'class="cta" href="../../#/ranking?tipo=modelos&amp;exclusivas=motos&amp;com_modelo=1"',
+    );
+    expect(rankModelosMotosExclusivas).toContain(
+      "Abrir ranking interativo de modelos de motos exclusivas",
+    );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankModelosMotosExclusivas);
+      expect(kpi.rotulo).toMatch(/^1º colocado: .+ — motos exclusivas$/);
+    }
+    const metaDescModelosMotosExc = rankModelosMotosExclusivas.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescModelosMotosExc).not.toBeNull();
+    expect(metaDescModelosMotosExc![1]!.length).toBeLessThanOrEqual(155);
+    const mLdModelosMotosExc = rankModelosMotosExclusivas.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdModelosMotosExc).not.toBeNull();
+    const ldModelosMotosExc = JSON.parse(mLdModelosMotosExc![1]!);
+    expect(
+      ldModelosMotosExc["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldModelosMotosExc["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    expect(
+      ldModelosMotosExc["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    {
+      const itemList = ldModelosMotosExc["@graph"].find(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ) as {
+        numberOfItems: number;
+        itemListElement: { position: number; name: string; url?: string }[];
+      };
+      expect(itemList.numberOfItems).toBe(TOP_RANKINGS_ESPECIFICOS);
+      expect(itemList.itemListElement.length).toBe(TOP_RANKINGS_ESPECIFICOS);
+      expect(itemList.itemListElement[0]!.position).toBe(1);
+      expect(itemList.itemListElement[0]!.name).toMatch(/Triumph.*Tiger/i);
+      expect(
+        itemList.itemListElement.every(
+          (it) => !/Ferrari|Porsche|Lamborghini|McLaren|Bentley/.test(it.name),
+        ),
+      ).toBe(true);
+      expect(
+        itemList.itemListElement.every(
+          (it) => !new RegExp(NOME_SEM_MODELO_INFORMADO, "i").test(it.name),
+        ),
+      ).toBe(true);
+      // Ordem decrescente no HTML da tabela principal.
+      const nums = [
+        ...rankModelosMotosExclusivas.matchAll(
+          /<tr><td><a href="\.\.\/\.\.\/(?:modelo\/[^"]+\/|#\/modelo\/[^"]+)">\d+\.\s*[^<]+<\/a><\/td><td>([\d.]+)/g,
+        ),
+      ].map((m) => Number(m[1]!.replace(/\./g, "")));
+      expect(nums.length).toBe(TOP_RANKINGS_ESPECIFICOS);
+      for (let i = 1; i < nums.length; i++) {
+        expect(nums[i - 1]!).toBeGreaterThanOrEqual(nums[i]!);
+      }
+      // Links de modelo e de marca (seção "Marcas neste ranking").
+      expect(rankModelosMotosExclusivas).toMatch(
+        /href="\.\.\/\.\.\/(?:modelo\/triumph\/|#\/modelo\/triumph\/)/,
+      );
+      expect(rankModelosMotosExclusivas).toMatch(
+        /href="\.\.\/\.\.\/marca\/triumph\/"/,
+      );
+      expect(rankModelosMotosExclusivas).toContain(
+        "<h2>Marcas neste ranking</h2>",
+      );
+    }
+    {
+      const { ultimo } = lerBreadcrumbList(rankModelosMotosExclusivas);
+      expect(ultimo.item).toBe(
+        `${URL_BASE}/rankings/modelos-motos-exclusivas/`,
+      );
+    }
+
     // ——— Regressão: KPI de /rankings/<slug>/ não usa "Total de veículos" para o 1º ———
     {
       const kpiHub = assertKpiRankingPrimeiroColocado(rankings);
@@ -9619,10 +9818,11 @@ describe("gerarSeoEstatico (integração leve)", () => {
       );
       assertKpiRankingPrimeiroColocado(rankModelos);
       assertKpiRankingPrimeiroColocado(rankModelosCarrosExclusivos);
+      assertKpiRankingPrimeiroColocado(rankModelosMotosExclusivas);
       const slugsRankings = linksRankingsEspecificos(1).map((l) =>
         l.href.replace(/\/$/, ""),
       );
-      expect(slugsRankings.length).toBe(41);
+      expect(slugsRankings.length).toBe(42);
       for (const slug of slugsRankings) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${slug}/index.html`),
@@ -9930,6 +10130,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/modelos-carros-exclusivos/"',
+    );
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/modelos-motos-exclusivas/"',
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/marcas-motos-exclusivas/"',
@@ -10983,6 +11186,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "marcas-motos-exclusivas",
         "modelos-mais-registrados",
         "modelos-carros-exclusivos",
+        "modelos-motos-exclusivas",
       ] as const) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${sub}/index.html`),
@@ -12991,6 +13195,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankModelosCarrosExclusivos,
         canonical: `${URL_BASE}/rankings/modelos-carros-exclusivos/`,
+      },
+      {
+        html: rankModelosMotosExclusivas,
+        canonical: `${URL_BASE}/rankings/modelos-motos-exclusivas/`,
       },
       { html: comparar, canonical: `${URL_BASE}/comparar/` },
       { html: hubMarcas, canonical: `${URL_BASE}/marcas/` },
