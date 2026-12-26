@@ -10,6 +10,7 @@ import {
   somarModelosDefinidos,
 } from "./dados-mm";
 import { htmlVazioModelosMarca } from "./filtro-modelo";
+import { notaVeiculosSemAnoInformado } from "./pagina-mm";
 import { hashMarca } from "./rotas";
 
 const pagina = readFileSync(new URL("./pagina-mm.ts", import.meta.url), "utf8");
@@ -65,5 +66,22 @@ describe("página de marca — padrão Ignorar Sem modelo informado", () => {
     expect(pagina).toContain("totalOficial");
     expect(pagina).toContain("total: totalOficial");
     expect(pagina).not.toContain("lerComModeloDoHash");
+  });
+});
+
+describe("notaVeiculosSemAnoInformado (concordância singular/plural)", () => {
+  it("usa singular com 1 veículo", () => {
+    expect(notaVeiculosSemAnoInformado(1)).toBe("1 veículo sem ano informado.");
+  });
+
+  it("usa plural com mais de um veículo", () => {
+    expect(notaVeiculosSemAnoInformado(12)).toBe(
+      "12 veículos sem ano informado.",
+    );
+  });
+
+  it("fonte usa o helper e não a abreviatura veículo(s)", () => {
+    expect(pagina).toContain("notaVeiculosSemAnoInformado");
+    expect(pagina).not.toContain("veículo(s)");
   });
 });

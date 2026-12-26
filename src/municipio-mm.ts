@@ -21,6 +21,7 @@ import {
   type PosicoesRankingExclusivosMunicipio,
 } from "./municipio-exclusivos";
 import {
+  formatarContagem,
   formatarData,
   formatarInteiro,
   formatarMes,
@@ -184,6 +185,16 @@ export function pct(parte: number, total: number): string {
 
 export function anos(v: number | null): string {
   return v === null ? "–" : `${umaCasa.format(v)} anos`;
+}
+
+/**
+ * Nota da idade da frota sobre veículos sem ano informado.
+ * Concordância real: "1 veículo … fica" / "N veículos … ficam".
+ */
+export function notaVeiculosSemAnoIdade(semAno: number): string {
+  const contagem = formatarContagem(semAno, "veículo", "veículos");
+  const verbo = semAno === 1 ? "fica" : "ficam";
+  return `${contagem} sem ano informado ${verbo} de fora.`;
 }
 
 /** Placeholder síncrono: a seção é preenchida depois que os arquivos chegam. */
@@ -1153,7 +1164,7 @@ function secaoIdade(
     `<div><div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">Comparação</th><th scope="col" class="num">Idade média</th><th scope="col" class="num">Até 5 anos</th><th scope="col" class="num">Mais de 20 anos</th></tr></thead>` +
     `<tbody>${comp("Município", resumo)}${comp(`Estado (${esc(c.dados.municipios[c.codigo]!.uf)})`, resumoUf)}${comp("Brasil", resumoBr)}</tbody></table></div>` +
-    `<p class="nota">Idade = ${c.anoRef} − ano de fabricação. ${formatarInteiro(c.cidade.semAno)} veículo(s) sem ano informado ficam de fora. O RENAVAM inclui veículos antigos que seguem registrados mesmo fora de circulação, o que puxa a idade para cima.</p></div></div>` +
+    `<p class="nota">Idade = ${c.anoRef} − ano de fabricação. ${notaVeiculosSemAnoIdade(c.cidade.semAno)} O RENAVAM inclui veículos antigos que seguem registrados mesmo fora de circulação, o que puxa a idade para cima.</p></div></div>` +
     `</section>`
   );
 }

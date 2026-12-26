@@ -17,6 +17,7 @@ import {
   htmlVazioModelosMarca,
 } from "./filtro-modelo";
 import {
+  formatarContagem,
   formatarDecimal,
   formatarInteiro,
   formatarMes,
@@ -224,6 +225,14 @@ import {
 
 /** População mínima para entrar no ranking "por 1.000 hab." (evita distorção de cidades minúsculas). */
 export const POP_MINIMA_POR_MIL = 5_000;
+
+/**
+ * Nota sobre veículos sem ano informado na página de marca/modelo.
+ * Concordância real: "1 veículo …" / "N veículos …".
+ */
+export function notaVeiculosSemAnoInformado(semAno: number): string {
+  return `${formatarContagem(semAno, "veículo", "veículos")} sem ano informado.`;
+}
 
 let geoCache: { dados: Dados; geo: Geografia } | null = null;
 function geografia(dados: Dados): Geografia {
@@ -784,7 +793,7 @@ function secaoAnos(c: Ctx): string {
       .join("") +
     `</tbody></table></div>` +
     (c.alvo.semAno
-      ? `<p class="nota">${formatarInteiro(c.alvo.semAno)} veículo(s) sem ano informado.</p>`
+      ? `<p class="nota">${notaVeiculosSemAnoInformado(c.alvo.semAno)}</p>`
       : "") +
     `</section>`
   );

@@ -63,6 +63,16 @@ export function notaVeiculosSemAnoDim(
   return `${fab} sem ano de fabricação e ${mod} sem ano do modelo ${verbo} de fora das porcentagens.`;
 }
 
+/**
+ * Nota sobre tipos de combustível com zero veículos no município.
+ * Concordância real: "1 tipo … fica" / "N tipos … ficam".
+ */
+export function notaTiposCombustivelZerados(zeros: number): string {
+  const contagem = formatarContagem(zeros, "tipo", "tipos");
+  const verbo = zeros === 1 ? "fica" : "ficam";
+  return ` ${contagem} de combustível sem nenhum veículo aqui ${verbo} de fora.`;
+}
+
 export function htmlNotaMetodologicaDim(
   summary: string,
   corpoHtml: string,
@@ -336,9 +346,7 @@ function secaoCombustivel(c: Ctx): string {
     htmlNotaMetodologicaDim(
       "Como o combustível é contado",
       `<p class="nota">Cada veículo conta uma vez, pelo combustível registrado. "Flex + GNV" e outros combinados aparecem separados.` +
-        (zeros > 0
-          ? ` ${zeros} tipo(s) de combustível sem nenhum veículo aqui ficam de fora.`
-          : "") +
+        (zeros > 0 ? notaTiposCombustivelZerados(zeros) : "") +
         ` Os grupos acima juntam os tipos parecidos; "Elétricos e híbridos" junta os tipos com parte elétrica, "Diesel" inclui diesel/elétrico e "Com gás natural" não inclui o flex + GNV. O CSV do perfil inclui combustível, cor, idade, potência, espécie, eixos e restrições.</p>`,
     ) +
     `</section>`
