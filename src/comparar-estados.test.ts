@@ -493,6 +493,57 @@ describe("Perfil da frota do comparador de estados", () => {
   });
 });
 
+describe("divulgação progressiva do topo (estados)", () => {
+  it("com comparação ativa: details fechado e Comparando antes das ações", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorEstados(raiz, dados, ["SP", "RJ"]);
+      const h = html();
+      expect(h).toContain("Comparando:");
+      expect(h).toContain("data-cmp-topo-mais");
+      expect(h).toContain("cmp-topo-mais");
+      expect(h).not.toMatch(/<details class="cmp-topo-mais[^"]*"[^>]*\sopen/);
+      expect(h).not.toContain("cmp-voltar-acoes");
+      expect(h).toContain("data-cmp-csv");
+      expect(h).toContain("Outras comparações");
+      const idxTitulo = h.indexOf("Comparando:");
+      const idxMais = h.indexOf("data-cmp-topo-mais");
+      const idxPlacar = h.indexOf("cmp-placar");
+      expect(idxTitulo).toBeGreaterThan(-1);
+      expect(idxMais).toBeGreaterThan(idxTitulo);
+      expect(idxPlacar).toBeGreaterThan(idxMais);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("estado vazio: sugestões rápidas abertas fora do details", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorEstados(raiz, dados, []);
+      const h = html();
+      expect(h).toContain("Comparações populares");
+      expect(h).toContain("cmp-sugestoes-vazias");
+      expect(h).toContain("data-cmp-topo-mais");
+      expect(h).not.toMatch(/<details class="cmp-topo-mais[^"]*"[^>]*\sopen/);
+      // Chips populares ficam fora do corpo do details (fáceis de clicar).
+      const idxSugestoes = h.indexOf("Comparações populares");
+      const idxCorpoMais = h.indexOf("cmp-topo-mais-corpo");
+      expect(idxSugestoes).toBeGreaterThan(idxCorpoMais);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("CSS dedicado Comparar estados (territórios moderno)", () => {
   const ler = (arquivo: string) =>
     readFileSync(new URL("./" + arquivo, import.meta.url), "utf8");

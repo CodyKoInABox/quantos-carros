@@ -24,6 +24,7 @@ import {
   botaoInverterSelecao,
   envolverDetalheComparar,
   fichasComInverterEntre,
+  htmlAcoesSecundariasTopoComparar,
   htmlMaisAcoes,
   ligarDetalhesImpressao,
   ligarMaisAcoes,
@@ -283,6 +284,7 @@ function seletor(
 }
 
 function exemplos(aba: AbaMM, indice: IndiceMM, cols: Coluna[]): string {
+  // Com comparação ativa as sugestões vão para o `<details>` do topo (marcas).
   if (cols.length >= 2) return "";
   const existe = (chave: string) =>
     resolverItens(indice, aba, [chave]).length > 0;
@@ -305,6 +307,14 @@ function exemplos(aba: AbaMM, indice: IndiceMM, cols: Coluna[]): string {
   }
   // Estado vazio do Duelo: carros e motos em faixas separadas (slugs reais).
   return htmlExemplosDueloVazio(existe);
+}
+
+/** Sugestões de pares para o `<details>` quando a comparação de marcas está ativa. */
+function exemplosRecolhidosMarcas(indice: IndiceMM, cols: Coluna[]): string {
+  if (cols.length < 2) return "";
+  const existe = (chave: string) =>
+    resolverItens(indice, "marcas", [chave]).length > 0;
+  return htmlChipsComparar("Outras comparações", chipsMarcasPopulares(existe));
 }
 
 function placarMM(
@@ -896,34 +906,10 @@ export async function renderizarComparadorMM(
   const comModelo = comModeloAtual(aba);
   // Marcas e Modelos compartilham o mesmo modo na faixa de navegação.
   const orientacao = htmlOrientacaoComparar("mm");
-  const barraAcoes = (
-    comAcoes: boolean,
-    atalhos = "",
-    comCartaoImagem = false,
-  ) =>
-    '<p class="cmp-voltar cmp-voltar-acoes">' +
-    botaoCopiarLink() +
-    (comAcoes
-      ? " · " +
-        botaoCopiarResumo() +
-        " · " +
-        botaoBaixarCsv() +
-        " · " +
-        botaoSoBaixarCartao() +
-        " · " +
-        botaoCopiarCartao()
-      : "") +
-    (comCartaoImagem
-      ? " · " + botaoCartaoImagem("copiar-link cartao-imagem")
-      : "") +
-    " · " +
-    botaoImprimir() +
-    (atalhos ? " · " + atalhos : "") +
-    "</p>";
-  const acoesSimples = barraAcoes(false);
+  // Loading: ações mínimas já no `<details>` (mesmo padrão da página pronta).
   container.innerHTML =
     orientacao +
-    acoesSimples +
+    htmlAcoesSecundariasTopoComparar([botaoCopiarLink(), botaoImprimir()]) +
     '<p class="carregando-mm" aria-busy="true">Carregando ' +
     rotuloPlural(aba) +
     "…</p>";
@@ -966,14 +952,6 @@ export async function renderizarComparadorMM(
             ),
           )
         : "";
-    const atalhosCmp = [
-      botaoSortear,
-      botaoInverter,
-      atalhoMarcas,
-      atalhoModelosLideres,
-    ]
-      .filter(Boolean)
-      .join(" · ");
     const qtdIgnoradosTotal =
       aba === "marcas"
         ? cols.reduce(
@@ -1036,10 +1014,31 @@ export async function renderizarComparadorMM(
     // No Duelo, Trocar fica no menu; o sorteio permanece no hero.
     if (botaoInverter) itensMaisAcoesDuelo.push(botaoInverter);
     if (atalhoMarcas) itensMaisAcoesDuelo.push(atalhoMarcas);
-    // Duelo: só "Mais ações" no topo — Início fica no breadcrumb da orientação.
+    // Duelo: menu "Mais ações" no topo. Marcas: `<details>` após o seletor.
     const topoDuelo = paginaDuelo
       ? `<div class="cmp-topo cmp-fluxo-ux"><div class="cmp-topo-acoes">${htmlMaisAcoes(itensMaisAcoesDuelo, "cmp-duelo-mais-acoes")}</div></div>`
-      : barraAcoes(cols.length >= 2, atalhosCmp, cartaoDuelo);
+      : "";
+    const comparacaoAtiva = cols.length >= 2;
+    const acoesSecundariasMarcas = paginaDuelo
+      ? ""
+      : htmlAcoesSecundariasTopoComparar(
+          [
+            botaoCopiarLink(),
+            comparacaoAtiva ? botaoCopiarResumo() : "",
+            comparacaoAtiva ? botaoBaixarCsv() : "",
+            comparacaoAtiva ? botaoSoBaixarCartao() : "",
+            comparacaoAtiva ? botaoCopiarCartao() : "",
+            botaoImprimir(),
+            botaoSortear,
+            botaoInverter,
+            atalhoModelosLideres,
+          ],
+          {
+            sugestoesHtml: comparacaoAtiva
+              ? exemplosRecolhidosMarcas(indice, cols)
+              : "",
+          },
+        );
     const html =
       orientacao +
       topoDuelo +
@@ -1060,6 +1059,7 @@ export async function renderizarComparadorMM(
       (cols.length >= 2
         ? filtroComModeloHtml(aba, comModelo, qtdIgnoradosTotal)
         : "") +
+      acoesSecundariasMarcas +
       exemplos(aba, indice, cols) +
       (cols.length < 2 ? linkExplorarExclusivos(cols) : "");
 
@@ -1256,7 +1256,14 @@ export async function renderizarComparadorMM(
     mostrarErroRede(
       container,
       () => void renderizarComparadorMM(container, dados, aba, pedidos),
-      { prefixoHtml: orientacao + acoesSimples },
+      {
+        prefixoHtml:
+          orientacao +
+          htmlAcoesSecundariasTopoComparar([
+            botaoCopiarLink(),
+            botaoImprimir(),
+          ]),
+      },
     );
   }
 }
