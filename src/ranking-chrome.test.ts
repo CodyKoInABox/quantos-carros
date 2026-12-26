@@ -31,7 +31,9 @@ import {
   ID_RM_ABAS_ATALHOS,
   ID_RM_ABAS_ORIENTACAO,
   ID_RM_DESCOBERTA,
+  fraseCriterioOrientacaoRanking,
   ligarMaisAcoesRanking,
+  sujeitoOrientacaoRanking,
   textoOrientacaoRanking,
 } from "./ranking-chrome";
 import { HASH_PESQUISA } from "./rotas";
@@ -103,6 +105,44 @@ describe("abasRanking", () => {
       expect(abasRanking(aba, null)).toContain(t);
       expect(abasRanking(aba, null)).toContain('id="' + ID_RM_ABAS_ORIENTACAO);
     }
+  });
+
+  it("orientação territorial reflete indicador, ord=valor-asc e recorte", () => {
+    expect(fraseCriterioOrientacaoRanking({ asc: true })).toBe(
+      "menos veículos",
+    );
+    expect(fraseCriterioOrientacaoRanking({ indicador: "eletricos" })).toBe(
+      "maior % de elétricos e híbridos",
+    );
+    expect(
+      fraseCriterioOrientacaoRanking({ indicador: "motos-pct", asc: true }),
+    ).toBe("menor % de motos");
+    expect(fraseCriterioOrientacaoRanking({ indicador: "por-mil" })).toBe(
+      "mais veículos por 1.000 hab.",
+    );
+    expect(
+      fraseCriterioOrientacaoRanking({
+        indicador: "tipo-pct",
+        tipo: "CAMINHAO",
+      }),
+    ).toBe("maior % de caminhões");
+    expect(sujeitoOrientacaoRanking("municipios", { uf: "RJ" })).toBe(
+      "Cidades em RJ",
+    );
+    expect(sujeitoOrientacaoRanking("estados", { regiao: "nordeste" })).toBe(
+      "Estados do Nordeste",
+    );
+
+    const t = textoOrientacaoRanking("municipios", {
+      indicador: "eletricos",
+      asc: true,
+    });
+    expect(t).toBe(
+      "Agora: Cidades com menor % de elétricos e híbridos. Troque de aba para Estados, Marcas ou Modelos.",
+    );
+    expect(
+      abasRanking("municipios", null, { indicador: "eletricos" }),
+    ).toContain("maior % de elétricos e híbridos");
   });
 
   it("atalhos separam Carros exclusivos e Motos exclusivas (+ Regiões)", () => {

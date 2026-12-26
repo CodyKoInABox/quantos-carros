@@ -23,6 +23,7 @@ import {
   aoMudarIndicador,
   aoMudarTipo,
   aplicarPresetRankingMunicipios,
+  criterioOrientacaoMunicipios,
   crescimentoPorCodigo,
   direcaoInicialOrdemMunicipios,
   ehColunaOrdemMunicipios,
@@ -33,6 +34,7 @@ import {
   botaoSortearDueloMunicipiosRanking,
   filtrarLinhasRanking,
   textoContagemRankingMunicipios,
+  textoOrientacaoMunicipios,
   hashRankingMunicipios,
   hashTipoRankingMunicipios,
   htmlNomeMunicipioRanking,
@@ -111,6 +113,88 @@ const ordemAsc: EstadoOrdemMunicipios = {
   coluna: "valor",
   crescente: true,
 };
+
+describe("textoOrientacaoMunicipios (Agora: …)", () => {
+  it("padrão: cidades com mais veículos", () => {
+    expect(textoOrientacaoMunicipios(estado())).toBe(
+      "Agora: Cidades com mais veículos. Troque de aba para Estados, Marcas ou Modelos.",
+    );
+  });
+
+  it("ord=valor-asc: cidades com menos veículos", () => {
+    expect(textoOrientacaoMunicipios(estado({ ordem: ordemAsc }))).toBe(
+      "Agora: Cidades com menos veículos. Troque de aba para Estados, Marcas ou Modelos.",
+    );
+    expect(criterioOrientacaoMunicipios(estado({ ordem: ordemAsc })).asc).toBe(
+      true,
+    );
+  });
+
+  it("indicador=eletricos: maior % de elétricos e híbridos", () => {
+    expect(textoOrientacaoMunicipios(estado({ indicador: "eletricos" }))).toBe(
+      "Agora: Cidades com maior % de elétricos e híbridos. Troque de aba para Estados, Marcas ou Modelos.",
+    );
+  });
+
+  it("indicador=motos-pct: maior % de motos", () => {
+    expect(textoOrientacaoMunicipios(estado({ indicador: "motos-pct" }))).toBe(
+      "Agora: Cidades com maior % de motos. Troque de aba para Estados, Marcas ou Modelos.",
+    );
+  });
+
+  it("indicador=por-mil e automoveis/motocicletas-por-mil", () => {
+    expect(textoOrientacaoMunicipios(estado({ indicador: "por-mil" }))).toBe(
+      "Agora: Cidades com mais veículos por 1.000 hab. Troque de aba para Estados, Marcas ou Modelos.",
+    );
+    expect(
+      textoOrientacaoMunicipios(estado({ indicador: "automoveis-por-mil" })),
+    ).toContain("mais automóveis por 1.000 hab.");
+    expect(
+      textoOrientacaoMunicipios(
+        estado({ indicador: "motocicletas-por-mil", ordem: ordemAsc }),
+      ),
+    ).toContain("menos motocicletas por 1.000 hab.");
+  });
+
+  it("crescimento, tipo-pct e tipo de veículo", () => {
+    expect(
+      textoOrientacaoMunicipios(estado({ indicador: "crescimento" })),
+    ).toContain("maior crescimento da frota");
+    expect(
+      textoOrientacaoMunicipios(
+        estado({ indicador: "tipo-pct", tipo: "CAMINHAO" }),
+      ),
+    ).toContain("maior % de caminhões");
+    expect(
+      textoOrientacaoMunicipios(estado({ tipo: "MOTOCICLETA" })),
+    ).toContain("mais motos");
+  });
+
+  it("recorte conciso: UF, região e porte", () => {
+    expect(textoOrientacaoMunicipios(estado({ uf: "SP" }))).toContain(
+      "Cidades em SP com mais veículos",
+    );
+    expect(textoOrientacaoMunicipios(estado({ regiao: "sudeste" }))).toContain(
+      "Cidades do Sudeste com mais veículos",
+    );
+    expect(
+      textoOrientacaoMunicipios(estado({ porte: "acima-500k" })),
+    ).toContain("Metrópoles com mais veículos");
+  });
+
+  it("ordenar por município não altera mais/menos do indicador", () => {
+    expect(
+      criterioOrientacaoMunicipios(
+        estado({ ordem: { coluna: "municipio", crescente: true } }),
+      ).asc,
+    ).toBe(false);
+    expect(
+      textoOrientacaoMunicipios(
+        estado({ ordem: { coluna: "municipio", crescente: true } }),
+      ),
+    ).toContain("mais veículos");
+  });
+});
 
 describe("PRESETS_RANKING_MUNICIPIOS", () => {
   it("tem 6 presets com ids únicos, rótulos e pop canônico", () => {

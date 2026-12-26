@@ -52,6 +52,7 @@ import {
   aplicarPresetRankingEstados,
   atalhoCompararTopEstadosRanking,
   botaoSortearDueloEstados,
+  criterioOrientacaoEstados,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
   hashRankingEstados,
@@ -276,7 +277,7 @@ function controles(dados: Dados, e: EstadoRankingEstados): string {
     "</select></label>" +
     "</div>";
   return htmlBarraRanking({
-    abasHtml: abasRanking("estados", null),
+    abasHtml: abasRanking("estados", null, criterioOrientacaoEstados(e)),
     buscaHtml: htmlCampoBuscaRanking({
       id: "re-busca",
       dataPrefixo: "re",
@@ -698,7 +699,7 @@ export async function renderizarRankingEstados(
       titulo: "Ranking de estados",
       maisAcoesHtml: maisAcoesEstados(),
     }) +
-    abasRanking("estados", null);
+    abasRanking("estados", null, criterioOrientacaoEstados(e));
   const mesmaAba = container.dataset.reAba === "1";
   const focoId = mesmaAba
     ? ((document.activeElement as HTMLElement | null)?.id ?? "")
@@ -956,7 +957,7 @@ export async function renderizarRankingEstados(
               titulo: "Ranking de estados",
               maisAcoesHtml: "",
             }) +
-            abasRanking("estados", null),
+            abasRanking("estados", null, criterioOrientacaoEstados(e)),
         },
       );
   }
