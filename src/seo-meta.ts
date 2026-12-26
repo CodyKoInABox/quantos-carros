@@ -390,7 +390,13 @@ export function filtrosRankingDoHash(
   try {
     const p = new URLSearchParams(qs);
     const indicador = indicadorRankingSeoValido(p.get("indicador"));
-    if (indicador) out.indicadorRanking = indicador;
+    // `idade-media` só existe em `#/ranking/estados`; em municípios a SPA
+    // cai no padrão — não propaga para título/canonical.
+    const path = hash.split("?")[0] ?? hash;
+    const municipios = /#\/rankings?\/municipios\/?$/i.test(path);
+    if (indicador && !(municipios && indicador === "idade-media")) {
+      out.indicadorRanking = indicador;
+    }
     const tipo = tipoRankingSeoValido(p.get("tipo"));
     if (tipo) out.tipoRanking = tipo;
     const porte = porteRankingSeoValido(p.get("porte"));
@@ -900,8 +906,9 @@ const ROTULO_INDICADOR_RANKING_FOLHA: Readonly<
  */
 function rotuloBreadcrumbRankingTerritorioRecorte(
   ctx: ContextoSeoMetadados,
+  escopo: "municipios" | "estados" = "municipios",
 ): string | null {
-  const { indicador, tipo } = recorteRankingSeo(ctx);
+  const { indicador, tipo } = recorteRankingSeo(ctx, escopo);
   if (tipo) {
     const rotulo = rotuloTipoRankingSeo(tipo);
     if (!rotulo) return null;
@@ -1251,7 +1258,10 @@ export function breadcrumbPorRota(
     case "ranking-municipios": {
       const ctx = contextoSeoDeExtras(rota, extras);
       const urlEstatica = urlCanonicoRankingTerritorioSeo("municipios", ctx);
-      const rotuloRecorte = rotuloBreadcrumbRankingTerritorioRecorte(ctx);
+      const rotuloRecorte = rotuloBreadcrumbRankingTerritorioRecorte(
+        ctx,
+        "municipios",
+      );
       const itens: ItemBreadcrumb[] = [
         inicio,
         { nome: "Ranking", url: urlHash("#/ranking") },
@@ -1276,7 +1286,10 @@ export function breadcrumbPorRota(
     case "ranking-estados": {
       const ctx = contextoSeoDeExtras(rota, extras);
       const urlEstatica = urlCanonicoRankingTerritorioSeo("estados", ctx);
-      const rotuloRecorte = rotuloBreadcrumbRankingTerritorioRecorte(ctx);
+      const rotuloRecorte = rotuloBreadcrumbRankingTerritorioRecorte(
+        ctx,
+        "estados",
+      );
       const itens: ItemBreadcrumb[] = [
         inicio,
         { nome: "Ranking", url: urlHash("#/ranking") },

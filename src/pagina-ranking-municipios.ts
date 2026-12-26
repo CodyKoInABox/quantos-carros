@@ -884,6 +884,9 @@ export async function renderizarRankingMunicipios(
     ...reconciliarRegiaoUf(regiaoOk, ufOk),
     ...reconciliarTipoIndicador(tipoOk, estadoLido.indicador),
   };
+  // Indicador inválido/ausente na SPA (ex.: idade-media) já cai no padrão ao
+  // ler o hash; reescreve a URL canônica via replaceState sem poluir o histórico.
+  sincronizarUrlRankingMunicipios(e);
   // Carregamento inicial / troca de filtro: preenche o campo a partir de ?q=.
   consultaLocal = e.q;
   const chromeSkeleton =
