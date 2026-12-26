@@ -130,6 +130,7 @@ import {
   topMarcasPorRegistros,
   topMunicipiosPorAutomoveis,
   topMunicipiosPorAutomoveisPorHabitante,
+  topMunicipiosPorCaminhoes,
   topMunicipiosPorMotocicletas,
   selecionarMarcasExclusivas,
   selecionarMarcasParaMarcaCidade,
@@ -1466,7 +1467,7 @@ describe("selecionarCidades / selecionarMarcas", () => {
 });
 
 describe("rankings específicos (helpers)", () => {
-  const colunas = ["TOTAL", "AUTOMOVEL", "MOTOCICLETA"];
+  const colunas = ["TOTAL", "AUTOMOVEL", "MOTOCICLETA", "CAMINHAO"];
   const municipios = {
     "3550308": { nome: "São Paulo", uf: "SP", populacao: 12_000_000 },
     "3304557": { nome: "Rio de Janeiro", uf: "RJ", populacao: 6_000_000 },
@@ -1474,13 +1475,13 @@ describe("rankings específicos (helpers)", () => {
     "1100015": { nome: "Alta Floresta D'Oeste", uf: "RO", populacao: 500 },
   };
   const frotaMunicipios = {
-    "3550308": [1000, 800, 150],
-    "3304557": [500, 400, 200],
-    "4305439": [100, 90, 5],
-    "1100015": [20, 15, 3],
+    "3550308": [1000, 800, 150, 40],
+    "3304557": [500, 400, 200, 80],
+    "4305439": [100, 90, 5, 0],
+    "1100015": [20, 15, 3, 12],
   };
 
-  it("listarMunicipiosComFrota e tops por autos/motos/por habitante", () => {
+  it("listarMunicipiosComFrota e tops por autos/motos/caminhões/por habitante", () => {
     const lista = listarMunicipiosComFrota({
       municipios,
       frotaMunicipios,
@@ -1491,6 +1492,10 @@ describe("rankings específicos (helpers)", () => {
     expect(autos.map((c) => c.codigo)).toEqual(["3550308", "3304557"]);
     const motos = topMunicipiosPorMotocicletas(lista, 2);
     expect(motos[0]!.codigo).toBe("3304557");
+    const caminhoes = topMunicipiosPorCaminhoes(lista, 2);
+    expect(caminhoes.map((c) => c.codigo)).toEqual(["3304557", "3550308"]);
+    expect(caminhoes[0]!.caminhoes).toBe(80);
+    expect(caminhoes.map((c) => c.codigo)).not.toContain("4305439");
     const porHab = topMunicipiosPorAutomoveisPorHabitante(
       lista,
       10,
@@ -1958,7 +1963,7 @@ describe("rankings específicos (helpers)", () => {
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(8);
+    expect(hub).toHaveLength(9);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "carros-por-habitante/",
@@ -1966,6 +1971,7 @@ describe("rankings específicos (helpers)", () => {
       "estados-carros-por-habitante/",
       "cidades-mais-motos/",
       "estados-mais-motos/",
+      "cidades-mais-caminhoes/",
       "marcas-mais-registradas/",
       "modelos-mais-registrados/",
     ]);
@@ -4104,6 +4110,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-motos/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-mais-motos/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-caminhoes/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/marcas-mais-registradas/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/modelos-mais-registrados/`);
     expect(sitemap).toContain(`${URL_BASE}/comparar/`);
@@ -4218,7 +4225,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(9);
+    expect(stats.rankings).toBe(10);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -4844,6 +4851,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("estados-carros-por-habitante/");
     expect(rankings).toContain("cidades-mais-motos/");
     expect(rankings).toContain("estados-mais-motos/");
+    expect(rankings).toContain("cidades-mais-caminhoes/");
     expect(rankings).toContain("marcas-mais-registradas/");
     expect(rankings).toContain("modelos-mais-registrados/");
     expect(rankings).toContain("../#/ranking/municipios");
@@ -4998,6 +5006,42 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankMotos).toContain("../../cidade/sao-paulo/");
     expect(rankMotos).toContain("../../exclusivos/motos/");
     expect(rankMotos).toContain("../../exclusivos/carros/");
+
+    const rankCaminhoes = assertPaginaRankingEspecifico(
+      "rankings/cidades-mais-caminhoes",
+      "Cidades com mais caminhões no Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/municipios?tipo=caminhao",
+    );
+    expect(rankCaminhoes).toContain("../../cidade/sao-paulo/");
+    expect(rankCaminhoes).toContain("../../exclusivos/carros/");
+    expect(rankCaminhoes).toContain("../../exclusivos/motos/");
+    expect(rankCaminhoes).toContain("../cidades-mais-motos/");
+    expect(rankCaminhoes).toContain("../estados-mais-carros/");
+    expect(rankCaminhoes).not.toContain("public/data/");
+    expect(rankCaminhoes).not.toContain(".json");
+    expect(rankCaminhoes).toContain(
+      'class="cta" href="../../#/ranking/municipios?tipo=caminhao"',
+    );
+    const mLdCaminhoes = rankCaminhoes.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdCaminhoes).not.toBeNull();
+    const ldCaminhoes = JSON.parse(mLdCaminhoes![1]!);
+    expect(
+      ldCaminhoes["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldCaminhoes["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    // BreadcrumbList fica em script dedicado (assertPaginaRankingEspecifico)
+    // Top 50 municípios (TOP_RANKINGS_ESPECIFICOS) linkados a /cidade/<slug>/
+    expect([
+      ...rankCaminhoes.matchAll(/href="\.\.\/\.\.\/cidade\/[^"]+\//g),
+    ]).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
 
     const rankEstadosMotos = assertPaginaRankingEspecifico(
       "rankings/estados-mais-motos",
@@ -5386,6 +5430,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
       'href="../rankings/estados-carros-por-habitante/"',
     );
     expect(hubMapaDoSite).toContain('href="../rankings/estados-mais-motos/"');
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/cidades-mais-caminhoes/"',
+    );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/modelos-mais-registrados/"',
     );
@@ -6291,6 +6338,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "estados-carros-por-habitante",
         "cidades-mais-motos",
         "estados-mais-motos",
+        "cidades-mais-caminhoes",
         "marcas-mais-registradas",
         "modelos-mais-registrados",
       ] as const) {
@@ -8046,6 +8094,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosMotos,
         canonical: `${URL_BASE}/rankings/estados-mais-motos/`,
+      },
+      {
+        html: rankCaminhoes,
+        canonical: `${URL_BASE}/rankings/cidades-mais-caminhoes/`,
       },
       {
         html: rankMarcas,
