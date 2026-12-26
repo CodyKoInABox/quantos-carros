@@ -1803,7 +1803,7 @@ describe("seo-meta — metadados por rota", () => {
       },
     ];
 
-    // `ord=valor-asc` / `ordem=asc` → canonical cidades-menos-carros + título “menos”.
+    // `ord=valor-asc` / `ordem=asc` → canonical *-menos-carros + título “menos”.
     const munAsc = metaPorRota(
       lerRota("#/ranking/municipios"),
       filtrosRankingDoHash("#/ranking/municipios?ord=valor-asc"),
@@ -1835,8 +1835,39 @@ describe("seo-meta — metadados por rota", () => {
       filtrosRankingDoHash("#/ranking/estados?ord=valor-asc"),
     );
     expect(estAsc.titulo).toMatch(/estados com menos carros/i);
-    // Sem página estática de “menos” para estados → canonical hash SPA.
-    expect(estAsc.url).toBe(URL_CANONICA + "#/ranking/estados");
+    expect(estAsc.url).toBe(URL_CANONICA + "rankings/estados-menos-carros/");
+    const estAscLegado = metaPorRota(
+      lerRota("#/ranking/estados"),
+      filtrosRankingDoHash("#/ranking/estados?ordem=asc"),
+    );
+    expect(estAscLegado.url).toBe(
+      URL_CANONICA + "rankings/estados-menos-carros/",
+    );
+    expect(estAscLegado.titulo).toMatch(/estados com menos carros/i);
+
+    // Filtros extras / tipo / outro indicador → canonical SPA (não *-menos-carros).
+    expect(
+      metaPorRota(
+        lerRota("#/ranking/estados"),
+        filtrosRankingDoHash("#/ranking/estados?regiao=norte&ord=valor-asc"),
+      ).url,
+    ).toBe(URL_CANONICA + "#/ranking/estados");
+    expect(
+      metaPorRota(
+        lerRota("#/ranking/estados"),
+        filtrosRankingDoHash(
+          "#/ranking/estados?indicador=motos-pct&ord=valor-asc",
+        ),
+      ).url,
+    ).toBe(URL_CANONICA + "#/ranking/estados?indicador=motos-pct");
+    expect(
+      metaPorRota(
+        lerRota("#/ranking/estados"),
+        filtrosRankingDoHash(
+          "#/ranking/estados?tipo=motocicleta&ord=valor-asc",
+        ),
+      ).url,
+    ).toBe(URL_CANONICA + "#/ranking/estados?tipo=motocicleta");
 
     // por-mil + automovel/moto → mesmas páginas de *-por-mil (título pode
     // coincidir após o teto SERP; validamos só o canonical aqui).
@@ -2501,8 +2532,8 @@ describe("seo-meta — metadados por rota", () => {
       URL_CANONICA + "#/ranking/municipios?tipo=caminhao&indicador=tipo-pct",
     );
 
-    // Frota total crescente (`ord=valor-asc`) → cidades-menos-carros + “menos”;
-    // com uf → hash SPA. Legado `ordem=asc` também mapeia.
+    // Frota total crescente (`ord=valor-asc`) → *-menos-carros + “menos”;
+    // com uf/região → hash SPA. Legado `ordem=asc` também mapeia.
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
       hash: "#/ranking/municipios?ord=valor-asc",
@@ -2542,7 +2573,37 @@ describe("seo-meta — metadados por rota", () => {
       hash: "#/ranking/estados?ord=valor-asc",
     });
     expect(doc.title).toMatch(/estados com menos carros/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-menos-carros/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?ordem=asc",
+    });
+    expect(doc.title).toMatch(/estados com menos carros/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-menos-carros/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?regiao=norte&ord=valor-asc",
+    });
+    expect(doc.title).toMatch(/norte/i);
     expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/ranking/estados");
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=motos-pct&ord=valor-asc",
+    });
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?indicador=motos-pct",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?tipo=motocicleta&ord=valor-asc",
+    });
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?tipo=motocicleta",
+    );
 
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking"), doc, {
@@ -3745,6 +3806,19 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     ]);
     expect(menosCarros?.at(-1)?.url).toBe(
       URL_CANONICA + "rankings/cidades-menos-carros/",
+    );
+
+    const menosCarrosEst = breadcrumbPorRota(
+      lerRota("#/ranking/estados?ord=valor-asc"),
+      { hash: "#/ranking/estados?ord=valor-asc" },
+    );
+    expect(menosCarrosEst?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Estados",
+    ]);
+    expect(menosCarrosEst?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/estados-menos-carros/",
     );
   });
 

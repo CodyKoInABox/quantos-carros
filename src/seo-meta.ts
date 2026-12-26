@@ -344,7 +344,8 @@ export function tituloDocumentPesquisa(
  * desconhecidos são ignorados.
  * Marca `rankingFiltroExtra` quando há `uf`/`regiao`/`q`/`ord`/… que
  * bloqueiam canonical estático `/rankings/<slug>/` (exceto
- * `ord=valor-asc` / `ordem=asc` → `rankingOrdemAsc`).
+ * `ord=valor-asc` / `ordem=asc` → `rankingOrdemAsc`, que mapeia
+ * frota total para `cidades-menos-carros` / `estados-menos-carros`).
  * `porte` / `rankingOrdemAsc` / geo também personalizam título e description.
  */
 export function filtrosRankingDoHash(

@@ -1183,13 +1183,20 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-caminhoes/",
     );
-    // Frota total crescente (`ord=valor-asc`) → cidades-menos-carros.
+    // Frota total crescente (`ord=valor-asc`) → *-menos-carros.
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         rankingOrdemAsc: true,
       }),
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/cidades-menos-carros/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        rankingOrdemAsc: true,
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-menos-carros/",
     );
 
     expect(urlCanonicoRankingMmSeo(null)).toBe(
@@ -1294,10 +1301,23 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         indicadorRanking: "crescimento",
       }),
     ).toBeUndefined();
-    // Estados + ord=valor-asc: sem página estática de “menos”.
+    // Estados + ord=valor-asc com tipo/indicador/filtro → SPA.
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         rankingOrdemAsc: true,
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        rankingOrdemAsc: true,
+        tipoRanking: "motocicleta",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        rankingOrdemAsc: true,
+        indicadorRanking: "motos-pct",
       }),
     ).toBeUndefined();
     // por-mil + tipo sem página estática → SPA (não cai em veiculos-por-habitante).
@@ -1472,7 +1492,7 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         "territorio",
       ),
     ).toBe(true);
-    // `ord=valor-asc` / `ordem=asc` sozinhos não bloqueiam (cidades-menos-carros).
+    // `ord=valor-asc` / `ordem=asc` sozinhos não bloqueiam (*-menos-carros).
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/municipios?ord=valor-asc",
@@ -1482,10 +1502,18 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash("#/ranking/municipios?ordem=asc", "territorio"),
     ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash("#/ranking/estados?ord=valor-asc", "territorio"),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash("#/ranking/estados?ordem=asc", "territorio"),
+    ).toBe(false);
     expect(rankingOrdemAscDoHash("#/ranking/municipios?ord=valor-asc")).toBe(
       true,
     );
     expect(rankingOrdemAscDoHash("#/ranking/municipios?ordem=asc")).toBe(true);
+    expect(rankingOrdemAscDoHash("#/ranking/estados?ord=valor-asc")).toBe(true);
+    expect(rankingOrdemAscDoHash("#/ranking/estados?ordem=asc")).toBe(true);
     expect(rankingOrdemAscDoHash("#/ranking/municipios")).toBe(false);
     expect(rankingOrdemAscDoHash("#/ranking/municipios?ord=valor-desc")).toBe(
       false,
@@ -1493,6 +1521,12 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/municipios?ord=valor-asc&uf=sp",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?regiao=norte&ord=valor-asc",
         "territorio",
       ),
     ).toBe(true);
@@ -1757,8 +1791,9 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     });
     expect(estAsc.titulo).toMatch(/estados com menos carros/i);
     expect(estAsc.descricao).toMatch(/menos carros/i);
-    // Sem página estática de “menos” para estados → canonical SPA.
-    expect(estAsc.url).toBeUndefined();
+    expect(estAsc.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-menos-carros/",
+    );
   });
 
   it("porte personaliza título de municípios (rótulos naturais)", () => {
@@ -1886,7 +1921,7 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     }
   });
 
-  it("preserva canonical cidades-menos-carros só com ord=valor-asc sozinho", () => {
+  it("preserva canonical *-menos-carros só com ord=valor-asc sozinho", () => {
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         rankingOrdemAsc: true,
@@ -1895,7 +1930,20 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
       "https://codykoinabox.github.io/quantos-carros/rankings/cidades-menos-carros/",
     );
     expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        rankingOrdemAsc: true,
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-menos-carros/",
+    );
+    expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
         rankingOrdemAsc: true,
         rankingFiltroExtra: true,
       }),
@@ -1912,6 +1960,18 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
         rankingOrdemAsc: true,
         uf: "SP",
         rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        rankingOrdemAsc: true,
+        tipoRanking: "motocicleta",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        rankingOrdemAsc: true,
+        indicadorRanking: "motos-pct",
       }),
     ).toBeUndefined();
     expect(
@@ -1932,6 +1992,15 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
         "territorio",
       ),
     ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash("#/ranking/estados?ord=valor-asc", "territorio"),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?regiao=norte&ord=valor-asc",
+        "territorio",
+      ),
+    ).toBe(true);
   });
 
   it("títulos cabem no limite SERP com porte + uf + asc", () => {
