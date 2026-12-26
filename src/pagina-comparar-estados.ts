@@ -478,7 +478,7 @@ function secaoResumo(
     tabela("Indicador", cols, corpo, "", true) +
     `<p class="nota">Em destaque, o maior valor de cada linha (região não recebe destaque).` +
     (cols.length === 2
-      ? " Com 2 estados, a coluna Diferença mostra o afastamento absoluto e percentual (pt-BR)."
+      ? " Com 2 estados, a coluna Diferença mostra o afastamento absoluto e percentual."
       : "") +
     ` Dados de ${esc(formatarMes(mesFrota))}. Crescimento da frota total desde dezembro de 2013.</p></section>`
   );

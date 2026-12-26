@@ -54,9 +54,12 @@ function linkFalso(texto: string, href: string) {
 
 function textoRodapeLegado(op: OpcoesRodape): string {
   const publicado = op.modificadoEm ? `, modificado em ${op.modificadoEm}` : "";
+  const n = op.veiculosSemMunicipio ?? 0;
   const naoInf =
-    (op.veiculosSemMunicipio ?? 0) > 0
-      ? ` ${op.veiculosSemMunicipio} veículo(s) sem município informado não aparecem no mapa.`
+    n > 0
+      ? ` ${n} ${n === 1 ? "veículo" : "veículos"} sem município informado ${
+          n === 1 ? "não aparece" : "não aparecem"
+        } no mapa.`
       : "";
   return (
     `Fontes: SENATRAN – frota por município e tipo, ${op.mesReferenciaRotulo}` +
@@ -123,6 +126,10 @@ describe("rodape-moderno.css", () => {
     expect(ler("main.ts")).not.toContain("layout-chrome-moderno");
     expect(ler("style.css")).not.toContain("impressao-moderno");
     expect(ler("main.ts")).not.toContain("impressao-moderno");
+    expect(ler("main.ts")).toContain("notaVeiculosSemMunicipioMapa");
+    expect(ler("main.ts")).not.toContain("veículo(s)");
+    expect(ler("rodape.ts")).toContain("notaVeiculosSemMunicipioMapa");
+    expect(ler("rodape.ts")).not.toContain("veículo(s)");
   });
 
   it("define layout, nav sem órfãos, mobile 360px, tema escuro e print", () => {
@@ -255,13 +262,28 @@ describe("htmlRodape / sepRodape", () => {
     expect(html).toContain(`href="${HASH_DESTAQUES}"`);
     expect(html).toContain('class="rodape-nav"');
     expect(html).toContain("data-atalhos-ajuda");
-    expect(html).toContain("12 veículo(s) sem município informado");
+    expect(html).toContain(
+      "12 veículos sem município informado não aparecem no mapa.",
+    );
+    expect(html).not.toContain("veículo(s)");
     expect(html).toContain("modificado em");
     expect(html).toContain(`class="${CLASSE_RODAPE_DATA}"`);
     expect(html).toContain("15/11/2026");
     expect(html).not.toMatch(/<\/a>\s*·\s*<a/);
     expect(sepRodape()).toContain('class="rodape-sep"');
     expect(html).toContain(sepRodape());
+  });
+
+  it("usa concordância singular/plural na nota de veículos sem município", () => {
+    expect(htmlRodape({ ...OPCOES, veiculosSemMunicipio: 1 })).toContain(
+      "1 veículo sem município informado não aparece no mapa.",
+    );
+    expect(htmlRodape({ ...OPCOES, veiculosSemMunicipio: 4 })).toContain(
+      "4 veículos sem município informado não aparecem no mapa.",
+    );
+    expect(htmlRodape({ ...OPCOES, veiculosSemMunicipio: 0 })).not.toContain(
+      "sem município informado",
+    );
   });
 
   it("inclui nav rodape-mapa-site com links curtos das seções principais", () => {

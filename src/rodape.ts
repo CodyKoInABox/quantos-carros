@@ -10,7 +10,7 @@ import "./rodape-interno-moderno.css";
 import "./layout-chrome-moderno.css";
 import "./impressao-moderno.css";
 
-import { formatarInteiro } from "./format";
+import { notaVeiculosSemMunicipioMapa } from "./format";
 import { esc } from "./html";
 import {
   HASH_BRASIL,
@@ -99,11 +99,7 @@ export function htmlRodape(op: OpcoesRodape): string {
   const publicado = op.modificadoEm
     ? `, modificado em <span class="${CLASSE_RODAPE_DATA}">${esc(op.modificadoEm)}</span>`
     : "";
-  const naoInf = op.veiculosSemMunicipio ?? 0;
-  const notaNaoInf =
-    naoInf > 0
-      ? ` ${formatarInteiro(naoInf)} veículo(s) sem município informado não aparecem no mapa.`
-      : "";
+  const notaNaoInf = notaVeiculosSemMunicipioMapa(op.veiculosSemMunicipio ?? 0);
 
   return (
     `<p class="rodape-linha rodape-fontes">` +
@@ -179,7 +175,7 @@ export function extrairOpcoesRodape(el: RaizRodape): OpcoesRodape | null {
   if (!Number.isFinite(populacaoAno)) return null;
 
   const naoInfMatch =
-    /([\d.]+)\s*veículo(?:\(s\))? sem município informado/i.exec(texto);
+    /([\d.]+)\s*veículo(?:s|\(s\))? sem município informado/i.exec(texto);
   const veiculosSemMunicipio = naoInfMatch
     ? Number(naoInfMatch[1].replace(/\./g, ""))
     : 0;

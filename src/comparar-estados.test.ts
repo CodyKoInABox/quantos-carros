@@ -318,6 +318,10 @@ describe("destaque do líder no HTML", () => {
       expect(h).toContain("cmp-placar");
       expect(h).toContain("cmp-placar-diff");
       expect(h).toContain("Placar da comparação");
+      expect(h).toContain(
+        "Com 2 estados, a coluna Diferença mostra o afastamento absoluto e percentual.",
+      );
+      expect(h).not.toContain("(pt-BR)");
     } finally {
       vi.unstubAllGlobals();
     }
