@@ -4522,6 +4522,10 @@ export function rotuloKpiPrimeiroColocado(nome, uf, metrica) {
  * `/rankings/<slug>/`, frequentemente é o valor do 1º colocado — nesse caso
  * passe `rotuloNumero` explícito (via `rotuloKpiPrimeiroColocado`).
  * Default de `rotuloNumero`: "Total de veículos".
+ * `valorNumeroTexto` (opcional): texto já formatado para `.numero-valor`
+ * (ex.: `49,11%`, `+32.457,14%`). Quando presente, substitui
+ * `formatarNumero(total)` no destaque; `total` permanece disponível para
+ * outros usos. Escape HTML é aplicado no template.
  * Para um segundo KPI de líder junto do total real, use `kpiLider: { rotulo, total }`.
  */
 export function montarHtmlPagina(pagina) {
@@ -4533,6 +4537,7 @@ export function montarHtmlPagina(pagina) {
     lead,
     total,
     rotuloNumero: rotuloNumeroOpt,
+    valorNumeroTexto: valorNumeroTextoOpt,
     kpiLider,
     competenciaRotulo,
     fonteNome,
@@ -4554,6 +4559,10 @@ export function montarHtmlPagina(pagina) {
     typeof rotuloNumeroOpt === "string" && rotuloNumeroOpt.trim() !== ""
       ? rotuloNumeroOpt.trim()
       : "Total de veículos";
+  const valorNumero =
+    typeof valorNumeroTextoOpt === "string" && valorNumeroTextoOpt.trim() !== ""
+      ? valorNumeroTextoOpt.trim()
+      : formatarNumero(total);
 
   const dataset = {
     "@type": "Dataset",
@@ -4674,7 +4683,7 @@ ${breadcrumbHtml}
 <p class="brand"><a href="${escapeHtml(homeHref)}">${escapeHtml(NOME_SITE)}</a></p>
 <h1>${escapeHtml(h1)}</h1>
 <p class="lead">${escapeHtml(lead)}</p>
-<p class="numero" aria-label="${escapeHtml(rotuloNumero)}"><span class="numero-rotulo">${escapeHtml(rotuloNumero)}</span><span class="numero-valor">${escapeHtml(formatarNumero(total))}</span></p>
+<p class="numero" aria-label="${escapeHtml(rotuloNumero)}"><span class="numero-rotulo">${escapeHtml(rotuloNumero)}</span><span class="numero-valor">${escapeHtml(valorNumero)}</span></p>
 ${kpiLiderHtml}<p class="fonte">Referência: ${escapeHtml(competenciaRotulo)} · Fonte: <a href="${escapeHtml(fonteUrl)}">${escapeHtml(fonteNome)}</a></p>
 ${tabelaDestaques(destaquesTitulo, destaques)}
 ${ctasHtml}
@@ -13364,11 +13373,12 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.eletrificados ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
       rotuloNumero: lider
         ? rotuloKpiPrimeiroColocado(
             lider.nome,
             lider.uf,
-            "elétricos e híbridos",
+            "% elétricos e híbridos",
           )
         : "Total de veículos",
       competenciaRotulo,
@@ -13735,8 +13745,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.total ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
       rotuloNumero: lider
-        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota total")
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% de motos")
         : "Total de veículos",
       competenciaRotulo,
       fonteNome,
@@ -13885,8 +13896,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.total ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
       rotuloNumero: lider
-        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota total")
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% de motos")
         : "Total de veículos",
       competenciaRotulo,
       fonteNome,
@@ -14144,8 +14156,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.total ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
       rotuloNumero: lider
-        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota total")
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% de caminhões")
         : "Total de veículos",
       competenciaRotulo,
       fonteNome,
@@ -14298,8 +14311,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.total ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
       rotuloNumero: lider
-        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota total")
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% de caminhões")
         : "Total de veículos",
       competenciaRotulo,
       fonteNome,
@@ -14663,11 +14677,12 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.eletrificados ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
       rotuloNumero: lider
         ? rotuloKpiPrimeiroColocado(
             lider.nome,
             lider.uf,
-            "elétricos e híbridos",
+            "% elétricos e híbridos",
           )
         : "Total de veículos",
       competenciaRotulo,
@@ -14822,8 +14837,13 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.frotaAtual ?? 0,
+      valorNumeroTexto: liderPctFmt || undefined,
       rotuloNumero: lider
-        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota atual")
+        ? rotuloKpiPrimeiroColocado(
+            lider.nome,
+            lider.uf,
+            "crescimento da frota",
+          )
         : "Total de veículos",
       competenciaRotulo: periodoRotulo,
       fonteNome,
@@ -14968,8 +14988,13 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.frotaAtual ?? 0,
+      valorNumeroTexto: liderPctFmt || undefined,
       rotuloNumero: lider
-        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota atual")
+        ? rotuloKpiPrimeiroColocado(
+            lider.nome,
+            lider.uf,
+            "crescimento da frota",
+          )
         : "Total de veículos",
       competenciaRotulo: periodoRotulo,
       fonteNome,
