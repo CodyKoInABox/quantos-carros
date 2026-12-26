@@ -242,20 +242,23 @@
   }
 
   body.em-pagina .abas-ranking:not(.abas-comparar),
-  body.em-pagina .mun-nav-secoes-rolagem,
+  /* Município / destaques: trilho; favoritos usam wrap (abaixo). */
+  body.em-pagina .mun-nav-secoes:not(.fav-filtros) > .mun-nav-secoes-rolagem,
   #pagina-municipio .mun-nav-secoes-rolagem,
   body.em-pagina .lug-pilulas,
   body.em-pagina .lug-pilulas-rolagem,
   body.em-pagina .lug-nav-pills-rolagem,
   body.em-pagina .br-cat-seletor,
-  /* Presets em faixa; exclui blocos de sugestão do Comparar (lista/ul). */
-  body.em-pagina .rm-presets:not(.cmp-exemplos):not(.cmp-sugestoes-vazias):not(
+  /*
+   * Presets em faixa (exceto chips curtos de ranking marcas —
+   * wrap para não cortar "Motos exclusivas" sem indicação de rolagem).
+   */
+  body.em-pagina
+    .rm-presets:not(.cmp-exemplos):not(.cmp-sugestoes-vazias):not(
       :has(> ul)
-    ),
+    ):not(.cat-mm-filtro-chips),
   body.em-pagina .dst-temas .mun-nav-secoes-rolagem,
   body.em-pagina .dst-regioes .mun-nav-secoes-rolagem,
-  body.em-pagina .fav-filtros .mun-nav-secoes-rolagem,
-  body.em-pagina .fav-filtros-uf .mun-nav-secoes-rolagem,
   body.em-pagina .exc-raridade-chips,
   body.em-pagina .pq-chips,
   body.em-pagina .pesquisa-chips {
@@ -274,7 +277,9 @@
   }
 
   body.em-pagina .abas-ranking:not(.abas-comparar)::-webkit-scrollbar,
-  body.em-pagina .mun-nav-secoes-rolagem::-webkit-scrollbar,
+  body.em-pagina
+    .mun-nav-secoes:not(.fav-filtros)
+    > .mun-nav-secoes-rolagem::-webkit-scrollbar,
   #pagina-municipio .mun-nav-secoes-rolagem::-webkit-scrollbar,
   body.em-pagina .lug-pilulas::-webkit-scrollbar,
   body.em-pagina .lug-pilulas-rolagem::-webkit-scrollbar,
@@ -283,11 +288,9 @@
   body.em-pagina
     .rm-presets:not(.cmp-exemplos):not(.cmp-sugestoes-vazias):not(
       :has(> ul)
-    )::-webkit-scrollbar,
+    ):not(.cat-mm-filtro-chips)::-webkit-scrollbar,
   body.em-pagina .dst-temas .mun-nav-secoes-rolagem::-webkit-scrollbar,
   body.em-pagina .dst-regioes .mun-nav-secoes-rolagem::-webkit-scrollbar,
-  body.em-pagina .fav-filtros .mun-nav-secoes-rolagem::-webkit-scrollbar,
-  body.em-pagina .fav-filtros-uf .mun-nav-secoes-rolagem::-webkit-scrollbar,
   body.em-pagina .exc-raridade-chips::-webkit-scrollbar,
   body.em-pagina .pq-chips::-webkit-scrollbar,
   body.em-pagina .pesquisa-chips::-webkit-scrollbar {
@@ -298,6 +301,28 @@
   /* dst-regioes no monolito força wrap — reafirma trilho em faixa estreita. */
   body.em-pagina .dst-regioes .mun-nav-secoes-rolagem {
     flex-wrap: nowrap;
+  }
+
+  /*
+   * Faixas curtas (≤4–6 chips): wrap limpo em 360/390/540px.
+   * Todos os chips ficam 100% visíveis — sem corte nem rolagem oculta.
+   * Carros exclusivos e Motos exclusivas permanecem chips separados.
+   */
+  body.em-pagina .rm-presets.cat-mm-filtro-chips,
+  body.em-pagina .fav-filtros .mun-nav-secoes-rolagem,
+  body.em-pagina .fav-filtros-uf .mun-nav-secoes-rolagem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.45rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: visible;
+    overflow-y: visible;
+    overscroll-behavior-x: auto;
+    scrollbar-width: auto;
+    touch-action: manipulation;
+    scroll-snap-type: none;
   }
 
   body.em-pagina .aba-ranking,

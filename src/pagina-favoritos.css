@@ -53,7 +53,7 @@ html[data-tema="escuro"] .fav-comparar-rapido:hover {
   gap: 0.5rem 0.75rem;
 }
 
-/* Filtros por tipo / UF: uma linha, rolagem horizontal se precisar */
+/* Filtros por tipo / UF: poucos chips → wrap limpo (sem corte oculto) */
 .fav-filtros {
   max-width: 100%;
   min-width: 0;
@@ -61,26 +61,46 @@ html[data-tema="escuro"] .fav-comparar-rapido:hover {
 
 .fav-filtros .mun-nav-secoes-rolagem {
   display: flex;
-  flex-wrap: nowrap;
-  gap: 0.35rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  overflow-x: visible;
   max-width: 100%;
+  min-width: 0;
   padding-block: 0.15rem;
 }
 
 .fav-filtro,
 .fav-filtro-uf {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   min-height: 44px;
   min-width: 44px;
+  max-width: 100%;
   box-sizing: border-box;
 }
 
 .fav-filtros-uf {
   margin: 0 0 0.75rem;
+}
+
+/* ≤540px / 390 / 360: reforça wrap e zero overflow horizontal */
+@media (max-width: 540px) {
+  body.em-pagina .fav-filtros .mun-nav-secoes-rolagem,
+  body.em-pagina .fav-filtros-uf .mun-nav-secoes-rolagem,
+  .fav-filtros .mun-nav-secoes-rolagem,
+  .fav-filtros-uf .mun-nav-secoes-rolagem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.45rem;
+    overflow-x: visible;
+    overflow-y: visible;
+    max-width: 100%;
+    min-width: 0;
+    scrollbar-width: auto;
+    touch-action: manipulation;
+    scroll-snap-type: none;
+  }
 }
 
 /* Sem overflow horizontal em viewports estreitas (360px) */

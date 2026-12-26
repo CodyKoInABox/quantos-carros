@@ -120,6 +120,18 @@ describe("mm-ranking-ux-moderno.css (isolamento)", () => {
       /@media \(min-width:\s*641px\)[\s\S]*\.mm-podio-card-1[\s\S]*order:\s*2/s,
     );
   });
+
+  it("chips de exclusivas no mobile usam flex-wrap (Motos exclusivas 100% visível)", () => {
+    expect(css).toMatch(
+      /@media \(max-width:\s*640px\)[\s\S]*\.cat-mm-filtro-chips\.mm-ranking-ux[\s\S]*flex-wrap:\s*wrap/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*640px\)[\s\S]*\.rm-presets\.cat-mm-filtro-chips\.mm-ranking-ux[\s\S]*overflow-x:\s*visible/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*640px\)[\s\S]*\.cat-mm-filtro-chips\.mm-ranking-ux \.preset-chip[\s\S]*flex:\s*0 1 auto/s,
+    );
+  });
 });
 
 describe("marcador mm-ranking-ux na renderização", () => {

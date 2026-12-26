@@ -79,6 +79,22 @@ describe("favoritos-ux-moderno.css (isolamento)", () => {
     expect(texto).toMatch(/min-height:\s*44px/);
     expect(texto).toContain("max-width: 100%");
   });
+
+  it("faixa de abas/chips no mobile usa flex-wrap (Marcas/Modelos 100% visível)", () => {
+    const texto = css();
+    expect(texto).toMatch(
+      /\.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*flex-wrap:\s*wrap/,
+    );
+    expect(texto).toMatch(
+      /\.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*overflow-x:\s*visible/,
+    );
+    expect(texto).toMatch(
+      /@media \(max-width:\s*600px\)[\s\S]*\.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*flex-wrap:\s*wrap/s,
+    );
+    expect(texto).not.toMatch(
+      /\.fav-filtros \.mun-nav-secoes-rolagem\s*\{[^}]*flex-wrap:\s*nowrap/,
+    );
+  });
 });
 
 describe("divulgação progressiva — Limpar filtros", () => {
