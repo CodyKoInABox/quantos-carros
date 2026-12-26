@@ -1094,7 +1094,7 @@ describe("seo-meta — metadados por rota", () => {
       {
         tema: "ano-fabricacao",
         titulo: /ano de fabricação/i,
-        descricao: /ano_fabricacao|fabricação/i,
+        descricao: /fabricação/i,
         breadcrumb: "Ano de fabricação",
         url: "brasil/ano-fabricacao/",
       },
@@ -1256,7 +1256,7 @@ describe("seo-meta — metadados por rota", () => {
       {
         tema: "ano-fabricacao",
         titulo: /ano de fabricação|idade da frota/i,
-        descricao: /ano_fabricacao|fabricação/i,
+        descricao: /fabricação/i,
         breadcrumb: "Ano de fabricação",
         url: "estado/sp/ano-fabricacao/",
       },
@@ -1384,7 +1384,7 @@ describe("seo-meta — metadados por rota", () => {
       {
         tema: "ano-fabricacao",
         titulo: /ano de fabricação|idade da frota/i,
-        descricao: /ano_fabricacao|fabricação/i,
+        descricao: /fabricação/i,
         breadcrumb: "Ano de fabricação",
         url: "regiao/sudeste/ano-fabricacao/",
       },
@@ -1608,7 +1608,7 @@ describe("seo-meta — metadados por rota", () => {
       {
         tema: "ano-fabricacao",
         titulo: /ano de fabricação|idade da frota/i,
-        descricao: /ano_fabricacao|fabricação/i,
+        descricao: /fabricação/i,
         breadcrumb: "Ano de fabricação",
       },
       {

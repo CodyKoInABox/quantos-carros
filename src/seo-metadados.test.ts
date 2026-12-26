@@ -4,6 +4,7 @@ import {
   DESCRICAO_HOME_BUSCA,
   TEMAS_BRASIL_SEO,
   TEMAS_ESTADO_REGIAO_SEO,
+  TEMAS_MUNICIPIO_SEO,
   TITULO_HOME_BUSCA,
   descricaoExclusivosBusca,
   descricaoMarcaBusca,
@@ -867,6 +868,63 @@ describe("seo-metadados — canonicals estáticos de hubs territoriais", () => {
     expect(regiaoTema.url).toBe(
       "https://codykoinabox.github.io/quantos-carros/regiao/sudeste/historico/",
     );
+  });
+});
+
+describe("seo-metadados — meta descriptions temáticas sem jargão interno", () => {
+  const JARGAO_DESCRIPTION_PROIBIDO = [
+    /f_ano_fab_mod/i,
+    /ano_fabricacao/i,
+    /sem cruzar outras/i,
+    /sem inventar totais/i,
+    /outras planilhas/i,
+  ] as const;
+
+  function assertDescricaoTematicaLimpa(desc: string, rotulo: string) {
+    expect(desc.length, rotulo).toBeGreaterThanOrEqual(LIMITE_DESC_MIN);
+    expect(desc.length, rotulo).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+    for (const proibido of JARGAO_DESCRIPTION_PROIBIDO) {
+      expect(desc, `${rotulo} contém ${proibido}`).not.toMatch(proibido);
+    }
+  }
+
+  it("metaPorRota: descriptions temáticas (Brasil/estado/região/município) sem jargão de planilha", () => {
+    for (const tema of TEMAS_BRASIL_SEO) {
+      const meta = metaPorRota(lerRota(`#/brasil/${tema}`), {
+        temaBrasil: tema,
+      });
+      assertDescricaoTematicaLimpa(meta.descricao, `#/brasil/${tema}`);
+    }
+
+    for (const tema of TEMAS_ESTADO_REGIAO_SEO) {
+      const metaEstado = metaPorRota(lerRota(`#/estado/SP/${tema}`), {
+        temaEstadoRegiao: tema,
+        nomeEstado: "São Paulo",
+        uf: "SP",
+      });
+      assertDescricaoTematicaLimpa(metaEstado.descricao, `#/estado/SP/${tema}`);
+
+      const metaRegiao = metaPorRota(lerRota(`#/regiao/sudeste/${tema}`), {
+        temaEstadoRegiao: tema,
+        nomeRegiaoExclusivos: "Sudeste",
+      });
+      assertDescricaoTematicaLimpa(
+        metaRegiao.descricao,
+        `#/regiao/sudeste/${tema}`,
+      );
+    }
+
+    for (const tema of TEMAS_MUNICIPIO_SEO) {
+      const meta = metaPorRota(lerRota(`#/municipio/3550308/${tema}`), {
+        temaMunicipio: tema,
+        nomeMunicipio: "São Paulo",
+        uf: "SP",
+      });
+      assertDescricaoTematicaLimpa(
+        meta.descricao,
+        `#/municipio/3550308/${tema}`,
+      );
+    }
   });
 });
 
