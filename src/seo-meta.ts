@@ -8,6 +8,7 @@ import type { Rota } from "./rotas";
 import {
   DESCRICAO_HOME_BUSCA,
   frasesSeoPorRota,
+  indicadorRankingSeoValido,
   nomeModeloSeoSeguro,
   nomeRegiaoSeo,
   nomeUfSeo,
@@ -19,6 +20,7 @@ import {
   temaEstadoDoHash,
   temaMunicipioDoHash,
   temaRegiaoDoHash,
+  tipoRankingSeoValido,
   urlCanonicoBrasilTema,
   urlCanonicoCidade,
   urlCanonicoEstadoTema,
@@ -229,6 +231,29 @@ export function consultaPesquisaDoHash(hash: string): string {
     return (new URLSearchParams(qs).get("q") ?? "").trim();
   } catch {
     return "";
+  }
+}
+
+/**
+ * Extrai `?indicador=` / `?tipo=` de `#/ranking/municipios` ou
+ * `#/ranking/estados`. Só valores reais da SPA; desconhecidos são ignorados.
+ */
+export function filtrosRankingDoHash(
+  hash: string,
+): Pick<ContextoSeoMetadados, "indicadorRanking" | "tipoRanking"> {
+  const qs = queryDoHash(hash);
+  if (!qs) return {};
+  try {
+    const p = new URLSearchParams(qs);
+    const out: Pick<ContextoSeoMetadados, "indicadorRanking" | "tipoRanking"> =
+      {};
+    const indicador = indicadorRankingSeoValido(p.get("indicador"));
+    if (indicador) out.indicadorRanking = indicador;
+    const tipo = tipoRankingSeoValido(p.get("tipo"));
+    if (tipo) out.tipoRanking = tipo;
+    return out;
+  } catch {
+    return {};
   }
 }
 
@@ -1220,8 +1245,9 @@ function temaMunicipioValido(v: string | undefined): TemaMunicipioSeo | null {
 /**
  * Monta o contexto de frases SEO a partir da rota + extras/hash.
  * Em `#/exclusivos`, `#/pesquisa`, `#/brasil/<tema>`, `#/estado/<uf>/<tema>`,
- * `#/regiao/<slug>/<tema>` e `#/municipio/<cod>/<tema>`, deriva filtros de
- * `extras.hash` (ou `location.hash`) para título/description/OG do recorte.
+ * `#/regiao/<slug>/<tema>`, `#/municipio/<cod>/<tema>`, `#/ranking/municipios`
+ * e `#/ranking/estados`, deriva filtros de `extras.hash` (ou `location.hash`)
+ * para título/description/OG do recorte.
  */
 export function contextoSeoDeExtras(
   rota: Rota,
@@ -1320,6 +1346,19 @@ export function contextoSeoDeExtras(
         const q = consultaPesquisaDoHash(hash);
         if (q) ctx.consultaPesquisa = q;
       }
+    }
+  }
+
+  if (
+    rota.pagina === "ranking-municipios" ||
+    rota.pagina === "ranking-estados"
+  ) {
+    const hash = hashEfetivoSeo(extras);
+    if (hash) {
+      const filtros = filtrosRankingDoHash(hash);
+      if (filtros.indicadorRanking)
+        ctx.indicadorRanking = filtros.indicadorRanking;
+      if (filtros.tipoRanking) ctx.tipoRanking = filtros.tipoRanking;
     }
   }
 
