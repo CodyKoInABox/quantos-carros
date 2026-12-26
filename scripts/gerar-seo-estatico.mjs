@@ -4448,13 +4448,30 @@ function linksNav(itens) {
 }
 
 /**
+ * Rótulo do KPI `.numero` quando o valor é o do 1º colocado no ranking
+ * (não a frota total do Brasil / recorte territorial).
+ * @param {string} nome
+ * @param {string | null | undefined} uf
+ * @param {string} metrica  ex.: "automóveis", "frota total", "autos / 1.000 hab."
+ */
+export function rotuloKpiPrimeiroColocado(nome, uf, metrica) {
+  const quem =
+    uf != null && String(uf).trim() !== ""
+      ? `${nome} (${String(uf).trim()})`
+      : String(nome);
+  return `1º colocado: ${quem} — ${metrica}`;
+}
+
+/**
  * Monta HTML estático completo (sem redirect).
  * `profundidade`: níveis de `../` até a raiz do site (1 = brasil, 4 = exclusivos/…/regiao/…).
  *
- * `total` alimenta o KPI "Total de veículos" (legenda visível + aria-label) — deve
- * ser sempre o total real da frota do recorte (Brasil/UF/região/…), nunca a contagem
- * do 1º colocado nem a soma parcial de uma dimensão incompleta.
- * Para destacar o líder, use `kpiLider: { rotulo, total }` (rótulo explícito).
+ * `total` alimenta o KPI principal (legenda visível + aria-label). Em páginas
+ * territoriais / marcas / modelos, deve ser a frota real do recorte. Em
+ * `/rankings/<slug>/`, frequentemente é o valor do 1º colocado — nesse caso
+ * passe `rotuloNumero` explícito (via `rotuloKpiPrimeiroColocado`).
+ * Default de `rotuloNumero`: "Total de veículos".
+ * Para um segundo KPI de líder junto do total real, use `kpiLider: { rotulo, total }`.
  */
 export function montarHtmlPagina(pagina) {
   const {
@@ -4464,6 +4481,7 @@ export function montarHtmlPagina(pagina) {
     h1,
     lead,
     total,
+    rotuloNumero: rotuloNumeroOpt,
     kpiLider,
     competenciaRotulo,
     fonteNome,
@@ -4481,6 +4499,10 @@ export function montarHtmlPagina(pagina) {
     datasetDescricao,
     temporalCoverage,
   } = pagina;
+  const rotuloNumero =
+    typeof rotuloNumeroOpt === "string" && rotuloNumeroOpt.trim() !== ""
+      ? rotuloNumeroOpt.trim()
+      : "Total de veículos";
 
   const dataset = {
     "@type": "Dataset",
@@ -4601,7 +4623,7 @@ ${breadcrumbHtml}
 <p class="brand"><a href="${escapeHtml(homeHref)}">${escapeHtml(NOME_SITE)}</a></p>
 <h1>${escapeHtml(h1)}</h1>
 <p class="lead">${escapeHtml(lead)}</p>
-<p class="numero" aria-label="Total de veículos"><span class="numero-rotulo">Total de veículos</span><span class="numero-valor">${escapeHtml(formatarNumero(total))}</span></p>
+<p class="numero" aria-label="${escapeHtml(rotuloNumero)}"><span class="numero-rotulo">${escapeHtml(rotuloNumero)}</span><span class="numero-valor">${escapeHtml(formatarNumero(total))}</span></p>
 ${kpiLiderHtml}<p class="fonte">Referência: ${escapeHtml(competenciaRotulo)} · Fonte: <a href="${escapeHtml(fonteUrl)}">${escapeHtml(fonteNome)}</a></p>
 ${tabelaDestaques(destaquesTitulo, destaques)}
 ${ctasHtml}
@@ -11717,6 +11739,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: liderCid?.total ?? totalNacional,
+      rotuloNumero: liderCid
+        ? rotuloKpiPrimeiroColocado(liderCid.nome, liderCid.uf, "frota total")
+        : "Total de veículos no Brasil",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -11820,6 +11845,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.automoveis ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "automóveis")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -11951,6 +11979,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.total ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota total")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -12060,6 +12091,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider ? Math.round(lider.taxa) : 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "autos / 1.000 hab.")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -12152,6 +12186,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.automoveis ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "automóveis")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -12255,6 +12292,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider ? Math.round(lider.taxa) : 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "autos / 1.000 hab.")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -12386,6 +12426,13 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider ? Math.round(lider.taxa) : 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(
+            lider.nome,
+            lider.uf,
+            "veículos / 1.000 hab.",
+          )
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -12493,6 +12540,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.motocicletas ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "motocicletas")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -12618,6 +12668,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider ? Math.round(lider.taxa) : 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "motos / 1.000 hab.")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -12723,6 +12776,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.caminhoes ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "caminhões")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -12824,6 +12880,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.caminhonetes ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "caminhonetes")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -12924,6 +12983,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.onibus ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "ônibus")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -13046,6 +13108,13 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.eletrificados ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(
+            lider.nome,
+            lider.uf,
+            "elétricos e híbridos",
+          )
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -13172,6 +13241,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.motocicletas ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "motocicletas")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -13279,6 +13351,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider ? Math.round(lider.taxa) : 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "motos / 1.000 hab.")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -13403,6 +13478,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.total ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota total")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -13550,6 +13628,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.total ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota total")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -13672,6 +13753,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.caminhoes ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "caminhões")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -13803,6 +13887,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.total ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota total")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -13954,6 +14041,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.total ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota total")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -14076,6 +14166,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.caminhonetes ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "caminhonetes")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -14194,6 +14287,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.onibus ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "ônibus")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -14318,6 +14414,13 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.eletrificados ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(
+            lider.nome,
+            lider.uf,
+            "elétricos e híbridos",
+          )
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -14469,6 +14572,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.frotaAtual ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota atual")
+        : "Total de veículos",
       competenciaRotulo: periodoRotulo,
       fonteNome,
       fonteUrl,
@@ -14612,6 +14718,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.frotaAtual ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "frota atual")
+        : "Total de veículos",
       competenciaRotulo: periodoRotulo,
       fonteNome,
       fonteUrl,
@@ -14771,6 +14880,9 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.total ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, null, "frota")
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
@@ -14945,6 +15057,13 @@ export function gerarSeoEstatico({
       h1,
       lead,
       total: lider?.total ?? 0,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(
+            `${lider.marcaNome} ${lider.nome}`,
+            null,
+            "frota",
+          )
+        : "Total de veículos",
       competenciaRotulo,
       fonteNome,
       fonteUrl,
