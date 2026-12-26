@@ -30,6 +30,7 @@ import {
   jsonLdBreadcrumb,
   jsonLdWebPage,
   limparFinalSeo,
+  metaDocumentEstado,
   metaPorRota,
   metaSeoValida,
   montarWebSiteJsonLd,
@@ -38,6 +39,7 @@ import {
   textoSeoLimpo,
   tituloDocumentCompararCidades,
   tituloDocumentCompararModelos,
+  tituloDocumentEstado,
   tituloDocumentPesquisa,
   tituloDocumentRankingMm,
   tituloDocumentRankingTerritorio,
@@ -1662,6 +1664,85 @@ describe("seo-meta — metadados por rota", () => {
       indicadorMunicipiosEstado: "eletricos-pct",
       municipiosEstadoOrdemAsc: true,
     });
+  });
+
+  it("document.title após render de #/estado/<UF> respeita ?indicador=idade-media|eletricos-pct", () => {
+    const genericoSp = /^São Paulo \(SP\)\s*[–—-]\s*Quantos Carros$/u;
+    const hub = tituloDocumentEstado("SP", {
+      hash: "#/estado/SP",
+      nomeEstado: "São Paulo",
+    });
+    expect(hub).toMatch(/Quantos carros tem em SP/i);
+    expect(hub).not.toMatch(genericoSp);
+    expect(hub).toBe(
+      metaPorRota(lerRota("#/estado/SP"), { nomeEstado: "São Paulo" }).titulo,
+    );
+
+    const casos: { hash: string; titulo: RegExp; anti?: RegExp }[] = [
+      {
+        hash: "#/estado/SP?indicador=idade-media",
+        titulo: /frota mais antiga/i,
+        anti: /nova/i,
+      },
+      {
+        hash: "#/estado/SP?indicador=idade-media&ord=valor-asc",
+        titulo: /frota mais nova/i,
+        anti: /antiga/i,
+      },
+      {
+        hash: "#/estado/SP?indicador=idade-media&ord=valor-desc",
+        titulo: /frota mais antiga/i,
+        anti: /nova/i,
+      },
+      {
+        hash: "#/estado/SP?indicador=eletricos-pct",
+        titulo: /elétrico/i,
+        anti: /menor/i,
+      },
+      {
+        hash: "#/estado/SP?indicador=eletricos-pct&ord=valor-asc",
+        titulo: /menor|proporção|%/i,
+      },
+    ];
+
+    for (const c of casos) {
+      // main.ts aplica SEO; a página reafirma o título ao terminar o render.
+      const doc = { title: "", querySelector: () => null };
+      atualizarMetaPorRota(lerRota("#/estado/SP"), doc, {
+        hash: c.hash,
+        nomeEstado: "São Paulo",
+      });
+      expect(doc.title, c.hash + " (meta)").toMatch(c.titulo);
+      if (c.anti) expect(doc.title, c.hash + " (meta)").not.toMatch(c.anti);
+      expect(doc.title, c.hash).not.toMatch(genericoSp);
+
+      const aposRender = tituloDocumentEstado("SP", {
+        hash: c.hash,
+        nomeEstado: "São Paulo",
+      });
+      expect(aposRender, c.hash + " (após render)").toBe(doc.title);
+      expect(aposRender, c.hash).toMatch(c.titulo);
+      if (c.anti) expect(aposRender, c.hash).not.toMatch(c.anti);
+      expect(aposRender, c.hash).not.toMatch(genericoSp);
+
+      // aplicarMetaSeo pós-render (como pagina-regiao-estado) mantém sync.
+      const meta = metaDocumentEstado("SP", {
+        hash: c.hash,
+        nomeEstado: "São Paulo",
+      });
+      expect(meta.titulo).toBe(aposRender);
+      aplicarMetaSeo(meta, doc);
+      expect(doc.title, c.hash + " (aplicarMetaSeo)").toBe(aposRender);
+    }
+
+    // Página do estado usa helper SEO (não sobrescreve o hub com tituloPagina).
+    const pagina = lerRaiz("src/pagina-regiao-estado.ts");
+    expect(pagina).toContain("metaDocumentEstado");
+    expect(pagina).toContain("aplicarMetaSeo");
+    expect(pagina).toContain("sincronizarSeoEstado");
+    expect(pagina).toMatch(
+      /lugar\.tipo\s*===\s*"estado"[\s\S]*metaDocumentEstado/,
+    );
   });
 
   it("#/municipio/3550308/<tema> personaliza título, description, canonical da cidade e breadcrumb", () => {

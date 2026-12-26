@@ -46,6 +46,7 @@ import { botaoCopiarLink } from "./copiar-link";
 import { conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoTerritorio } from "./copiar-resumo-paginas";
 import { rotuloBreadcrumbEstadoRegiaoTema } from "./seo-metadados";
+import { aplicarMetaSeo, metaDocumentEstado } from "./seo-meta";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { ligarCartaoImagem } from "./cartao-imagem-botao";
@@ -1484,6 +1485,14 @@ export function montarTabelaMunicipiosEstado(
 
   let cargaDimSeq = 0;
 
+  /** SEO de `#/estado/<UF>?indicador=` / `?ord=` após replaceState (sem hashchange). */
+  const sincronizarSeoEstado = () => {
+    if (escopo.tipo !== "estado") return;
+    aplicarMetaSeo(
+      metaDocumentEstado(escopo.uf, { hash: window.location.hash }),
+    );
+  };
+
   const sincronizarUrl = () => {
     if (estado.indicador) {
       sincronizarUrlMunicipiosLugar(escopoUrl, estado.texto, {
@@ -1728,6 +1737,7 @@ export function montarTabelaMunicipiosEstado(
     estado.indicador = indicador;
     estado.direcaoValor = direcao;
     sincronizarUrl();
+    sincronizarSeoEstado();
     if (mapaProntoParaIndicador(indicador)) {
       resetLimite();
       redesenhar(indicador);
@@ -1741,6 +1751,7 @@ export function montarTabelaMunicipiosEstado(
     estado.ordem = ordem;
     estado.carregandoDim = false;
     sincronizarUrl();
+    sincronizarSeoEstado();
     resetLimite();
     redesenhar(ordem);
   };
@@ -3798,7 +3809,17 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       "afterbegin",
       `<h3 class="lug-resumo-titulo">Em resumo</h3>`,
     );
-  document.title = tituloPagina(titulo);
+  // Estado: preserva SEO dinâmico (?indicador= / tema path). Região: título curto.
+  if (lugar.tipo === "estado") {
+    aplicarMetaSeo(
+      metaDocumentEstado(lugar.chave, {
+        hash: window.location.hash,
+        nomeEstado: lugar.nome,
+      }),
+    );
+  } else {
+    document.title = tituloPagina(titulo);
+  }
   ligarNavSecoesTerritorio(container);
   ligarMaisAcoesLugar(container);
   ligarPaineisImpressaoLugar(container);
