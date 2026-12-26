@@ -13,7 +13,8 @@
  *   /marca/<marca-slug>/<uf>/  (curadoria Marca × Estado; uf em minúsculas)
  *   /marca/<marca-slug>/regiao/<regiao>/  (curadoria Marca × Região IBGE)
  *   /exclusivos/carros/  /exclusivos/motos/  /rankings/  /comparar/
- *   /rankings/cidades-mais-carros/  /rankings/carros-por-habitante/
+ *   /rankings/cidades-mais-carros/  /rankings/cidades-menos-carros/
+ *   /rankings/carros-por-habitante/
  *   /rankings/estados-mais-carros/  /rankings/estados-carros-por-habitante/
  *   /rankings/cidades-mais-motos/  /rankings/motos-por-habitante/
  *   /rankings/estados-mais-motos/  /rankings/estados-motos-por-habitante/
@@ -913,6 +914,29 @@ export function topMunicipiosPorAutomoveis(
         b.automoveis - a.automoveis ||
         a.codigo.localeCompare(b.codigo) ||
         a.nome.localeCompare(b.nome, "pt-BR"),
+    )
+    .slice(0, topN);
+}
+
+/**
+ * Top N municípios com menor frota total registrada (coluna TOTAL).
+ * Mesmo critério de `#/ranking/municipios?ord=valor-asc` com
+ * `indicador: "total"`, `tipo: "TOTAL"` em `src/ranking-municipios.ts`
+ * (`ordenarLinhasRankingMunicipios` com `ordem: { coluna: "valor", crescente: true }`).
+ * Exige frota TOTAL > 0; ordenação crescente (desempate estável: nome A–Z,
+ * depois código IBGE — igual à SPA).
+ */
+export function topMunicipiosPorMenorFrotaTotal(
+  lista,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  return [...lista]
+    .filter((c) => (Number(c.total) || 0) > 0)
+    .sort(
+      (a, b) =>
+        (Number(a.total) || 0) - (Number(b.total) || 0) ||
+        a.nome.localeCompare(b.nome, "pt-BR") ||
+        a.codigo.localeCompare(b.codigo),
     )
     .slice(0, topN);
 }
@@ -1828,6 +1852,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
     {
       href: `${prefix}cidades-mais-carros/`,
       rotulo: "Cidades com mais carros",
+    },
+    {
+      href: `${prefix}cidades-menos-carros/`,
+      rotulo: "Cidades com menos carros",
     },
     {
       href: `${prefix}carros-por-habitante/`,
@@ -4722,6 +4750,8 @@ export function gerarSeoEstatico({
     colunas,
   });
   const rankingCidadesAutos = topMunicipiosPorAutomoveis(municipiosFrota);
+  const rankingCidadesMenosCarros =
+    topMunicipiosPorMenorFrotaTotal(municipiosFrota);
   const rankingCidadesMotos = topMunicipiosPorMotocicletas(municipiosFrota);
   const rankingCidadesCaminhoes = topMunicipiosPorCaminhoes(municipiosFrota);
   const rankingCidadesCaminhonetes =
@@ -11788,6 +11818,143 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/cidades-menos-carros/ ———
+  {
+    // Não força `/cidade/<slug>/` via codigosExtra: o Top 50 de menor frota
+    // concentra municípios fora do top de frota; a tabela usa
+    // `#/municipio/<cod>` quando não há página estática (igual ao
+    // fallback de crescimento / elétricos / proporção).
+    const lista = rankingCidadesMenosCarros.map((c) => {
+      const slug = slugPorCodigo.get(c.codigo);
+      const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        slug: slug ?? null,
+        href: temPagina
+          ? `../../cidade/${slug}/`
+          : `../../#/municipio/${c.codigo}`,
+      };
+    });
+    const lider = lista[0];
+    const h1 = "Cidades com menos carros do Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios com menor frota total registrada em ${competenciaRotulo} (SENATRAN). Critério idêntico a #/ranking/municipios?ord=valor-asc (indicador frota total, tipo TOTAL, ordem crescente por valor): coluna TOTAL — desempate por nome A–Z e código IBGE. Sem cruzar outras planilhas; população IBGE entra só como coluna informativa na tabela.`;
+    const descricao = lider
+      ? `Cidades com menos carros (${competenciaRotulo}): ${lider.nome} (${lider.uf}) tem a menor frota, com ${formatarNumero(lider.total)} veículos.`
+      : `Cidades com menos carros do Brasil — menores frotas (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-menos-carros/`;
+    const titulo =
+      "Cidades com menos carros do Brasil — menores frotas registradas | Quantos Carros";
+    const destaques = lista.map((c, i) => ({
+      rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+      total: c.total,
+      quantidade: `${formatarNumero(c.total)} frota · ${formatarNumero(c.automoveis)} autos · ${formatarNumero(c.motocicletas)} motos · ${formatarNumero(c.populacao)} hab.`,
+      href: c.href,
+    }));
+    const faq = [
+      {
+        pergunta: "Qual cidade tem a menor frota de veículos no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) tem a menor frota total registrada, com ${formatarNumero(lider.total)} veículos (${formatarNumero(lider.automoveis)} automóveis e ${formatarNumero(lider.motocicletas)} motocicletas; população IBGE ${formatarNumero(lider.populacao)}).`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros monta o ranking de cidades com menos carros?",
+        resposta: `Usamos exatamente o mesmo critério de #/ranking/municipios?ord=valor-asc: frota total (coluna TOTAL da SENATRAN) em ordem crescente, com desempate por nome do município (A–Z) e código IBGE. O mês de referência é ${competenciaRotulo}. Automóveis, motocicletas e população IBGE aparecem na tabela só como contexto — não entram no critério de ordenação. Não cruzamos outras planilhas.`,
+      },
+      {
+        pergunta: "O ranking usa a frota total ou só automóveis?",
+        resposta:
+          "A ordenação usa a frota total registrada (coluna TOTAL), não só automóveis. É o inverso do painel padrão de municípios ordenado por valor decrescente — aqui `ord=valor-asc`.",
+      },
+      {
+        pergunta: "Posso abrir o ranking interativo de menor frota?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de menor frota total por município para `#/ranking/municipios?ord=valor-asc`.",
+      },
+    ];
+    const linksOutrosRankCidadesMenosCarros = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../cidades-mais-carros/",
+        rotulo: "Cidades com mais carros",
+      },
+      {
+        href: "../carros-por-habitante/",
+        rotulo: "Carros por habitante",
+      },
+      {
+        href: "../estados-mais-carros/",
+        rotulo: "Estados com mais carros",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-menos-carros") &&
+          !l.href.includes("cidades-mais-carros") &&
+          l.href !== "../carros-por-habitante/" &&
+          l.href !== "../estados-mais-carros/",
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/municipios?ord=valor-asc",
+          rotulo:
+            "Abrir ranking interativo de menor frota total por município →",
+        },
+      ],
+      destaquesTitulo: "Top municípios com menor frota total registrada",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Cidades com menos carros", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesMenosCarros,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios?ord=valor-asc",
+            rotulo: "Painel de municípios (menor frota)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesMenosCarros,
+      ),
+      faq,
+      datasetNome: `Cidades com menos carros do Brasil — menores frotas registradas (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-menos-carros/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/carros-por-habitante/ ———
   {
     const lista = rankingCidadesPorHab
@@ -15244,6 +15411,10 @@ export function gerarSeoEstatico({
         rotulo: "Tipos de veículo",
       },
       { href: "../rankings/", rotulo: "Rankings de cidades e estados" },
+      {
+        href: "../rankings/cidades-menos-carros/",
+        rotulo: "Cidades com menos carros",
+      },
       {
         href: "../rankings/estados-carros-por-habitante/",
         rotulo: "Estados: carros por habitante",
