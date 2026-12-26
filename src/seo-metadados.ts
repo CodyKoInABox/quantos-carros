@@ -216,10 +216,10 @@ export type FrasesSeo = {
   hash: string;
   /**
    * URL canônica absoluta (path estático). Quando ausente, deriva de
-   * `URL_SITE + hash` (SPA). Hubs `#/brasil`, `#/estado/<uf>` e
-   * `#/regiao/<slug>` apontam para `/brasil/`, `/estado/<uf>/` e
-   * `/regiao/<slug>/`. Temas `#/brasil/<tema>` apontam para
-   * `/brasil/<tema>/`.
+   * `URL_SITE + hash` (SPA). Hubs `#/brasil`, `#/estado/<uf>`,
+   * `#/regiao/<slug>`, `#/pesquisa` e `#/comparar` apontam para
+   * `/brasil/`, `/estado/<uf>/`, `/regiao/<slug>/`, `/pesquisa/` e
+   * `/comparar/`. Temas `#/brasil/<tema>` apontam para `/brasil/<tema>/`.
    */
   url?: string;
   /** Alias de `titulo` para Open Graph. */
@@ -1422,6 +1422,18 @@ export function hashPesquisaSeo(
 }
 
 /**
+ * URL canônica do hub `#/pesquisa` sem `?q=` nem filtros estruturados.
+ * Ex.: `https://…/quantos-carros/pesquisa/`.
+ * Com consulta ou filtro ativo → `undefined` (canonical permanece hash SPA).
+ */
+export function urlCanonicoPesquisaSeo(
+  ctxOuConsulta: ContextoSeoMetadados | string = {},
+): string | undefined {
+  if (hashPesquisaSeo(ctxOuConsulta) !== "#/pesquisa") return undefined;
+  return `${URL_SITE}pesquisa/`;
+}
+
+/**
  * Indicadores de ranking territorial refletidos no SEO (`?indicador=`).
  * Espelha chaves reais de `INDICADORES` / `tipo-pct` em `ranking-municipios`
  * (exceto `total`, que é o padrão sem query).
@@ -1602,10 +1614,10 @@ export function rankingFiltroExtraDoHash(
  * - `tipo=caminhao|caminhonete|onibus` → `cidades-mais-{caminhoes,caminhonetes,onibus}`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - `indicador=crescimento` → `cidades-crescimento-frota` / `estados-crescimento-frota`
- * - `indicador=motos-pct` (só estados) → `estados-proporcao-motos`
+ * - `indicador=motos-pct` → `cidades-proporcao-motos` / `estados-proporcao-motos`
  * - estados: espelhos em `estados-mais-*` / `estados-*-por-habitante`
  *
- * Fora de escopo (PR paralelo): `cidades-proporcao-motos`.
+ * Fora de escopo (PR paralelo): `estados-proporcao-caminhoes`.
  */
 export function urlCanonicoRankingTerritorioSeo(
   escopo: "municipios" | "estados",
@@ -1619,10 +1631,9 @@ export function urlCanonicoRankingTerritorioSeo(
   }
 
   if (indicador === "motos-pct") {
-    // Municípios: página estática ainda não mapeada aqui (PR paralelo).
-    return escopo === "estados"
-      ? `${URL_SITE}rankings/estados-proporcao-motos/`
-      : undefined;
+    return escopo === "municipios"
+      ? `${URL_SITE}rankings/cidades-proporcao-motos/`
+      : `${URL_SITE}rankings/estados-proporcao-motos/`;
   }
 
   if (indicador === "crescimento") {
@@ -2263,6 +2274,21 @@ export function hashCompararCidadesSeo(
 }
 
 /**
+ * URL canônica do hub `#/comparar` (aba padrão de cidades sem duelo).
+ * Ex.: `https://…/quantos-carros/comparar/`.
+ * Com ≥2 códigos IBGE em `?cidades=` ou outras abas → `undefined`
+ * (canonical permanece hash SPA).
+ */
+export function urlCanonicoCompararSeo(
+  aba: string = "cidades",
+  codigos: readonly string[] | null | undefined = [],
+): string | undefined {
+  if (aba !== "cidades") return undefined;
+  if (hashCompararCidadesSeo(codigos) !== "#/comparar") return undefined;
+  return `${URL_SITE}comparar/`;
+}
+
+/**
  * Título natural de duelo de cidades (`?cidades=` com ≥2 resolvidas).
  * Sem duelo real → `null` (chamador usa o hub da aba).
  */
@@ -2571,10 +2597,12 @@ export function frasesSeoPorRota(
     }
     case "pesquisa": {
       // `?q=` tem prioridade; sem q, filtros estruturados (marca/modelo/tipo/local).
+      // Hub vazio → `/pesquisa/`; com consulta/filtro → hash SPA.
       return pack(
         tituloPesquisaBusca(ctx),
         descricaoPesquisaBusca(ctx),
         hashPesquisaSeo(ctx),
+        urlCanonicoPesquisaSeo(ctx),
       );
     }
     case "favoritos":
@@ -2697,6 +2725,7 @@ export function frasesSeoPorRota(
           : abaSeo
             ? hashCompararSeo(abaSeo, itensDuelo)
             : hashHub;
+      // Hub cidades vazio → `/comparar/`; duelo / outras abas → hash SPA.
       return pack(
         tituloDuelo ??
           tituloDentroDoLimite(
@@ -2712,6 +2741,7 @@ export function frasesSeoPorRota(
           descricoesAba[rota.aba] ??
           "Compare a frota de carros no Brasil lado a lado com dados oficiais da SENATRAN.",
         hashCanonico,
+        urlCanonicoCompararSeo(rota.aba, codigosCidades),
       );
     }
     case "marca": {

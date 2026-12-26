@@ -36,9 +36,11 @@ import {
   rankingFiltroExtraDoHash,
   urlCanonicoBrasil,
   urlCanonicoBrasilTema,
+  urlCanonicoCompararSeo,
   urlCanonicoEstado,
   urlCanonicoEstadoTema,
   urlCanonicoExclusivosSeo,
+  urlCanonicoPesquisaSeo,
   urlCanonicoRankingMmSeo,
   urlCanonicoRankingTerritorioSeo,
   urlCanonicoRegiao,
@@ -519,6 +521,9 @@ describe("seo-metadados — pesquisa com ?q=", () => {
     const f = frasesSeoPorRota(lerRota("#/pesquisa"), { consultaPesquisa: "" });
     expect(f.titulo).toMatch(/Pesquisar quantos carros tem/i);
     expect(f.hash).toBe("#/pesquisa");
+    expect(f.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/pesquisa/",
+    );
     expect(tituloPesquisaBusca("   ")).toMatch(/Pesquisar quantos carros tem/i);
     expect(descricaoPesquisaBusca("")).toMatch(/sem cruzamentos/);
     expect(hashPesquisaSeo("")).toBe("#/pesquisa");
@@ -1023,6 +1028,13 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-crescimento-frota/",
     );
     expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "motos-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-motos/",
+    );
+    expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "motos-pct",
       }),
@@ -1030,6 +1042,14 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-motos/",
     );
     // `motos-pct` zera tipo (SO_TOTAL) — `tipo=` no hash não muda o canonical.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "motos-pct",
+        tipoRanking: "caminhao",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-motos/",
+    );
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "motos-pct",
@@ -1089,10 +1109,10 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
-    // Municípios · motos-pct: página estática em PR paralelo — mantém SPA.
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         indicadorRanking: "motos-pct",
+        rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
     expect(
@@ -1177,6 +1197,18 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(true);
     expect(
       rankingFiltroExtraDoHash(
+        "#/ranking/municipios?indicador=motos-pct",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?indicador=motos-pct&uf=sp",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
         "#/ranking/estados?indicador=motos-pct",
         "territorio",
       ),
@@ -1193,6 +1225,76 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(rankingFiltroExtraDoHash("#/ranking?tipo=modelos", "mm")).toBe(
       false,
     );
+  });
+});
+
+describe("seo-metadados — canonicals estáticos de pesquisa e comparar", () => {
+  it("hub #/pesquisa sem q/filtros aponta para /pesquisa/", () => {
+    expect(urlCanonicoPesquisaSeo()).toBe(
+      "https://codykoinabox.github.io/quantos-carros/pesquisa/",
+    );
+    expect(urlCanonicoPesquisaSeo("")).toBe(
+      "https://codykoinabox.github.io/quantos-carros/pesquisa/",
+    );
+    expect(urlCanonicoPesquisaSeo({ consultaPesquisa: "   " })).toBe(
+      "https://codykoinabox.github.io/quantos-carros/pesquisa/",
+    );
+    const f = frasesSeoPorRota(lerRota("#/pesquisa"));
+    expect(f.hash).toBe("#/pesquisa");
+    expect(f.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/pesquisa/",
+    );
+  });
+
+  it("pesquisa com q= ou filtros estruturados mantém hash SPA", () => {
+    expect(urlCanonicoPesquisaSeo("Ferrari")).toBeUndefined();
+    expect(urlCanonicoPesquisaSeo({ consultaPesquisa: "gol" })).toBeUndefined();
+    expect(
+      urlCanonicoPesquisaSeo({ marcaPesquisa: "ferrari" }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoPesquisaSeo({ tipoPesquisa: "caminhao" }),
+    ).toBeUndefined();
+    expect(urlCanonicoPesquisaSeo({ localPesquisa: "uf:sp" })).toBeUndefined();
+    expect(
+      frasesSeoPorRota(lerRota("#/pesquisa"), {
+        marcaPesquisa: "ferrari",
+        localPesquisa: "uf:sp",
+        nomeMarca: "Ferrari",
+        nomeEstado: "São Paulo",
+        uf: "SP",
+      }).url,
+    ).toBeUndefined();
+  });
+
+  it("hub #/comparar (cidades vazio) aponta para /comparar/", () => {
+    expect(urlCanonicoCompararSeo()).toBe(
+      "https://codykoinabox.github.io/quantos-carros/comparar/",
+    );
+    expect(urlCanonicoCompararSeo("cidades", [])).toBe(
+      "https://codykoinabox.github.io/quantos-carros/comparar/",
+    );
+    expect(urlCanonicoCompararSeo("cidades", ["3550308"])).toBe(
+      "https://codykoinabox.github.io/quantos-carros/comparar/",
+    );
+    const f = frasesSeoPorRota(lerRota("#/comparar"));
+    expect(f.hash).toBe("#/comparar");
+    expect(f.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/comparar/",
+    );
+  });
+
+  it("comparar com duelo ou outras abas mantém hash SPA", () => {
+    expect(
+      urlCanonicoCompararSeo("cidades", ["3550308", "3304557"]),
+    ).toBeUndefined();
+    expect(urlCanonicoCompararSeo("estados")).toBeUndefined();
+    expect(urlCanonicoCompararSeo("marcas")).toBeUndefined();
+    expect(urlCanonicoCompararSeo("modelos")).toBeUndefined();
+    expect(frasesSeoPorRota(lerRota("#/comparar/estados")).url).toBeUndefined();
+    expect(
+      frasesSeoPorRota(lerRota("#/comparar?cidades=3550308,3304557")).url,
+    ).toBeUndefined();
   });
 });
 

@@ -49,9 +49,11 @@ import {
   urlCanonicoBrasil,
   urlCanonicoBrasilTema,
   urlCanonicoCidade,
+  urlCanonicoCompararSeo,
   urlCanonicoEstado,
   urlCanonicoEstadoTema,
   urlCanonicoExclusivosSeo,
+  urlCanonicoPesquisaSeo,
   urlCanonicoRankingMmSeo,
   urlCanonicoRankingTerritorioSeo,
   urlCanonicoRegiao,
@@ -1155,7 +1157,10 @@ export function breadcrumbPorRota(
     case "pesquisa": {
       const itens: ItemBreadcrumb[] = [
         inicio,
-        { nome: "Pesquisa", url: urlHash("#/pesquisa") },
+        {
+          nome: "Pesquisa",
+          url: urlCanonicoPesquisaSeo() ?? urlHash("#/pesquisa"),
+        },
       ];
       const ctx = contextoSeoDeExtras(rota, extras);
       const rotuloRecorte = rotuloBreadcrumbPesquisaRecorte(ctx);
@@ -1258,7 +1263,10 @@ export function breadcrumbPorRota(
       };
       const itens: ItemBreadcrumb[] = [
         inicio,
-        { nome: "Comparar", url: urlHash("#/comparar") },
+        {
+          nome: "Comparar",
+          url: urlCanonicoCompararSeo() ?? urlHash("#/comparar"),
+        },
       ];
       if (rota.aba !== "cidades") {
         itens.push({
