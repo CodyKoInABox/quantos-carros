@@ -945,6 +945,30 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     );
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "por-mil",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-veiculos-por-habitante/",
+    );
+    // `tipo=total` vira null no recorte — mesmo canonical da frota total.
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "por-mil",
+        tipoRanking: "total",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-veiculos-por-habitante/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "por-mil",
+        tipoRanking: "automovel",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-carros-por-habitante/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
         tipoRanking: "motocicleta",
       }),
     ).toBe(
@@ -953,6 +977,14 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "motocicletas-por-mil",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-motos-por-habitante/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "por-mil",
+        tipoRanking: "motocicleta",
       }),
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-motos-por-habitante/",
@@ -1197,6 +1229,31 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         indicadorRanking: "por-mil",
       }),
     ).toBeUndefined();
+    // por-mil + tipo sem página estática → SPA (não cai em veiculos-por-habitante).
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "por-mil",
+        tipoRanking: "caminhao",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "por-mil",
+        tipoRanking: "onibus",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "por-mil",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "por-mil",
+        rankingOrdemAsc: true,
+      }),
+    ).toBeUndefined();
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         tipoRanking: "utilitario",
@@ -1215,6 +1272,24 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/municipios?uf=sp&tipo=caminhao",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=por-mil",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=por-mil&regiao=sudeste",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?indicador=por-mil&ord=asc",
         "territorio",
       ),
     ).toBe(true);
