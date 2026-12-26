@@ -580,6 +580,19 @@ describe("CSS da página favoritos", () => {
     expect(moderno).toContain(".fav-vazio");
     expect(moderno).toMatch(/@media \(prefers-reduced-motion:\s*reduce\)/);
     expect(moderno).toMatch(/@media print[\s\S]*\.df-fav-barra/);
+    /* .df-ui .fav-filtros… é mais específica que .fav-filtros… — não pode forçar nowrap. */
+    expect(moderno).toMatch(
+      /\.df-ui \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(moderno).toMatch(
+      /\.df-ui \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?overflow-x:\s*visible/,
+    );
+    expect(moderno).not.toMatch(
+      /\.df-ui \.fav-filtros \.mun-nav-secoes-rolagem\s*,[\s\S]*?\{[^}]*flex-wrap:\s*nowrap/,
+    );
+    expect(moderno).not.toMatch(
+      /\.df-ui \.fav-filtros \.mun-nav-secoes-rolagem\s*\{[^}]*flex-wrap:\s*nowrap/,
+    );
     expect(fav).toMatch(/@media \(max-width:\s*360px\)/);
     expect(fav).toMatch(/prefers-reduced-motion:\s*reduce/);
     expect(fav).toMatch(/@media print[\s\S]*\.fav-comparar-rapido/);
