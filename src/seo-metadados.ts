@@ -269,6 +269,24 @@ export type ContextoSeoMetadados = {
    * já resolvidos da base). Sem nomes reais → hub (nunca inventar).
    */
   cidadesComparar?: CidadeCompararSeo[];
+  /**
+   * Indicador da tabela de municípios em `#/estado/<UF>?indicador=`
+   * (`idade-media` | `eletricos-pct`). Só na página do estado (sem tema
+   * path); ausente = hub de frota total. Canonical permanece
+   * `/estado/<uf>/`.
+   */
+  indicadorMunicipiosEstado?: IndicadorMunicipiosEstadoSeo;
+  /**
+   * `#/estado/<UF>?indicador=…&ord=valor-asc` — menores primeiro
+   * (idade-media → frota mais nova; eletricos-pct → menor %).
+   * Padrão SPA sem `ord` = `valor` desc (frota mais antiga / maior %).
+   */
+  municipiosEstadoOrdemAsc?: boolean;
+  /**
+   * `#/estado/<UF>?indicador=…&ord=valor-desc` explícito — mesmos
+   * critérios do padrão (desc). Reflete `ord` no hash SEO do CTA.
+   */
+  municipiosEstadoOrdemDesc?: boolean;
 };
 
 /** Município resolvido para SEO de `#/comparar?cidades=`. */
@@ -1612,6 +1630,126 @@ export type IndicadorRankingSeo =
   | "eletricos-pct"
   | "idade-media"
   | "tipo-pct";
+
+/**
+ * Indicadores da tabela de municípios em `#/estado/<UF>?indicador=`
+ * (`municipios-estado.ts`). Só `idade-media` e `eletricos-pct`.
+ */
+export type IndicadorMunicipiosEstadoSeo = "idade-media" | "eletricos-pct";
+
+/** Aceita só os indicadores reais da tabela de `#/estado/<UF>`. */
+export function indicadorMunicipiosEstadoSeoValido(
+  bruto: string | null | undefined,
+): IndicadorMunicipiosEstadoSeo | null {
+  const s = (bruto ?? "").trim().toLowerCase();
+  if (s === "idade-media" || s === "eletricos-pct") return s;
+  return null;
+}
+
+/**
+ * Hash SPA de `#/estado/<UF>` com `?indicador=` / `?ord=` da tabela de
+ * municípios. Sem indicador → hub `#/estado/<UF>`.
+ * Padrão SPA = `valor` desc (omite `ord`); `ord=valor-asc` / `valor-desc`
+ * só entram quando explicitados no contexto.
+ */
+export function hashEstadoMunicipiosSeo(
+  uf: string,
+  ctx: ContextoSeoMetadados = {},
+): string {
+  const u = uf.trim().toUpperCase();
+  const ind = indicadorMunicipiosEstadoSeoValido(ctx.indicadorMunicipiosEstado);
+  if (!ind) return `#/estado/${u}`;
+  const p = new URLSearchParams();
+  p.set("indicador", ind);
+  if (ctx.municipiosEstadoOrdemAsc) p.set("ord", "valor-asc");
+  else if (ctx.municipiosEstadoOrdemDesc) p.set("ord", "valor-desc");
+  return `#/estado/${u}?${p.toString()}`;
+}
+
+/**
+ * Título natural de `#/estado/<UF>?indicador=idade-media|eletricos-pct`.
+ * Padrão / `ord=valor-desc` = frota mais antiga / maior %; `ord=valor-asc`
+ * = frota mais nova / menor %. Sem indicador → `null` (hub genérico).
+ */
+export function tituloMunicipiosEstadoBusca(
+  uf: string,
+  ctx: ContextoSeoMetadados = {},
+): string | null {
+  const ind = indicadorMunicipiosEstadoSeoValido(ctx.indicadorMunicipiosEstado);
+  if (!ind) return null;
+  const u = uf.trim().toUpperCase();
+  const nome = ctx.nomeEstado?.trim() || nomeUfSeo(u);
+  const lugarNome = nome ? `${nome} (${u})` : u;
+  const prep = preposicaoEmUfSeo(u);
+  const asc = Boolean(ctx.municipiosEstadoOrdemAsc);
+
+  if (ind === "idade-media") {
+    const alvo = asc ? "nova" : "antiga";
+    return tituloDentroDoLimite(
+      `Cidades com frota mais ${alvo} ${prep} ${lugarNome}`,
+      `Cidades com a frota mais ${alvo} ${prep} ${lugarNome}`,
+      `Cidades com a frota mais ${alvo} ${prep} ${u}`,
+      `Cidades com frota mais ${alvo} ${prep} ${u}`,
+      `Frota mais ${alvo} por município ${prep} ${u}`,
+    );
+  }
+
+  // eletricos-pct
+  if (asc) {
+    return tituloDentroDoLimite(
+      `Menor proporção de elétricos ${prep} ${lugarNome}`,
+      `Cidades com menor proporção de elétricos ${prep} ${u}`,
+      `Cidades com menor % de elétricos ${prep} ${u}`,
+      `Menor % de elétricos ${prep} ${u}`,
+    );
+  }
+  return tituloDentroDoLimite(
+    `Maior % de elétricos/híbridos ${prep} ${lugarNome}`,
+    `% de elétricos por município ${prep} ${lugarNome}`,
+    `Cidades com maior % de elétricos ${prep} ${u}`,
+    `Elétricos (%) por município ${prep} ${u}`,
+  );
+}
+
+/**
+ * Description natural de `#/estado/<UF>?indicador=idade-media|eletricos-pct`.
+ * Alinha ao padrão de ordenação da tabela (`valor` desc = padrão).
+ */
+export function descricaoMunicipiosEstadoBusca(
+  uf: string,
+  ctx: ContextoSeoMetadados = {},
+): string | null {
+  const ind = indicadorMunicipiosEstadoSeoValido(ctx.indicadorMunicipiosEstado);
+  if (!ind) return null;
+  const u = uf.trim().toUpperCase();
+  const nome = ctx.nomeEstado?.trim() || nomeUfSeo(u);
+  const lugar = nome ? `${nome} (${u})` : u;
+  const asc = Boolean(ctx.municipiosEstadoOrdemAsc);
+
+  if (ind === "idade-media") {
+    const alvo = asc ? "nova" : "antiga";
+    return descricaoDentroDoLimite(
+      `Cidades de ${lugar} com a frota mais ${alvo}: idade média pelo ano de fabricação SENATRAN, município a município — dados oficiais da SENATRAN.`,
+      `Cidades de ${lugar} com a frota mais ${alvo}: idade média da frota por município (ano de fabricação SENATRAN).`,
+      `Frota mais ${alvo} nas cidades de ${lugar}: idade média por município — dados oficiais da SENATRAN.`,
+      `Idade média da frota nas cidades de ${u}: frota mais ${alvo} por município — SENATRAN.`,
+    );
+  }
+
+  // eletricos-pct
+  if (asc) {
+    return descricaoDentroDoLimite(
+      `Cidades de ${lugar} com menor proporção de elétricos e híbridos na frota — participação por município com dados oficiais da SENATRAN.`,
+      `Menor % de elétricos e híbridos nas cidades de ${lugar}: participação na frota por município — SENATRAN.`,
+      `Cidades de ${u} com menor proporção de elétricos e híbridos na frota — dados oficiais da SENATRAN.`,
+    );
+  }
+  return descricaoDentroDoLimite(
+    `Cidades de ${lugar} com maior participação de elétricos e híbridos na frota — proporção por município com dados oficiais da SENATRAN.`,
+    `Maior % de elétricos e híbridos nas cidades de ${lugar}: participação na frota por município — SENATRAN.`,
+    `Cidades de ${u} com maior % de elétricos e híbridos na frota — dados oficiais da SENATRAN.`,
+  );
+}
 
 /**
  * Slugs canônicos de `?porte=` no ranking de municípios.
@@ -3359,6 +3497,18 @@ export function frasesSeoPorRota(
           m.descricao,
           hashEstadoTema(uf, tema),
           urlCanonicoEstadoTema(uf, tema),
+        );
+      }
+      // Tabela de municípios: ?indicador=idade-media|eletricos-pct
+      // (canonical permanece /estado/<uf>/; padrão SPA = valor desc).
+      const tituloInd = tituloMunicipiosEstadoBusca(uf, ctx);
+      const descInd = descricaoMunicipiosEstadoBusca(uf, ctx);
+      if (tituloInd && descInd) {
+        return pack(
+          tituloInd,
+          descInd,
+          hashEstadoMunicipiosSeo(uf, ctx),
+          urlCanonicoEstado(uf),
         );
       }
       const pergunta = `Quantos carros tem em ${uf}?`;

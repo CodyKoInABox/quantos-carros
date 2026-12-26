@@ -30,6 +30,7 @@ import {
   parseLocalPesquisaSeo,
   cortarDescricaoSeo,
   exclusivasRankingMmSeoValido,
+  indicadorMunicipiosEstadoSeoValido,
   porteRankingSeoValido,
   rankingFiltroExtraDoHash,
   rankingOrdemAscDoHash,
@@ -338,6 +339,43 @@ export function tituloDocumentPesquisa(
     { pagina: "pesquisa" },
     { ...filtrosPesquisaDoHash(h), ...extras },
   ).titulo;
+}
+
+/**
+ * Extrai `?indicador=idade-media|eletricos-pct` e `?ord=valor-asc|valor-desc`
+ * de `#/estado/<UF>` (hub da tabela de municípios). Temas path
+ * (`#/estado/<UF>/<tema>`) e valores desconhecidos → `{}`.
+ * Padrão SPA sem `ord` = `valor` desc (frota mais antiga / maior %).
+ */
+export function filtrosMunicipiosEstadoDoHash(
+  hash: string,
+): Pick<
+  ContextoSeoMetadados,
+  | "indicadorMunicipiosEstado"
+  | "municipiosEstadoOrdemAsc"
+  | "municipiosEstadoOrdemDesc"
+> {
+  const caminho = hash.split("?")[0]?.replace(/\/$/, "") ?? "";
+  if (!/^#\/estado\/[a-z]{2}$/i.test(caminho)) return {};
+  const qs = queryDoHash(hash);
+  if (!qs) return {};
+  try {
+    const p = new URLSearchParams(qs);
+    const indicador = indicadorMunicipiosEstadoSeoValido(p.get("indicador"));
+    if (!indicador) return {};
+    const out: Pick<
+      ContextoSeoMetadados,
+      | "indicadorMunicipiosEstado"
+      | "municipiosEstadoOrdemAsc"
+      | "municipiosEstadoOrdemDesc"
+    > = { indicadorMunicipiosEstado: indicador };
+    // Reusa o parser de ord do ranking (mesmo contrato valor-asc|desc).
+    if (rankingOrdemAscDoHash(hash)) out.municipiosEstadoOrdemAsc = true;
+    if (rankingOrdemDescDoHash(hash)) out.municipiosEstadoOrdemDesc = true;
+    return out;
+  } catch {
+    return {};
+  }
 }
 
 /**
@@ -1923,6 +1961,22 @@ export function contextoSeoDeExtras(
     if (nomeEstado) ctx.nomeEstado = nomeEstado;
     const ufExtra = extras?.uf?.trim().toUpperCase();
     if (ufExtra) ctx.uf = ufExtra;
+    // ?indicador= da tabela de municípios (só hub, sem tema path).
+    if (!ctx.temaEstadoRegiao) {
+      const hashEstado = hashEfetivoSeo(extras);
+      if (hashEstado) {
+        const filtrosMun = filtrosMunicipiosEstadoDoHash(hashEstado);
+        if (filtrosMun.indicadorMunicipiosEstado) {
+          ctx.indicadorMunicipiosEstado = filtrosMun.indicadorMunicipiosEstado;
+        }
+        if (filtrosMun.municipiosEstadoOrdemAsc) {
+          ctx.municipiosEstadoOrdemAsc = true;
+        }
+        if (filtrosMun.municipiosEstadoOrdemDesc) {
+          ctx.municipiosEstadoOrdemDesc = true;
+        }
+      }
+    }
   }
 
   if (rota.pagina === "regiao") {
