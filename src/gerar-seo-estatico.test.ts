@@ -28,6 +28,7 @@ import {
   REGIOES,
   SLUG_SEM_MODELO_INFORMADO,
   SLUGS_UF,
+  MIN_VEICULOS_ANO_FAB_RANKING_CIDADES,
   TOP_CIDADES,
   TOP_CIDADES_EXCLUSIVOS,
   TOP_CIDADES_POR_MARCA,
@@ -3169,8 +3170,9 @@ describe("rankings específicos (helpers)", () => {
 
   it("linksRankingsEspecificos cobre as URLs com profundidade relativa", () => {
     expect(TOP_RANKINGS_ESPECIFICOS).toBe(50);
+    expect(MIN_VEICULOS_ANO_FAB_RANKING_CIDADES).toBe(10_000);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(35);
+    expect(hub).toHaveLength(36);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "cidades-carros-exclusivos/",
@@ -3205,6 +3207,7 @@ describe("rankings específicos (helpers)", () => {
       "cidades-crescimento-frota/",
       "estados-crescimento-frota/",
       "estados-frota-mais-nova/",
+      "cidades-frota-mais-nova/",
       "marcas-mais-registradas/",
       "modelos-mais-registrados/",
     ]);
@@ -5580,6 +5583,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       `${URL_BASE}/rankings/estados-crescimento-frota/`,
     );
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-frota-mais-nova/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-frota-mais-nova/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/marcas-mais-registradas/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/modelos-mais-registrados/`);
     expect(sitemap).toContain(`${URL_BASE}/comparar/`);
@@ -5694,7 +5698,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(36);
+    expect(stats.rankings).toBe(37);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -6361,6 +6365,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("cidades-crescimento-frota/");
     expect(rankings).toContain("estados-crescimento-frota/");
     expect(rankings).toContain("estados-frota-mais-nova/");
+    expect(rankings).toContain("cidades-frota-mais-nova/");
     expect(rankings).toContain("marcas-mais-registradas/");
     expect(rankings).toContain("modelos-mais-registrados/");
     expect(rankings).toContain("../#/ranking/municipios");
@@ -8272,6 +8277,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       /\d+,\d anos · ano médio \d{4},\d · [\d.]+ veículos/,
     );
     expect(rankEstadosFrotaMaisNova).toContain("../../brasil/ano-fabricacao/");
+    expect(rankEstadosFrotaMaisNova).toContain("../cidades-frota-mais-nova/");
     expect(rankEstadosFrotaMaisNova).toContain("../estados-crescimento-frota/");
     expect(rankEstadosFrotaMaisNova).toContain("../../exclusivos/carros/");
     expect(rankEstadosFrotaMaisNova).toContain("../../exclusivos/motos/");
@@ -8357,6 +8363,127 @@ describe("gerarSeoEstatico (integração leve)", () => {
     {
       const { ultimo } = lerBreadcrumbList(rankEstadosFrotaMaisNova);
       expect(ultimo.item).toBe(`${URL_BASE}/rankings/estados-frota-mais-nova/`);
+    }
+
+    const rankCidadesFrotaMaisNova = assertPaginaRankingEspecifico(
+      "rankings/cidades-frota-mais-nova",
+      "Cidades com a frota de veículos mais nova do Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/brasil/ano-fabricacao",
+    );
+    expect(rankCidadesFrotaMaisNova).toMatch(/1\.\s*Anapu\s*\(PA\)/);
+    expect(rankCidadesFrotaMaisNova).toMatch(
+      /\d+,\d anos · ano médio \d{4},\d · [\d.]+ veículos/,
+    );
+    expect(rankCidadesFrotaMaisNova).toContain("../../brasil/ano-fabricacao/");
+    expect(rankCidadesFrotaMaisNova).toContain("../estados-frota-mais-nova/");
+    expect(rankCidadesFrotaMaisNova).toContain("../cidades-crescimento-frota/");
+    expect(rankCidadesFrotaMaisNova).toContain("../../exclusivos/carros/");
+    expect(rankCidadesFrotaMaisNova).toContain("../../exclusivos/motos/");
+    expect(rankCidadesFrotaMaisNova).not.toContain("public/data/");
+    expect(rankCidadesFrotaMaisNova).not.toContain(".json");
+    expect(rankCidadesFrotaMaisNova).not.toContain("f_ano_fab_mod");
+    expect(rankCidadesFrotaMaisNova).not.toContain("sem cruzamentos");
+    expect(rankCidadesFrotaMaisNova).not.toContain("planilha");
+    expect(rankCidadesFrotaMaisNova).not.toContain("sem inventar");
+    expect(rankCidadesFrotaMaisNova).toContain(
+      "dados oficiais de ano de fabricação da SENATRAN",
+    );
+    expect(rankCidadesFrotaMaisNova).toContain(
+      formatarNumero(MIN_VEICULOS_ANO_FAB_RANKING_CIDADES),
+    );
+    expect(rankCidadesFrotaMaisNova).toContain(
+      "pelo menos 10.000 veículos com ano de fabricação informado",
+    );
+    expect(rankCidadesFrotaMaisNova).toContain(
+      'class="cta" href="../../#/brasil/ano-fabricacao"',
+    );
+    expect(rankCidadesFrotaMaisNova).toContain(
+      "Abrir painel interativo de ano de fabricação no Brasil",
+    );
+    expect(rankCidadesFrotaMaisNova).toContain("frota mais nova");
+    expect(rankCidadesFrotaMaisNova).toContain("idade média");
+    expect(rankCidadesFrotaMaisNova).toContain(
+      "municípios têm os carros mais novos",
+    );
+    expect(rankCidadesFrotaMaisNova).toContain(
+      "idade média dos carros por cidade",
+    );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankCidadesFrotaMaisNova);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: Anapu \(PA\) — idade média da frota$/,
+      );
+      expect(kpi.valor).toMatch(/^\d+,\d anos$/);
+      const celula = rankCidadesFrotaMaisNova.match(
+        /<tbody>\s*<tr>\s*<td>[\s\S]*?<\/td>\s*<td>([^<]+)</,
+      );
+      expect(celula).not.toBeNull();
+      const idadeCelula = celula![1]!.trim().match(/^(\d+,\d anos)/);
+      expect(idadeCelula).not.toBeNull();
+      expect(kpi.valor).toBe(idadeCelula![1]!);
+    }
+    // Top 50 em ordem crescente de idade média; frota mínima respeitada.
+    {
+      const linhas = [
+        ...rankCidadesFrotaMaisNova.matchAll(
+          /(\d+,\d) anos · ano médio (\d{4},\d) · ([\d.]+) veículos/g,
+        ),
+      ];
+      expect(linhas).toHaveLength(50);
+      const idades = linhas.map((m) => Number(m[1]!.replace(",", ".")));
+      for (let i = 1; i < idades.length; i += 1) {
+        expect(idades[i - 1]!).toBeLessThanOrEqual(idades[i]!);
+      }
+      const frotas = linhas.map((m) =>
+        Number(m[3]!.replace(/\./g, "").replace(",", ".")),
+      );
+      for (const n of frotas) {
+        expect(n).toBeGreaterThanOrEqual(MIN_VEICULOS_ANO_FAB_RANKING_CIDADES);
+      }
+      // Cada linha aponta para /cidade/<slug>/ ou #/municipio/<cod>/ano-fabricacao
+      const hrefsCid = [
+        ...rankCidadesFrotaMaisNova.matchAll(
+          /href="(\.\.\/\.\.\/(?:cidade\/[^"]+\/|#\/municipio\/\d+\/ano-fabricacao))"/g,
+        ),
+      ];
+      expect(hrefsCid.length).toBeGreaterThanOrEqual(50);
+    }
+    const metaDescCidadesFrotaMaisNova = rankCidadesFrotaMaisNova.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescCidadesFrotaMaisNova).not.toBeNull();
+    expect(metaDescCidadesFrotaMaisNova![1]!.length).toBeLessThanOrEqual(155);
+    expect(metaDescCidadesFrotaMaisNova![1]!).toContain("Anapu");
+    const mLdCidadesFrotaMaisNova = rankCidadesFrotaMaisNova.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdCidadesFrotaMaisNova).not.toBeNull();
+    const ldCidadesFrotaMaisNova = JSON.parse(mLdCidadesFrotaMaisNova![1]!);
+    expect(
+      ldCidadesFrotaMaisNova["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldCidadesFrotaMaisNova["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    expect(
+      ldCidadesFrotaMaisNova["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    {
+      const itemList = ldCidadesFrotaMaisNova["@graph"].find(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ) as { numberOfItems?: number; itemListElement?: unknown[] };
+      expect(itemList.numberOfItems).toBe(50);
+      expect(itemList.itemListElement).toHaveLength(50);
+    }
+    {
+      const { ultimo } = lerBreadcrumbList(rankCidadesFrotaMaisNova);
+      expect(ultimo.item).toBe(`${URL_BASE}/rankings/cidades-frota-mais-nova/`);
     }
 
     const rankEstadosMotos = assertPaginaRankingEspecifico(
@@ -8773,7 +8900,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const slugsRankings = linksRankingsEspecificos(1).map((l) =>
         l.href.replace(/\/$/, ""),
       );
-      expect(slugsRankings.length).toBe(35);
+      expect(slugsRankings.length).toBe(36);
       for (const slug of slugsRankings) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${slug}/index.html`),
@@ -9144,6 +9271,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-frota-mais-nova/"',
+    );
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/cidades-frota-mais-nova/"',
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/modelos-mais-registrados/"',
@@ -9718,6 +9848,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(htmlAnos).not.toContain("planilha oficial");
     expect(htmlAnos).toContain("Rankings relacionados");
     expect(htmlAnos).toContain("../../rankings/estados-frota-mais-nova/");
+    expect(htmlAnos).toContain("../../rankings/cidades-frota-mais-nova/");
     for (const r of REGIOES) {
       expect(htmlAnos).toContain(`../../regiao/${r.slug}/ano-fabricacao/`);
     }
@@ -10105,6 +10236,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "cidades-crescimento-frota",
         "estados-crescimento-frota",
         "estados-frota-mais-nova",
+        "cidades-frota-mais-nova",
         "marcas-mais-registradas",
         "modelos-mais-registrados",
       ] as const) {
@@ -11666,6 +11798,13 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "utf8",
       );
       expect(textoVisivelHtml(htmlFrotaNova)).toMatch(/1\.\s*Amapá\s*\(AP\)/);
+      const htmlFrotaNovaCid = readFileSync(
+        join(dirRankings, "cidades-frota-mais-nova/index.html"),
+        "utf8",
+      );
+      expect(textoVisivelHtml(htmlFrotaNovaCid)).toMatch(
+        /1\.\s*Anapu\s*\(PA\)/,
+      );
     }
 
     // BreadcrumbList JSON-LD em cada categoria de página estática
@@ -12062,6 +12201,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosFrotaMaisNova,
         canonical: `${URL_BASE}/rankings/estados-frota-mais-nova/`,
+      },
+      {
+        html: rankCidadesFrotaMaisNova,
+        canonical: `${URL_BASE}/rankings/cidades-frota-mais-nova/`,
       },
       {
         html: rankMarcas,
