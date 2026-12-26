@@ -210,7 +210,7 @@ export function totaisMarcaComModelo(
   };
 }
 
-/** Modelo principal da marca (nome + total), já filtrado se `comModelo`. */
+/** Modelo principal da marca (nome + total), sem `"Sem modelo informado"`. */
 export interface ModeloPrincipalMM {
   nome: string;
   slug: string;
@@ -219,7 +219,12 @@ export interface ModeloPrincipalMM {
 
 /**
  * Até `n` modelos mais comuns da marca (só índice — sem rede).
- * Com `comModelo`, omite `"Sem modelo informado"`.
+ * Sempre omite `"Sem modelo informado"` (e equivalentes cobertos por
+ * {@link eModeloSemInformacao}) — listas de principais modelos / `ol.cmp-mm-top`
+ * nunca exibem a entrada genérica do RENAVAM. O total oficial da marca
+ * (SENATRAN) não é alterado aqui; `comModelo` só muda totais via
+ * {@link dadosDoItem} / {@link totaisMarcaComModelo}. Mantido na assinatura
+ * por compatibilidade de chamada.
  */
 export function topModelosDaMarcaComparar(
   indice: Pick<IndiceMM, "modelos">,
@@ -227,10 +232,10 @@ export function topModelosDaMarcaComparar(
   n = 5,
   comModelo = false,
 ): ModeloPrincipalMM[] {
-  let modelos: Modelo[] = indice.modelos.filter(
-    (m) => m.marca === marcaId && m.total > 0,
+  void comModelo;
+  const modelos: Modelo[] = indice.modelos.filter(
+    (m) => m.marca === marcaId && m.total > 0 && !eModeloSemInformacao(m),
   );
-  if (comModelo) modelos = modelos.filter((m) => !eModeloSemInformacao(m));
   return modelos
     .slice()
     .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"))

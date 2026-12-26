@@ -235,16 +235,17 @@ describe("regras de produto preservadas (Sem modelo / com_modelo)", () => {
     ],
   } as unknown as IndiceMM;
 
-  it('topModelosDaMarcaComparar exclui "Sem modelo informado" com comModelo', () => {
-    const semFiltro = topModelosDaMarcaComparar(indice, 1, 5, false);
-    expect(semFiltro.some((m) => m.nome === NOME_SEM_MODELO_INFORMADO)).toBe(
+  it('topModelosDaMarcaComparar sempre exclui "Sem modelo informado"', () => {
+    const semFlag = topModelosDaMarcaComparar(indice, 1, 5, false);
+    const comFlag = topModelosDaMarcaComparar(indice, 1, 5, true);
+    expect(semFlag.every((m) => m.nome !== NOME_SEM_MODELO_INFORMADO)).toBe(
       true,
     );
-    const filtrado = topModelosDaMarcaComparar(indice, 1, 5, true);
-    expect(filtrado.every((m) => m.nome !== NOME_SEM_MODELO_INFORMADO)).toBe(
+    expect(comFlag.every((m) => m.nome !== NOME_SEM_MODELO_INFORMADO)).toBe(
       true,
     );
-    expect(filtrado.map((m) => m.slug)).toEqual(["chiron", "veyron"]);
+    expect(semFlag.map((m) => m.slug)).toEqual(["chiron", "veyron"]);
+    expect(comFlag.map((m) => m.slug)).toEqual(["chiron", "veyron"]);
   });
 
   it("hashCompararMM respeita ?com_modelo=1 só em marcas", () => {

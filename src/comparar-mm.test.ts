@@ -28,7 +28,11 @@ import {
   topMunicipios,
   totaisMarcaComModelo,
 } from "./comparar-mm";
-import { lerComModeloDoHash, NOME_SEM_MODELO_INFORMADO } from "./dados-mm";
+import {
+  eModeloSemInformacao,
+  lerComModeloDoHash,
+  NOME_SEM_MODELO_INFORMADO,
+} from "./dados-mm";
 import { buscarCatalogoExclusivoDeChave } from "./exclusivos";
 import { decodificarBlocoMarca, decodificarIndice } from "./mm";
 import type { Dados } from "./dados";
@@ -357,9 +361,10 @@ describe("comparação de marcas e modelos", () => {
     expect(totais.total).toBe(1);
     expect(totais.qtdIgnorados).toBe(1);
 
+    // Lista de principais modelos nunca inclui a entrada genérica, mesmo
+    // sem ?com_modelo=1 — o total oficial SENATRAN permanece intacto abaixo.
     const topOficial = topModelosDaMarcaComparar(indice, bugatti.id, 5, false);
-    expect(topOficial[0]!.nome).toBe("Sem modelo informado");
-    expect(topOficial[0]!.total).toBe(50);
+    expect(topOficial).toEqual([{ nome: "Chiron", slug: "chiron", total: 1 }]);
     const topFiltrado = topModelosDaMarcaComparar(indice, bugatti.id, 5, true);
     expect(topFiltrado).toEqual([{ nome: "Chiron", slug: "chiron", total: 1 }]);
 
@@ -588,5 +593,65 @@ describe("regras de produto (carros ≠ motos, com_modelo)", () => {
     const bugatti = indice.marcas.find((m) => m.slug === "bugatti")!;
     const top = topModelosDaMarcaComparar(indice, bugatti.id, 5, true);
     expect(top.every((m) => m.nome !== NOME_SEM_MODELO_INFORMADO)).toBe(true);
+  });
+});
+
+describe("principais modelos em #/comparar/marcas (ol.cmp-mm-top)", () => {
+  it('nunca inclui "Sem modelo informado" (com ou sem com_modelo)', () => {
+    for (const slug of ["ferrari", "porsche", "bugatti"] as const) {
+      const marca = indice.marcas.find((m) => m.slug === slug)!;
+      for (const comModelo of [false, true] as const) {
+        const top = topModelosDaMarcaComparar(indice, marca.id, 5, comModelo);
+        expect(top.every((m) => !eModeloSemInformacao(m))).toBe(true);
+        expect(top.every((m) => m.nome !== NOME_SEM_MODELO_INFORMADO)).toBe(
+          true,
+        );
+        expect(
+          top.every(
+            (m) => !m.nome.toLowerCase().endsWith(" sem modelo informado"),
+          ),
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("mantém o total SENATRAN da marca intacto ao filtrar o top (Bugatti 51)", () => {
+    const bugatti = indice.marcas.find((m) => m.slug === "bugatti")!;
+    expect(bugatti.total).toBe(51);
+    const totais = totaisMarcaComModelo(indice, bugatti.id);
+    expect(totais.senatran).toBe(51);
+    expect(totais.ignorados).toBe(50);
+    expect(totais.total).toBe(1);
+
+    const top = topModelosDaMarcaComparar(indice, bugatti.id, 5, false);
+    expect(top).toEqual([{ nome: "Chiron", slug: "chiron", total: 1 }]);
+    // Top filtrado ≠ total da marca: 1 (Chiron) vs 51 SENATRAN.
+    expect(top.reduce((a, m) => a + m.total, 0)).toBe(1);
+    expect(totais.senatran).toBe(bugatti.total);
+  });
+
+  it("estado vazio limpo quando a marca só tem Sem modelo informado", () => {
+    const indiceSoSem = {
+      modelos: [
+        {
+          id: 1,
+          marca: 99,
+          slug: "sem-modelo-informado",
+          nome: NOME_SEM_MODELO_INFORMADO,
+          grupo: "veiculo",
+          total: 42,
+        },
+        {
+          id: 2,
+          marca: 99,
+          slug: "fantasma",
+          nome: "Bugatti Sem modelo informado",
+          grupo: "veiculo",
+          total: 7,
+        },
+      ],
+    } as Pick<typeof indice, "modelos">;
+    expect(topModelosDaMarcaComparar(indiceSoSem, 99, 5, false)).toEqual([]);
+    expect(topModelosDaMarcaComparar(indiceSoSem, 99, 5, true)).toEqual([]);
   });
 });
