@@ -162,7 +162,7 @@ export type ContextoSeoMetadados = {
    */
   comModeloRankingMm?: boolean;
   /**
-   * Itens de duelo em `#/comparar/estados|regioes|marcas?itens=`.
+   * Itens de duelo em `#/comparar/estados|regioes|marcas|modelos?itens=`.
    * Só valores já sanitizados pela SPA (≥2 para personalizar título).
    */
   itensComparar?: string[];
@@ -1432,9 +1432,9 @@ export function descricaoRankingMmBusca(
 
 /**
  * Abas de `#/comparar/…` com duelo via `?itens=` refletido no SEO.
- * (Modelos ficam no hub padrão; cidades usam `?cidades=` à parte.)
+ * (Cidades usam `?cidades=` à parte.)
  */
-export type AbaCompararSeo = "estados" | "regioes" | "marcas";
+export type AbaCompararSeo = "estados" | "regioes" | "marcas" | "modelos";
 
 /** Espelho de `MAX_ITENS` / `MAX_REGIOES` / `MAX_CIDADES` na SPA. */
 const MAX_ITENS_COMPARAR_SEO = 3;
@@ -1442,19 +1442,24 @@ const MAX_REGIOES_COMPARAR_SEO = 5;
 const MAX_CIDADES_COMPARAR_SEO = 3;
 const SLUG_MARCA_COMPARAR_SEO = /^[a-z0-9-]+$/;
 const RE_CODIGO_IBGE_COMPARAR_SEO = /^\d{7}$/;
+/** Slug canônico RENAVAM genérico — nunca entra em duelo SEO de modelos. */
+const SLUG_SEM_MODELO_COMPARAR_SEO = "sem-modelo-informado";
 
 /** Aceita só abas com duelo `?itens=` no SEO. */
 export function abaCompararSeoValida(
   bruto: string | null | undefined,
 ): AbaCompararSeo | null {
   const s = (bruto ?? "").trim().toLowerCase();
-  if (s === "estados" || s === "regioes" || s === "marcas") return s;
+  if (s === "estados" || s === "regioes" || s === "marcas" || s === "modelos") {
+    return s;
+  }
   return null;
 }
 
 /**
- * Sanitiza itens de duelo por aba (UF IBGE, região IBGE ou slug de marca).
- * Remove vazios/inválidos/repetidos e aplica o teto da SPA.
+ * Sanitiza itens de duelo por aba (UF IBGE, região IBGE, slug de marca ou
+ * `marca/modelo`). Remove vazios/inválidos/repetidos, exclui sempre
+ * `"Sem modelo informado"` e aplica o teto da SPA.
  */
 export function itensCompararSeoValidos(
   aba: AbaCompararSeo,
@@ -1476,6 +1481,25 @@ export function itensCompararSeoValidos(
         .trim()
         .toLowerCase();
       if (!NOMES_REGIAO[s] || out.includes(s)) continue;
+      out.push(s);
+    } else if (aba === "modelos") {
+      const s = String(bruto ?? "")
+        .trim()
+        .toLowerCase();
+      const partes = s.split("/");
+      if (partes.length !== 2) continue;
+      const marca = partes[0]!;
+      const modelo = partes[1]!;
+      if (
+        !SLUG_MARCA_COMPARAR_SEO.test(marca) ||
+        !SLUG_MARCA_COMPARAR_SEO.test(modelo)
+      ) {
+        continue;
+      }
+      // Nunca indexar a entrada genérica RENAVAM.
+      if (modelo === SLUG_SEM_MODELO_COMPARAR_SEO) continue;
+      if (eNomeSemModeloInformadoSeo(modelo.replace(/-/g, " "))) continue;
+      if (out.includes(s)) continue;
       out.push(s);
     } else {
       const s = String(bruto ?? "")
@@ -1504,6 +1528,19 @@ function rotulosCompararSeo(
   if (aba === "regioes") {
     const longos = itens.map((s) => nomeRegiaoSeo(s));
     return { curtos: longos, longos };
+  }
+  if (aba === "modelos") {
+    // Curtos = só o modelo ("Gol"); longos = marca + modelo ("Volkswagen Gol").
+    const curtos: string[] = [];
+    const longos: string[] = [];
+    for (const chave of itens) {
+      const [marcaSlug, modeloSlug] = chave.split("/");
+      const modelo = rotuloSlugSeo(modeloSlug ?? "");
+      const marca = rotuloSlugSeo(marcaSlug ?? "");
+      curtos.push(modelo || chave);
+      longos.push(marca && modelo ? `${marca} ${modelo}` : modelo || chave);
+    }
+    return { curtos, longos };
   }
   const longos = itens.map((s) => rotuloSlugSeo(s));
   return { curtos: longos, longos };
@@ -1548,19 +1585,48 @@ export function tituloCompararDueloBusca(
   if (lista.length < 2) return null;
   const { curtos, longos } = rotulosCompararSeo(aba, lista);
   const caudaLonga =
-    aba === "marcas" ? "comparar marcas no Brasil" : "comparar frota de carros";
-  const caudaCurta = aba === "marcas" ? "comparar marcas" : "comparar frota";
+    aba === "marcas"
+      ? "comparar marcas no Brasil"
+      : aba === "modelos"
+        ? "comparar modelos"
+        : "comparar frota de carros";
+  const caudaCurta =
+    aba === "marcas"
+      ? "comparar marcas"
+      : aba === "modelos"
+        ? "comparar modelos"
+        : "comparar frota";
   const candidatos: string[] = [];
 
   if (lista.length === 2) {
-    candidatos.push(`${longos[0]} × ${longos[1]}: ${caudaLonga}`);
-    candidatos.push(`${longos[0]} × ${longos[1]}: ${caudaCurta}`);
+    // Modelos: prioriza só o nome do modelo ("Gol × Uno"); marca+modelo
+    // entra se couber (rótulo real da SPA já inclui a marca).
+    if (aba === "modelos") {
+      candidatos.push(`${curtos[0]} × ${curtos[1]}: ${caudaLonga}`);
+      candidatos.push(`${curtos[0]} × ${curtos[1]}: ${caudaCurta}`);
+      candidatos.push(`${longos[0]} × ${longos[1]}: ${caudaLonga}`);
+      candidatos.push(`${longos[0]} × ${longos[1]}: ${caudaCurta}`);
+    } else {
+      candidatos.push(`${longos[0]} × ${longos[1]}: ${caudaLonga}`);
+      candidatos.push(`${longos[0]} × ${longos[1]}: ${caudaCurta}`);
+    }
+  } else if (aba === "modelos") {
+    // 3+: forma compacta "Gol, Uno e +1" (cabe melhor no limite SERP).
+    const extra = lista.length - 2;
+    candidatos.push(`${curtos[0]}, ${curtos[1]} e +${extra}: ${caudaLonga}`);
+    candidatos.push(`${curtos[0]}, ${curtos[1]} e +${extra}: ${caudaCurta}`);
+    candidatos.push(`${juntarItensPtSeo(curtos)}: ${caudaLonga}`);
+    candidatos.push(`${juntarItensPtSeo(longos)}: ${caudaLonga}`);
   }
 
   candidatos.push(`${juntarItensPtSeo(curtos)}: ${caudaLonga}`);
   candidatos.push(`${juntarItensPtSeo(curtos)}: ${caudaCurta}`);
   candidatos.push(`${dueloCompactoSeo(curtos)}: ${caudaLonga}`);
   candidatos.push(`${dueloCompactoSeo(curtos)}: ${caudaCurta}`);
+  if (aba === "modelos") {
+    candidatos.push(`${dueloCompactoSeo(longos)}: ${caudaCurta}`);
+    candidatos.push(dueloCompactoSeo(longos));
+  }
   candidatos.push(dueloCompactoSeo(curtos));
   candidatos.push(juntarItensPtSeo(curtos));
 
@@ -1584,6 +1650,23 @@ export function descricaoCompararDueloBusca(
     return (
       `Compare ${marcas} na frota brasileira: quantos veículos ` +
       `cada marca tem, perfil SENATRAN e placar lado a lado com ${fonte}.`
+    );
+  }
+  if (aba === "modelos") {
+    // 2: cita marca+modelo; 3+: forma compacta para caber em ≤155.
+    const nomes =
+      lista.length === 2
+        ? juntarItensPtSeo(longos)
+        : `${longos[0]}, ${longos[1]} e +${lista.length - 2}`;
+    if (lista.length === 2) {
+      return (
+        `Compare ${nomes} na frota brasileira: duelo lado a lado ` +
+        `com totais, perfil SENATRAN e ${fonte}.`
+      );
+    }
+    return (
+      `Compare ${nomes} na frota brasileira: duelo com totais, ` +
+      `perfil SENATRAN e ${fonte}.`
     );
   }
   if (aba === "regioes") {

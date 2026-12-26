@@ -295,7 +295,7 @@ export function filtrosRankingMmDoHash(
 }
 
 /**
- * Extrai `?itens=` de `#/comparar/estados|regioes|marcas`.
+ * Extrai `?itens=` de `#/comparar/estados|regioes|marcas|modelos`.
  * Espelha o parâmetro real da SPA (`comparar-mm-rotas.ts` / `lerRota`);
  * sanitiza com `itensCompararSeoValidos`. Sem item válido → `{}`.
  */
@@ -303,7 +303,7 @@ export function itensCompararDoHash(
   hash: string,
 ): Pick<ContextoSeoMetadados, "itensComparar"> {
   const caminho = hash.split("?")[0]?.replace(/\/$/, "") ?? "";
-  const m = /^#\/comparar\/(estados|regioes|marcas)$/.exec(caminho);
+  const m = /^#\/comparar\/(estados|regioes|marcas|modelos)$/.exec(caminho);
   const aba = abaCompararSeoValida(m?.[1]);
   if (!aba) return {};
   const qs = queryDoHash(hash);
@@ -358,6 +358,26 @@ export function tituloDocumentCompararCidades(
       itens: [],
     },
     resolvidas.length ? { cidadesComparar: resolvidas } : {},
+  ).titulo;
+}
+
+/**
+ * `document.title` de `#/comparar/modelos?itens=` após o render da página.
+ * Reusa `metaPorRota` com chaves `marca/modelo` já sanitizadas (exclui
+ * sempre `"Sem modelo informado"`).
+ */
+export function tituloDocumentCompararModelos(
+  itens: readonly string[] | null | undefined,
+): string {
+  const lista = itensCompararSeoValidos("modelos", itens);
+  return metaPorRota(
+    {
+      pagina: "comparar",
+      aba: "modelos",
+      cidades: [],
+      itens: lista,
+    },
+    lista.length ? { itensComparar: lista } : {},
   ).titulo;
 }
 
@@ -1400,9 +1420,10 @@ function temaMunicipioValido(v: string | undefined): TemaMunicipioSeo | null {
  * Em `#/exclusivos`, `#/pesquisa`, `#/brasil/<tema>`, `#/estado/<uf>/<tema>`,
  * `#/regiao/<slug>/<tema>`, `#/municipio/<cod>/<tema>`, `#/ranking/municipios`,
  * `#/ranking/estados`, `#/ranking` (`?tipo=marcas|modelos`),
- * `#/comparar/{estados|regioes|marcas}` (`?itens=`) e `#/comparar?cidades=`
- * (nomes via `extras.cidadesComparar`), deriva filtros de `extras.hash`
- * (ou `location.hash`) para título/description/OG do recorte.
+ * `#/comparar/{estados|regioes|marcas|modelos}` (`?itens=`) e
+ * `#/comparar?cidades=` (nomes via `extras.cidadesComparar`), deriva
+ * filtros de `extras.hash` (ou `location.hash`) para título/description/OG
+ * do recorte.
  */
 export function contextoSeoDeExtras(
   rota: Rota,

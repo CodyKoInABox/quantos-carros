@@ -35,6 +35,7 @@ import {
   sanitizarTituloSeo,
   textoSeoLimpo,
   tituloDocumentCompararCidades,
+  tituloDocumentCompararModelos,
   tituloDocumentRankingMm,
   tituloDocumentRankingTerritorio,
 } from "./seo-meta";
@@ -2288,6 +2289,170 @@ describe("seo-meta — metadados por rota", () => {
     expect(pagina).toContain("metaPorRota");
     expect(pagina).toContain("cidadesComparar");
     expect(pagina).not.toMatch(/document\.title\s*=\s*tituloPagina\(/);
+  });
+
+  it("#/comparar/modelos?itens= personaliza SEO com duelo ativo de modelos", () => {
+    const hub = metaPorRota(lerRota("#/comparar/modelos"));
+    expect(hub.url).toBe(URL_CANONICA + "#/comparar/modelos");
+    expect(hub.titulo).toMatch(/Comparar modelos de carros/i);
+
+    const hash2 = "#/comparar/modelos?itens=volkswagen/gol,fiat/uno";
+    const hash3 =
+      "#/comparar/modelos?itens=volkswagen/gol,fiat/uno,toyota/hilux";
+    const hashSem =
+      "#/comparar/modelos?itens=volkswagen/gol,fiat/sem-modelo-informado,fiat/uno";
+
+    // 2 modelos válidos → título/description/canonical do duelo.
+    const meta2 = metaPorRota(lerRota(hash2));
+    expect(meta2.titulo).toMatch(
+      /Gol × Uno: comparar modelos|Volkswagen Gol × Fiat Uno/i,
+    );
+    expect(meta2.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(meta2.descricao).toMatch(/Volkswagen Gol.*Fiat Uno|Gol.*Uno/i);
+    expect(meta2.descricao).toMatch(/SENATRAN/i);
+    expect(meta2.descricao.length).toBeGreaterThanOrEqual(LIMITE_DESC_MIN);
+    expect(meta2.descricao.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+    expect(meta2.url).toBe(URL_CANONICA + hash2);
+    expect(metaSeoValida(meta2)).toBe(true);
+    expect(meta2.titulo).not.toMatch(/Sem modelo informado/i);
+    expect(meta2.descricao).not.toMatch(/Sem modelo informado/i);
+
+    // 3+ modelos → forma compacta no título.
+    const meta3 = metaPorRota(lerRota(hash3));
+    expect(meta3.titulo).toMatch(
+      /Gol, Uno e \+1|Gol × Uno \(\+1\)|Gol, Uno e Hilux/i,
+    );
+    expect(meta3.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(meta3.descricao).toMatch(/SENATRAN/i);
+    expect(meta3.descricao.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+    expect(meta3.url).toBe(URL_CANONICA + hash3);
+    expect(metaSeoValida(meta3)).toBe(true);
+
+    // Exclui "Sem modelo informado" — sobram ≥2 válidos → duelo sem o genérico.
+    const metaSem = metaPorRota(lerRota(hashSem));
+    expect(metaSem.titulo).toMatch(
+      /Gol × Uno: comparar modelos|Volkswagen Gol × Fiat Uno/i,
+    );
+    expect(metaSem.url).toBe(
+      URL_CANONICA + "#/comparar/modelos?itens=volkswagen/gol,fiat/uno",
+    );
+    expect(metaSem.titulo).not.toMatch(/Sem modelo informado/i);
+    expect(metaSem.descricao).not.toMatch(/Sem modelo informado/i);
+    expect(itensCompararDoHash(hashSem)).toEqual({
+      itensComparar: ["volkswagen/gol", "fiat/uno"],
+    });
+
+    // 0–1 item / inválidos / só Sem modelo → hub intacto.
+    expect(metaPorRota(lerRota("#/comparar/modelos"))).toEqual(hub);
+    expect(
+      metaPorRota(lerRota("#/comparar/modelos?itens=volkswagen/gol")),
+    ).toEqual(hub);
+    expect(metaPorRota(lerRota("#/comparar/modelos?itens="))).toEqual(hub);
+    expect(
+      metaPorRota(
+        lerRota("#/comparar/modelos?itens=fiat/sem-modelo-informado"),
+      ),
+    ).toEqual(hub);
+    expect(
+      metaPorRota(
+        lerRota(
+          "#/comparar/modelos?itens=fiat/sem-modelo-informado,vw/sem-modelo-informado",
+        ),
+      ),
+    ).toEqual(hub);
+    expect(metaPorRota(lerRota("#/comparar/modelos?itens=gol,uno"))).toEqual(
+      hub,
+    );
+    expect(itensCompararDoHash("#/comparar/modelos")).toEqual({});
+    expect(
+      itensCompararDoHash("#/comparar/modelos?itens=volkswagen/gol"),
+    ).toEqual({ itensComparar: ["volkswagen/gol"] });
+    expect(itensCompararDoHash(hash2)).toEqual({
+      itensComparar: ["volkswagen/gol", "fiat/uno"],
+    });
+
+    // atualizarMetaPorRota + preservação de document.title dinâmico.
+    const attrs = new Map<string, string>();
+    const scripts = new Map<string, { textContent: string }>();
+    const doc = {
+      title: "",
+      querySelector: (sel: string) => {
+        const chaves: Record<string, string> = {
+          'meta[name="description"]': "description",
+          'meta[property="og:title"]': "og:title",
+          'meta[property="og:description"]': "og:description",
+          'meta[property="og:url"]': "og:url",
+          'meta[name="twitter:title"]': "twitter:title",
+          'meta[name="twitter:description"]': "twitter:description",
+          'link[rel="canonical"]': "canonical",
+        };
+        const chave = chaves[sel];
+        if (!chave) return null;
+        return {
+          setAttribute: (_n: string, v: string) => void attrs.set(chave, v),
+        };
+      },
+      getElementById: (id: string) => {
+        const s = scripts.get(id);
+        if (!s) return null;
+        return {
+          get textContent() {
+            return s.textContent;
+          },
+          set textContent(v: string) {
+            s.textContent = v;
+          },
+          remove: () => void scripts.delete(id),
+        };
+      },
+      head: {
+        appendChild: (el: { id: string; textContent: string }) => {
+          scripts.set(el.id, el);
+        },
+      },
+      createElement: (tag: string) => {
+        if (tag !== "script") throw new Error(tag);
+        return { id: "", type: "", textContent: "" };
+      },
+    };
+
+    atualizarMetaPorRota(lerRota("#/comparar/modelos"), doc, {
+      hash: hash2,
+    });
+    expect(doc.title).toMatch(
+      /Gol × Uno: comparar modelos|Volkswagen Gol × Fiat Uno/i,
+    );
+    expect(doc.title.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + hash2);
+    expect(attrs.get("og:title")).toBe(doc.title);
+    expect(attrs.get("description")).toBe(meta2.descricao);
+    expect(attrs.get("twitter:title")).toBe(doc.title);
+
+    // Helper de document.title (pós-render) preserva o SEO dinâmico.
+    const aposRender = tituloDocumentCompararModelos([
+      "volkswagen/gol",
+      "fiat/uno",
+    ]);
+    expect(aposRender).toBe(doc.title);
+    expect(aposRender).not.toMatch(/^Comparar modelos/);
+    expect(aposRender).not.toMatch(/^Duelo de Modelos/);
+
+    // Fallback hub quando falta duelo (≥2 válidos).
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/comparar/modelos"), doc, {
+      hash: "#/comparar/modelos?itens=volkswagen/gol",
+    });
+    expect(doc.title).toBe(hub.titulo);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/comparar/modelos");
+
+    // Página de modelos sincroniza SEO (não sobrescreve com tituloPagina).
+    const pagina = lerRaiz("src/pagina-comparar-mm.ts");
+    expect(pagina).toContain("aplicarMetaSeo");
+    expect(pagina).toContain("metaPorRota");
+    expect(pagina).toContain('aba === "modelos"');
+    expect(pagina).toMatch(
+      /if\s*\(\s*aba\s*===\s*"modelos"\s*\)\s*\{[\s\S]*?aplicarMetaSeo/,
+    );
   });
 
   it("atualizarMetaPorRota deriva tema de extras.hash em #/municipio/<cod>/<tema>", () => {
