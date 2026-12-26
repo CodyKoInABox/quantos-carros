@@ -12374,16 +12374,6 @@ export function gerarSeoEstatico({
           "Sim. Use o botão Abrir painel interativo completo para marcas, modelos e filtros por UF no Quantos Carros.",
       },
     ];
-    const linksCid = topCid.flatMap((c) => {
-      const slug = slugPorCodigo.get(c.codigo) ?? c.slug;
-      if (!slug) return [];
-      return [
-        {
-          href: `../cidade/${slug}/`,
-          rotulo: `${c.nome} (${c.uf})`,
-        },
-      ];
-    });
     const linksEst = topEst.map((e) => ({
       href: `../estado/${e.uf.toLowerCase()}/`,
       rotulo: `${e.nome} (${e.uf})`,
@@ -12409,11 +12399,10 @@ export function gerarSeoEstatico({
       secoesExtra: [
         ...secoesRankingsEspecificos(1),
         {
-          titulo: "Top estados e páginas estáticas",
-          links: [
-            ...linksEst.slice(0, TOP_DESTAQUES),
-            ...linksCid.slice(0, TOP_DESTAQUES),
-          ],
+          // Top cidades ficam só em "Top cidades por frota" (destaques) —
+          // evita hrefs /cidade/<slug>/ duplicados no hub (auditoria Playwright).
+          titulo: "Top estados por frota",
+          links: linksEst.slice(0, TOP_DESTAQUES),
         },
       ],
       links: [

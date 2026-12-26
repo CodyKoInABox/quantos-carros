@@ -6777,7 +6777,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("<h2>Carros exclusivos</h2>");
     expect(rankings).toContain("<h2>Motos exclusivas</h2>");
     expect(rankings).toContain("<h2>Marcas e modelos</h2>");
-    expect(rankings).toContain("<h2>Top estados e páginas estáticas</h2>");
+    expect(rankings).toContain("<h2>Top cidades por frota</h2>");
+    expect(rankings).toContain("<h2>Top estados por frota</h2>");
+    expect(rankings).not.toContain("<h2>Top estados e páginas estáticas</h2>");
     {
       const idxFrotaHab = rankings.indexOf(
         "<h2>Carros e frota por habitante</h2>",
@@ -6823,6 +6825,18 @@ describe("gerarSeoEstatico (integração leve)", () => {
         const ocorrencias = hrefsRankHub.filter((h) => h === slugHref).length;
         expect(ocorrencias).toBe(1);
       }
+      // Top cidades só em "Top cidades por frota" — nenhum /cidade/<slug>/
+      // duplicado entre destaques, seções e rodapé (auditoria Playwright v37).
+      const hrefsCidadeHub = [
+        ...rankings.matchAll(/href="(\.\.\/cidade\/[a-z0-9-]+\/)"/g),
+      ].map((m) => m[1]!);
+      expect(hrefsCidadeHub.length).toBeGreaterThan(0);
+      expect(new Set(hrefsCidadeHub).size).toBe(hrefsCidadeHub.length);
+      const idxTopEstados = rankings.indexOf("<h2>Top estados por frota</h2>");
+      expect(idxTopEstados).toBeGreaterThan(0);
+      const blocoTopEstados = rankings.slice(idxTopEstados);
+      expect(blocoTopEstados).toContain("../estado/sp/");
+      expect(blocoTopEstados).not.toMatch(/href="\.\.\/cidade\//);
     }
     expect(rankings).toContain("../#/ranking/municipios");
     expect(rankings).toContain("../#/ranking/estados");
