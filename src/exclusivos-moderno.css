@@ -11,6 +11,7 @@
 
 .exc-migalhas,
 .exc-escopo,
+.exc-descoberta,
 .exc-cabecalho,
 .exc-tipo-seg,
 .exc-controles,
@@ -36,6 +37,7 @@
 
 html[data-tema="escuro"] .exc-migalhas,
 html[data-tema="escuro"] .exc-escopo,
+html[data-tema="escuro"] .exc-descoberta,
 html[data-tema="escuro"] .exc-cabecalho,
 html[data-tema="escuro"] .exc-tipo-seg,
 html[data-tema="escuro"] .exc-controles,
@@ -95,6 +97,84 @@ html[data-tema="escuro"] .exc-detalhe {
   align-items: flex-start;
   gap: 0.2rem;
   max-width: min(100%, 64rem);
+}
+
+/* —— Faixa Explorar: rankings completos do grupo ativo (carros ≠ motos) —— */
+.exc-descoberta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.35rem 0.55rem;
+  box-sizing: border-box;
+  max-width: min(100%, 64rem);
+  min-width: 0;
+  margin: 0 auto 0.55rem;
+  padding: 0.1rem 0.25rem;
+  text-align: center;
+  overflow-x: clip;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--exc-mod-suave, var(--cor-texto-suave));
+}
+
+.exc-descoberta-rotulo {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--exc-mod-texto, var(--cor-texto));
+  letter-spacing: 0.01em;
+}
+
+.exc-descoberta-links {
+  display: inline;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.exc-descoberta-sep {
+  color: color-mix(
+    in srgb,
+    var(--exc-mod-suave, var(--cor-texto-suave)) 72%,
+    transparent
+  );
+  font-weight: 500;
+  user-select: none;
+}
+
+.exc-descoberta-atalho,
+.exc-descoberta-atalho:visited {
+  color: var(--cor-link, #0969da);
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 0.12em;
+  border-radius: var(--exc-mod-raio-sm, 6px);
+  transition: var(--exc-mod-transicao);
+}
+
+.exc-descoberta-atalho:hover,
+.exc-descoberta-atalho:focus-visible {
+  color: var(--cor-link-hover, var(--cor-link, #0969da));
+  text-decoration: underline;
+}
+
+.exc-descoberta-atalho:focus-visible {
+  outline: 2px solid var(--exc-mod-foco, var(--cor-foco));
+  outline-offset: 2px;
+}
+
+.exc-descoberta-atalho:focus:not(:focus-visible) {
+  outline: none;
+}
+
+html[data-tema="escuro"] .exc-descoberta-atalho,
+html[data-tema="escuro"] .exc-descoberta-atalho:visited {
+  color: var(--cor-link, #58a6ff);
+}
+
+html[data-tema="escuro"] .exc-descoberta-atalho:hover,
+html[data-tema="escuro"] .exc-descoberta-atalho:focus-visible {
+  color: var(--cor-link-hover, var(--cor-link, #79b8ff));
 }
 
 .exc-escopo-meta {
@@ -736,6 +816,7 @@ html[data-tema="escuro"] .exc-resumo dt {
   .exc-migalhas,
   .exc-escopo,
   .exc-escopo-meta,
+  .exc-descoberta,
   .exc-cabecalho,
   .exc-cabecalho-sub,
   .exc-resumo,
@@ -799,6 +880,7 @@ html[data-tema="escuro"] .exc-resumo dt {
   .exc-escopo-territorio,
   .exc-escopo-abrir,
   .exc-escopo-brasil,
+  .exc-descoberta-atalho,
   .exc-comparativos-corpo .preset-chip,
   .exc-bloco-recolhivel,
   .exc-cartao-modelo,
@@ -858,6 +940,7 @@ html[data-tema="escuro"] .exc-resumo dt {
   .exc-det-cidades-filtros,
   [data-exc-sorteios],
   .exc-tipo-seg,
+  .exc-descoberta,
   .exc-escopo-brasil,
   .exc-escopo-abrir,
   .exc-escopo-sep {
@@ -871,7 +954,8 @@ html[data-tema="escuro"] .exc-resumo dt {
   #exc-busca:focus-visible,
   .exc-kpi-link:focus-visible,
   .exc-chip-filtro:focus-visible,
-  .exc-cartao-modelo-marca:focus-visible {
+  .exc-cartao-modelo-marca:focus-visible,
+  .exc-descoberta-atalho:focus-visible {
     outline: 2px solid CanvasText;
   }
 

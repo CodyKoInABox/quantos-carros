@@ -15,9 +15,12 @@ import type { IndiceMM } from "./mm";
 import {
   ARIA_ESCOPO_EXCLUSIVOS,
   HASH_INICIO_EXCLUSIVOS,
+  HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS,
+  HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS,
   hashExclusivosBrasilPreservandoCategoria,
   htmlBarraSecundariaExclusivos,
   htmlComparativosRecolhidosExclusivos,
+  htmlDescobertaExclusivos,
   htmlEscopoExclusivos,
   htmlFaixaResumoExclusivos,
   hrefTerritorioExclusivos,
@@ -320,25 +323,55 @@ describe("htmlComparativosRecolhidosExclusivos / barra secundária", () => {
 describe("migalhas e hierarquia acima da dobra", () => {
   it("navegação usa exc-escopo/exc-migalhas e abas separam carros/motos", () => {
     expect(pagina).toContain("htmlEscopoExclusivos");
+    expect(pagina).toContain("htmlDescobertaExclusivos");
     expect(pagina).toContain("exc-escopo");
+    expect(pagina).toContain("exc-descoberta");
     expect(pagina).toContain('class="lug-migalhas exc-migalhas');
     expect(pagina).toContain("Carros exclusivos");
     expect(pagina).toContain("Motos exclusivas");
     expect(pagina).toContain("abas-exclusivos");
     expect(pagina).toContain("data-exc-brasil");
     expect(pagina).toContain("limparTerritorioExclusivosPreservandoCategoria");
+    expect(pagina).toContain("atalhosDescobertaExclusivos");
     expect(painel).toContain("htmlDescobertaExclusivo");
     expect(painel).toContain("tipo: d.tipo");
     expect(css).toContain(".exc-escopo");
+    expect(css).toContain(".exc-descoberta");
+    expect(css).toContain(".exc-descoberta-atalho");
     expect(css).toContain(".exc-escopo-brasil");
     expect(css).toMatch(
       /@media print[\s\S]*\.exc-escopo-brasil[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.exc-descoberta[\s\S]*display:\s*none\s*!important/,
     );
     expect(css).toMatch(
       /@media \(max-width: 360px\)[\s\S]*\.exc-escopo[\s\S]*max-width:\s*100%/,
     );
     expect(css).toMatch(/\.exc-escopo--territorio[\s\S]*64rem/);
     expect(css).toMatch(/html\[data-tema="escuro"\][\s\S]*\.exc-escopo-brasil/);
+    expect(css).toMatch(
+      /html\[data-tema="escuro"\][\s\S]*\.exc-descoberta-atalho/,
+    );
+  });
+
+  it("descoberta carros ≠ motos: só exclusivas do grupo ativo", () => {
+    const carros = htmlDescobertaExclusivos("todas");
+    expect(carros).toContain(
+      'href="#/ranking?tipo=marcas&amp;exclusivas=carros"',
+    );
+    expect(carros).toContain(
+      HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS.replace(/&/g, "&amp;"),
+    );
+    expect(carros).not.toContain("exclusivas=motos");
+    const motos = htmlDescobertaExclusivos("motos-exclusivas");
+    expect(motos).toContain(
+      'href="#/ranking?tipo=marcas&amp;exclusivas=motos"',
+    );
+    expect(motos).toContain(
+      HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS.replace(/&/g, "&amp;"),
+    );
+    expect(motos).not.toContain("exclusivas=carros");
   });
 });
 

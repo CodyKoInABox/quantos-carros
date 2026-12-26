@@ -92,6 +92,7 @@ import {
   type ItemModeloExclusivo,
   type MarcaExclusiva,
   type PaisExclusivo,
+  type TipoExclusivo,
   badgeRaridadeExclusivos,
 } from "./exclusivos";
 import { ligarCartaoImagem } from "./cartao-imagem-botao";
@@ -201,7 +202,6 @@ import {
   hashModelo,
   hashMunicipio,
   hashRegiao,
-  hashRanking,
   HASH_PESQUISA,
 } from "./rotas";
 import { linkMapaVeiculo } from "./selecao";
@@ -215,6 +215,37 @@ export const HASH_INICIO_EXCLUSIVOS = "#/";
 
 /** `aria-label` da trilha / faixa de escopo. */
 export const ARIA_ESCOPO_EXCLUSIVOS = "Escopo ativo";
+
+/** Ranking nacional de marcas de carros exclusivos (`?exclusivas=carros`). */
+export const HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS =
+  "#/ranking?tipo=marcas&exclusivas=carros";
+
+/** Ranking nacional de modelos de carros exclusivos. */
+export const HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS =
+  "#/ranking?tipo=modelos&exclusivas=carros";
+
+/** Ranking nacional de marcas de motos exclusivas (`?exclusivas=motos`). */
+export const HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS =
+  "#/ranking?tipo=marcas&exclusivas=motos";
+
+/** Ranking nacional de modelos de motos exclusivas. */
+export const HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS =
+  "#/ranking?tipo=modelos&exclusivas=motos";
+
+/** Id estável da faixa de descoberta em `#/exclusivos`. */
+export const ID_EXC_DESCOBERTA = "exc-descoberta-atalhos";
+
+/** `aria-label` da faixa Explorar (carros ≠ motos). */
+export const ARIA_DESCOBERTA_EXCLUSIVOS_CARROS =
+  "Rankings completos de carros exclusivos";
+export const ARIA_DESCOBERTA_EXCLUSIVOS_MOTOS =
+  "Rankings completos de motos exclusivas";
+
+/** Item da faixa de descoberta (marcas / modelos do grupo ativo). */
+export interface AtalhoDescobertaExclusivos {
+  href: string;
+  rotulo: string;
+}
 
 /** Contexto de rótulos territoriais (cidade / UF / região). */
 export type CtxLugarExclusivos = {
@@ -315,6 +346,82 @@ export function hashExclusivosBrasilPreservandoCategoria(
 ): string {
   return hashExclusivosEstado(
     limparTerritorioExclusivosPreservandoCategoria(estado),
+  );
+}
+
+/**
+ * Hash do ranking MM de marcas/modelos exclusivos do grupo (carros ≠ motos).
+ * Usa `exclusivas=carros|motos` (nunca mistura os dois).
+ */
+export function hashRankingExclusivas(
+  tipo: "marcas" | "modelos",
+  exclusivas: TipoExclusivo,
+): string {
+  return `#/ranking?tipo=${tipo}&exclusivas=${exclusivas}`;
+}
+
+/**
+ * Atalhos de descoberta para a aba ativa: só carros ou só motos.
+ * Ordem fixa — ranking completo de marcas, depois de modelos.
+ */
+export function atalhosDescobertaExclusivos(
+  categoria: CategoriaExclusivos | "todas",
+): readonly AtalhoDescobertaExclusivos[] {
+  const grupo = tipoExclusivoDaCategoria(categoria);
+  if (grupo === "motos") {
+    return [
+      {
+        href: HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS,
+        rotulo: "Ranking completo de marcas",
+      },
+      {
+        href: HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS,
+        rotulo: "Ranking completo de modelos",
+      },
+    ];
+  }
+  return [
+    {
+      href: HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS,
+      rotulo: "Ranking completo de marcas",
+    },
+    {
+      href: HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS,
+      rotulo: "Ranking completo de modelos",
+    },
+  ];
+}
+
+/**
+ * Faixa enxuta Explorar: rankings completos de marcas e modelos do grupo
+ * ativo (carros exclusivos ≠ motos exclusivas). Sem empilhar blocos.
+ */
+export function htmlDescobertaExclusivos(
+  categoria: CategoriaExclusivos | "todas",
+): string {
+  const grupo = tipoExclusivoDaCategoria(categoria);
+  const aria =
+    grupo === "motos"
+      ? ARIA_DESCOBERTA_EXCLUSIVOS_MOTOS
+      : ARIA_DESCOBERTA_EXCLUSIVOS_CARROS;
+  const itens = atalhosDescobertaExclusivos(categoria);
+  const links = itens
+    .map((a, i) => {
+      const link =
+        `<a class="exc-descoberta-atalho" href="${esc(a.href)}">` +
+        `${esc(a.rotulo)}</a>`;
+      if (i >= itens.length - 1) return link;
+      return (
+        link + ` <span class="exc-descoberta-sep" aria-hidden="true">·</span> `
+      );
+    })
+    .join("");
+  return (
+    `<nav class="exc-descoberta" id="${ID_EXC_DESCOBERTA}" ` +
+    `aria-label="${esc(aria)}">` +
+    `<span class="exc-descoberta-rotulo">Explorar</span>` +
+    `<span class="exc-descoberta-links">${links}</span>` +
+    `</nav>`
   );
 }
 
@@ -2070,6 +2177,10 @@ function desenhar(
   const linkOutroTipo = ehCategoriaMoto(estado.categoria)
     ? `<a href="${esc(hashExclusivosEstado({ ...estado, categoria: "todas" }))}">Ver carros exclusivos</a>`
     : `<a href="${esc(hashExclusivosEstado({ ...estado, categoria: "motos-exclusivas" }))}">Ver motos exclusivas</a>`;
+  const atalhosRanking = atalhosDescobertaExclusivos(estado.categoria);
+  const linksRankingRodape = atalhosRanking
+    .map((a) => `<a href="${esc(a.href)}">${esc(a.rotulo)}</a>`)
+    .join(" · ");
 
   const sorteiosIni = acoesSorteioExclusivos(
     m.marcas,
@@ -2086,6 +2197,7 @@ function desenhar(
 
   container.innerHTML =
     htmlEscopoExclusivos(estado, ctxLugar, nomesUf) +
+    htmlDescobertaExclusivos(estado.categoria) +
     `<header class="exc-cabecalho municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     abasExclusivos(estado) +
@@ -2104,7 +2216,7 @@ function desenhar(
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. Localização exata vem dos arquivos de marca; cor/ano/potência/combustível são o perfil oficial SENATRAN da localidade (não cruzados por modelo). ` +
     `${linkOutroTipo} · ` +
-    `<a href="${esc(hashRanking(null))}">Rankings</a> · ` +
+    `${linksRankingRodape} · ` +
     `<a href="${esc(HASH_PESQUISA)}">Pesquisa avançada</a>.</p>`;
 
   document.title = tituloPagina(tituloSeo);
