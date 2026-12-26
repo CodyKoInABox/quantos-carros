@@ -32,6 +32,7 @@ import {
   porteRankingSeoValido,
   rankingFiltroExtraDoHash,
   rankingOrdemAscDoHash,
+  rankingOrdemDescDoHash,
   regiaoRankingSeoValida,
   recorteRankingMmSeo,
   recorteRankingSeo,
@@ -345,8 +346,11 @@ export function tituloDocumentPesquisa(
  * Marca `rankingFiltroExtra` quando há `uf`/`regiao`/`q`/`ord`/… que
  * bloqueiam canonical estático `/rankings/<slug>/` (exceto
  * `ord=valor-asc` / `ordem=asc` → `rankingOrdemAsc`, que mapeia
- * frota total para `cidades-menos-carros` / `estados-menos-carros`).
- * `porte` / `rankingOrdemAsc` / geo também personalizam título e description.
+ * frota total para `cidades-menos-carros` / `estados-menos-carros`;
+ * e `ord=valor-desc` com `indicador=idade-media` → `rankingOrdemDesc`,
+ * que mapeia para `estados-frota-mais-antiga`).
+ * `porte` / `rankingOrdemAsc` / `rankingOrdemDesc` / geo também
+ * personalizam título e description.
  */
 export function filtrosRankingDoHash(
   hash: string,
@@ -356,6 +360,7 @@ export function filtrosRankingDoHash(
   | "tipoRanking"
   | "rankingFiltroExtra"
   | "rankingOrdemAsc"
+  | "rankingOrdemDesc"
   | "porteRanking"
   | "regiaoRanking"
   | "uf"
@@ -367,6 +372,7 @@ export function filtrosRankingDoHash(
     | "tipoRanking"
     | "rankingFiltroExtra"
     | "rankingOrdemAsc"
+    | "rankingOrdemDesc"
     | "porteRanking"
     | "regiaoRanking"
     | "uf"
@@ -376,6 +382,9 @@ export function filtrosRankingDoHash(
   }
   if (rankingOrdemAscDoHash(hash)) {
     out.rankingOrdemAsc = true;
+  }
+  if (rankingOrdemDescDoHash(hash)) {
+    out.rankingOrdemDesc = true;
   }
   if (!qs) return out;
   try {
@@ -2013,6 +2022,7 @@ export function contextoSeoDeExtras(
       if (filtros.tipoRanking) ctx.tipoRanking = filtros.tipoRanking;
       if (filtros.rankingFiltroExtra) ctx.rankingFiltroExtra = true;
       if (filtros.rankingOrdemAsc) ctx.rankingOrdemAsc = true;
+      if (filtros.rankingOrdemDesc) ctx.rankingOrdemDesc = true;
       if (filtros.porteRanking) ctx.porteRanking = filtros.porteRanking;
       if (filtros.regiaoRanking) ctx.regiaoRanking = filtros.regiaoRanking;
       if (filtros.uf && !ctx.uf) ctx.uf = filtros.uf;
