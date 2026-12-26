@@ -47,7 +47,9 @@ html[data-tema="escuro"] .busca.busca-moderna {
 /* -------------------------------------------------------------------------- */
 
 dialog.busca-global.busca-global-moderna {
+  box-sizing: border-box;
   max-width: min(36rem, calc(100vw - 1.25rem));
+  width: 100%;
   margin: min(12vh, 4.5rem) auto auto;
   padding: 0;
   border: 1px solid var(--bgm-hairline);
@@ -619,6 +621,7 @@ html[data-tema="escuro"] dialog.busca-global-moderna .busca-global-rodape kbd {
 
 @media (max-width: 430px) {
   dialog.busca-global.busca-global-moderna {
+    box-sizing: border-box;
     max-width: 100vw;
     width: 100%;
     margin: 0;

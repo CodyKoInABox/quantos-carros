@@ -90,6 +90,19 @@ describe("dark-mode-polish.css", () => {
     expect(css).toContain("0 0 0 3px var(--dmp-foco-halo)");
   });
 
+  it("dialog.busca-global no escuro interno: border-box sem estouro mobile", () => {
+    expect(css).toMatch(
+      /html\[data-tema="escuro"\] body\.em-pagina dialog\.busca-global[\s\S]*?box-sizing:\s*border-box/,
+    );
+    // Sem shorthand border: 1px que reintroduza laterais sobre o mobile.
+    expect(css).not.toMatch(
+      /html\[data-tema="escuro"\] body\.em-pagina[\s\S]*?\.busca-global\s*\{[^}]*border:\s*1px solid/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*430px\)[\s\S]*?html\[data-tema="escuro"\] body\.em-pagina dialog\.busca-global[\s\S]*?box-sizing:\s*border-box[\s\S]*?max-width:\s*100vw[\s\S]*?width:\s*100%[\s\S]*?border-left:\s*0[\s\S]*?border-right:\s*0/,
+    );
+  });
+
   it("mantém botão primário branco mesmo com data-voltar / a:link", () => {
     expect(css).toContain("a.mun-acao-destaque[data-voltar]");
     expect(css).toContain(

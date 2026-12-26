@@ -97,6 +97,15 @@ describe("busca-global-moderno.css — cobertura visual / a11y", () => {
     expect(css).toMatch(/@media print[\s\S]*display:\s*none\s*!important/);
   });
 
+  it("dialog.busca-global usa border-box e cabe em 100vw no mobile", () => {
+    expect(css).toMatch(
+      /dialog\.busca-global\.busca-global-moderna\s*\{[\s\S]*?box-sizing:\s*border-box/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*430px\)[\s\S]*?dialog\.busca-global\.busca-global-moderna\s*\{[\s\S]*?box-sizing:\s*border-box[\s\S]*?max-width:\s*100vw[\s\S]*?width:\s*100%[\s\S]*?border-left:\s*0[\s\S]*?border-right:\s*0/,
+    );
+  });
+
   it("não embute a canary do dialog no CSS crítico via busca-ui", () => {
     // bundle-inicial.test.ts exige que index-*.css não contenha a classe da lista.
     const canary = "." + "busca-global" + "-" + "lista";
