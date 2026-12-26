@@ -120,4 +120,27 @@ describe("CSS dedicado de #/ranking (moderno)", () => {
     expect(ux).toContain("hrefPesquisaCatalogoMM");
     expect(ux).toContain("hrefMapaCatalogoMM");
   });
+
+  it("filtro de marcas: placeholder conciso e input#rmm-q com largura confortável", () => {
+    // Regressão Playwright v32: "Ex.: ferrari, quantas ferraris…" (~196px)
+    // cortava em input de ~134px (88px úteis) em desktop 1024–1440px.
+    expect(vista).toContain('"Filtrar marca…"');
+    expect(vista).not.toContain("Ex.: ferrari, quantas ferraris");
+    expect(vista).toContain('"Filtrar modelo ou marca..."');
+    expect(vista).toContain('aria-label="${esc(rotuloBusca)}"');
+
+    expect(css).toMatch(
+      /\.rmm > \.rm-barra > \.rm-barra-direita \.rmm-busca[\s\S]*?flex:\s*1\s+1\s+12rem/s,
+    );
+    expect(css).toMatch(
+      /\.rmm > \.rm-barra > \.rm-barra-direita \.rmm-busca[\s\S]*?min-width:\s*11rem/s,
+    );
+    expect(css).toMatch(
+      /\.rmm > \.rm-barra > \.rm-barra-direita \.rmm-busca[\s\S]*?max-width:\s*18rem/s,
+    );
+    // Mobile ≤640px: busca em largura cheia (cabe em 390px).
+    expect(css).toMatch(
+      /@media \(max-width:\s*640px\)[\s\S]*?\.rmm > \.rm-barra > \.rm-barra-direita \.rmm-busca[\s\S]*?flex:\s*1\s+1\s+100%/s,
+    );
+  });
 });

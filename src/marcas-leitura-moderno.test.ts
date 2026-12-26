@@ -74,7 +74,9 @@ const itensRanking: ItemRankingMM[] = [
 describe("descoberta de marcas (busca natural + chips)", () => {
   it("vista importa chips/busca e CSS reserva faixa dos atalhos", () => {
     expect(vistaTs).toContain("htmlChipsDescobertaMarcas");
-    expect(vistaTs).toContain("quantas ferraris");
+    // Placeholder conciso (auditoria Playwright v32); exemplo longo cortava.
+    expect(vistaTs).toContain("Filtrar marca…");
+    expect(vistaTs).not.toContain("quantas ferraris");
     expect(filtrosTs).toContain("Mais emplacadas");
     expect(filtrosTs).toContain("Carros exclusivos");
     expect(filtrosTs).toContain("Motos exclusivas");

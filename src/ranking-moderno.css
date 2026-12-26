@@ -671,9 +671,12 @@ html[data-tema="escuro"]
 .rm-barra.rmm-barra > .rm-barra-direita .rf-busca-wrap,
 .rm-barra.rmm-barra > .rm-barra-direita .rmm-busca,
 .rm-barra.rmm-barra > .rm-barra-direita .rf-busca {
-  flex: 1 1 9rem;
-  min-width: 0;
-  max-width: 16rem;
+  /* Folga para "Filtrar marca…" / "Filtrar modelo ou marca..." em
+   * desktop 1024–1440px (auditoria Playwright v32: 9rem + min-width:0
+   * deixava ~88px úteis e cortava o placeholder). */
+  flex: 1 1 12rem;
+  min-width: 11rem;
+  max-width: 18rem;
 }
 
 .rmm > .rm-barra > .rm-barra-direita .marcas-ord-seletor,
