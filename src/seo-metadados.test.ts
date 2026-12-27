@@ -1556,6 +1556,22 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     );
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-carros/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-carros/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
         tipoRanking: "caminhao",
         indicadorRanking: "tipo-pct",
       }),
@@ -1693,6 +1709,20 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "idade-media",
         rankingOrdemDesc: true,
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
         rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
@@ -1912,6 +1942,18 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/estados?indicador=motos-pct&regiao=sudeste",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?tipo=automovel&indicador=tipo-pct&regiao=sul",
         "territorio",
       ),
     ).toBe(true);
@@ -2665,6 +2707,60 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     expect(comparativoRankingTerritorioSeo(null, "motocicleta", true)).toBe(
       "menos motos",
     );
+    expect(
+      comparativoRankingTerritorioSeo("tipo-pct", "automovel", false),
+    ).toMatch(/maior % de carros na frota/);
+    expect(
+      comparativoRankingTerritorioSeo("tipo-pct", "automovel", true),
+    ).toMatch(/menor proporção de carros/);
+    expect(
+      tituloRankingTerritorioBusca("estados", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de carros na frota/i);
+    expect(
+      tituloRankingTerritorioBusca("municipios", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de carros na frota/i);
+    expect(
+      descricaoRankingTerritorioBusca("estados", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de carros na frota|participação do tipo SENATRAN/i);
+    expect(
+      hashRankingTerritorioSeo("#/ranking/estados", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe("#/ranking/estados?tipo=automovel&indicador=tipo-pct");
+    expect(
+      hashRankingTerritorioSeo("#/ranking/municipios", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe("#/ranking/municipios?tipo=automovel&indicador=tipo-pct");
+    expect(
+      frasesSeoPorRota(lerRota("#/ranking/estados"), {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatchObject({
+      hash: "#/ranking/estados?tipo=automovel&indicador=tipo-pct",
+      url: "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-carros/",
+    });
+    expect(
+      frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatchObject({
+      hash: "#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
+      url: "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-carros/",
+    });
     expect(
       comparativoRankingTerritorioSeo("tipo-pct", "caminhao", true),
     ).toMatch(/menor proporção de caminhões/);

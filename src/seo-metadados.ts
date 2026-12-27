@@ -2223,6 +2223,7 @@ export function rankingFiltroExtraDoHash(
  * - `tipo=motocicleta` → `cidades-mais-motos`
  * - `indicador=motocicletas-por-mil` → `motos-por-habitante`
  * - `tipo=caminhao|caminhonete|onibus` → `cidades-mais-{caminhoes,caminhonetes,onibus}`
+ * - `tipo=automovel&indicador=tipo-pct` → `cidades-proporcao-carros` / `estados-proporcao-carros`
  * - `tipo=caminhao&indicador=tipo-pct` → `cidades-proporcao-caminhoes` / `estados-proporcao-caminhoes`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - `indicador=eletricos-pct` → `cidades-proporcao-eletricos` / `estados-proporcao-eletricos`
@@ -2268,6 +2269,12 @@ export function urlCanonicoRankingTerritorioSeo(
     escopo === "estados"
   ) {
     return `${URL_SITE}rankings/estados-frota-mais-antiga/`;
+  }
+
+  if (indicador === "tipo-pct" && tipo === "automovel") {
+    return escopo === "municipios"
+      ? `${URL_SITE}rankings/cidades-proporcao-carros/`
+      : `${URL_SITE}rankings/estados-proporcao-carros/`;
   }
 
   if (indicador === "tipo-pct" && tipo === "caminhao") {
