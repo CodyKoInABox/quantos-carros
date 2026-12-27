@@ -1242,6 +1242,8 @@ const TOKEN_PAGINA = new Set([
   "caminhao",
   "caminhoes",
   "onibus",
+  "coletivo",
+  "coletivos",
   "caminhonete",
   "caminhonetes",
   "picape",
@@ -1346,6 +1348,8 @@ const TOKEN_TIPO_ESPECIFICO = new Set([
   "caminhao",
   "caminhoes",
   "onibus",
+  "coletivo",
+  "coletivos",
   "caminhonete",
   "caminhonetes",
   "picape",
@@ -2108,13 +2112,14 @@ export function temIntencaoEletricosPctCidadesUfTokens(
 
 /**
  * Slug `?tipo=` para `indicador=tipo-pct`. Reusa os tipos de
- * `detectarSlugTipoRankingIntencao` (caminhonete inclui `picape`/`pickup`)
- * e ainda aceita automóvel (`carro`/`carros`/`automovel`/`automóveis`) —
- * volume absoluto de carros continua no total (“mais carros”); só a fatia
- * percentual usa `tipo=automovel&indicador=tipo-pct` (“maior/menor
- * proporção de carros na frota”). Caminhonetes/picapes usam
- * `tipo=caminhonete&indicador=tipo-pct`. Motocicleta fica em `motos-pct`;
- * combustíveis/elétricos nos indicadores dedicados.
+ * `detectarSlugTipoRankingIntencao` (caminhonete inclui `picape`/`pickup`;
+ * ônibus inclui `coletivo`/`coletivos`) e ainda aceita automóvel
+ * (`carro`/`carros`/`automovel`/`automóveis`) — volume absoluto de carros
+ * continua no total (“mais carros”); só a fatia percentual usa
+ * `tipo=automovel&indicador=tipo-pct` (“maior/menor proporção de carros na
+ * frota”). Caminhonetes/picapes usam `tipo=caminhonete&indicador=tipo-pct`;
+ * ônibus/coletivos usam `tipo=onibus&indicador=tipo-pct`. Motocicleta fica
+ * em `motos-pct`; combustíveis/elétricos nos indicadores dedicados.
  */
 export function detectarSlugTipoPctRankingIntencao(
   tokens: readonly string[],
@@ -2135,11 +2140,11 @@ export function detectarSlugTipoPctRankingIntencao(
 
 /**
  * True se a consulta pede % / proporção / participação de um tipo SENATRAN
- * concreto (`?tipo=<slug>&indicador=tipo-pct`), inclusive automóveis e
- * caminhonetes/picapes. Motos ficam em `temIntencaoMotosPctTokens`;
- * elétricos/híbridos em `temIntencaoEletricosPctTokens`. Não cobre volume
- * absoluto (“mais carros” / “mais caminhonetes” / “mais caminhões”) nem
- * per capita.
+ * concreto (`?tipo=<slug>&indicador=tipo-pct`), inclusive automóveis,
+ * caminhonetes/picapes e ônibus/coletivos. Motos ficam em
+ * `temIntencaoMotosPctTokens`; elétricos/híbridos em
+ * `temIntencaoEletricosPctTokens`. Não cobre volume absoluto (“mais carros”
+ * / “mais caminhonetes” / “mais ônibus” / “mais caminhões”) nem per capita.
  */
 export function temIntencaoTipoPctTokens(tokens: readonly string[]): boolean {
   if (!temLexPctFrotaTokens(tokens)) return false;
@@ -2530,7 +2535,9 @@ export function detectarSlugTipoRankingIntencao(
     return "caminhonete";
   }
   if (set.has("camioneta") || set.has("camionetas")) return "camioneta";
-  if (set.has("onibus")) return "onibus";
+  if (set.has("onibus") || set.has("coletivo") || set.has("coletivos")) {
+    return "onibus";
+  }
   if (set.has("utilitario") || set.has("utilitarios")) return "utilitario";
   if (set.has("motoneta") || set.has("motonetas")) return "motoneta";
   if (set.has("reboque") || set.has("reboques")) return "reboque";
@@ -3418,11 +3425,11 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       // “cidades com maior proporção de motos” / “onde tem mais moto que carro”.
       out.push(HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO);
     } else if (temTipoPct && slugTipoPct && temEstadoTok) {
-      // “estados com maior proporção de carros/caminhonetes/picapes/…” →
+      // “estados com maior proporção de carros/caminhonetes/ônibus/…” →
       // `?tipo=&indicador=tipo-pct` (menor/menos → `ord=valor-asc` depois).
       out.push(hashRankingEstadosTipoPctIntencao(slugTipoPct));
     } else if (temTipoPct && slugTipoPct) {
-      // “cidades com maior percentual de carros/caminhonetes/picapes/…” →
+      // “cidades com maior percentual de carros/ônibus/coletivos/…” →
       // municípios · tipo-pct (UF/região/porte via rewrite; menor →
       // `ord=valor-asc`).
       out.push(hashRankingMunicipiosTipoPctIntencao(slugTipoPct));

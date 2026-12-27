@@ -2341,6 +2341,64 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct&regiao=centro-oeste",
     );
     expect(
+      buscarGlobal("cidades com maior proporção de ônibus", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct");
+    expect(
+      buscarGlobal("cidades com maior proporção de ônibus na frota", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct");
+    expect(
+      buscarGlobal("participação de coletivos na frota por cidade", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct");
+    expect(
+      buscarGlobal("estados com maior proporção de ônibus", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=onibus&indicador=tipo-pct");
+    expect(
+      buscarGlobal("percentual de ônibus por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=onibus&indicador=tipo-pct");
+    expect(buscarGlobal("proporção de ônibus por estado", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?tipo=onibus&indicador=tipo-pct",
+    );
+    expect(
+      buscarGlobal("proporção de coletivos por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=onibus&indicador=tipo-pct");
+    expect(
+      buscarGlobal("cidades com maior proporção de coletivos", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct");
+    expect(
+      buscarGlobal("cidades com menor proporção de ônibus", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct&ord=valor-asc");
+    expect(
+      buscarGlobal("cidades com menor proporção de ônibus", ctxNl)[0]?.titulo,
+    ).toBe("Menor proporção de ônibus");
+    expect(buscarGlobal("estados menor % de onibus", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?tipo=onibus&indicador=tipo-pct&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal("estados com menor proporção de coletivos", ctxNl)[0]
+        ?.titulo,
+    ).toBe("Menor proporção de ônibus");
+    expect(
+      buscarGlobal("municípios menor % de onibus na frota", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct&ord=valor-asc");
+    expect(
+      buscarGlobal("cidades de SP com maior proporção de ônibus", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct&uf=sp");
+    expect(
+      buscarGlobal("cidades do sul com menor proporção de coletivos", ctxNl)[0]
+        ?.href,
+    ).toBe(
+      "#/ranking/municipios?tipo=onibus&indicador=tipo-pct&regiao=sul&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal(
+        "estados do nordeste com maior proporção de ônibus",
+        ctxNl,
+      )[0]?.href,
+    ).toBe("#/ranking/estados?tipo=onibus&indicador=tipo-pct&regiao=nordeste");
+    expect(
       buscarGlobal("cidades com maior proporção de carros", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?tipo=automovel&indicador=tipo-pct");
     expect(
@@ -2398,6 +2456,9 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     );
     expect(buscarGlobal("cidades com mais caminhonetes", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?tipo=caminhonete",
+    );
+    expect(buscarGlobal("cidades com mais ônibus", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?tipo=onibus",
     );
     // Volume absoluto de carros ≠ tipo-pct; per capita / elétricos / motos não regredem.
     expect(buscarGlobal("cidades com mais carros", ctxNl)[0]?.href).toBe(
@@ -2639,6 +2700,16 @@ describe("intenção em linguagem natural (pt-BR)", () => {
         "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct&ord=valor-asc",
       )?.titulo,
     ).toBe("Menor proporção de caminhonetes");
+    expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/municipios?tipo=onibus&indicador=tipo-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de ônibus");
+    expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/estados?tipo=onibus&indicador=tipo-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de ônibus");
     expect(
       rotuloRankingTerritorialAscIntencao(
         "#/ranking/municipios?indicador=eletricos-pct&ord=valor-asc",
