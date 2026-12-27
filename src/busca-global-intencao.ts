@@ -182,6 +182,14 @@ export const HASH_RANKING_MUNICIPIOS_FLEX_PCT_INTENCAO =
 export const HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=flex-pct";
 /**
+ * Estados · % de veículos a gasolina pura — `?indicador=gasolina-pct` em
+ * `#/ranking/estados` (`ranking-estados.ts`). Só a categoria SENATRAN
+ * `gasolina` (não flex `alcool-gasolina` nem misturas). Indicador só de
+ * estados neste PR de intenção.
+ */
+export const HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO =
+  HASH_RANKING_ESTADOS_INTENCAO + "?indicador=gasolina-pct";
+/**
  * Crescimento da frota — `?indicador=crescimento` em `#/ranking/municipios`.
  */
 export const HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO =
@@ -1137,7 +1145,7 @@ const TOKEN_PAGINA = new Set([
   "velhas",
   "velhos",
   // Participação / proporção (`motos-pct` / `eletricos-pct` / `diesel-pct` /
-  // `flex-pct` / `tipo-pct`).
+  // `flex-pct` / `gasolina-pct` / `tipo-pct`).
   "proporcao",
   "proporcoes",
   "percentual",
@@ -1454,8 +1462,8 @@ export function temIntencaoCrescimentoRankingTokens(
 /**
  * True se a consulta cita lexema de proporção / percentual / participação
  * na frota (vocabulário compartilhado por `motos-pct`, `eletricos-pct`,
- * `diesel-pct`, `flex-pct` e `tipo-pct`). Inclui `%` isolado (“maior % de
- * elétricos”).
+ * `diesel-pct`, `flex-pct`, `gasolina-pct` e `tipo-pct`). Inclui `%` isolado
+ * (“maior % de elétricos”).
  */
 export function temLexPctFrotaTokens(tokens: readonly string[]): boolean {
   const set = new Set(tokens);
@@ -1651,15 +1659,28 @@ export function temIntencaoDieselPctEstadosTokens(
 /**
  * True se os tokens citam combustível flex / bicombustível / álcool+gasolina
  * (SENATRAN `alcool-gasolina`). Gasolina ou álcool isolados não contam.
+ * Também reconhece o token colado “alcool/gasolina” (barra sem espaços).
  */
 export function temTokenFlexCombustivel(set: ReadonlySet<string>): boolean {
   if (set.has("flex")) return true;
   if (set.has("bicombustivel") || set.has("bicombustiveis")) return true;
+  // “álcool/gasolina” / “etanol/gasolina” (normalizar não parte a barra).
+  if (set.has("alcool/gasolina") || set.has("etanol/gasolina")) return true;
   // “álcool e gasolina” / “etanol e gasolina”.
   if ((set.has("alcool") || set.has("etanol")) && set.has("gasolina")) {
     return true;
   }
   return false;
+}
+
+/**
+ * True se os tokens citam gasolina pura (SENATRAN `gasolina`), sem flex /
+ * bicombustível / álcool+gasolina.
+ */
+export function temTokenGasolinaPura(set: ReadonlySet<string>): boolean {
+  if (!set.has("gasolina")) return false;
+  if (temTokenFlexCombustivel(set)) return false;
+  return true;
 }
 
 /**
@@ -1712,6 +1733,65 @@ export function temIntencaoFlexPctEstadosTokens(
 
   // “estados com mais/menos/maior/menor (veículos/carros) flex”.
   // Também “estados menos flex” (flex como sujeito, sem “frota/carros”).
+  const temComparativo =
+    set.has("mais") ||
+    set.has("menos") ||
+    set.has("maior") ||
+    set.has("menor") ||
+    set.has("maiores") ||
+    set.has("menores");
+  return temComparativo;
+}
+
+/**
+ * True se a consulta pede ranking de estados por participação de gasolina
+ * pura na frota (`?indicador=gasolina-pct`). Exige gasolina (sem flex /
+ * álcool+gasolina) e menção a estado(s), ou “ranking gasolina”. Mais sinal
+ * de proporção / ranking / mais|menos. Não compete com flex, diesel,
+ * elétricos, tipos SENATRAN, cidades, idade média nem marcas/modelos. Sem
+ * “estado” nem ranking a consulta segue a dimensão combustível.
+ */
+export function temIntencaoGasolinaPctEstadosTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  const temCidade =
+    set.has("cidades") ||
+    set.has("cidade") ||
+    set.has("municipios") ||
+    set.has("municipio");
+  if (temCidade) return false;
+  const temEstado =
+    set.has("estados") || set.has("estado") || set.has("ufs") || set.has("uf");
+  const temTokenRanking =
+    set.has("ranking") ||
+    set.has("rankings") ||
+    set.has("top") ||
+    set.has("maiores") ||
+    set.has("menores");
+  // “ranking gasolina” sem citar estado ainda aponta ao ranking de estados.
+  if (!temEstado && !temTokenRanking) return false;
+  if (!temTokenGasolinaPura(set)) return false;
+  // Diesel, elétricos/híbridos e tipos SENATRAN têm indicadores próprios.
+  if (set.has("diesel")) return false;
+  if (temTokenEletricoHibrido(set)) return false;
+  if (detectarSlugTipoRankingIntencao(tokens) != null) return false;
+  if (temIntencaoIdadeMediaEstadosTokens(tokens)) return false;
+  if (
+    set.has("marca") ||
+    set.has("marcas") ||
+    set.has("modelo") ||
+    set.has("modelos")
+  ) {
+    return false;
+  }
+  if (temIntencaoPorHabitanteTokens(tokens)) return false;
+
+  if (temLexPctFrotaTokens(tokens)) return true;
+  if (temTokenRanking) return true;
+
+  // “estados com mais/menos/maior/menor (veículos/carros) a gasolina”.
+  // Também “estados menos gasolina” (gasolina como sujeito, sem “frota/carros”).
   const temComparativo =
     set.has("mais") ||
     set.has("menos") ||
@@ -3070,6 +3150,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temDieselPctMunicipios = temIntencaoDieselPctMunicipiosTokens(tokens);
   const temFlexPctEstados = temIntencaoFlexPctEstadosTokens(tokens);
   const temFlexPctMunicipios = temIntencaoFlexPctMunicipiosTokens(tokens);
+  const temGasolinaPctEstados = temIntencaoGasolinaPctEstadosTokens(tokens);
   const temIdadeMediaEstados = temIntencaoIdadeMediaEstadosTokens(tokens);
   const temIdadeMediaCidadesUf = temIntencaoIdadeMediaCidadesUfTokens(tokens);
   const temTipoPct = temIntencaoTipoPctTokens(tokens);
@@ -3127,6 +3208,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       temDieselPctMunicipios ||
       temFlexPctEstados ||
       temFlexPctMunicipios ||
+      temGasolinaPctEstados ||
       temIdadeMediaEstados ||
       temIdadeMediaCidadesUf ||
       temTipoPct ||
@@ -3195,6 +3277,12 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       // Direção “menor/menos” → `ord=valor-asc` em `interpretarIntencaoBuscaGlobal`.
       // UF/região/porte via rewrite territorial (como diesel-pct / eletricos-pct).
       out.push(HASH_RANKING_MUNICIPIOS_FLEX_PCT_INTENCAO);
+    } else if (temGasolinaPctEstados) {
+      // “estados com maior proporção de gasolina” / “mais carros a gasolina” /
+      // “estados menos gasolina” / “ranking gasolina estados”.
+      // Direção “menor/menos” → `ord=valor-asc` em `interpretarIntencaoBuscaGlobal`.
+      // Não hijack: álcool+gasolina / flex → `flex-pct` (ramo acima).
+      out.push(HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO);
     } else if (temEletricosPctCidadesUf) {
       // “cidades de SP com maior proporção de elétricos” — placeholder;
       // `interpretar` reescreve para `#/estado/<UF>?indicador=eletricos-pct`

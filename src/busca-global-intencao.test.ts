@@ -27,6 +27,7 @@ import {
   HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO,
+  HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_FROTA_POR_MIL_INTENCAO,
   HASH_ESTADO_ELETRICOS_PCT_INTENCAO,
   HASH_ESTADO_IDADE_MEDIA_INTENCAO,
@@ -77,6 +78,7 @@ import {
   temIntencaoDieselPctMunicipiosTokens,
   temIntencaoFlexPctEstadosTokens,
   temIntencaoFlexPctMunicipiosTokens,
+  temIntencaoGasolinaPctEstadosTokens,
   temIntencaoEletricosPctCidadesUfTokens,
   temIntencaoEletricosPctTokens,
   temIntencaoFrotaMaisAntigaTokens,
@@ -93,6 +95,7 @@ import {
   temLexPctFrotaTokens,
   temTokenEletricoHibrido,
   temTokenFlexCombustivel,
+  temTokenGasolinaPura,
   ehHrefCompararIntencao,
   ehHrefRankingMmExclusivasIntencao,
   ehHrefRankingMmIntencao,
@@ -847,6 +850,77 @@ describe("detectarPaginasIntencao", () => {
     expect(detectarPaginasIntencao(["carros", "flex"])).toEqual([
       HASH_BRASIL_COMBUSTIVEL_INTENCAO,
     ]);
+    // gasolina-pct: só estados; proporção / mais carros a gasolina.
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "gasolina",
+      ]),
+    ).toEqual([HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]);
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "mais",
+        "carros",
+        "a",
+        "gasolina",
+      ]),
+    ).toEqual([HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]);
+    expect(
+      detectarPaginasIntencao(["ranking", "de", "estados", "por", "gasolina"]),
+    ).toEqual([HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]);
+    expect(detectarPaginasIntencao(["ranking", "gasolina"])).toEqual([
+      HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+    ]);
+    expect(detectarPaginasIntencao(["ranking", "gasolina", "estados"])).toEqual(
+      [HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO],
+    );
+    expect(
+      detectarPaginasIntencao(["proporcao", "de", "gasolina", "por", "estado"]),
+    ).toEqual([HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]);
+    expect(detectarPaginasIntencao(["estados", "menos", "gasolina"])).toEqual([
+      HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+    ]);
+    // Álcool+gasolina / flex continuam em flex-pct (não hijack gasolina-pct).
+    expect(
+      detectarPaginasIntencao([
+        "proporcao",
+        "de",
+        "alcool",
+        "e",
+        "gasolina",
+        "por",
+        "estado",
+      ]),
+    ).toEqual([HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO]);
+    expect(
+      detectarPaginasIntencao([
+        "proporcao",
+        "de",
+        "alcool/gasolina",
+        "por",
+        "estado",
+      ]),
+    ).toEqual([HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO]);
+    // Sem “estado” / cidades → não hijack gasolina-pct.
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "gasolina",
+      ]),
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(detectarPaginasIntencao(["carros", "a", "gasolina"])).toEqual([
+      HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+    ]);
     expect(
       detectarPaginasIntencao(["cidades", "que", "mais", "cresceram"]),
     ).toEqual([HASH_RANKING_MUNICIPIOS_CRESCIMENTO_INTENCAO]);
@@ -1193,6 +1267,9 @@ describe("detectarPaginasIntencao", () => {
     );
     expect(HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO).toBe(
       "#/ranking/estados?indicador=flex-pct",
+    );
+    expect(HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO).toBe(
+      "#/ranking/estados?indicador=gasolina-pct",
     );
     expect(HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO).toBe(
       "#/ranking/estados?indicador=idade-media",
@@ -1886,9 +1963,21 @@ describe("detectarPaginasIntencao", () => {
     expect(temTokenFlexCombustivel(new Set(["bicombustiveis"]))).toBe(true);
     expect(temTokenFlexCombustivel(new Set(["alcool", "gasolina"]))).toBe(true);
     expect(temTokenFlexCombustivel(new Set(["etanol", "gasolina"]))).toBe(true);
+    expect(temTokenFlexCombustivel(new Set(["alcool/gasolina"]))).toBe(true);
+    expect(temTokenFlexCombustivel(new Set(["etanol/gasolina"]))).toBe(true);
     expect(temTokenFlexCombustivel(new Set(["gasolina"]))).toBe(false);
     expect(temTokenFlexCombustivel(new Set(["alcool"]))).toBe(false);
     expect(temTokenFlexCombustivel(new Set(["diesel"]))).toBe(false);
+  });
+
+  it("temTokenGasolinaPura — gasolina isolada, sem flex/álcool", () => {
+    expect(temTokenGasolinaPura(new Set(["gasolina"]))).toBe(true);
+    expect(temTokenGasolinaPura(new Set(["gasolina", "pura"]))).toBe(true);
+    expect(temTokenGasolinaPura(new Set(["alcool", "gasolina"]))).toBe(false);
+    expect(temTokenGasolinaPura(new Set(["etanol", "gasolina"]))).toBe(false);
+    expect(temTokenGasolinaPura(new Set(["alcool/gasolina"]))).toBe(false);
+    expect(temTokenGasolinaPura(new Set(["flex"]))).toBe(false);
+    expect(temTokenGasolinaPura(new Set(["diesel"]))).toBe(false);
   });
 
   it("temIntencaoFlexPctEstadosTokens — % de flex por estado", () => {
@@ -2031,6 +2120,177 @@ describe("detectarPaginasIntencao", () => {
         "mais",
         "carros",
         "flex",
+      ]),
+    ).toBe(false);
+  });
+
+  it("temIntencaoGasolinaPctEstadosTokens — % de gasolina pura por estado", () => {
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "gasolina",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "estados",
+        "com",
+        "mais",
+        "carros",
+        "a",
+        "gasolina",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "estados",
+        "com",
+        "mais",
+        "veiculos",
+        "a",
+        "gasolina",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "ranking",
+        "de",
+        "estados",
+        "por",
+        "gasolina",
+      ]),
+    ).toBe(true);
+    expect(temIntencaoGasolinaPctEstadosTokens(["ranking", "gasolina"])).toBe(
+      true,
+    );
+    expect(
+      temIntencaoGasolinaPctEstadosTokens(["ranking", "gasolina", "estados"]),
+    ).toBe(true);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "proporcao",
+        "de",
+        "gasolina",
+        "por",
+        "estado",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens(["estados", "menos", "gasolina"]),
+    ).toBe(true);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "estados",
+        "com",
+        "menor",
+        "proporcao",
+        "de",
+        "gasolina",
+      ]),
+    ).toBe(true);
+    // Sem estado → dimensão combustível / outro destino.
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "maior",
+        "proporcao",
+        "de",
+        "gasolina",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "cidades",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "gasolina",
+      ]),
+    ).toBe(false);
+    // Não hijack: flex / álcool+gasolina, diesel, elétricos, caminhões, frota.
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "flex",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "proporcao",
+        "de",
+        "alcool",
+        "e",
+        "gasolina",
+        "por",
+        "estado",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "proporcao",
+        "de",
+        "alcool/gasolina",
+        "por",
+        "estado",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "diesel",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "eletricos",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "estados",
+        "com",
+        "mais",
+        "caminhoes",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens(["estados", "com", "maior", "frota"]),
+    ).toBe(false);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "estados",
+        "com",
+        "a",
+        "frota",
+        "mais",
+        "nova",
+      ]),
+    ).toBe(false);
+    expect(
+      temIntencaoGasolinaPctEstadosTokens([
+        "marcas",
+        "com",
+        "mais",
+        "carros",
+        "a",
+        "gasolina",
       ]),
     ).toBe(false);
   });
@@ -3525,6 +3785,46 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       )!,
     ],
     [
+      "estados com maior proporção de gasolina",
+      HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+    ],
+    [
+      "estados com mais carros a gasolina",
+      HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+    ],
+    [
+      "estados com mais veículos a gasolina",
+      HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+    ],
+    [
+      "ranking de estados por gasolina",
+      HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+    ],
+    ["ranking gasolina", HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO],
+    ["ranking gasolina estados", HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO],
+    [
+      "proporção de gasolina por estado",
+      HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+    ],
+    [
+      "estados menos gasolina",
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+      )!,
+    ],
+    [
+      "estados com menor proporção de gasolina",
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+      )!,
+    ],
+    [
+      "estados com menos carros a gasolina",
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+      )!,
+    ],
+    [
       "estados com a frota mais nova",
       HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
     ],
@@ -4486,6 +4786,105 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
         ctx,
       ).paginasPrioritarias[0],
     ).toBe("#/ranking/municipios?indicador=flex-pct&uf=sp");
+    // gasolina-pct por estado (padrão desc; menor/menos → ord=valor-asc).
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados com maior proporção de gasolina",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com mais carros a gasolina", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados com mais veiculos a gasolina",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("ranking de estados por gasolina", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("ranking gasolina", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("ranking gasolina estados", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("proporcao de gasolina por estado", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados menos gasolina", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados com menor proporção de gasolina",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com menos carros a gasolina", ctx)
+        .paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados do sul com maior proporção de gasolina",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingEstadosComRegiaoIntencao(
+        HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+        "sul",
+      ),
+    ]);
+    // Não-regressão gasolina: flex / álcool+gasolina / diesel / cidades / frota.
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "proporcao de alcool e gasolina por estado",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "proporcao de alcool/gasolina por estado",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal("estados com maior proporção de flex", ctx)
+        .paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades com maior proporção de gasolina",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([HASH_RANKING_MUNICIPIOS_INTENCAO]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados com maior proporção de diesel",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO]);
     // Não-regressão: diesel municípios / estados flex / elétricos / frota.
     expect(
       interpretarIntencaoBuscaGlobal(
