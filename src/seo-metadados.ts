@@ -2284,6 +2284,7 @@ export function rankingFiltroExtraDoHash(
  * - `tipo=caminhao|caminhonete|onibus` → `cidades-mais-{caminhoes,caminhonetes,onibus}`
  * - `tipo=automovel&indicador=tipo-pct` → `cidades-proporcao-carros` / `estados-proporcao-carros`
  * - `tipo=caminhao&indicador=tipo-pct` → `cidades-proporcao-caminhoes` / `estados-proporcao-caminhoes`
+ * - `tipo=caminhonete&indicador=tipo-pct` → `cidades-proporcao-caminhonetes` / `estados-proporcao-caminhonetes`
  * - `indicador=eletricos` → `cidades-veiculos-eletricos` / `estados-veiculos-eletricos`
  * - `indicador=eletricos-pct` → `cidades-proporcao-eletricos` / `estados-proporcao-eletricos`
  * - `indicador=diesel-pct` → `cidades-proporcao-diesel` / `estados-proporcao-diesel`
@@ -2340,6 +2341,12 @@ export function urlCanonicoRankingTerritorioSeo(
     return escopo === "municipios"
       ? `${URL_SITE}rankings/cidades-proporcao-caminhoes/`
       : `${URL_SITE}rankings/estados-proporcao-caminhoes/`;
+  }
+
+  if (indicador === "tipo-pct" && tipo === "caminhonete") {
+    return escopo === "municipios"
+      ? `${URL_SITE}rankings/cidades-proporcao-caminhonetes/`
+      : `${URL_SITE}rankings/estados-proporcao-caminhonetes/`;
   }
 
   // Frota (ou tipo) por 1.000 hab.: frota total → *-veiculos-por-habitante;
