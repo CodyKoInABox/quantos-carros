@@ -32,6 +32,7 @@
  *   /rankings/cidades-mais-caminhoes/  /rankings/estados-mais-caminhoes/
  *   /rankings/estados-proporcao-caminhoes/  /rankings/cidades-proporcao-caminhoes/
  *   /rankings/cidades-mais-caminhonetes/  /rankings/estados-mais-caminhonetes/
+ *   /rankings/estados-proporcao-caminhonetes/
  *   /rankings/cidades-mais-onibus/  /rankings/estados-mais-onibus/
  *   /rankings/cidades-veiculos-eletricos/  /rankings/estados-veiculos-eletricos/
  *   /rankings/estados-proporcao-eletricos/  /rankings/cidades-proporcao-eletricos/
@@ -1723,6 +1724,47 @@ export function topEstadosPorProporcaoCaminhoes(porUf, iCaminhao = -1) {
 }
 
 /**
+ * Estados ordenados pela participação de caminhonetes na frota
+ * (`CAMINHONETE / TOTAL × 100`). Mesmo critério de
+ * `#/ranking/estados?tipo=caminhonete&indicador=tipo-pct` em
+ * `src/ranking-estados.ts` — só a coluna CAMINHONETE (picapes; não
+ * camioneta nem utilitário). Sem teto — as 27 UFs com frota TOTAL > 0;
+ * ordenação por % decrescente (desempate estável por UF / nome).
+ *
+ * @param {Map<string, object>} porUf
+ * @param {number} [iCaminhonete] índice de CAMINHONETE em `agg.vetor`
+ */
+export function topEstadosPorProporcaoCaminhonetes(porUf, iCaminhonete = -1) {
+  const lista = [];
+  for (const agg of porUf.values()) {
+    const total = Number(agg.total) || 0;
+    if (total <= 0) continue;
+    const caminhonetes =
+      iCaminhonete >= 0 && Array.isArray(agg.vetor)
+        ? Number(agg.vetor[iCaminhonete]) || 0
+        : Number(agg.caminhonetes) || 0;
+    const reg = regiaoDaUf(agg.uf);
+    lista.push({
+      uf: agg.uf,
+      nome: agg.nome,
+      caminhonetes,
+      total,
+      populacao: Number(agg.populacao) || 0,
+      regiao: reg?.nome ?? "",
+      regiaoSlug: reg?.slug ?? "",
+      participacaoPct: (caminhonetes / total) * 100,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.participacaoPct - a.participacaoPct ||
+      a.uf.localeCompare(b.uf) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  return lista;
+}
+
+/**
  * Estados ordenados por caminhões (`agg.vetor[iCaminhao]` ou `agg.caminhoes`).
  * Sem teto — os 27 estados + DF com coluna CAMINHAO (não CAMINHAO TRATOR).
  */
@@ -2893,6 +2935,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
       rotulo: "Estados com mais caminhonetes",
     },
     {
+      href: `${prefix}estados-proporcao-caminhonetes/`,
+      rotulo: "Estados: proporção de caminhonetes na frota",
+    },
+    {
       href: `${prefix}cidades-mais-onibus/`,
       rotulo: "Cidades com mais ônibus",
     },
@@ -3068,6 +3114,7 @@ export function secoesRankingsEspecificos(profundidade = 1) {
         "cidades-proporcao-caminhoes",
         "cidades-mais-caminhonetes",
         "estados-mais-caminhonetes",
+        "estados-proporcao-caminhonetes",
         "cidades-mais-onibus",
         "estados-mais-onibus",
       ),
@@ -6080,6 +6127,8 @@ export function gerarSeoEstatico({
     porUf,
     iCaminhonete,
   );
+  const rankingEstadosProporcaoCaminhonetes =
+    topEstadosPorProporcaoCaminhonetes(porUf, iCaminhonete);
   const rankingEstadosOnibus = topEstadosPorOnibus(porUf, iOnibus);
   const catsCombustivel = dimMeta?.dimensoes?.combustivel?.categorias ?? [];
   const rankingCidadesEletricos = topMunicipiosPorVeiculosEletricos(
@@ -16953,6 +17002,10 @@ export function gerarSeoEstatico({
         rotulo: "Estados: proporção de motos na frota",
       },
       {
+        href: "../estados-proporcao-caminhonetes/",
+        rotulo: "Estados: proporção de caminhonetes na frota",
+      },
+      {
         href: "../estados-proporcao-diesel/",
         rotulo: "Estados: proporção de veículos a diesel",
       },
@@ -16963,6 +17016,7 @@ export function gerarSeoEstatico({
           !l.href.includes("cidades-mais-caminhoes") &&
           !l.href.includes("estados-proporcao-carros") &&
           !l.href.includes("estados-proporcao-motos") &&
+          !l.href.includes("estados-proporcao-caminhonetes") &&
           !l.href.includes("estados-proporcao-diesel"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
@@ -17248,8 +17302,14 @@ export function gerarSeoEstatico({
     ];
     const linksOutrosRankEstadosCaminhonetes = [
       { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-proporcao-caminhonetes/",
+        rotulo: "Estados: proporção de caminhonetes na frota",
+      },
       ...linksRankingsEspecificos(2).filter(
-        (l) => !l.href.includes("estados-mais-caminhonetes"),
+        (l) =>
+          !l.href.includes("estados-mais-caminhonetes") &&
+          !l.href.includes("estados-proporcao-caminhonetes"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
@@ -17303,6 +17363,157 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-mais-caminhonetes/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/estados-proporcao-caminhonetes/ ———
+  {
+    const lista = rankingEstadosProporcaoCaminhonetes;
+    const lider = lista[0];
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 = "Estados com maior proporção de caminhonetes na frota do Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação de caminhonetes na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: proporção de caminhonetes na frota total — sem camionetas, utilitários nem outras categorias, com base apenas nos registros oficiais da SENATRAN.`;
+    const descricao = lider
+      ? `Estados com maior proporção de caminhonetes na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
+      : `Estados com maior proporção de caminhonetes na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-proporcao-caminhonetes/`;
+    const titulo =
+      "Estados com maior proporção de caminhonetes na frota do Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e, i) => {
+      const pctFmt = formatarParticipacao(e.participacaoPct);
+      const regiao = e.regiao ? ` — ${e.regiao}` : "";
+      return {
+        rotulo: `${i + 1}. ${e.nome} (${e.uf})${regiao}`,
+        total: e.caminhonetes,
+        quantidade: `${pctFmt}% · ${formatarNumero(e.caminhonetes)} caminhonetes · ${formatarNumero(e.total)} frota`,
+        href: `../../estado/${e.uf.toLowerCase()}/`,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual estado tem a maior proporção de caminhonetes na frota do Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% de caminhonetes na frota (${formatarNumero(lider.caminhonetes)} caminhonetes em ${formatarNumero(lider.total)} veículos).`
+          : "Consulte o ranking de estados do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros calcula a proporção de caminhonetes na frota por estado?",
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão das caminhonetes pela frota total SENATRAN agregada por UF (${competenciaRotulo}), multiplicada por 100. Camionetas, utilitários e demais categorias não entram no numerador. Não cruzamos com população IBGE nem com outras fontes.`,
+      },
+      {
+        pergunta: "O ranking usa caminhonete, camioneta ou utilitário?",
+        resposta:
+          "Só as caminhonetes (picapes) entram no numerador — o mesmo recorte do ranking interativo de proporção de caminhonetes. Camioneta, utilitário e outras categorias ficam de fora.",
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação pela participação de caminhonetes na frota total SENATRAN.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de estados por proporção de caminhonetes?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de proporção de caminhonetes por estado.",
+      },
+    ];
+    const linksOutrosRankEstadosProporcaoCaminhonetes = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-mais-caminhonetes/",
+        rotulo: "Estados com mais caminhonetes",
+      },
+      {
+        href: "../cidades-mais-caminhonetes/",
+        rotulo: "Cidades com mais caminhonetes",
+      },
+      {
+        href: "../estados-proporcao-caminhoes/",
+        rotulo: "Estados: proporção de caminhões na frota",
+      },
+      {
+        href: "../estados-proporcao-carros/",
+        rotulo: "Estados: proporção de carros na frota",
+      },
+      {
+        href: "../estados-proporcao-motos/",
+        rotulo: "Estados: proporção de motos na frota",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("estados-proporcao-caminhonetes") &&
+          !l.href.includes("estados-mais-caminhonetes") &&
+          !l.href.includes("cidades-mais-caminhonetes") &&
+          !l.href.includes("estados-proporcao-caminhoes") &&
+          !l.href.includes("estados-proporcao-carros") &&
+          !l.href.includes("estados-proporcao-motos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% de caminhonetes")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/estados?tipo=caminhonete&indicador=tipo-pct",
+          rotulo:
+            "Abrir ranking interativo de proporção de caminhonetes por estado →",
+        },
+      ],
+      destaquesTitulo: "Estados por participação de caminhonetes na frota",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Estados: proporção de caminhonetes", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosProporcaoCaminhonetes,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/estados?tipo=caminhonete&indicador=tipo-pct",
+            rotulo: "Painel de estados (proporção de caminhonetes)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstadosProporcaoCaminhonetes,
+      ),
+      faq,
+      datasetNome: `Estados com maior proporção de caminhonetes na frota do Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-proporcao-caminhonetes/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -22090,6 +22301,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-mais-caminhonetes/",
         rotulo: "Estados com mais caminhonetes",
+      },
+      {
+        href: "../rankings/estados-proporcao-caminhonetes/",
+        rotulo: "Estados: proporção de caminhonetes na frota",
       },
       {
         href: "../rankings/cidades-mais-onibus/",
