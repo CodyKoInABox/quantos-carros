@@ -2963,6 +2963,29 @@ describe("seo-meta — metadados por rota", () => {
       URL_CANONICA + "#/ranking/municipios?indicador=flex-pct",
     );
 
+    // gasolina-pct sem filtro → estados-proporcao-gasolina; com região → hash SPA.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=gasolina-pct",
+    });
+    expect(doc.title).toMatch(/estados com maior proporção de gasolina/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-gasolina/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?indicador=gasolina-pct&regiao=centro-oeste",
+    });
+    expect(doc.title).toMatch(/proporção de (veículos a )?gasolina/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?indicador=gasolina-pct",
+    );
+    // gasolina-pct em municípios: SPA cai no hub (indicador só nos estados).
+    attrs.clear();
+    expect(
+      filtrosRankingDoHash("#/ranking/municipios?indicador=gasolina-pct"),
+    ).not.toHaveProperty("indicadorRanking");
+
     // idade-media sem filtro → estados-frota-mais-nova; com região → hash SPA.
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {

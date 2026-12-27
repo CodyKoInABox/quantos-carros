@@ -185,6 +185,11 @@ export function fraseCriterioOrientacaoRanking(
       ? "menor proporção de veículos flex"
       : "maior proporção de veículos flex";
   }
+  if (ind === "gasolina-pct") {
+    return asc
+      ? "menor proporção de veículos a gasolina"
+      : "maior proporção de veículos a gasolina";
+  }
   if (ind === "idade-media") {
     // Asc = menor idade = frota mais nova (padrão do indicador).
     return asc ? "frota mais nova" : "frota mais antiga";

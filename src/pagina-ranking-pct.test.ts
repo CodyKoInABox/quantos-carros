@@ -158,6 +158,20 @@ describe("formatarValor (ranking estados) — participações minúsculas", () =
     expect(formatarValorEstados(linhaEst(12.34), estadoFlexPct)).toBe("12,34%");
   });
 
+  it("gasolina-pct: mesmo piso e 2 casas de pct", () => {
+    const estadoGasolinaPct = {
+      ...ESTADO_ESTADOS,
+      indicador: "gasolina-pct" as const,
+    };
+    expect(formatarValorEstados(linhaEst(0), estadoGasolinaPct)).toBe("0,00%");
+    expect(formatarValorEstados(linhaEst(0.004), estadoGasolinaPct)).toBe(
+      "< 0,01%",
+    );
+    expect(formatarValorEstados(linhaEst(12.34), estadoGasolinaPct)).toBe(
+      "12,34%",
+    );
+  });
+
   it("variação com sinal não usa o piso de participação", () => {
     expect(formatarValorEstados(linhaEst(0.05), estadoVar)).toMatch(/^\+/);
     expect(formatarValorEstados(linhaEst(0.05), estadoVar)).not.toBe("< 0,1%");

@@ -663,6 +663,10 @@ function notas(
     itens.push(
       "Flex: só a categoria oficial Álcool / Gasolina (flex) da SENATRAN (slug alcool-gasolina). Misturas flex + GNV e híbrido flex ficam de fora. A % é flex ÷ total de combustível da UF, agregado a partir do arquivo de combustível por município.",
     );
+  if (e.indicador === "gasolina-pct")
+    itens.push(
+      "Gasolina: só a categoria oficial Gasolina da SENATRAN (slug gasolina). Flex (álcool/gasolina) e misturas como gasolina + GNV e híbridos ficam de fora. A % é gasolina ÷ total de combustível da UF.",
+    );
   if (e.indicador === "idade-media")
     itens.push(
       "Idade média da frota em anos, calculada a partir do ano de fabricação informado pela SENATRAN (veículos sem ano ficam de fora da média).",

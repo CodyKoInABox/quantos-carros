@@ -1495,6 +1495,35 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     );
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "gasolina-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-gasolina/",
+    );
+    // `gasolina-pct` zera tipo (SO_TOTAL); asc / municípios → SPA / hub.
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "gasolina-pct",
+        tipoRanking: "caminhao",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-gasolina/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "gasolina-pct",
+        rankingOrdemAsc: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        indicadorRanking: "gasolina-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "idade-media",
       }),
     ).toBe(
@@ -2449,6 +2478,12 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     expect(comparativoRankingTerritorioSeo("flex-pct", null, true)).toBe(
       "menor proporção de veículos flex",
     );
+    expect(comparativoRankingTerritorioSeo("gasolina-pct", null, false)).toBe(
+      "maior proporção de veículos a gasolina",
+    );
+    expect(comparativoRankingTerritorioSeo("gasolina-pct", null, true)).toBe(
+      "menor proporção de veículos a gasolina",
+    );
     expect(comparativoRankingTerritorioSeo("idade-media", null, false)).toBe(
       "a frota mais nova",
     );
@@ -2576,6 +2611,24 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     expect(
       recorteRankingSeo({ indicadorRanking: "flex-pct" }, "municipios"),
     ).toEqual({ indicador: "flex-pct", tipo: null });
+    expect(
+      tituloRankingTerritorioBusca("estados", {
+        indicadorRanking: "gasolina-pct",
+      }),
+    ).toMatch(/estados com maior proporção de gasolina/i);
+    expect(
+      descricaoRankingTerritorioBusca("estados", {
+        indicadorRanking: "gasolina-pct",
+      }),
+    ).toMatch(/proporção de veículos a gasolina|slug gasolina|gasolina/i);
+    expect(
+      hashRankingTerritorioSeo("#/ranking/estados", {
+        indicadorRanking: "gasolina-pct",
+      }),
+    ).toBe("#/ranking/estados?indicador=gasolina-pct");
+    expect(
+      recorteRankingSeo({ indicadorRanking: "gasolina-pct" }, "municipios"),
+    ).toEqual({ indicador: null, tipo: null });
     expect(
       descricaoRankingTerritorioBusca("municipios", {
         indicadorRanking: "eletricos-pct",
@@ -3088,6 +3141,34 @@ describe("seo-metadados — flex-pct estados/cidades-proporcao-flex", () => {
     });
     expect(comUf.url).toBeUndefined();
     expect(comUf.hash).toBe("#/ranking/municipios?indicador=flex-pct");
+  });
+});
+
+describe("seo-metadados — gasolina-pct estados-proporcao-gasolina", () => {
+  it("gasolina-pct: canonical, título e description alinham à página estática", () => {
+    const gasolina = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      indicadorRanking: "gasolina-pct",
+    });
+    expect(gasolina.titulo).toMatch(/Estados com maior proporção de gasolina/i);
+    expect(gasolina.descricao).toMatch(/gasolina/i);
+    expect(gasolina.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-gasolina/",
+    );
+    expect(gasolina.hash).toBe("#/ranking/estados?indicador=gasolina-pct");
+
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        indicadorRanking: "gasolina-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    const comRegiao = frasesSeoPorRota(lerRota("#/ranking/estados"), {
+      indicadorRanking: "gasolina-pct",
+      rankingFiltroExtra: true,
+      regiaoRanking: "centro-oeste",
+    });
+    expect(comRegiao.url).toBeUndefined();
+    expect(comRegiao.hash).toBe("#/ranking/estados?indicador=gasolina-pct");
   });
 });
 

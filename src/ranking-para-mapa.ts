@@ -26,6 +26,7 @@ import {
   SLUGS_DIESEL,
   SLUGS_ELETRICOS,
   SLUGS_FLEX,
+  SLUGS_GASOLINA,
 } from "./ranking-municipios-estado";
 import type {
   EstadoRankingMunicipios,
@@ -134,6 +135,16 @@ function selecaoPeriodoDoIndicador(
           metrica: "pct",
           veiculo: null,
           dimensao: { dim: "combustivel", valor: SLUGS_FLEX[0]! },
+        },
+        periodo: PERIODO_ATUAL,
+      };
+    case "gasolina-pct":
+      return {
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "combustivel", valor: SLUGS_GASOLINA[0]! },
         },
         periodo: PERIODO_ATUAL,
       };
