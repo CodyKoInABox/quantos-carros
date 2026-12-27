@@ -272,15 +272,21 @@ export type ContextoSeoMetadados = {
   /**
    * Indicador da tabela de municípios em `#/estado/<UF>?indicador=`
    * (`idade-media` | `eletricos-pct` | `diesel-pct` | `flex-pct` |
-   * `gasolina-pct`). Só na página do estado (sem tema path); ausente =
-   * hub de frota total. Canonical permanece `/estado/<uf>/`.
+   * `gasolina-pct` | `tipo-pct`). Só na página do estado (sem tema
+   * path); ausente = hub de frota total. Canonical permanece
+   * `/estado/<uf>/`. `tipo-pct` exige `tipoMunicipiosEstado`.
    */
   indicadorMunicipiosEstado?: IndicadorMunicipiosEstadoSeo;
   /**
+   * Slug `?tipo=` SENATRAN em `#/estado/<UF>?tipo=&indicador=tipo-pct`
+   * (`automovel`, `motocicleta`, …). Ausente/`total` → sem tipo-pct.
+   */
+  tipoMunicipiosEstado?: string;
+  /**
    * `#/estado/<UF>?indicador=…&ord=valor-asc` — menores primeiro
    * (idade-media → frota mais nova; eletricos-pct / diesel-pct /
-   * flex-pct / gasolina-pct → menor %). Padrão SPA sem `ord` =
-   * `valor` desc (frota mais antiga / maior %).
+   * flex-pct / gasolina-pct / tipo-pct → menor %). Padrão SPA sem
+   * `ord` = `valor` desc (frota mais antiga / maior %).
    */
   municipiosEstadoOrdemAsc?: boolean;
   /**
@@ -1638,10 +1644,15 @@ export type IndicadorRankingSeo =
 /**
  * Indicadores da tabela de municípios em `#/estado/<UF>?indicador=`
  * (`municipios-estado.ts`). `idade-media`, `eletricos-pct`, `diesel-pct`,
- * `flex-pct` e `gasolina-pct`.
+ * `flex-pct`, `gasolina-pct` e `tipo-pct` (com `?tipo=`).
  */
 export type IndicadorMunicipiosEstadoSeo =
-  "idade-media" | "eletricos-pct" | "diesel-pct" | "flex-pct" | "gasolina-pct";
+  | "idade-media"
+  | "eletricos-pct"
+  | "diesel-pct"
+  | "flex-pct"
+  | "gasolina-pct"
+  | "tipo-pct";
 
 /** Aceita só os indicadores reais da tabela de `#/estado/<UF>`. */
 export function indicadorMunicipiosEstadoSeoValido(
@@ -1653,17 +1664,18 @@ export function indicadorMunicipiosEstadoSeoValido(
     s === "eletricos-pct" ||
     s === "diesel-pct" ||
     s === "flex-pct" ||
-    s === "gasolina-pct"
+    s === "gasolina-pct" ||
+    s === "tipo-pct"
   )
     return s;
   return null;
 }
 
 /**
- * Hash SPA de `#/estado/<UF>` com `?indicador=` / `?ord=` da tabela de
- * municípios. Sem indicador → hub `#/estado/<UF>`.
- * Padrão SPA = `valor` desc (omite `ord`); `ord=valor-asc` / `valor-desc`
- * só entram quando explicitados no contexto.
+ * Hash SPA de `#/estado/<UF>` com `?indicador=` / `?tipo=` / `?ord=` da
+ * tabela de municípios. Sem indicador → hub `#/estado/<UF>`.
+ * `tipo-pct` sem tipo válido → hub. Padrão SPA = `valor` desc (omite
+ * `ord`); `ord=valor-asc` / `valor-desc` só entram quando explicitados.
  */
 export function hashEstadoMunicipiosSeo(
   uf: string,
@@ -1673,6 +1685,11 @@ export function hashEstadoMunicipiosSeo(
   const ind = indicadorMunicipiosEstadoSeoValido(ctx.indicadorMunicipiosEstado);
   if (!ind) return `#/estado/${u}`;
   const p = new URLSearchParams();
+  if (ind === "tipo-pct") {
+    const tipo = tipoRankingSeoValido(ctx.tipoMunicipiosEstado);
+    if (!tipo) return `#/estado/${u}`;
+    p.set("tipo", tipo);
+  }
   p.set("indicador", ind);
   if (ctx.municipiosEstadoOrdemAsc) p.set("ord", "valor-asc");
   else if (ctx.municipiosEstadoOrdemDesc) p.set("ord", "valor-desc");
@@ -1681,9 +1698,10 @@ export function hashEstadoMunicipiosSeo(
 
 /**
  * Título natural de
- * `#/estado/<UF>?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|gasolina-pct`.
- * Padrão / `ord=valor-desc` = frota mais antiga / maior %; `ord=valor-asc`
- * = frota mais nova / menor %. Sem indicador → `null` (hub genérico).
+ * `#/estado/<UF>?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|
+ * gasolina-pct|tipo-pct`. Padrão / `ord=valor-desc` = frota mais antiga /
+ * maior %; `ord=valor-asc` = frota mais nova / menor %. Sem indicador →
+ * `null` (hub genérico). `tipo-pct` sem tipo válido → `null`.
  */
 export function tituloMunicipiosEstadoBusca(
   uf: string,
@@ -1696,6 +1714,27 @@ export function tituloMunicipiosEstadoBusca(
   const lugarNome = nome ? `${nome} (${u})` : u;
   const prep = preposicaoEmUfSeo(u);
   const asc = Boolean(ctx.municipiosEstadoOrdemAsc);
+
+  if (ind === "tipo-pct") {
+    const tipo = tipoRankingSeoValido(ctx.tipoMunicipiosEstado);
+    if (!tipo) return null;
+    const rotulo = rotuloTipoRankingSeo(tipo);
+    if (!rotulo) return null;
+    if (asc) {
+      return tituloDentroDoLimite(
+        `Menor proporção de ${rotulo} ${prep} ${lugarNome}`,
+        `Cidades com menor proporção de ${rotulo} ${prep} ${u}`,
+        `Cidades com menor % de ${rotulo} ${prep} ${u}`,
+        `Menor % de ${rotulo} ${prep} ${u}`,
+      );
+    }
+    return tituloDentroDoLimite(
+      `Maior % de ${rotulo} na frota ${prep} ${lugarNome}`,
+      `% de ${rotulo} por município ${prep} ${lugarNome}`,
+      `Cidades com maior % de ${rotulo} ${prep} ${u}`,
+      `${rotulo.charAt(0).toUpperCase() + rotulo.slice(1)} (%) por município ${prep} ${u}`,
+    );
+  }
 
   if (ind === "idade-media") {
     const alvo = asc ? "nova" : "antiga";
@@ -1778,8 +1817,9 @@ export function tituloMunicipiosEstadoBusca(
 
 /**
  * Description natural de
- * `#/estado/<UF>?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|gasolina-pct`.
- * Alinha ao padrão de ordenação da tabela (`valor` desc = padrão).
+ * `#/estado/<UF>?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|
+ * gasolina-pct|tipo-pct`. Alinha ao padrão de ordenação da tabela
+ * (`valor` desc = padrão). `tipo-pct` sem tipo válido → `null`.
  */
 export function descricaoMunicipiosEstadoBusca(
   uf: string,
@@ -1791,6 +1831,25 @@ export function descricaoMunicipiosEstadoBusca(
   const nome = ctx.nomeEstado?.trim() || nomeUfSeo(u);
   const lugar = nome ? `${nome} (${u})` : u;
   const asc = Boolean(ctx.municipiosEstadoOrdemAsc);
+
+  if (ind === "tipo-pct") {
+    const tipo = tipoRankingSeoValido(ctx.tipoMunicipiosEstado);
+    if (!tipo) return null;
+    const rotulo = rotuloTipoRankingSeo(tipo);
+    if (!rotulo) return null;
+    if (asc) {
+      return descricaoDentroDoLimite(
+        `Cidades de ${lugar} com menor proporção de ${rotulo} na frota — participação por município com dados oficiais da SENATRAN.`,
+        `Menor % de ${rotulo} nas cidades de ${lugar}: participação na frota por município — SENATRAN.`,
+        `Cidades de ${u} com menor proporção de ${rotulo} na frota — dados oficiais da SENATRAN.`,
+      );
+    }
+    return descricaoDentroDoLimite(
+      `Cidades de ${lugar} com maior proporção de ${rotulo} na frota — participação por município com dados oficiais da SENATRAN.`,
+      `Maior % de ${rotulo} nas cidades de ${lugar}: participação na frota por município — SENATRAN.`,
+      `Cidades de ${u} com maior % de ${rotulo} na frota — dados oficiais da SENATRAN.`,
+    );
+  }
 
   if (ind === "idade-media") {
     const alvo = asc ? "nova" : "antiga";
@@ -3766,7 +3825,8 @@ export function frasesSeoPorRota(
         );
       }
       // Tabela de municípios:
-      // ?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|gasolina-pct
+      // ?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|gasolina-pct|
+      // tipo-pct (+ ?tipo=)
       // (canonical permanece /estado/<uf>/; padrão SPA = valor desc).
       const tituloInd = tituloMunicipiosEstadoBusca(uf, ctx);
       const descInd = descricaoMunicipiosEstadoBusca(uf, ctx);
