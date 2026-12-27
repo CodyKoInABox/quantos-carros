@@ -182,10 +182,16 @@ export const HASH_RANKING_MUNICIPIOS_FLEX_PCT_INTENCAO =
 export const HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=flex-pct";
 /**
- * Estados · % de veículos a gasolina pura — `?indicador=gasolina-pct` em
- * `#/ranking/estados` (`ranking-estados.ts`). Só a categoria SENATRAN
- * `gasolina` (não flex `alcool-gasolina` nem misturas). Indicador só de
- * estados neste PR de intenção.
+ * Participação de veículos a gasolina pura na frota —
+ * `?indicador=gasolina-pct` em `#/ranking/municipios` (`ranking-municipios.ts`).
+ * Só a categoria SENATRAN `gasolina` (não flex `alcool-gasolina` nem misturas).
+ */
+export const HASH_RANKING_MUNICIPIOS_GASOLINA_PCT_INTENCAO =
+  HASH_RANKING_MUNICIPIOS_INTENCAO + "?indicador=gasolina-pct";
+/**
+ * Estados · % de veículos a gasolina pura — mesmo `?indicador=gasolina-pct`
+ * em `#/ranking/estados` (`ranking-estados.ts`). Só a categoria SENATRAN
+ * `gasolina` (não flex `alcool-gasolina` nem misturas).
  */
 export const HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO =
   HASH_RANKING_ESTADOS_INTENCAO + "?indicador=gasolina-pct";
@@ -1749,7 +1755,8 @@ export function temIntencaoFlexPctEstadosTokens(
  * álcool+gasolina) e menção a estado(s), ou “ranking gasolina”. Mais sinal
  * de proporção / ranking / mais|menos. Não compete com flex, diesel,
  * elétricos, tipos SENATRAN, cidades, idade média nem marcas/modelos. Sem
- * “estado” nem ranking a consulta segue a dimensão combustível.
+ * “estado”, cidades/municípios usam `temIntencaoGasolinaPctMunicipiosTokens`.
+ * “ranking gasolina” sem cidade ainda aponta ao ranking de estados.
  */
 export function temIntencaoGasolinaPctEstadosTokens(
   tokens: readonly string[],
@@ -1976,6 +1983,72 @@ export function temIntencaoFlexPctMunicipiosTokens(
 
   // “cidades com mais/menos/maior/menor (veículos/carros) flex”
   // e “cidades mais/menos flex” / “mais bicombustíveis”.
+  const temComparativo =
+    set.has("mais") ||
+    set.has("menos") ||
+    set.has("maior") ||
+    set.has("menor") ||
+    set.has("maiores") ||
+    set.has("menores");
+  return temComparativo;
+}
+
+/**
+ * True se a consulta pede ranking de municípios/cidades por participação de
+ * gasolina pura na frota (`?indicador=gasolina-pct`). Exige menção a
+ * cidade(s)/município(s) e gasolina (sem flex / álcool+gasolina), mais sinal
+ * de proporção / ranking / mais|menos. Não compete com o ranking de estados
+ * (`temIntencaoGasolinaPctEstadosTokens`), flex, diesel, elétricos, tipos
+ * SENATRAN, idade média nem marcas/modelos. Sem cidade/município a consulta
+ * segue a dimensão combustível.
+ */
+export function temIntencaoGasolinaPctMunicipiosTokens(
+  tokens: readonly string[],
+): boolean {
+  const set = new Set(tokens);
+  const temCidade =
+    set.has("cidades") ||
+    set.has("cidade") ||
+    set.has("municipios") ||
+    set.has("municipio");
+  if (!temCidade) return false;
+  // Ranking de estados por gasolina-pct tem precedência própria.
+  if (
+    set.has("estados") ||
+    set.has("estado") ||
+    set.has("ufs") ||
+    set.has("uf")
+  ) {
+    return false;
+  }
+  if (!temTokenGasolinaPura(set)) return false;
+  // Diesel, elétricos/híbridos e tipos SENATRAN têm indicadores próprios.
+  if (set.has("diesel")) return false;
+  if (temTokenEletricoHibrido(set)) return false;
+  if (detectarSlugTipoRankingIntencao(tokens) != null) return false;
+  if (temIntencaoIdadeMediaCidadesUfTokens(tokens)) return false;
+  if (
+    set.has("marca") ||
+    set.has("marcas") ||
+    set.has("modelo") ||
+    set.has("modelos")
+  ) {
+    return false;
+  }
+  if (temIntencaoPorHabitanteTokens(tokens)) return false;
+
+  if (temLexPctFrotaTokens(tokens)) return true;
+
+  const temTokenRanking =
+    set.has("ranking") ||
+    set.has("rankings") ||
+    set.has("top") ||
+    set.has("maiores") ||
+    set.has("menores");
+  if (temTokenRanking) return true;
+
+  // “cidades com mais/menos/maior/menor (veículos/carros) a gasolina”
+  // e “cidades mais/menos gasolina” (gasolina como sujeito, sem “frota/carros”).
   const temComparativo =
     set.has("mais") ||
     set.has("menos") ||
@@ -3151,6 +3224,8 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
   const temFlexPctEstados = temIntencaoFlexPctEstadosTokens(tokens);
   const temFlexPctMunicipios = temIntencaoFlexPctMunicipiosTokens(tokens);
   const temGasolinaPctEstados = temIntencaoGasolinaPctEstadosTokens(tokens);
+  const temGasolinaPctMunicipios =
+    temIntencaoGasolinaPctMunicipiosTokens(tokens);
   const temIdadeMediaEstados = temIntencaoIdadeMediaEstadosTokens(tokens);
   const temIdadeMediaCidadesUf = temIntencaoIdadeMediaCidadesUfTokens(tokens);
   const temTipoPct = temIntencaoTipoPctTokens(tokens);
@@ -3209,6 +3284,7 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       temFlexPctEstados ||
       temFlexPctMunicipios ||
       temGasolinaPctEstados ||
+      temGasolinaPctMunicipios ||
       temIdadeMediaEstados ||
       temIdadeMediaCidadesUf ||
       temTipoPct ||
@@ -3283,6 +3359,13 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       // Direção “menor/menos” → `ord=valor-asc` em `interpretarIntencaoBuscaGlobal`.
       // Não hijack: álcool+gasolina / flex → `flex-pct` (ramo acima).
       out.push(HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO);
+    } else if (temGasolinaPctMunicipios) {
+      // “cidades com maior proporção de gasolina” / “mais carros a gasolina” /
+      // “cidades mais/menos gasolina” / “ranking de cidades por gasolina”.
+      // Direção “menor/menos” → `ord=valor-asc` em `interpretarIntencaoBuscaGlobal`.
+      // UF/região/porte via rewrite territorial (como diesel-pct / flex-pct).
+      // Não hijack: álcool+gasolina / flex → `flex-pct` (ramo acima).
+      out.push(HASH_RANKING_MUNICIPIOS_GASOLINA_PCT_INTENCAO);
     } else if (temEletricosPctCidadesUf) {
       // “cidades de SP com maior proporção de elétricos” — placeholder;
       // `interpretar` reescreve para `#/estado/<UF>?indicador=eletricos-pct`

@@ -2069,7 +2069,7 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(buscarGlobal("motos exclusivas", ctxNl)[0]?.href).toBe(
       "#/exclusivos?cat=motos-exclusivas",
     );
-    // gasolina-pct: % de veículos a gasolina pura por estado (só estados).
+    // gasolina-pct: % de veículos a gasolina pura por estado.
     expect(
       buscarGlobal("estados com maior proporção de gasolina", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=gasolina-pct");
@@ -2116,7 +2116,52 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       buscarGlobal("estados do sul com maior proporção de gasolina", ctxNl)[0]
         ?.href,
     ).toBe("#/ranking/estados?indicador=gasolina-pct&regiao=sul");
-    // Não-regressão gasolina: flex / álcool+gasolina / diesel / cidades /
+    // gasolina-pct: % de veículos a gasolina pura por município/cidade.
+    expect(
+      buscarGlobal("cidades com maior proporção de gasolina", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct");
+    expect(
+      buscarGlobal("cidades com maior proporcao de gasolina", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct");
+    expect(
+      buscarGlobal("cidades com mais carros a gasolina", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct");
+    expect(
+      buscarGlobal("cidades com mais veiculos a gasolina", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct");
+    expect(
+      buscarGlobal("municípios com maior proporção de gasolina", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct");
+    expect(buscarGlobal("cidades mais gasolina", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=gasolina-pct",
+    );
+    expect(
+      buscarGlobal("ranking de cidades por gasolina", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct");
+    expect(
+      buscarGlobal("cidades com maior proporção de gasolina", ctxNl)[0]?.titulo,
+    ).toBe("Maior % de gasolina");
+    expect(buscarGlobal("cidades menos gasolina", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=gasolina-pct&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal("cidades com menor proporção de gasolina", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct&ord=valor-asc");
+    expect(buscarGlobal("cidades menos gasolina", ctxNl)[0]?.titulo).toBe(
+      "Menor proporção de gasolina",
+    );
+    expect(
+      buscarGlobal(
+        "cidades do sudeste com maior proporção de gasolina",
+        ctxNl,
+      )[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct&regiao=sudeste");
+    expect(
+      buscarGlobal("cidades de SP com maior proporção de gasolina", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct&uf=sp");
+    // Não-regressão gasolina: flex / álcool+gasolina / diesel / estados /
     // exclusivos.
     expect(
       buscarGlobal("proporção de álcool e gasolina por estado", ctxNl)[0]?.href,
@@ -2128,11 +2173,20 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       buscarGlobal("estados com maior proporção de flex", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=flex-pct");
     expect(
+      buscarGlobal("cidades com maior proporção de flex", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=flex-pct");
+    expect(
+      buscarGlobal("cidades com mais carros álcool e gasolina", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=flex-pct");
+    expect(
       buscarGlobal("estados com maior proporção de diesel", ctxNl)[0]?.href,
     ).toBe("#/ranking/estados?indicador=diesel-pct");
     expect(
-      buscarGlobal("cidades com maior proporção de gasolina", ctxNl)[0]?.href,
-    ).not.toMatch(/indicador=gasolina-pct/);
+      buscarGlobal("cidades com maior proporção de diesel", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?indicador=diesel-pct");
+    expect(
+      buscarGlobal("estados com maior proporção de gasolina", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?indicador=gasolina-pct");
     expect(buscarGlobal("carros a gasolina", ctxNl)[0]?.href).toBe(
       "#/brasil/combustivel",
     );
@@ -2459,6 +2513,11 @@ describe("intenção em linguagem natural (pt-BR)", () => {
       )?.titulo,
     ).toBe("Menor proporção de gasolina");
     expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/municipios?indicador=gasolina-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de gasolina");
+    expect(
       rotuloRankingTerritorialAscIntencao("#/ranking/municipios"),
     ).toBeNull();
     expect(
@@ -2528,6 +2587,27 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     ).toEqual({
       titulo: "Estados · % de flex",
       detalhe: "ranking · estados · sul",
+    });
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/municipios?indicador=gasolina-pct",
+      )?.titulo,
+    ).toBe("Maior % de gasolina");
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/municipios?indicador=gasolina-pct&regiao=sudeste",
+      ),
+    ).toEqual({
+      titulo: "Maior % de gasolina",
+      detalhe: "ranking · municípios · sudeste",
+    });
+    expect(
+      rotuloRankingTerritorialQueryIntencao(
+        "#/ranking/municipios?indicador=gasolina-pct&uf=sp",
+      ),
+    ).toEqual({
+      titulo: "Maior % de gasolina",
+      detalhe: "ranking · municípios · SP",
     });
     expect(
       rotuloRankingTerritorialQueryIntencao(
