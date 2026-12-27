@@ -783,8 +783,17 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     href: hashRankingMunicipiosTipoPctIntencao("onibus"),
     aliases: [
       "cidades com maior proporcao de onibus",
+      "cidades com maior proporcao de onibus na frota",
       "cidades com maior percentual de onibus",
+      "cidades com maior proporcao de coletivos",
+      "cidades com maior percentual de coletivos",
+      "municipios com maior proporcao de onibus",
       "participacao de onibus por cidade",
+      "participacao de onibus na frota por cidade",
+      "participacao de coletivos na frota por cidade",
+      "percentual de onibus por cidade",
+      "proporcao de onibus por cidade",
+      "proporcao de coletivos por cidade",
     ],
   },
   {
@@ -794,7 +803,14 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     aliases: [
       "estados com maior proporcao de onibus",
       "estados com maior percentual de onibus",
+      "estados com maior proporcao de coletivos",
+      "estados com maior percentual de coletivos",
+      "percentual de onibus por estado",
+      "proporcao de onibus por estado",
+      "proporcao de coletivos por estado",
       "participacao de onibus por estado",
+      "participacao de onibus na frota por estado",
+      "participacao de coletivos na frota por estado",
     ],
   },
   {

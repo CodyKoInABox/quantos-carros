@@ -645,6 +645,62 @@ describe("detectarPaginasIntencao", () => {
     ).toEqual([hashRankingEstadosTipoPctIntencao("caminhonete")]);
     expect(
       detectarPaginasIntencao([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "onibus",
+      ]),
+    ).toEqual([hashRankingEstadosTipoPctIntencao("onibus")]);
+    expect(
+      detectarPaginasIntencao(["percentual", "de", "onibus", "por", "estado"]),
+    ).toEqual([hashRankingEstadosTipoPctIntencao("onibus")]);
+    expect(
+      detectarPaginasIntencao([
+        "participacao",
+        "de",
+        "coletivos",
+        "na",
+        "frota",
+        "por",
+        "cidade",
+      ]),
+    ).toEqual([hashRankingMunicipiosTipoPctIntencao("onibus")]);
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "onibus",
+        "na",
+        "frota",
+      ]),
+    ).toEqual([hashRankingMunicipiosTipoPctIntencao("onibus")]);
+    expect(
+      detectarPaginasIntencao([
+        "cidades",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "coletivos",
+      ]),
+    ).toEqual([hashRankingMunicipiosTipoPctIntencao("onibus")]);
+    expect(
+      detectarPaginasIntencao([
+        "estados",
+        "com",
+        "maior",
+        "proporcao",
+        "de",
+        "coletivos",
+      ]),
+    ).toEqual([hashRankingEstadosTipoPctIntencao("onibus")]);
+    expect(
+      detectarPaginasIntencao([
         "cidades",
         "com",
         "maior",
@@ -1366,6 +1422,8 @@ describe("detectarPaginasIntencao", () => {
     );
     expect(detectarSlugTipoRankingIntencao(["camionetas"])).toBe("camioneta");
     expect(detectarSlugTipoRankingIntencao(["onibus"])).toBe("onibus");
+    expect(detectarSlugTipoRankingIntencao(["coletivo"])).toBe("onibus");
+    expect(detectarSlugTipoRankingIntencao(["coletivos"])).toBe("onibus");
     expect(detectarSlugTipoRankingIntencao(["micro", "onibus"])).toBe(
       "micro-onibus",
     );
@@ -2899,6 +2957,33 @@ describe("detectarPaginasIntencao", () => {
     expect(
       temIntencaoTipoPctTokens(["maior", "proporcao", "de", "pickups"]),
     ).toBe(true);
+    expect(
+      temIntencaoTipoPctTokens([
+        "participacao",
+        "de",
+        "coletivos",
+        "na",
+        "frota",
+        "por",
+        "cidade",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoTipoPctTokens(["percentual", "de", "onibus", "por", "estado"]),
+    ).toBe(true);
+    expect(
+      temIntencaoTipoPctTokens([
+        "cidades",
+        "com",
+        "menor",
+        "proporcao",
+        "de",
+        "onibus",
+      ]),
+    ).toBe(true);
+    expect(
+      temIntencaoTipoPctTokens(["maior", "proporcao", "de", "coletivos"]),
+    ).toBe(true);
     expect(detectarSlugTipoPctRankingIntencao(["caminhoes"])).toBe("caminhao");
     expect(detectarSlugTipoPctRankingIntencao(["caminhonetes"])).toBe(
       "caminhonete",
@@ -2908,6 +2993,8 @@ describe("detectarPaginasIntencao", () => {
     expect(detectarSlugTipoPctRankingIntencao(["pickup"])).toBe("caminhonete");
     expect(detectarSlugTipoPctRankingIntencao(["pickups"])).toBe("caminhonete");
     expect(detectarSlugTipoPctRankingIntencao(["onibus"])).toBe("onibus");
+    expect(detectarSlugTipoPctRankingIntencao(["coletivo"])).toBe("onibus");
+    expect(detectarSlugTipoPctRankingIntencao(["coletivos"])).toBe("onibus");
     expect(detectarSlugTipoPctRankingIntencao(["carros"])).toBe("automovel");
     expect(detectarSlugTipoPctRankingIntencao(["automoveis"])).toBe(
       "automovel",
@@ -2923,6 +3010,12 @@ describe("detectarPaginasIntencao", () => {
     ).toBe(false);
     expect(
       temIntencaoTipoPctTokens(["cidades", "com", "mais", "picapes"]),
+    ).toBe(false);
+    expect(temIntencaoTipoPctTokens(["cidades", "com", "mais", "onibus"])).toBe(
+      false,
+    );
+    expect(
+      temIntencaoTipoPctTokens(["cidades", "com", "mais", "coletivos"]),
     ).toBe(false);
     expect(temIntencaoTipoPctTokens(["cidades", "com", "mais", "carros"])).toBe(
       false,
@@ -4391,6 +4484,74 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       )!,
     ],
     [
+      "cidades com maior proporção de ônibus",
+      hashRankingMunicipiosTipoPctIntencao("onibus"),
+    ],
+    [
+      "cidades com maior proporção de ônibus na frota",
+      hashRankingMunicipiosTipoPctIntencao("onibus"),
+    ],
+    [
+      "municípios com maior proporção de ônibus",
+      hashRankingMunicipiosTipoPctIntencao("onibus"),
+    ],
+    [
+      "participação de coletivos na frota por cidade",
+      hashRankingMunicipiosTipoPctIntencao("onibus"),
+    ],
+    [
+      "percentual de ônibus por cidade",
+      hashRankingMunicipiosTipoPctIntencao("onibus"),
+    ],
+    [
+      "cidades com maior proporção de coletivos",
+      hashRankingMunicipiosTipoPctIntencao("onibus"),
+    ],
+    [
+      "estados com maior proporção de ônibus",
+      hashRankingEstadosTipoPctIntencao("onibus"),
+    ],
+    [
+      "percentual de ônibus por estado",
+      hashRankingEstadosTipoPctIntencao("onibus"),
+    ],
+    [
+      "proporção de ônibus por estado",
+      hashRankingEstadosTipoPctIntencao("onibus"),
+    ],
+    [
+      "proporção de coletivos por estado",
+      hashRankingEstadosTipoPctIntencao("onibus"),
+    ],
+    [
+      "participação de ônibus na frota por estado",
+      hashRankingEstadosTipoPctIntencao("onibus"),
+    ],
+    [
+      "estados menor % de onibus",
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingEstadosTipoPctIntencao("onibus"),
+      )!,
+    ],
+    [
+      "municípios menor % de onibus na frota",
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingMunicipiosTipoPctIntencao("onibus"),
+      )!,
+    ],
+    [
+      "cidades com menor proporção de ônibus",
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingMunicipiosTipoPctIntencao("onibus"),
+      )!,
+    ],
+    [
+      "estados com menor proporção de coletivos",
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingEstadosTipoPctIntencao("onibus"),
+      )!,
+    ],
+    [
       "cidades com maior proporção de carros",
       hashRankingMunicipiosTipoPctIntencao("automovel"),
     ],
@@ -4940,6 +5101,62 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
         hashRankingMunicipiosTipoPctIntencao("caminhonete"),
       ),
     ]);
+    // tipo-pct ônibus / coletivo + UF / região / menor.
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades de SP com maior proporção de ônibus",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingMunicipiosComUfIntencao(
+        hashRankingMunicipiosTipoPctIntencao("onibus"),
+        "SP",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades do sul com menor proporção de coletivos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingMunicipiosComRegiaoIntencao(
+          hashRankingMunicipiosTipoPctIntencao("onibus"),
+          "sul",
+        )!,
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados do nordeste com maior proporção de ônibus",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingEstadosComRegiaoIntencao(
+        hashRankingEstadosTipoPctIntencao("onibus"),
+        "nordeste",
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados com menor proporção de coletivos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingEstadosTipoPctIntencao("onibus"),
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades com menor proporção de ônibus",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingMunicipiosTipoPctIntencao("onibus"),
+      ),
+    ]);
     // Não-regressão: volume absoluto / per capita / elétricos ≠ tipo-pct carros.
     expect(
       interpretarIntencaoBuscaGlobal("cidades com mais carros", ctx)
@@ -4953,6 +5170,10 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
       interpretarIntencaoBuscaGlobal("cidades com mais caminhonetes", ctx)
         .paginasPrioritarias,
     ).toEqual([hashRankingMunicipiosTipoIntencao("caminhonete")]);
+    expect(
+      interpretarIntencaoBuscaGlobal("cidades com mais ônibus", ctx)
+        .paginasPrioritarias,
+    ).toEqual([hashRankingMunicipiosTipoIntencao("onibus")]);
     expect(
       interpretarIntencaoBuscaGlobal("carros por habitante", ctx)
         .paginasPrioritarias,
@@ -5937,6 +6158,26 @@ describe("interpretarIntencaoBuscaGlobal — comparar / ranking (sem exclusivos)
     ).toEqual([
       hashRankingTerritorialComOrdAscIntencao(
         hashRankingEstadosTipoPctIntencao("caminhonete"),
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "cidades com menor proporção de ônibus",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingMunicipiosTipoPctIntencao("onibus"),
+      ),
+    ]);
+    expect(
+      interpretarIntencaoBuscaGlobal(
+        "estados com menor proporção de coletivos",
+        ctx,
+      ).paginasPrioritarias,
+    ).toEqual([
+      hashRankingTerritorialComOrdAscIntencao(
+        hashRankingEstadosTipoPctIntencao("onibus"),
       ),
     ]);
     expect(
