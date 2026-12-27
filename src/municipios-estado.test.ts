@@ -95,6 +95,8 @@ import {
   lerTipoMunicipiosLugar,
   limiteInicialMunicipios,
   linkCompararTopMunicipios,
+  mapaPosicoesAtivasMunicipios,
+  mapaPosicoesMunicipiosOrdenados,
   mapaPosicoesOficiaisMunicipios,
   maxLiderDieselPctMunicipios,
   maxLiderEletricosPctMunicipios,
@@ -396,28 +398,209 @@ describe("posição oficial + filtro sem acento", () => {
     expect(pos.get("3549904")).toBe(4); // São José dos Campos
     expect(pos.get("3552205")).toBe(5); // Sorocaba
     expect(pos.get("3500105")).toBe(6); // Adamantina
+    // Atalho de frota = mapaPosicoesAtivasMunicipios({ ordem: "total" }).
+    expect(mapaPosicoesAtivasMunicipios(lista, { ordem: "total" })).toEqual(
+      pos,
+    );
   });
 
-  it("filtro sem acento preserva o #N oficial (não renumerar)", () => {
-    const pos = mapaPosicoesOficiaisMunicipios(lista);
+  it("filtro sem acento preserva o #N do ranking (não renumerar)", () => {
+    // Com mapa de frota total: filtrar/reordenar a UI não renumerá o #N.
+    const posFrota = mapaPosicoesOficiaisMunicipios(lista);
     const filtrados = filtrarMunicipiosEstado(lista, "sao jose");
     expect(filtrados.map((x) => x.nome)).toEqual(["São José dos Campos"]);
-    expect(pos.get(filtrados[0]!.codigo)).toBe(4);
+    expect(posFrota.get(filtrados[0]!.codigo)).toBe(4);
 
     const varios = filtrarMunicipiosEstado(lista, "sao");
     expect(varios.map((x) => x.nome)).toEqual([
       "São Paulo",
       "São José dos Campos",
     ]);
-    expect(varios.map((x) => pos.get(x.codigo))).toEqual([1, 4]);
+    expect(varios.map((x) => posFrota.get(x.codigo))).toEqual([1, 4]);
 
     const porNome = ordenarMunicipiosEstado(varios, "nome");
     expect(porNome.map((x) => x.nome)).toEqual([
       "São José dos Campos",
       "São Paulo",
     ]);
-    // Ordem da UI mudou; posição oficial permanece.
-    expect(porNome.map((x) => pos.get(x.codigo))).toEqual([4, 1]);
+    // Ordem da UI mudou; #N de frota permanece se o mapa for o de frota.
+    expect(porNome.map((x) => posFrota.get(x.codigo))).toEqual([4, 1]);
+  });
+});
+
+describe("#N na ordenação ativa (indicador / coluna)", () => {
+  it("gasolina-pct: #1/#2/#3 acompanham o ranking do indicador (não a frota)", () => {
+    // Frota: SP #1 (800), Guarulhos #2 (400), Campinas #3 (300).
+    // Gasolina % desc: Campinas 40 → #1, Guarulhos 25 → #2, SP 10 → #3.
+    const pcts = new Map<string, number | null>([
+      ["3550308", 10], // São Paulo — maior frota, menor %
+      ["3518800", 25], // Guarulhos
+      ["3509502", 40], // Campinas — maior %
+      ["3549904", 5],
+      ["3500105", null],
+      ["3552205", 8],
+    ]);
+    const pos = mapaPosicoesAtivasMunicipios(lista, {
+      valores: pcts,
+      crescente: false,
+    });
+    expect(pos.get("3509502")).toBe(1); // Campinas
+    expect(pos.get("3518800")).toBe(2); // Guarulhos
+    expect(pos.get("3550308")).toBe(3); // São Paulo
+    // Frota total seria outra ordem — o #N ativo não herda isso.
+    expect(mapaPosicoesOficiaisMunicipios(lista).get("3509502")).toBe(3);
+
+    const ordenados = ordenarMunicipiosPorGasolinaPct(lista, pcts, false);
+    expect(ordenados.slice(0, 3).map((x) => x.nome)).toEqual([
+      "Campinas",
+      "Guarulhos",
+      "São Paulo",
+    ]);
+    const html = htmlLinhasMunicipiosEstadoGasolinaPct(
+      ordenados.slice(0, 3),
+      pos,
+      pcts,
+      maxLiderGasolinaPctMunicipios(lista, pcts),
+      false,
+    );
+    expect(html).toContain("#1");
+    expect(html).toContain("#2");
+    expect(html).toContain("#3");
+    expect(html.indexOf("#1")).toBeLessThan(html.indexOf("Campinas"));
+    expect(html.indexOf("Campinas")).toBeLessThan(html.indexOf("#2"));
+    expect(html.indexOf("#2")).toBeLessThan(html.indexOf("Guarulhos"));
+    expect(html.indexOf("Guarulhos")).toBeLessThan(html.indexOf("#3"));
+    expect(html.indexOf("#3")).toBeLessThan(html.indexOf("São Paulo"));
+  });
+
+  it("porMil (coluna clássica): #N acompanha a ordenação numérica ativa", () => {
+    // Guarulhos 2000, SP 800, SJC 625, Campinas 600, Sorocaba 1000, Adamantina null.
+    const pos = mapaPosicoesAtivasMunicipios(lista, { ordem: "porMil" });
+    const ordenados = ordenarMunicipiosEstado(lista, "porMil");
+    expect(ordenados[0]!.nome).toBe("Guarulhos");
+    expect(pos.get(ordenados[0]!.codigo)).toBe(1);
+    expect(pos.get(ordenados[1]!.codigo)).toBe(2);
+    expect(pos.get(ordenados[2]!.codigo)).toBe(3);
+    expect(pos.get("3500105")).toBe(6); // sem porMil → fim
+  });
+
+  it("nome A–Z: #N acompanha a ordem alfabética ativa (não a frota)", () => {
+    const pos = mapaPosicoesAtivasMunicipios(lista, { ordem: "nome" });
+    const ordenados = ordenarMunicipiosEstado(lista, "nome");
+    expect(ordenados.map((x) => x.nome)).toEqual([
+      "Adamantina",
+      "Campinas",
+      "Guarulhos",
+      "São José dos Campos",
+      "São Paulo",
+      "Sorocaba",
+    ]);
+    expect(ordenados.map((x) => pos.get(x.codigo))).toEqual([1, 2, 3, 4, 5, 6]);
+    // São Paulo é #1 por frota, mas #5 por nome.
+    expect(mapaPosicoesOficiaisMunicipios(lista).get("3550308")).toBe(1);
+    expect(pos.get("3550308")).toBe(5);
+  });
+
+  it("filtro de busca e paginação preservam o #N da ordenação ativa", () => {
+    const pcts = new Map<string, number | null>([
+      ["3550308", 10],
+      ["3518800", 25],
+      ["3509502", 40],
+      ["3549904", 5],
+      ["3500105", null],
+      ["3552205", 8],
+    ]);
+    const pos = mapaPosicoesAtivasMunicipios(lista, {
+      valores: pcts,
+      crescente: false,
+    });
+    // Busca “sao”: SP (#3) e SJC (#5 no ranking gasolina) — não vira #1/#2.
+    const filtrados = prepararMunicipiosEstadoGasolinaPct(
+      lista,
+      "sao",
+      pcts,
+      false,
+    );
+    expect(filtrados.map((x) => x.nome)).toEqual([
+      "São Paulo",
+      "São José dos Campos",
+    ]);
+    expect(filtrados.map((x) => pos.get(x.codigo))).toEqual([3, 5]);
+
+    // Paginação: fatia a lista já ordenada; #N continua o do ranking completo.
+    const todos = ordenarMunicipiosPorGasolinaPct(lista, pcts, false);
+    const pagina2 = fatiarMunicipiosEstado(todos, 4).slice(2); // índices 2–3
+    // Simula “mostrar mais” já tendo visto 2: próximos visíveis ainda com #3/#4.
+    const aPartirDe = todos.slice(2, 4);
+    expect(aPartirDe.map((x) => pos.get(x.codigo))).toEqual([3, 4]);
+    expect(pagina2.map((x) => pos.get(x.codigo))).toEqual([3, 4]);
+
+    const htmlFiltrado = htmlLinhasMunicipiosEstadoGasolinaPct(
+      filtrados,
+      pos,
+      pcts,
+      maxLiderGasolinaPctMunicipios(lista, pcts),
+      false,
+    );
+    expect(htmlFiltrado).toContain("#3");
+    expect(htmlFiltrado).toContain("#5");
+    expect(htmlFiltrado).not.toMatch(/#1(?!\d)/);
+  });
+
+  it("mapaPosicoesMunicipiosOrdenados espelha a lista já ordenada", () => {
+    const ordenados = ordenarMunicipiosEstado(lista, "populacao");
+    const pos = mapaPosicoesMunicipiosOrdenados(ordenados);
+    expect([...pos.entries()]).toEqual(
+      ordenados.map((m, i) => [m.codigo, i + 1]),
+    );
+  });
+
+  it("tipo-pct: #1/#2/#3 acompanham o ranking do tipo (não a frota)", () => {
+    // Frota: SP #1; tipo-pct desc: Campinas 50 → #1, Guarulhos 30 → #2, SP 15 → #3.
+    const pcts = new Map<string, number | null>([
+      ["3550308", 15],
+      ["3518800", 30],
+      ["3509502", 50],
+      ["3549904", 8],
+      ["3500105", null],
+      ["3552205", 12],
+    ]);
+    const pos = mapaPosicoesAtivasMunicipios(lista, {
+      valores: pcts,
+      crescente: false,
+    });
+    expect(pos.get("3509502")).toBe(1);
+    expect(pos.get("3518800")).toBe(2);
+    expect(pos.get("3550308")).toBe(3);
+
+    const ordenados = ordenarMunicipiosPorTipoPct(lista, pcts, false);
+    expect(ordenados.slice(0, 3).map((x) => x.nome)).toEqual([
+      "Campinas",
+      "Guarulhos",
+      "São Paulo",
+    ]);
+    const html = htmlLinhasMunicipiosEstadoTipoPct(
+      ordenados.slice(0, 3),
+      pos,
+      pcts,
+      maxLiderTipoPctMunicipios(lista, pcts),
+      false,
+      "% de carros",
+    );
+    expect(html).toContain("#1");
+    expect(html).toContain("#2");
+    expect(html).toContain("#3");
+    expect(html.indexOf("#1")).toBeLessThan(html.indexOf("Campinas"));
+    expect(html.indexOf("Campinas")).toBeLessThan(html.indexOf("#2"));
+
+    // Busca preserva ranks do ranking completo tipo-pct.
+    const filtrados = prepararMunicipiosEstadoTipoPct(
+      lista,
+      "sao",
+      pcts,
+      false,
+    );
+    expect(filtrados.map((x) => pos.get(x.codigo))).toEqual([3, 5]);
   });
 });
 
@@ -1887,7 +2070,7 @@ describe("estrela de favoritar nas tabelas (#/estado e #/regiao)", () => {
       "utf8",
     );
     expect(pagina).toContain("htmlNomeMunicipioLugar");
-    expect(pagina).toContain("mapaPosicoesOficiaisMunicipios");
+    expect(pagina).toContain("mapaPosicoesAtivasMunicipios");
     expect(pagina).toContain("lug-tabela-municipios");
     expect(pagina).toContain("htmlCelulaValorMunicipioEstado");
     expect(pagina).toContain("data-lug-mun-limpar");

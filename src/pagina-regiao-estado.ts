@@ -190,7 +190,7 @@ import {
   limiteInicialMunicipios,
   rotuloBotaoMaisMunicipios,
   rotuloColunaTipoPctMunicipiosLugar,
-  mapaPosicoesOficiaisMunicipios,
+  mapaPosicoesAtivasMunicipios,
   maxLiderDieselPctMunicipios,
   maxLiderEletricosPctMunicipios,
   maxLiderFlexPctMunicipios,
@@ -1435,8 +1435,6 @@ export function montarTabelaMunicipiosEstado(
   const ufsRegiao = escopo.tipo === "regiao" ? escopo.ufs : [];
   const frotaTotalEscopo = lista.reduce((s, m) => s + m.total, 0);
   const totalMunicipiosEscopo = lista.length;
-  /** `#N` oficial por frota total no escopo — nunca renumerado ao filtrar. */
-  const posicoesOficiais = mapaPosicoesOficiaisMunicipios(lista);
   const setFav = new Set(lerFavoritos());
   const qtdFavNoLugar = contarFavoritasNoLugar(lista, setFav);
   const escopoUrl: EscopoUrlMunicipiosLugar =
@@ -1583,6 +1581,17 @@ export function montarTabelaMunicipiosEstado(
       incluirUfNaBusca,
     );
   };
+  /** `#N` na ordenação ativa no escopo completo — não renumerado ao filtrar/paginar. */
+  const posicoesAtivasAgora = () => {
+    const mapa = mapaIndicadorAtivo();
+    if (estado.indicador && mapa) {
+      return mapaPosicoesAtivasMunicipios(lista, {
+        valores: mapa,
+        crescente: estado.direcaoValor === "asc",
+      });
+    }
+    return mapaPosicoesAtivasMunicipios(lista, { ordem: estado.ordem });
+  };
   const valorSeletor = () => estado.indicador ?? estado.ordem;
   const escopoCsv =
     escopo.tipo === "estado"
@@ -1616,7 +1625,7 @@ export function montarTabelaMunicipiosEstado(
     (controles.mostrarMais
       ? `<button type="button" class="botao-mais lug-mun-mais" hidden>Mostrar mais</button>`
       : "") +
-    `<p class="nota lug-mun-nota">Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado/região (não muda ao filtrar). Para ordenar, clique no título de uma coluna` +
+    `<p class="nota lug-mun-nota">Clique no município para abrir a página dele. O #N é a posição na ordenação ativa no estado/região (não muda ao filtrar ou paginar). Para ordenar, clique no título de uma coluna` +
     (controles.busca ? " ou use o seletor" : "") +
     `. A mini-barra compara com o líder da ordenação ativa. Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.</p></section>`;
 
@@ -1725,41 +1734,41 @@ export function montarTabelaMunicipiosEstado(
     if (ind === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT && estado.tipoPct) {
       const rotulo = rotuloColunaTipoPctMunicipiosLugar(estado.tipoPct);
       return (
-        "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado (não muda ao filtrar). " +
+        "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
         `${rotulo} na frota a partir das contagens oficiais da SENATRAN por tipo de veículo. ` +
         `Clique em ${rotulo} para alternar entre maior e menor participação.`
       );
     }
     if (ind === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT) {
       return (
-        "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado (não muda ao filtrar). " +
+        "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
         "% de elétricos e híbridos na frota a partir do combustível informado pela SENATRAN (mesmo grupo do ranking territorial). " +
         "Clique em % de elétricos e híbridos para alternar entre maior e menor participação."
       );
     }
     if (ind === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT) {
       return (
-        "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado (não muda ao filtrar). " +
+        "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
         "% de veículos a diesel na frota a partir do combustível informado pela SENATRAN (categoria Diesel, slug diesel). " +
         "Clique em % de diesel para alternar entre maior e menor participação."
       );
     }
     if (ind === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT) {
       return (
-        "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado (não muda ao filtrar). " +
+        "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
         "% de veículos flex na frota a partir do combustível informado pela SENATRAN (categoria Álcool / Gasolina (flex), slug alcool-gasolina). " +
         "Clique em % de flex para alternar entre maior e menor participação."
       );
     }
     if (ind === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT) {
       return (
-        "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado (não muda ao filtrar). " +
+        "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
         "% de veículos a gasolina pura na frota a partir do combustível informado pela SENATRAN (categoria Gasolina, slug gasolina). " +
         "Clique em % de gasolina para alternar entre maior e menor participação."
       );
     }
     return (
-      "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado (não muda ao filtrar). " +
+      "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
       "Idade média da frota em anos a partir do ano de fabricação informado pela SENATRAN (veículos sem ano ficam de fora da média). " +
       "Clique em Idade média da frota para alternar entre frota mais antiga e mais nova."
     );
@@ -1796,10 +1805,11 @@ export function montarTabelaMunicipiosEstado(
   const redesenhar = (manterFoco?: string) => {
     const indAtivo = estado.indicador;
     const mapa = mapaIndicadorAtivo();
+    const posicoesAtivas = posicoesAtivasAgora();
     if (notaEl) {
       notaEl.textContent = indAtivo
         ? notaIndicadorAtivo(indAtivo)
-        : "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado/região (não muda ao filtrar). Para ordenar, clique no título de uma coluna" +
+        : "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa no estado/região (não muda ao filtrar ou paginar). Para ordenar, clique no título de uma coluna" +
           (controles.busca ? " ou use o seletor" : "") +
           ". A mini-barra compara com o líder da ordenação ativa. Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.";
     }
@@ -1915,7 +1925,7 @@ export function montarTabelaMunicipiosEstado(
               indAtivo,
               visiveis,
               estado.direcaoValor,
-              posicoesOficiais,
+              posicoesAtivas,
               mapa,
               maxLider,
               mostrarUf,
@@ -1924,7 +1934,7 @@ export function montarTabelaMunicipiosEstado(
           : tabelaMunicipiosEstadoHtml(
               visiveis,
               estado.ordem,
-              posicoesOficiais,
+              posicoesAtivas,
               maxLider,
               mostrarUf,
             );
@@ -2088,7 +2098,7 @@ export function montarTabelaMunicipiosEstado(
           estado.somenteFavoritas,
           estado.texto,
         ),
-        csvMunicipiosEstado(filtrados, { posicoes: posicoesOficiais }),
+        csvMunicipiosEstado(filtrados, { posicoes: posicoesAtivasAgora() }),
       );
       return;
     }
