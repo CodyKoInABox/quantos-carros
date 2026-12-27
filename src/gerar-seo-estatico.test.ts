@@ -176,6 +176,7 @@ import {
   topMunicipiosPorVeiculosEletricos,
   topMunicipiosPorMotocicletas,
   topMunicipiosPorMotocicletasPorHabitante,
+  topMunicipiosPorProporcaoCarros,
   topMunicipiosPorProporcaoMotos,
   topMunicipiosPorProporcaoCaminhoes,
   selecionarMarcasExclusivas,
@@ -3041,6 +3042,130 @@ describe("rankings específicos (helpers)", () => {
     expect(top).toHaveLength(3);
   });
 
+  it("topMunicipiosPorProporcaoCarros usa AUTOMOVEL/TOTAL (tipo-pct)", () => {
+    const lista = [
+      {
+        codigo: "3550308",
+        nome: "São Paulo",
+        uf: "SP",
+        populacao: 1,
+        total: 1000,
+        automoveis: 700,
+        motocicletas: 0,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "5300108",
+        nome: "Brasília",
+        uf: "DF",
+        populacao: 1,
+        total: 800,
+        automoveis: 640,
+        motocicletas: 0,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "3304557",
+        nome: "Rio de Janeiro",
+        uf: "RJ",
+        populacao: 1,
+        total: 500,
+        automoveis: 250,
+        motocicletas: 0,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "1200013",
+        nome: "Acrelândia",
+        uf: "AC",
+        populacao: 1,
+        total: 0,
+        automoveis: 10,
+        motocicletas: 0,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+      {
+        codigo: "3106200",
+        nome: "Belo Horizonte",
+        uf: "MG",
+        populacao: 1,
+        total: 400,
+        automoveis: 0,
+        motocicletas: 0,
+        caminhoes: 0,
+        caminhonetes: 0,
+        onibus: 0,
+      },
+    ];
+    const top = topMunicipiosPorProporcaoCarros(lista, 10);
+    // Brasília 80%, SP 70%, RJ 50%, BH 0% — Acrelândia (total 0) fora.
+    expect(top.map((c) => c.codigo)).toEqual([
+      "5300108",
+      "3550308",
+      "3304557",
+      "3106200",
+    ]);
+    expect(top[0]!.participacaoPct).toBeCloseTo(80, 9);
+    expect(top[1]!.participacaoPct).toBeCloseTo(70, 9);
+    expect(top[2]!.participacaoPct).toBeCloseTo(50, 9);
+    expect(top[3]!.participacaoPct).toBeCloseTo(0, 9);
+    expect(top[0]!.automoveis).toBe(640);
+    expect(top[0]!.total).toBe(800);
+    expect(top).toHaveLength(4);
+
+    // Desempate estável: mesmo % → nome A–Z, depois código IBGE.
+    const empate = topMunicipiosPorProporcaoCarros(
+      [
+        {
+          codigo: "2",
+          nome: "Beta",
+          uf: "SP",
+          populacao: 1,
+          total: 100,
+          automoveis: 50,
+          motocicletas: 0,
+          caminhoes: 0,
+          caminhonetes: 0,
+          onibus: 0,
+        },
+        {
+          codigo: "1",
+          nome: "Alfa",
+          uf: "RJ",
+          populacao: 1,
+          total: 100,
+          automoveis: 50,
+          motocicletas: 0,
+          caminhoes: 0,
+          caminhonetes: 0,
+          onibus: 0,
+        },
+        {
+          codigo: "3",
+          nome: "Alfa",
+          uf: "MG",
+          populacao: 1,
+          total: 100,
+          automoveis: 50,
+          motocicletas: 0,
+          caminhoes: 0,
+          caminhonetes: 0,
+          onibus: 0,
+        },
+      ],
+      10,
+    );
+    expect(empate.map((c) => c.codigo)).toEqual(["1", "3", "2"]);
+  });
+
   it("topMunicipiosPorProporcaoMotos usa MOTOCICLETA/TOTAL (motos-pct)", () => {
     const lista = [
       {
@@ -3870,7 +3995,7 @@ describe("rankings específicos (helpers)", () => {
     expect(MIN_VEICULOS_PROPORCAO_FLEX_CIDADES).toBe(10_000);
     expect(MIN_VEICULOS_PROPORCAO_GASOLINA_CIDADES).toBe(10_000);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(51);
+    expect(hub).toHaveLength(52);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "cidades-maior-frota/",
@@ -3884,6 +4009,7 @@ describe("rankings específicos (helpers)", () => {
       "estados-menos-carros/",
       "estados-carros-por-habitante/",
       "estados-proporcao-carros/",
+      "cidades-proporcao-carros/",
       "estados-veiculos-por-habitante/",
       "cidades-veiculos-por-habitante/",
       "cidades-mais-motos/",
@@ -6307,6 +6433,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       `${URL_BASE}/rankings/estados-carros-por-habitante/`,
     );
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-proporcao-carros/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-proporcao-carros/`);
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/estados-veiculos-por-habitante/`,
     );
@@ -6494,7 +6621,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(52);
+    expect(stats.rankings).toBe(53);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -7152,6 +7279,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("estados-menos-carros/");
     expect(rankings).toContain("estados-carros-por-habitante/");
     expect(rankings).toContain("estados-proporcao-carros/");
+    expect(rankings).toContain("cidades-proporcao-carros/");
     expect(rankings).toContain("estados-veiculos-por-habitante/");
     expect(rankings).toContain("cidades-veiculos-por-habitante/");
     expect(rankings).toContain("cidades-mais-motos/");
@@ -7222,6 +7350,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(blocoFrotaHab).toContain("estados-maior-frota/");
       expect(blocoFrotaHab).toContain("cidades-menos-carros/");
       expect(blocoFrotaHab).toContain("estados-proporcao-carros/");
+      expect(blocoFrotaHab).toContain("cidades-proporcao-carros/");
       expect(blocoFrotaHab).toContain("cidades-veiculos-por-habitante/");
       const idxIdade = rankings.indexOf("<h2>Idade da frota</h2>");
       const blocoEletricos = rankings.slice(idxEletricos, idxIdade);
@@ -10888,6 +11017,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
       "../estados-carros-por-habitante/",
     );
     expect(rankEstadosProporcaoCarros).toContain("../cidades-mais-carros/");
+    expect(rankEstadosProporcaoCarros).toContain(
+      "../cidades-proporcao-carros/",
+    );
     expect(rankEstadosProporcaoCarros).toContain("../estados-proporcao-motos/");
     expect(rankEstadosProporcaoCarros).toContain("../");
     expect(rankEstadosProporcaoCarros).not.toMatch(/\bAUTOMOVEL\b/);
@@ -10954,6 +11086,87 @@ describe("gerarSeoEstatico (integração leve)", () => {
         /href="\.\.\/\.\.\/estado\/[a-z]{2}\//g,
       ),
     ]).toHaveLength(27);
+
+    const rankCidadesProporcaoCarros = assertPaginaRankingEspecifico(
+      "rankings/cidades-proporcao-carros",
+      "Cidades com maior proporção de carros na frota do Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
+    );
+    expect(rankCidadesProporcaoCarros).toContain(
+      "../estados-proporcao-carros/",
+    );
+    expect(rankCidadesProporcaoCarros).toContain("../cidades-mais-carros/");
+    expect(rankCidadesProporcaoCarros).toContain("../carros-por-habitante/");
+    expect(rankCidadesProporcaoCarros).toContain("../cidades-proporcao-motos/");
+    expect(rankCidadesProporcaoCarros).toContain("../");
+    expect(rankCidadesProporcaoCarros).toContain("../../exclusivos/carros/");
+    expect(rankCidadesProporcaoCarros).toContain("../../exclusivos/motos/");
+    expect(rankCidadesProporcaoCarros).not.toMatch(/\bAUTOMOVEL\b/);
+    expect(rankCidadesProporcaoCarros).toContain(
+      "proporção de automóveis na frota total",
+    );
+    expect(rankCidadesProporcaoCarros).toContain(
+      "Cidades com maior proporção de carros na frota",
+    );
+    expect(rankCidadesProporcaoCarros).toMatch(/tipo-pct/);
+    expect(rankCidadesProporcaoCarros).toMatch(
+      /\d[\d.,]*% · .+ carros · .+ frota/,
+    );
+    expect(rankCidadesProporcaoCarros).toContain("prefers-color-scheme: dark");
+    expect(rankCidadesProporcaoCarros).not.toContain("public/data/");
+    expect(rankCidadesProporcaoCarros).not.toContain(".json");
+    expect(rankCidadesProporcaoCarros).toContain(
+      'class="cta" href="../../#/ranking/municipios?tipo=automovel&amp;indicador=tipo-pct"',
+    );
+    expect(rankCidadesProporcaoCarros).toContain(
+      "Abrir ranking interativo de proporção de carros por município",
+    );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankCidadesProporcaoCarros);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: .+ \([A-Z]{2}\) — % de carros$/,
+      );
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(
+        metricaPrimeiraLinhaTabela(rankCidadesProporcaoCarros),
+      );
+    }
+    const metaDescCidadesProporcaoCarros = rankCidadesProporcaoCarros.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescCidadesProporcaoCarros).not.toBeNull();
+    expect(metaDescCidadesProporcaoCarros![1]!.length).toBeLessThanOrEqual(155);
+    expect(metaDescCidadesProporcaoCarros![1]!).toMatch(
+      /proporção de carros na frota/i,
+    );
+    const mLdCidadesProporcaoCarros = rankCidadesProporcaoCarros.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdCidadesProporcaoCarros).not.toBeNull();
+    const ldCidadesProporcaoCarros = JSON.parse(mLdCidadesProporcaoCarros![1]!);
+    expect(
+      ldCidadesProporcaoCarros["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldCidadesProporcaoCarros["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    {
+      const { ultimo } = lerBreadcrumbList(rankCidadesProporcaoCarros);
+      expect(ultimo.item).toBe(
+        `${URL_BASE}/rankings/cidades-proporcao-carros/`,
+      );
+    }
+    // 50 linhas: página estática `/cidade/` ou fallback SPA `#/municipio/<cod>`.
+    const hrefsCidadesProporcaoCarros = [
+      ...rankCidadesProporcaoCarros.matchAll(
+        /href="\.\.\/\.\.\/(?:cidade\/[^"]+\/|#\/municipio\/\d+)"/g,
+      ),
+    ];
+    expect(hrefsCidadesProporcaoCarros).toHaveLength(TOP_RANKINGS_ESPECIFICOS);
 
     const rankEstadosProporcaoMotos = assertPaginaRankingEspecifico(
       "rankings/estados-proporcao-motos",
@@ -11668,7 +11881,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const slugsRankings = linksRankingsEspecificos(1).map((l) =>
         l.href.replace(/\/$/, ""),
       );
-      expect(slugsRankings.length).toBe(51);
+      expect(slugsRankings.length).toBe(52);
       for (const slug of slugsRankings) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${slug}/index.html`),
@@ -11996,6 +12209,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-proporcao-carros/"',
+    );
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/cidades-proporcao-carros/"',
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-veiculos-por-habitante/"',
@@ -13038,6 +13254,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "estados-menos-carros",
         "estados-carros-por-habitante",
         "estados-proporcao-carros",
+        "cidades-proporcao-carros",
         "estados-veiculos-por-habitante",
         "cidades-veiculos-por-habitante",
         "cidades-mais-motos",
@@ -14998,6 +15215,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosProporcaoCarros,
         canonical: `${URL_BASE}/rankings/estados-proporcao-carros/`,
+      },
+      {
+        html: rankCidadesProporcaoCarros,
+        canonical: `${URL_BASE}/rankings/cidades-proporcao-carros/`,
       },
       {
         html: rankEstadosProporcaoMotos,
