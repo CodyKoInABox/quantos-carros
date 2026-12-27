@@ -271,15 +271,16 @@ export type ContextoSeoMetadados = {
   cidadesComparar?: CidadeCompararSeo[];
   /**
    * Indicador da tabela de municípios em `#/estado/<UF>?indicador=`
-   * (`idade-media` | `eletricos-pct` | `diesel-pct`). Só na página do
-   * estado (sem tema path); ausente = hub de frota total. Canonical
-   * permanece `/estado/<uf>/`.
+   * (`idade-media` | `eletricos-pct` | `diesel-pct` | `flex-pct`). Só na
+   * página do estado (sem tema path); ausente = hub de frota total.
+   * Canonical permanece `/estado/<uf>/`.
    */
   indicadorMunicipiosEstado?: IndicadorMunicipiosEstadoSeo;
   /**
    * `#/estado/<UF>?indicador=…&ord=valor-asc` — menores primeiro
-   * (idade-media → frota mais nova; eletricos-pct / diesel-pct → menor %).
-   * Padrão SPA sem `ord` = `valor` desc (frota mais antiga / maior %).
+   * (idade-media → frota mais nova; eletricos-pct / diesel-pct /
+   * flex-pct → menor %). Padrão SPA sem `ord` = `valor` desc (frota
+   * mais antiga / maior %).
    */
   municipiosEstadoOrdemAsc?: boolean;
   /**
@@ -1635,17 +1636,23 @@ export type IndicadorRankingSeo =
 
 /**
  * Indicadores da tabela de municípios em `#/estado/<UF>?indicador=`
- * (`municipios-estado.ts`). `idade-media`, `eletricos-pct` e `diesel-pct`.
+ * (`municipios-estado.ts`). `idade-media`, `eletricos-pct`, `diesel-pct`
+ * e `flex-pct`.
  */
 export type IndicadorMunicipiosEstadoSeo =
-  "idade-media" | "eletricos-pct" | "diesel-pct";
+  "idade-media" | "eletricos-pct" | "diesel-pct" | "flex-pct";
 
 /** Aceita só os indicadores reais da tabela de `#/estado/<UF>`. */
 export function indicadorMunicipiosEstadoSeoValido(
   bruto: string | null | undefined,
 ): IndicadorMunicipiosEstadoSeo | null {
   const s = (bruto ?? "").trim().toLowerCase();
-  if (s === "idade-media" || s === "eletricos-pct" || s === "diesel-pct")
+  if (
+    s === "idade-media" ||
+    s === "eletricos-pct" ||
+    s === "diesel-pct" ||
+    s === "flex-pct"
+  )
     return s;
   return null;
 }
@@ -1671,7 +1678,8 @@ export function hashEstadoMunicipiosSeo(
 }
 
 /**
- * Título natural de `#/estado/<UF>?indicador=idade-media|eletricos-pct|diesel-pct`.
+ * Título natural de
+ * `#/estado/<UF>?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct`.
  * Padrão / `ord=valor-desc` = frota mais antiga / maior %; `ord=valor-asc`
  * = frota mais nova / menor %. Sem indicador → `null` (hub genérico).
  */
@@ -1715,6 +1723,23 @@ export function tituloMunicipiosEstadoBusca(
     );
   }
 
+  if (ind === "flex-pct") {
+    if (asc) {
+      return tituloDentroDoLimite(
+        `Menor proporção de flex ${prep} ${lugarNome}`,
+        `Cidades com menor proporção de flex ${prep} ${u}`,
+        `Cidades com menor % de flex ${prep} ${u}`,
+        `Menor % de flex ${prep} ${u}`,
+      );
+    }
+    return tituloDentroDoLimite(
+      `Maior % de veículos flex ${prep} ${lugarNome}`,
+      `% de flex por município ${prep} ${lugarNome}`,
+      `Cidades com maior % de flex ${prep} ${u}`,
+      `Flex (%) por município ${prep} ${u}`,
+    );
+  }
+
   // eletricos-pct
   if (asc) {
     return tituloDentroDoLimite(
@@ -1734,7 +1759,7 @@ export function tituloMunicipiosEstadoBusca(
 
 /**
  * Description natural de
- * `#/estado/<UF>?indicador=idade-media|eletricos-pct|diesel-pct`.
+ * `#/estado/<UF>?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct`.
  * Alinha ao padrão de ordenação da tabela (`valor` desc = padrão).
  */
 export function descricaoMunicipiosEstadoBusca(
@@ -1770,6 +1795,21 @@ export function descricaoMunicipiosEstadoBusca(
       `Cidades de ${lugar} com maior proporção de veículos a diesel na frota — participação por município com dados oficiais da SENATRAN.`,
       `Maior % de diesel nas cidades de ${lugar}: participação na frota por município — SENATRAN.`,
       `Cidades de ${u} com maior % de veículos a diesel na frota — dados oficiais da SENATRAN.`,
+    );
+  }
+
+  if (ind === "flex-pct") {
+    if (asc) {
+      return descricaoDentroDoLimite(
+        `Cidades de ${lugar} com menor proporção de veículos flex na frota — participação por município com dados oficiais da SENATRAN.`,
+        `Menor % de flex nas cidades de ${lugar}: participação na frota por município — SENATRAN.`,
+        `Cidades de ${u} com menor proporção de veículos flex na frota — dados oficiais da SENATRAN.`,
+      );
+    }
+    return descricaoDentroDoLimite(
+      `Cidades de ${lugar} com maior proporção de veículos flex na frota — participação por município com dados oficiais da SENATRAN.`,
+      `Maior % de flex nas cidades de ${lugar}: participação na frota por município — SENATRAN.`,
+      `Cidades de ${u} com maior % de veículos flex na frota — dados oficiais da SENATRAN.`,
     );
   }
 
@@ -3632,7 +3672,8 @@ export function frasesSeoPorRota(
           urlCanonicoEstadoTema(uf, tema),
         );
       }
-      // Tabela de municípios: ?indicador=idade-media|eletricos-pct|diesel-pct
+      // Tabela de municípios:
+      // ?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct
       // (canonical permanece /estado/<uf>/; padrão SPA = valor desc).
       const tituloInd = tituloMunicipiosEstadoBusca(uf, ctx);
       const descInd = descricaoMunicipiosEstadoBusca(uf, ctx);
