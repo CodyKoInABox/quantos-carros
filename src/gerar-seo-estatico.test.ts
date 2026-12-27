@@ -162,6 +162,7 @@ import {
   SLUGS_GASOLINA as SLUGS_GASOLINA_SEO,
   topEstadosPorMotocicletas,
   topEstadosPorMotocicletasPorHabitante,
+  topEstadosPorProporcaoCarros,
   topEstadosPorProporcaoMotos,
   topEstadosPorProporcaoCaminhoes,
   topMarcasPorRegistros,
@@ -2874,6 +2875,62 @@ describe("rankings específicos (helpers)", () => {
     expect(top).toHaveLength(2);
   });
 
+  it("topEstadosPorProporcaoCarros usa AUTOMOVEL/TOTAL (tipo-pct)", () => {
+    const porUf = new Map([
+      [
+        "SP",
+        {
+          uf: "SP",
+          nome: "São Paulo",
+          vetor: [0, 0, 700],
+          total: 1000,
+          populacao: 1,
+        },
+      ],
+      [
+        "DF",
+        {
+          uf: "DF",
+          nome: "Distrito Federal",
+          vetor: [0, 0, 640],
+          total: 800,
+          populacao: 1,
+        },
+      ],
+      [
+        "RJ",
+        {
+          uf: "RJ",
+          nome: "Rio de Janeiro",
+          vetor: [0, 0, 0],
+          total: 100,
+          populacao: 1,
+        },
+      ],
+      [
+        "AC",
+        {
+          uf: "AC",
+          nome: "Acre",
+          vetor: [0, 0, 50],
+          total: 0,
+          populacao: 1,
+        },
+      ],
+    ]);
+    const top = topEstadosPorProporcaoCarros(porUf, 2);
+    // DF 80%, SP 70%, RJ 0% — AC (total 0) fica de fora, como na SPA.
+    expect(top.map((e) => e.uf)).toEqual(["DF", "SP", "RJ"]);
+    expect(top[0]!.participacaoPct).toBeCloseTo(80, 9);
+    expect(top[1]!.participacaoPct).toBeCloseTo(70, 9);
+    expect(top[2]!.participacaoPct).toBeCloseTo(0, 9);
+    expect(top[0]!.automoveis).toBe(640);
+    expect(top[0]!.total).toBe(800);
+    expect(top[0]!.regiao).toBe("Centro-Oeste");
+    expect(top[1]!.regiao).toBe("Sudeste");
+    expect(top).toHaveLength(3);
+  });
+
   it("topEstadosPorProporcaoMotos usa MOTOCICLETA/TOTAL (motos-pct)", () => {
     const porUf = new Map([
       [
@@ -3813,7 +3870,7 @@ describe("rankings específicos (helpers)", () => {
     expect(MIN_VEICULOS_PROPORCAO_FLEX_CIDADES).toBe(10_000);
     expect(MIN_VEICULOS_PROPORCAO_GASOLINA_CIDADES).toBe(10_000);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(50);
+    expect(hub).toHaveLength(51);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "cidades-maior-frota/",
@@ -3826,6 +3883,7 @@ describe("rankings específicos (helpers)", () => {
       "estados-carros-exclusivos/",
       "estados-menos-carros/",
       "estados-carros-por-habitante/",
+      "estados-proporcao-carros/",
       "estados-veiculos-por-habitante/",
       "cidades-veiculos-por-habitante/",
       "cidades-mais-motos/",
@@ -6248,6 +6306,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/estados-carros-por-habitante/`,
     );
+    expect(sitemap).toContain(`${URL_BASE}/rankings/estados-proporcao-carros/`);
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/estados-veiculos-por-habitante/`,
     );
@@ -6435,7 +6494,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(51);
+    expect(stats.rankings).toBe(52);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -7092,6 +7151,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("estados-carros-exclusivos/");
     expect(rankings).toContain("estados-menos-carros/");
     expect(rankings).toContain("estados-carros-por-habitante/");
+    expect(rankings).toContain("estados-proporcao-carros/");
     expect(rankings).toContain("estados-veiculos-por-habitante/");
     expect(rankings).toContain("cidades-veiculos-por-habitante/");
     expect(rankings).toContain("cidades-mais-motos/");
@@ -7161,6 +7221,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(blocoFrotaHab).toContain("cidades-maior-frota/");
       expect(blocoFrotaHab).toContain("estados-maior-frota/");
       expect(blocoFrotaHab).toContain("cidades-menos-carros/");
+      expect(blocoFrotaHab).toContain("estados-proporcao-carros/");
       expect(blocoFrotaHab).toContain("cidades-veiculos-por-habitante/");
       const idxIdade = rankings.indexOf("<h2>Idade da frota</h2>");
       const blocoEletricos = rankings.slice(idxEletricos, idxIdade);
@@ -7732,6 +7793,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstados).toContain("../../estado/rj/");
     expect(rankEstados).toContain("../../estado/mg/");
     expect(rankEstados).toContain("../estados-maior-frota/");
+    expect(rankEstados).toContain("../estados-proporcao-carros/");
     expect(rankEstados).toContain("../estados-menos-carros/");
     expect(rankEstados).toContain("../cidades-menos-carros/");
     expect(rankEstados).toContain("../estados-carros-exclusivos/");
@@ -8574,6 +8636,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(rankEstadosProporcaoCaminhoes).toContain(
       "../cidades-mais-caminhoes/",
+    );
+    expect(rankEstadosProporcaoCaminhoes).toContain(
+      "../estados-proporcao-carros/",
     );
     expect(rankEstadosProporcaoCaminhoes).toContain(
       "../estados-proporcao-motos/",
@@ -10809,6 +10874,87 @@ describe("gerarSeoEstatico (integração leve)", () => {
       ),
     ]).toHaveLength(27);
 
+    const rankEstadosProporcaoCarros = assertPaginaRankingEspecifico(
+      "rankings/estados-proporcao-carros",
+      "Estados com maior proporção de carros na frota do Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/estados?tipo=automovel&indicador=tipo-pct",
+    );
+    expect(rankEstadosProporcaoCarros).toContain("../../estado/sp/");
+    expect(rankEstadosProporcaoCarros).toContain("../../estado/df/");
+    expect(rankEstadosProporcaoCarros).toContain("../../exclusivos/carros/");
+    expect(rankEstadosProporcaoCarros).toContain("../../exclusivos/motos/");
+    expect(rankEstadosProporcaoCarros).toContain("../estados-mais-carros/");
+    expect(rankEstadosProporcaoCarros).toContain(
+      "../estados-carros-por-habitante/",
+    );
+    expect(rankEstadosProporcaoCarros).toContain("../cidades-mais-carros/");
+    expect(rankEstadosProporcaoCarros).toContain("../estados-proporcao-motos/");
+    expect(rankEstadosProporcaoCarros).toContain("../");
+    expect(rankEstadosProporcaoCarros).not.toMatch(/\bAUTOMOVEL\b/);
+    expect(rankEstadosProporcaoCarros).toContain(
+      "proporção de automóveis na frota total",
+    );
+    expect(rankEstadosProporcaoCarros).toMatch(/tipo-pct/);
+    expect(rankEstadosProporcaoCarros).toMatch(
+      /\d[\d.,]*% · .+ carros · .+ frota/,
+    );
+    expect(rankEstadosProporcaoCarros).toMatch(
+      /— (Norte|Nordeste|Sudeste|Sul|Centro-Oeste)/,
+    );
+    expect(rankEstadosProporcaoCarros).not.toContain("public/data/");
+    expect(rankEstadosProporcaoCarros).not.toContain(".json");
+    expect(rankEstadosProporcaoCarros).toContain(
+      'class="cta" href="../../#/ranking/estados?tipo=automovel&amp;indicador=tipo-pct"',
+    );
+    expect(rankEstadosProporcaoCarros).toContain(
+      "Abrir ranking interativo de proporção de carros por estado",
+    );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankEstadosProporcaoCarros);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: .+ \([A-Z]{2}\) — % de carros$/,
+      );
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(
+        metricaPrimeiraLinhaTabela(rankEstadosProporcaoCarros),
+      );
+    }
+    const metaDescEstadosProporcaoCarros = rankEstadosProporcaoCarros.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescEstadosProporcaoCarros).not.toBeNull();
+    expect(metaDescEstadosProporcaoCarros![1]!.length).toBeLessThanOrEqual(155);
+    expect(metaDescEstadosProporcaoCarros![1]!).toMatch(
+      /proporção de carros na frota/i,
+    );
+    const mLdEstadosProporcaoCarros = rankEstadosProporcaoCarros.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdEstadosProporcaoCarros).not.toBeNull();
+    const ldEstadosProporcaoCarros = JSON.parse(mLdEstadosProporcaoCarros![1]!);
+    expect(
+      ldEstadosProporcaoCarros["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosProporcaoCarros["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    {
+      const { ultimo } = lerBreadcrumbList(rankEstadosProporcaoCarros);
+      expect(ultimo.item).toBe(
+        `${URL_BASE}/rankings/estados-proporcao-carros/`,
+      );
+    }
+    // 27 UFs (26 estados + DF) na tabela
+    expect([
+      ...rankEstadosProporcaoCarros.matchAll(
+        /href="\.\.\/\.\.\/estado\/[a-z]{2}\//g,
+      ),
+    ]).toHaveLength(27);
+
     const rankEstadosProporcaoMotos = assertPaginaRankingEspecifico(
       "rankings/estados-proporcao-motos",
       "Estados com maior proporção de motos na frota do Brasil — Ranking SENATRAN | Quantos Carros",
@@ -10824,6 +10970,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       "../estados-motos-por-habitante/",
     );
     expect(rankEstadosProporcaoMotos).toContain("../cidades-mais-motos/");
+    expect(rankEstadosProporcaoMotos).toContain("../estados-proporcao-carros/");
     expect(rankEstadosProporcaoMotos).toContain("../");
     expect(rankEstadosProporcaoMotos).not.toMatch(/\bMOTOCICLETA\b/);
     expect(rankEstadosProporcaoMotos).toContain(
@@ -11521,7 +11668,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const slugsRankings = linksRankingsEspecificos(1).map((l) =>
         l.href.replace(/\/$/, ""),
       );
-      expect(slugsRankings.length).toBe(50);
+      expect(slugsRankings.length).toBe(51);
       for (const slug of slugsRankings) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${slug}/index.html`),
@@ -11846,6 +11993,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubMapaDoSite).toContain('href="../rankings/estados-menos-carros/"');
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-carros-por-habitante/"',
+    );
+    expect(hubMapaDoSite).toContain(
+      'href="../rankings/estados-proporcao-carros/"',
     );
     expect(hubMapaDoSite).toContain(
       'href="../rankings/estados-veiculos-por-habitante/"',
@@ -12887,6 +13037,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "estados-carros-exclusivos",
         "estados-menos-carros",
         "estados-carros-por-habitante",
+        "estados-proporcao-carros",
         "estados-veiculos-por-habitante",
         "cidades-veiculos-por-habitante",
         "cidades-mais-motos",
@@ -14843,6 +14994,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankEstadosMotosPorHab,
         canonical: `${URL_BASE}/rankings/estados-motos-por-habitante/`,
+      },
+      {
+        html: rankEstadosProporcaoCarros,
+        canonical: `${URL_BASE}/rankings/estados-proporcao-carros/`,
       },
       {
         html: rankEstadosProporcaoMotos,
