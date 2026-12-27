@@ -35,6 +35,7 @@ import {
   HASH_RANKING_ESTADOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_DIESEL_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO,
+  HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
   HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
   HASH_RANKING_ESTADOS_MOTOS_PCT_INTENCAO,
@@ -671,6 +672,25 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Estados · % de gasolina",
+    detalhe: "ranking · estados",
+    href: HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
+    aliases: [
+      "estados com maior proporcao de gasolina",
+      "estados com mais carros a gasolina",
+      "estados com mais veiculos a gasolina",
+      "proporcao de gasolina por estado",
+      "proporcao de veiculos a gasolina por estado",
+      "ranking de estados por gasolina",
+      "ranking gasolina estados",
+      "ranking gasolina",
+      "percentual de gasolina por estado",
+      "participacao de gasolina por estado",
+      "estados com mais gasolina pura",
+      "proporcao de gasolina pura por estado",
+    ],
+  },
+  {
     titulo: "Estados · idade média da frota",
     detalhe: "ranking · estados",
     href: HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO,
@@ -1065,6 +1085,10 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   },
   [HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO]: {
     titulo: "Estados · % de flex",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]: {
+    titulo: "Estados · % de gasolina",
     detalhe: "ranking · estados",
   },
   [HASH_RANKING_ESTADOS_IDADE_MEDIA_INTENCAO]: {
@@ -1762,6 +1786,8 @@ export function rotuloRankingTerritorialAscIntencao(
     titulo = "Menor proporção de diesel";
   } else if (indicador === "flex-pct") {
     titulo = "Menor proporção de flex";
+  } else if (indicador === "gasolina-pct") {
+    titulo = "Menor proporção de gasolina";
   } else if (indicador === "tipo-pct" && rotuloTipo) {
     titulo = `Menor proporção de ${rotuloTipo}`;
   } else if (indicador === "crescimento") {
