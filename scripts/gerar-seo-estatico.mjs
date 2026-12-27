@@ -34,7 +34,7 @@
  *   /rankings/cidades-mais-caminhonetes/  /rankings/estados-mais-caminhonetes/
  *   /rankings/estados-proporcao-caminhonetes/  /rankings/cidades-proporcao-caminhonetes/
  *   /rankings/cidades-mais-onibus/  /rankings/estados-mais-onibus/
- *   /rankings/estados-proporcao-onibus/
+ *   /rankings/estados-proporcao-onibus/  /rankings/cidades-proporcao-onibus/
  *   /rankings/cidades-veiculos-eletricos/  /rankings/estados-veiculos-eletricos/
  *   /rankings/estados-proporcao-eletricos/  /rankings/cidades-proporcao-eletricos/
  *   /rankings/estados-proporcao-diesel/  /rankings/cidades-proporcao-diesel/
@@ -1384,6 +1384,44 @@ export function topMunicipiosPorProporcaoCaminhonetes(
       caminhonetes,
       total,
       participacaoPct: (caminhonetes / total) * 100,
+    });
+  }
+  comPct.sort(
+    (a, b) =>
+      b.participacaoPct - a.participacaoPct ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo),
+  );
+  return comPct.slice(0, topN);
+}
+
+/**
+ * Top N municípios pela participação de ônibus na frota
+ * (`ONIBUS / TOTAL × 100`). Mesmo critério de
+ * `#/ranking/municipios?tipo=onibus&indicador=tipo-pct` em
+ * `src/ranking-municipios.ts` (preset de % de ônibus) — só a coluna
+ * ONIBUS (ônibus; não micro-ônibus). Exige frota TOTAL > 0;
+ * ordenação por % decrescente (desempate estável: nome A–Z,
+ * depois código IBGE — igual à SPA e a
+ * {@link topMunicipiosPorProporcaoMotos} /
+ * {@link topMunicipiosPorProporcaoCaminhoes} /
+ * {@link topMunicipiosPorProporcaoCarros} /
+ * {@link topMunicipiosPorProporcaoCaminhonetes}).
+ */
+export function topMunicipiosPorProporcaoOnibus(
+  lista,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  const comPct = [];
+  for (const c of lista) {
+    const total = Number(c.total) || 0;
+    if (total <= 0) continue;
+    const onibus = Number(c.onibus) || 0;
+    comPct.push({
+      ...c,
+      onibus,
+      total,
+      participacaoPct: (onibus / total) * 100,
     });
   }
   comPct.sort(
@@ -3034,6 +3072,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
       rotulo: "Estados: proporção de ônibus na frota",
     },
     {
+      href: `${prefix}cidades-proporcao-onibus/`,
+      rotulo: "Cidades: proporção de ônibus na frota",
+    },
+    {
       href: `${prefix}cidades-veiculos-eletricos/`,
       rotulo: "Cidades com maior participação de elétricos",
     },
@@ -3206,6 +3248,7 @@ export function secoesRankingsEspecificos(profundidade = 1) {
         "cidades-mais-onibus",
         "estados-mais-onibus",
         "estados-proporcao-onibus",
+        "cidades-proporcao-onibus",
       ),
     },
     {
@@ -6182,6 +6225,8 @@ export function gerarSeoEstatico({
     topMunicipiosPorProporcaoCaminhoes(municipiosFrota);
   const rankingCidadesProporcaoCaminhonetes =
     topMunicipiosPorProporcaoCaminhonetes(municipiosFrota);
+  const rankingCidadesProporcaoOnibus =
+    topMunicipiosPorProporcaoOnibus(municipiosFrota);
   const rankingEstadosAutos = topEstadosPorAutomoveis(porUf, iAutomovel);
   const rankingEstadosMaiorFrota = topEstadosPorMaiorFrotaTotal(
     porUf,
@@ -16010,8 +16055,19 @@ export function gerarSeoEstatico({
     ];
     const linksOutrosRankCidadesOnibus = [
       { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../cidades-proporcao-onibus/",
+        rotulo: "Cidades: proporção de ônibus na frota",
+      },
+      {
+        href: "../estados-proporcao-onibus/",
+        rotulo: "Estados: proporção de ônibus na frota",
+      },
       ...linksRankingsEspecificos(2).filter(
-        (l) => !l.href.includes("cidades-mais-onibus"),
+        (l) =>
+          !l.href.includes("cidades-mais-onibus") &&
+          !l.href.includes("cidades-proporcao-onibus") &&
+          !l.href.includes("estados-proporcao-onibus"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
@@ -17865,6 +17921,10 @@ export function gerarSeoEstatico({
     const linksOutrosRankEstadosProporcaoOnibus = [
       { href: "../", rotulo: "Hub de rankings" },
       {
+        href: "../cidades-proporcao-onibus/",
+        rotulo: "Cidades: proporção de ônibus na frota",
+      },
+      {
         href: "../estados-mais-onibus/",
         rotulo: "Estados com mais ônibus",
       },
@@ -17891,6 +17951,7 @@ export function gerarSeoEstatico({
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("estados-proporcao-onibus") &&
+          !l.href.includes("cidades-proporcao-onibus") &&
           !l.href.includes("estados-mais-onibus") &&
           !l.href.includes("cidades-mais-onibus") &&
           !l.href.includes("estados-proporcao-caminhoes") &&
@@ -17957,6 +18018,171 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-proporcao-onibus/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-proporcao-onibus/ ———
+  {
+    // Não força `/cidade/<slug>/` via codigosExtra: o Top 50 de proporção
+    // concentra municípios fora do top de frota; a tabela usa
+    // `#/municipio/<cod>` quando não há página estática (igual ao
+    // fallback de crescimento / elétricos / proporção de motos).
+    const lista = rankingCidadesProporcaoOnibus.map((c) => {
+      const slug = slugPorCodigo.get(c.codigo);
+      const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        slug: slug ?? null,
+        href: temPagina
+          ? `../../cidade/${slug}/`
+          : `../../#/municipio/${c.codigo}`,
+      };
+    });
+    const lider = lista[0];
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 = "Cidades com maior proporção de ônibus na frota do Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação de ônibus na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: proporção de ônibus na frota total — sem micro-ônibus nem outras categorias, com base apenas nos registros oficiais da SENATRAN.`;
+    const descricao = lider
+      ? `Cidades com maior proporção de ônibus na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
+      : `Cidades com maior proporção de ônibus na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-proporcao-onibus/`;
+    const titulo =
+      "Cidades com maior proporção de ônibus na frota do Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c, i) => {
+      const pctFmt = formatarParticipacao(c.participacaoPct);
+      return {
+        rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+        total: c.onibus,
+        quantidade: `${pctFmt}% · ${formatarNumero(c.onibus)} ônibus · ${formatarNumero(c.total)} frota`,
+        href: c.href,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual cidade tem a maior proporção de ônibus na frota do Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% de ônibus na frota (${formatarNumero(lider.onibus)} ônibus em ${formatarNumero(lider.total)} veículos).`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros calcula a proporção de ônibus na frota por município?",
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão dos ônibus pela frota total SENATRAN do município (${competenciaRotulo}), multiplicada por 100. Micro-ônibus e demais categorias não entram no numerador. Não cruzamos com população IBGE nem com outras fontes.`,
+      },
+      {
+        pergunta: "O ranking inclui micro-ônibus?",
+        resposta:
+          "Não. Só os ônibus entram no numerador — o mesmo recorte do ranking interativo de proporção de ônibus. Micro-ônibus e outras categorias ficam de fora.",
+      },
+      {
+        pergunta:
+          "Por que municípios pequenos podem liderar o ranking de proporção de ônibus?",
+        resposta:
+          "A participação é percentual sobre a frota total do próprio município. Bases menores podem concentrar ônibus e gerar percentuais altos. No painel interativo é possível filtrar por população e UF.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de municípios por proporção de ônibus?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de proporção de ônibus por município.",
+      },
+    ];
+    const linksOutrosRankCidadesProporcaoOnibus = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-proporcao-onibus/",
+        rotulo: "Estados: proporção de ônibus na frota",
+      },
+      {
+        href: "../cidades-mais-onibus/",
+        rotulo: "Cidades com mais ônibus",
+      },
+      {
+        href: "../estados-mais-onibus/",
+        rotulo: "Estados com mais ônibus",
+      },
+      {
+        href: "../cidades-proporcao-caminhoes/",
+        rotulo: "Cidades: proporção de caminhões na frota",
+      },
+      {
+        href: "../cidades-proporcao-motos/",
+        rotulo: "Cidades: proporção de motos na frota",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-proporcao-onibus") &&
+          !l.href.includes("estados-proporcao-onibus") &&
+          !l.href.includes("cidades-mais-onibus") &&
+          !l.href.includes("estados-mais-onibus") &&
+          !l.href.includes("cidades-proporcao-caminhoes") &&
+          !l.href.includes("cidades-proporcao-motos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% de ônibus")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/municipios?tipo=onibus&indicador=tipo-pct",
+          rotulo:
+            "Abrir ranking interativo de proporção de ônibus por município →",
+        },
+      ],
+      destaquesTitulo: "Top municípios por participação de ônibus na frota",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Cidades: proporção de ônibus", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesProporcaoOnibus,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios?tipo=onibus&indicador=tipo-pct",
+            rotulo: "Painel de municípios (proporção de ônibus)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesProporcaoOnibus,
+      ),
+      faq,
+      datasetNome: `Cidades com maior proporção de ônibus na frota do Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-proporcao-onibus/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -22770,6 +22996,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-proporcao-onibus/",
         rotulo: "Estados: proporção de ônibus na frota",
+      },
+      {
+        href: "../rankings/cidades-proporcao-onibus/",
+        rotulo: "Cidades: proporção de ônibus na frota",
       },
       {
         href: "../rankings/cidades-veiculos-eletricos/",
