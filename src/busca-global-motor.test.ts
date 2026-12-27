@@ -2272,9 +2272,68 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     expect(
       buscarGlobal("cidades com maior proporção de carros", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?tipo=automovel&indicador=tipo-pct");
+    expect(
+      buscarGlobal("cidades com maior proporção de carros na frota", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?tipo=automovel&indicador=tipo-pct");
+    expect(
+      buscarGlobal("participação de automóveis na frota por cidade", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?tipo=automovel&indicador=tipo-pct");
+    expect(
+      buscarGlobal("estados com maior proporção de carros", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=automovel&indicador=tipo-pct");
+    expect(
+      buscarGlobal("percentual de carros por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=automovel&indicador=tipo-pct");
+    expect(buscarGlobal("proporção de carros por estado", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?tipo=automovel&indicador=tipo-pct",
+    );
+    expect(
+      buscarGlobal("cidades com menor proporção de carros", ctxNl)[0]?.href,
+    ).toBe(
+      "#/ranking/municipios?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal("cidades com menor proporção de carros", ctxNl)[0]?.titulo,
+    ).toBe("Menor proporção de automóveis");
+    expect(
+      buscarGlobal("estados com menor proporção de carros", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=automovel&indicador=tipo-pct&ord=valor-asc");
+    expect(
+      buscarGlobal("estados com menor proporção de carros", ctxNl)[0]?.titulo,
+    ).toBe("Menor proporção de automóveis");
+    expect(
+      buscarGlobal("cidades de SP com maior proporção de carros", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?tipo=automovel&indicador=tipo-pct&uf=sp");
+    expect(
+      buscarGlobal("cidades do sul com menor proporção de carros", ctxNl)[0]
+        ?.href,
+    ).toBe(
+      "#/ranking/municipios?tipo=automovel&indicador=tipo-pct&regiao=sul&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal(
+        "estados do nordeste com maior proporção de carros",
+        ctxNl,
+      )[0]?.href,
+    ).toBe(
+      "#/ranking/estados?tipo=automovel&indicador=tipo-pct&regiao=nordeste",
+    );
     // Sem lexema de %: volume absoluto permanece em ?tipo= (sem indicador).
     expect(buscarGlobal("cidades com mais caminhões", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?tipo=caminhao",
+    );
+    // Volume absoluto de carros ≠ tipo-pct; per capita / elétricos / motos não regredem.
+    expect(buscarGlobal("cidades com mais carros", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios",
+    );
+    expect(buscarGlobal("estados com mais carros", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados",
+    );
+    expect(buscarGlobal("carros por habitante", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?indicador=automoveis-por-mil",
     );
     expect(
       buscarGlobal("cidades de mg com maior proporção de caminhões", ctxNl)[0]
@@ -2290,10 +2349,14 @@ describe("intenção em linguagem natural (pt-BR)", () => {
         ctxNl,
       )[0]?.href,
     ).toBe("#/ranking/estados?tipo=caminhao&indicador=tipo-pct&regiao=sul");
-    // Motos-pct não regrede.
+    // Motos-pct / elétricos-pct não regredem para tipo-pct de carros.
     expect(
       buscarGlobal("cidades com maior proporção de motos", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?indicador=motos-pct");
+    expect(
+      buscarGlobal("cidades com maior proporção de carros elétricos", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?indicador=eletricos-pct");
     // por-mil: per capita de outros tipos SENATRAN / frota total.
     expect(
       buscarGlobal("cidades com mais caminhões por habitante", ctxNl)[0]?.href,
@@ -2482,6 +2545,16 @@ describe("intenção em linguagem natural (pt-BR)", () => {
         "#/ranking/municipios?indicador=motos-pct&ord=valor-asc",
       )?.titulo,
     ).toBe("Menor proporção de motos");
+    expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/municipios?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de automóveis");
+    expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/estados?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de automóveis");
     expect(
       rotuloRankingTerritorialAscIntencao(
         "#/ranking/municipios?indicador=eletricos-pct&ord=valor-asc",

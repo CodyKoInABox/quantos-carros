@@ -793,8 +793,14 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     href: hashRankingMunicipiosTipoPctIntencao("automovel"),
     aliases: [
       "cidades com maior proporcao de carros",
+      "cidades com maior proporcao de carros na frota",
+      "cidades com maior percentual de carros",
       "cidades com maior percentual de automoveis",
+      "municipios com maior proporcao de carros",
       "participacao de automoveis por cidade",
+      "participacao de automoveis na frota por cidade",
+      "percentual de carros por cidade",
+      "proporcao de carros por cidade",
     ],
   },
   {
@@ -803,7 +809,12 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     href: hashRankingEstadosTipoPctIntencao("automovel"),
     aliases: [
       "estados com maior proporcao de carros",
+      "estados com maior percentual de carros",
       "estados com maior percentual de automoveis",
+      "percentual de carros por estado",
+      "proporcao de carros por estado",
+      "participacao de automoveis por estado",
+      "participacao de carros na frota por estado",
     ],
   },
   {
