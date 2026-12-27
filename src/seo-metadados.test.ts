@@ -1602,6 +1602,22 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-caminhonetes/",
     );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-onibus/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-onibus/",
+    );
     // Frota total crescente (`ord=valor-asc`) → *-menos-carros.
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
@@ -1770,10 +1786,24 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
-    // tipo-pct de outros tipos ainda sem página estática.
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
         tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    // tipo-pct de outros tipos ainda sem página estática.
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "utilitario",
         indicadorRanking: "tipo-pct",
       }),
     ).toBeUndefined();
@@ -1802,6 +1832,20 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       urlCanonicoRankingTerritorioSeo("estados", {
         rankingOrdemAsc: true,
         tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        rankingOrdemAsc: true,
+        tipoRanking: "onibus",
         indicadorRanking: "tipo-pct",
       }),
     ).toBeUndefined();
@@ -2037,6 +2081,18 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct&regiao=sul",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?tipo=onibus&indicador=tipo-pct",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?tipo=onibus&indicador=tipo-pct&regiao=sul",
         "territorio",
       ),
     ).toBe(true);
@@ -2888,6 +2944,60 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     ).toMatchObject({
       hash: "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct",
       url: "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-caminhonetes/",
+    });
+    expect(
+      comparativoRankingTerritorioSeo("tipo-pct", "onibus", false),
+    ).toMatch(/maior % de ônibus na frota/);
+    expect(comparativoRankingTerritorioSeo("tipo-pct", "onibus", true)).toMatch(
+      /menor proporção de ônibus/,
+    );
+    expect(
+      tituloRankingTerritorioBusca("estados", {
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de ônibus na frota/i);
+    expect(
+      tituloRankingTerritorioBusca("municipios", {
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de ônibus na frota/i);
+    expect(
+      descricaoRankingTerritorioBusca("estados", {
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de ônibus na frota|participação do tipo SENATRAN/i);
+    expect(
+      hashRankingTerritorioSeo("#/ranking/estados", {
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe("#/ranking/estados?tipo=onibus&indicador=tipo-pct");
+    expect(
+      hashRankingTerritorioSeo("#/ranking/municipios", {
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct");
+    expect(
+      frasesSeoPorRota(lerRota("#/ranking/estados"), {
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatchObject({
+      hash: "#/ranking/estados?tipo=onibus&indicador=tipo-pct",
+      url: "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-onibus/",
+    });
+    expect(
+      frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+        tipoRanking: "onibus",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatchObject({
+      hash: "#/ranking/municipios?tipo=onibus&indicador=tipo-pct",
+      url: "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-onibus/",
     });
   });
 
@@ -3928,6 +4038,21 @@ describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct|di
     );
     expect(caminhonetes.url).toBe(
       "https://codykoinabox.github.io/quantos-carros/estado/mt/",
+    );
+
+    const onibus = frasesSeoPorRota(lerRota("#/estado/BA"), {
+      indicadorMunicipiosEstado: "tipo-pct",
+      tipoMunicipiosEstado: "onibus",
+      nomeEstado: "Bahia",
+    });
+    expect(onibus.titulo).toMatch(/ônibus/i);
+    expect(onibus.titulo).toMatch(/%|proporção/i);
+    expect(onibus.titulo).not.toMatch(/menor/i);
+    expect(onibus.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(onibus.descricao).toMatch(/ônibus/i);
+    expect(onibus.hash).toBe("#/estado/BA?tipo=onibus&indicador=tipo-pct");
+    expect(onibus.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/ba/",
     );
 
     // Sem tipo válido → título/hash de hub (não personaliza).
