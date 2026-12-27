@@ -161,13 +161,16 @@ import {
   ehOrdemMunicipiosEstado,
   eletricosPctPorMunicipio,
   fatiarMunicipiosEstado,
+  flexPctPorMunicipio,
   htmlCelulaValorMunicipioEstado,
   htmlLinhasMunicipiosEstadoDieselPct,
   htmlLinhasMunicipiosEstadoEletricosPct,
+  htmlLinhasMunicipiosEstadoFlexPct,
   htmlLinhasMunicipiosEstadoIdadeMedia,
   htmlNomeMunicipioLugar,
   INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT,
   INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT,
+  INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT,
   INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA,
   infoOrdemMunicipiosEstado,
   idadeMediaPorMunicipio,
@@ -183,6 +186,7 @@ import {
   mapaPosicoesOficiaisMunicipios,
   maxLiderDieselPctMunicipios,
   maxLiderEletricosPctMunicipios,
+  maxLiderFlexPctMunicipios,
   maxLiderIdadeMediaMunicipios,
   maxLiderOrdenacaoMunicipios,
   nomeArquivoCsvMunicipiosEstado,
@@ -190,11 +194,13 @@ import {
   prepararMunicipiosEstado,
   prepararMunicipiosEstadoDieselPct,
   prepararMunicipiosEstadoEletricosPct,
+  prepararMunicipiosEstadoFlexPct,
   prepararMunicipiosEstadoIdadeMedia,
   proximoLimiteMunicipios,
   resumirMunicipiosEstado,
   ROTULO_COLUNA_DIESEL_PCT_MUNICIPIOS_LUGAR,
   ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR,
+  ROTULO_COLUNA_FLEX_PCT_MUNICIPIOS_LUGAR,
   ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR,
   rotuloTodasUfs,
   lerOrdMunicipiosLugar,
@@ -1236,7 +1242,9 @@ function tabelaMunicipiosEstadoIndicadorHtml(
       ? ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR
       : indicador === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT
         ? ROTULO_COLUNA_DIESEL_PCT_MUNICIPIOS_LUGAR
-        : ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR;
+        : indicador === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT
+          ? ROTULO_COLUNA_FLEX_PCT_MUNICIPIOS_LUGAR
+          : ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR;
   const corpo =
     indicador === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT
       ? htmlLinhasMunicipiosEstadoEletricosPct(
@@ -1254,13 +1262,21 @@ function tabelaMunicipiosEstadoIndicadorHtml(
             maxLider,
             mostrarUf,
           )
-        : htmlLinhasMunicipiosEstadoIdadeMedia(
-            linhas,
-            posicoes,
-            valores,
-            maxLider,
-            mostrarUf,
-          );
+        : indicador === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT
+          ? htmlLinhasMunicipiosEstadoFlexPct(
+              linhas,
+              posicoes,
+              valores,
+              maxLider,
+              mostrarUf,
+            )
+          : htmlLinhasMunicipiosEstadoIdadeMedia(
+              linhas,
+              posicoes,
+              valores,
+              maxLider,
+              mostrarUf,
+            );
   return (
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes lug-tabela-municipios">` +
     `<thead><tr>` +
@@ -1286,8 +1302,8 @@ interface EstadoTabelaMun {
   somenteFavoritas: boolean;
   ordem: OrdemMunicipiosEstado;
   /**
-   * `idade-media` / `eletricos-pct` / `diesel-pct` em `#/estado/<UF>`
-   * (`?indicador=`). Null = modo clássico (frota / por mil / …).
+   * `idade-media` / `eletricos-pct` / `diesel-pct` / `flex-pct` em
+   * `#/estado/<UF>` (`?indicador=`). Null = modo clássico (frota / …).
    */
   indicador: IndicadorMunicipiosLugar | null;
   /** Direção de `ord=valor-*` com indicador especial. */
@@ -1298,6 +1314,8 @@ interface EstadoTabelaMun {
   eletricosPct: Map<string, number | null> | null;
   /** % diesel por código IBGE; null = ainda não carregou. */
   dieselPct: Map<string, number | null> | null;
+  /** % flex (`alcool-gasolina`) por código IBGE; null = ainda não carregou. */
+  flexPct: Map<string, number | null> | null;
   /** Lazy-load compartilhado de `dim/uf/<UF>.json` (idade + combustível). */
   carregandoDim: boolean;
   erroDim: boolean;
@@ -1386,8 +1404,8 @@ export function montarTabelaMunicipiosEstado(
   const indicadorInicial = incluirIndicadoresDim
     ? lerIndicadorMunicipiosLugar(hashInicial)
     : null;
-  // Carregamento inicial: ?q=, ?indicador=idade-media|eletricos-pct|diesel-pct
-  // e ?ord=.
+  // Carregamento inicial: ?q=,
+  // ?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct e ?ord=.
   const estado: EstadoTabelaMun = {
     texto: lerBuscaMunicipiosLugar(hashInicial),
     uf: "",
@@ -1399,6 +1417,7 @@ export function montarTabelaMunicipiosEstado(
     idades: null,
     eletricosPct: null,
     dieselPct: null,
+    flexPct: null,
     carregandoDim: false,
     erroDim: false,
     limite: limiteInicialMunicipios(lista.length),
@@ -1416,6 +1435,8 @@ export function montarTabelaMunicipiosEstado(
       return estado.eletricosPct;
     if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT)
       return estado.dieselPct;
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT)
+      return estado.flexPct;
     return null;
   };
   const filtradosAgora = () => {
@@ -1446,6 +1467,18 @@ export function montarTabelaMunicipiosEstado(
     }
     if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT && mapa) {
       return prepararMunicipiosEstadoDieselPct(
+        lista,
+        estado.texto,
+        mapa,
+        estado.direcaoValor === "asc",
+        estado.uf || null,
+        estado.porte || null,
+        favoritasAtivas(),
+        incluirUfNaBusca,
+      );
+    }
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT && mapa) {
+      return prepararMunicipiosEstadoFlexPct(
         lista,
         estado.texto,
         mapa,
@@ -1548,6 +1581,8 @@ export function montarTabelaMunicipiosEstado(
       return estado.eletricosPct !== null;
     if (ind === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT)
       return estado.dieselPct !== null;
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT)
+      return estado.flexPct !== null;
     return false;
   };
 
@@ -1570,6 +1605,7 @@ export function montarTabelaMunicipiosEstado(
         estado.idades = idadeMediaPorMunicipio(ufDim, meta);
         estado.eletricosPct = eletricosPctPorMunicipio(ufDim, meta);
         estado.dieselPct = dieselPctPorMunicipio(ufDim, meta);
+        estado.flexPct = flexPctPorMunicipio(ufDim, meta);
         estado.carregandoDim = false;
         estado.erroDim = false;
         resetLimite();
@@ -1599,6 +1635,13 @@ export function montarTabelaMunicipiosEstado(
         "Clique em % de diesel para alternar entre maior e menor participação."
       );
     }
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT) {
+      return (
+        "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado (não muda ao filtrar). " +
+        "% de veículos flex na frota a partir do combustível informado pela SENATRAN (categoria Álcool / Gasolina (flex), slug alcool-gasolina). " +
+        "Clique em % de flex para alternar entre maior e menor participação."
+      );
+    }
     return (
       "Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado (não muda ao filtrar). " +
       "Idade média da frota em anos a partir do ano de fabricação informado pela SENATRAN (veículos sem ano ficam de fora da média). " +
@@ -1611,6 +1654,8 @@ export function montarTabelaMunicipiosEstado(
       return "Carregando % de elétricos e híbridos…";
     if (ind === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT)
       return "Carregando % de diesel…";
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT)
+      return "Carregando % de flex…";
     return "Carregando idade média da frota…";
   };
 
@@ -1619,6 +1664,8 @@ export function montarTabelaMunicipiosEstado(
       return ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR;
     if (ind === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT)
       return ROTULO_COLUNA_DIESEL_PCT_MUNICIPIOS_LUGAR;
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT)
+      return ROTULO_COLUNA_FLEX_PCT_MUNICIPIOS_LUGAR;
     return ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR;
   };
 
@@ -1712,7 +1759,9 @@ export function montarTabelaMunicipiosEstado(
           : indAtivo === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT &&
               estado.dieselPct
             ? maxLiderDieselPctMunicipios(lista, estado.dieselPct)
-            : maxLiderOrdenacaoMunicipios(lista, estado.ordem);
+            : indAtivo === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT && estado.flexPct
+              ? maxLiderFlexPctMunicipios(lista, estado.flexPct)
+              : maxLiderOrdenacaoMunicipios(lista, estado.ordem);
     area.removeAttribute("aria-busy");
     if (filtrados.length > 0) {
       const cmp = atalhoCompararTopMunicipios(filtrados);
@@ -1855,7 +1904,8 @@ export function montarTabelaMunicipiosEstado(
     if (
       (v === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA ||
         v === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT ||
-        v === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT) &&
+        v === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT ||
+        v === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT) &&
       incluirIndicadoresDim
     ) {
       ativarIndicadorEspecial(v, "desc");
@@ -1901,7 +1951,8 @@ export function montarTabelaMunicipiosEstado(
       if (
         (v === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA ||
           v === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT ||
-          v === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT) &&
+          v === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT ||
+          v === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT) &&
         incluirIndicadoresDim
       ) {
         if (estado.indicador === v) {
