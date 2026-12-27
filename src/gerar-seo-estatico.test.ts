@@ -166,6 +166,7 @@ import {
   topEstadosPorProporcaoMotos,
   topEstadosPorProporcaoCaminhoes,
   topEstadosPorProporcaoCaminhonetes,
+  topEstadosPorProporcaoOnibus,
   topMarcasPorRegistros,
   topMunicipiosPorAutomoveis,
   topMunicipiosPorMaiorFrotaTotal,
@@ -3100,6 +3101,62 @@ describe("rankings específicos (helpers)", () => {
     expect(top).toHaveLength(3);
   });
 
+  it("topEstadosPorProporcaoOnibus usa ONIBUS/TOTAL (tipo-pct)", () => {
+    const porUf = new Map([
+      [
+        "SP",
+        {
+          uf: "SP",
+          nome: "São Paulo",
+          vetor: [0, 0, 200],
+          total: 1000,
+          populacao: 1,
+        },
+      ],
+      [
+        "DF",
+        {
+          uf: "DF",
+          nome: "Distrito Federal",
+          vetor: [0, 0, 400],
+          total: 800,
+          populacao: 1,
+        },
+      ],
+      [
+        "RJ",
+        {
+          uf: "RJ",
+          nome: "Rio de Janeiro",
+          vetor: [0, 0, 0],
+          total: 100,
+          populacao: 1,
+        },
+      ],
+      [
+        "AC",
+        {
+          uf: "AC",
+          nome: "Acre",
+          vetor: [0, 0, 50],
+          total: 0,
+          populacao: 1,
+        },
+      ],
+    ]);
+    const top = topEstadosPorProporcaoOnibus(porUf, 2);
+    // DF 50%, SP 20%, RJ 0% — AC (total 0) fica de fora, como na SPA.
+    expect(top.map((e) => e.uf)).toEqual(["DF", "SP", "RJ"]);
+    expect(top[0]!.participacaoPct).toBeCloseTo(50, 9);
+    expect(top[1]!.participacaoPct).toBeCloseTo(20, 9);
+    expect(top[2]!.participacaoPct).toBeCloseTo(0, 9);
+    expect(top[0]!.onibus).toBe(400);
+    expect(top[0]!.total).toBe(800);
+    expect(top[0]!.regiao).toBe("Centro-Oeste");
+    expect(top[1]!.regiao).toBe("Sudeste");
+    expect(top).toHaveLength(3);
+  });
+
   it("topMunicipiosPorProporcaoCarros usa AUTOMOVEL/TOTAL (tipo-pct)", () => {
     const lista = [
       {
@@ -4177,7 +4234,7 @@ describe("rankings específicos (helpers)", () => {
     expect(MIN_VEICULOS_PROPORCAO_FLEX_CIDADES).toBe(10_000);
     expect(MIN_VEICULOS_PROPORCAO_GASOLINA_CIDADES).toBe(10_000);
     const hub = linksRankingsEspecificos(1);
-    expect(hub).toHaveLength(54);
+    expect(hub).toHaveLength(55);
     expect(hub.map((l) => l.href)).toEqual([
       "cidades-mais-carros/",
       "cidades-maior-frota/",
@@ -4211,6 +4268,7 @@ describe("rankings específicos (helpers)", () => {
       "cidades-proporcao-caminhonetes/",
       "cidades-mais-onibus/",
       "estados-mais-onibus/",
+      "estados-proporcao-onibus/",
       "cidades-veiculos-eletricos/",
       "estados-veiculos-eletricos/",
       "estados-proporcao-eletricos/",
@@ -6655,6 +6713,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(sitemap).toContain(`${URL_BASE}/rankings/cidades-mais-onibus/`);
     expect(sitemap).toContain(`${URL_BASE}/rankings/estados-mais-onibus/`);
+    expect(sitemap).toContain(`${URL_BASE}/rankings/estados-proporcao-onibus/`);
     expect(sitemap).toContain(
       `${URL_BASE}/rankings/cidades-veiculos-eletricos/`,
     );
@@ -6811,7 +6870,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     );
     expect(stats.exclusivosCarros).toBe(1 + 5 + 27 + stats.exclusivosCarrosCid);
     expect(stats.exclusivosMotos).toBe(1 + 5 + 27 + stats.exclusivosMotosCid);
-    expect(stats.rankings).toBe(55);
+    expect(stats.rankings).toBe(56);
     expect(stats.comparar).toBe(1);
     expect(stats.hubMarcas).toBe(1);
     expect(stats.hubModelos).toBe(1);
@@ -7489,6 +7548,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankings).toContain("cidades-proporcao-caminhonetes/");
     expect(rankings).toContain("cidades-mais-onibus/");
     expect(rankings).toContain("estados-mais-onibus/");
+    expect(rankings).toContain("estados-proporcao-onibus/");
     expect(rankings).toContain("cidades-veiculos-eletricos/");
     expect(rankings).toContain("estados-veiculos-eletricos/");
     expect(rankings).toContain("estados-proporcao-eletricos/");
@@ -7549,6 +7609,8 @@ describe("gerarSeoEstatico (integração leve)", () => {
       expect(blocoMotosTipos).toContain("estados-proporcao-caminhonetes/");
       expect(blocoMotosTipos).toContain("cidades-proporcao-caminhonetes/");
       expect(blocoMotosTipos).toContain("estados-mais-caminhonetes/");
+      expect(blocoMotosTipos).toContain("estados-proporcao-onibus/");
+      expect(blocoMotosTipos).toContain("estados-mais-onibus/");
       const idxIdade = rankings.indexOf("<h2>Idade da frota</h2>");
       const blocoEletricos = rankings.slice(idxEletricos, idxIdade);
       expect(blocoEletricos).toContain("estados-proporcao-eletricos/");
@@ -8975,6 +9037,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
       "../estados-proporcao-caminhonetes/",
     );
     expect(rankEstadosProporcaoCaminhoes).toContain(
+      "../estados-proporcao-onibus/",
+    );
+    expect(rankEstadosProporcaoCaminhoes).toContain(
       "../estados-proporcao-diesel/",
     );
     expect(rankEstadosProporcaoCaminhoes).toContain("../");
@@ -9209,6 +9274,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosProporcaoCaminhonetes).toContain(
       "../estados-proporcao-motos/",
     );
+    expect(rankEstadosProporcaoCaminhonetes).toContain(
+      "../estados-proporcao-onibus/",
+    );
     expect(rankEstadosProporcaoCaminhonetes).toContain("../");
     expect(rankEstadosProporcaoCaminhonetes).not.toMatch(/\bCAMINHONETE\b/);
     expect(rankEstadosProporcaoCaminhonetes).toContain(
@@ -9399,6 +9467,99 @@ describe("gerarSeoEstatico (integração leve)", () => {
       TOP_RANKINGS_ESPECIFICOS,
     );
 
+    const rankEstadosProporcaoOnibus = assertPaginaRankingEspecifico(
+      "rankings/estados-proporcao-onibus",
+      "Estados com maior proporção de ônibus na frota do Brasil — Ranking SENATRAN | Quantos Carros",
+      "#/ranking/estados?tipo=onibus&indicador=tipo-pct",
+    );
+    expect(rankEstadosProporcaoOnibus).toContain("../../estado/sp/");
+    expect(rankEstadosProporcaoOnibus).toContain("../../estado/df/");
+    expect(rankEstadosProporcaoOnibus).toContain("../../estado/rj/");
+    expect(rankEstadosProporcaoOnibus).toContain("../../exclusivos/carros/");
+    expect(rankEstadosProporcaoOnibus).toContain("../../exclusivos/motos/");
+    expect(rankEstadosProporcaoOnibus).toContain("../estados-mais-onibus/");
+    expect(rankEstadosProporcaoOnibus).toContain("../cidades-mais-onibus/");
+    expect(rankEstadosProporcaoOnibus).toContain(
+      "../estados-proporcao-caminhoes/",
+    );
+    expect(rankEstadosProporcaoOnibus).toContain(
+      "../estados-proporcao-caminhonetes/",
+    );
+    expect(rankEstadosProporcaoOnibus).toContain(
+      "../estados-proporcao-carros/",
+    );
+    expect(rankEstadosProporcaoOnibus).toContain("../estados-proporcao-motos/");
+    expect(rankEstadosProporcaoOnibus).toContain("../");
+    expect(rankEstadosProporcaoOnibus).not.toMatch(/\bONIBUS\b/);
+    expect(rankEstadosProporcaoOnibus).toContain(
+      "proporção de ônibus na frota total",
+    );
+    expect(rankEstadosProporcaoOnibus).toMatch(/tipo-pct/);
+    expect(rankEstadosProporcaoOnibus).toMatch(
+      /\d[\d.,]*% · .+ ônibus · .+ frota/,
+    );
+    expect(rankEstadosProporcaoOnibus).toMatch(
+      /— (Norte|Nordeste|Sudeste|Sul|Centro-Oeste)/,
+    );
+    expect(rankEstadosProporcaoOnibus).not.toContain("public/data/");
+    expect(rankEstadosProporcaoOnibus).not.toContain(".json");
+    expect(rankEstadosProporcaoOnibus).toContain(
+      'class="cta" href="../../#/ranking/estados?tipo=onibus&amp;indicador=tipo-pct"',
+    );
+    expect(rankEstadosProporcaoOnibus).toContain(
+      "Abrir ranking interativo de proporção de ônibus por estado",
+    );
+    {
+      const kpi = assertKpiRankingPrimeiroColocado(rankEstadosProporcaoOnibus);
+      expect(kpi.rotulo).toMatch(
+        /^1º colocado: .+ \([A-Z]{2}\) — % de ônibus$/,
+      );
+      expect(kpi.valor).toContain("%");
+      expect(kpi.valor).toBe(
+        metricaPrimeiraLinhaTabela(rankEstadosProporcaoOnibus),
+      );
+    }
+    const metaDescEstadosProporcaoOnibus = rankEstadosProporcaoOnibus.match(
+      /<meta name="description" content="([^"]*)"/,
+    );
+    expect(metaDescEstadosProporcaoOnibus).not.toBeNull();
+    expect(metaDescEstadosProporcaoOnibus![1]!.length).toBeLessThanOrEqual(155);
+    expect(metaDescEstadosProporcaoOnibus![1]!).toMatch(
+      /proporção de ônibus na frota/i,
+    );
+    const mLdEstadosProporcaoOnibus = rankEstadosProporcaoOnibus.match(
+      /<script type="application\/ld\+json" id="jsonld-seo-estatico">([\s\S]*?)<\/script>/,
+    );
+    expect(mLdEstadosProporcaoOnibus).not.toBeNull();
+    const ldEstadosProporcaoOnibus = JSON.parse(mLdEstadosProporcaoOnibus![1]!);
+    expect(
+      ldEstadosProporcaoOnibus["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "ItemList",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosProporcaoOnibus["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "Dataset",
+      ),
+    ).toBe(true);
+    expect(
+      ldEstadosProporcaoOnibus["@graph"].some(
+        (n: { "@type": string }) => n["@type"] === "FAQPage",
+      ),
+    ).toBe(true);
+    {
+      const { ultimo } = lerBreadcrumbList(rankEstadosProporcaoOnibus);
+      expect(ultimo.item).toBe(
+        `${URL_BASE}/rankings/estados-proporcao-onibus/`,
+      );
+    }
+    // 27 UFs (26 estados + DF) na tabela
+    expect([
+      ...rankEstadosProporcaoOnibus.matchAll(
+        /href="\.\.\/\.\.\/estado\/[a-z]{2}\//g,
+      ),
+    ]).toHaveLength(27);
+
     const rankEstadosOnibus = assertPaginaRankingEspecifico(
       "rankings/estados-mais-onibus",
       "Estados com mais ônibus no Brasil — Ranking SENATRAN | Quantos Carros",
@@ -9410,6 +9571,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosOnibus).toContain("../../exclusivos/carros/");
     expect(rankEstadosOnibus).toContain("../../exclusivos/motos/");
     expect(rankEstadosOnibus).toContain("../cidades-mais-onibus/");
+    expect(rankEstadosOnibus).toContain("../estados-proporcao-onibus/");
     expect(rankEstadosOnibus).toContain("../estados-mais-caminhoes/");
     expect(rankEstadosOnibus).toContain("../cidades-mais-caminhoes/");
     expect(rankEstadosOnibus).toContain("../estados-mais-caminhonetes/");
@@ -12308,7 +12470,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       const slugsRankings = linksRankingsEspecificos(1).map((l) =>
         l.href.replace(/\/$/, ""),
       );
-      expect(slugsRankings.length).toBe(54);
+      expect(slugsRankings.length).toBe(55);
       for (const slug of slugsRankings) {
         const htmlRank = readFileSync(
           join(dirDist, `rankings/${slug}/index.html`),
@@ -12684,6 +12846,9 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(hubMapaDoSite).toContain('href="../rankings/cidades-mais-onibus/"');
     expect(hubMapaDoSite).toContain('href="../rankings/estados-mais-onibus/"');
     expect(hubMapaDoSite).toContain(
+      'href="../rankings/estados-proporcao-onibus/"',
+    );
+    expect(hubMapaDoSite).toContain(
       'href="../rankings/cidades-veiculos-eletricos/"',
     );
     expect(hubMapaDoSite).toContain(
@@ -12815,7 +12980,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
       }
       // Sem inflar com milhares de cidades
       expect(hubMapaDoSite).not.toContain("../cidade/");
-      expect(vistosMapa.size).toBeLessThan(127);
+      expect(vistosMapa.size).toBeLessThan(128);
     }
     // Zero links relativos quebrados
     {
@@ -13707,6 +13872,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
         "cidades-proporcao-caminhonetes",
         "cidades-mais-onibus",
         "estados-mais-onibus",
+        "estados-proporcao-onibus",
         "cidades-veiculos-eletricos",
         "estados-veiculos-eletricos",
         "estados-proporcao-eletricos",
@@ -15698,6 +15864,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
       {
         html: rankOnibus,
         canonical: `${URL_BASE}/rankings/cidades-mais-onibus/`,
+      },
+      {
+        html: rankEstadosProporcaoOnibus,
+        canonical: `${URL_BASE}/rankings/estados-proporcao-onibus/`,
       },
       {
         html: rankEstadosOnibus,

@@ -34,6 +34,7 @@
  *   /rankings/cidades-mais-caminhonetes/  /rankings/estados-mais-caminhonetes/
  *   /rankings/estados-proporcao-caminhonetes/  /rankings/cidades-proporcao-caminhonetes/
  *   /rankings/cidades-mais-onibus/  /rankings/estados-mais-onibus/
+ *   /rankings/estados-proporcao-onibus/
  *   /rankings/cidades-veiculos-eletricos/  /rankings/estados-veiculos-eletricos/
  *   /rankings/estados-proporcao-eletricos/  /rankings/cidades-proporcao-eletricos/
  *   /rankings/estados-proporcao-diesel/  /rankings/cidades-proporcao-diesel/
@@ -1802,6 +1803,47 @@ export function topEstadosPorProporcaoCaminhonetes(porUf, iCaminhonete = -1) {
 }
 
 /**
+ * Estados ordenados pela participação de ônibus na frota
+ * (`ONIBUS / TOTAL × 100`). Mesmo critério de
+ * `#/ranking/estados?tipo=onibus&indicador=tipo-pct` em
+ * `src/ranking-estados.ts` — só a coluna ONIBUS (ônibus; não
+ * micro-ônibus). Sem teto — as 27 UFs com frota TOTAL > 0;
+ * ordenação por % decrescente (desempate estável por UF / nome).
+ *
+ * @param {Map<string, object>} porUf
+ * @param {number} [iOnibus] índice de ONIBUS em `agg.vetor`
+ */
+export function topEstadosPorProporcaoOnibus(porUf, iOnibus = -1) {
+  const lista = [];
+  for (const agg of porUf.values()) {
+    const total = Number(agg.total) || 0;
+    if (total <= 0) continue;
+    const onibus =
+      iOnibus >= 0 && Array.isArray(agg.vetor)
+        ? Number(agg.vetor[iOnibus]) || 0
+        : Number(agg.onibus) || 0;
+    const reg = regiaoDaUf(agg.uf);
+    lista.push({
+      uf: agg.uf,
+      nome: agg.nome,
+      onibus,
+      total,
+      populacao: Number(agg.populacao) || 0,
+      regiao: reg?.nome ?? "",
+      regiaoSlug: reg?.slug ?? "",
+      participacaoPct: (onibus / total) * 100,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.participacaoPct - a.participacaoPct ||
+      a.uf.localeCompare(b.uf) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  return lista;
+}
+
+/**
  * Estados ordenados por caminhões (`agg.vetor[iCaminhao]` ou `agg.caminhoes`).
  * Sem teto — os 27 estados + DF com coluna CAMINHAO (não CAMINHAO TRATOR).
  */
@@ -2988,6 +3030,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
       rotulo: "Estados com mais ônibus",
     },
     {
+      href: `${prefix}estados-proporcao-onibus/`,
+      rotulo: "Estados: proporção de ônibus na frota",
+    },
+    {
       href: `${prefix}cidades-veiculos-eletricos/`,
       rotulo: "Cidades com maior participação de elétricos",
     },
@@ -3159,6 +3205,7 @@ export function secoesRankingsEspecificos(profundidade = 1) {
         "cidades-proporcao-caminhonetes",
         "cidades-mais-onibus",
         "estados-mais-onibus",
+        "estados-proporcao-onibus",
       ),
     },
     {
@@ -6173,6 +6220,10 @@ export function gerarSeoEstatico({
   );
   const rankingEstadosProporcaoCaminhonetes =
     topEstadosPorProporcaoCaminhonetes(porUf, iCaminhonete);
+  const rankingEstadosProporcaoOnibus = topEstadosPorProporcaoOnibus(
+    porUf,
+    iOnibus,
+  );
   const rankingEstadosOnibus = topEstadosPorOnibus(porUf, iOnibus);
   const catsCombustivel = dimMeta?.dimensoes?.combustivel?.categorias ?? [];
   const rankingCidadesEletricos = topMunicipiosPorVeiculosEletricos(
@@ -17061,6 +17112,10 @@ export function gerarSeoEstatico({
         rotulo: "Estados: proporção de caminhonetes na frota",
       },
       {
+        href: "../estados-proporcao-onibus/",
+        rotulo: "Estados: proporção de ônibus na frota",
+      },
+      {
         href: "../estados-proporcao-diesel/",
         rotulo: "Estados: proporção de veículos a diesel",
       },
@@ -17072,6 +17127,7 @@ export function gerarSeoEstatico({
           !l.href.includes("estados-proporcao-carros") &&
           !l.href.includes("estados-proporcao-motos") &&
           !l.href.includes("estados-proporcao-caminhonetes") &&
+          !l.href.includes("estados-proporcao-onibus") &&
           !l.href.includes("estados-proporcao-diesel"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
@@ -17505,6 +17561,10 @@ export function gerarSeoEstatico({
         href: "../estados-proporcao-motos/",
         rotulo: "Estados: proporção de motos na frota",
       },
+      {
+        href: "../estados-proporcao-onibus/",
+        rotulo: "Estados: proporção de ônibus na frota",
+      },
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("estados-proporcao-caminhonetes") &&
@@ -17513,7 +17573,8 @@ export function gerarSeoEstatico({
           !l.href.includes("cidades-mais-caminhonetes") &&
           !l.href.includes("estados-proporcao-caminhoes") &&
           !l.href.includes("estados-proporcao-carros") &&
-          !l.href.includes("estados-proporcao-motos"),
+          !l.href.includes("estados-proporcao-motos") &&
+          !l.href.includes("estados-proporcao-onibus"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
@@ -17746,6 +17807,162 @@ export function gerarSeoEstatico({
     nRankings += 1;
   }
 
+  // ——— /rankings/estados-proporcao-onibus/ ———
+  {
+    const lista = rankingEstadosProporcaoOnibus;
+    const lider = lista[0];
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 = "Estados com maior proporção de ônibus na frota do Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação de ônibus na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: proporção de ônibus na frota total — sem micro-ônibus nem outras categorias, com base apenas nos registros oficiais da SENATRAN.`;
+    const descricao = lider
+      ? `Estados com maior proporção de ônibus na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
+      : `Estados com maior proporção de ônibus na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-proporcao-onibus/`;
+    const titulo =
+      "Estados com maior proporção de ônibus na frota do Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e, i) => {
+      const pctFmt = formatarParticipacao(e.participacaoPct);
+      const regiao = e.regiao ? ` — ${e.regiao}` : "";
+      return {
+        rotulo: `${i + 1}. ${e.nome} (${e.uf})${regiao}`,
+        total: e.onibus,
+        quantidade: `${pctFmt}% · ${formatarNumero(e.onibus)} ônibus · ${formatarNumero(e.total)} frota`,
+        href: `../../estado/${e.uf.toLowerCase()}/`,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual estado tem a maior proporção de ônibus na frota do Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% de ônibus na frota (${formatarNumero(lider.onibus)} ônibus em ${formatarNumero(lider.total)} veículos).`
+          : "Consulte o ranking de estados do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros calcula a proporção de ônibus na frota por estado?",
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão dos ônibus pela frota total SENATRAN agregada por UF (${competenciaRotulo}), multiplicada por 100. Micro-ônibus e demais categorias não entram no numerador. Não cruzamos com população IBGE nem com outras fontes.`,
+      },
+      {
+        pergunta: "O ranking inclui micro-ônibus?",
+        resposta:
+          "Não. Só os ônibus entram no numerador — o mesmo recorte do ranking interativo de proporção de ônibus. Micro-ônibus e outras categorias ficam de fora.",
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação pela participação de ônibus na frota total SENATRAN.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de estados por proporção de ônibus?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de proporção de ônibus por estado.",
+      },
+    ];
+    const linksOutrosRankEstadosProporcaoOnibus = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-mais-onibus/",
+        rotulo: "Estados com mais ônibus",
+      },
+      {
+        href: "../cidades-mais-onibus/",
+        rotulo: "Cidades com mais ônibus",
+      },
+      {
+        href: "../estados-proporcao-caminhoes/",
+        rotulo: "Estados: proporção de caminhões na frota",
+      },
+      {
+        href: "../estados-proporcao-caminhonetes/",
+        rotulo: "Estados: proporção de caminhonetes na frota",
+      },
+      {
+        href: "../estados-proporcao-carros/",
+        rotulo: "Estados: proporção de carros na frota",
+      },
+      {
+        href: "../estados-proporcao-motos/",
+        rotulo: "Estados: proporção de motos na frota",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("estados-proporcao-onibus") &&
+          !l.href.includes("estados-mais-onibus") &&
+          !l.href.includes("cidades-mais-onibus") &&
+          !l.href.includes("estados-proporcao-caminhoes") &&
+          !l.href.includes("estados-proporcao-caminhonetes") &&
+          !l.href.includes("estados-proporcao-carros") &&
+          !l.href.includes("estados-proporcao-motos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% de ônibus")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/estados?tipo=onibus&indicador=tipo-pct",
+          rotulo:
+            "Abrir ranking interativo de proporção de ônibus por estado →",
+        },
+      ],
+      destaquesTitulo: "Estados por participação de ônibus na frota",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Estados: proporção de ônibus", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosProporcaoOnibus,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/estados?tipo=onibus&indicador=tipo-pct",
+            rotulo: "Painel de estados (proporção de ônibus)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstadosProporcaoOnibus,
+      ),
+      faq,
+      datasetNome: `Estados com maior proporção de ônibus na frota do Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-proporcao-onibus/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
   // ——— /rankings/estados-mais-onibus/ ———
   {
     const lista = rankingEstadosOnibus;
@@ -17806,8 +18023,14 @@ export function gerarSeoEstatico({
     ];
     const linksOutrosRankEstadosOnibus = [
       { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-proporcao-onibus/",
+        rotulo: "Estados: proporção de ônibus na frota",
+      },
       ...linksRankingsEspecificos(2).filter(
-        (l) => !l.href.includes("estados-mais-onibus"),
+        (l) =>
+          !l.href.includes("estados-mais-onibus") &&
+          !l.href.includes("estados-proporcao-onibus"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
@@ -22543,6 +22766,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-mais-onibus/",
         rotulo: "Estados com mais ônibus",
+      },
+      {
+        href: "../rankings/estados-proporcao-onibus/",
+        rotulo: "Estados: proporção de ônibus na frota",
       },
       {
         href: "../rankings/cidades-veiculos-eletricos/",
