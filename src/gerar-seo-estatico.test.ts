@@ -9576,7 +9576,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     const rankCidadesProporcaoGasolina = assertPaginaRankingEspecifico(
       "rankings/cidades-proporcao-gasolina",
       "Cidades com maior proporção de veículos a gasolina no Brasil — Ranking SENATRAN | Quantos Carros",
-      "#/?metrica=pct&dim=combustivel&valor=gasolina",
+      "#/ranking/municipios?indicador=gasolina-pct",
     );
     expect(rankCidadesProporcaoGasolina).toMatch(/1\.\s*Codó\s*\(MA\)/);
     expect(rankCidadesProporcaoGasolina).toContain("Codó");
@@ -9618,10 +9618,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankCidadesProporcaoGasolina).not.toContain("d_combustivel");
     expect(rankCidadesProporcaoGasolina).not.toContain("sem inventar");
     expect(rankCidadesProporcaoGasolina).toContain(
-      'class="cta" href="../../#/?metrica=pct&amp;dim=combustivel&amp;valor=gasolina"',
+      'class="cta" href="../../#/ranking/municipios?indicador=gasolina-pct"',
     );
     expect(rankCidadesProporcaoGasolina).toContain(
-      "Abrir mapa de proporção de veículos a gasolina",
+      "Abrir ranking interativo de proporção de gasolina por município",
     );
     expect(rankCidadesProporcaoGasolina).toContain(
       "prefers-color-scheme: dark",

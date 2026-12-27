@@ -98,6 +98,22 @@ describe("formatarValor (ranking municípios) — participações minúsculas", 
     );
   });
 
+  it("gasolina-pct: mesmo piso e 2 casas de pct", () => {
+    const estadoGasolinaPct = {
+      ...ESTADO_MUNICIPIOS,
+      indicador: "gasolina-pct" as const,
+    };
+    expect(formatarValorMunicipios(linhaMun(0), estadoGasolinaPct)).toBe(
+      "0,00%",
+    );
+    expect(formatarValorMunicipios(linhaMun(0.004), estadoGasolinaPct)).toBe(
+      "< 0,01%",
+    );
+    expect(formatarValorMunicipios(linhaMun(12.34), estadoGasolinaPct)).toBe(
+      "12,34%",
+    );
+  });
+
   it("variação com sinal não usa o piso de participação", () => {
     expect(formatarValorMunicipios(linhaMun(0.05), estadoVar)).toMatch(/^\+/);
     expect(formatarValorMunicipios(linhaMun(0.05), estadoVar)).not.toBe(

@@ -22,6 +22,7 @@ import {
   SLUGS_DIESEL,
   SLUGS_ELETRICOS,
   SLUGS_FLEX,
+  SLUGS_GASOLINA,
   aoMudarIndicador,
   aoMudarTipo,
   aplicarPresetRankingMunicipios,
@@ -29,6 +30,7 @@ import {
   crescimentoPorCodigo,
   dieselPorCodigo,
   flexPorCodigo,
+  gasolinaPorCodigo,
   direcaoInicialOrdemMunicipios,
   ehColunaOrdemMunicipios,
   ehRotaRankingMunicipios,
@@ -164,6 +166,14 @@ describe("textoOrientacaoMunicipios (Agora: …)", () => {
   it("indicador=flex-pct: maior proporção de veículos flex", () => {
     expect(textoOrientacaoMunicipios(estado({ indicador: "flex-pct" }))).toBe(
       "Agora: Cidades com maior proporção de veículos flex. Troque de aba para Estados, Marcas ou Modelos.",
+    );
+  });
+
+  it("indicador=gasolina-pct: maior proporção de veículos a gasolina", () => {
+    expect(
+      textoOrientacaoMunicipios(estado({ indicador: "gasolina-pct" })),
+    ).toBe(
+      "Agora: Cidades com maior proporção de veículos a gasolina. Troque de aba para Estados, Marcas ou Modelos.",
     );
   });
 
@@ -675,6 +685,57 @@ describe("indicadores", () => {
     ).toContain("maior proporção de veículos flex");
   });
 
+  it("gasolina-pct: % = gasolina / total combustível, ordenado e sem frota zero", () => {
+    expect(SLUGS_GASOLINA).toEqual(["gasolina"]);
+    for (const s of SLUGS_GASOLINA) expect(categorias).toContain(s);
+    const idx = SLUGS_GASOLINA.map((s) => categorias.indexOf(s));
+    const m = gasolinaPorCodigo(combustivelMapa, categorias);
+    const kSp = combustivelMapa.municipios.indexOf(3550308);
+    const linhaSp = combustivelMapa.v[kSp]!;
+    const totalSp = linhaSp.reduce((a, b) => a + b, 0);
+    const gasolinaSp = idx.reduce((a, j) => a + (linhaSp[j] ?? 0), 0);
+    expect(m.get("3550308")!).toBeCloseTo((gasolinaSp / totalSp) * 100, 9);
+
+    const r = montarRankingMunicipios(
+      dados,
+      estado({ indicador: "gasolina-pct", uf: "AC" }),
+      extras,
+    );
+    expect(r.linhas.length).toBeGreaterThan(0);
+    for (const l of r.linhas) {
+      const k = combustivelMapa.municipios.indexOf(Number(l.codigo));
+      expect(k).toBeGreaterThanOrEqual(0);
+      const linha = combustivelMapa.v[k]!;
+      const total = linha.reduce((a, b) => a + b, 0);
+      const gasolina = idx.reduce((a, j) => a + (linha[j] ?? 0), 0);
+      expect(total).toBeGreaterThan(0);
+      expect(l.valor!).toBeCloseTo((gasolina / total) * 100, 9);
+      expect(l.valor!).toBeGreaterThanOrEqual(0);
+      expect(l.valor!).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < r.linhas.length; i++)
+      expect(r.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        r.linhas[i]!.valor!,
+      );
+    expect(infoIndicador("gasolina-pct").formato).toBe("pct");
+    expect(infoIndicador("gasolina-pct").extra).toBe("combustivel");
+    expect(infoIndicador("gasolina-pct").coluna).toBe("% de gasolina");
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?indicador=gasolina-pct")
+        .indicador,
+    ).toBe("gasolina-pct");
+    expect(hashRankingMunicipios(estado({ indicador: "gasolina-pct" }))).toBe(
+      "#/ranking/municipios?indicador=gasolina-pct",
+    );
+    expect(reconciliarTipoIndicador("CAMINHAO", "gasolina-pct")).toEqual({
+      tipo: "TOTAL",
+      indicador: "gasolina-pct",
+    });
+    expect(
+      textoOrientacaoMunicipios(estado({ indicador: "gasolina-pct" })),
+    ).toContain("maior proporção de veículos a gasolina");
+  });
+
   it("crescimento e elétricos exigem os arquivos extras", () => {
     expect(() =>
       montarRankingMunicipios(dados, estado({ indicador: "crescimento" })),
@@ -690,6 +751,9 @@ describe("indicadores", () => {
     ).toThrow(/Combustível/);
     expect(() =>
       montarRankingMunicipios(dados, estado({ indicador: "flex-pct" })),
+    ).toThrow(/Combustível/);
+    expect(() =>
+      montarRankingMunicipios(dados, estado({ indicador: "gasolina-pct" })),
     ).toThrow(/Combustível/);
   });
 });
@@ -1559,7 +1623,7 @@ describe("tipo de veículo (SENATRAN)", () => {
   });
 
   it("rótulos dinâmicos e indicadores disponíveis por tipo", () => {
-    expect(indicadoresParaTipo("TOTAL")).toHaveLength(10);
+    expect(indicadoresParaTipo("TOTAL")).toHaveLength(11);
     expect(
       indicadoresParaTipo("TOTAL").some((i) => i.chave === "eletricos-pct"),
     ).toBe(true);
@@ -1568,6 +1632,9 @@ describe("tipo de veículo (SENATRAN)", () => {
     ).toBe(true);
     expect(
       indicadoresParaTipo("TOTAL").some((i) => i.chave === "flex-pct"),
+    ).toBe(true);
+    expect(
+      indicadoresParaTipo("TOTAL").some((i) => i.chave === "gasolina-pct"),
     ).toBe(true);
     expect(indicadoresParaTipo("CAMINHAO", tipos).map((i) => i.chave)).toEqual([
       "total",

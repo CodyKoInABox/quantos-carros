@@ -17904,9 +17904,10 @@ export function gerarSeoEstatico({
           "As três: a coluna começa pela proporção (%) — critério de ordenação — depois a quantidade absoluta de veículos a gasolina e a frota total de combustível do município segundo os mesmos dados oficiais.",
       },
       {
-        pergunta: "Posso abrir o mapa interativo de proporção de gasolina?",
+        pergunta:
+          "Posso abrir o ranking interativo de proporção de gasolina por município?",
         resposta:
-          "Sim. Use o botão Abrir mapa de proporção de veículos a gasolina.",
+          "Sim. Use o botão Abrir ranking interativo de proporção de gasolina por município.",
       },
     ];
     const linksOutrosRankCidadesProporcaoGasolina = [
@@ -17957,8 +17958,9 @@ export function gerarSeoEstatico({
       fonteUrl,
       ctas: [
         {
-          href: "../../#/?metrica=pct&dim=combustivel&valor=gasolina",
-          rotulo: "Abrir mapa de proporção de veículos a gasolina →",
+          href: "../../#/ranking/municipios?indicador=gasolina-pct",
+          rotulo:
+            "Abrir ranking interativo de proporção de gasolina por município →",
         },
       ],
       destaquesTitulo:
@@ -17984,8 +17986,8 @@ export function gerarSeoEstatico({
           { href: "../../brasil/combustivel/", rotulo: "Combustível" },
           { href: "../../brasil/", rotulo: "Brasil" },
           {
-            href: "../../#/?metrica=pct&dim=combustivel&valor=gasolina",
-            rotulo: "Mapa (proporção de gasolina)",
+            href: "../../#/ranking/municipios?indicador=gasolina-pct",
+            rotulo: "Painel de municípios (proporção de gasolina)",
           },
           { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
           { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },

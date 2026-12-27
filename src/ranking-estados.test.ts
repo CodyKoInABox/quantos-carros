@@ -30,6 +30,7 @@ import {
   flexPctPorUf,
   flexPorUf,
   gasolinaPctPorUf,
+  gasolinaPorUf,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
   ehRotaRankingEstados,
@@ -620,17 +621,16 @@ describe("indicadores", () => {
     ).toThrow(/Combustível/);
   });
 
-  it("gasolina-pct: slug gasolina em nacional.json, valor-desc/asc e hash estável", () => {
+  it("gasolina-pct: slug gasolina no mapa de combustível, valor-desc/asc e hash estável", () => {
     expect(SLUGS_GASOLINA).toEqual(["gasolina"]);
     expect(categorias).toContain("gasolina");
-    const m = gasolinaPctPorUf(nacionalDim, categorias);
+    const mNacional = gasolinaPctPorUf(nacionalDim, categorias);
+    const m = gasolinaPorUf(dados, combustivelMapa, categorias);
     expect(m.size).toBe(27);
     expect(m.get("PI")!).toBeGreaterThan(m.get("SP")!);
-    const combPi = nacionalDim.ufs.PI!.combustivel!;
-    const idx = categorias.indexOf("gasolina");
-    const esperadoPi =
-      (combPi[idx]! / combPi.reduce((a, v) => a + (Number(v) || 0), 0)) * 100;
-    expect(m.get("PI")!).toBeCloseTo(esperadoPi, 9);
+    // Agregação municipal bate com o nacional por UF.
+    expect(m.get("PI")!).toBeCloseTo(mNacional.get("PI")!, 6);
+    expect(m.get("SP")!).toBeCloseTo(mNacional.get("SP")!, 6);
     expect(m.get("PI")!).toBeCloseTo(46.84, 1);
 
     const desc = montarRankingEstados(
@@ -689,7 +689,7 @@ describe("indicadores", () => {
       hashRankingEstados(estado({ indicador: "gasolina-pct", ordem: "asc" })),
     ).toBe("#/ranking/estados?indicador=gasolina-pct&ord=valor-asc");
     expect(infoIndicador("gasolina-pct").formato).toBe("pct");
-    expect(infoIndicador("gasolina-pct").extra).toBe("nacional");
+    expect(infoIndicador("gasolina-pct").extra).toBe("combustivel");
     expect(infoIndicador("gasolina-pct").coluna).toBe("% de gasolina");
     expect(
       textoOrientacaoEstados(estado({ indicador: "gasolina-pct" })),
@@ -701,7 +701,7 @@ describe("indicadores", () => {
     ).toContain("menor proporção de veículos a gasolina");
     expect(() =>
       montarRankingEstados(dados, estado({ indicador: "gasolina-pct" })),
-    ).toThrow(/Dimensões nacionais/);
+    ).toThrow(/Combustível/);
   });
 });
 
@@ -1097,7 +1097,7 @@ describe("tipo de veículo (SENATRAN)", () => {
   });
 
   it("rótulos dinâmicos e indicadores disponíveis por tipo", () => {
-    expect(indicadoresParaTipo("TOTAL")).toHaveLength(10);
+    expect(indicadoresParaTipo("TOTAL")).toHaveLength(11);
     expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
       "idade-media",
     );
@@ -1110,7 +1110,7 @@ describe("tipo de veículo (SENATRAN)", () => {
     expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
       "gasolina-pct",
     );
-    // base (10, incl. diesel-pct + flex-pct) + gasolina-pct + idade-media
+    // base (11, incl. diesel-pct + flex-pct + gasolina-pct) + idade-media
     expect(indicadoresParaTipoEstados("TOTAL")).toHaveLength(12);
     expect(
       indicadoresParaTipoEstados("CAMINHAO", tipos).map((i) => i.chave),
@@ -1198,21 +1198,26 @@ describe("tipo de veículo (SENATRAN)", () => {
     ).toBe(1);
   });
 
-  it("gasolina-pct não vaza para o ranking de municípios", () => {
+  it("gasolina-pct existe no ranking de municípios (mesmo indicador dos estados)", () => {
     expect(
       lerEstadoRankingMunicipios("#/ranking/municipios?indicador=gasolina-pct")
         .indicador,
-    ).toBe("total");
+    ).toBe("gasolina-pct");
     expect(
       hashRankingMunicipios(
         lerEstadoRankingMunicipios(
           "#/ranking/municipios?indicador=gasolina-pct",
         ),
       ),
-    ).toBe("#/ranking/municipios");
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct");
     expect(
       indicadoresParaTipo("TOTAL").some((i) => i.chave === "gasolina-pct"),
-    ).toBe(false);
+    ).toBe(true);
+    expect(
+      indicadoresParaTipoEstados("TOTAL").filter(
+        (i) => i.chave === "gasolina-pct",
+      ).length,
+    ).toBe(1);
   });
 
   it("total / por-mil / % da frota para CAMINHAO e CAMINHONETE", () => {
