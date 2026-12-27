@@ -2270,6 +2270,77 @@ describe("intenção em linguagem natural (pt-BR)", () => {
         ?.href,
     ).toBe("#/ranking/estados?tipo=caminhonete&indicador=tipo-pct");
     expect(
+      buscarGlobal("cidades com maior proporção de caminhonetes", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct");
+    expect(
+      buscarGlobal(
+        "cidades com maior proporção de caminhonetes na frota",
+        ctxNl,
+      )[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct");
+    expect(
+      buscarGlobal("participação de picapes na frota por cidade", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct");
+    expect(
+      buscarGlobal("estados com maior proporção de caminhonetes", ctxNl)[0]
+        ?.href,
+    ).toBe("#/ranking/estados?tipo=caminhonete&indicador=tipo-pct");
+    expect(
+      buscarGlobal("percentual de caminhonetes por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=caminhonete&indicador=tipo-pct");
+    expect(
+      buscarGlobal("proporção de caminhonetes por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=caminhonete&indicador=tipo-pct");
+    expect(
+      buscarGlobal("proporção de pickups por estado", ctxNl)[0]?.href,
+    ).toBe("#/ranking/estados?tipo=caminhonete&indicador=tipo-pct");
+    expect(
+      buscarGlobal("cidades com maior proporção de picapes", ctxNl)[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct");
+    expect(
+      buscarGlobal("cidades com menor proporção de caminhonetes", ctxNl)[0]
+        ?.href,
+    ).toBe(
+      "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal("cidades com menor proporção de caminhonetes", ctxNl)[0]
+        ?.titulo,
+    ).toBe("Menor proporção de caminhonetes");
+    expect(buscarGlobal("estados menor % de picapes", ctxNl)[0]?.href).toBe(
+      "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal("estados com menor proporção de picapes", ctxNl)[0]?.titulo,
+    ).toBe("Menor proporção de caminhonetes");
+    expect(
+      buscarGlobal("municípios menor % de picapes na frota", ctxNl)[0]?.href,
+    ).toBe(
+      "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal(
+        "cidades de SP com maior proporção de caminhonetes",
+        ctxNl,
+      )[0]?.href,
+    ).toBe("#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct&uf=sp");
+    expect(
+      buscarGlobal("cidades do sul com menor proporção de picapes", ctxNl)[0]
+        ?.href,
+    ).toBe(
+      "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct&regiao=sul&ord=valor-asc",
+    );
+    expect(
+      buscarGlobal(
+        "estados do centro-oeste com maior proporção de caminhonetes",
+        ctxNl,
+      )[0]?.href,
+    ).toBe(
+      "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct&regiao=centro-oeste",
+    );
+    expect(
       buscarGlobal("cidades com maior proporção de carros", ctxNl)[0]?.href,
     ).toBe("#/ranking/municipios?tipo=automovel&indicador=tipo-pct");
     expect(
@@ -2324,6 +2395,9 @@ describe("intenção em linguagem natural (pt-BR)", () => {
     // Sem lexema de %: volume absoluto permanece em ?tipo= (sem indicador).
     expect(buscarGlobal("cidades com mais caminhões", ctxNl)[0]?.href).toBe(
       "#/ranking/municipios?tipo=caminhao",
+    );
+    expect(buscarGlobal("cidades com mais caminhonetes", ctxNl)[0]?.href).toBe(
+      "#/ranking/municipios?tipo=caminhonete",
     );
     // Volume absoluto de carros ≠ tipo-pct; per capita / elétricos / motos não regredem.
     expect(buscarGlobal("cidades com mais carros", ctxNl)[0]?.href).toBe(
@@ -2555,6 +2629,16 @@ describe("intenção em linguagem natural (pt-BR)", () => {
         "#/ranking/estados?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
       )?.titulo,
     ).toBe("Menor proporção de automóveis");
+    expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de caminhonetes");
+    expect(
+      rotuloRankingTerritorialAscIntencao(
+        "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct&ord=valor-asc",
+      )?.titulo,
+    ).toBe("Menor proporção de caminhonetes");
     expect(
       rotuloRankingTerritorialAscIntencao(
         "#/ranking/municipios?indicador=eletricos-pct&ord=valor-asc",

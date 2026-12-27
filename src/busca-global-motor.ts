@@ -764,7 +764,17 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     href: hashRankingMunicipiosTipoPctIntencao("caminhonete"),
     aliases: [
       "cidades com maior proporcao de caminhonetes",
+      "cidades com maior proporcao de caminhonetes na frota",
       "cidades com maior percentual de caminhonetes",
+      "cidades com maior proporcao de picapes",
+      "cidades com maior percentual de picapes",
+      "municipios com maior proporcao de caminhonetes",
+      "participacao de caminhonetes por cidade",
+      "participacao de picapes na frota por cidade",
+      "percentual de caminhonetes por cidade",
+      "proporcao de caminhonetes por cidade",
+      "proporcao de picapes por cidade",
+      "proporcao de pickups por cidade",
     ],
   },
   {
@@ -824,6 +834,14 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     aliases: [
       "estados com maior proporcao de caminhonetes",
       "estados com maior percentual de caminhonetes",
+      "estados com maior proporcao de picapes",
+      "estados com maior percentual de picapes",
+      "percentual de caminhonetes por estado",
+      "proporcao de caminhonetes por estado",
+      "proporcao de picapes por estado",
+      "proporcao de pickups por estado",
+      "participacao de caminhonetes por estado",
+      "participacao de picapes na frota por estado",
     ],
   },
   {
