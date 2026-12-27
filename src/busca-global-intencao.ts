@@ -2101,9 +2101,11 @@ export function temIntencaoEletricosPctCidadesUfTokens(
 /**
  * Slug `?tipo=` para `indicador=tipo-pct`. Reusa os tipos de
  * `detectarSlugTipoRankingIntencao` e ainda aceita automóvel
- * (`carro`/`carros`/`automovel`) — volume absoluto de carros continua no
- * total; só a fatia percentual usa `tipo=automovel`. Motocicleta fica em
- * `motos-pct` (não compete aqui).
+ * (`carro`/`carros`/`automovel`/`automóveis`) — volume absoluto de carros
+ * continua no total (“mais carros”); só a fatia percentual usa
+ * `tipo=automovel&indicador=tipo-pct` (“maior/menor proporção de carros na
+ * frota”, “percentual de carros por estado”). Motocicleta fica em
+ * `motos-pct`; combustíveis/elétricos nos indicadores dedicados.
  */
 export function detectarSlugTipoPctRankingIntencao(
   tokens: readonly string[],
@@ -2124,9 +2126,10 @@ export function detectarSlugTipoPctRankingIntencao(
 
 /**
  * True se a consulta pede % / proporção / participação de um tipo SENATRAN
- * concreto (`?tipo=<slug>&indicador=tipo-pct`). Motos ficam em
- * `temIntencaoMotosPctTokens`; elétricos/híbridos em
- * `temIntencaoEletricosPctTokens`. Não cobre volume absoluto (“mais caminhões”).
+ * concreto (`?tipo=<slug>&indicador=tipo-pct`), inclusive automóveis.
+ * Motos ficam em `temIntencaoMotosPctTokens`; elétricos/híbridos em
+ * `temIntencaoEletricosPctTokens`. Não cobre volume absoluto
+ * (“mais carros” / “mais caminhões”) nem per capita.
  */
 export function temIntencaoTipoPctTokens(tokens: readonly string[]): boolean {
   if (!temLexPctFrotaTokens(tokens)) return false;
@@ -3396,10 +3399,12 @@ export function detectarPaginasIntencao(tokens: readonly string[]): string[] {
       // “cidades com maior proporção de motos” / “onde tem mais moto que carro”.
       out.push(HASH_RANKING_MUNICIPIOS_MOTOS_PCT_INTENCAO);
     } else if (temTipoPct && slugTipoPct && temEstadoTok) {
-      // “estados com maior proporção de caminhões/…” → `?tipo=&indicador=tipo-pct`.
+      // “estados com maior proporção de carros/caminhões/…” →
+      // `?tipo=&indicador=tipo-pct` (menor/menos → `ord=valor-asc` depois).
       out.push(hashRankingEstadosTipoPctIntencao(slugTipoPct));
     } else if (temTipoPct && slugTipoPct) {
-      // “cidades com maior percentual de ônibus/…” → municípios · tipo-pct.
+      // “cidades com maior percentual de carros/ônibus/…” → municípios ·
+      // tipo-pct (UF/região/porte via rewrite; menor → `ord=valor-asc`).
       out.push(hashRankingMunicipiosTipoPctIntencao(slugTipoPct));
     } else if (temIdadeMediaCidadesUf) {
       // “cidades de SP com frota mais nova/antiga” — placeholder; `interpretar`
