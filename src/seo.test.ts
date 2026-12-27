@@ -1685,6 +1685,26 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/flex/i);
     expect(attrs.get("canonical")).toBe(URL_CANONICA + "estado/pr/");
 
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/estado/PR"), doc, {
+      hash: "#/estado/PR?indicador=gasolina-pct",
+      nomeEstado: "Paraná",
+    });
+    expect(doc.title).toMatch(/gasolina/i);
+    expect(doc.title).not.toMatch(/menor/i);
+    expect(attrs.get("description")).toMatch(/gasolina/i);
+    expect(attrs.get("og:title")).toBe(doc.title);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "estado/pr/");
+
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/estado/PR"), doc, {
+      hash: "#/estado/PR?indicador=gasolina-pct&ord=valor-asc",
+      nomeEstado: "Paraná",
+    });
+    expect(doc.title).toMatch(/menor|proporção|%/i);
+    expect(doc.title).toMatch(/gasolina/i);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "estado/pr/");
+
     // Hub sem indicador permanece o título padrão; canonical limpo.
     attrs.clear();
     atualizarMetaPorRota(lerRota("#/estado/SP"), doc, {
@@ -1720,9 +1740,17 @@ describe("seo-meta — metadados por rota", () => {
       indicadorMunicipiosEstado: "flex-pct",
       municipiosEstadoOrdemAsc: true,
     });
+    expect(
+      filtrosMunicipiosEstadoDoHash(
+        "#/estado/PR?indicador=gasolina-pct&ord=valor-asc",
+      ),
+    ).toEqual({
+      indicadorMunicipiosEstado: "gasolina-pct",
+      municipiosEstadoOrdemAsc: true,
+    });
   });
 
-  it("document.title após render de #/estado/<UF> respeita ?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct", () => {
+  it("document.title após render de #/estado/<UF> respeita ?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|gasolina-pct", () => {
     const genericoSp = /^São Paulo \(SP\)\s*[–—-]\s*Quantos Carros$/u;
     const hub = tituloDocumentEstado("SP", {
       hash: "#/estado/SP",
@@ -1775,6 +1803,15 @@ describe("seo-meta — metadados por rota", () => {
       },
       {
         hash: "#/estado/SP?indicador=flex-pct&ord=valor-asc",
+        titulo: /menor|proporção|%/i,
+      },
+      {
+        hash: "#/estado/SP?indicador=gasolina-pct",
+        titulo: /gasolina/i,
+        anti: /menor/i,
+      },
+      {
+        hash: "#/estado/SP?indicador=gasolina-pct&ord=valor-asc",
         titulo: /menor|proporção|%/i,
       },
     ];
