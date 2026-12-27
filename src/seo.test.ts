@@ -1748,9 +1748,34 @@ describe("seo-meta — metadados por rota", () => {
       indicadorMunicipiosEstado: "gasolina-pct",
       municipiosEstadoOrdemAsc: true,
     });
+    expect(
+      filtrosMunicipiosEstadoDoHash(
+        "#/estado/SP?tipo=automovel&indicador=tipo-pct",
+      ),
+    ).toEqual({
+      indicadorMunicipiosEstado: "tipo-pct",
+      tipoMunicipiosEstado: "automovel",
+    });
+    expect(
+      filtrosMunicipiosEstadoDoHash(
+        "#/estado/SP?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
+      ),
+    ).toEqual({
+      indicadorMunicipiosEstado: "tipo-pct",
+      tipoMunicipiosEstado: "automovel",
+      municipiosEstadoOrdemAsc: true,
+    });
+    expect(
+      filtrosMunicipiosEstadoDoHash("#/estado/SP?indicador=tipo-pct"),
+    ).toEqual({});
+    expect(
+      filtrosMunicipiosEstadoDoHash(
+        "#/estado/SP?tipo=total&indicador=tipo-pct",
+      ),
+    ).toEqual({});
   });
 
-  it("document.title após render de #/estado/<UF> respeita ?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|gasolina-pct", () => {
+  it("document.title após render de #/estado/<UF> respeita ?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|gasolina-pct|tipo-pct", () => {
     const genericoSp = /^São Paulo \(SP\)\s*[–—-]\s*Quantos Carros$/u;
     const hub = tituloDocumentEstado("SP", {
       hash: "#/estado/SP",
@@ -1814,6 +1839,20 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/estado/SP?indicador=gasolina-pct&ord=valor-asc",
         titulo: /menor|proporção|%/i,
       },
+      {
+        hash: "#/estado/SP?tipo=automovel&indicador=tipo-pct",
+        titulo: /carros/i,
+        anti: /menor/i,
+      },
+      {
+        hash: "#/estado/SP?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
+        titulo: /menor|proporção|%/i,
+      },
+      {
+        hash: "#/estado/SP?tipo=motocicleta&indicador=tipo-pct",
+        titulo: /motos/i,
+        anti: /menor/i,
+      },
     ];
 
     for (const c of casos) {
@@ -1842,9 +1881,22 @@ describe("seo-meta — metadados por rota", () => {
         nomeEstado: "São Paulo",
       });
       expect(meta.titulo).toBe(aposRender);
+      expect(meta.url).toBe(URL_CANONICA + "estado/sp/");
       aplicarMetaSeo(meta, doc);
       expect(doc.title, c.hash + " (aplicarMetaSeo)").toBe(aposRender);
     }
+
+    // tipo=total / sem tipo → cai no hub (não personaliza).
+    const hubTipoTotal = tituloDocumentEstado("SP", {
+      hash: "#/estado/SP?tipo=total&indicador=tipo-pct",
+      nomeEstado: "São Paulo",
+    });
+    expect(hubTipoTotal).toBe(hub);
+    const hubSemTipo = tituloDocumentEstado("SP", {
+      hash: "#/estado/SP?indicador=tipo-pct",
+      nomeEstado: "São Paulo",
+    });
+    expect(hubSemTipo).toBe(hub);
 
     // Página do estado usa helper SEO (não sobrescreve o hub com tituloPagina).
     const pagina = lerRaiz("src/pagina-regiao-estado.ts");

@@ -343,9 +343,10 @@ export function tituloDocumentPesquisa(
 
 /**
  * Extrai `?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|
- * gasolina-pct` e `?ord=valor-asc|valor-desc`
- * de `#/estado/<UF>` (hub da tabela de municípios). Temas path
- * (`#/estado/<UF>/<tema>`) e valores desconhecidos → `{}`.
+ * gasolina-pct|tipo-pct`, `?tipo=` (obrigatório com tipo-pct) e
+ * `?ord=valor-asc|valor-desc` de `#/estado/<UF>` (hub da tabela de
+ * municípios). Temas path (`#/estado/<UF>/<tema>`) e valores
+ * desconhecidos → `{}`. `tipo-pct` sem tipo válido → `{}` (hub).
  * Padrão SPA sem `ord` = `valor` desc (frota mais antiga / maior %).
  */
 export function filtrosMunicipiosEstadoDoHash(
@@ -353,6 +354,7 @@ export function filtrosMunicipiosEstadoDoHash(
 ): Pick<
   ContextoSeoMetadados,
   | "indicadorMunicipiosEstado"
+  | "tipoMunicipiosEstado"
   | "municipiosEstadoOrdemAsc"
   | "municipiosEstadoOrdemDesc"
 > {
@@ -367,9 +369,15 @@ export function filtrosMunicipiosEstadoDoHash(
     const out: Pick<
       ContextoSeoMetadados,
       | "indicadorMunicipiosEstado"
+      | "tipoMunicipiosEstado"
       | "municipiosEstadoOrdemAsc"
       | "municipiosEstadoOrdemDesc"
     > = { indicadorMunicipiosEstado: indicador };
+    if (indicador === "tipo-pct") {
+      const tipo = tipoRankingSeoValido(p.get("tipo"));
+      if (!tipo) return {};
+      out.tipoMunicipiosEstado = tipo;
+    }
     // Reusa o parser de ord do ranking (mesmo contrato valor-asc|desc).
     if (rankingOrdemAscDoHash(hash)) out.municipiosEstadoOrdemAsc = true;
     if (rankingOrdemDescDoHash(hash)) out.municipiosEstadoOrdemDesc = true;
@@ -2011,6 +2019,9 @@ export function contextoSeoDeExtras(
         const filtrosMun = filtrosMunicipiosEstadoDoHash(hashEstado);
         if (filtrosMun.indicadorMunicipiosEstado) {
           ctx.indicadorMunicipiosEstado = filtrosMun.indicadorMunicipiosEstado;
+        }
+        if (filtrosMun.tipoMunicipiosEstado) {
+          ctx.tipoMunicipiosEstado = filtrosMun.tipoMunicipiosEstado;
         }
         if (filtrosMun.municipiosEstadoOrdemAsc) {
           ctx.municipiosEstadoOrdemAsc = true;
