@@ -24,12 +24,14 @@ import {
 import {
   INDICADOR_DIESEL_PCT,
   INDICADOR_FLEX_PCT,
+  INDICADOR_GASOLINA_PCT,
   INDICADOR_IDADE_MEDIA,
   INDICADORES,
   PRESETS_RANKING_MUNICIPIOS,
   SLUGS_DIESEL,
   SLUGS_ELETRICOS,
   SLUGS_FLEX,
+  SLUGS_GASOLINA,
   aoMudarIndicador,
   aoMudarTipo,
   indicadoresParaTipo,
@@ -184,11 +186,13 @@ export function proximaOrdemRankingEstados(
 export {
   INDICADOR_DIESEL_PCT,
   INDICADOR_FLEX_PCT,
+  INDICADOR_GASOLINA_PCT,
   INDICADOR_IDADE_MEDIA,
   INDICADORES,
   SLUGS_DIESEL,
   SLUGS_ELETRICOS,
   SLUGS_FLEX,
+  SLUGS_GASOLINA,
   aoMudarIndicador,
   aoMudarTipo,
   indicadoresParaTipo,
@@ -201,8 +205,9 @@ export {
 
 /**
  * Indicadores do select em `#/ranking/estados`.
- * Inclui `idade-media` (só estados; fora de `INDICADORES` municipais).
- * `diesel-pct` e `flex-pct` já vêm de `INDICADORES` (municípios + estados).
+ * Inclui `gasolina-pct` e `idade-media` (só estados; fora de
+ * `INDICADORES` municipais). `diesel-pct` e `flex-pct` já vêm de
+ * `INDICADORES` (municípios + estados).
  */
 export function indicadoresParaTipoEstados(
   tipo: string,
@@ -210,7 +215,7 @@ export function indicadoresParaTipoEstados(
 ): InfoIndicador[] {
   const base = indicadoresParaTipo(tipo, tipos);
   if (tipo !== "TOTAL") return base;
-  return [...base, INDICADOR_IDADE_MEDIA];
+  return [...base, INDICADOR_GASOLINA_PCT, INDICADOR_IDADE_MEDIA];
 }
 
 export type { PresetRankingMunicipios };
@@ -324,6 +329,7 @@ export function lerEstadoRankingEstados(
   if (
     ind === "tipo-pct" ||
     ind === "idade-media" ||
+    ind === "gasolina-pct" ||
     INDICADORES.some((i) => i.chave === ind)
   ) {
     indicador = ind as IndicadorEstados;
@@ -456,7 +462,7 @@ export interface ExtrasRankingEstados {
   nacional?: NacionalHistorico | null;
   /** Combustível por município e slugs (`eletricos`, `eletricos-pct`, `diesel-pct`, `flex-pct`). */
   combustivel?: { mapa: MapaDim; categorias: readonly string[] } | null;
-  /** Meta + agregados nacionais de dimensões (`idade-media`). */
+  /** Meta + agregados nacionais de dimensões (`idade-media`, `gasolina-pct`). */
   idade?: { meta: MetaDim; nacional: NacionalDim } | null;
 }
 
@@ -631,6 +637,35 @@ export function flexPorUf(
   return out;
 }
 
+/**
+ * Participação (%) de veículos a gasolina pura na frota de cada UF — mesma
+ * conta de `/rankings/estados-proporcao-gasolina/` (`SLUGS_GASOLINA` / slug
+ * `gasolina` sobre `dim/nacional.json` → `ufs[uf].combustivel`). Flex
+ * (`alcool-gasolina`) e misturas ficam de fora.
+ */
+export function gasolinaPctPorUf(
+  nacional: NacionalDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_GASOLINA.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria gasolina encontrada (slug gasolina)");
+  const out = new Map<string, number | null>();
+  for (const [uf, bruto] of Object.entries(nacional.ufs)) {
+    const combustivel = bruto.combustivel;
+    if (!Array.isArray(combustivel) || combustivel.length === 0) {
+      out.set(uf, null);
+      continue;
+    }
+    const gasolina = indices.reduce((a, i) => a + (combustivel[i] ?? 0), 0);
+    const total = combustivel.reduce((a, v) => a + (Number(v) || 0), 0);
+    out.set(uf, total > 0 ? (gasolina / total) * 100 : null);
+  }
+  return out;
+}
+
 function valoresDoIndicador(
   dados: Dados,
   indicador: IndicadorEstados,
@@ -712,6 +747,14 @@ function valoresDoIndicador(
         extras.combustivel.mapa,
         extras.combustivel.categorias,
       );
+      return (uf) => m.get(uf) ?? null;
+    }
+    case "gasolina-pct": {
+      if (!extras.idade) throw new Error("Dimensões nacionais não carregadas");
+      const categorias = (
+        extras.idade.meta.dimensoes.combustivel?.categorias ?? []
+      ).map((c) => c.slug);
+      const m = gasolinaPctPorUf(extras.idade.nacional, categorias);
       return (uf) => m.get(uf) ?? null;
     }
   }

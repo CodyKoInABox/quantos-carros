@@ -18,6 +18,7 @@ import {
   SLUGS_DIESEL,
   SLUGS_ELETRICOS,
   SLUGS_FLEX,
+  SLUGS_GASOLINA,
   aoMudarIndicador,
   aoMudarTipo,
   aplicarPresetRankingEstados,
@@ -28,6 +29,7 @@ import {
   dieselPorUf,
   flexPctPorUf,
   flexPorUf,
+  gasolinaPctPorUf,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
   ehRotaRankingEstados,
@@ -617,6 +619,90 @@ describe("indicadores", () => {
       montarRankingEstados(dados, estado({ indicador: "flex-pct" })),
     ).toThrow(/Combustível/);
   });
+
+  it("gasolina-pct: slug gasolina em nacional.json, valor-desc/asc e hash estável", () => {
+    expect(SLUGS_GASOLINA).toEqual(["gasolina"]);
+    expect(categorias).toContain("gasolina");
+    const m = gasolinaPctPorUf(nacionalDim, categorias);
+    expect(m.size).toBe(27);
+    expect(m.get("PI")!).toBeGreaterThan(m.get("SP")!);
+    const combPi = nacionalDim.ufs.PI!.combustivel!;
+    const idx = categorias.indexOf("gasolina");
+    const esperadoPi =
+      (combPi[idx]! / combPi.reduce((a, v) => a + (Number(v) || 0), 0)) * 100;
+    expect(m.get("PI")!).toBeCloseTo(esperadoPi, 9);
+    expect(m.get("PI")!).toBeCloseTo(46.84, 1);
+
+    const desc = montarRankingEstados(
+      dados,
+      estado({ indicador: "gasolina-pct" }),
+      extras,
+    );
+    expect(desc.linhas).toHaveLength(27);
+    expect(desc.semValor).toHaveLength(0);
+    expect(desc.linhas.every((l) => l.valor! >= 0 && l.valor! <= 100)).toBe(
+      true,
+    );
+    for (let i = 1; i < desc.linhas.length; i++) {
+      expect(desc.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        desc.linhas[i]!.valor!,
+      );
+    }
+    expect(desc.linhas[0]!.uf).toBe("PI");
+    expect(desc.linhas.find((l) => l.uf === "PI")!.valor!).toBeCloseTo(
+      m.get("PI")!,
+      9,
+    );
+
+    const asc = montarRankingEstados(
+      dados,
+      estado({ indicador: "gasolina-pct", ordem: "asc" }),
+      extras,
+    );
+    expect(asc.linhas[0]!.uf).toBe(desc.linhas[desc.linhas.length - 1]!.uf);
+    for (let i = 1; i < asc.linhas.length; i++) {
+      expect(asc.linhas[i - 1]!.valor!).toBeLessThanOrEqual(
+        asc.linhas[i]!.valor!,
+      );
+    }
+
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?indicador=gasolina-pct"),
+    ).toMatchObject({
+      indicador: "gasolina-pct",
+      ordem: "desc",
+      ordenarPor: "valor",
+    });
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?indicador=gasolina-pct&ord=valor-asc",
+      ),
+    ).toMatchObject({
+      indicador: "gasolina-pct",
+      ordem: "asc",
+      ordenarPor: "valor",
+    });
+    expect(hashRankingEstados(estado({ indicador: "gasolina-pct" }))).toBe(
+      "#/ranking/estados?indicador=gasolina-pct",
+    );
+    expect(
+      hashRankingEstados(estado({ indicador: "gasolina-pct", ordem: "asc" })),
+    ).toBe("#/ranking/estados?indicador=gasolina-pct&ord=valor-asc");
+    expect(infoIndicador("gasolina-pct").formato).toBe("pct");
+    expect(infoIndicador("gasolina-pct").extra).toBe("nacional");
+    expect(infoIndicador("gasolina-pct").coluna).toBe("% de gasolina");
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "gasolina-pct" })),
+    ).toContain("maior proporção de veículos a gasolina");
+    expect(
+      textoOrientacaoEstados(
+        estado({ indicador: "gasolina-pct", ordem: "asc" }),
+      ),
+    ).toContain("menor proporção de veículos a gasolina");
+    expect(() =>
+      montarRankingEstados(dados, estado({ indicador: "gasolina-pct" })),
+    ).toThrow(/Dimensões nacionais/);
+  });
 });
 
 describe("filtros e ordem", () => {
@@ -1021,8 +1107,11 @@ describe("tipo de veículo (SENATRAN)", () => {
     expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
       "flex-pct",
     );
-    // base (10, incl. diesel-pct + flex-pct) + idade-media
-    expect(indicadoresParaTipoEstados("TOTAL")).toHaveLength(11);
+    expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
+      "gasolina-pct",
+    );
+    // base (10, incl. diesel-pct + flex-pct) + gasolina-pct + idade-media
+    expect(indicadoresParaTipoEstados("TOTAL")).toHaveLength(12);
     expect(
       indicadoresParaTipoEstados("CAMINHAO", tipos).map((i) => i.chave),
     ).toEqual(["total", "por-mil", "tipo-pct"]);
@@ -1107,6 +1196,23 @@ describe("tipo de veículo (SENATRAN)", () => {
       indicadoresParaTipoEstados("TOTAL").filter((i) => i.chave === "flex-pct")
         .length,
     ).toBe(1);
+  });
+
+  it("gasolina-pct não vaza para o ranking de municípios", () => {
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?indicador=gasolina-pct")
+        .indicador,
+    ).toBe("total");
+    expect(
+      hashRankingMunicipios(
+        lerEstadoRankingMunicipios(
+          "#/ranking/municipios?indicador=gasolina-pct",
+        ),
+      ),
+    ).toBe("#/ranking/municipios");
+    expect(
+      indicadoresParaTipo("TOTAL").some((i) => i.chave === "gasolina-pct"),
+    ).toBe(false);
   });
 
   it("total / por-mil / % da frota para CAMINHAO e CAMINHONETE", () => {

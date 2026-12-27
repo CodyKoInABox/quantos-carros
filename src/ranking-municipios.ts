@@ -64,6 +64,7 @@ export {
   SLUGS_DIESEL,
   SLUGS_ELETRICOS,
   SLUGS_FLEX,
+  SLUGS_GASOLINA,
   direcaoInicialOrdemMunicipios,
   direcaoPadraoOrdMunicipios,
   ehColunaOrdemMunicipios,
@@ -139,6 +140,7 @@ export const INDICADORES_SO_TOTAL: readonly IndicadorMunicipios[] = [
   "eletricos-pct",
   "diesel-pct",
   "flex-pct",
+  "gasolina-pct",
   "idade-media",
 ];
 
@@ -287,6 +289,20 @@ export const INDICADOR_FLEX_PCT: InfoIndicador = {
   extra: "combustivel",
 };
 
+/**
+ * % de veículos a gasolina pura na frota a partir de `combustivel` em
+ * `dim/nacional.json` (só slug `gasolina`). Fora de `INDICADORES`: só no
+ * ranking de estados — alinhado a `/rankings/estados-proporcao-gasolina/`.
+ * Flex (`alcool-gasolina`) e misturas ficam de fora.
+ */
+export const INDICADOR_GASOLINA_PCT: InfoIndicador = {
+  chave: "gasolina-pct",
+  rotulo: "% de veículos a gasolina na frota",
+  coluna: "% de gasolina",
+  formato: "pct",
+  extra: "nacional",
+};
+
 export const FAIXAS_POPULACAO: readonly { minimo: number; rotulo: string }[] = [
   { minimo: 0, rotulo: "Todos os municípios" },
   { minimo: 10_000, rotulo: "≥ 10 mil hab." },
@@ -429,6 +445,7 @@ export function aplicarPresetRankingMunicipios(
 export function infoIndicador(chave: IndicadorMunicipios): InfoIndicador {
   if (chave === "tipo-pct") return INDICADOR_TIPO_PCT;
   if (chave === "idade-media") return INDICADOR_IDADE_MEDIA;
+  if (chave === "gasolina-pct") return INDICADOR_GASOLINA_PCT;
   return INDICADORES.find((i) => i.chave === chave) ?? INDICADORES[0]!;
 }
 
@@ -1192,6 +1209,7 @@ function valoresDoIndicador(
       return (codigo) => m.get(codigo) ?? null;
     }
     case "idade-media":
+    case "gasolina-pct":
       // Só no ranking de estados (`dim/nacional.json` por UF).
       return () => null;
   }

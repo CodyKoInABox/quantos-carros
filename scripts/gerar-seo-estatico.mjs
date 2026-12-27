@@ -17719,9 +17719,10 @@ export function gerarSeoEstatico({
           "Sim. Os 26 estados e o Distrito Federal entram na ordenação pela proporção de veículos a gasolina na frota segundo os dados oficiais de combustíveis da SENATRAN.",
       },
       {
-        pergunta: "Posso abrir o mapa interativo de proporção de gasolina?",
+        pergunta:
+          "Posso abrir o ranking interativo de proporção de gasolina por estado?",
         resposta:
-          "Sim. Use o botão Abrir mapa de proporção de veículos a gasolina.",
+          "Sim. Use o botão Abrir ranking interativo de proporção de gasolina por estado.",
       },
     ];
     const linksOutrosRankEstadosProporcaoGasolina = [
@@ -17787,8 +17788,9 @@ export function gerarSeoEstatico({
       fonteUrl,
       ctas: [
         {
-          href: "../../#/?metrica=pct&dim=combustivel&valor=gasolina",
-          rotulo: "Abrir mapa de proporção de veículos a gasolina →",
+          href: "../../#/ranking/estados?indicador=gasolina-pct",
+          rotulo:
+            "Abrir ranking interativo de proporção de gasolina por estado →",
         },
       ],
       destaquesTitulo: "Estados por proporção de veículos a gasolina na frota",
@@ -17813,8 +17815,8 @@ export function gerarSeoEstatico({
           { href: "../../brasil/combustivel/", rotulo: "Combustível" },
           { href: "../../brasil/", rotulo: "Brasil" },
           {
-            href: "../../#/?metrica=pct&dim=combustivel&valor=gasolina",
-            rotulo: "Mapa (proporção de gasolina)",
+            href: "../../#/ranking/estados?indicador=gasolina-pct",
+            rotulo: "Painel de estados (proporção de gasolina)",
           },
           { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
           { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },

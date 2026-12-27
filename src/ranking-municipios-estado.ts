@@ -32,6 +32,7 @@ export type IndicadorMunicipios =
   | "eletricos-pct"
   | "diesel-pct"
   | "flex-pct"
+  | "gasolina-pct"
   | "idade-media"
   | "tipo-pct";
 
@@ -237,6 +238,16 @@ export const SLUGS_DIESEL: readonly string[] = ["diesel"];
  * ficam de fora.
  */
 export const SLUGS_FLEX: readonly string[] = ["alcool-gasolina"];
+
+/**
+ * Categoria gasolina pura SENATRAN (`slug === "gasolina"`, bruto
+ * `GASOLINA`, rótulo "Gasolina").
+ * Mesmo critério de Destaques, do grupo Gasolina do comparador e das
+ * páginas estáticas `estados-proporcao-gasolina` /
+ * `cidades-proporcao-gasolina`. Flex (`alcool-gasolina`) e misturas
+ * (`gasolina-gas-natural-veicular`, `gasolina-eletrico`, …) ficam de fora.
+ */
+export const SLUGS_GASOLINA: readonly string[] = ["gasolina"];
 
 /**
  * Evita estados impossíveis tipo×indicador.

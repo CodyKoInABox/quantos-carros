@@ -9315,7 +9315,7 @@ describe("gerarSeoEstatico (integração leve)", () => {
     const rankEstadosProporcaoGasolina = assertPaginaRankingEspecifico(
       "rankings/estados-proporcao-gasolina",
       "Estados com maior proporção de veículos a gasolina no Brasil — Ranking SENATRAN | Quantos Carros",
-      "#/?metrica=pct&dim=combustivel&valor=gasolina",
+      "#/ranking/estados?indicador=gasolina-pct",
     );
     expect(rankEstadosProporcaoGasolina).toMatch(/1\.\s*Piauí\s*\(PI\)/);
     expect(rankEstadosProporcaoGasolina).toContain("../../estado/pi/");
@@ -9366,10 +9366,10 @@ describe("gerarSeoEstatico (integração leve)", () => {
     expect(rankEstadosProporcaoGasolina).not.toContain("d_combustivel");
     expect(rankEstadosProporcaoGasolina).not.toContain("sem inventar");
     expect(rankEstadosProporcaoGasolina).toContain(
-      'class="cta" href="../../#/?metrica=pct&amp;dim=combustivel&amp;valor=gasolina"',
+      'class="cta" href="../../#/ranking/estados?indicador=gasolina-pct"',
     );
     expect(rankEstadosProporcaoGasolina).toContain(
-      "Abrir mapa de proporção de veículos a gasolina",
+      "Abrir ranking interativo de proporção de gasolina por estado",
     );
     expect(rankEstadosProporcaoGasolina).toContain(
       "prefers-color-scheme: dark",
