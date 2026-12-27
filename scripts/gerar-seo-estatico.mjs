@@ -22,6 +22,7 @@
  *   /rankings/estados-menos-carros/
  *   /rankings/estados-carros-exclusivos/
  *   /rankings/estados-carros-por-habitante/
+ *   /rankings/estados-proporcao-carros/
  *   /rankings/estados-veiculos-por-habitante/
  *   /rankings/cidades-veiculos-por-habitante/
  *   /rankings/cidades-mais-motos/  /rankings/motos-por-habitante/
@@ -1565,6 +1566,48 @@ export function topEstadosPorMotocicletasPorHabitante(
 }
 
 /**
+ * Estados ordenados pela participação de automóveis na frota
+ * (`AUTOMOVEL / TOTAL × 100`). Mesmo critério de
+ * `#/ranking/estados?tipo=automovel&indicador=tipo-pct` em
+ * `src/ranking-estados.ts` (preset de % de automóveis) — só a coluna
+ * AUTOMOVEL (não camioneta, utilitário nem frota total). Sem teto — as
+ * 27 UFs com frota TOTAL > 0; ordenação por % decrescente (desempate
+ * estável por UF / nome).
+ *
+ * @param {Map<string, object>} porUf
+ * @param {number} [iAutomovel] índice de AUTOMOVEL em `agg.vetor`
+ */
+export function topEstadosPorProporcaoCarros(porUf, iAutomovel = -1) {
+  const lista = [];
+  for (const agg of porUf.values()) {
+    const total = Number(agg.total) || 0;
+    if (total <= 0) continue;
+    const autos =
+      iAutomovel >= 0 && Array.isArray(agg.vetor)
+        ? Number(agg.vetor[iAutomovel]) || 0
+        : Number(agg.automoveis) || 0;
+    const reg = regiaoDaUf(agg.uf);
+    lista.push({
+      uf: agg.uf,
+      nome: agg.nome,
+      automoveis: autos,
+      total,
+      populacao: Number(agg.populacao) || 0,
+      regiao: reg?.nome ?? "",
+      regiaoSlug: reg?.slug ?? "",
+      participacaoPct: (autos / total) * 100,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.participacaoPct - a.participacaoPct ||
+      a.uf.localeCompare(b.uf) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  return lista;
+}
+
+/**
  * Estados ordenados pela participação de motocicletas na frota
  * (`MOTOCICLETA / TOTAL × 100`). Mesmo critério de
  * `#/ranking/estados?indicador=motos-pct` em `src/ranking-estados.ts` —
@@ -2746,6 +2789,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
       rotulo: "Estados: carros por habitante",
     },
     {
+      href: `${prefix}estados-proporcao-carros/`,
+      rotulo: "Estados: proporção de carros na frota",
+    },
+    {
       href: `${prefix}estados-veiculos-por-habitante/`,
       rotulo: "Estados: veículos por habitante",
     },
@@ -2960,6 +3007,7 @@ export function secoesRankingsEspecificos(profundidade = 1) {
         "estados-maior-frota",
         "estados-menos-carros",
         "estados-carros-por-habitante",
+        "estados-proporcao-carros",
         "estados-veiculos-por-habitante",
         "cidades-veiculos-por-habitante",
       ),
@@ -5963,6 +6011,10 @@ export function gerarSeoEstatico({
     iAutomovel,
   );
   const rankingEstadosPorHab = topEstadosPorAutomoveisPorHabitante(
+    porUf,
+    iAutomovel,
+  );
+  const rankingEstadosProporcaoCarros = topEstadosPorProporcaoCarros(
     porUf,
     iAutomovel,
   );
@@ -13983,6 +14035,10 @@ export function gerarSeoEstatico({
         rotulo: "Estados com maior frota de veículos",
       },
       {
+        href: "../estados-proporcao-carros/",
+        rotulo: "Estados: proporção de carros na frota",
+      },
+      {
         href: "../estados-menos-carros/",
         rotulo: "Estados com menos carros",
       },
@@ -13994,6 +14050,7 @@ export function gerarSeoEstatico({
         (l) =>
           !l.href.includes("estados-mais-carros") &&
           !l.href.includes("estados-maior-frota") &&
+          !l.href.includes("estados-proporcao-carros") &&
           !l.href.includes("estados-menos-carros") &&
           !l.href.includes("cidades-menos-carros"),
       ),
@@ -14611,6 +14668,152 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-carros-por-habitante/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/estados-proporcao-carros/ ———
+  {
+    const lista = rankingEstadosProporcaoCarros;
+    const lider = lista[0];
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 = "Estados com maior proporção de carros na frota do Brasil";
+    const lead = `Os ${formatarNumero(lista.length)} estados da federação ordenados pela participação de automóveis na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: proporção de automóveis na frota total — sem camionetas, utilitários nem outras categorias, com base apenas nos registros oficiais da SENATRAN.`;
+    const descricao = lider
+      ? `Estados com maior proporção de carros na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
+      : `Estados com maior proporção de carros na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/estados-proporcao-carros/`;
+    const titulo =
+      "Estados com maior proporção de carros na frota do Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((e, i) => {
+      const pctFmt = formatarParticipacao(e.participacaoPct);
+      const regiao = e.regiao ? ` — ${e.regiao}` : "";
+      return {
+        rotulo: `${i + 1}. ${e.nome} (${e.uf})${regiao}`,
+        total: e.automoveis,
+        quantidade: `${pctFmt}% · ${formatarNumero(e.automoveis)} carros · ${formatarNumero(e.total)} frota`,
+        href: `../../estado/${e.uf.toLowerCase()}/`,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual estado tem a maior proporção de carros na frota do Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% de automóveis na frota (${formatarNumero(lider.automoveis)} automóveis em ${formatarNumero(lider.total)} veículos).`
+          : "Consulte o ranking de estados do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros calcula a proporção de carros na frota por estado?",
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão dos automóveis pela frota total SENATRAN agregada por UF (${competenciaRotulo}), multiplicada por 100. Camionetas, utilitários e demais categorias não entram no numerador. Não cruzamos com população IBGE nem com outras fontes.`,
+      },
+      {
+        pergunta: "O ranking inclui camionetas e utilitários?",
+        resposta:
+          "Não. Só os automóveis entram no numerador — o mesmo recorte do ranking interativo de proporção de carros. Camioneta, utilitário e outras categorias ficam de fora.",
+      },
+      {
+        pergunta: "O ranking inclui o Distrito Federal?",
+        resposta:
+          "Sim. Os 26 estados e o Distrito Federal entram na ordenação pela participação de automóveis na frota total SENATRAN.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de estados por proporção de carros?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de proporção de carros por estado.",
+      },
+    ];
+    const linksOutrosRankEstadosProporcaoCarros = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-mais-carros/",
+        rotulo: "Estados com mais carros",
+      },
+      {
+        href: "../estados-carros-por-habitante/",
+        rotulo: "Estados: carros por habitante",
+      },
+      {
+        href: "../cidades-mais-carros/",
+        rotulo: "Cidades com mais carros",
+      },
+      {
+        href: "../estados-proporcao-motos/",
+        rotulo: "Estados: proporção de motos na frota",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("estados-proporcao-carros") &&
+          !l.href.includes("estados-mais-carros") &&
+          !l.href.includes("estados-carros-por-habitante") &&
+          !l.href.includes("cidades-mais-carros") &&
+          !l.href.includes("estados-proporcao-motos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% de carros")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/estados?tipo=automovel&indicador=tipo-pct",
+          rotulo:
+            "Abrir ranking interativo de proporção de carros por estado →",
+        },
+      ],
+      destaquesTitulo: "Estados por participação de automóveis na frota",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Estados: proporção de carros", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankEstadosProporcaoCarros,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/estados?tipo=automovel&indicador=tipo-pct",
+            rotulo: "Painel de estados (proporção de carros)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankEstadosProporcaoCarros,
+      ),
+      faq,
+      datasetNome: `Estados com maior proporção de carros na frota do Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/estados-proporcao-carros/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -16110,12 +16313,17 @@ export function gerarSeoEstatico({
         rotulo: "Estados: motos por habitante",
       },
       { href: "../cidades-mais-motos/", rotulo: "Cidades com mais motos" },
+      {
+        href: "../estados-proporcao-carros/",
+        rotulo: "Estados: proporção de carros na frota",
+      },
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("estados-proporcao-motos") &&
           !l.href.includes("estados-mais-motos") &&
           !l.href.includes("estados-motos-por-habitante") &&
-          !l.href.includes("cidades-mais-motos"),
+          !l.href.includes("cidades-mais-motos") &&
+          !l.href.includes("estados-proporcao-carros"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
@@ -16529,6 +16737,10 @@ export function gerarSeoEstatico({
         rotulo: "Cidades com mais caminhões",
       },
       {
+        href: "../estados-proporcao-carros/",
+        rotulo: "Estados: proporção de carros na frota",
+      },
+      {
         href: "../estados-proporcao-motos/",
         rotulo: "Estados: proporção de motos na frota",
       },
@@ -16541,6 +16753,7 @@ export function gerarSeoEstatico({
           !l.href.includes("estados-proporcao-caminhoes") &&
           !l.href.includes("estados-mais-caminhoes") &&
           !l.href.includes("cidades-mais-caminhoes") &&
+          !l.href.includes("estados-proporcao-carros") &&
           !l.href.includes("estados-proporcao-motos") &&
           !l.href.includes("estados-proporcao-diesel"),
       ),
@@ -21609,6 +21822,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-carros-por-habitante/",
         rotulo: "Estados: carros por habitante",
+      },
+      {
+        href: "../rankings/estados-proporcao-carros/",
+        rotulo: "Estados: proporção de carros na frota",
       },
       {
         href: "../rankings/estados-veiculos-por-habitante/",
