@@ -424,7 +424,9 @@ export function tituloDocumentEstado(
  * e `ord=valor-desc` com `indicador=idade-media` → `rankingOrdemDesc`,
  * que mapeia para `estados-frota-mais-antiga`). Hub padrão (sem tipo)
  * mapeia frota total para `cidades-maior-frota` / `estados-maior-frota`;
- * `tipo=automovel` permanece em `*-mais-carros`.
+ * `tipo=automovel` permanece em `*-mais-carros`;
+ * `tipo=automovel&indicador=tipo-pct` → `*-proporcao-carros`;
+ * `tipo=caminhao&indicador=tipo-pct` → `*-proporcao-caminhoes`.
  * `porte` / `rankingOrdemAsc` / `rankingOrdemDesc` / geo também
  * personalizam título e description.
  */

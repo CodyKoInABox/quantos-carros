@@ -2134,6 +2134,18 @@ describe("seo-meta — metadados por rota", () => {
         url: URL_CANONICA + "rankings/cidades-proporcao-eletricos/",
       },
       {
+        hash: "#/ranking/estados?tipo=automovel&indicador=tipo-pct",
+        titulo: /% de carros na frota/i,
+        descricao: /% de carros na frota/i,
+        url: URL_CANONICA + "rankings/estados-proporcao-carros/",
+      },
+      {
+        hash: "#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
+        titulo: /% de carros na frota/i,
+        descricao: /% de carros na frota/i,
+        url: URL_CANONICA + "rankings/cidades-proporcao-carros/",
+      },
+      {
         hash: "#/ranking/estados?tipo=caminhao&indicador=tipo-pct",
         titulo: /% de caminhões na frota/i,
         descricao: /% de caminhões na frota/i,
@@ -3186,6 +3198,40 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/veículos por habitante/i);
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "#/ranking/estados?indicador=por-mil",
+    );
+
+    // tipo-pct automóvel sem filtro → página estática; com recorte → hash SPA.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?tipo=automovel&indicador=tipo-pct",
+    });
+    expect(doc.title).toMatch(/% de carros na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-carros/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?tipo=automovel&indicador=tipo-pct&regiao=sul",
+    });
+    expect(doc.title).toMatch(/% de carros na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?tipo=automovel&indicador=tipo-pct",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
+    });
+    expect(doc.title).toMatch(/% de carros na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/cidades-proporcao-carros/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?tipo=automovel&indicador=tipo-pct&uf=sp",
+    });
+    expect(doc.title).toMatch(/% de carros na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
     );
 
     // tipo-pct caminhão sem filtro → página estática; com recorte → hash SPA.
@@ -4552,6 +4598,34 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     ]);
     expect(eletricosPctMun?.at(-1)?.url).toBe(
       URL_CANONICA + "rankings/cidades-proporcao-eletricos/",
+    );
+
+    const carrosPctEst = breadcrumbPorRota(
+      lerRota("#/ranking/estados?tipo=automovel&indicador=tipo-pct"),
+      { hash: "#/ranking/estados?tipo=automovel&indicador=tipo-pct" },
+    );
+    expect(carrosPctEst?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Estados",
+      "% de carros",
+    ]);
+    expect(carrosPctEst?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-carros/",
+    );
+
+    const carrosPctMun = breadcrumbPorRota(
+      lerRota("#/ranking/municipios?tipo=automovel&indicador=tipo-pct"),
+      { hash: "#/ranking/municipios?tipo=automovel&indicador=tipo-pct" },
+    );
+    expect(carrosPctMun?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Municípios",
+      "% de carros",
+    ]);
+    expect(carrosPctMun?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/cidades-proporcao-carros/",
     );
 
     const caminhoesPctEst = breadcrumbPorRota(
