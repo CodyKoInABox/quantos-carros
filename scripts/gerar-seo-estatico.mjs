@@ -36,7 +36,7 @@
  *   /rankings/estados-proporcao-eletricos/  /rankings/cidades-proporcao-eletricos/
  *   /rankings/estados-proporcao-diesel/  /rankings/cidades-proporcao-diesel/
  *   /rankings/estados-proporcao-flex/  /rankings/cidades-proporcao-flex/
- *   /rankings/estados-proporcao-gasolina/
+ *   /rankings/estados-proporcao-gasolina/  /rankings/cidades-proporcao-gasolina/
  *   /rankings/cidades-crescimento-frota/  /rankings/estados-crescimento-frota/
  *   /rankings/estados-frota-mais-nova/  /rankings/estados-frota-mais-antiga/
  *   /rankings/cidades-frota-mais-nova/  /rankings/cidades-frota-mais-antiga/
@@ -187,6 +187,13 @@ export const MIN_VEICULOS_PROPORCAO_DIESEL_CIDADES = 10_000;
  * municípios minúsculos não distorçam o ranking nacional por %.
  */
 export const MIN_VEICULOS_PROPORCAO_FLEX_CIDADES = 10_000;
+/**
+ * Frota mínima (total da planilha de combustível) para
+ * `/rankings/cidades-proporcao-gasolina/` — mesmo corte de 10.000 veículos
+ * de `cidades-proporcao-diesel` / `cidades-proporcao-flex`, para que
+ * municípios minúsculos não distorçam o ranking nacional por %.
+ */
+export const MIN_VEICULOS_PROPORCAO_GASOLINA_CIDADES = 10_000;
 /** Top municípios com unidades da marca (páginas Marca × Cidade). */
 export const TOP_CIDADES_POR_MARCA = 25;
 /**
@@ -2489,6 +2496,101 @@ export function topMunicipiosPorProporcaoFlex(
 }
 
 /**
+ * Top N municípios pela proporção (%) de veículos a gasolina na frota
+ * (planilha de combustível / `dim/mapa/combustivel.json`).
+ * - `gasolina`: soma dos slugs em {@link SLUGS_GASOLINA} (só `gasolina` /
+ *   GASOLINA)
+ * - `totalCombustivel`: soma de todas as categorias da mesma planilha do município
+ * - `participacaoPct`: gasolina / totalCombustivel * 100
+ * Flex (`alcool-gasolina`) e misturas gasolina+GNV / híbridos não entram
+ * no numerador — o mesmo recorte de {@link topEstadosPorProporcaoGasolina},
+ * do cartão de Destaques e do grupo Gasolina do comparador.
+ * Só entram municípios com `totalCombustivel >= {@link MIN_VEICULOS_PROPORCAO_GASOLINA_CIDADES}`
+ * (10.000), no mesmo espírito do corte de `cidades-proporcao-diesel` /
+ * `cidades-proporcao-flex`.
+ * Ordenação por % decrescente (desempate estável: nome A–Z, depois código
+ * IBGE — igual a {@link topMunicipiosPorProporcaoDiesel}).
+ *
+ * @param {{ municipios?: (string|number)[], v?: number[][] }} mapaCombustivel
+ * @param {{ slug?: string }[] | string[]} categoriasCombustivel
+ * @param {Record<string, { nome?: string, uf?: string }>} [municipiosInfo]
+ * @param {number} [topN]
+ * @param {number} [minTotal]
+ */
+export function topMunicipiosPorProporcaoGasolina(
+  mapaCombustivel,
+  categoriasCombustivel,
+  municipiosInfo = {},
+  topN = TOP_RANKINGS_ESPECIFICOS,
+  minTotal = MIN_VEICULOS_PROPORCAO_GASOLINA_CIDADES,
+) {
+  const cats = Array.isArray(categoriasCombustivel)
+    ? categoriasCombustivel.map((c) =>
+        typeof c === "string" ? c : String(c?.slug ?? ""),
+      )
+    : [];
+  const indices = SLUGS_GASOLINA.map((s) => cats.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0) {
+    throw new Error(
+      "Nenhuma categoria gasolina em dim/meta (SLUGS_GASOLINA / slug gasolina)",
+    );
+  }
+  const codigos = mapaCombustivel?.municipios;
+  const valores = mapaCombustivel?.v;
+  if (!Array.isArray(codigos) || !Array.isArray(valores)) {
+    throw new Error(
+      "dim/mapa/combustivel.json inválido (faltam municipios ou v)",
+    );
+  }
+  if (codigos.length !== valores.length) {
+    throw new Error(
+      `dim/mapa/combustivel: ${codigos.length} municípios vs ${valores.length} linhas`,
+    );
+  }
+  const minimo = Math.max(0, Number(minTotal) || 0);
+  const lista = [];
+  for (let i = 0; i < codigos.length; i += 1) {
+    const codigo = String(codigos[i] ?? "");
+    if (!codigo) continue;
+    const linha = valores[i];
+    if (!Array.isArray(linha)) {
+      throw new Error(
+        `dim/mapa/combustivel sem vetor de combustível para município ${codigo}`,
+      );
+    }
+    if (linha.length !== cats.length) {
+      throw new Error(
+        `combustível de ${codigo}: ${linha.length} valores para ${cats.length} categorias`,
+      );
+    }
+    const gasolina = indices.reduce((a, j) => a + (Number(linha[j]) || 0), 0);
+    const totalCombustivel = linha.reduce((a, v) => a + (Number(v) || 0), 0);
+    if (totalCombustivel < minimo) continue;
+    if (totalCombustivel <= 0) continue;
+    const participacaoPct = (gasolina / totalCombustivel) * 100;
+    const info = municipiosInfo[codigo] ?? {};
+    lista.push({
+      codigo,
+      nome: info.nome || codigo,
+      uf: String(info.uf || "").toUpperCase(),
+      gasolina,
+      totalCombustivel,
+      participacaoPct,
+    });
+  }
+  lista.sort(
+    (a, b) =>
+      b.participacaoPct - a.participacaoPct ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo, "pt-BR"),
+  );
+  const n = Math.max(0, Number(topN) || 0);
+  return n > 0 ? lista.slice(0, n) : lista;
+}
+
+/**
  * Top N municípios pela participação (%) de veículos elétricos e híbridos
  * na frota (planilha de combustível / `dim/mapa/combustivel.json`).
  * - `eletrificados`: soma dos slugs em {@link SLUGS_ELETRICOS}
@@ -2740,6 +2842,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
       rotulo: "Estados: proporção de veículos a gasolina",
     },
     {
+      href: `${prefix}cidades-proporcao-gasolina/`,
+      rotulo: "Cidades: proporção de veículos a gasolina",
+    },
+    {
       href: `${prefix}cidades-proporcao-flex/`,
       rotulo: "Cidades: proporção de veículos flex",
     },
@@ -2887,6 +2993,7 @@ export function secoesRankingsEspecificos(profundidade = 1) {
         "estados-proporcao-diesel",
         "estados-proporcao-flex",
         "estados-proporcao-gasolina",
+        "cidades-proporcao-gasolina",
         "cidades-proporcao-flex",
         "cidades-proporcao-diesel",
         "cidades-crescimento-frota",
@@ -5915,6 +6022,11 @@ export function gerarSeoEstatico({
     catsCombustivel,
     municipios,
   );
+  const rankingCidadesProporcaoGasolina = topMunicipiosPorProporcaoGasolina(
+    dimMapaCombustivel,
+    catsCombustivel,
+    municipios,
+  );
   // Período oficial da série: preferir historico/meta.json (mesmo vetor de
   // meses indexado em historico/nacional.json).
   const mesesHistoricoCrescimento = Array.isArray(historicoMeta?.meses)
@@ -5959,6 +6071,7 @@ export function gerarSeoEstatico({
         ...rankingCidadesEletricos,
         ...rankingCidadesProporcaoDiesel,
         ...rankingCidadesProporcaoFlex,
+        ...rankingCidadesProporcaoGasolina,
         ...rankingCidadesPorHab,
         ...rankingCidadesMotosPorHab,
       ].map((c) => c.codigo),
@@ -6571,6 +6684,10 @@ export function gerarSeoEstatico({
             {
               href: "../../rankings/estados-proporcao-gasolina/",
               rotulo: "Estados: proporção de veículos a gasolina",
+            },
+            {
+              href: "../../rankings/cidades-proporcao-gasolina/",
+              rotulo: "Cidades: proporção de veículos a gasolina",
             },
             {
               href: "../../rankings/cidades-proporcao-flex/",
@@ -17284,6 +17401,10 @@ export function gerarSeoEstatico({
         rotulo: "Cidades: proporção de veículos flex",
       },
       {
+        href: "../cidades-proporcao-gasolina/",
+        rotulo: "Cidades: proporção de veículos a gasolina",
+      },
+      {
         href: "../estados-proporcao-caminhoes/",
         rotulo: "Estados: proporção de caminhões na frota",
       },
@@ -17299,6 +17420,7 @@ export function gerarSeoEstatico({
           !l.href.includes("estados-proporcao-flex") &&
           !l.href.includes("estados-proporcao-gasolina") &&
           !l.href.includes("cidades-proporcao-flex") &&
+          !l.href.includes("cidades-proporcao-gasolina") &&
           !l.href.includes("estados-proporcao-caminhoes") &&
           !l.href.includes("estados-mais-caminhoes"),
       ),
@@ -17455,6 +17577,10 @@ export function gerarSeoEstatico({
         rotulo: "Cidades: proporção de veículos a diesel",
       },
       {
+        href: "../cidades-proporcao-gasolina/",
+        rotulo: "Cidades: proporção de veículos a gasolina",
+      },
+      {
         href: "../cidades-proporcao-eletricos/",
         rotulo: "Cidades: proporção de elétricos e híbridos",
       },
@@ -17465,6 +17591,7 @@ export function gerarSeoEstatico({
           !l.href.includes("estados-proporcao-diesel") &&
           !l.href.includes("estados-proporcao-gasolina") &&
           !l.href.includes("cidades-proporcao-diesel") &&
+          !l.href.includes("cidades-proporcao-gasolina") &&
           !l.href.includes("estados-proporcao-eletricos") &&
           !l.href.includes("cidades-proporcao-eletricos"),
       ),
@@ -17601,6 +17728,10 @@ export function gerarSeoEstatico({
       { href: "../", rotulo: "Hub de rankings" },
       { href: "../../brasil/combustivel/", rotulo: "Frota por combustível" },
       {
+        href: "../cidades-proporcao-gasolina/",
+        rotulo: "Cidades: proporção de veículos a gasolina",
+      },
+      {
         href: "../estados-proporcao-flex/",
         rotulo: "Estados: proporção de veículos flex",
       },
@@ -17627,6 +17758,7 @@ export function gerarSeoEstatico({
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("estados-proporcao-gasolina") &&
+          !l.href.includes("cidades-proporcao-gasolina") &&
           !l.href.includes("estados-proporcao-flex") &&
           !l.href.includes("estados-proporcao-diesel") &&
           !l.href.includes("cidades-proporcao-flex") &&
@@ -17696,6 +17828,175 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-proporcao-gasolina/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-proporcao-gasolina/ ———
+  {
+    // Top 50 entra em codigosRankingCidades → páginas `/cidade/<slug>/`.
+    // Fallback `#/municipio/<cod>/combustivel` só se o slug/página faltar.
+    const minFrotaFmt = formatarNumero(MIN_VEICULOS_PROPORCAO_GASOLINA_CIDADES);
+    const lista = rankingCidadesProporcaoGasolina.map((c) => {
+      const slug = slugPorCodigo.get(c.codigo);
+      const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        slug: slug ?? null,
+        href: temPagina
+          ? `../../cidade/${slug}/`
+          : `../../#/municipio/${c.codigo}/combustivel`,
+      };
+    });
+    const lider = lista[0];
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 = "Cidades com maior proporção de veículos a gasolina no Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios com pelo menos ${minFrotaFmt} veículos ordenados pela proporção (%) de veículos a gasolina na frota em ${competenciaRotulo}, com base nos dados oficiais de combustíveis da SENATRAN — o ranking das cidades com mais veículos a gasolina em participação relativa. Contamos só a categoria oficial Gasolina (slug gasolina / GASOLINA) e dividimos pelo total de combustível do próprio município — flex (álcool/gasolina) e misturas como gasolina + GNV e híbridos ficam de fora, no mesmo critério do ranking de estados e do cartão de Destaques. O corte de ${minFrotaFmt} veículos evita que bases minúsculas distorçam o percentual nacional.`;
+    const descricao = lider
+      ? `Cidades com maior proporção de veículos a gasolina no Brasil (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
+      : `Cidades com maior proporção de veículos a gasolina no Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-proporcao-gasolina/`;
+    const titulo =
+      "Cidades com maior proporção de veículos a gasolina no Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c, i) => {
+      const gasolina = Number(c.gasolina) || 0;
+      const total = Number(c.totalCombustivel) || 0;
+      const pctFmt = formatarParticipacao(Number(c.participacaoPct) || 0);
+      return {
+        rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+        total: gasolina,
+        quantidade: `${pctFmt}% · ${formatarNumero(gasolina)} a gasolina · ${formatarNumero(total)} frota`,
+        href: c.href,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual cidade tem a maior proporção de veículos a gasolina no Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}, dados oficiais de combustíveis), entre os municípios com pelo menos ${minFrotaFmt} veículos, ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% da frota a gasolina (${formatarNumero(lider.gasolina)} veículos na categoria Gasolina em ${formatarNumero(lider.totalCombustivel)} registros de combustível).`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros calcula a proporção de veículos a gasolina por município?",
+        resposta: `Os números vêm dos dados oficiais de combustíveis da SENATRAN, competência ${competenciaRotulo}. Contamos só a categoria oficial Gasolina (slug gasolina, bruto GASOLINA) — a mesma do ranking de estados e do cartão “Mais veículos a gasolina (%)” em Destaques. Flex (alcool-gasolina), gasolina + GNV (gasolina-gas-natural-veicular / gasolina-alcool-gas-natural) e híbridos (gasolina-eletrico / gasolina-alcool-eletrico) não entram no numerador. A proporção (%) é gasolina dividido pelo total de combustível do próprio município × 100. A ordenação usa essa %, não a quantidade absoluta — assim o ranking mostra as cidades com mais veículos a gasolina em participação relativa.`,
+      },
+      {
+        pergunta: `Por que só entram cidades com pelo menos ${minFrotaFmt} veículos?`,
+        resposta: `É o mesmo corte de frota mínima dos rankings de proporção de diesel, flex e de idade da frota: municípios com poucas unidades podem ter percentuais atípicos e distorcer a lista nacional. Com pelo menos ${minFrotaFmt} veículos na planilha de combustível, a ordenação reflete melhor as cidades com frota relevante — as cidades com mais veículos a gasolina em participação relativa entre bases comparáveis.`,
+      },
+      {
+        pergunta:
+          "O ranking inclui flex (álcool/gasolina) ou misturas com GNV e híbridos?",
+        resposta:
+          "Não. Só a categoria Gasolina pura (slug gasolina). Flex (alcool-gasolina), gasolina + GNV e híbridos gasolina/elétrico ficam de fora — no mesmo critério do ranking de estados, do cartão de Destaques e do grupo Gasolina do comparador.",
+      },
+      {
+        pergunta: "A tabela mostra quantidade ou proporção na frota?",
+        resposta:
+          "As três: a coluna começa pela proporção (%) — critério de ordenação — depois a quantidade absoluta de veículos a gasolina e a frota total de combustível do município segundo os mesmos dados oficiais.",
+      },
+      {
+        pergunta: "Posso abrir o mapa interativo de proporção de gasolina?",
+        resposta:
+          "Sim. Use o botão Abrir mapa de proporção de veículos a gasolina.",
+      },
+    ];
+    const linksOutrosRankCidadesProporcaoGasolina = [
+      { href: "../", rotulo: "Hub de rankings" },
+      { href: "../../brasil/combustivel/", rotulo: "Frota por combustível" },
+      {
+        href: "../estados-proporcao-gasolina/",
+        rotulo: "Estados: proporção de veículos a gasolina",
+      },
+      {
+        href: "../cidades-proporcao-flex/",
+        rotulo: "Cidades: proporção de veículos flex",
+      },
+      {
+        href: "../cidades-proporcao-diesel/",
+        rotulo: "Cidades: proporção de veículos a diesel",
+      },
+      {
+        href: "../cidades-proporcao-eletricos/",
+        rotulo: "Cidades: proporção de elétricos e híbridos",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-proporcao-gasolina") &&
+          !l.href.includes("estados-proporcao-gasolina") &&
+          !l.href.includes("cidades-proporcao-flex") &&
+          !l.href.includes("cidades-proporcao-diesel") &&
+          !l.href.includes("cidades-proporcao-eletricos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.gasolina ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% a gasolina")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/?metrica=pct&dim=combustivel&valor=gasolina",
+          rotulo: "Abrir mapa de proporção de veículos a gasolina →",
+        },
+      ],
+      destaquesTitulo:
+        "Top municípios por proporção de veículos a gasolina na frota",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        {
+          nome: "Cidades: proporção de gasolina",
+          url: canonical,
+        },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesProporcaoGasolina,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/combustivel/", rotulo: "Combustível" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/?metrica=pct&dim=combustivel&valor=gasolina",
+            rotulo: "Mapa (proporção de gasolina)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesProporcaoGasolina,
+      ),
+      faq,
+      datasetNome: `Cidades com maior proporção de veículos a gasolina no Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-proporcao-gasolina/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -17786,6 +18087,10 @@ export function gerarSeoEstatico({
         rotulo: "Estados: proporção de veículos a gasolina",
       },
       {
+        href: "../cidades-proporcao-gasolina/",
+        rotulo: "Cidades: proporção de veículos a gasolina",
+      },
+      {
         href: "../cidades-proporcao-diesel/",
         rotulo: "Cidades: proporção de veículos a diesel",
       },
@@ -17798,6 +18103,7 @@ export function gerarSeoEstatico({
           !l.href.includes("cidades-proporcao-flex") &&
           !l.href.includes("estados-proporcao-flex") &&
           !l.href.includes("estados-proporcao-gasolina") &&
+          !l.href.includes("cidades-proporcao-gasolina") &&
           !l.href.includes("cidades-proporcao-diesel") &&
           !l.href.includes("cidades-proporcao-eletricos"),
       ),
@@ -17956,6 +18262,10 @@ export function gerarSeoEstatico({
         rotulo: "Cidades: proporção de veículos flex",
       },
       {
+        href: "../cidades-proporcao-gasolina/",
+        rotulo: "Cidades: proporção de veículos a gasolina",
+      },
+      {
         href: "../cidades-proporcao-eletricos/",
         rotulo: "Cidades: proporção de elétricos e híbridos",
       },
@@ -17968,6 +18278,7 @@ export function gerarSeoEstatico({
           !l.href.includes("cidades-proporcao-diesel") &&
           !l.href.includes("estados-proporcao-diesel") &&
           !l.href.includes("cidades-proporcao-flex") &&
+          !l.href.includes("cidades-proporcao-gasolina") &&
           !l.href.includes("cidades-proporcao-eletricos") &&
           !l.href.includes("cidades-proporcao-caminhoes"),
       ),
@@ -18136,13 +18447,18 @@ export function gerarSeoEstatico({
         href: "../cidades-proporcao-diesel/",
         rotulo: "Cidades: proporção de veículos a diesel",
       },
+      {
+        href: "../cidades-proporcao-gasolina/",
+        rotulo: "Cidades: proporção de veículos a gasolina",
+      },
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("cidades-proporcao-eletricos") &&
           !l.href.includes("estados-proporcao-eletricos") &&
           !l.href.includes("cidades-veiculos-eletricos") &&
           !l.href.includes("cidades-proporcao-flex") &&
-          !l.href.includes("cidades-proporcao-diesel"),
+          !l.href.includes("cidades-proporcao-diesel") &&
+          !l.href.includes("cidades-proporcao-gasolina"),
       ),
       { href: "../../brasil/", rotulo: "Brasil" },
       { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
@@ -21377,6 +21693,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-proporcao-gasolina/",
         rotulo: "Estados: proporção de veículos a gasolina",
+      },
+      {
+        href: "../rankings/cidades-proporcao-gasolina/",
+        rotulo: "Cidades: proporção de veículos a gasolina",
       },
       {
         href: "../rankings/cidades-proporcao-flex/",
