@@ -22,7 +22,7 @@
  *   /rankings/estados-menos-carros/
  *   /rankings/estados-carros-exclusivos/
  *   /rankings/estados-carros-por-habitante/
- *   /rankings/estados-proporcao-carros/
+ *   /rankings/estados-proporcao-carros/  /rankings/cidades-proporcao-carros/
  *   /rankings/estados-veiculos-por-habitante/
  *   /rankings/cidades-veiculos-por-habitante/
  *   /rankings/cidades-mais-motos/  /rankings/motos-por-habitante/
@@ -1252,6 +1252,42 @@ export function topMunicipiosPorVeiculosPorHabitante(
       a.codigo.localeCompare(b.codigo),
   );
   return comTaxa.slice(0, topN);
+}
+
+/**
+ * Top N municípios pela participação de automóveis na frota
+ * (`AUTOMOVEL / TOTAL × 100`). Mesmo critério de
+ * `#/ranking/municipios?tipo=automovel&indicador=tipo-pct` em
+ * `src/ranking-municipios.ts` (preset de % de automóveis) — só a coluna
+ * AUTOMOVEL (não camioneta, utilitário nem frota total). Exige frota
+ * TOTAL > 0; ordenação por % decrescente (desempate estável: nome A–Z,
+ * depois código IBGE — igual à SPA e a
+ * {@link topMunicipiosPorProporcaoMotos} /
+ * {@link topMunicipiosPorProporcaoCaminhoes}).
+ */
+export function topMunicipiosPorProporcaoCarros(
+  lista,
+  topN = TOP_RANKINGS_ESPECIFICOS,
+) {
+  const comPct = [];
+  for (const c of lista) {
+    const total = Number(c.total) || 0;
+    if (total <= 0) continue;
+    const autos = Number(c.automoveis) || 0;
+    comPct.push({
+      ...c,
+      automoveis: autos,
+      total,
+      participacaoPct: (autos / total) * 100,
+    });
+  }
+  comPct.sort(
+    (a, b) =>
+      b.participacaoPct - a.participacaoPct ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo),
+  );
+  return comPct.slice(0, topN);
 }
 
 /**
@@ -2793,6 +2829,10 @@ export function linksRankingsEspecificos(profundidade = 1) {
       rotulo: "Estados: proporção de carros na frota",
     },
     {
+      href: `${prefix}cidades-proporcao-carros/`,
+      rotulo: "Cidades: proporção de carros na frota",
+    },
+    {
       href: `${prefix}estados-veiculos-por-habitante/`,
       rotulo: "Estados: veículos por habitante",
     },
@@ -3008,6 +3048,7 @@ export function secoesRankingsEspecificos(profundidade = 1) {
         "estados-menos-carros",
         "estados-carros-por-habitante",
         "estados-proporcao-carros",
+        "cidades-proporcao-carros",
         "estados-veiculos-por-habitante",
         "cidades-veiculos-por-habitante",
       ),
@@ -5997,6 +6038,8 @@ export function gerarSeoEstatico({
     topMunicipiosPorMotocicletasPorHabitante(municipiosFrota);
   const rankingCidadesVeiculosPorHab =
     topMunicipiosPorVeiculosPorHabitante(municipiosFrota);
+  const rankingCidadesProporcaoCarros =
+    topMunicipiosPorProporcaoCarros(municipiosFrota);
   const rankingCidadesProporcaoMotos =
     topMunicipiosPorProporcaoMotos(municipiosFrota);
   const rankingCidadesProporcaoCaminhoes =
@@ -14744,12 +14787,17 @@ export function gerarSeoEstatico({
         rotulo: "Cidades com mais carros",
       },
       {
+        href: "../cidades-proporcao-carros/",
+        rotulo: "Cidades: proporção de carros na frota",
+      },
+      {
         href: "../estados-proporcao-motos/",
         rotulo: "Estados: proporção de motos na frota",
       },
       ...linksRankingsEspecificos(2).filter(
         (l) =>
           !l.href.includes("estados-proporcao-carros") &&
+          !l.href.includes("cidades-proporcao-carros") &&
           !l.href.includes("estados-mais-carros") &&
           !l.href.includes("estados-carros-por-habitante") &&
           !l.href.includes("cidades-mais-carros") &&
@@ -14814,6 +14862,166 @@ export function gerarSeoEstatico({
     });
     escreverArquivo(
       join(dirDist, "rankings/estados-proporcao-carros/index.html"),
+      html,
+    );
+    pushUrl(canonical, "0.8");
+    nRankings += 1;
+  }
+
+  // ——— /rankings/cidades-proporcao-carros/ ———
+  {
+    // Não força `/cidade/<slug>/` via codigosExtra: o Top 50 de proporção
+    // concentra municípios fora do top de frota; a tabela usa
+    // `#/municipio/<cod>` quando não há página estática (igual ao
+    // fallback de crescimento / elétricos / proporção de motos).
+    const lista = rankingCidadesProporcaoCarros.map((c) => {
+      const slug = slugPorCodigo.get(c.codigo);
+      const temPagina = Boolean(slug && codigosComPaginaCidade.has(c.codigo));
+      return {
+        ...c,
+        slug: slug ?? null,
+        href: temPagina
+          ? `../../cidade/${slug}/`
+          : `../../#/municipio/${c.codigo}`,
+      };
+    });
+    const lider = lista[0];
+    const liderPctFmt = lider
+      ? formatarParticipacao(lider.participacaoPct)
+      : "";
+    const h1 = "Cidades com maior proporção de carros na frota do Brasil";
+    const lead = `Top ${formatarNumero(lista.length)} municípios ordenados pela participação de automóveis na frota total em ${competenciaRotulo} (SENATRAN). Mesmo critério do ranking interativo: proporção de automóveis na frota total — sem camionetas, utilitários nem outras categorias, com base apenas nos registros oficiais da SENATRAN.`;
+    const descricao = lider
+      ? `Cidades com maior proporção de carros na frota (${competenciaRotulo}): ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}%.`
+      : `Cidades com maior proporção de carros na frota do Brasil (${competenciaRotulo}, SENATRAN).`;
+    const canonical = `${URL_BASE}/rankings/cidades-proporcao-carros/`;
+    const titulo =
+      "Cidades com maior proporção de carros na frota do Brasil — Ranking SENATRAN | Quantos Carros";
+    const destaques = lista.map((c, i) => {
+      const pctFmt = formatarParticipacao(c.participacaoPct);
+      return {
+        rotulo: `${i + 1}. ${c.nome} (${c.uf})`,
+        total: c.automoveis,
+        quantidade: `${pctFmt}% · ${formatarNumero(c.automoveis)} carros · ${formatarNumero(c.total)} frota`,
+        href: c.href,
+      };
+    });
+    const faq = [
+      {
+        pergunta:
+          "Qual cidade tem a maior proporção de carros na frota do Brasil?",
+        resposta: lider
+          ? `Segundo a SENATRAN (${competenciaRotulo}), ${lider.nome} (${lider.uf}) lidera com ${liderPctFmt}% de automóveis na frota (${formatarNumero(lider.automoveis)} automóveis em ${formatarNumero(lider.total)} veículos).`
+          : "Consulte o ranking de municípios do Quantos Carros.",
+      },
+      {
+        pergunta:
+          "Como o Quantos Carros calcula a proporção de carros na frota por município?",
+        resposta: `Usamos exatamente o mesmo critério do ranking interativo: divisão dos automóveis pela frota total SENATRAN do município (${competenciaRotulo}), multiplicada por 100. Camionetas, utilitários e demais categorias não entram no numerador. Não cruzamos com população IBGE nem com outras fontes.`,
+      },
+      {
+        pergunta: "O ranking inclui camionetas e utilitários?",
+        resposta:
+          "Não. Só os automóveis entram no numerador — o mesmo recorte do ranking interativo de proporção de carros. Camioneta, utilitário e outras categorias ficam de fora.",
+      },
+      {
+        pergunta:
+          "Por que municípios pequenos podem liderar o ranking de proporção de carros?",
+        resposta:
+          "A participação é percentual sobre a frota total do próprio município. Bases menores podem concentrar automóveis e gerar percentuais altos. No painel interativo é possível filtrar por população e UF.",
+      },
+      {
+        pergunta:
+          "Posso abrir o ranking interativo de municípios por proporção de carros?",
+        resposta:
+          "Sim. Use o botão Abrir ranking interativo de proporção de carros por município.",
+      },
+    ];
+    const linksOutrosRankCidadesProporcaoCarros = [
+      { href: "../", rotulo: "Hub de rankings" },
+      {
+        href: "../estados-proporcao-carros/",
+        rotulo: "Estados: proporção de carros na frota",
+      },
+      {
+        href: "../cidades-mais-carros/",
+        rotulo: "Cidades com mais carros",
+      },
+      {
+        href: "../carros-por-habitante/",
+        rotulo: "Carros por habitante",
+      },
+      {
+        href: "../cidades-proporcao-motos/",
+        rotulo: "Cidades: proporção de motos na frota",
+      },
+      ...linksRankingsEspecificos(2).filter(
+        (l) =>
+          !l.href.includes("cidades-proporcao-carros") &&
+          !l.href.includes("estados-proporcao-carros") &&
+          !l.href.includes("cidades-mais-carros") &&
+          !l.href.includes("carros-por-habitante") &&
+          !l.href.includes("cidades-proporcao-motos"),
+      ),
+      { href: "../../brasil/", rotulo: "Brasil" },
+      { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+      { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+    ];
+    const html = montarHtmlPagina({
+      profundidade: 2,
+      titulo,
+      descricao,
+      canonical,
+      h1,
+      lead,
+      total: lider?.total ?? 0,
+      valorNumeroTexto: liderPctFmt ? `${liderPctFmt}%` : undefined,
+      rotuloNumero: lider
+        ? rotuloKpiPrimeiroColocado(lider.nome, lider.uf, "% de carros")
+        : "Total de veículos",
+      competenciaRotulo,
+      fonteNome,
+      fonteUrl,
+      ctas: [
+        {
+          href: "../../#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
+          rotulo:
+            "Abrir ranking interativo de proporção de carros por município →",
+        },
+      ],
+      destaquesTitulo: "Top municípios por participação de automóveis na frota",
+      destaques,
+      breadcrumb: [
+        breadcrumbInicio(),
+        { nome: "Rankings", url: `${URL_BASE}/rankings/` },
+        { nome: "Cidades: proporção de carros", url: canonical },
+      ],
+      secoesExtra: [
+        {
+          titulo: "Outros rankings",
+          links: linksOutrosRankCidadesProporcaoCarros,
+        },
+      ],
+      links: linksRodapeSemDuplicarSecao(
+        [
+          { href: "../", rotulo: "Rankings" },
+          { href: "../../brasil/", rotulo: "Brasil" },
+          {
+            href: "../../#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
+            rotulo: "Painel de municípios (proporção de carros)",
+          },
+          { href: "../../exclusivos/carros/", rotulo: "Carros exclusivos" },
+          { href: "../../exclusivos/motos/", rotulo: "Motos exclusivas" },
+        ],
+        linksOutrosRankCidadesProporcaoCarros,
+      ),
+      faq,
+      datasetNome: `Cidades com maior proporção de carros na frota do Brasil (${competenciaRotulo})`,
+      datasetDescricao: descricao,
+      temporalCoverage: mes,
+    });
+    escreverArquivo(
+      join(dirDist, "rankings/cidades-proporcao-carros/index.html"),
       html,
     );
     pushUrl(canonical, "0.8");
@@ -21826,6 +22034,10 @@ export function gerarSeoEstatico({
       {
         href: "../rankings/estados-proporcao-carros/",
         rotulo: "Estados: proporção de carros na frota",
+      },
+      {
+        href: "../rankings/cidades-proporcao-carros/",
+        rotulo: "Cidades: proporção de carros na frota",
       },
       {
         href: "../rankings/estados-veiculos-por-habitante/",

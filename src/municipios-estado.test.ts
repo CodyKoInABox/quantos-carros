@@ -18,11 +18,13 @@ import {
   INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT,
   INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT,
   INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA,
+  INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT,
   ORD_DIESEL_PCT_MUNICIPIOS_LUGAR_PADRAO,
   ORD_ELETRICOS_PCT_MUNICIPIOS_LUGAR_PADRAO,
   ORD_FLEX_PCT_MUNICIPIOS_LUGAR_PADRAO,
   ORD_GASOLINA_PCT_MUNICIPIOS_LUGAR_PADRAO,
   ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO,
+  ORD_TIPO_PCT_MUNICIPIOS_LUGAR_PADRAO,
   ROTULO_COLUNA_DIESEL_PCT_MUNICIPIOS_LUGAR,
   ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR,
   ROTULO_COLUNA_FLEX_PCT_MUNICIPIOS_LUGAR,
@@ -58,6 +60,7 @@ import {
   formatarFlexPctMunicipioEstado,
   formatarGasolinaPctMunicipioEstado,
   formatarIdadeMediaMunicipioEstado,
+  formatarTipoPctMunicipioEstado,
   gasolinaPctPorMunicipio,
   atalhoCompararTopMunicipios,
   hashMunicipiosLugar,
@@ -68,6 +71,7 @@ import {
   htmlCelulaFlexPctMunicipioEstado,
   htmlCelulaGasolinaPctMunicipioEstado,
   htmlCelulaIdadeMediaMunicipioEstado,
+  htmlCelulaTipoPctMunicipioEstado,
   htmlCelulaValorMunicipioEstado,
   htmlComUfBlocosMais,
   htmlLinhasMunicipiosEstadoDieselPct,
@@ -75,6 +79,7 @@ import {
   htmlLinhasMunicipiosEstadoFlexPct,
   htmlLinhasMunicipiosEstadoGasolinaPct,
   htmlLinhasMunicipiosEstadoIdadeMedia,
+  htmlLinhasMunicipiosEstadoTipoPct,
   htmlNomeMunicipioLugar,
   idadeMediaPorMunicipio,
   larguraBarraMunicipioEstado,
@@ -84,8 +89,10 @@ import {
   lerDirecaoValorFlexPctMunicipiosLugar,
   lerDirecaoValorGasolinaPctMunicipiosLugar,
   lerDirecaoValorIdadeMediaMunicipiosLugar,
+  lerDirecaoValorTipoPctMunicipiosLugar,
   lerIndicadorMunicipiosLugar,
   lerOrdMunicipiosLugar,
+  lerTipoMunicipiosLugar,
   limiteInicialMunicipios,
   linkCompararTopMunicipios,
   mapaPosicoesAtivasMunicipios,
@@ -97,6 +104,7 @@ import {
   maxLiderGasolinaPctMunicipios,
   maxLiderIdadeMediaMunicipios,
   maxLiderOrdenacaoMunicipios,
+  maxLiderTipoPctMunicipios,
   nomeArquivoCsvMunicipiosEstado,
   opcoesSeletorOrdemMunicipiosEstado,
   partirUfBlocosVisivel,
@@ -106,6 +114,7 @@ import {
   ordenarMunicipiosPorFlexPct,
   ordenarMunicipiosPorGasolinaPct,
   ordenarMunicipiosPorIdadeMedia,
+  ordenarMunicipiosPorTipoPct,
   pathMunicipiosLugar,
   prepararMunicipiosEstado,
   prepararMunicipiosEstadoDieselPct,
@@ -113,6 +122,11 @@ import {
   prepararMunicipiosEstadoFlexPct,
   prepararMunicipiosEstadoGasolinaPct,
   prepararMunicipiosEstadoIdadeMedia,
+  prepararMunicipiosEstadoTipoPct,
+  rotuloColunaTipoPctMunicipiosLugar,
+  rotuloIndicadorTipoPctMunicipiosLugar,
+  tipoMunicipiosLugarValido,
+  tipoPctPorMunicipio,
   proximoLimiteMunicipios,
   resumirMunicipiosEstado,
   rotuloBotaoMaisMunicipios,
@@ -539,6 +553,54 @@ describe("#N na ordenação ativa (indicador / coluna)", () => {
     expect([...pos.entries()]).toEqual(
       ordenados.map((m, i) => [m.codigo, i + 1]),
     );
+  });
+
+  it("tipo-pct: #1/#2/#3 acompanham o ranking do tipo (não a frota)", () => {
+    // Frota: SP #1; tipo-pct desc: Campinas 50 → #1, Guarulhos 30 → #2, SP 15 → #3.
+    const pcts = new Map<string, number | null>([
+      ["3550308", 15],
+      ["3518800", 30],
+      ["3509502", 50],
+      ["3549904", 8],
+      ["3500105", null],
+      ["3552205", 12],
+    ]);
+    const pos = mapaPosicoesAtivasMunicipios(lista, {
+      valores: pcts,
+      crescente: false,
+    });
+    expect(pos.get("3509502")).toBe(1);
+    expect(pos.get("3518800")).toBe(2);
+    expect(pos.get("3550308")).toBe(3);
+
+    const ordenados = ordenarMunicipiosPorTipoPct(lista, pcts, false);
+    expect(ordenados.slice(0, 3).map((x) => x.nome)).toEqual([
+      "Campinas",
+      "Guarulhos",
+      "São Paulo",
+    ]);
+    const html = htmlLinhasMunicipiosEstadoTipoPct(
+      ordenados.slice(0, 3),
+      pos,
+      pcts,
+      maxLiderTipoPctMunicipios(lista, pcts),
+      false,
+      "% de carros",
+    );
+    expect(html).toContain("#1");
+    expect(html).toContain("#2");
+    expect(html).toContain("#3");
+    expect(html.indexOf("#1")).toBeLessThan(html.indexOf("Campinas"));
+    expect(html.indexOf("Campinas")).toBeLessThan(html.indexOf("#2"));
+
+    // Busca preserva ranks do ranking completo tipo-pct.
+    const filtrados = prepararMunicipiosEstadoTipoPct(
+      lista,
+      "sao",
+      pcts,
+      false,
+    );
+    expect(filtrados.map((x) => pos.get(x.codigo))).toEqual([3, 5]);
   });
 });
 
@@ -3715,5 +3777,315 @@ describe("indicador=gasolina-pct em #/estado/<UF>", () => {
         direcaoValor: "desc",
       }),
     ).toBe(mg);
+  });
+});
+
+describe("indicador=tipo-pct em #/estado/<UF>", () => {
+  const metaFrota = lerJson<{ mes_referencia: string }>(
+    "../public/data/meta.json",
+  );
+  const frota = lerJson<{
+    colunas: string[];
+    municipios: Record<string, number[]>;
+  }>(`../public/data/frota/${metaFrota.mes_referencia}.json`);
+
+  it("padrão de ord alinha a ORD_RANKING_MUNICIPIOS_PADRAO (valor desc)", () => {
+    expect(ORD_TIPO_PCT_MUNICIPIOS_LUGAR_PADRAO).toEqual({
+      coluna: "valor",
+      direcao: "desc",
+    });
+    expect(ORD_TIPO_PCT_MUNICIPIOS_LUGAR_PADRAO).toEqual(
+      ORD_RANKING_MUNICIPIOS_PADRAO,
+    );
+    expect(ORD_TIPO_PCT_MUNICIPIOS_LUGAR_PADRAO).toEqual(
+      ORD_DIESEL_PCT_MUNICIPIOS_LUGAR_PADRAO,
+    );
+    expect(INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT).toBe("tipo-pct");
+    expect(rotuloColunaTipoPctMunicipiosLugar("automovel")).toBe("% de carros");
+    expect(rotuloColunaTipoPctMunicipiosLugar("motocicleta")).toBe(
+      "% de motos",
+    );
+    expect(rotuloColunaTipoPctMunicipiosLugar("caminhao")).toBe(
+      "% de caminhões",
+    );
+    expect(rotuloIndicadorTipoPctMunicipiosLugar("automovel")).toBe(
+      "Carros (%)",
+    );
+    expect(tipoMunicipiosLugarValido("automovel")).toBe("automovel");
+    expect(tipoMunicipiosLugarValido("total")).toBeNull();
+    expect(tipoMunicipiosLugarValido("")).toBeNull();
+  });
+
+  it("lê indicador só com tipo válido; tipo=total / ausente / inválido → null", () => {
+    expect(
+      lerIndicadorMunicipiosLugar(
+        "#/estado/SP?tipo=automovel&indicador=tipo-pct",
+      ),
+    ).toBe("tipo-pct");
+    expect(
+      lerTipoMunicipiosLugar("#/estado/SP?tipo=automovel&indicador=tipo-pct"),
+    ).toBe("automovel");
+    expect(
+      lerIndicadorMunicipiosLugar(
+        "#/estado/PI?tipo=motocicleta&indicador=tipo-pct&ord=valor-asc",
+      ),
+    ).toBe("tipo-pct");
+    expect(
+      lerTipoMunicipiosLugar("#/estado/MT?tipo=caminhao&indicador=tipo-pct"),
+    ).toBe("caminhao");
+    expect(
+      lerIndicadorMunicipiosLugar("#/estado/SP?indicador=tipo-pct"),
+    ).toBeNull();
+    expect(
+      lerIndicadorMunicipiosLugar("#/estado/SP?tipo=total&indicador=tipo-pct"),
+    ).toBeNull();
+    expect(
+      lerIndicadorMunicipiosLugar("#/estado/SP?tipo=nave&indicador=tipo-pct"),
+    ).toBeNull();
+    expect(
+      lerIndicadorMunicipiosLugar(
+        "#/regiao/sul?tipo=automovel&indicador=tipo-pct",
+      ),
+    ).toBeNull();
+
+    expect(
+      lerDirecaoValorTipoPctMunicipiosLugar(
+        "#/estado/SP?tipo=automovel&indicador=tipo-pct",
+      ),
+    ).toBe("desc");
+    expect(
+      lerDirecaoValorTipoPctMunicipiosLugar(
+        "#/estado/SP?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
+      ),
+    ).toBe("asc");
+  });
+
+  it("hash e sincronizarUrl gravam tipo= + indicador=tipo-pct e ord=valor-*", () => {
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "SP" }, "", "#/estado/SP", {
+        indicador: "tipo-pct",
+        tipo: "automovel",
+      }),
+    ).toBe("#/estado/SP?tipo=automovel&indicador=tipo-pct");
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "pi" }, "", "", {
+        indicador: "tipo-pct",
+        tipo: "motocicleta",
+        direcaoValor: "asc",
+      }),
+    ).toBe("#/estado/PI?tipo=motocicleta&indicador=tipo-pct&ord=valor-asc");
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "MT" }, "", "", {
+        indicador: "tipo-pct",
+        tipo: "caminhao",
+        direcaoValor: "desc",
+      }),
+    ).toBe("#/estado/MT?tipo=caminhao&indicador=tipo-pct");
+    // Sem tipo válido → limpa e volta ao hub.
+    expect(
+      hashMunicipiosLugar({ tipo: "estado", uf: "SP" }, "", "#/estado/SP", {
+        indicador: "tipo-pct",
+        tipo: "total",
+      }),
+    ).toBe("#/estado/SP");
+    // Sai de tipo-pct → remove tipo e indicador.
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "",
+        "#/estado/SP?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
+        { indicador: null, ord: "total" },
+      ),
+    ).toBe("#/estado/SP");
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "",
+        "#/estado/SP?tipo=automovel&indicador=tipo-pct",
+        { indicador: "diesel-pct", direcaoValor: "desc" },
+      ),
+    ).toBe("#/estado/SP?indicador=diesel-pct");
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "santos",
+        "#/estado/SP?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
+      ),
+    ).toBe(
+      "#/estado/SP?tipo=automovel&indicador=tipo-pct&ord=valor-asc&q=santos",
+    );
+
+    const calls: string[] = [];
+    const hash = sincronizarUrlMunicipiosLugar(
+      { tipo: "estado", uf: "PR" },
+      "",
+      {
+        hashAtual: "#/estado/PR",
+        replaceState: (_d, _u, url) => {
+          calls.push(url);
+        },
+        indicador: "tipo-pct",
+        tipo: "automovel",
+        direcaoValor: "asc",
+      },
+    );
+    expect(hash).toBe(
+      "#/estado/PR?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
+    );
+    expect(calls).toEqual([
+      "#/estado/PR?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
+    ]);
+  });
+
+  it("tipoPctPorMunicipio: (qtdTipo / TOTAL) * 100; total ≤ 0 → null", () => {
+    const pcts = tipoPctPorMunicipio(frota, "automovel");
+    expect(pcts.size).toBeGreaterThan(5000);
+    const iTotal = frota.colunas.indexOf("TOTAL");
+    const iAuto = frota.colunas.indexOf("AUTOMOVEL");
+    const linha = frota.municipios["3550308"]!;
+    const esperado = (linha[iAuto]! / linha[iTotal]!) * 100;
+    expect(pcts.get("3550308")).toBe(esperado);
+    expect(esperado).toBeGreaterThan(40);
+    expect(esperado).toBeLessThan(90);
+
+    const motos = tipoPctPorMunicipio(frota, "motocicleta");
+    const iMoto = frota.colunas.indexOf("MOTOCICLETA");
+    expect(motos.get("3550308")).toBe((linha[iMoto]! / linha[iTotal]!) * 100);
+
+    expect(tipoPctPorMunicipio(frota, "total").size).toBe(0);
+    expect(tipoPctPorMunicipio(frota, "nave").size).toBe(0);
+  });
+
+  it("ordenar: valor-desc = maior % primeiro; valor-asc = menor %", () => {
+    const pcts = new Map<string, number | null>([
+      ["3550308", 62.1], // São Paulo
+      ["3509502", 71.5], // Campinas — maior %
+      ["3518800", 48.2], // Guarulhos — menor %
+      ["3500105", null], // Adamantina — sem dado
+    ]);
+    const base = lista.filter((x) => pcts.has(x.codigo));
+
+    const maiorPrimeiro = ordenarMunicipiosPorTipoPct(base, pcts, false);
+    expect(maiorPrimeiro.map((x) => x.nome)).toEqual([
+      "Campinas",
+      "São Paulo",
+      "Guarulhos",
+      "Adamantina",
+    ]);
+
+    const menorPrimeiro = ordenarMunicipiosPorTipoPct(base, pcts, true);
+    expect(menorPrimeiro.map((x) => x.nome)).toEqual([
+      "Guarulhos",
+      "São Paulo",
+      "Campinas",
+      "Adamantina",
+    ]);
+
+    const prepDesc = prepararMunicipiosEstadoTipoPct(base, "", pcts, false);
+    expect(prepDesc[0]!.nome).toBe("Campinas");
+    const prepAsc = prepararMunicipiosEstadoTipoPct(base, "paulo", pcts, true);
+    expect(prepAsc.map((x) => x.nome)).toEqual(["São Paulo"]);
+  });
+
+  it("formata % em pt-BR (2 casas, piso < 0,01%) e fallback –", () => {
+    expect(formatarTipoPctMunicipioEstado(63.54)).toBe("63,54%");
+    expect(formatarTipoPctMunicipioEstado(0)).toBe("0,00%");
+    expect(formatarTipoPctMunicipioEstado(0.004)).toBe("< 0,01%");
+    expect(formatarTipoPctMunicipioEstado(null)).toBe("–");
+    expect(formatarTipoPctMunicipioEstado(undefined)).toBe("–");
+  });
+
+  it("renderiza coluna % de carros / % de motos (rótulo mobile + aria-sort)", () => {
+    const pcts = new Map<string, number | null>([
+      ["3550308", 63.54],
+      ["3509502", null],
+    ]);
+    const linhas = [
+      m("3550308", "São Paulo", 800, 1000),
+      m("3509502", "Campinas", 300, 500),
+    ];
+    const pos = mapaPosicoesOficiaisMunicipios(linhas);
+    const max = maxLiderTipoPctMunicipios(linhas, pcts);
+    expect(max).toBe(63.54);
+
+    const rotuloCarros = rotuloColunaTipoPctMunicipiosLugar("automovel");
+    expect(rotuloCarros).toBe("% de carros");
+    const cel = htmlCelulaTipoPctMunicipioEstado(63.54, max, rotuloCarros);
+    expect(cel).toContain("63,54%");
+    expect(cel).toContain('data-rotulo="% de carros"');
+    expect(cel).toContain("rm-barra-inline");
+
+    const sem = htmlCelulaTipoPctMunicipioEstado(null, max, rotuloCarros);
+    expect(sem).toContain("–");
+    expect(sem).not.toContain("rm-barra-inline");
+
+    const html = htmlLinhasMunicipiosEstadoTipoPct(
+      linhas,
+      pos,
+      pcts,
+      max,
+      false,
+      rotuloCarros,
+    );
+    expect(html).toContain("São Paulo");
+    expect(html).toContain("63,54%");
+    expect(html).toContain('data-rotulo="% de carros"');
+    expect(html).toContain(
+      `data-rotulo="${ROTULO_FROTA_TOTAL_MUNICIPIOS_LUGAR}"`,
+    );
+    expect(html).toContain('data-rotulo="Frota total">800<');
+    expect(html).toContain('data-rotulo="Por 1.000 hab."');
+    expect(html).toContain('data-rotulo="População"');
+    const idxPct = html.indexOf('data-rotulo="% de carros"');
+    const idxFrota = html.indexOf('data-rotulo="Frota total"');
+    expect(idxPct).toBeGreaterThan(-1);
+    expect(idxFrota).toBeGreaterThan(idxPct);
+
+    const rotuloMotos = rotuloColunaTipoPctMunicipiosLugar("motocicleta");
+    const htmlMotos = htmlLinhasMunicipiosEstadoTipoPct(
+      linhas,
+      pos,
+      pcts,
+      max,
+      false,
+      rotuloMotos,
+    );
+    expect(htmlMotos).toContain('data-rotulo="% de motos"');
+    // Rótulos curtos cabem em cartão mobile ~390px (sem overflow horizontal).
+    expect(rotuloCarros.length).toBeLessThanOrEqual(20);
+    expect(rotuloMotos.length).toBeLessThanOrEqual(20);
+
+    expect(ariaSortMunicipiosEstadoComIndicador("indicador", "desc")).toBe(
+      "descending",
+    );
+    expect(ariaSortMunicipiosEstadoComIndicador("indicador", "asc")).toBe(
+      "ascending",
+    );
+    expect(ariaSortMunicipiosEstadoComIndicador("nome", "asc")).toBe("none");
+    expect(ariaSortMunicipiosEstadoComIndicador("total", "desc")).toBe("none");
+
+    const opcoes = opcoesSeletorOrdemMunicipiosEstado(true, "automovel");
+    expect(opcoes.map((o) => o.valor)).toContain("tipo-pct");
+    expect(opcoes.find((o) => o.valor === "tipo-pct")?.rotulo).toBe(
+      "Carros (%)",
+    );
+    expect(opcoes[0]!.valor).toBe("total");
+    expect(opcoes[1]!.valor).toBe("tipo-pct");
+    expect(
+      opcoesSeletorOrdemMunicipiosEstado(true).map((o) => o.valor),
+    ).not.toContain("tipo-pct");
+  });
+
+  it("página do estado reconhece tipo-pct + frota (wiring)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-regiao-estado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT");
+    expect(pagina).toContain("tipoPctPorMunicipio");
+    expect(pagina).toContain("htmlLinhasMunicipiosEstadoTipoPct");
+    expect(pagina).toContain("lerTipoMunicipiosLugar");
+    expect(pagina).toContain("rotuloColunaTipoPctMunicipiosLugar");
+    expect(pagina).toContain("c.dados.frota");
   });
 });

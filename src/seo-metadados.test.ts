@@ -1556,6 +1556,22 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     );
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-carros/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-carros/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
         tipoRanking: "caminhao",
         indicadorRanking: "tipo-pct",
       }),
@@ -1693,6 +1709,20 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "idade-media",
         rankingOrdemDesc: true,
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
         rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
@@ -1912,6 +1942,18 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/estados?indicador=motos-pct&regiao=sudeste",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?tipo=automovel&indicador=tipo-pct&regiao=sul",
         "territorio",
       ),
     ).toBe(true);
@@ -2666,6 +2708,60 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
       "menos motos",
     );
     expect(
+      comparativoRankingTerritorioSeo("tipo-pct", "automovel", false),
+    ).toMatch(/maior % de carros na frota/);
+    expect(
+      comparativoRankingTerritorioSeo("tipo-pct", "automovel", true),
+    ).toMatch(/menor proporção de carros/);
+    expect(
+      tituloRankingTerritorioBusca("estados", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de carros na frota/i);
+    expect(
+      tituloRankingTerritorioBusca("municipios", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de carros na frota/i);
+    expect(
+      descricaoRankingTerritorioBusca("estados", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de carros na frota|participação do tipo SENATRAN/i);
+    expect(
+      hashRankingTerritorioSeo("#/ranking/estados", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe("#/ranking/estados?tipo=automovel&indicador=tipo-pct");
+    expect(
+      hashRankingTerritorioSeo("#/ranking/municipios", {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe("#/ranking/municipios?tipo=automovel&indicador=tipo-pct");
+    expect(
+      frasesSeoPorRota(lerRota("#/ranking/estados"), {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatchObject({
+      hash: "#/ranking/estados?tipo=automovel&indicador=tipo-pct",
+      url: "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-carros/",
+    });
+    expect(
+      frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatchObject({
+      hash: "#/ranking/municipios?tipo=automovel&indicador=tipo-pct",
+      url: "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-carros/",
+    });
+    expect(
       comparativoRankingTerritorioSeo("tipo-pct", "caminhao", true),
     ).toMatch(/menor proporção de caminhões/);
   });
@@ -3358,7 +3454,7 @@ describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct|di
   const urlSp = "https://codykoinabox.github.io/quantos-carros/estado/sp/";
   const hubSp = frasesSeoPorRota(lerRota("#/estado/SP"));
 
-  it("indicadorMunicipiosEstadoSeoValido aceita idade-media, eletricos-pct, diesel-pct, flex-pct e gasolina-pct", () => {
+  it("indicadorMunicipiosEstadoSeoValido aceita idade-media, eletricos-pct, diesel-pct, flex-pct, gasolina-pct e tipo-pct", () => {
     expect(indicadorMunicipiosEstadoSeoValido("idade-media")).toBe(
       "idade-media",
     );
@@ -3370,6 +3466,7 @@ describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct|di
     expect(indicadorMunicipiosEstadoSeoValido("gasolina-pct")).toBe(
       "gasolina-pct",
     );
+    expect(indicadorMunicipiosEstadoSeoValido("tipo-pct")).toBe("tipo-pct");
     expect(indicadorMunicipiosEstadoSeoValido("IDADE-MEDIA")).toBe(
       "idade-media",
     );
@@ -3378,6 +3475,7 @@ describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct|di
     expect(indicadorMunicipiosEstadoSeoValido("GASOLINA-PCT")).toBe(
       "gasolina-pct",
     );
+    expect(indicadorMunicipiosEstadoSeoValido("TIPO-PCT")).toBe("tipo-pct");
     expect(indicadorMunicipiosEstadoSeoValido("crescimento")).toBeNull();
     expect(indicadorMunicipiosEstadoSeoValido("total")).toBeNull();
     expect(indicadorMunicipiosEstadoSeoValido("")).toBeNull();
@@ -3648,6 +3746,81 @@ describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct|di
     expect(asc.ogTitle).toBe(asc.titulo);
     expect(asc.ogDescription).toBe(asc.descricao);
     expect(asc.titulo).not.toBe(padrao.titulo);
+  });
+
+  it("tipo-pct: padrão/desc = maior % de carros/motos; asc = menor; sem tipo → hub", () => {
+    const padrao = frasesSeoPorRota(lerRota("#/estado/SP"), {
+      indicadorMunicipiosEstado: "tipo-pct",
+      tipoMunicipiosEstado: "automovel",
+      nomeEstado: "São Paulo",
+    });
+    expect(padrao.titulo).toMatch(/carros/i);
+    expect(padrao.titulo).toMatch(/%|proporção/i);
+    expect(padrao.titulo).not.toMatch(/menor/i);
+    expect(padrao.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(padrao.descricao).toMatch(/carros/i);
+    expect(padrao.descricao).toMatch(/maior|proporção|participação/i);
+    expect(padrao.hash).toBe("#/estado/SP?tipo=automovel&indicador=tipo-pct");
+    expect(padrao.url).toBe(urlSp);
+    expect(padrao.ogTitle).toBe(padrao.titulo);
+
+    const asc = frasesSeoPorRota(lerRota("#/estado/SP"), {
+      indicadorMunicipiosEstado: "tipo-pct",
+      tipoMunicipiosEstado: "automovel",
+      municipiosEstadoOrdemAsc: true,
+      nomeEstado: "São Paulo",
+    });
+    expect(asc.titulo).toMatch(/menor|proporção|%/i);
+    expect(asc.titulo).toMatch(/carros/i);
+    expect(asc.hash).toBe(
+      "#/estado/SP?tipo=automovel&indicador=tipo-pct&ord=valor-asc",
+    );
+    expect(asc.url).toBe(urlSp);
+
+    const motos = frasesSeoPorRota(lerRota("#/estado/PI"), {
+      indicadorMunicipiosEstado: "tipo-pct",
+      tipoMunicipiosEstado: "motocicleta",
+      nomeEstado: "Piauí",
+    });
+    expect(motos.titulo).toMatch(/motos/i);
+    expect(motos.hash).toBe("#/estado/PI?tipo=motocicleta&indicador=tipo-pct");
+    expect(motos.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/pi/",
+    );
+
+    // Sem tipo válido → título/hash de hub (não personaliza).
+    expect(
+      tituloMunicipiosEstadoBusca("SP", {
+        indicadorMunicipiosEstado: "tipo-pct",
+      }),
+    ).toBeNull();
+    expect(
+      tituloMunicipiosEstadoBusca("SP", {
+        indicadorMunicipiosEstado: "tipo-pct",
+        tipoMunicipiosEstado: "total",
+      }),
+    ).toBeNull();
+    expect(
+      hashEstadoMunicipiosSeo("SP", {
+        indicadorMunicipiosEstado: "tipo-pct",
+      }),
+    ).toBe("#/estado/SP");
+    expect(
+      filtrosMunicipiosEstadoDoHash("#/estado/SP?indicador=tipo-pct"),
+    ).toEqual({});
+    expect(
+      filtrosMunicipiosEstadoDoHash(
+        "#/estado/SP?tipo=total&indicador=tipo-pct",
+      ),
+    ).toEqual({});
+    expect(
+      filtrosMunicipiosEstadoDoHash(
+        "#/estado/SP?tipo=automovel&indicador=tipo-pct",
+      ),
+    ).toEqual({
+      indicadorMunicipiosEstado: "tipo-pct",
+      tipoMunicipiosEstado: "automovel",
+    });
   });
 
   it("filtrosMunicipiosEstadoDoHash / metaPorRota derivam do hash SPA", () => {
