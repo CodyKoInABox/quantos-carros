@@ -1853,6 +1853,15 @@ describe("seo-meta — metadados por rota", () => {
         titulo: /motos/i,
         anti: /menor/i,
       },
+      {
+        hash: "#/estado/SP?tipo=caminhonete&indicador=tipo-pct",
+        titulo: /caminhonetes/i,
+        anti: /menor/i,
+      },
+      {
+        hash: "#/estado/SP?tipo=caminhonete&indicador=tipo-pct&ord=valor-asc",
+        titulo: /menor|proporção|%/i,
+      },
     ];
 
     for (const c of casos) {
@@ -2208,6 +2217,18 @@ describe("seo-meta — metadados por rota", () => {
         titulo: /% de caminhões na frota/i,
         descricao: /% de caminhões na frota/i,
         url: URL_CANONICA + "rankings/cidades-proporcao-caminhoes/",
+      },
+      {
+        hash: "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct",
+        titulo: /% de caminhonetes na frota/i,
+        descricao: /% de caminhonetes na frota/i,
+        url: URL_CANONICA + "rankings/estados-proporcao-caminhonetes/",
+      },
+      {
+        hash: "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct",
+        titulo: /% de caminhonetes na frota/i,
+        descricao: /% de caminhonetes na frota/i,
+        url: URL_CANONICA + "rankings/cidades-proporcao-caminhonetes/",
       },
     ];
 
@@ -3318,6 +3339,57 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/% de caminhões na frota/i);
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "#/ranking/municipios?tipo=caminhao&indicador=tipo-pct",
+    );
+
+    // tipo-pct caminhonete sem filtro → página estática; com recorte → hash SPA.
+    // ord=valor-asc (como nos irmãos tipo-pct) mantém canonical em hash SPA.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct",
+    });
+    expect(doc.title).toMatch(/% de caminhonetes na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-caminhonetes/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct&regiao=sul",
+    });
+    expect(doc.title).toMatch(/% de caminhonetes na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct&ord=valor-asc",
+    });
+    expect(doc.title).toMatch(/menor proporção de caminhonetes/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct",
+    });
+    expect(doc.title).toMatch(/% de caminhonetes na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/cidades-proporcao-caminhonetes/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct&uf=sp",
+    });
+    expect(doc.title).toMatch(/% de caminhonetes na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct&ord=valor-asc",
+    });
+    expect(doc.title).toMatch(/menor proporção de caminhonetes/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct",
     );
 
     // Frota total crescente (`ord=valor-asc`) → *-menos-carros + “menos”;
@@ -4706,6 +4778,34 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     ]);
     expect(caminhoesPctMun?.at(-1)?.url).toBe(
       URL_CANONICA + "rankings/cidades-proporcao-caminhoes/",
+    );
+
+    const caminhonetesPctEst = breadcrumbPorRota(
+      lerRota("#/ranking/estados?tipo=caminhonete&indicador=tipo-pct"),
+      { hash: "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct" },
+    );
+    expect(caminhonetesPctEst?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Estados",
+      "% de caminhonetes",
+    ]);
+    expect(caminhonetesPctEst?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-caminhonetes/",
+    );
+
+    const caminhonetesPctMun = breadcrumbPorRota(
+      lerRota("#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct"),
+      { hash: "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct" },
+    );
+    expect(caminhonetesPctMun?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Municípios",
+      "% de caminhonetes",
+    ]);
+    expect(caminhonetesPctMun?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/cidades-proporcao-caminhonetes/",
     );
 
     const menosCarros = breadcrumbPorRota(

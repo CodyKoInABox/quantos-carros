@@ -1586,6 +1586,22 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-caminhoes/",
     );
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-caminhonetes/",
+    );
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-caminhonetes/",
+    );
     // Frota total crescente (`ord=valor-asc`) → *-menos-carros.
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
@@ -1740,6 +1756,20 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         rankingFiltroExtra: true,
       }),
     ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+        rankingFiltroExtra: true,
+      }),
+    ).toBeUndefined();
     // tipo-pct de outros tipos ainda sem página estática.
     expect(
       urlCanonicoRankingTerritorioSeo("municipios", {
@@ -1758,6 +1788,35 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
       urlCanonicoRankingTerritorioSeo("municipios", {
         rankingOrdemAsc: true,
         tipoRanking: "caminhao",
+      }),
+    ).toBeUndefined();
+    // tipo-pct + ord=valor-asc → SPA (igual aos irmãos automovel/caminhão).
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        rankingOrdemAsc: true,
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("municipios", {
+        rankingOrdemAsc: true,
+        tipoRanking: "automovel",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBeUndefined();
+    expect(
+      urlCanonicoRankingTerritorioSeo("estados", {
+        rankingOrdemAsc: true,
+        tipoRanking: "caminhao",
+        indicadorRanking: "tipo-pct",
       }),
     ).toBeUndefined();
     expect(
@@ -1966,6 +2025,18 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     expect(
       rankingFiltroExtraDoHash(
         "#/ranking/estados?tipo=caminhao&indicador=tipo-pct&regiao=sul",
+        "territorio",
+      ),
+    ).toBe(true);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct",
+        "territorio",
+      ),
+    ).toBe(false);
+    expect(
+      rankingFiltroExtraDoHash(
+        "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct&regiao=sul",
         "territorio",
       ),
     ).toBe(true);
@@ -2764,6 +2835,60 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
     expect(
       comparativoRankingTerritorioSeo("tipo-pct", "caminhao", true),
     ).toMatch(/menor proporção de caminhões/);
+    expect(
+      comparativoRankingTerritorioSeo("tipo-pct", "caminhonete", false),
+    ).toMatch(/maior % de caminhonetes na frota/);
+    expect(
+      comparativoRankingTerritorioSeo("tipo-pct", "caminhonete", true),
+    ).toMatch(/menor proporção de caminhonetes/);
+    expect(
+      tituloRankingTerritorioBusca("estados", {
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de caminhonetes na frota/i);
+    expect(
+      tituloRankingTerritorioBusca("municipios", {
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de caminhonetes na frota/i);
+    expect(
+      descricaoRankingTerritorioBusca("estados", {
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatch(/% de caminhonetes na frota|participação do tipo SENATRAN/i);
+    expect(
+      hashRankingTerritorioSeo("#/ranking/estados", {
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe("#/ranking/estados?tipo=caminhonete&indicador=tipo-pct");
+    expect(
+      hashRankingTerritorioSeo("#/ranking/municipios", {
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toBe("#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct");
+    expect(
+      frasesSeoPorRota(lerRota("#/ranking/estados"), {
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatchObject({
+      hash: "#/ranking/estados?tipo=caminhonete&indicador=tipo-pct",
+      url: "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-caminhonetes/",
+    });
+    expect(
+      frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+        tipoRanking: "caminhonete",
+        indicadorRanking: "tipo-pct",
+      }),
+    ).toMatchObject({
+      hash: "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct",
+      url: "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-caminhonetes/",
+    });
   });
 
   it("ord=valor-asc personaliza título e description (municípios e estados)", () => {
@@ -3786,6 +3911,23 @@ describe("seo-metadados — #/estado/<UF>?indicador=idade-media|eletricos-pct|di
     expect(motos.hash).toBe("#/estado/PI?tipo=motocicleta&indicador=tipo-pct");
     expect(motos.url).toBe(
       "https://codykoinabox.github.io/quantos-carros/estado/pi/",
+    );
+
+    const caminhonetes = frasesSeoPorRota(lerRota("#/estado/MT"), {
+      indicadorMunicipiosEstado: "tipo-pct",
+      tipoMunicipiosEstado: "caminhonete",
+      nomeEstado: "Mato Grosso",
+    });
+    expect(caminhonetes.titulo).toMatch(/caminhonetes/i);
+    expect(caminhonetes.titulo).toMatch(/%|proporção/i);
+    expect(caminhonetes.titulo).not.toMatch(/menor/i);
+    expect(caminhonetes.titulo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(caminhonetes.descricao).toMatch(/caminhonetes/i);
+    expect(caminhonetes.hash).toBe(
+      "#/estado/MT?tipo=caminhonete&indicador=tipo-pct",
+    );
+    expect(caminhonetes.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/estado/mt/",
     );
 
     // Sem tipo válido → título/hash de hub (não personaliza).
