@@ -445,8 +445,8 @@ export type OpcoesCsvMunicipiosEstado = {
   /** Se definido, inclui a coluna crescimento_2013_2026_pct. */
   crescimentos?: ReadonlyMap<string, number | null> | null;
   /**
-   * Posições oficiais (frota total no escopo). Sem mapa, cai no índice
-   * 1-based da lista (compatível com testes antigos).
+   * Posições `#N` da ordenação ativa no escopo completo. Sem mapa, cai
+   * no índice 1-based da lista exportada (compatível com testes antigos).
    */
   posicoes?: ReadonlyMap<string, number> | null;
 };
@@ -1175,18 +1175,63 @@ export function prepararMunicipiosEstadoGasolinaPct(
 }
 
 /**
- * Posição oficial (1-based) no escopo estado/região por frota total
- * (empate → nome A–Z). Independente do filtro e da ordenação ativa da UI —
- * ao filtrar, o `#N` nunca é renumerado.
+ * Posição 1-based na lista já ordenada pelo critério ativo.
+ * Independente do filtro textual e da paginação — ao filtrar ou
+ * “mostrar mais”, o `#N` não é renumerado.
+ */
+export function mapaPosicoesMunicipiosOrdenados(
+  listaOrdenada: readonly MunicipioLugar[],
+): Map<string, number> {
+  const mapa = new Map<string, number>();
+  listaOrdenada.forEach((m, i) => {
+    mapa.set(m.codigo, i + 1);
+  });
+  return mapa;
+}
+
+/**
+ * Posições `#N` da ordenação ativa no escopo completo (sem busca/UF/porte).
+ * - Com `valores`: ranking pelo mapa (idade / % combustível / …).
+ * - Sem `valores`: coluna clássica (`ordem`, padrão `total`).
+ * Inclui `nome` (A–Z / Z–A): o `#N` acompanha a ordem ativa, não a frota.
+ */
+export function mapaPosicoesAtivasMunicipios(
+  lista: readonly MunicipioLugar[],
+  opcoes: {
+    ordem?: OrdemMunicipiosEstado;
+    valores?: ReadonlyMap<string, number | null> | null;
+    crescente?: boolean;
+    crescimentos?: ReadonlyMap<string, number | null> | null;
+  } = {},
+): Map<string, number> {
+  if (opcoes.valores != null) {
+    return mapaPosicoesMunicipiosOrdenados(
+      ordenarMunicipiosPorValorMapa(
+        lista,
+        opcoes.valores,
+        opcoes.crescente ?? false,
+      ),
+    );
+  }
+  return mapaPosicoesMunicipiosOrdenados(
+    ordenarMunicipiosEstado(
+      lista,
+      opcoes.ordem ?? "total",
+      opcoes.crescimentos,
+    ),
+  );
+}
+
+/**
+ * Atalho: posição 1-based no escopo por frota total (empate → nome A–Z).
+ * Equivale a {@link mapaPosicoesAtivasMunicipios} com `ordem: "total"`.
+ * Preferir {@link mapaPosicoesAtivasMunicipios} quando a UI tiver outra
+ * coluna/indicador ativo — o `#N` da tabela acompanha a ordenação ativa.
  */
 export function mapaPosicoesOficiaisMunicipios(
   lista: readonly MunicipioLugar[],
 ): Map<string, number> {
-  const mapa = new Map<string, number>();
-  ordenarMunicipiosEstado(lista, "total").forEach((m, i) => {
-    mapa.set(m.codigo, i + 1);
-  });
-  return mapa;
+  return mapaPosicoesAtivasMunicipios(lista, { ordem: "total" });
 }
 
 /** Valor numérico da coluna de ordenação (null = sem métrica / nome). */
@@ -1520,7 +1565,7 @@ export function botaoSortearDueloMunicipiosTabela(
 /**
  * CSV (UTF-8 com BOM, separador ";") de todos os municípios da lista
  * filtrada/ordenada, na ordem mostrada. Com `posicoes`, a coluna `posicao`
- * usa o `#N` oficial do escopo (não renumerado pelo filtro).
+ * usa o `#N` da ordenação ativa no escopo (não renumerado pelo filtro).
  */
 export function csvMunicipiosEstado(
   lista: readonly MunicipioLugar[],
@@ -1613,8 +1658,8 @@ export function slugBuscaMunicipiosEstado(
 
 /**
  * Conteúdo da célula Município nas tabelas de `#/estado/<uf>` e
- * `#/regiao/<slug>`: `#N` oficial + link + estrela compacta (+ UF opcional,
- * badge Capital e atalho Comparar com a capital).
+ * `#/regiao/<slug>`: `#N` da ordenação ativa + link + estrela compacta
+ * (+ UF opcional, badge Capital e atalho Comparar com a capital).
  * Reutiliza `botaoFavorito` (`soIcone`); o listener global
  * `ligarBotoesFavorito` sincroniza cliques sem recarregar a página.
  */
