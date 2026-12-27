@@ -1862,6 +1862,15 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/estado/SP?tipo=caminhonete&indicador=tipo-pct&ord=valor-asc",
         titulo: /menor|proporção|%/i,
       },
+      {
+        hash: "#/estado/SP?tipo=onibus&indicador=tipo-pct",
+        titulo: /ônibus/i,
+        anti: /menor/i,
+      },
+      {
+        hash: "#/estado/SP?tipo=onibus&indicador=tipo-pct&ord=valor-asc",
+        titulo: /menor|proporção|%/i,
+      },
     ];
 
     for (const c of casos) {
@@ -2229,6 +2238,18 @@ describe("seo-meta — metadados por rota", () => {
         titulo: /% de caminhonetes na frota/i,
         descricao: /% de caminhonetes na frota/i,
         url: URL_CANONICA + "rankings/cidades-proporcao-caminhonetes/",
+      },
+      {
+        hash: "#/ranking/estados?tipo=onibus&indicador=tipo-pct",
+        titulo: /% de ônibus na frota/i,
+        descricao: /% de ônibus na frota/i,
+        url: URL_CANONICA + "rankings/estados-proporcao-onibus/",
+      },
+      {
+        hash: "#/ranking/municipios?tipo=onibus&indicador=tipo-pct",
+        titulo: /% de ônibus na frota/i,
+        descricao: /% de ônibus na frota/i,
+        url: URL_CANONICA + "rankings/cidades-proporcao-onibus/",
       },
     ];
 
@@ -3390,6 +3411,57 @@ describe("seo-meta — metadados por rota", () => {
     expect(doc.title).toMatch(/menor proporção de caminhonetes/i);
     expect(attrs.get("canonical")).toBe(
       URL_CANONICA + "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct",
+    );
+
+    // tipo-pct ônibus sem filtro → página estática; com recorte → hash SPA.
+    // ord=valor-asc (como nos irmãos tipo-pct) mantém canonical em hash SPA.
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?tipo=onibus&indicador=tipo-pct",
+    });
+    expect(doc.title).toMatch(/% de ônibus na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-onibus/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?tipo=onibus&indicador=tipo-pct&regiao=sul",
+    });
+    expect(doc.title).toMatch(/% de ônibus na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?tipo=onibus&indicador=tipo-pct",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/estados"), doc, {
+      hash: "#/ranking/estados?tipo=onibus&indicador=tipo-pct&ord=valor-asc",
+    });
+    expect(doc.title).toMatch(/menor proporção de ônibus/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/estados?tipo=onibus&indicador=tipo-pct",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?tipo=onibus&indicador=tipo-pct",
+    });
+    expect(doc.title).toMatch(/% de ônibus na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "rankings/cidades-proporcao-onibus/",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?tipo=onibus&indicador=tipo-pct&uf=sp",
+    });
+    expect(doc.title).toMatch(/% de ônibus na frota/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?tipo=onibus&indicador=tipo-pct",
+    );
+    attrs.clear();
+    atualizarMetaPorRota(lerRota("#/ranking/municipios"), doc, {
+      hash: "#/ranking/municipios?tipo=onibus&indicador=tipo-pct&ord=valor-asc",
+    });
+    expect(doc.title).toMatch(/menor proporção de ônibus/i);
+    expect(attrs.get("canonical")).toBe(
+      URL_CANONICA + "#/ranking/municipios?tipo=onibus&indicador=tipo-pct",
     );
 
     // Frota total crescente (`ord=valor-asc`) → *-menos-carros + “menos”;
@@ -4806,6 +4878,34 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
     ]);
     expect(caminhonetesPctMun?.at(-1)?.url).toBe(
       URL_CANONICA + "rankings/cidades-proporcao-caminhonetes/",
+    );
+
+    const onibusPctEst = breadcrumbPorRota(
+      lerRota("#/ranking/estados?tipo=onibus&indicador=tipo-pct"),
+      { hash: "#/ranking/estados?tipo=onibus&indicador=tipo-pct" },
+    );
+    expect(onibusPctEst?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Estados",
+      "% de ônibus",
+    ]);
+    expect(onibusPctEst?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/estados-proporcao-onibus/",
+    );
+
+    const onibusPctMun = breadcrumbPorRota(
+      lerRota("#/ranking/municipios?tipo=onibus&indicador=tipo-pct"),
+      { hash: "#/ranking/municipios?tipo=onibus&indicador=tipo-pct" },
+    );
+    expect(onibusPctMun?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Ranking",
+      "Municípios",
+      "% de ônibus",
+    ]);
+    expect(onibusPctMun?.at(-1)?.url).toBe(
+      URL_CANONICA + "rankings/cidades-proporcao-onibus/",
     );
 
     const menosCarros = breadcrumbPorRota(

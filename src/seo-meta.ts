@@ -435,7 +435,8 @@ export function tituloDocumentEstado(
  * `tipo=automovel` permanece em `*-mais-carros`;
  * `tipo=automovel&indicador=tipo-pct` → `*-proporcao-carros`;
  * `tipo=caminhao&indicador=tipo-pct` → `*-proporcao-caminhoes`;
- * `tipo=caminhonete&indicador=tipo-pct` → `*-proporcao-caminhonetes`.
+ * `tipo=caminhonete&indicador=tipo-pct` → `*-proporcao-caminhonetes`;
+ * `tipo=onibus&indicador=tipo-pct` → `*-proporcao-onibus`.
  * `porte` / `rankingOrdemAsc` / `rankingOrdemDesc` / geo também
  * personalizam título e description.
  */
