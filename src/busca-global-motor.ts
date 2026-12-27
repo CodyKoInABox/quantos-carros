@@ -53,6 +53,7 @@ import {
   HASH_RANKING_MUNICIPIOS_ELETRICOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_ELETRICOS_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_FLEX_PCT_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_GASOLINA_PCT_INTENCAO,
   HASH_RANKING_MUNICIPIOS_FROTA_POR_MIL_INTENCAO,
   HASH_RANKING_MUNICIPIOS_INTENCAO,
   HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
@@ -672,6 +673,24 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     ],
   },
   {
+    titulo: "Maior % de gasolina",
+    detalhe: "ranking · municípios",
+    href: HASH_RANKING_MUNICIPIOS_GASOLINA_PCT_INTENCAO,
+    aliases: [
+      "cidades com maior proporcao de gasolina",
+      "cidades com mais carros a gasolina",
+      "cidades com mais veiculos a gasolina",
+      "municipios com maior proporcao de gasolina",
+      "cidades mais gasolina",
+      "ranking de cidades por gasolina",
+      "percentual de gasolina por cidade",
+      "proporcao de gasolina por municipio",
+      "participacao de gasolina por cidade",
+      "cidades com mais gasolina pura",
+      "proporcao de gasolina pura por cidade",
+    ],
+  },
+  {
     titulo: "Estados · % de gasolina",
     detalhe: "ranking · estados",
     href: HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO,
@@ -1086,6 +1105,10 @@ const ROTULO_HREF_INTENCAO_QUERY: Readonly<
   [HASH_RANKING_ESTADOS_FLEX_PCT_INTENCAO]: {
     titulo: "Estados · % de flex",
     detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MUNICIPIOS_GASOLINA_PCT_INTENCAO]: {
+    titulo: "Maior % de gasolina",
+    detalhe: "ranking · municípios",
   },
   [HASH_RANKING_ESTADOS_GASOLINA_PCT_INTENCAO]: {
     titulo: "Estados · % de gasolina",
