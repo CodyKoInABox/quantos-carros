@@ -205,9 +205,9 @@ export {
 
 /**
  * Indicadores do select em `#/ranking/estados`.
- * Inclui `gasolina-pct` e `idade-media` (só estados; fora de
- * `INDICADORES` municipais). `diesel-pct` e `flex-pct` já vêm de
- * `INDICADORES` (municípios + estados).
+ * Inclui `idade-media` (só estados; fora de `INDICADORES` municipais).
+ * `diesel-pct`, `flex-pct` e `gasolina-pct` já vêm de `INDICADORES`
+ * (municípios + estados).
  */
 export function indicadoresParaTipoEstados(
   tipo: string,
@@ -215,7 +215,7 @@ export function indicadoresParaTipoEstados(
 ): InfoIndicador[] {
   const base = indicadoresParaTipo(tipo, tipos);
   if (tipo !== "TOTAL") return base;
-  return [...base, INDICADOR_GASOLINA_PCT, INDICADOR_IDADE_MEDIA];
+  return [...base, INDICADOR_IDADE_MEDIA];
 }
 
 export type { PresetRankingMunicipios };
@@ -329,7 +329,6 @@ export function lerEstadoRankingEstados(
   if (
     ind === "tipo-pct" ||
     ind === "idade-media" ||
-    ind === "gasolina-pct" ||
     INDICADORES.some((i) => i.chave === ind)
   ) {
     indicador = ind as IndicadorEstados;
@@ -460,9 +459,9 @@ export interface LinhaRankingEstado {
 export interface ExtrasRankingEstados {
   /** Série histórica nacional, só para o indicador de crescimento. */
   nacional?: NacionalHistorico | null;
-  /** Combustível por município e slugs (`eletricos`, `eletricos-pct`, `diesel-pct`, `flex-pct`). */
+  /** Combustível por município e slugs (`eletricos`, `eletricos-pct`, `diesel-pct`, `flex-pct`, `gasolina-pct`). */
   combustivel?: { mapa: MapaDim; categorias: readonly string[] } | null;
-  /** Meta + agregados nacionais de dimensões (`idade-media`, `gasolina-pct`). */
+  /** Meta + agregados nacionais de dimensões (`idade-media`). */
   idade?: { meta: MetaDim; nacional: NacionalDim } | null;
 }
 
@@ -641,7 +640,8 @@ export function flexPorUf(
  * Participação (%) de veículos a gasolina pura na frota de cada UF — mesma
  * conta de `/rankings/estados-proporcao-gasolina/` (`SLUGS_GASOLINA` / slug
  * `gasolina` sobre `dim/nacional.json` → `ufs[uf].combustivel`). Flex
- * (`alcool-gasolina`) e misturas ficam de fora.
+ * (`alcool-gasolina`) e misturas ficam de fora. Mantida para validação /
+ * SEO estático; o ranking interativo agrega o mapa municipal.
  */
 export function gasolinaPctPorUf(
   nacional: NacionalDim,
@@ -663,6 +663,40 @@ export function gasolinaPctPorUf(
     const total = combustivel.reduce((a, v) => a + (Number(v) || 0), 0);
     out.set(uf, total > 0 ? (gasolina / total) * 100 : null);
   }
+  return out;
+}
+
+/**
+ * Participação (%) de veículos a gasolina pura na frota de cada UF,
+ * agregando `dim/mapa/combustivel.json` por município (mesmo critério do
+ * ranking de municípios e de `flexPorUf`). Flex (`alcool-gasolina`) e
+ * misturas ficam de fora.
+ */
+export function gasolinaPorUf(
+  dados: Pick<Dados, "municipios">,
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_GASOLINA.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria gasolina encontrada (slug gasolina)");
+  const soma = new Map<string, { total: number; gasolina: number }>();
+  mapa.municipios.forEach((codigo, i) => {
+    const uf = dados.municipios[String(codigo)]?.uf;
+    if (!uf) return;
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const gasolina = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    const cur = soma.get(uf) ?? { total: 0, gasolina: 0 };
+    cur.total += total;
+    cur.gasolina += gasolina;
+    soma.set(uf, cur);
+  });
+  const out = new Map<string, number | null>();
+  for (const [uf, s] of soma)
+    out.set(uf, s.total > 0 ? (s.gasolina / s.total) * 100 : null);
   return out;
 }
 
@@ -750,11 +784,12 @@ function valoresDoIndicador(
       return (uf) => m.get(uf) ?? null;
     }
     case "gasolina-pct": {
-      if (!extras.idade) throw new Error("Dimensões nacionais não carregadas");
-      const categorias = (
-        extras.idade.meta.dimensoes.combustivel?.categorias ?? []
-      ).map((c) => c.slug);
-      const m = gasolinaPctPorUf(extras.idade.nacional, categorias);
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = gasolinaPorUf(
+        dados,
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
       return (uf) => m.get(uf) ?? null;
     }
   }

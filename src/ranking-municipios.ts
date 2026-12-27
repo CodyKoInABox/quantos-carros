@@ -33,6 +33,7 @@ import {
   SLUGS_DIESEL,
   SLUGS_ELETRICOS,
   SLUGS_FLEX,
+  SLUGS_GASOLINA,
   direcaoInicialOrdemMunicipios,
   direcaoPadraoOrdMunicipios,
   ehColunaOrdemMunicipios,
@@ -237,6 +238,13 @@ export const INDICADORES: readonly InfoIndicador[] = [
     formato: "pct",
     extra: "combustivel",
   },
+  {
+    chave: "gasolina-pct",
+    rotulo: "% de veículos a gasolina na frota",
+    coluna: "% de gasolina",
+    formato: "pct",
+    extra: "combustivel",
+  },
 ];
 
 /** Indicador `% da frota` (só com tipo ≠ TOTAL); fora de `INDICADORES` para não aparecer no ranking de estados. */
@@ -290,17 +298,18 @@ export const INDICADOR_FLEX_PCT: InfoIndicador = {
 };
 
 /**
- * % de veículos a gasolina pura na frota a partir de `combustivel` em
- * `dim/nacional.json` (só slug `gasolina`). Fora de `INDICADORES`: só no
- * ranking de estados — alinhado a `/rankings/estados-proporcao-gasolina/`.
- * Flex (`alcool-gasolina`) e misturas ficam de fora.
+ * % de veículos a gasolina pura na frota a partir de `dim/mapa/combustivel.json`
+ * (só slug `gasolina`). Espelho do item em `INDICADORES` — reexportado pelos
+ * estados. Alinhado a `/rankings/cidades-proporcao-gasolina/` e
+ * `/rankings/estados-proporcao-gasolina/`. Flex (`alcool-gasolina`) e
+ * misturas ficam de fora.
  */
 export const INDICADOR_GASOLINA_PCT: InfoIndicador = {
   chave: "gasolina-pct",
   rotulo: "% de veículos a gasolina na frota",
   coluna: "% de gasolina",
   formato: "pct",
-  extra: "nacional",
+  extra: "combustivel",
 };
 
 export const FAIXAS_POPULACAO: readonly { minimo: number; rotulo: string }[] = [
@@ -445,7 +454,6 @@ export function aplicarPresetRankingMunicipios(
 export function infoIndicador(chave: IndicadorMunicipios): InfoIndicador {
   if (chave === "tipo-pct") return INDICADOR_TIPO_PCT;
   if (chave === "idade-media") return INDICADOR_IDADE_MEDIA;
-  if (chave === "gasolina-pct") return INDICADOR_GASOLINA_PCT;
   return INDICADORES.find((i) => i.chave === chave) ?? INDICADORES[0]!;
 }
 
@@ -1024,7 +1032,7 @@ export function resumirLinhasRanking(
 export interface ExtrasRanking {
   /** Série histórica do total, só para o indicador de crescimento. */
   historico?: TipoHistorico | null;
-  /** Combustível por município e slugs (`eletricos`, `eletricos-pct`, `diesel-pct`, `flex-pct`). */
+  /** Combustível por município e slugs (`eletricos`, `eletricos-pct`, `diesel-pct`, `flex-pct`, `gasolina-pct`). */
   combustivel?: { mapa: MapaDim; categorias: readonly string[] } | null;
 }
 
@@ -1125,6 +1133,31 @@ export function flexPorCodigo(
   return out;
 }
 
+/**
+ * Participação (%) de veículos a gasolina pura na frota do município, por
+ * código. Mesmo critério de `/rankings/cidades-proporcao-gasolina/` e do
+ * ranking de estados (`SLUGS_GASOLINA` / slug `gasolina` sobre o total de
+ * combustível). Flex (`alcool-gasolina`) e misturas ficam de fora.
+ */
+export function gasolinaPorCodigo(
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_GASOLINA.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria gasolina encontrada (slug gasolina)");
+  const out = new Map<string, number | null>();
+  mapa.municipios.forEach((codigo, i) => {
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const gasolina = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    out.set(String(codigo), total > 0 ? (gasolina / total) * 100 : null);
+  });
+  return out;
+}
+
 function valoresDoIndicador(
   dados: Dados,
   indicador: IndicadorMunicipios,
@@ -1208,8 +1241,15 @@ function valoresDoIndicador(
       );
       return (codigo) => m.get(codigo) ?? null;
     }
+    case "gasolina-pct": {
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = gasolinaPorCodigo(
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
+      return (codigo) => m.get(codigo) ?? null;
+    }
     case "idade-media":
-    case "gasolina-pct":
       // Só no ranking de estados (`dim/nacional.json` por UF).
       return () => null;
   }

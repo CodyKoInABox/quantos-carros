@@ -1500,7 +1500,7 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
     ).toBe(
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-gasolina/",
     );
-    // `gasolina-pct` zera tipo (SO_TOTAL); asc / municípios → SPA / hub.
+    // `gasolina-pct` zera tipo (SO_TOTAL); asc → SPA; municípios → página estática.
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
         indicadorRanking: "gasolina-pct",
@@ -1520,7 +1520,7 @@ describe("seo-metadados — canonicals estáticos de rankings", () => {
         indicadorRanking: "gasolina-pct",
       }),
     ).toBe(
-      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-maior-frota/",
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-gasolina/",
     );
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
@@ -2617,7 +2617,17 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
       }),
     ).toMatch(/estados com maior proporção de gasolina/i);
     expect(
+      tituloRankingTerritorioBusca("municipios", {
+        indicadorRanking: "gasolina-pct",
+      }),
+    ).toMatch(/cidades com maior proporção de (veículos a )?gasolina/i);
+    expect(
       descricaoRankingTerritorioBusca("estados", {
+        indicadorRanking: "gasolina-pct",
+      }),
+    ).toMatch(/proporção de veículos a gasolina|slug gasolina|gasolina/i);
+    expect(
+      descricaoRankingTerritorioBusca("municipios", {
         indicadorRanking: "gasolina-pct",
       }),
     ).toMatch(/proporção de veículos a gasolina|slug gasolina|gasolina/i);
@@ -2627,8 +2637,13 @@ describe("seo-metadados — título/description com porte e ord=valor-asc", () =
       }),
     ).toBe("#/ranking/estados?indicador=gasolina-pct");
     expect(
+      hashRankingTerritorioSeo("#/ranking/municipios", {
+        indicadorRanking: "gasolina-pct",
+      }),
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct");
+    expect(
       recorteRankingSeo({ indicadorRanking: "gasolina-pct" }, "municipios"),
-    ).toEqual({ indicador: null, tipo: null });
+    ).toEqual({ indicador: "gasolina-pct", tipo: null });
     expect(
       descricaoRankingTerritorioBusca("municipios", {
         indicadorRanking: "eletricos-pct",
@@ -3144,7 +3159,7 @@ describe("seo-metadados — flex-pct estados/cidades-proporcao-flex", () => {
   });
 });
 
-describe("seo-metadados — gasolina-pct estados-proporcao-gasolina", () => {
+describe("seo-metadados — gasolina-pct estados/cidades-proporcao-gasolina", () => {
   it("gasolina-pct: canonical, título e description alinham à página estática", () => {
     const gasolina = frasesSeoPorRota(lerRota("#/ranking/estados"), {
       indicadorRanking: "gasolina-pct",
@@ -3155,6 +3170,20 @@ describe("seo-metadados — gasolina-pct estados-proporcao-gasolina", () => {
       "https://codykoinabox.github.io/quantos-carros/rankings/estados-proporcao-gasolina/",
     );
     expect(gasolina.hash).toBe("#/ranking/estados?indicador=gasolina-pct");
+
+    const gasolinaMun = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      indicadorRanking: "gasolina-pct",
+    });
+    expect(gasolinaMun.titulo).toMatch(
+      /Cidades com maior proporção de (veículos a )?gasolina/i,
+    );
+    expect(gasolinaMun.descricao).toMatch(/gasolina/i);
+    expect(gasolinaMun.url).toBe(
+      "https://codykoinabox.github.io/quantos-carros/rankings/cidades-proporcao-gasolina/",
+    );
+    expect(gasolinaMun.hash).toBe(
+      "#/ranking/municipios?indicador=gasolina-pct",
+    );
 
     expect(
       urlCanonicoRankingTerritorioSeo("estados", {
@@ -3169,6 +3198,14 @@ describe("seo-metadados — gasolina-pct estados-proporcao-gasolina", () => {
     });
     expect(comRegiao.url).toBeUndefined();
     expect(comRegiao.hash).toBe("#/ranking/estados?indicador=gasolina-pct");
+
+    const comUf = frasesSeoPorRota(lerRota("#/ranking/municipios"), {
+      indicadorRanking: "gasolina-pct",
+      rankingFiltroExtra: true,
+      uf: "SP",
+    });
+    expect(comUf.url).toBeUndefined();
+    expect(comUf.hash).toBe("#/ranking/municipios?indicador=gasolina-pct");
   });
 });
 

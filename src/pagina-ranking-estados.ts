@@ -665,7 +665,7 @@ function notas(
     );
   if (e.indicador === "gasolina-pct")
     itens.push(
-      "Gasolina: só a categoria oficial Gasolina da SENATRAN (slug gasolina). Flex (álcool/gasolina) e misturas como gasolina + GNV e híbridos ficam de fora. A % é gasolina ÷ total de combustível da UF.",
+      "Gasolina: só a categoria oficial Gasolina da SENATRAN (slug gasolina). Flex (álcool/gasolina) e misturas como gasolina + GNV e híbridos ficam de fora. A % é gasolina ÷ total de combustível da UF, agregado a partir do arquivo de combustível por município.",
     );
   if (e.indicador === "idade-media")
     itens.push(

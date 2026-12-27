@@ -110,6 +110,12 @@ describe("hashMapaDoRankingMunicipios", () => {
     );
   });
 
+  it("gasolina-pct usa dimensão combustível (slug gasolina)", () => {
+    expect(
+      hashMapaDoRankingMunicipios(mun({ indicador: "gasolina-pct" })),
+    ).toBe(`#/?metrica=pct&dim=combustivel&valor=${SLUGS_GASOLINA[0]}`);
+  });
+
   it("preserva uf ou região no foco", () => {
     expect(
       hashMapaDoRankingMunicipios(

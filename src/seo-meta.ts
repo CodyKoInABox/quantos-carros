@@ -466,18 +466,12 @@ export function filtrosRankingDoHash(
   try {
     const p = new URLSearchParams(qs);
     const indicador = indicadorRankingSeoValido(p.get("indicador"));
-    // `idade-media` / `gasolina-pct` só existem em `#/ranking/estados`; em
-    // municípios a SPA cai no padrão — não propaga para título/canonical.
-    // `diesel-pct` / `flex-pct` existem em municípios e estados.
+    // `idade-media` só existe em `#/ranking/estados`; em municípios a SPA
+    // cai no padrão — não propaga para título/canonical.
+    // `diesel-pct` / `flex-pct` / `gasolina-pct` existem em municípios e estados.
     const path = hash.split("?")[0] ?? hash;
     const municipios = /#\/rankings?\/municipios\/?$/i.test(path);
-    if (
-      indicador &&
-      !(
-        municipios &&
-        (indicador === "idade-media" || indicador === "gasolina-pct")
-      )
-    ) {
+    if (indicador && !(municipios && indicador === "idade-media")) {
       out.indicadorRanking = indicador;
     }
     const tipo = tipoRankingSeoValido(p.get("tipo"));
