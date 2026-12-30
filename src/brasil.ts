@@ -1,11 +1,18 @@
-/** Página do Brasil (#/brasil): regiões, estados, ordenação e crescimento. Contas puras, sem DOM. */
+/**
+ * Página do Brasil (#/brasil): regiões, estados, ordenação, crescimento e
+ * markup dos cards de regiões (CSS em `./brasil-estados-ux-moderno.css`).
+ */
+
+import "./brasil-estados-ux-moderno.css";
 
 import { normalizar } from "./busca";
 import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
+import { formatarInteiro, formatarPorMil } from "./format";
 import type { ValorSerie } from "./historico";
 import { esc } from "./html";
+import { pct } from "./municipio-mm";
 import {
   aplicarOrdEmParams,
   formatarOrdUrl,
@@ -20,7 +27,14 @@ import {
   resumoPorUf,
 } from "./regiao-estado";
 import type { LinhaTipo } from "./regiao-estado";
-import { HASH_BRASIL, hashEstado, hashRegiao, slugNome } from "./rotas";
+import {
+  HASH_BRASIL,
+  RE_ALT_TEMA_BRASIL,
+  extrairTemaBrasil,
+  hashEstado,
+  hashRegiao,
+  slugNome,
+} from "./rotas";
 
 /** Limite da busca textual na URL (mesmo teto de destaques / rankings). */
 export const MAX_BUSCA_BRASIL = 80;
@@ -30,9 +44,55 @@ function partesHash(hash: string): [string, string] {
   return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
 }
 
+/**
+ * Slugs temáticos de `#/brasil/<tema>` (espelham `/brasil/<slug>/` do SEO
+ * estático e as intenções do Ctrl+K / busca da Home).
+ * `historico` é só SPA (seção `#br-evolucao`); canonical aponta para `/brasil/`.
+ */
+export type TemaBrasil =
+  | "combustivel"
+  | "cores"
+  | "ano-fabricacao"
+  | "tipos-de-veiculos"
+  | "historico";
+
+const RE_ROTA_BRASIL = new RegExp(
+  `^#\\/brasil(?:\\/(${RE_ALT_TEMA_BRASIL}))?\\/?$`,
+  "i",
+);
+
 /** O hash é a página `#/brasil`? Ignora query (`?q=`, `?com_modelo=1`, …). */
 export function ehRotaBrasil(hash: string): boolean {
-  return /^#\/brasil\/?$/i.test(partesHash(hash)[0]);
+  return RE_ROTA_BRASIL.test(partesHash(hash)[0]);
+}
+
+/**
+ * Tema da sub-rota `#/brasil/<tema>`, ou `null` em `#/brasil` (e fora dela).
+ * Case-insensitive; aceita aliases amigáveis (`idade`, `combustiveis`, …)
+ * e devolve sempre o slug canônico. Query (`?q=`, …) é ignorada no caminho.
+ */
+export function temaRotaBrasil(hash: string): TemaBrasil | null {
+  return extrairTemaBrasil(hash);
+}
+
+/**
+ * Id da seção em `#/brasil` para o tema (alvo de `scrollIntoView`).
+ * Combustível → início de `#br-cor-combustivel` (bloco de combustível primeiro);
+ * cores → sub-bloco `#br-cores` (com fallback para a seção pai no scroll).
+ */
+export function idSecaoTemaBrasil(tema: TemaBrasil): string {
+  switch (tema) {
+    case "combustivel":
+      return "br-cor-combustivel";
+    case "cores":
+      return "br-cores";
+    case "ano-fabricacao":
+      return "br-ano-potencia";
+    case "tipos-de-veiculos":
+      return "br-tipos";
+    case "historico":
+      return "br-evolucao";
+  }
 }
 
 /**
@@ -71,11 +131,11 @@ export function lerOrdBrasil(hash: string): OrdemEstados {
 }
 
 /**
- * Hash canônico de `#/brasil` com busca textual opcional (`?q=` omitido
- * quando vazio após trim) e ordenação opcional (`?ord=` omitido no padrão).
- * Preserva os demais query params de `hashAtual` quando ele também for
- * `#/brasil` (ex.: `?com_modelo=1`). Com `ord` indefinido, mantém `?ord=`
- * já presente em `hashAtual`.
+ * Hash canônico de `#/brasil` (ou `#/brasil/<tema>`) com busca textual
+ * opcional (`?q=` omitido quando vazio após trim) e ordenação opcional
+ * (`?ord=` omitido no padrão). Preserva o tema e os demais query params de
+ * `hashAtual` quando ele também for `#/brasil` (ex.: `?com_modelo=1`). Com
+ * `ord` indefinido, mantém `?ord=` já presente em `hashAtual`.
  */
 export function hashBrasil(
   q: string = "",
@@ -96,7 +156,9 @@ export function hashBrasil(
     );
   }
   const qs = p.toString().replace(/\+/g, "%20");
-  return HASH_BRASIL + (qs ? "?" + qs : "");
+  const tema = ehRotaBrasil(hashAtual) ? temaRotaBrasil(hashAtual) : null;
+  const caminho = tema ? `${HASH_BRASIL}/${tema}` : HASH_BRASIL;
+  return caminho + (qs ? "?" + qs : "");
 }
 
 /**
@@ -414,6 +476,54 @@ export function cardsRegioesBrasil(
     porMil: r.porMil,
     barraPct: larguraBarraRegiaoBrasil(r.total, max),
   }));
+}
+
+/**
+ * Grade de cards clicáveis das 5 Grandes Regiões (frota desc.).
+ * Métrica-chave (frota + barra) visível; participação e motorização sob
+ * `<details>` (divulgação progressiva). Classe `br-estados-ux`.
+ */
+export function htmlCardsRegioesBrasil(
+  cards: readonly CardRegiaoBrasil[],
+): string {
+  if (!cards.length) return "";
+  const itens = cards
+    .map((c) => {
+      const barra = Number.isFinite(c.barraPct)
+        ? Math.min(100, Math.max(0, c.barraPct)).toFixed(1)
+        : "0.0";
+      const frota = `${formatarInteiro(c.total)} veículos`;
+      const part = c.pct === null ? "–" : pct(c.pct, 100);
+      const motorizacao =
+        c.porMil === null
+          ? "– por 1.000 hab."
+          : `${formatarPorMil(c.porMil)} por 1.000 hab.`;
+      return (
+        `<li class="br-card-regiao-item">` +
+        `<a class="br-card-regiao" href="${esc(hashRegiao(c.slug))}">` +
+        `<span class="br-card-regiao-nome">${esc(c.nome)}</span>` +
+        `<span class="br-card-regiao-frota">${esc(frota)}</span>` +
+        `<span class="br-card-regiao-barra" aria-hidden="true">` +
+        `<span class="barra" style="width:${barra}%"></span>` +
+        `</span>` +
+        `</a>` +
+        `<details class="br-card-regiao-mais">` +
+        `<summary>Participação e motorização</summary>` +
+        `<span class="br-card-regiao-meta">` +
+        `<span class="br-card-regiao-pct">${part} do Brasil</span>` +
+        `<span class="br-card-regiao-sep" aria-hidden="true"> · </span>` +
+        `<span class="br-card-regiao-taxa">${esc(motorizacao)}</span>` +
+        `</span>` +
+        `</details>` +
+        `</li>`
+      );
+    })
+    .join("");
+  return (
+    `<ul class="br-cards-regioes br-estados-ux" aria-label="Grandes Regiões por frota">` +
+    itens +
+    `</ul>`
+  );
 }
 
 /** Colunas clicáveis da tabela de tipos de veículo em #/brasil. */

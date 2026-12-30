@@ -8,6 +8,11 @@ import {
   MES_CRESCIMENTO_PRESET,
   SLUG_ELETRICO_PRESET,
 } from "./mes-crescimento";
+import {
+  SLUGS_DIESEL,
+  SLUGS_FLEX,
+  SLUGS_GASOLINA,
+} from "./ranking-municipios-estado";
 import { ESTADO_PADRAO as ESTADO_ESTADOS } from "./ranking-estados";
 import type { EstadoRankingEstados } from "./ranking-estados";
 import {
@@ -93,6 +98,24 @@ describe("hashMapaDoRankingMunicipios", () => {
     );
   });
 
+  it("diesel-pct usa dimensão combustível (slug diesel)", () => {
+    expect(hashMapaDoRankingMunicipios(mun({ indicador: "diesel-pct" }))).toBe(
+      `#/?metrica=pct&dim=combustivel&valor=${SLUGS_DIESEL[0]}`,
+    );
+  });
+
+  it("flex-pct usa dimensão combustível (slug alcool-gasolina)", () => {
+    expect(hashMapaDoRankingMunicipios(mun({ indicador: "flex-pct" }))).toBe(
+      `#/?metrica=pct&dim=combustivel&valor=${SLUGS_FLEX[0]}`,
+    );
+  });
+
+  it("gasolina-pct usa dimensão combustível (slug gasolina)", () => {
+    expect(
+      hashMapaDoRankingMunicipios(mun({ indicador: "gasolina-pct" })),
+    ).toBe(`#/?metrica=pct&dim=combustivel&valor=${SLUGS_GASOLINA[0]}`);
+  });
+
   it("preserva uf ou região no foco", () => {
     expect(
       hashMapaDoRankingMunicipios(
@@ -168,6 +191,18 @@ describe("hashMapaDoRankingEstados", () => {
     expect(hashMapaDoRankingEstados(est({ indicador: "eletricos" }))).toBe(
       `#/?metrica=pct&dim=combustivel&valor=${SLUG_ELETRICO_PRESET}`,
     );
+    expect(hashMapaDoRankingEstados(est({ indicador: "eletricos-pct" }))).toBe(
+      `#/?metrica=pct&dim=combustivel&valor=${SLUG_ELETRICO_PRESET}`,
+    );
+    expect(hashMapaDoRankingEstados(est({ indicador: "diesel-pct" }))).toBe(
+      `#/?metrica=pct&dim=combustivel&valor=${SLUGS_DIESEL[0]}`,
+    );
+    expect(hashMapaDoRankingEstados(est({ indicador: "flex-pct" }))).toBe(
+      `#/?metrica=pct&dim=combustivel&valor=${SLUGS_FLEX[0]}`,
+    );
+    expect(hashMapaDoRankingEstados(est({ indicador: "gasolina-pct" }))).toBe(
+      `#/?metrica=pct&dim=combustivel&valor=${SLUGS_GASOLINA[0]}`,
+    );
   });
 
   it("preserva região no foco", () => {
@@ -222,7 +257,11 @@ describe("páginas geográficas e rankings ligam tipos/mapa", () => {
       "buscaMapaDoRankingMunicipios",
     );
     expect(lerSrc("pagina-ranking-municipios.ts")).toContain("htmlVerNoMapa");
-    expect(lerSrc("pagina-ranking-municipios.ts")).toContain("rm-ver-mapa");
+    expect(lerSrc("pagina-ranking-municipios.ts")).toContain(
+      "CLASSE_VER_NO_MAPA_RANKING",
+    );
+    expect(lerSrc("ranking-para-mapa.ts")).toContain("rm-ver-mapa");
+    expect(lerSrc("ranking-para-mapa.ts")).toContain("rmm-ver-mapa");
     expect(lerSrc("pagina-ranking-estados.ts")).toContain("ponte-mapa");
     expect(lerSrc("pagina-ranking-estados.ts")).toContain(
       "buscaMapaDoRankingEstados",

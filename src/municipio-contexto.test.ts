@@ -240,10 +240,12 @@ describe("htmlBlocoContextoMunicipio", () => {
     const html = htmlBlocoContextoMunicipio(dados, "3509502");
     expect(html).toContain('id="mun-ctx-titulo"');
     expect(html).toContain("Contexto e comparação rápida");
+    expect(html).toContain("mun-blocos-moderno");
     expect(html).toContain("Veículos por 1.000 hab.");
     expect(html).toContain("mun-ctx-barra-mun");
     expect(html).toContain("Média SP");
     expect(html).toContain("Média Brasil");
+    expect(html).toContain("Como as médias são calculadas");
     expect(html).toContain("Comparar com…");
     expect(html).toContain("Capital do estado");
     expect(html).toContain("#/comparar?cidades=3509502,3550308");

@@ -76,6 +76,8 @@ describe("sobre-busca-moderno.css", () => {
     expect(css).toContain(".busca-global-item-detalhe");
     expect(css).toContain(".busca-global-esc");
     expect(css).toContain(".busca-global-rodape");
+    expect(css).toContain(".busca-global-vazio-titulo");
+    expect(css).toContain(".busca-global-vazio-dica");
     expect(css).toContain("::backdrop");
     expect(css).toMatch(
       /@media \(max-width:\s*600px\)[\s\S]*?\.busca-global-rodape \{\s*display:\s*none/,
@@ -91,7 +93,9 @@ describe("HTML moderno de #/sobre", () => {
   const html = htmlSobre(dados, metas, Object.keys(municipios).length);
 
   it("marca o wrapper com sobre-moderno e cartões SENATRAN/IBGE", () => {
-    expect(html).toContain('class="sobre-ui sobre-moderno"');
+    expect(html).toContain(
+      'class="sobre-ui sobre-moderno sobre-pagina sobre-a11y-ux sobre-leitura"',
+    );
     expect(html).toContain("sobre-fontes-grade");
     expect(html).toContain("sobre-fonte-card");
     expect(html).toContain("SENATRAN");
@@ -105,6 +109,7 @@ describe("HTML moderno de #/sobre", () => {
     expect(html).toContain('class="sobre-ui-detalhe"');
     expect(html).toContain("Dicionário de fontes oficiais");
     expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
+    expect(html).toContain("Páginas estáticas de SEO");
     expect(html).toContain("Detalhes das funcionalidades");
     expect(html).not.toMatch(/<details class="sobre-ui-detalhe" open/);
   });

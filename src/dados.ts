@@ -42,38 +42,75 @@ export type MunicipioFeature = FeatureCollection<
   { id?: string }
 >;
 
-const emVoo = new Map<string, Promise<unknown>>();
+/** Opções de {@link buscarJson}. */
+export interface OpcoesBuscarJson {
+  /**
+   * Se `true` (padrão), guarda a Promise resolvida em memória para reuso
+   * (ex.: retry de `carregarDados` não refetcha `meta.json` já ok).
+   * Se `false`, só deduplica em voo — use nos loaders LRU (mm/dim) para a
+   * expulsão do LRU poder liberar a entrada.
+   */
+  cacheResolvido?: boolean;
+}
 
-/** Limpa o cache de fetches em voo (só para testes). */
+const emVoo = new Map<string, Promise<unknown>>();
+const resolvidos = new Map<string, Promise<unknown>>();
+
+/** Limpa caches de JSON em voo/resolvidos e `carregarDados` (só para testes). */
 export function resetBuscarJsonParaTestes(): void {
   emVoo.clear();
+  resolvidos.clear();
   dadosPromise = null;
 }
 
+/** Quantidade de JSONs resolvidos em memória (só para testes). */
+export function tamanhoCacheJsonResolvidoParaTestes(): number {
+  return resolvidos.size;
+}
+
+function criarFetchJson<T>(caminho: string): Promise<T> {
+  return (async () => {
+    const url = `${import.meta.env.BASE_URL}data/${caminho}`;
+    const resp = await fetch(url);
+    if (!resp.ok)
+      throw new Error(`Falha ao carregar ${url}: HTTP ${resp.status}`);
+    return (await resp.json()) as T;
+  })();
+}
+
 /**
- * Busca um JSON em `data/`, deduplicando só requisições em voo pelo caminho.
- * Após resolver ou rejeitar, sai do mapa — o cache permanente/LRU fica a cargo
- * dos loaders (`CacheLruAssincrono` em mm/dim, `carregarDados`, etc.).
+ * Busca um JSON em `data/`, compartilhando a Promise em voo pelo caminho.
+ * Sucesso pode ficar em cache em memória (`cacheResolvido`, padrão `true`).
+ * Falha (fetch rejeitado ou HTTP não-OK) nunca fica presa: a entrada em voo
+ * some na hora para o botão "Tentar novamente" refetchar de verdade.
  */
-export function buscarJson<T>(caminho: string): Promise<T> {
+export function buscarJson<T>(
+  caminho: string,
+  opcoes?: OpcoesBuscarJson,
+): Promise<T> {
+  const cacheResolvido = opcoes?.cacheResolvido !== false;
+
+  const hit = resolvidos.get(caminho) as Promise<T> | undefined;
+  if (hit) return hit;
+
   let p = emVoo.get(caminho) as Promise<T> | undefined;
   if (!p) {
-    p = (async () => {
-      const url = `${import.meta.env.BASE_URL}data/${caminho}`;
-      const resp = await fetch(url);
-      if (!resp.ok)
-        throw new Error(`Falha ao carregar ${url}: HTTP ${resp.status}`);
-      return (await resp.json()) as T;
-    })();
+    p = criarFetchJson<T>(caminho);
     emVoo.set(caminho, p);
     // then(ok, err) observa ambos os lados sem criar Promise órfã rejeitada
     // (diferente de void p.finally(...), que rejeita de novo).
     void p.then(
       () => {
         if (emVoo.get(caminho) === p) emVoo.delete(caminho);
+        // Não grava resultado antigo se outra geração já está em voo.
+        const vooAtual = emVoo.get(caminho);
+        if (vooAtual !== undefined && vooAtual !== p) return;
+        if (cacheResolvido) resolvidos.set(caminho, p!);
       },
       () => {
+        // Rede/HTTP: evict imediato — nunca retém rejeição.
         if (emVoo.get(caminho) === p) emVoo.delete(caminho);
+        if (resolvidos.get(caminho) === p) resolvidos.delete(caminho);
       },
     );
   }

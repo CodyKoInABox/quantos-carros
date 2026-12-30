@@ -6,15 +6,26 @@ import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import type { Dados } from "./dados";
 import {
   buscarCatalogoExclusivo,
-  exclusivosDoLugar,
-  renderizarSecoesExclusivosLugar,
+  montarExclusivos,
   ROTULO_GRUPO_EXCLUSIVOS,
   tipoExclusivoDaCategoria,
 } from "./exclusivos";
+import { rankingCidadesExclusivos } from "./exclusivos-cidades-ranking";
 import {
+  aplicarPosicoesRankingExclusivosMunicipio,
+  calcularPosicaoRankingExclusivosMunicipio,
+  htmlExclusivosMunicipio,
+  ligarExclusivosMunicipio,
+  rankingExclusivosMunicipio,
+  somarUnidadesExclusivosMunicipio,
+  type PosicoesRankingExclusivosMunicipio,
+} from "./municipio-exclusivos";
+import {
+  formatarContagem,
   formatarData,
   formatarInteiro,
   formatarMes,
+  formatarPct,
   formatarPorMil,
 } from "./format";
 import { aplicarFotos, chaveModelo } from "./fotos";
@@ -32,6 +43,7 @@ import type { LinhaLista } from "./lista";
 import {
   agruparAnos,
   carregarIndice,
+  carregarMarca,
   carregarMunicipioMM,
   carregarUfMM,
   destaquesLocais,
@@ -40,9 +52,10 @@ import {
   somarPorMarca,
   textoRazao,
 } from "./mm";
-import type { FrotaLugarMM, IndiceMM, ResumoAnos } from "./mm";
+import type { ArquivoMarca, FrotaLugarMM, IndiceMM, ResumoAnos } from "./mm";
 import { linkCompararTopMM } from "./ranking-mm";
 import { renderizarSkeletonLista } from "./skeleton";
+import "./municipio-mm-moderno.css";
 
 /** Quantidade exibida nas tabelas "mais comuns" sem filtro ativo. */
 export const TOP_MARCAS_MUN = 10;
@@ -155,39 +168,58 @@ export function sincronizarUrlMmMun(
   return novo;
 }
 
-const pct1 = new Intl.NumberFormat("pt-BR", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-const pct2 = new Intl.NumberFormat("pt-BR", {
-  style: "percent",
-  maximumSignificantDigits: 2,
-});
 const umaCasa = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
 
+/**
+ * Participação `parte/total` em pt-BR (1 casa).
+ * Delega a `formatarPct` (piso `< 0,1%` para fatias positivas minúsculas;
+ * zero real → `0,0%`).
+ */
 export function pct(parte: number, total: number): string {
   if (total <= 0) return "–";
-  const f = parte / total;
-  if (f > 0 && f < 0.0001) return "<0,01%";
-  if (f > 0 && f < 0.01) return `${pct2.format(f)}`;
-  return pct1.format(f);
+  return formatarPct((parte / total) * 100, 1);
 }
 
 export function anos(v: number | null): string {
   return v === null ? "–" : `${umaCasa.format(v)} anos`;
 }
 
+/**
+ * Nota da idade da frota sobre veículos sem ano informado.
+ * Concordância real: "1 veículo … fica" / "N veículos … ficam".
+ */
+export function notaVeiculosSemAnoIdade(semAno: number): string {
+  const contagem = formatarContagem(semAno, "veículo", "veículos");
+  const verbo = semAno === 1 ? "fica" : "ficam";
+  return `${contagem} sem ano informado ${verbo} de fora.`;
+}
+
 /** Placeholder síncrono: a seção é preenchida depois que os arquivos chegam. */
 export function secaoMarcasModelosPlaceholder(codigo: string): string {
   return (
-    `<div class="mm-cidade" data-mm-codigo="${esc(codigo)}" aria-busy="true">` +
+    `<div class="mm-cidade mm-cidade-moderno" data-mm-codigo="${esc(codigo)}" aria-busy="true">` +
     `<section class="secao"><h2 class="mun-titulo-interno">Marcas e modelos</h2>` +
     renderizarSkeletonLista(6) +
     `</section></div>`
+  );
+}
+
+/**
+ * Nota secundária recolhida (divulgação progressiva): ordenação / CSV /
+ * `?com_modelo=1` ficam sob demanda, sem empilhar texto sob a tabela.
+ */
+export function htmlNotaMmMunRecolhida(
+  resumo: string,
+  corpoHtml: string,
+): string {
+  return (
+    `<details class="mun-mm-nota-recolhida">` +
+    `<summary>${esc(resumo)}</summary>` +
+    `<div class="mun-mm-nota-corpo"><p class="nota">${corpoHtml}</p></div>` +
+    `</details>`
   );
 }
 
@@ -1045,25 +1077,15 @@ function secaoMarcas(
     ) +
     `<p class="nota mun-mm-contagem" data-mun-marcas-contagem aria-live="polite"${corpo.filtrando ? "" : " hidden"}>${corpo.filtrando ? esc(corpo.contagem) : ""}</p>` +
     `<div data-mun-mm-marcas-corpo>${corpo.html}</div>` +
-    `<p class="nota">"vs. estado" e "vs. Brasil" comparam a participação da marca na frota daqui com a do estado e a do país. Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativos.</p>` +
     (nMarcas > TOP_MARCAS_MUN
       ? `<details class="lista-completa" data-lista="marcas"><summary>Ver todas as ${formatarInteiro(nMarcas)} marcas</summary><div class="lista-corpo"></div></details>`
       : "") +
+    htmlNotaMmMunRecolhida(
+      "Sobre a ordenação e o CSV",
+      `"vs. estado" e "vs. Brasil" comparam a participação da marca na frota daqui com a do estado e a do país. Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativos.`,
+    ) +
     `</section>`
   );
-}
-
-/** Marcas do catálogo de exclusivos presentes na cidade (sem request extra). */
-function secaoExclusivosLugar(
-  indice: IndiceMM,
-  porMarca: ReadonlyMap<number, number>,
-  codigoIbge: string,
-): string {
-  return renderizarSecoesExclusivosLugar(exclusivosDoLugar(indice, porMarca), {
-    lugar: "na cidade",
-    complemento: "neste município",
-    cidade: codigoIbge,
-  });
 }
 
 function secaoModelos(
@@ -1081,6 +1103,10 @@ function secaoModelos(
     "modelo",
     corpo.ordenadas.map((l) => ({ id: l.id })),
   );
+  const notaModelos =
+    `Modelo agrupa as versões (ex.: "Gol 1.0" e "Gol CL" contam como Gol). Idade média aparece quando há pelo menos ${c.indice.idadeMinima} veículos do modelo na cidade.` +
+    (comModelo ? ` Ignorando &quot;Sem modelo informado&quot;.` : "") +
+    ` Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativos.`;
   return (
     `<section class="secao" data-mun-mm-modelos>` +
     cabecalhoMmMun("modelo", cmp) +
@@ -1093,12 +1119,10 @@ function secaoModelos(
     ) +
     `<p class="nota mun-mm-contagem" data-mun-modelos-contagem aria-live="polite"${corpo.filtrando ? "" : " hidden"}>${corpo.filtrando ? esc(corpo.contagem) : ""}</p>` +
     `<div data-mun-mm-modelos-corpo>${corpo.html}</div>` +
-    `<p class="nota">Modelo agrupa as versões (ex.: "Gol 1.0" e "Gol CL" contam como Gol). Idade média aparece quando há pelo menos ${c.indice.idadeMinima} veículos do modelo na cidade.` +
-    (comModelo ? ` Ignorando &quot;Sem modelo informado&quot;.` : "") +
-    ` Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativos.</p>` +
     (nModelos > TOP_MODELOS_MUN
       ? `<details class="lista-completa" data-lista="modelos"><summary>Ver todos os ${formatarInteiro(nModelos)} modelos</summary><div class="lista-corpo"></div></details>`
       : "") +
+    htmlNotaMmMunRecolhida("Sobre a ordenação e o CSV", notaModelos) +
     `</section>`
   );
 }
@@ -1128,19 +1152,19 @@ function secaoIdade(
     .join("");
   const comp = (rot: string, r: ResumoAnos) =>
     `<tr><th scope="row">${rot}</th><td class="num">${anos(r.idadeMedia)}</td>` +
-    `<td class="num" data-rotulo="Até 5 anos">${pct1.format(r.ate5)}</td>` +
-    `<td class="num" data-rotulo="Mais de 20 anos">${pct1.format(r.mais20)}</td></tr>`;
+    `<td class="num" data-rotulo="Até 5 anos">${pct(r.ate5, 1)}</td>` +
+    `<td class="num" data-rotulo="Mais de 20 anos">${pct(r.mais20, 1)}</td></tr>`;
   return (
     `<section class="secao"><h3>Idade da frota</h3>` +
     `<p>Ano de fabricação mais comum: <strong>${resumo.anoMaisComum ?? "–"}</strong>. Metade dos veículos tem até <strong>${resumo.idadeMediana ?? "–"} anos</strong>.` +
-    ` ${pct1.format(resumo.ate5)} têm até 5 anos e ${pct1.format(resumo.mais20)} têm mais de 20.</p>` +
+    ` ${pct(resumo.ate5, 1)} têm até 5 anos e ${pct(resumo.mais20, 1)} têm mais de 20.</p>` +
     `<div class="pagina-colunas"><div><div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">Ano de fabricação</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
     `<tbody>${linhas}</tbody></table></div></div>` +
     `<div><div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">Comparação</th><th scope="col" class="num">Idade média</th><th scope="col" class="num">Até 5 anos</th><th scope="col" class="num">Mais de 20 anos</th></tr></thead>` +
     `<tbody>${comp("Município", resumo)}${comp(`Estado (${esc(c.dados.municipios[c.codigo]!.uf)})`, resumoUf)}${comp("Brasil", resumoBr)}</tbody></table></div>` +
-    `<p class="nota">Idade = ${c.anoRef} − ano de fabricação. ${formatarInteiro(c.cidade.semAno)} veículo(s) sem ano informado ficam de fora. O RENAVAM inclui veículos antigos que seguem registrados mesmo fora de circulação, o que puxa a idade para cima.</p></div></div>` +
+    `<p class="nota">Idade = ${c.anoRef} − ano de fabricação. ${notaVeiculosSemAnoIdade(c.cidade.semAno)} O RENAVAM inclui veículos antigos que seguem registrados mesmo fora de circulação, o que puxa a idade para cima.</p></div></div>` +
     `</section>`
   );
 }
@@ -1548,6 +1572,73 @@ function ligarOrdenacaoMm(
   });
 }
 
+/**
+ * Carrega arquivos MM das marcas do catálogo de exclusivos (carros OU motos).
+ * Reusa o cache LRU de `carregarJsonMm` — sem inventar totais.
+ */
+async function carregarArquivosMarcasExclusivas(
+  indice: IndiceMM,
+  categoria: "todas" | "motos-exclusivas",
+): Promise<ArquivoMarca[]> {
+  const montado = montarExclusivos(indice, categoria);
+  const porSlug = new Map(indice.marcas.map((marca) => [marca.slug, marca]));
+  const carregados = await Promise.all(
+    montado.marcas.map(async (m) => {
+      const meta = porSlug.get(m.slug);
+      if (!meta) return null;
+      try {
+        return await carregarMarca(indice, meta.id);
+      } catch (erro) {
+        console.error(erro);
+        return null;
+      }
+    }),
+  );
+  return carregados.filter((a): a is ArquivoMarca => a !== null);
+}
+
+/**
+ * Posições reais da cidade no ranking de municípios com exclusivos
+ * (Brasil + UF), carros e motos estritamente separados. Usa a mesma
+ * agregação de `#/exclusivos` (`rankingCidadesExclusivos`).
+ */
+async function carregarPosicoesRankingExclusivosMunicipio(
+  dados: Dados,
+  indice: IndiceMM,
+  codigoIbge: string,
+  uf: string,
+  unidadesCidade: { carros: number; motos: number },
+): Promise<PosicoesRankingExclusivosMunicipio> {
+  const precisaCarros = unidadesCidade.carros > 0;
+  const precisaMotos = unidadesCidade.motos > 0;
+  const [arqCarros, arqMotos] = await Promise.all([
+    precisaCarros
+      ? carregarArquivosMarcasExclusivas(indice, "todas")
+      : Promise.resolve([] as ArquivoMarca[]),
+    precisaMotos
+      ? carregarArquivosMarcasExclusivas(indice, "motos-exclusivas")
+      : Promise.resolve([] as ArquivoMarca[]),
+  ]);
+
+  const carros = precisaCarros
+    ? calcularPosicaoRankingExclusivosMunicipio(
+        rankingCidadesExclusivos(dados, indice, arqCarros),
+        codigoIbge,
+        uf,
+        unidadesCidade.carros,
+      )
+    : null;
+  const motos = precisaMotos
+    ? calcularPosicaoRankingExclusivosMunicipio(
+        rankingCidadesExclusivos(dados, indice, arqMotos),
+        codigoIbge,
+        uf,
+        unidadesCidade.motos,
+      )
+    : null;
+  return { carros, motos };
+}
+
 /** Carrega os arquivos e preenche o placeholder, se ele ainda estiver na página. */
 export async function preencherMarcasModelos(
   raiz: HTMLElement,
@@ -1597,6 +1688,17 @@ export async function preencherMarcasModelos(
           ),
         }
       : cidade;
+    const rankingExc = rankingExclusivosMunicipio(indice, cidade.modelos);
+    // Totais estaduais da mesma categoria (UF já carregada — sem request extra).
+    const rankingExcUf = rankingExclusivosMunicipio(indice, uf.modelos);
+    const unidadesEstadoExc = {
+      carros: somarUnidadesExclusivosMunicipio(rankingExcUf.carros),
+      motos: somarUnidadesExclusivosMunicipio(rankingExcUf.motos),
+    };
+    const unidadesCidadeExc = {
+      carros: somarUnidadesExclusivosMunicipio(rankingExc.carros),
+      motos: somarUnidadesExclusivosMunicipio(rankingExc.motos),
+    };
     el.innerHTML =
       secaoResumo(c, tops.totalMarcas, tops.mapaPorMarca, resumo, resumoBr) +
       secaoMarcas(
@@ -1607,7 +1709,10 @@ export async function preencherMarcasModelos(
         ordens.marcas,
         buscas.qMarcas,
       ) +
-      secaoExclusivosLugar(indice, tops.mapaPorMarca, codigo) +
+      htmlExclusivosMunicipio(rankingExc, codigo, m.nome, {
+        uf: m.uf,
+        unidadesEstado: unidadesEstadoExc,
+      }) +
       secaoModelos(
         c,
         tops.todosModelos,
@@ -1628,6 +1733,22 @@ export async function preencherMarcasModelos(
       tops.mapaPorMarca,
       cidadeModelosLista,
     );
+    ligarExclusivosMunicipio(el, rankingExc);
+    // Posições Brasil/UF: agregação real via arquivos das marcas exclusivas
+    // (cache MM). Não bloqueia a pintura inicial; omite se não calculável.
+    if (unidadesCidadeExc.carros > 0 || unidadesCidadeExc.motos > 0) {
+      void carregarPosicoesRankingExclusivosMunicipio(
+        dados,
+        indice,
+        codigo,
+        m.uf,
+        unidadesCidadeExc,
+      ).then((posicoes) => {
+        if (!el.isConnected) return;
+        if (!el.querySelector("[data-mun-exc]")) return;
+        aplicarPosicoesRankingExclusivosMunicipio(el, posicoes);
+      });
+    }
     ligarOrdenacaoMm(
       el,
       c,

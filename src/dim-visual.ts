@@ -4,6 +4,9 @@
  */
 
 import "./dimensoes-moderno.css";
+import "./dim-visual-moderno.css";
+import "./dimensoes-frota-moderno.css";
+import { htmlBarraProporcionalSparklines } from "./barras-sparklines";
 import { esc } from "./html";
 import {
   ESTADO_PESQUISA_PADRAO,
@@ -85,6 +88,36 @@ export function htmlAmostraCor(slug: string): string {
   return `<span class="amostra-cor amostra-vazia" aria-hidden="true"></span>`;
 }
 
+/**
+ * Célula de categoria com rótulo truncável (ellipsis no CSS) e amostra
+ * opcional. `title` repetido para tooltip quando o texto é cortado.
+ */
+export function htmlCategoriaDim(
+  rotulo: string,
+  op: { amostraSlug?: string } = {},
+): string {
+  const amostra = op.amostraSlug ? htmlAmostraCor(op.amostraSlug) : "";
+  return (
+    `<span class="dim-cat">` +
+    amostra +
+    `<span class="dim-rotulo" title="${esc(rotulo)}">${esc(rotulo)}</span>` +
+    `</span>`
+  );
+}
+
+/**
+ * Classes da linha: destaque explícito + topo do ranking (principal).
+ */
+export function classesLinhaDim(op: {
+  destaque?: boolean;
+  topo?: boolean;
+}): string {
+  const partes: string[] = [];
+  if (op.destaque) partes.push("destaque");
+  if (op.topo) partes.push("dim-topo");
+  return partes.length > 0 ? ` class="${partes.join(" ")}"` : "";
+}
+
 /** Parte itens em visíveis + cauda longa (recolhida sob demanda). */
 export function partirDimVisivel<T>(
   itens: readonly T[],
@@ -99,18 +132,20 @@ export function partirDimVisivel<T>(
 
 /**
  * Concatena a tabela principal com `<details class="dim-mais">` quando há
- * categorias além do limite. `summary` já vem escapado pelo chamador ou é
- * texto curto controlado.
+ * categorias além do limite. `summary` é texto curto controlado (escapado).
+ * `classeExtra` acrescenta classes no `<details>` (ex.: legenda de potência).
  */
 export function htmlComDimMais(
   htmlPrincipal: string,
   htmlResto: string | null,
   summary: string,
+  classeExtra = "",
 ): string {
   if (!htmlResto) return htmlPrincipal;
+  const classes = ["dim-mais", classeExtra.trim()].filter(Boolean).join(" ");
   return (
     htmlPrincipal +
-    `<details class="dim-mais">` +
+    `<details class="${classes}">` +
     `<summary>${esc(summary)}</summary>` +
     `<div class="dim-mais-corpo">${htmlResto}</div>` +
     `</details>`
@@ -127,12 +162,9 @@ export function corCssAmostra(slug: string): string | undefined {
  * A trilha fica em `.barra-trilha` (não no `td`) para não virar pílula alta.
  */
 export function htmlBarraDim(pctLargura: number): string {
-  const w = Number.isFinite(pctLargura)
-    ? Math.max(0, Math.min(100, pctLargura))
-    : 0;
   return (
     `<td class="barra-celula" aria-hidden="true">` +
-    `<span class="barra-trilha"><span class="barra" style="width:${w.toFixed(1)}%"></span></span>` +
+    htmlBarraProporcionalSparklines(pctLargura) +
     `</td>`
   );
 }
@@ -197,10 +229,32 @@ const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
 
-/** Formata percentual 0–100 no padrão das tabelas de perfil. */
-export function formatarPctIdade(pct: number | null): string {
+const pctDuasCasas = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Percentual de participação 0–100 em pt-BR.
+ * Frações positivas abaixo da casa decimal exibida viram "< 0,1%" / "< 0,01%"
+ * (evita "0,0%" / "0,00%" falso); zero real permanece "0,0%" / "0,00%";
+ * null → "–". O texto já inclui "%"; não concatenar outro.
+ */
+export function formatarPctParticipacao(
+  pct: number | null,
+  casas: 1 | 2 = 1,
+): string {
   if (pct === null) return "–";
-  return `${pctUmaCasa.format(pct)}%`;
+  if (pct === 0) return casas === 1 ? "0,0%" : "0,00%";
+  const limiar = casas === 1 ? 0.1 : 0.01;
+  if (pct > 0 && pct < limiar) return casas === 1 ? "< 0,1%" : "< 0,01%";
+  const fmt = casas === 1 ? pctUmaCasa : pctDuasCasas;
+  return `${fmt.format(pct)}%`;
+}
+
+/** Formata percentual 0–100 no padrão das tabelas de perfil (1 casa). */
+export function formatarPctIdade(pct: number | null): string {
+  return formatarPctParticipacao(pct, 1);
 }
 
 /** Pílulas/KPIs curtos acima das barras de ano. */

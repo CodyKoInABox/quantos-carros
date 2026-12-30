@@ -7,6 +7,7 @@ import {
   DESCRICAO_PADRAO,
   ID_JSONLD_FAQ,
   ID_JSONLD_GRAFO,
+  LIMITE_TITULO_SEO,
   TOTAL_MUNICIPIOS_IBGE,
   URL_BUSCA_TEMPLATE,
   URL_CANONICA,
@@ -14,12 +15,20 @@ import {
   aplicarCompetenciaDataset,
   aplicarFaqJsonLd,
   atualizarMetaPorRota,
+  consultaPesquisaDoHash,
+  contextoSeoDeExtras,
+  filtrosExclusivosDoHash,
+  grupoExclusivoDoHash,
   jsonLdFaqSobre,
+  limparFinalTituloSeo,
+  metaPorRota,
   montarDatasetJsonLd,
   montarWebSiteJsonLd,
   perguntasFaqSobre,
+  sanitizarTituloSeo,
   temporalCoverageDeCompetencia,
 } from "./seo-meta";
+import { tituloMunicipioBusca } from "./seo-metadados";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const metaDados = JSON.parse(
@@ -143,6 +152,101 @@ describe("temporalCoverageDeCompetencia", () => {
   });
 });
 
+describe("grupoExclusivoDoHash", () => {
+  it("só motos-exclusivas é motos; demais (e ausência) são carros", () => {
+    expect(grupoExclusivoDoHash("#/exclusivos")).toBe("carros");
+    expect(grupoExclusivoDoHash("#/exclusivos?cat=todas")).toBe("carros");
+    expect(grupoExclusivoDoHash("#/exclusivos?cat=alto-luxo")).toBe("carros");
+    expect(grupoExclusivoDoHash("#/exclusivos?cat=motos-exclusivas")).toBe(
+      "motos",
+    );
+    expect(
+      grupoExclusivoDoHash("#/exclusivos?cat=motos-exclusivas&q=ducati"),
+    ).toBe("motos");
+  });
+});
+
+describe("filtrosExclusivosDoHash / consultaPesquisaDoHash", () => {
+  it("extrai cidade, UF, região e marca de #/exclusivos", () => {
+    expect(
+      filtrosExclusivosDoHash("#/exclusivos?cidade=4106902&uf=pr"),
+    ).toEqual({ cidadeExclusivos: "4106902", uf: "PR" });
+    expect(filtrosExclusivosDoHash("#/exclusivos?regiao=sul")).toEqual({
+      regiaoExclusivos: "sul",
+    });
+    expect(
+      filtrosExclusivosDoHash(
+        "#/exclusivos?cat=motos-exclusivas&marca=ducati&uf=sp",
+      ),
+    ).toEqual({ marcaExclusivos: "ducati", uf: "SP" });
+    expect(filtrosExclusivosDoHash("#/exclusivos?marca=Ferrari")).toEqual({
+      marcaExclusivos: "ferrari",
+    });
+    expect(filtrosExclusivosDoHash("#/exclusivos")).toEqual({});
+  });
+
+  it("extrai ?q= de #/pesquisa", () => {
+    expect(consultaPesquisaDoHash("#/pesquisa?q=Ferrari%20em%20Curitiba")).toBe(
+      "Ferrari em Curitiba",
+    );
+    expect(consultaPesquisaDoHash("#/pesquisa")).toBe("");
+    expect(consultaPesquisaDoHash("#/pesquisa?q=")).toBe("");
+  });
+
+  it("contextoSeoDeExtras monta recorte de exclusivos e pesquisa a partir do hash", () => {
+    const exc = contextoSeoDeExtras(lerRota("#/exclusivos"), {
+      hash: "#/exclusivos?cat=motos-exclusivas&uf=sp",
+      nomeMunicipioExclusivos: undefined,
+    });
+    expect(exc.grupoExclusivo).toBe("motos");
+    expect(exc.uf).toBe("SP");
+
+    const comCidade = contextoSeoDeExtras(lerRota("#/exclusivos"), {
+      hash: "#/exclusivos?cidade=4106902",
+      nomeMunicipioExclusivos: "Curitiba",
+      uf: "PR",
+    });
+    expect(comCidade.cidadeExclusivos).toBe("4106902");
+    expect(comCidade.nomeMunicipio).toBe("Curitiba");
+    expect(comCidade.uf).toBe("PR");
+    expect(comCidade.grupoExclusivo).toBe("carros");
+
+    const comMarca = contextoSeoDeExtras(lerRota("#/exclusivos"), {
+      hash: "#/exclusivos?marca=ferrari&regiao=sul",
+      nomeMarca: "Ferrari",
+    });
+    expect(comMarca.marcaExclusivos).toBe("ferrari");
+    expect(comMarca.nomeMarca).toBe("Ferrari");
+    expect(comMarca.regiaoExclusivos).toBe("sul");
+    expect(comMarca.grupoExclusivo).toBe("carros");
+
+    const pesq = contextoSeoDeExtras(lerRota("#/pesquisa"), {
+      hash: "#/pesquisa?q=Ferrari%20em%20Curitiba",
+    });
+    expect(pesq.consultaPesquisa).toBe("Ferrari em Curitiba");
+  });
+
+  it("metaPorRota reflete filtros do contexto em URL canônica e título", () => {
+    const meta = metaPorRota(lerRota("#/exclusivos"), {
+      grupoExclusivo: "carros",
+      nomeMunicipio: "Curitiba",
+      uf: "PR",
+      cidadeExclusivos: "4106902",
+    });
+    expect(meta.titulo).toMatch(/Carros exclusivos em Curitiba \(PR\)/);
+    expect(meta.titulo).not.toMatch(/Motos/i);
+    expect(meta.url).toBe(URL_CANONICA + "#/exclusivos?cidade=4106902");
+
+    const pesq = metaPorRota(lerRota("#/pesquisa"), {
+      consultaPesquisa: "Ferrari em Curitiba",
+    });
+    expect(pesq.titulo).toMatch(/Pesquisa: Ferrari em Curitiba/);
+    expect(pesq.url).toBe(
+      URL_CANONICA + "#/pesquisa?q=Ferrari%20em%20Curitiba",
+    );
+  });
+});
+
 describe("FAQPage em #/sobre", () => {
   it("perguntas cobrem origem, periodicidade, exclusivos e planilhas", () => {
     const itens = perguntasFaqSobre();
@@ -195,6 +299,67 @@ describe("FAQPage em #/sobre", () => {
     );
     aplicarFaqJsonLd(false, doc);
     expect(scripts.has(ID_JSONLD_FAQ)).toBe(false);
+  });
+});
+
+describe("sanitizarTituloSeo — corte limpo de títulos longos", () => {
+  it("não deixa 'Frota de' solto ao encurtar títulos de município", () => {
+    const bruto =
+      "Quantos carros tem em São Paulo (SP)? Frota de 8.000.000 veículos – Quantos Carros";
+    const t = sanitizarTituloSeo(bruto);
+    expect(t.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(t.endsWith(" – Quantos Carros")).toBe(true);
+    expect(t).toContain("(SP)");
+    expect(t).not.toMatch(/Frota de\s*–/u);
+    expect(t).not.toMatch(/\sFrota(\s|–|$)/u);
+    expect(t).not.toMatch(
+      /\s(de|da|do|dos|das|em|e|com|Frota)\s*–\s*Quantos Carros$/u,
+    );
+  });
+
+  it("preserva (UF) em nomes longos quando possível", () => {
+    const alta = sanitizarTituloSeo(
+      "Quantos carros tem em Alta Floresta D'Oeste (RO)? – Quantos Carros",
+    );
+    expect(alta.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(alta).toContain("(RO)");
+    expect(alta).toMatch(/Alta Floresta D'Oeste/);
+
+    const vila = sanitizarTituloSeo(
+      "Quantos carros tem em Vila Bela da Santíssima Trindade (MT)? – Quantos Carros",
+    );
+    expect(vila.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(vila).toContain("(MT)");
+    expect(vila).toMatch(/Vila Bela/);
+    expect(vila).not.toMatch(/\sda\s*–\s*Quantos Carros$/u);
+  });
+
+  it("limparFinalTituloSeo remove preposições e Frota incompleta", () => {
+    expect(limparFinalTituloSeo("São Paulo (SP)? Frota de")).toBe(
+      "São Paulo (SP)?",
+    );
+    expect(limparFinalTituloSeo("cidade de")).toBe("cidade");
+    expect(limparFinalTituloSeo("frota em –")).toBe("frota");
+  });
+
+  it("pipeline builder + sanitizer cobre Itu, SP, Brasília e nomes longos", () => {
+    const casos = [
+      { nome: "Itu", uf: "SP", total: 50_000 },
+      { nome: "São Paulo", uf: "SP", total: 8_000_000 },
+      { nome: "Brasília", uf: "DF", total: 1_500_000 },
+      { nome: "Alta Floresta D'Oeste", uf: "RO", total: 30_000 },
+      { nome: "Vila Bela da Santíssima Trindade", uf: "MT", total: 20_000 },
+    ];
+    for (const c of casos) {
+      const bruto = tituloMunicipioBusca(c.nome, c.uf, c.total);
+      const t = sanitizarTituloSeo(bruto);
+      expect(t.length, c.nome).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+      expect(t, c.nome).toContain(`(${c.uf})`);
+      expect(t, c.nome).not.toMatch(/\sFrota de(\s|–|$)/u);
+      expect(t, c.nome).not.toMatch(
+        /\s(de|da|do|dos|das|em|e|com|Frota)\s*–\s*Quantos Carros$/u,
+      );
+    }
   });
 });
 

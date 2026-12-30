@@ -1,7 +1,11 @@
 /**
  * Comparador de marcas e modelos: contas puras (sem DOM), usando os arquivos de "mm/".
- * Carregado só com o comparador.
+ * Carregado só com o comparador. Estilos modernos: `comparar-mm-moderno.css`
+ * + `comparar-fluxo-ux-moderno.css`.
  */
+
+import "./comparar-mm-moderno.css";
+import "./comparar-fluxo-ux-moderno.css";
 
 import { celulaLider, lideres } from "./comparar";
 import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
@@ -20,6 +24,7 @@ import type { ArquivoMarca, IndiceMM, Modelo } from "./mm";
 import type { Dados } from "./dados";
 
 export {
+  CLASSE_CMP_FLUXO_UX,
   MAX_ITENS,
   adicionarItem,
   hashCompararMM,
@@ -28,8 +33,30 @@ export {
   moverItem,
   removerItem,
 } from "./comparar-mm-rotas";
+import { CLASSE_CMP_FLUXO_UX } from "./comparar-mm-rotas";
 import type { AbaMM } from "./comparar-mm-rotas";
 export type { AbaMM };
+
+/**
+ * Classe de escopo do CSS moderno (`comparar-mm-moderno.css`).
+ * Isolada de `.cmp-moderno` (Duelo) para PRs paralelos.
+ */
+export const CLASSE_CMP_MM_MODERNO = "cmp-mm-moderno";
+
+/**
+ * Marca (ou remove) o container da página com o escopo visual moderno
+ * de marcas/modelos. Também aplica `cmp-pagina-limpa` e `cmp-fluxo-ux`
+ * para o layout enxuto unificado dos fluxos de comparação.
+ */
+export function marcarCompararMmModerno(
+  container: Element | null | undefined,
+  ativo: boolean,
+): void {
+  if (!container?.classList) return;
+  container.classList.toggle(CLASSE_CMP_MM_MODERNO, ativo);
+  container.classList.toggle("cmp-pagina-limpa", ativo);
+  container.classList.toggle(CLASSE_CMP_FLUXO_UX, ativo);
+}
 
 /** Exemplos prontos das abas Marcas e Modelos (slugs do índice). */
 export const EXEMPLOS_COMPARAR_MM: Record<AbaMM, string[][]> = {
@@ -183,7 +210,7 @@ export function totaisMarcaComModelo(
   };
 }
 
-/** Modelo principal da marca (nome + total), já filtrado se `comModelo`. */
+/** Modelo principal da marca (nome + total), sem `"Sem modelo informado"`. */
 export interface ModeloPrincipalMM {
   nome: string;
   slug: string;
@@ -192,7 +219,12 @@ export interface ModeloPrincipalMM {
 
 /**
  * Até `n` modelos mais comuns da marca (só índice — sem rede).
- * Com `comModelo`, omite `"Sem modelo informado"`.
+ * Sempre omite `"Sem modelo informado"` (e equivalentes cobertos por
+ * {@link eModeloSemInformacao}) — listas de principais modelos / `ol.cmp-mm-top`
+ * nunca exibem a entrada genérica do RENAVAM. O total oficial da marca
+ * (SENATRAN) não é alterado aqui; `comModelo` só muda totais via
+ * {@link dadosDoItem} / {@link totaisMarcaComModelo}. Mantido na assinatura
+ * por compatibilidade de chamada.
  */
 export function topModelosDaMarcaComparar(
   indice: Pick<IndiceMM, "modelos">,
@@ -200,10 +232,10 @@ export function topModelosDaMarcaComparar(
   n = 5,
   comModelo = false,
 ): ModeloPrincipalMM[] {
-  let modelos: Modelo[] = indice.modelos.filter(
-    (m) => m.marca === marcaId && m.total > 0,
+  void comModelo;
+  const modelos: Modelo[] = indice.modelos.filter(
+    (m) => m.marca === marcaId && m.total > 0 && !eModeloSemInformacao(m),
   );
-  if (comModelo) modelos = modelos.filter((m) => !eModeloSemInformacao(m));
   return modelos
     .slice()
     .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"))

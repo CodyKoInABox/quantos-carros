@@ -1,30 +1,101 @@
 /**
- * Limpeza visual das fichas `#/marca/:slug` e `#/modelo/:marca/:slug`.
- * Complementa `mm-detalhe-ui.css` com o design system (`design-system.css`):
- * KPIs tabulares, migalhas sem azul cru, toolbar enxuta e divulgação
- * progressiva dos atalhos secundários. Importado só por `pagina-mm.ts`.
+ * Limpeza visual das fichas `#/marca/:slug` e `#/modelo/:marca/:slug`
+ * na coluna `.pagina` (64rem): hierarquia tipográfica, KPIs tabulares,
+ * lista de modelos escaneável (links óbvios) e divulgação progressiva.
+ * Complementa `mm-detalhe-ui.css` / design-system. Importado só por
+ * `pagina-mm.ts` — não editar `style.css` / `main.ts`.
+ *
+ * Meta: respiro confortável em 64rem, contraste AA claro/escuro,
+ * 0 overflow em 360px, `:focus-visible`, `prefers-reduced-motion` e print.
  */
 
-/* —— Escopo —— */
+/* —— Tokens locais (claro; escuro reforça abaixo) —— */
 .mm-detalhe.mm-moderno {
+  --mm-mod-anel: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --mm-mod-texto: var(--cor-texto, #1f2328);
+  --mm-mod-suave: var(--cor-texto-suave, #57606a);
+  --mm-mod-apagado: var(--cor-apagado, #6e7781);
+  --mm-mod-borda: color-mix(
+    in oklab,
+    var(--cor-borda, #d0d7de) 78%,
+    transparent
+  );
+  --mm-mod-sep: color-mix(
+    in oklab,
+    var(--cor-linha, var(--cor-borda, #d0d7de)) 58%,
+    transparent
+  );
+  --mm-mod-hover: color-mix(
+    in oklab,
+    var(--cor-realce, var(--cor-superficie-2, #eaeef2)) 55%,
+    transparent
+  );
+  --mm-mod-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #fff) 70%,
+    var(--cor-fundo, #f6f8fa)
+  );
+  --mm-mod-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mm-mod-raio-sm: var(--raio-sm, 6px);
+  --mm-mod-gap: 0.85rem;
+  --mm-mod-gap-lg: 1.15rem;
+  --mm-mod-transicao:
+    background-color 0.12s ease, border-color 0.14s ease, color 0.12s ease;
   max-width: 100%;
   min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+html[data-tema="escuro"] .mm-detalhe.mm-moderno,
+:root[data-tema="escuro"] .mm-detalhe.mm-moderno {
+  --mm-mod-texto: var(--cor-texto, #e6edf3);
+  --mm-mod-suave: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #a3b1c2) 92%,
+    var(--cor-texto, #e6edf3)
+  );
+  --mm-mod-apagado: color-mix(
+    in oklab,
+    var(--cor-apagado, #8b949e) 88%,
+    var(--cor-texto-suave, #a3b1c2)
+  );
+  --mm-mod-borda: color-mix(
+    in oklab,
+    var(--cor-borda, #30363d) 88%,
+    transparent
+  );
+  --mm-mod-sep: color-mix(in oklab, rgba(255, 255, 255, 0.1) 88%, transparent);
+  --mm-mod-hover: color-mix(
+    in oklab,
+    var(--cor-realce, var(--cor-superficie-2, #1e293b)) 42%,
+    transparent
+  );
+  --mm-mod-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #161b22) 65%,
+    var(--cor-fundo, #0d1117)
+  );
 }
 
 /* —— Migalhas / voltar: tokens, sem sublinhado azul de UA —— */
 .mm-moderno .mm-detalhe-voltar {
-  margin: 0 0 0.55rem;
-  color: var(--cor-texto-suave);
-  font-size: 0.88rem;
+  margin: 0 0 0.65rem;
+  color: var(--mm-mod-suave);
+  font-size: 0.86rem;
   line-height: 1.4;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .mm-moderno .mm-detalhe-voltar a,
 .mm-moderno .mm-detalhe-voltar a:visited {
-  color: var(--cor-texto-suave);
+  color: var(--mm-mod-suave);
   text-decoration: none;
   font-weight: 600;
-  border-radius: var(--raio-sm, 6px);
+  border-radius: var(--mm-mod-raio-sm);
+  transition: color 0.12s ease;
 }
 
 .mm-moderno .mm-detalhe-voltar a:hover,
@@ -35,44 +106,56 @@
 }
 
 .mm-moderno .mm-detalhe-voltar a:focus-visible {
-  outline: 2px solid var(--cor-foco, var(--cor-anel-foco));
+  outline: 2px solid var(--mm-mod-anel);
   outline-offset: 2px;
 }
 
+.mm-moderno .mm-detalhe-voltar a:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .mm-moderno .mm-detalhe-voltar [aria-current="page"] {
-  color: var(--cor-texto);
+  color: var(--mm-mod-texto);
   font-weight: 650;
 }
 
 .mm-moderno .mm-detalhe-sep {
-  margin: 0 0.2rem;
-  color: var(--cor-borda-forte);
+  margin: 0 0.28rem;
+  color: var(--mm-mod-apagado);
   font-weight: 400;
 }
 
-/* —— Hero compacto —— */
+/* —— Hero compacto na coluna 64rem —— */
 .mm-moderno .mm-detalhe-hero {
-  margin: 0 0 0.85rem;
-  padding: 0 0 0.85rem;
+  margin: 0 0 var(--mm-mod-gap-lg);
+  padding: 0 0 var(--mm-mod-gap);
   border-bottom: 1px solid
-    color-mix(in oklab, var(--cor-linha) 90%, transparent);
+    color-mix(in oklab, var(--mm-mod-borda) 92%, transparent);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .mm-moderno .mm-detalhe-hero-corpo {
-  gap: 0.75rem 1rem;
-  margin-bottom: 0.7rem;
+  gap: 0.75rem 1.15rem;
+  margin-bottom: 0.8rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mm-moderno .mm-detalhe-titulo {
+  color: var(--mm-mod-texto);
   letter-spacing: -0.028em;
   line-height: 1.12;
 }
 
 .mm-moderno .mm-detalhe-sub {
-  margin: 0.2rem 0 0;
+  margin: 0.22rem 0 0;
   font-size: 0.9rem;
   line-height: 1.4;
-  color: var(--cor-texto-suave);
+  color: var(--mm-mod-suave);
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .mm-moderno .mm-detalhe-sub a,
@@ -80,6 +163,7 @@
   color: var(--cor-link);
   text-decoration: none;
   font-weight: 600;
+  border-radius: var(--mm-mod-raio-sm);
 }
 
 .mm-moderno .mm-detalhe-sub a:hover,
@@ -89,9 +173,16 @@
   text-underline-offset: 0.12em;
 }
 
+.mm-moderno .mm-detalhe-sub a:focus-visible {
+  outline: 2px solid var(--mm-mod-anel);
+  outline-offset: 2px;
+}
+
 .mm-moderno .mm-hero-badges,
 .mm-moderno .exc-selo-mm {
-  margin: 0.4rem 0 0;
+  margin: 0.45rem 0 0;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .mm-moderno .mm-hero-badges a,
@@ -99,6 +190,7 @@
 .mm-moderno .exc-selo-mm a,
 .mm-moderno .exc-selo-mm a:visited {
   text-decoration: none;
+  border-radius: var(--mm-mod-raio-sm);
 }
 
 .mm-moderno .mm-hero-badges a:hover,
@@ -107,19 +199,39 @@
   text-underline-offset: 0.1em;
 }
 
+.mm-moderno .mm-hero-badges a:focus-visible,
+.mm-moderno .exc-selo-mm a:focus-visible {
+  outline: 2px solid var(--mm-mod-anel);
+  outline-offset: 2px;
+}
+
 .mm-moderno .mm-detalhe-acoes {
-  gap: 0.4rem;
+  gap: 0.45rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .mm-moderno .mm-detalhe-acoes .mun-acao:not(.mun-acao-destaque) {
   border-color: color-mix(in oklab, var(--cor-borda) 70%, transparent);
   background: color-mix(in oklab, var(--cor-superficie) 65%, var(--cor-fundo));
   font-weight: 600;
+  transition: var(--mm-mod-transicao);
 }
 
 .mm-moderno .mm-detalhe-acoes .mun-acao:not(.mun-acao-destaque):hover {
   background: var(--cor-superficie-2);
   border-color: color-mix(in oklab, var(--cor-acento) 35%, var(--cor-borda));
+}
+
+.mm-moderno .mm-detalhe-acoes .mun-acao:focus-visible,
+.mm-moderno .mm-detalhe-acoes .btn-favorito.mun-acao:focus-visible {
+  outline: 2px solid var(--mm-mod-anel);
+  outline-offset: 2px;
+}
+
+.mm-moderno .mm-detalhe-acoes .mun-acao:focus:not(:focus-visible),
+.mm-moderno .mm-detalhe-acoes .btn-favorito.mun-acao:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* a:link do design-system não pode vencer o texto branco do primário */
@@ -142,32 +254,41 @@
 
 /* —— KPIs: altura uniforme, valor limpo, tabular-nums —— */
 .mm-moderno .mm-detalhe-kpis {
-  gap: 0.55rem;
-  margin: 0 0 0.95rem;
+  gap: 0.65rem;
+  margin: 0 0 var(--mm-mod-gap-lg);
   align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .mm-moderno .mm-kpi {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
+  gap: 0.12rem;
   min-height: 5.35rem;
+  min-width: 0;
+  max-width: 100%;
   box-sizing: border-box;
-  padding: 0.7rem 0.85rem;
-  border-color: var(--ds-card-borda, var(--cor-linha));
+  padding: 0.75rem 0.9rem;
+  border-color: var(--ds-card-borda, var(--mm-mod-borda));
   background: var(--ds-card-bg, var(--cor-superficie));
   box-shadow: var(--ds-card-sombra, none);
-  border-radius: var(--ds-controle-raio, var(--raio-md));
+  border-radius: var(--mm-mod-raio);
+  transition: var(--mm-mod-transicao);
 }
 
 .mm-moderno .mm-kpi dt {
   flex: 0 0 auto;
   font-size: 0.72rem;
   font-weight: 650;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.028em;
   text-transform: uppercase;
-  color: var(--cor-texto-suave);
+  color: var(--mm-mod-suave);
   line-height: 1.25;
+  max-width: 100%;
 }
 
 .mm-moderno .mm-kpi dd {
@@ -175,7 +296,7 @@
   flex: 1 1 auto;
   flex-direction: column;
   justify-content: flex-start;
-  margin-top: 0.35rem;
+  margin-top: 0.32rem;
   min-width: 0;
 }
 
@@ -187,15 +308,17 @@
   max-width: 100%;
   font-size: clamp(1.15rem, 1.8vw, 1.4rem);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.022em;
   line-height: 1.15;
-  font-variant-numeric: tabular-nums;
+  color: var(--mm-mod-texto);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .mm-moderno .mm-kpi-detalhe {
   display: block;
   margin-top: 0.22rem;
-  color: var(--cor-texto-suave);
+  color: var(--mm-mod-suave);
   font-size: 0.78rem;
   font-weight: 500;
   letter-spacing: 0;
@@ -203,24 +326,32 @@
   line-height: 1.35;
   white-space: normal;
   overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
 }
 
-/* —— Seção aberta (catálogo principal) —— */
+/* —— Seção aberta (catálogo principal de modelos) —— */
 .mm-moderno .mm-secao-aberta {
-  margin: 0 0 1.1rem;
+  margin: 0 0 1.2rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .mm-moderno .mm-secao-aberta > .secao > h3:first-of-type {
-  margin: 0 0 0.55rem;
+  margin: 0 0 0.6rem;
   letter-spacing: -0.015em;
   font-size: 1.12rem;
+  color: var(--mm-mod-texto);
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* Toolbar: filtro com_modelo + busca numa faixa compacta */
 .mm-moderno [data-mm-modelos-secao] > .lista-controles,
 .mm-moderno [data-mm-modelos-secao] .mm-filtro-rapido {
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.45rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .mm-moderno [data-mm-modelos-secao] .rm-favoritas {
@@ -230,43 +361,79 @@
   max-width: 100%;
   font-size: 0.9rem;
   line-height: 1.35;
-  color: var(--cor-texto);
+  color: var(--mm-mod-texto);
 }
 
 .mm-moderno [data-mm-modelos-secao] .mm-com-modelo-nota {
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.5rem;
   font-size: 0.82rem;
-  color: var(--cor-texto-suave);
-  font-variant-numeric: tabular-nums;
+  color: var(--mm-mod-suave);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .mm-moderno [data-mm-modelos-secao] .mm-modelos-contagem,
 .mm-moderno [data-mm-modelos-secao] .mm-filtro-rapido-contagem {
-  margin: 0 0 0.45rem;
-  font-variant-numeric: tabular-nums;
+  margin: 0 0 0.5rem;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  color: var(--mm-mod-suave);
+}
+
+.mm-moderno [data-mm-modelos-secao] .mm-modelos-busca,
+.mm-moderno [data-mm-modelos-secao] .mm-modelos-ordenar,
+.mm-moderno [data-mm-modelos-secao] .mm-filtro-rapido-limpar,
+.mm-moderno [data-mm-modelos-secao] .botao-mais {
+  min-height: 44px;
+  touch-action: manipulation;
+  box-sizing: border-box;
+}
+
+.mm-moderno [data-mm-modelos-secao] .mm-modelos-busca:focus-visible,
+.mm-moderno [data-mm-modelos-secao] .mm-modelos-ordenar:focus-visible,
+.mm-moderno [data-mm-modelos-secao] .mm-filtro-rapido-limpar:focus-visible,
+.mm-moderno [data-mm-modelos-secao] .botao-mais:focus-visible,
+.mm-moderno [data-mm-modelos-secao] input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--mm-mod-anel);
+  outline-offset: 2px;
+}
+
+.mm-moderno [data-mm-modelos-secao] .mm-modelos-busca:focus:not(:focus-visible),
+.mm-moderno
+  [data-mm-modelos-secao]
+  .mm-modelos-ordenar:focus:not(:focus-visible),
+.mm-moderno
+  [data-mm-modelos-secao]
+  .mm-filtro-rapido-limpar:focus:not(:focus-visible),
+.mm-moderno [data-mm-modelos-secao] .botao-mais:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* Atalhos secundários (comparar / duelo / sorteios) recolhidos */
 .mm-moderno .mm-bloco-recolhivel {
-  margin: 0.55rem 0 0.35rem;
+  margin: 0.6rem 0 0.4rem;
   border: 1px solid color-mix(in oklab, var(--cor-borda) 75%, transparent);
-  border-radius: var(--ds-controle-raio, var(--raio-md));
-  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  border-radius: var(--mm-mod-raio);
+  background: var(--mm-mod-superficie);
   overflow: clip;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .mm-moderno .mm-bloco-recolhivel > summary {
   cursor: pointer;
   list-style: none;
-  padding: 0.45rem 0.8rem;
+  padding: 0.45rem 0.85rem;
   min-height: 2.5rem;
   display: flex;
   align-items: center;
   gap: 0.4rem;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--cor-texto-suave);
+  color: var(--mm-mod-suave);
   user-select: none;
+  touch-action: manipulation;
+  transition: var(--mm-mod-transicao);
 }
 
 .mm-moderno .mm-bloco-recolhivel > summary::-webkit-details-marker {
@@ -278,8 +445,8 @@
   flex: 0 0 auto;
   width: 0.4rem;
   height: 0.4rem;
-  border-right: 2px solid var(--cor-texto-suave);
-  border-bottom: 2px solid var(--cor-texto-suave);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
   transform: rotate(-45deg);
   transition: transform 0.15s ease;
 }
@@ -289,18 +456,23 @@
 }
 
 .mm-moderno .mm-bloco-recolhivel > summary:hover {
-  color: var(--cor-texto);
-  background: color-mix(in oklab, var(--cor-realce) 55%, transparent);
+  color: var(--mm-mod-texto);
+  background: var(--mm-mod-hover);
 }
 
 .mm-moderno .mm-bloco-recolhivel > summary:focus-visible {
-  outline: 2px solid var(--cor-foco, var(--cor-anel-foco));
+  outline: 2px solid var(--mm-mod-anel);
   outline-offset: -2px;
 }
 
+.mm-moderno .mm-bloco-recolhivel > summary:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .mm-moderno .mm-bloco-recolhivel-corpo {
-  padding: 0.15rem 0.8rem 0.7rem;
+  padding: 0.15rem 0.85rem 0.75rem;
   min-width: 0;
+  max-width: 100%;
 }
 
 .mm-moderno .mm-bloco-recolhivel .mm-comparar-modelos,
@@ -330,12 +502,12 @@
 .mm-moderno .mm-bloco-recolhivel a:link,
 .mm-moderno .mm-bloco-recolhivel .copiar-link,
 .mm-moderno .mm-bloco-recolhivel button.copiar-link {
-  color: var(--cor-texto);
+  color: var(--mm-mod-texto);
   text-decoration: none;
   font-weight: 600;
   background: color-mix(in oklab, var(--cor-superficie) 70%, var(--cor-fundo));
   border: 1px solid color-mix(in oklab, var(--cor-borda) 75%, transparent);
-  border-radius: var(--ds-controle-raio, var(--raio-md));
+  border-radius: var(--mm-mod-raio);
   padding: 0.35rem 0.7rem;
   min-height: 44px;
   box-sizing: border-box;
@@ -344,6 +516,8 @@
   cursor: pointer;
   font: inherit;
   font-size: 0.9rem;
+  touch-action: manipulation;
+  transition: var(--mm-mod-transicao);
 }
 
 .mm-moderno .mm-bloco-recolhivel .cmp-link-cidade:hover,
@@ -356,74 +530,131 @@
   border-color: color-mix(in oklab, var(--cor-acento) 35%, var(--cor-borda));
 }
 
+.mm-moderno .mm-bloco-recolhivel .cmp-link-cidade:focus-visible,
+.mm-moderno .mm-bloco-recolhivel a:focus-visible,
+.mm-moderno .mm-bloco-recolhivel .copiar-link:focus-visible,
+.mm-moderno .mm-bloco-recolhivel button.copiar-link:focus-visible {
+  outline: 2px solid var(--mm-mod-anel);
+  outline-offset: 2px;
+}
+
 .mm-moderno .mm-nota-recolhida .nota {
   margin: 0;
   font-size: 0.82rem;
-  color: var(--cor-texto-suave);
+  color: var(--mm-mod-suave);
+  line-height: 1.45;
 }
 
-/* —— Tabela de modelos / cidades: leitura limpa —— */
+/* —— Tabela de modelos / cidades: leitura limpa, links óbvios —— */
 .mm-moderno .tabela-rolagem {
-  margin: 0.35rem 0 0;
-  border-radius: var(--ds-controle-raio, var(--raio-md));
+  margin: 0.4rem 0 0;
+  border-radius: var(--mm-mod-raio);
   border: 1px solid color-mix(in oklab, var(--cor-borda) 70%, transparent);
   background: var(--ds-card-bg, var(--cor-superficie));
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .mm-moderno .tabela-rolagem .tabela {
   margin: 0;
   border: 0;
   width: 100%;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .mm-moderno .tabela-rolagem .tabela thead th {
   font-size: 0.78rem;
   font-weight: 650;
   letter-spacing: 0.02em;
-  color: var(--cor-texto-suave);
+  color: var(--mm-mod-suave);
   background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
-  border-bottom: 1px solid var(--cor-linha);
+  border-bottom: 1px solid var(--cor-linha, var(--mm-mod-borda));
   white-space: nowrap;
+  padding: 0.5rem 0.65rem;
 }
 
 .mm-moderno .tabela-rolagem .tabela tbody th,
 .mm-moderno .tabela-rolagem .tabela tbody td {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
   vertical-align: middle;
+  padding: 0.58rem 0.65rem;
+  border-bottom: 1px solid var(--mm-mod-sep);
+  box-sizing: border-box;
 }
 
-.mm-moderno .tabela-rolagem .tabela tbody tr:hover th,
-.mm-moderno .tabela-rolagem .tabela tbody tr:hover td {
-  background: color-mix(in oklab, var(--cor-realce) 50%, transparent);
+.mm-moderno .tabela-rolagem .tabela tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mm-moderno .tabela-rolagem .tabela tbody tr:hover th,
+  .mm-moderno .tabela-rolagem .tabela tbody tr:hover td {
+    background: var(--mm-mod-hover);
+  }
+}
+
+.mm-moderno .tabela-rolagem .tabela tbody tr:focus-within th,
+.mm-moderno .tabela-rolagem .tabela tbody tr:focus-within td {
+  background: var(--mm-mod-hover);
+}
+
+.mm-moderno .tabela-rolagem .tabela tbody th {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--mm-mod-texto);
 }
 
 .mm-moderno .tabela-rolagem .tabela a,
 .mm-moderno .tabela-rolagem .tabela a:link,
 .mm-moderno .tabela-rolagem .tabela a:visited {
-  color: var(--cor-texto);
+  color: var(--cor-link, #0969da);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  border-radius: var(--mm-mod-raio-sm);
+  transition: color 0.12s ease;
 }
 
 .mm-moderno .tabela-rolagem .tabela a:hover,
 .mm-moderno .tabela-rolagem .tabela a:focus-visible {
-  color: var(--cor-link);
+  color: var(--cor-link-hover, #1d68b2);
   text-decoration: underline;
   text-underline-offset: 0.12em;
 }
 
+.mm-moderno .tabela-rolagem .tabela a:focus-visible {
+  outline: 2px solid var(--mm-mod-anel);
+  outline-offset: 2px;
+}
+
+.mm-moderno .tabela-rolagem .tabela a:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .mm-moderno .mm-modelos-pos,
-.mm-moderno .num {
-  font-variant-numeric: tabular-nums;
+.mm-moderno .num,
+.mm-moderno .rm-valor-num {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
 }
 
 /* Painéis já recolhidos: um pouco mais de ar */
 .mm-moderno .mm-painel {
-  margin: 0.55rem 0 0.75rem;
+  margin: 0.6rem 0 0.8rem;
   border-color: color-mix(in oklab, var(--cor-borda) 75%, transparent);
   background: color-mix(in oklab, var(--cor-superficie) 35%, transparent);
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* Links em faixas de vizinhas (dentro de painéis) */
@@ -432,6 +663,7 @@
 .mm-moderno .exc-vizinhas-acoes a,
 .mm-moderno .exc-vizinhas-acoes a:visited {
   text-decoration: none;
+  border-radius: var(--mm-mod-raio-sm);
 }
 
 .mm-moderno .exc-vizinhas-chips a:hover,
@@ -440,8 +672,45 @@
   text-underline-offset: 0.1em;
 }
 
-/* —— Escuro —— */
-html[data-tema="escuro"] .mm-moderno .mm-kpi {
+.mm-moderno .exc-vizinhas-chips a:focus-visible,
+.mm-moderno .exc-vizinhas-acoes a:focus-visible {
+  outline: 2px solid var(--mm-mod-anel);
+  outline-offset: 2px;
+}
+
+/* —— Desktop na coluna 64rem: mais respiro sem esticar —— */
+@media (min-width: 64rem) {
+  .mm-detalhe.mm-moderno {
+    --mm-mod-gap: 0.95rem;
+    --mm-mod-gap-lg: 1.3rem;
+  }
+
+  .mm-moderno .mm-detalhe-kpis {
+    gap: 0.75rem;
+  }
+
+  .mm-moderno .mm-kpi {
+    min-height: 5.55rem;
+    padding: 0.85rem 1rem;
+  }
+
+  .mm-moderno .mm-kpi-valor {
+    font-size: clamp(1.2rem, 1.5vw, 1.48rem);
+  }
+
+  .mm-moderno .tabela-rolagem .tabela thead th {
+    padding: 0.55rem 0.75rem;
+  }
+
+  .mm-moderno .tabela-rolagem .tabela tbody th,
+  .mm-moderno .tabela-rolagem .tabela tbody td {
+    padding: 0.7rem 0.75rem;
+  }
+}
+
+/* —— Escuro: reforço AA —— */
+html[data-tema="escuro"] .mm-moderno .mm-kpi,
+:root[data-tema="escuro"] .mm-moderno .mm-kpi {
   background: var(--ds-card-bg);
   border-color: var(--ds-card-borda);
   box-shadow: var(--ds-card-sombra);
@@ -449,20 +718,34 @@ html[data-tema="escuro"] .mm-moderno .mm-kpi {
 
 html[data-tema="escuro"] .mm-moderno .mm-detalhe-voltar a:hover,
 html[data-tema="escuro"] .mm-moderno .mm-detalhe-sub a:hover,
-html[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:hover {
+html[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:hover,
+html[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:focus-visible,
+:root[data-tema="escuro"] .mm-moderno .mm-detalhe-voltar a:hover,
+:root[data-tema="escuro"] .mm-moderno .mm-detalhe-sub a:hover,
+:root[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:hover,
+:root[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:focus-visible {
   color: var(--cor-link-hover);
+}
+
+html[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a,
+html[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:link,
+html[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:visited,
+:root[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a,
+:root[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:link,
+:root[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:visited {
+  color: var(--cor-link);
 }
 
 /* —— Mobile —— */
 @media (max-width: 720px) {
   .mm-moderno .mm-detalhe-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.45rem;
+    gap: 0.5rem;
   }
 
   .mm-moderno .mm-kpi {
-    min-height: 0;
-    padding: 0.6rem 0.7rem;
+    min-height: 4.5rem;
+    padding: 0.65rem 0.75rem;
   }
 
   .mm-moderno .mm-kpi-valor {
@@ -496,13 +779,26 @@ html[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:hover {
   .mm-moderno .mm-detalhe-sub {
     font-size: 0.86rem;
   }
+
+  .mm-moderno .tabela-rolagem .tabela thead th {
+    padding: 0.42rem 0.45rem;
+    font-size: 0.72rem;
+  }
+
+  .mm-moderno .tabela-rolagem .tabela tbody th,
+  .mm-moderno .tabela-rolagem .tabela tbody td {
+    padding: 0.52rem 0.45rem;
+  }
 }
 
 @media (max-width: 360px) {
   .mm-moderno .mm-detalhe-voltar,
   .mm-moderno .mm-detalhe-hero,
   .mm-moderno .mm-detalhe-kpis,
-  .mm-moderno .mm-secao-aberta {
+  .mm-moderno .mm-secao-aberta,
+  .mm-moderno .tabela-rolagem,
+  .mm-moderno .mm-bloco-recolhivel,
+  .mm-moderno [data-mm-modelos-secao] {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
@@ -529,6 +825,7 @@ html[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:hover {
   }
 
   .mm-moderno .mm-kpi {
+    min-height: 0;
     padding: 0.45rem 0.5rem;
   }
 
@@ -554,12 +851,23 @@ html[data-tema="escuro"] .mm-moderno .tabela-rolagem .tabela a:hover {
   .mm-moderno [data-mm-modelos-secao] > .lista-controles .rm-favoritas {
     font-size: 0.85rem;
   }
+
+  .mm-moderno .tabela-rolagem .tabela tbody th,
+  .mm-moderno .tabela-rolagem .tabela tbody td {
+    padding: 0.45rem 0.35rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mm-moderno .mm-bloco-recolhivel > summary::before,
+  .mm-moderno .mm-bloco-recolhivel > summary,
   .mm-moderno .mm-detalhe-acoes .mun-acao,
-  .mm-moderno .tabela-rolagem .tabela tbody tr {
+  .mm-moderno .mm-kpi,
+  .mm-moderno .tabela-rolagem .tabela tbody tr,
+  .mm-moderno .tabela-rolagem .tabela a,
+  .mm-moderno .mm-bloco-recolhivel a,
+  .mm-moderno .mm-bloco-recolhivel .copiar-link,
+  .mm-moderno .mm-bloco-recolhivel button.copiar-link {
     transition: none !important;
   }
 }

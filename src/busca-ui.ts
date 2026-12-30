@@ -1,6 +1,48 @@
 /** Campo de busca de cidades, marcas e modelos (combobox acessível, navegável pelo teclado). */
 
-import { buscar, limitarPorTipo, moverAtivo } from "./busca";
+import {
+  APELIDOS_CIDADE_BUSCA,
+  buscar,
+  limitarPorTipo,
+  moverAtivo,
+} from "./busca";
+import {
+  HASH_BRASIL_ANO_FABRICACAO_INTENCAO,
+  HASH_BRASIL_COMBUSTIVEL_INTENCAO,
+  HASH_BRASIL_CORES_INTENCAO,
+  HASH_BRASIL_HISTORICO_INTENCAO,
+  HASH_BRASIL_TIPOS_INTENCAO,
+  HASH_COMPARAR_ESTADOS_INTENCAO,
+  HASH_COMPARAR_INTENCAO,
+  HASH_COMPARAR_MARCAS_INTENCAO,
+  HASH_COMPARAR_MODELOS_INTENCAO,
+  HASH_COMPARAR_REGIOES_INTENCAO,
+  HASH_RANKING_ESTADOS_INTENCAO,
+  HASH_RANKING_ESTADOS_MOTOS_INTENCAO,
+  HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO,
+  HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO,
+  HASH_RANKING_INTENCAO,
+  HASH_RANKING_MARCAS_INTENCAO,
+  HASH_RANKING_MARCAS_MOTOS_INTENCAO,
+  HASH_RANKING_MODELOS_INTENCAO,
+  HASH_RANKING_MODELOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO,
+  HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO,
+  ehHrefBrasilTematicoIntencao,
+  ehHrefCompararIntencao,
+  ehHrefEstadoRegiaoTematicoIntencao,
+  ehHrefMunicipioTematicoIntencao,
+  ehHrefRankingIntencao,
+  ehHrefTematicoIntencao,
+  interpretarIntencaoBuscaGlobal,
+} from "./busca-global-intencao";
+import {
+  itemRankingMmUf,
+  itemTemaEstadoRegiao,
+  itemTemaMunicipio,
+} from "./busca-global-motor";
 import { hashComparar } from "./comparar";
 import { TEXTO_RESUMO_COPIADO, gerarResumoFavoritas } from "./copiar-resumo";
 import { TEXTO_FALHOU, copiarTexto, mostrarAviso } from "./copiar-link";
@@ -18,18 +60,23 @@ import {
   urlFavoritas,
 } from "./favoritos";
 import { esc } from "./html";
-import { hashMunicipio } from "./rotas";
+import { HASH_BRASIL, hashMunicipio } from "./rotas";
 import { temaAtual } from "./tema";
 import type { ItemBusca } from "./busca";
 import type { Frota, Municipios } from "./dados";
 import {
   SUGESTOES_RAPIDAS,
   adicionarRecente,
+  htmlCabecalhoRecentes,
+  htmlCabecalhoSugestoes,
+  htmlChipRecente,
   limparRecentes,
   lerRecentes,
   type ItemRecente,
   type TipoRecente,
 } from "./recentes-busca";
+import "./busca-global-moderno.css";
+import "./recentes-busca-moderno.css";
 
 const POR_TIPO = 5;
 const LIMITE = 10;
@@ -312,7 +359,7 @@ export function htmlItemSugestaoBusca(
       : "") +
     `${esc(r.nome)}</span>` +
     `<span class="busca-direita">` +
-    `<span class="busca-uf">${esc(r.detalhe)}</span>` +
+    `<span class="busca-uf busca-badge" data-busca-badge>${esc(r.detalhe)}</span>` +
     (fav ? ` ${fav}` : "") +
     `</span></li>`
   );
@@ -327,6 +374,358 @@ function deBusca(item: ItemBusca): ItemLista {
     codigo: item.tipo === "cidade" ? item.codigo : undefined,
     uf: item.tipo === "cidade" ? item.uf : undefined,
   };
+}
+
+/**
+ * Rótulos das páginas de frota nacional / rankings / dimensões temáticas
+ * (paridade Ctrl+K / PRs #934–#938). Só hrefs reais — sem params inventados.
+ */
+const ROTULO_PAGINA_INTENCAO_HOME: Readonly<
+  Record<string, Pick<ItemSugestaoBusca, "tipo" | "nome" | "detalhe">>
+> = {
+  [HASH_BRASIL]: {
+    tipo: "brasil",
+    nome: "Brasil",
+    detalhe: "visão geral do país",
+  },
+  [HASH_BRASIL_COMBUSTIVEL_INTENCAO]: {
+    tipo: "brasil",
+    nome: "Combustível no Brasil",
+    detalhe: "elétricos, híbridos, flex…",
+  },
+  [HASH_BRASIL_CORES_INTENCAO]: {
+    tipo: "brasil",
+    nome: "Cores no Brasil",
+    detalhe: "cores mais comuns da frota",
+  },
+  [HASH_BRASIL_ANO_FABRICACAO_INTENCAO]: {
+    tipo: "brasil",
+    nome: "Ano de fabricação no Brasil",
+    detalhe: "idade da frota nacional",
+  },
+  [HASH_BRASIL_TIPOS_INTENCAO]: {
+    tipo: "brasil",
+    nome: "Tipos de veículos no Brasil",
+    detalhe: "automóveis, caminhões, ônibus…",
+  },
+  [HASH_BRASIL_HISTORICO_INTENCAO]: {
+    tipo: "brasil",
+    nome: "Histórico no Brasil",
+    detalhe: "evolução da frota nacional",
+  },
+  [HASH_RANKING_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Rankings",
+    detalhe: "página",
+  },
+  [HASH_RANKING_MUNICIPIOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Ranking de municípios",
+    detalhe: "página",
+  },
+  [HASH_RANKING_ESTADOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Ranking de estados",
+    detalhe: "página",
+  },
+  [HASH_RANKING_MUNICIPIOS_POR_HABITANTE_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Carros por habitante",
+    detalhe: "ranking · municípios",
+  },
+  [HASH_RANKING_ESTADOS_POR_HABITANTE_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Estados por habitante",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MUNICIPIOS_MOTOS_POR_HABITANTE_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Motos por habitante",
+    detalhe: "ranking · municípios",
+  },
+  [HASH_RANKING_ESTADOS_MOTOS_POR_HABITANTE_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Estados · motos por habitante",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MUNICIPIOS_MOTOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Cidades com mais motos",
+    detalhe: "ranking · municípios",
+  },
+  [HASH_RANKING_ESTADOS_MOTOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Estados com mais motos",
+    detalhe: "ranking · estados",
+  },
+  [HASH_RANKING_MARCAS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Ranking de marcas",
+    detalhe: "ranking · marcas",
+  },
+  [HASH_RANKING_MODELOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Ranking de modelos",
+    detalhe: "ranking · modelos",
+  },
+  [HASH_RANKING_MARCAS_MOTOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Marcas de motos",
+    detalhe: "ranking · motos",
+  },
+  [HASH_RANKING_MODELOS_MOTOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Modelos de motos",
+    detalhe: "ranking · motos",
+  },
+  [HASH_COMPARAR_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Comparar",
+    detalhe: "cidades lado a lado",
+  },
+  [HASH_COMPARAR_ESTADOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Comparar estados",
+    detalhe: "estados lado a lado",
+  },
+  [HASH_COMPARAR_REGIOES_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Comparar regiões",
+    detalhe: "regiões lado a lado",
+  },
+  [HASH_COMPARAR_MARCAS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Comparar marcas",
+    detalhe: "marcas lado a lado",
+  },
+  [HASH_COMPARAR_MODELOS_INTENCAO]: {
+    tipo: "ranking",
+    nome: "Comparar modelos",
+    detalhe: "modelos lado a lado",
+  },
+};
+
+/**
+ * Sugestões de frota nacional, rankings e dimensões temáticas (Brasil /
+ * estado / região / município — inclui histórico e exclusivos de UF/região)
+ * para a barra da Home, reusando `interpretarIntencaoBuscaGlobal`
+ * (mesmo destino que o Ctrl+K).
+ * Exclusivos de município / motos / marca+local / modelo ficam em `buscar()`.
+ * Municípios precisam de `ctx.municipios` (UFs caem no fallback IBGE).
+ */
+export function sugestoesFrotaRankingHome(
+  consulta: string,
+  ctx?: {
+    municipios?: Municipios;
+    ufs?: Readonly<Record<string, string>>;
+    /** Índice de marcas/modelos para duelos `#/comparar/marcas|modelos`. */
+    marcas?: readonly ItemBusca[];
+  },
+): ItemSugestaoBusca[] {
+  const municipios = ctx?.municipios ?? {};
+  const ufs = ctx?.ufs ?? {};
+  const marcas = ctx?.marcas;
+  const intencao = interpretarIntencaoBuscaGlobal(consulta, {
+    municipios,
+    ufs,
+    apelidos: APELIDOS_CIDADE_BUSCA,
+    marcas,
+  });
+  const out: ItemSugestaoBusca[] = [];
+  const vistos = new Set<string>();
+  for (const href of intencao.paginasPrioritarias) {
+    if (
+      href !== HASH_BRASIL &&
+      !ehHrefRankingIntencao(href) &&
+      !ehHrefCompararIntencao(href) &&
+      !ehHrefBrasilTematicoIntencao(href) &&
+      !ehHrefEstadoRegiaoTematicoIntencao(href) &&
+      !ehHrefMunicipioTematicoIntencao(href)
+    ) {
+      continue;
+    }
+    if (vistos.has(href)) continue;
+    const rotuloFixo = ROTULO_PAGINA_INTENCAO_HOME[href];
+    if (rotuloFixo) {
+      vistos.add(href);
+      out.push({ ...rotuloFixo, href });
+      continue;
+    }
+    // Comparar com pares (`?itens=` / `?cidades=`) — rótulo dinâmico.
+    if (ehHrefCompararIntencao(href) && href.includes("?")) {
+      const base = href.split("?")[0] ?? href;
+      const params = new URLSearchParams(href.split("?")[1] ?? "");
+      if (base === HASH_COMPARAR_INTENCAO && params.has("cidades")) {
+        const lista = (params.get("cidades") ?? "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const rotulos = lista.map((cod) => municipios[cod]?.nome ?? cod);
+        vistos.add(href);
+        out.push({
+          tipo: "ranking",
+          nome:
+            rotulos.length >= 2
+              ? `Comparar ${rotulos.join(" e ")}`
+              : "Comparar",
+          detalhe: "cidades lado a lado",
+          href,
+        });
+        continue;
+      }
+      const itens = params.get("itens");
+      const lista = (itens ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const rotulos =
+        base === HASH_COMPARAR_MODELOS_INTENCAO
+          ? lista.map((c) => c.split("/")[1] || c)
+          : lista;
+      const detalhe =
+        base === HASH_COMPARAR_ESTADOS_INTENCAO
+          ? "estados lado a lado"
+          : base === HASH_COMPARAR_REGIOES_INTENCAO
+            ? "regiões lado a lado"
+            : base === HASH_COMPARAR_MARCAS_INTENCAO
+              ? "marcas lado a lado"
+              : base === HASH_COMPARAR_MODELOS_INTENCAO
+                ? "modelos lado a lado"
+                : "lado a lado";
+      const nomePadrao =
+        base === HASH_COMPARAR_ESTADOS_INTENCAO
+          ? "Comparar estados"
+          : base === HASH_COMPARAR_REGIOES_INTENCAO
+            ? "Comparar regiões"
+            : base === HASH_COMPARAR_MARCAS_INTENCAO
+              ? "Comparar marcas"
+              : base === HASH_COMPARAR_MODELOS_INTENCAO
+                ? "Comparar modelos"
+                : "Comparar";
+      vistos.add(href);
+      out.push({
+        tipo: "ranking",
+        nome:
+          rotulos.length >= 2 ? `Comparar ${rotulos.join(" e ")}` : nomePadrao,
+        detalhe,
+        href,
+      });
+      continue;
+    }
+    const ctxTema = { municipios, ufs };
+    const rankingMmUf = itemRankingMmUf(href, ctxTema);
+    if (rankingMmUf) {
+      vistos.add(href);
+      out.push({
+        tipo: "ranking",
+        nome: rankingMmUf.titulo,
+        detalhe: rankingMmUf.detalhe,
+        href,
+      });
+      continue;
+    }
+    const temaEst = itemTemaEstadoRegiao(href, ctxTema);
+    if (temaEst) {
+      vistos.add(href);
+      out.push({
+        tipo: href.startsWith("#/regiao/") ? "regiao" : "estado",
+        nome: temaEst.titulo,
+        detalhe: temaEst.detalhe,
+        href,
+      });
+      continue;
+    }
+    const temaMun = itemTemaMunicipio(href, ctxTema);
+    if (!temaMun) continue;
+    const codMatch = /^#\/municipio\/(\d{7})/i.exec(href);
+    const codigo = codMatch?.[1];
+    const mun = codigo ? municipios[codigo] : undefined;
+    vistos.add(href);
+    out.push({
+      tipo: "cidade",
+      nome: temaMun.titulo,
+      detalhe: temaMun.detalhe,
+      href,
+      ...(codigo ? { codigo, uf: mun?.uf } : {}),
+    });
+  }
+  return out;
+}
+
+/**
+ * Resultados da busca da Home: intenções de frota/ranking no topo + fuzzy
+ * (`buscar`), deduplicado por href. Mantém exclusivos / marca+local / modelo
+ * de `buscar` e nunca inventa rotas.
+ */
+export function resultadosBuscaHome(
+  consulta: string,
+  indice: ItemBusca[],
+  opcoes: {
+    /** Liga sugestões de frota nacional / rankings (só a busca do topo). */
+    comFrotaRanking?: boolean;
+    /** Municípios para intenções temáticas `#/municipio/<cod>/<tema>`. */
+    municipios?: Municipios;
+    /** Nomes de UF (opcional; senão fallback IBGE na intenção). */
+    ufs?: Readonly<Record<string, string>>;
+    porTipo?: number;
+    limite?: number;
+  } = {},
+): {
+  sugestoes: ItemSugestaoBusca[];
+  itensBusca: Array<ItemBusca | undefined>;
+} {
+  const porTipo = opcoes.porTipo ?? POR_TIPO;
+  const limite = opcoes.limite ?? LIMITE;
+  const municipios = opcoes.municipios ?? {};
+  const ufs = opcoes.ufs ?? {};
+  const marcasIndice = indice.filter(
+    (i) => i.tipo === "marca" || i.tipo === "modelo",
+  );
+  const intencaoHome = opcoes.comFrotaRanking
+    ? interpretarIntencaoBuscaGlobal(consulta, {
+        municipios,
+        ufs,
+        apelidos: APELIDOS_CIDADE_BUSCA,
+        marcas: marcasIndice,
+      })
+    : null;
+  const prioridade = opcoes.comFrotaRanking
+    ? sugestoesFrotaRankingHome(consulta, {
+        municipios,
+        ufs,
+        marcas: marcasIndice,
+      })
+    : [];
+  const hrefPrioridade = new Set(prioridade.map((s) => s.href));
+  // Intenção estrutural limpa (comparar/ranking/tema): não mistura fuzzy.
+  const suprimirFuzzy =
+    !!intencaoHome &&
+    !intencaoHome.consultaBusca.trim() &&
+    intencaoHome.paginasPrioritarias.some(
+      (h) =>
+        ehHrefCompararIntencao(h) ||
+        ehHrefRankingIntencao(h) ||
+        ehHrefTematicoIntencao(h),
+    );
+  const fuzzy = suprimirFuzzy
+    ? []
+    : limitarPorTipo(buscar(indice, consulta, 200), porTipo, limite).filter(
+        (it) => !hrefPrioridade.has(it.hash),
+      );
+
+  const sugestoes: ItemSugestaoBusca[] = [];
+  const itens: Array<ItemBusca | undefined> = [];
+  for (const s of prioridade) {
+    if (sugestoes.length >= limite) break;
+    sugestoes.push(s);
+    itens.push(undefined);
+  }
+  for (const it of fuzzy) {
+    if (sugestoes.length >= limite) break;
+    sugestoes.push(deBusca(it));
+    itens.push(it);
+  }
+  return { sugestoes, itensBusca: itens };
 }
 
 function deRecente(item: ItemRecente): ItemLista {
@@ -366,13 +765,15 @@ export function criarBusca(
   indiceInicial: ItemBusca[],
   opcoes: OpcoesBusca = {},
 ): { limpar: () => void } {
+  // CSS das listas de sugestões em chunk próprio (fora do index-*.css crítico).
+  void import("./autocomplete-busca-moderno.css");
   const id = opcoes.id ?? "busca-cidades";
   const rotulo = opcoes.rotulo ?? "Buscar cidade, marca ou modelo";
   const painelVazio = !!opcoes.painelQuandoVazio;
   const municipios = opcoes.municipios;
   const frota = opcoes.frota;
   let indice = indiceInicial;
-  container.classList.add("busca");
+  container.classList.add("busca", "busca-moderna", "ac-busca");
   container.innerHTML =
     `<label class="sr-only" for="${id}">${esc(rotulo)}</label>` +
     `<input id="${id}" type="search" placeholder="${esc(rotulo)}…" autocomplete="off" spellcheck="false"` +
@@ -382,11 +783,12 @@ export function criarBusca(
     (opcoes.dicaAtalho
       ? `<kbd class="busca-atalho" aria-hidden="true" title="Aperte / para buscar">/</kbd>`
       : "") +
-    `<ul id="${id}-lista" class="busca-lista" role="listbox" aria-label="Resultados da busca" hidden></ul>`;
+    `<ul id="${id}-lista" class="busca-lista ac-lista" role="listbox" aria-label="Resultados da busca" hidden></ul>`;
   const input = container.querySelector<HTMLInputElement>("input")!;
   const lista = container.querySelector<HTMLUListElement>("ul")!;
   let resultados: ItemLista[] = [];
-  let itensBusca: ItemBusca[] = [];
+  /** Paralelo a `resultados` no modo busca; `undefined` = sugestão de página (frota/ranking). */
+  let itensBusca: Array<ItemBusca | undefined> = [];
   let ativo = -1;
   let carregandoMais: Promise<void> | null = null;
   let maisCarregados = !opcoes.carregarMais;
@@ -422,6 +824,7 @@ export function criarBusca(
   const fechar = () => {
     cancelarConfirmacaoLimparFav();
     lista.hidden = true;
+    lista.classList.remove("rb-lista");
     input.setAttribute("aria-expanded", "false");
     ativo = -1;
     marcarAtivo();
@@ -437,14 +840,6 @@ export function criarBusca(
 
   const htmlItem = (r: ItemLista, i: number) => htmlItemSugestaoBusca(r, i, id);
 
-  const cabecalho = (titulo: string, limparBtn: boolean) =>
-    `<li class="busca-cabecalho" role="presentation">` +
-    `<span>${esc(titulo)}</span>` +
-    (limparBtn
-      ? `<button type="button" class="busca-limpar" data-busca-limpar>Limpar</button>`
-      : "") +
-    `</li>`;
-
   const cabecalhoFavoritas = (codigos: string[]) =>
     htmlCabecalhoFavoritas(codigos, {
       comExportacao: !!(frota && municipios),
@@ -455,20 +850,17 @@ export function criarBusca(
     return lerFavoritos().filter((c) => c in municipios);
   };
 
-  const pintarHtml = (itens: ItemLista[], html: string) => {
+  const pintarHtml = (itens: ItemLista[], html: string, comChips = false) => {
     resultados = itens;
     ativo = -1;
+    lista.classList.toggle("rb-lista", comChips);
     lista.innerHTML = html;
     lista.hidden = false;
     input.setAttribute("aria-expanded", "true");
     marcarAtivo();
   };
 
-  const pintarLista = (
-    itens: ItemLista[],
-    titulo?: string,
-    comLimpar = false,
-  ) => {
+  const pintarLista = (itens: ItemLista[]) => {
     const aviso =
       modo === "busca" && !maisCarregados
         ? `<li class="busca-vazio" role="option" aria-disabled="true">Carregando marcas e modelos…</li>`
@@ -481,10 +873,7 @@ export function criarBusca(
       );
       return;
     }
-    pintarHtml(
-      itens,
-      (titulo ? cabecalho(titulo, comLimpar) : "") + corpo + aviso,
-    );
+    pintarHtml(itens, corpo + aviso);
   };
 
   const mostrarVazio = () => {
@@ -516,22 +905,22 @@ export function criarBusca(
     }
 
     if (recentes.length) {
-      partes.push(cabecalho("Recentes", true));
+      partes.push(htmlCabecalhoRecentes(true));
       for (const r of recentes) {
         const item = deRecente(r);
-        partes.push(htmlItem(item, itens.length));
+        partes.push(htmlChipRecente(r, itens.length, id));
         itens.push(item);
       }
     } else {
-      partes.push(cabecalho("Sugestões rápidas", false));
+      partes.push(htmlCabecalhoSugestoes());
       for (const r of SUGESTOES_RAPIDAS) {
         const item = deRecente(r);
-        partes.push(htmlItem(item, itens.length));
+        partes.push(htmlChipRecente(r, itens.length, id));
         itens.push(item);
       }
     }
 
-    pintarHtml(itens, partes.join(""));
+    pintarHtml(itens, partes.join(""), true);
   };
 
   const atualizar = () => {
@@ -543,12 +932,19 @@ export function criarBusca(
       return;
     }
     modo = "busca";
-    itensBusca = limitarPorTipo(
-      buscar(indice, input.value, 200),
-      POR_TIPO,
-      LIMITE,
+    // Frota nacional / rankings / temas territoriais: mesma intenção do Ctrl+K.
+    const { sugestoes, itensBusca: paralelos } = resultadosBuscaHome(
+      input.value,
+      indice,
+      {
+        comFrotaRanking: painelVazio,
+        municipios,
+        porTipo: POR_TIPO,
+        limite: LIMITE,
+      },
     );
-    pintarLista(itensBusca.map(deBusca));
+    itensBusca = paralelos;
+    pintarLista(sugestoes);
   };
 
   const garantirMais = () => {

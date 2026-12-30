@@ -75,9 +75,16 @@ describe("mapa-card-moderno.css", () => {
 });
 
 describe("htmlCartaoMapaMobile (ações modernas)", () => {
-  it("cartão exporta Abrir ficha e Comparar nas ações principais", () => {
+  it("cartão exporta Abrir ficha como CTA; Comparar sob Mais opções", () => {
     expect(cartaoModulo).toContain(">Abrir ficha</a>");
     expect(cartaoModulo).toContain('class="info-link info-link-comparar"');
+    expect(cartaoModulo).toContain('class="info-mais"');
     expect(cartaoModulo).not.toContain("Ver ficha completa →");
+    const iFicha = cartaoModulo.indexOf("info-link-ficha");
+    const iMais = cartaoModulo.indexOf('class="info-mais"');
+    const iComparar = cartaoModulo.indexOf("info-link-comparar");
+    expect(iFicha).toBeGreaterThan(-1);
+    expect(iMais).toBeGreaterThan(iFicha);
+    expect(iComparar).toBeGreaterThan(iMais);
   });
 });

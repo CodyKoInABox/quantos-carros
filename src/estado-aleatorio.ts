@@ -2,8 +2,16 @@
  * Sorteio puro de estado (UF) para descoberta (#/ranking/estados e #/estado/…).
  */
 
+import "./descoberta-aleatoria-moderno.css";
+
 import { esc } from "./html";
 import { hashEstado } from "./rotas";
+
+/** Ícone leve de sorteio (shuffle) — decorativo, oculto de leitores de tela. */
+const ICONE_DESCOBERTA =
+  '<svg class="descoberta-aleatoria-icone" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"' +
+  ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>';
 
 /** Mínimo de estados no recorte para o atalho de sorteio fazer sentido. */
 export const MIN_ESTADOS_SORTEIO = 2;
@@ -21,8 +29,9 @@ function normalizarUf(uf: string): string {
  * Sorteia um estado da lista e devolve o hash `#/estado/<UF>` (via
  * {@link hashEstado}). `rng` (ou `aleatorio`) deve devolver um número em
  * `[0, 1)` (padrão `Math.random`); valores fora disso são clampeados.
- * Com `excluirUf`, evita repetir essa UF quando houver outra opção.
- * Retorna `null` se não houver candidatos (lista vazia ou só a UF excluída).
+ * Com `excluirUf`, evita repetir essa UF quando houver **mais de 1**
+ * candidato; com um só elegível, permite repetir. Retorna `null` se a
+ * lista estiver vazia.
  */
 export function sortearEstadoAleatorio(
   estados: readonly EstadoParaSorteio[] | readonly string[],
@@ -35,12 +44,11 @@ export function sortearEstadoAleatorio(
     typeof e === "string" ? { uf: e } : e,
   );
 
-  let candidatos = lista;
-  if (excluirUf !== undefined) {
+  let candidatos = [...lista];
+  if (excluirUf !== undefined && candidatos.length >= 2) {
     const excluir = normalizarUf(excluirUf);
-    const filtrados = lista.filter((e) => normalizarUf(e.uf) !== excluir);
-    if (!filtrados.length) return null;
-    candidatos = filtrados;
+    const filtrados = candidatos.filter((e) => normalizarUf(e.uf) !== excluir);
+    if (filtrados.length) candidatos = filtrados;
   }
 
   let r = rng();
@@ -61,7 +69,7 @@ export function temEstadosParaSortear(qtd: number): boolean {
 }
 
 /**
- * Botão discreto "Estado aleatório" (mesmo estilo de Copiar link).
+ * Botão discreto "Estado aleatório" (pílula secundária com ícone leve).
  * Devolve string vazia se `qtdEstados` for menor que 2.
  * `dataAttr` é o atributo de dados sem valor (ex.: `data-re-estado-aleatorio`).
  */
@@ -74,7 +82,8 @@ export function botaoEstadoAleatorio(
   const attr = dataAttr.trim();
   if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
   return (
-    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}">` +
-    `Estado aleatório</button>`
+    `<button type="button" class="copiar-link descoberta-aleatoria" ${attr}` +
+    ` title="${esc(titulo)}" aria-label="${esc(titulo)}">` +
+    `${ICONE_DESCOBERTA}<span>Estado aleatório</span></button>`
   );
 }

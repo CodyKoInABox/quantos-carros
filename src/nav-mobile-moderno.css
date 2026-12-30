@@ -1,0 +1,165 @@
+/**
+ * Polimento moderno da barra inferior mobile (alvo 360×800).
+ * Importado por `nav-mobile-inferior.ts` após `nav-mobile-ui.css`.
+ * Não editar style.css / main.ts — evita conflitos com PRs paralelos.
+ *
+ * Foco: indicador ativo discreto (além da cor), alvos ≥44px, rótulos
+ * sem quebra em 360px, safe-area, print e prefers-reduced-motion.
+ */
+
+@media (max-width: 768px) {
+  .nav-mobile-inferior {
+    /* Reforça safe-area: folga mínima + inset do aparelho. */
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom, 0px));
+    /* Elevação leve sem competir com o cartão do mapa. */
+    box-shadow:
+      0 -1px 0 color-mix(in srgb, var(--cor-linha) 80%, transparent),
+      0 -8px 24px color-mix(in srgb, var(--cor-sombra) 55%, transparent);
+  }
+
+  .nav-mobile-inferior > a,
+  .nav-mobile-inferior > button {
+    position: relative;
+    isolation: isolate;
+    min-width: 44px;
+    min-height: 44px;
+    gap: 0.1rem;
+    padding: 0.2rem 0.12rem 0.15rem;
+    border-radius: calc(var(--raio-md, 10px) - 2px);
+    color: var(--cor-texto-suave);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+    /* Feedback tátil/visual suave (desligado em reduced-motion). */
+    transition:
+      color 0.16s ease,
+      background-color 0.16s ease,
+      box-shadow 0.16s ease,
+      transform 0.12s ease;
+  }
+
+  .nav-mobile-inferior > a:active,
+  .nav-mobile-inferior > button:active {
+    transform: scale(0.96);
+  }
+
+  .nav-mobile-inferior-rotulo {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nav-mobile-inferior-icone {
+    flex: none;
+    display: block;
+    opacity: 0.92;
+  }
+
+  /*
+   * Ativo (aria-current="page"): pílula suave + traço superior arredondado.
+   * Indicador geométrico além da cor (WCAG 1.4.1). Texto usa --cor-texto
+   * sobre superfície clara/escura (AA via tokens do design system).
+   */
+  .nav-mobile-inferior > a[aria-current="page"] {
+    color: var(--cor-texto);
+    font-weight: 700;
+    background: color-mix(
+      in srgb,
+      var(--cor-acento) 14%,
+      var(--cor-superficie, var(--cor-painel)) 86%
+    );
+    box-shadow: none;
+  }
+
+  .nav-mobile-inferior > a[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: 0.12rem;
+    left: 50%;
+    width: 1.05rem;
+    height: 0.17rem;
+    border-radius: 999px;
+    background: var(--cor-acento);
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .nav-mobile-inferior > a[aria-current="page"] .nav-mobile-inferior-icone {
+    opacity: 1;
+  }
+
+  .nav-mobile-inferior > a:focus-visible,
+  .nav-mobile-inferior > button:focus-visible {
+    outline: 2px solid var(--cor-foco, var(--cor-acento));
+    outline-offset: 2px;
+    z-index: 1;
+  }
+
+  /* Badge de Favoritos ancorado no alvo (position: relative acima). */
+  .nav-mobile-inferior .nav-favoritos-badge {
+    position: absolute;
+    top: 0.08rem;
+    right: max(0.05rem, 8%);
+    z-index: 2;
+  }
+}
+
+/* Viewport estreito (360px): rótulos curtos, sem wrap, ícones um pouco menores. */
+@media (max-width: 360px) {
+  .nav-mobile-inferior > a,
+  .nav-mobile-inferior > button {
+    min-width: 44px;
+    min-height: 44px;
+    gap: 0.06rem;
+    padding: 0.16rem 0.04rem 0.12rem;
+    font-size: 0.56rem;
+    letter-spacing: 0;
+  }
+
+  .nav-mobile-inferior-icone {
+    width: 20px;
+    height: 20px;
+  }
+
+  .nav-mobile-inferior > a[aria-current="page"]::before {
+    width: 0.9rem;
+    height: 0.15rem;
+    top: 0.1rem;
+  }
+}
+
+/* Tema escuro: pílula um pouco mais saturada; texto permanece --cor-texto (AA). */
+:root[data-tema="escuro"] .nav-mobile-inferior > a[aria-current="page"],
+html[data-tema="escuro"] .nav-mobile-inferior > a[aria-current="page"] {
+  color: var(--cor-texto);
+  background: color-mix(in srgb, var(--cor-acento) 22%, transparent);
+}
+
+:root[data-tema="escuro"] .nav-mobile-inferior > a,
+:root[data-tema="escuro"] .nav-mobile-inferior > button,
+html[data-tema="escuro"] .nav-mobile-inferior > a,
+html[data-tema="escuro"] .nav-mobile-inferior > button {
+  color: var(--cor-texto-suave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-mobile-inferior > a,
+  .nav-mobile-inferior > button {
+    transition: none;
+  }
+
+  .nav-mobile-inferior > a:active,
+  .nav-mobile-inferior > button:active {
+    transform: none;
+  }
+}
+
+@media print {
+  .nav-mobile-inferior {
+    display: none !important;
+  }
+}

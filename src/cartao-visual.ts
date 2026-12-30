@@ -1,8 +1,10 @@
 /**
  * Primitivas visuais compartilhadas pelos cartões PNG 1200×630 (Canvas 2D).
- * Layout editorial: fundo em gradiente, painel central limpo, badge discreto,
- * número protagonista e métricas secundárias com respiro.
+ * Layout editorial limpo: gradiente discreto, painel central com respiro,
+ * tipografia em hierarquia forte, badge sutil e rodapé SENATRAN/IBGE.
  */
+
+import "./fotos-ux-moderno.css";
 
 export type TemaCartaoVisual = "claro" | "escuro";
 
@@ -29,28 +31,29 @@ export interface CoresCartaoVisual {
 export const CORES_CARTAO_VISUAL: Record<TemaCartaoVisual, CoresCartaoVisual> =
   {
     claro: {
-      // Alinhado a --cor-fundo / --ds-card-* do design-system.
-      gradiente0: "#e2e8f0",
+      // Alinhado a --cor-fundo / --ds-card-* do design-system (AA ≥ 4,5:1).
+      gradiente0: "#e8eef5",
       gradiente1: "#f8fafc",
       painel: "#ffffff",
-      sombra: "rgba(15, 23, 42, 0.07)",
+      sombra: "rgba(15, 23, 42, 0.05)",
       texto: "#0f172a",
       textoSuave: "#475569",
       acento: "#0369a1",
       badgeFundo: "#e0f2fe",
       badgeTexto: "#0c4a6e",
-      borda: "rgba(15, 23, 42, 0.1)",
+      borda: "rgba(15, 23, 42, 0.08)",
       divisor: "#e2e8f0",
       barraTrilha: "#e2e8f0",
       barraPreenchimento: "#0284c7",
     },
     escuro: {
       gradiente0: "#0b1120",
-      gradiente1: "#111827",
+      gradiente1: "#0f172a",
       painel: "#111827",
-      sombra: "rgba(0, 0, 0, 0.4)",
+      sombra: "rgba(0, 0, 0, 0.36)",
       texto: "#f1f5f9",
-      textoSuave: "#94a3b8",
+      // #a3b1c2 sobre #111827 ≥ AA (alinhar a contraste.ts / tema escuro).
+      textoSuave: "#a3b1c2",
       acento: "#38bdf8",
       badgeFundo: "#0c4a6e",
       badgeTexto: "#e0f2fe",
@@ -60,7 +63,6 @@ export const CORES_CARTAO_VISUAL: Record<TemaCartaoVisual, CoresCartaoVisual> =
       barraPreenchimento: "#38bdf8",
     },
   };
-
 type Ctx = CanvasRenderingContext2D;
 
 /** Tipografia neutra e legível em redes sociais (sem deps de fonte). */
@@ -165,6 +167,71 @@ export function quebrarLinhasCartao(
   return [...cabeca, truncarTextoCartao(ctx, cauda, larguraMax)];
 }
 
+/** Resultado de {@link ajustarTextoCartao}. */
+export interface TextoAjustadoCartao {
+  /** Linhas já quebradas / truncadas com `…` se necessário. */
+  linhas: string[];
+  /** Tamanho de fonte (px) efetivamente usado. */
+  px: number;
+}
+
+export interface OpcoesAjusteTextoCartao {
+  /** Peso CSS da fonte (padrão `"700"`). */
+  peso?: string;
+  /** Tamanho máximo em px. */
+  pxMax: number;
+  /** Tamanho mínimo em px (padrão: ~62% de `pxMax`, piso 12). */
+  pxMin?: number;
+  /** Máximo de linhas antes de truncar (padrão 2). */
+  maxLinhas?: number;
+  /** Decremento de fonte a cada tentativa (padrão 2). */
+  passo?: number;
+}
+
+/**
+ * Reduz a fonte até o texto caber em `maxLinhas` sem reticências; se ainda
+ * assim extrapolar no `pxMin`, devolve a quebra com truncamento limpo (`…`).
+ * Ideal para municípios longos (`São José do Vale do Rio Preto — RJ`) e
+ * nomes longos de marca/modelo sem invadir badge, números ou rodapé.
+ */
+export function ajustarTextoCartao(
+  ctx: Pick<CanvasRenderingContext2D, "measureText"> & { font: string },
+  texto: string,
+  larguraMax: number,
+  opcoes: OpcoesAjusteTextoCartao,
+): TextoAjustadoCartao {
+  const peso = opcoes.peso ?? "700";
+  const pxMax = Math.max(1, Math.round(opcoes.pxMax));
+  const pxMinPadrao = Math.max(12, Math.round(pxMax * 0.62));
+  const pxMin = Math.max(1, Math.round(opcoes.pxMin ?? pxMinPadrao));
+  const maxLinhas = opcoes.maxLinhas ?? 2;
+  const passo = Math.max(1, Math.round(opcoes.passo ?? 2));
+  const limpo = texto.replace(/\s+/g, " ").trim();
+
+  if (!limpo || larguraMax <= 0 || maxLinhas < 1) {
+    return { linhas: [], px: pxMax };
+  }
+
+  let melhor: TextoAjustadoCartao = { linhas: [limpo], px: pxMax };
+  const piso = Math.min(pxMin, pxMax);
+
+  for (let px = pxMax; px >= piso; px -= passo) {
+    ctx.font = fonteCartao(peso, px);
+    const linhas = quebrarLinhasCartao(ctx, limpo, larguraMax, maxLinhas);
+    melhor = { linhas, px };
+    const completo =
+      linhas.length > 0 &&
+      linhas.every(
+        (l) => !l.endsWith("…") && ctx.measureText(l).width <= larguraMax,
+      );
+    if (completo) return melhor;
+  }
+
+  // Garante fonte final alinhada ao tamanho escolhido (último / mínimo).
+  ctx.font = fonteCartao(peso, melhor.px);
+  return melhor;
+}
+
 export interface AreaPainelCartao {
   /** Escala de renderização (geralmente 2). */
   s: number;
@@ -211,12 +278,12 @@ export function iniciarCartaoVisual(
   }
   ctx.fillRect(0, 0, W, H);
 
-  const margemExterna = Math.round(30 * s);
+  const margemExterna = Math.round(28 * s);
   const painelX = margemExterna;
   const painelY = margemExterna;
   const painelW = W - margemExterna * 2;
   const painelH = H - margemExterna * 2;
-  const raio = Math.round(20 * s);
+  const raio = Math.round(18 * s);
 
   // Sombra discreta (ignorada em mocks sem save/restore)
   const temSombra =
@@ -224,8 +291,8 @@ export function iniciarCartaoVisual(
   if (temSombra) {
     ctx.save();
     ctx.shadowColor = cores.sombra;
-    ctx.shadowBlur = Math.round(24 * s);
-    ctx.shadowOffsetY = Math.round(6 * s);
+    ctx.shadowBlur = Math.round(20 * s);
+    ctx.shadowOffsetY = Math.round(5 * s);
   }
   arredondarRetangulo(ctx, painelX, painelY, painelW, painelH, raio);
   ctx.fillStyle = cores.painel;
@@ -235,15 +302,16 @@ export function iniciarCartaoVisual(
   // Contorno fino
   arredondarRetangulo(ctx, painelX, painelY, painelW, painelH, raio);
   ctx.strokeStyle = cores.borda;
-  ctx.lineWidth = Math.max(1, Math.round(s * 0.75));
+  ctx.lineWidth = Math.max(1, Math.round(s * 0.7));
   ctx.stroke();
 
-  const pad = Math.round(44 * s);
+  // Padding generoso: mais respiro interno sem esmagar o conteúdo útil.
+  const pad = Math.round(48 * s);
   const x = painelX + pad;
   const y0 = painelY + pad;
   const util = painelW - pad * 2;
-  const rodapeY = painelY + painelH - Math.round(30 * s);
-  const yMaxConteudo = rodapeY - Math.round(30 * s);
+  const rodapeY = painelY + painelH - Math.round(32 * s);
+  const yMaxConteudo = rodapeY - Math.round(28 * s);
 
   return {
     s,
@@ -272,9 +340,9 @@ export function desenharBadgeCartao(
 ): number {
   const limpo = texto.replace(/\s+/g, " ").trim();
   if (!limpo) return 0;
-  const padX = Math.round(12 * s);
-  const padY = Math.round(6 * s);
-  const fontePx = Math.round(13 * s);
+  const padX = Math.round(11 * s);
+  const padY = Math.round(5 * s);
+  const fontePx = Math.round(12 * s);
   ctx.font = fonteCartao("600", fontePx);
   const label = truncarTextoCartao(
     ctx,
@@ -308,7 +376,7 @@ export function desenharCabecalhoCartao(
 ): number {
   const { x, util, cores, s } = area;
   const marca = "Quantos Carros";
-  ctx.font = fonteCartao("700", Math.round(14 * s));
+  ctx.font = fonteCartao("700", Math.round(13 * s));
   ctx.fillStyle = cores.acento;
   ctx.textBaseline = "top";
   ctx.fillText(marca, x, y);
@@ -319,8 +387,8 @@ export function desenharCabecalhoCartao(
     const gap = Math.round(16 * s);
     const badgeMax = util - marcaW - gap;
     if (badgeMax > Math.round(48 * s)) {
-      const padX = Math.round(12 * s);
-      ctx.font = fonteCartao("600", Math.round(12 * s));
+      const padX = Math.round(11 * s);
+      ctx.font = fonteCartao("600", Math.round(11 * s));
       const label = truncarTextoCartao(ctx, cat, badgeMax - padX * 2);
       const tw = ctx.measureText(label).width;
       const bw = tw + padX * 2;
@@ -328,37 +396,43 @@ export function desenharCabecalhoCartao(
         ctx,
         cat,
         x + util - bw,
-        y - Math.round(2 * s),
+        y - Math.round(1 * s),
         cores,
         s,
         bw,
       );
     }
   }
-  return y + Math.round(36 * s);
+  return y + Math.round(40 * s);
 }
 
-/** Título com quebra segura (até 2 linhas). Devolve Y seguinte. */
+/** Título com quebra + redução adaptativa de fonte. Devolve Y seguinte. */
 export function desenharTituloCartao(
   ctx: Ctx,
   area: AreaPainelCartao,
   y: number,
   titulo: string,
-  px = 36,
+  px = 38,
   maxLinhas = 2,
 ): number {
   const { x, util, cores, s } = area;
-  const tamanho = Math.round(px * s);
-  ctx.font = fonteCartao("700", tamanho);
+  const tamanhoMax = Math.round(px * s);
+  const tamanhoMin = Math.round(Math.max(16, px * 0.62) * s);
+  const ajustado = ajustarTextoCartao(ctx, titulo, util, {
+    peso: "700",
+    pxMax: tamanhoMax,
+    pxMin: tamanhoMin,
+    maxLinhas,
+  });
+  ctx.font = fonteCartao("700", ajustado.px);
   ctx.fillStyle = cores.texto;
   ctx.textBaseline = "top";
-  const linhas = quebrarLinhasCartao(ctx, titulo, util, maxLinhas);
-  const leading = Math.round(tamanho * 1.16);
-  for (const linha of linhas) {
+  const leading = Math.round(ajustado.px * 1.14);
+  for (const linha of ajustado.linhas) {
     ctx.fillText(linha, x, y);
     y += leading;
   }
-  return y + Math.round(6 * s);
+  return y + Math.round(8 * s);
 }
 
 /** Subtítulo suave (1–2 linhas). Devolve Y seguinte. */
@@ -372,17 +446,17 @@ export function desenharSubtituloCartao(
   const limpo = subtitulo.replace(/\s+/g, " ").trim();
   if (!limpo) return y;
   const { x, util, cores, s } = area;
-  const px = Math.round(15 * s);
+  const px = Math.round(14 * s);
   ctx.font = fonteCartao("400", px);
   ctx.fillStyle = cores.textoSuave;
   ctx.textBaseline = "top";
   const linhas = quebrarLinhasCartao(ctx, limpo, util, maxLinhas);
-  const leading = Math.round(22 * s);
+  const leading = Math.round(20 * s);
   for (const linha of linhas) {
     ctx.fillText(linha, x, y);
     y += leading;
   }
-  return y + Math.round(14 * s);
+  return y + Math.round(16 * s);
 }
 
 export interface MetricaVisual {
@@ -392,8 +466,8 @@ export interface MetricaVisual {
 }
 
 /**
- * Número protagonista: rótulo pequeno + valor bem grande.
- * `tamanhoValor` é o tamanho lógico (sem escala); padrão 64.
+ * Número protagonista: rótulo suave + valor bem grande.
+ * `tamanhoValor` é o tamanho lógico (sem escala); padrão 68.
  * Devolve Y seguinte.
  */
 export function desenharHeroMetrica(
@@ -401,14 +475,15 @@ export function desenharHeroMetrica(
   area: AreaPainelCartao,
   y: number,
   metrica: MetricaVisual,
-  tamanhoValor = 64,
+  tamanhoValor = 68,
 ): number {
   const { x, util, cores, s } = area;
-  ctx.font = fonteCartao("600", Math.round(13 * s));
+  // Rótulo secundário: peso médio e cor suave — não compete com o número.
+  ctx.font = fonteCartao("500", Math.round(12 * s));
   ctx.fillStyle = cores.textoSuave;
   ctx.textBaseline = "top";
   ctx.fillText(truncarTextoCartao(ctx, metrica.rotulo, util), x, y);
-  y += Math.round(24 * s);
+  y += Math.round(22 * s);
 
   const valorPx = Math.round(tamanhoValor * s);
   ctx.font = fonteCartao("700", valorPx);
@@ -420,12 +495,12 @@ export function desenharHeroMetrica(
   }
 
   if (metrica.detalhe) {
-    ctx.font = fonteCartao("400", Math.round(13 * s));
+    ctx.font = fonteCartao("400", Math.round(12 * s));
     ctx.fillStyle = cores.textoSuave;
     ctx.fillText(truncarTextoCartao(ctx, metrica.detalhe, util), x, y);
-    y += Math.round(20 * s);
+    y += Math.round(18 * s);
   }
-  return y + Math.round(12 * s);
+  return y + Math.round(14 * s);
 }
 
 /**
@@ -446,11 +521,11 @@ export function desenharMetricasSecundarias(
   const { x, util, cores, s } = area;
   // Divisor sutil
   ctx.fillStyle = cores.divisor;
-  ctx.fillRect(x, y, util, Math.max(1, Math.round(s * 0.75)));
-  y += Math.round(26 * s);
+  ctx.fillRect(x, y, util, Math.max(1, Math.round(s * 0.7)));
+  y += Math.round(28 * s);
 
   const n = validas.length;
-  const gap = Math.round(32 * s);
+  const gap = Math.round(36 * s);
   const colW = Math.floor((util - gap * (n - 1)) / n);
   let maxBottom = y;
 
@@ -459,34 +534,34 @@ export function desenharMetricasSecundarias(
     const cx = x + i * (colW + gap);
     let cy = y;
 
-    ctx.font = fonteCartao("600", Math.round(11 * s));
+    ctx.font = fonteCartao("500", Math.round(11 * s));
     ctx.fillStyle = cores.textoSuave;
     ctx.textBaseline = "top";
     ctx.fillText(truncarTextoCartao(ctx, m.rotulo, colW), cx, cy);
     cy += Math.round(18 * s);
 
-    ctx.font = fonteCartao("700", Math.round(24 * s));
+    ctx.font = fonteCartao("700", Math.round(26 * s));
     ctx.fillStyle = cores.texto;
     const linhas = quebrarLinhasCartao(ctx, m.valor, colW, 2);
     for (const linha of linhas) {
       ctx.fillText(linha, cx, cy);
-      cy += Math.round(28 * s);
+      cy += Math.round(30 * s);
     }
 
     if (m.detalhe) {
-      ctx.font = fonteCartao("400", Math.round(12 * s));
+      ctx.font = fonteCartao("400", Math.round(11 * s));
       ctx.fillStyle = cores.textoSuave;
       ctx.fillText(truncarTextoCartao(ctx, m.detalhe, colW), cx, cy);
-      cy += Math.round(18 * s);
+      cy += Math.round(16 * s);
     }
     maxBottom = Math.max(maxBottom, cy);
   }
-  return maxBottom + Math.round(10 * s);
+  return maxBottom + Math.round(12 * s);
 }
 
 /**
- * Rodapé editorial: projeto · fonte (SENATRAN / IBGE ou RENAVAM) · mês;
- * site opcional à direita.
+ * Rodapé editorial: fonte SENATRAN/IBGE (ou RENAVAM) · mês, discretos;
+ * site opcional à direita. Reduz a fonte até caber; só então trunca com `…`.
  */
 export function desenharRodapeCartao(
   ctx: Ctx,
@@ -495,21 +570,87 @@ export function desenharRodapeCartao(
   direita?: string,
 ): void {
   const { x, util, cores, s, rodapeY } = area;
-  ctx.font = fonteCartao("400", Math.round(12 * s));
+  const esq = esquerda.replace(/\s+/g, " ").trim();
+  const dir = (direita ?? "").replace(/\s+/g, " ").trim();
+  if (!esq && !dir) return;
+
+  // Divisor sutil acima do rodapé — separa conteúdo da atribuição.
+  const divisorY = rodapeY - Math.round(16 * s);
+  ctx.fillStyle = cores.divisor;
+  ctx.fillRect(x, divisorY, util, Math.max(1, Math.round(s * 0.7)));
+
+  const pxMax = Math.round(11 * s);
+  const pxMin = Math.round(9 * s);
+  const gap = Math.round(28 * s);
+  let pxUsado = pxMax;
+  let esqTxt = esq;
+  let dirTxt = dir;
+
+  for (let px = pxMax; px >= pxMin; px -= 1) {
+    ctx.font = fonteCartao("400", px);
+    pxUsado = px;
+    if (dir) {
+      const dirMax = util * 0.42;
+      dirTxt = truncarTextoCartao(ctx, dir, dirMax);
+      const dirW = ctx.measureText(dirTxt).width;
+      const esqMax = Math.max(0, util - dirW - gap);
+      esqTxt = truncarTextoCartao(ctx, esq, esqMax);
+      const cabe =
+        !esqTxt.endsWith("…") &&
+        !dirTxt.endsWith("…") &&
+        ctx.measureText(esqTxt).width + dirW + gap <= util;
+      if (cabe || px === pxMin) break;
+    } else {
+      esqTxt = truncarTextoCartao(ctx, esq, util);
+      if (!esqTxt.endsWith("…") || px === pxMin) break;
+    }
+  }
+
+  ctx.font = fonteCartao("400", pxUsado);
   ctx.fillStyle = cores.textoSuave;
   ctx.textBaseline = "bottom";
 
-  const esq = esquerda.replace(/\s+/g, " ").trim();
-  const dir = (direita ?? "").replace(/\s+/g, " ").trim();
   if (dir) {
-    const dirTxt = truncarTextoCartao(ctx, dir, util * 0.42);
     const dirW = ctx.measureText(dirTxt).width;
     ctx.fillText(dirTxt, x + util - dirW, rodapeY);
-    const esqMax = util - dirW - Math.round(28 * s);
-    ctx.fillText(truncarTextoCartao(ctx, esq, esqMax), x, rodapeY);
+    ctx.fillText(esqTxt, x, rodapeY);
   } else {
-    ctx.fillText(truncarTextoCartao(ctx, esq, util), x, rodapeY);
+    ctx.fillText(esqTxt, x, rodapeY);
   }
+}
+
+/**
+ * Rótulo de linha de lista (ranking, exclusivos, favoritas, MM):
+ * reduz a fonte antes de truncar com `…`. Alinha ao centro vertical `cy`.
+ * Devolve o texto efetivamente desenhado.
+ */
+export function desenharRotuloListaCartao(
+  ctx: Ctx,
+  texto: string,
+  x: number,
+  cy: number,
+  larguraMax: number,
+  cores: CoresCartaoVisual,
+  s: number,
+  pxLogico = 14,
+): string {
+  const limpo = texto.replace(/\s+/g, " ").trim();
+  if (!limpo || larguraMax <= 0) return "";
+  const pxMax = Math.round(pxLogico * s);
+  const pxMin = Math.round(Math.max(10, pxLogico * 0.78) * s);
+  const ajustado = ajustarTextoCartao(ctx, limpo, larguraMax, {
+    peso: "600",
+    pxMax,
+    pxMin,
+    maxLinhas: 1,
+    passo: 1,
+  });
+  const linha = ajustado.linhas[0] ?? "";
+  ctx.font = fonteCartao("600", ajustado.px);
+  ctx.fillStyle = cores.texto;
+  ctx.textBaseline = "middle";
+  ctx.fillText(linha, x, cy);
+  return linha;
 }
 
 /** Barra horizontal arredondada (trilha + preenchimento proporcional). */

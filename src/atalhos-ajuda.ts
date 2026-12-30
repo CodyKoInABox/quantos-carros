@@ -1,7 +1,10 @@
 /**
  * Reexporta o modal de atalhos (`atalhos-teclado.ts`) para compatibilidade
  * com imports estáticos de testes e nomes legados.
+ * O CSS de polimento UX carrega com o chunk do modal (atalhos-teclado).
  */
+import "./atalhos-ux-moderno.css";
+
 export {
   GRUPOS_AJUDA,
   LINHAS_AJUDA,

@@ -15,13 +15,16 @@ import {
   ORDEM_TIPO_FAVORITO,
   buscarFavoritos,
   botaoCopiarListaFavoritos,
+  botaoLimparFiltrosFavoritos,
   consultaFavoritosAtiva,
   copiarListaFavoritos,
   formatarTextoListaFavoritos,
   htmlControlesFavoritos,
+  htmlLimparFiltrosFavoritosSeAtivo,
   normalizarOrdemFavoritos,
   ordenarFavoritos,
   processarFavoritosVisiveis,
+  temFiltrosFavoritosAtivos,
   urlOficialFavorito,
 } from "./favoritos-filtros";
 import { htmlPaginaFavoritos, renderizarFavoritos } from "./pagina-favoritos";
@@ -274,6 +277,8 @@ describe("htmlControlesFavoritos / página #/favoritos", () => {
   it("expõe busca, ordenação e Copiar lista", () => {
     const html = htmlControlesFavoritos("sao", "nome");
     expect(html).toContain("data-fav-busca");
+    expect(html).toContain('role="search"');
+    expect(html).toContain('enterkeyhint="search"');
     expect(html).toContain('value="sao"');
     expect(html).toContain("data-fav-busca-limpar");
     expect(html).toContain("data-fav-ordem");
@@ -294,7 +299,7 @@ describe("htmlControlesFavoritos / página #/favoritos", () => {
     expect(html).toContain("data-fav-controles");
     expect(html).toContain("Copiar lista");
     expect(html).toContain("Fiat");
-    expect(html).not.toContain("São Paulo (SP)");
+    expect(html).not.toContain('data-fav-id="municipio:3550308"');
     expect(html).not.toContain("Nenhum favorito ainda");
   });
 
@@ -406,7 +411,7 @@ describe("renderizarFavoritos com busca/ordem", () => {
 
     try {
       renderizarFavoritos(container, store);
-      expect(container.innerHTML).toContain("São Paulo (SP)");
+      expect(container.innerHTML).toContain('data-fav-id="municipio:3550308"');
       expect(container.innerHTML).toContain("Fiat");
 
       const input = listeners.get("input");
@@ -422,7 +427,9 @@ describe("renderizarFavoritos com busca/ordem", () => {
       input!({ target: campo } as unknown as Event);
 
       expect(container.innerHTML).toContain("Fiat");
-      expect(container.innerHTML).not.toContain("São Paulo (SP)");
+      expect(container.innerHTML).not.toContain(
+        'data-fav-id="municipio:3550308"',
+      );
       expect(container.innerHTML).toContain('value="fiat"');
     } finally {
       if (prev === undefined) delete doc.document;
@@ -431,9 +438,44 @@ describe("renderizarFavoritos com busca/ordem", () => {
   });
 });
 
+describe("Limpar filtros (divulgação progressiva)", () => {
+  it("só renderiza a pill com filtro ativo", () => {
+    expect(temFiltrosFavoritosAtivos({ busca: "", ordem: "recentes" })).toBe(
+      false,
+    );
+    expect(htmlLimparFiltrosFavoritosSeAtivo({ ordem: "recentes" })).toBe("");
+    const html = htmlLimparFiltrosFavoritosSeAtivo({ busca: "sp" });
+    expect(html).toContain("fav-limpar-filtros");
+    expect(html).toContain("data-fav-limpar-filtros");
+    expect(html).toContain(">Limpar filtro</button>");
+    expect(botaoLimparFiltrosFavoritos()).toContain(">Limpar filtros</button>");
+  });
+
+  it("página com filtro ativo inclui Limpar; lista limpa não", () => {
+    const lista = amostraMista();
+    expect(htmlPaginaFavoritos(lista)).not.toContain("data-fav-limpar-filtros");
+    expect(htmlPaginaFavoritos(lista, "marca-modelo")).toContain(
+      "data-fav-limpar-filtros",
+    );
+    expect(htmlPaginaFavoritos(lista, "todos", { ordem: "nome" })).toContain(
+      "data-fav-limpar-filtros",
+    );
+  });
+});
+
 describe("CSS favoritos-filtros", () => {
   it("alvos ≥44px, sem overflow e oculto em @media print", () => {
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const ux = readFileSync(
+      new URL("./favoritos-ux-moderno.css", import.meta.url),
+      "utf8",
+    );
+    const fonte = readFileSync(
+      new URL("./favoritos-filtros.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./favoritos-ux-moderno.css"');
+    expect(fonte).toContain('import "./estados-feedback-ux-moderno.css"');
     expect(css).toContain(".fav-controles");
     expect(css).toContain(".fav-busca-input");
     expect(css).toContain(".fav-ordem");
@@ -446,5 +488,8 @@ describe("CSS favoritos-filtros", () => {
     expect(css).toMatch(/@media print[\s\S]*\.fav-controles/);
     expect(css).toMatch(/@media print[\s\S]*\.fav-copiar-lista/);
     expect(css).toMatch(/@media print[\s\S]*\[data-fav-busca\]/);
+    expect(ux).toContain(".fav-limpar-filtros");
+    expect(ux).toContain("font-variant-numeric: tabular-nums");
+    expect(ux).toMatch(/@media print[\s\S]*\.fav-limpar-filtros/);
   });
 });

@@ -228,6 +228,7 @@ describe("htmlBlocoPosicoesMunicipio", () => {
     const html = htmlBlocoPosicoesMunicipio(dadosRankings(), "3550308");
     expect(html).toContain('id="mun-rk-titulo"');
     expect(html).toContain("Posição nos rankings");
+    expect(html).toContain("mun-blocos-moderno");
     expect(html).toContain("Frota total");
     expect(html).toContain("Veículos por 1.000 hab.");
     expect(html).toContain("mun-rk-card");
@@ -238,6 +239,8 @@ describe("htmlBlocoPosicoesMunicipio", () => {
     expect(html).toContain("Ver ranking completo →");
     expect(html).toContain('class="mun-rk-link"');
     expect(html).toContain('class="mun-rk-acoes"');
+    expect(html).toContain("Como a posição é calculada");
+    expect(html).toContain("mun-rk-metodologia");
   });
 
   it("omite o bloco sem município", () => {

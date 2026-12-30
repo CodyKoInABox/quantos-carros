@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   eModeloSemInformacao,
@@ -20,10 +21,12 @@ import {
   resolverTemaDestaques,
 } from "./destaques-temas";
 import {
+  badgeTemaCartao,
   CRITERIO_PESQUISA_CARTAO,
   filtrarModelosInformados,
   hashPesquisaDestaques,
   hashPesquisaDoCartaoDestaque,
+  htmlContextoComparacao,
   idsExclusivosSeparados,
   linkExplorarNaPesquisa,
   localPesquisaDestaques,
@@ -269,6 +272,47 @@ describe("contexto de comparação", () => {
       }),
     ).toContain("média do Brasil");
     expect(textoContextoComparacao({})).toBe("");
+  });
+
+  it("htmlContextoComparacao marca o bloco para CSS tabular-nums", () => {
+    expect(htmlContextoComparacao("")).toBe("");
+    expect(htmlContextoComparacao("Líder: Recife (PE)")).toContain(
+      "data-dst-contexto",
+    );
+  });
+});
+
+describe("badge e CSS moderno de UX", () => {
+  it("badgeTemaCartao usa data-dst-tema-badge e rótulo pt-BR", () => {
+    expect(badgeTemaCartao("eletricos")).toContain(
+      'data-dst-tema-badge="curiosidades"',
+    );
+    expect(badgeTemaCartao("eletricos")).toContain("Curiosidades");
+    expect(badgeTemaCartao("carros-exclusivos")).toContain("Carros exclusivos");
+    expect(badgeTemaCartao("motos-exclusivas")).toContain("Motos exclusivas");
+  });
+
+  it("módulos importam destaques-ux-moderno.css com regras a11y", () => {
+    const css = readFileSync(
+      new URL("./destaques-ux-moderno.css", import.meta.url),
+      "utf8",
+    );
+    const fonteUx = readFileSync(
+      new URL("./destaques-ux.ts", import.meta.url),
+      "utf8",
+    );
+    const fonteTemas = readFileSync(
+      new URL("./destaques-temas.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonteUx).toContain('import "./destaques-ux-moderno.css"');
+    expect(fonteTemas).toContain('import "./destaques-ux-moderno.css"');
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
   });
 });
 

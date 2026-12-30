@@ -1,5 +1,10 @@
-/** Ranking de municípios: indicadores, filtros, ordenação e estado na URL. Contas puras, sem DOM. */
+/**
+ * Ranking de municípios: indicadores, filtros, ordenação e estado na URL.
+ * Contas puras (+ HTML leve da célula Município). Polimento visual em
+ * `ranking-municipios-moderno.css`.
+ */
 
+import "./ranking-municipios-moderno.css";
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import { htmlPosicaoOficialRanking } from "./comparar-ranking-ux";
@@ -25,7 +30,10 @@ import {
   MAX_BUSCA_RANKING_MUNICIPIOS,
   ORDEM_MUNICIPIOS_PADRAO,
   ORD_RANKING_MUNICIPIOS_PADRAO,
+  SLUGS_DIESEL,
   SLUGS_ELETRICOS,
+  SLUGS_FLEX,
+  SLUGS_GASOLINA,
   direcaoInicialOrdemMunicipios,
   direcaoPadraoOrdMunicipios,
   ehColunaOrdemMunicipios,
@@ -36,6 +44,10 @@ import {
   reconciliarTipoIndicador,
 } from "./ranking-municipios-estado";
 import { lerPorteQuery, municipioNoPorte } from "./ranking-porte";
+import {
+  textoOrientacaoRanking,
+  type CriterioOrientacaoRanking,
+} from "./ranking-chrome";
 export {
   type ColunaOrdemMunicipios,
   type DirecaoOrdemMunicipios,
@@ -50,7 +62,10 @@ export {
   ORD_RANKING_MUNICIPIOS_PADRAO,
   type OrdemMunicipios,
   type PorteMunicipio,
+  SLUGS_DIESEL,
   SLUGS_ELETRICOS,
+  SLUGS_FLEX,
+  SLUGS_GASOLINA,
   direcaoInicialOrdemMunicipios,
   direcaoPadraoOrdMunicipios,
   ehColunaOrdemMunicipios,
@@ -123,6 +138,11 @@ export const INDICADORES_SO_TOTAL: readonly IndicadorMunicipios[] = [
   "motos-pct",
   "crescimento",
   "eletricos",
+  "eletricos-pct",
+  "diesel-pct",
+  "flex-pct",
+  "gasolina-pct",
+  "idade-media",
 ];
 
 /** Filtro de região no select (mesma ordem do ranking de estados). */
@@ -139,9 +159,12 @@ export interface InfoIndicador {
   rotulo: string;
   /** Cabeçalho da coluna do valor. */
   coluna: string;
-  formato: "inteiro" | "por-mil" | "pct" | "pct-variacao";
-  /** Arquivo extra que o indicador precisa. */
-  extra: "historico" | "combustivel" | null;
+  formato: "inteiro" | "por-mil" | "pct" | "pct-variacao" | "anos";
+  /**
+   * Arquivo extra que o indicador precisa.
+   * `nacional` = `dim/meta.json` + `dim/nacional.json` (mesmo payload de `idade`).
+   */
+  extra: "historico" | "combustivel" | "idade" | "nacional" | null;
 }
 
 export const INDICADORES: readonly InfoIndicador[] = [
@@ -194,6 +217,34 @@ export const INDICADORES: readonly InfoIndicador[] = [
     formato: "pct",
     extra: "combustivel",
   },
+  {
+    chave: "eletricos-pct",
+    rotulo: "% de elétricos e híbridos na frota",
+    coluna: "% de elétricos e híbridos",
+    formato: "pct",
+    extra: "combustivel",
+  },
+  {
+    chave: "diesel-pct",
+    rotulo: "% de veículos a diesel na frota",
+    coluna: "% de diesel",
+    formato: "pct",
+    extra: "combustivel",
+  },
+  {
+    chave: "flex-pct",
+    rotulo: "% de veículos flex na frota",
+    coluna: "% de flex",
+    formato: "pct",
+    extra: "combustivel",
+  },
+  {
+    chave: "gasolina-pct",
+    rotulo: "% de veículos a gasolina na frota",
+    coluna: "% de gasolina",
+    formato: "pct",
+    extra: "combustivel",
+  },
 ];
 
 /** Indicador `% da frota` (só com tipo ≠ TOTAL); fora de `INDICADORES` para não aparecer no ranking de estados. */
@@ -203,6 +254,62 @@ export const INDICADOR_TIPO_PCT: InfoIndicador = {
   coluna: "% da frota",
   formato: "pct",
   extra: null,
+};
+
+/**
+ * Idade média da frota (anos) a partir de `ano_fabricacao` em `dim/nacional.json`.
+ * Fora de `INDICADORES`: só no ranking de estados (não há a dimensão para
+ * todos os municípios em `dim/mapa/`).
+ */
+export const INDICADOR_IDADE_MEDIA: InfoIndicador = {
+  chave: "idade-media",
+  rotulo: "Idade média da frota",
+  coluna: "Idade média",
+  formato: "anos",
+  extra: "idade",
+};
+
+/**
+ * % de veículos a diesel na frota a partir de `dim/mapa/combustivel.json`
+ * (só slug `diesel`). Espelho do item em `INDICADORES` — reexportado pelos
+ * estados. Alinhado a `/rankings/cidades-proporcao-diesel/` e
+ * `/rankings/estados-proporcao-diesel/`.
+ */
+export const INDICADOR_DIESEL_PCT: InfoIndicador = {
+  chave: "diesel-pct",
+  rotulo: "% de veículos a diesel na frota",
+  coluna: "% de diesel",
+  formato: "pct",
+  extra: "combustivel",
+};
+
+/**
+ * % de veículos flex na frota a partir de `dim/mapa/combustivel.json`
+ * (só slug `alcool-gasolina`). Espelho do item em `INDICADORES` — reexportado
+ * pelos estados. Alinhado a `/rankings/cidades-proporcao-flex/` e
+ * `/rankings/estados-proporcao-flex/`.
+ */
+export const INDICADOR_FLEX_PCT: InfoIndicador = {
+  chave: "flex-pct",
+  rotulo: "% de veículos flex na frota",
+  coluna: "% de flex",
+  formato: "pct",
+  extra: "combustivel",
+};
+
+/**
+ * % de veículos a gasolina pura na frota a partir de `dim/mapa/combustivel.json`
+ * (só slug `gasolina`). Espelho do item em `INDICADORES` — reexportado pelos
+ * estados. Alinhado a `/rankings/cidades-proporcao-gasolina/` e
+ * `/rankings/estados-proporcao-gasolina/`. Flex (`alcool-gasolina`) e
+ * misturas ficam de fora.
+ */
+export const INDICADOR_GASOLINA_PCT: InfoIndicador = {
+  chave: "gasolina-pct",
+  rotulo: "% de veículos a gasolina na frota",
+  coluna: "% de gasolina",
+  formato: "pct",
+  extra: "combustivel",
 };
 
 export const FAIXAS_POPULACAO: readonly { minimo: number; rotulo: string }[] = [
@@ -346,6 +453,7 @@ export function aplicarPresetRankingMunicipios(
 
 export function infoIndicador(chave: IndicadorMunicipios): InfoIndicador {
   if (chave === "tipo-pct") return INDICADOR_TIPO_PCT;
+  if (chave === "idade-media") return INDICADOR_IDADE_MEDIA;
   return INDICADORES.find((i) => i.chave === chave) ?? INDICADORES[0]!;
 }
 
@@ -627,6 +735,12 @@ export interface LinhaRankingMunicipio {
   posicao: number;
 }
 
+/** Wrapper da célula Município (posição + nome + favorito). */
+export const CLASSE_CELULA_MUNICIPIO_RANKING = "rmm-mun";
+
+/** Link do nome do município na tabela do ranking. */
+export const CLASSE_NOME_MUNICIPIO_RANKING = "rmm-mun-nome";
+
 /**
  * Conteúdo da célula Município: posição + link + estrela compacta.
  * Reutiliza `botaoFavorito` (`soIcone`); o listener global
@@ -638,8 +752,9 @@ export function htmlNomeMunicipioRanking(
   armazem?: Parameters<typeof botaoFavorito>[1],
 ): string {
   return (
+    `<span class="${CLASSE_CELULA_MUNICIPIO_RANKING}">` +
     htmlPosicaoOficialRanking(posicao) +
-    ' <a href="' +
+    ` <a class="${CLASSE_NOME_MUNICIPIO_RANKING}" href="` +
     esc(hashMunicipio(l.codigo, l.nome)) +
     '">' +
     esc(l.nome) +
@@ -648,7 +763,8 @@ export function htmlNomeMunicipioRanking(
       nome: l.nome,
       uf: l.uf,
       soIcone: true,
-    })
+    }) +
+    `</span>`
   );
 }
 
@@ -916,7 +1032,7 @@ export function resumirLinhasRanking(
 export interface ExtrasRanking {
   /** Série histórica do total, só para o indicador de crescimento. */
   historico?: TipoHistorico | null;
-  /** Combustível por município e slugs das categorias, só para elétricos e híbridos. */
+  /** Combustível por município e slugs (`eletricos`, `eletricos-pct`, `diesel-pct`, `flex-pct`, `gasolina-pct`). */
   combustivel?: { mapa: MapaDim; categorias: readonly string[] } | null;
 }
 
@@ -965,6 +1081,79 @@ export function eletricosPorCodigo(
     const total = linha.reduce((a, b) => a + b, 0);
     const eletricos = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
     out.set(String(codigo), total > 0 ? (eletricos / total) * 100 : null);
+  });
+  return out;
+}
+
+/**
+ * Participação (%) de veículos a diesel na frota do município, por código.
+ * Mesmo critério de `/rankings/cidades-proporcao-diesel/` e do ranking de
+ * estados (`SLUGS_DIESEL` / slug `diesel` sobre o total de combustível).
+ */
+export function dieselPorCodigo(
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_DIESEL.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria diesel encontrada (slug diesel)");
+  const out = new Map<string, number | null>();
+  mapa.municipios.forEach((codigo, i) => {
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const diesel = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    out.set(String(codigo), total > 0 ? (diesel / total) * 100 : null);
+  });
+  return out;
+}
+
+/**
+ * Participação (%) de veículos flex na frota do município, por código.
+ * Mesmo critério de `/rankings/cidades-proporcao-flex/` e do ranking de
+ * estados (`SLUGS_FLEX` / slug `alcool-gasolina` sobre o total de combustível).
+ */
+export function flexPorCodigo(
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_FLEX.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria flex encontrada (slug alcool-gasolina)");
+  const out = new Map<string, number | null>();
+  mapa.municipios.forEach((codigo, i) => {
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const flex = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    out.set(String(codigo), total > 0 ? (flex / total) * 100 : null);
+  });
+  return out;
+}
+
+/**
+ * Participação (%) de veículos a gasolina pura na frota do município, por
+ * código. Mesmo critério de `/rankings/cidades-proporcao-gasolina/` e do
+ * ranking de estados (`SLUGS_GASOLINA` / slug `gasolina` sobre o total de
+ * combustível). Flex (`alcool-gasolina`) e misturas ficam de fora.
+ */
+export function gasolinaPorCodigo(
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_GASOLINA.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria gasolina encontrada (slug gasolina)");
+  const out = new Map<string, number | null>();
+  mapa.municipios.forEach((codigo, i) => {
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const gasolina = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    out.set(String(codigo), total > 0 ? (gasolina / total) * 100 : null);
   });
   return out;
 }
@@ -1027,7 +1216,8 @@ function valoresDoIndicador(
       const m = crescimentoPorCodigo(extras.historico);
       return (codigo) => m.get(codigo) ?? null;
     }
-    case "eletricos": {
+    case "eletricos":
+    case "eletricos-pct": {
       if (!extras.combustivel) throw new Error("Combustível não carregado");
       const m = eletricosPorCodigo(
         extras.combustivel.mapa,
@@ -1035,6 +1225,33 @@ function valoresDoIndicador(
       );
       return (codigo) => m.get(codigo) ?? null;
     }
+    case "diesel-pct": {
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = dieselPorCodigo(
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
+      return (codigo) => m.get(codigo) ?? null;
+    }
+    case "flex-pct": {
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = flexPorCodigo(
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
+      return (codigo) => m.get(codigo) ?? null;
+    }
+    case "gasolina-pct": {
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = gasolinaPorCodigo(
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
+      return (codigo) => m.get(codigo) ?? null;
+    }
+    case "idade-media":
+      // Só no ranking de estados (`dim/nacional.json` por UF).
+      return () => null;
   }
 }
 
@@ -1166,9 +1383,45 @@ export function rotuloEscopo(
   return "Brasil";
 }
 
-/** Abas do ranking — reexport do chrome compartilhado (Estados | Municípios | Marcas | Modelos). */
+/**
+ * Critério da orientação "Agora: …" a partir do estado do ranking de
+ * municípios. `asc` só quando a coluna do indicador está crescente
+ * (`ord=valor-asc`); outras colunas não mudam mais/menos.
+ */
+export function criterioOrientacaoMunicipios(
+  e: Pick<
+    EstadoRankingMunicipios,
+    "indicador" | "tipo" | "ordem" | "uf" | "regiao" | "porte"
+  >,
+): CriterioOrientacaoRanking {
+  const ordem = normalizarOrdemMunicipios(e.ordem);
+  return {
+    indicador: e.indicador,
+    tipo: e.tipo,
+    asc: ordem.coluna === "valor" && ordem.crescente,
+    uf: e.uf,
+    regiao: e.regiao,
+    porte: e.porte || undefined,
+  };
+}
+
+/** Texto "Agora: …" das abas Cidades, fiel ao critério ativo. */
+export function textoOrientacaoMunicipios(
+  e: Pick<
+    EstadoRankingMunicipios,
+    "indicador" | "tipo" | "ordem" | "uf" | "regiao" | "porte"
+  >,
+): string {
+  return textoOrientacaoRanking("municipios", criterioOrientacaoMunicipios(e));
+}
+
+/** Abas do ranking — reexport do chrome compartilhado (Estados | Cidades | Marcas | Modelos). */
 export {
   abasRanking,
   type AbaRankingAtiva,
+  type CriterioOrientacaoRanking,
+  fraseCriterioOrientacaoRanking,
   hashAbaRankingMM,
+  sujeitoOrientacaoRanking,
+  textoOrientacaoRanking,
 } from "./ranking-chrome";

@@ -3,12 +3,14 @@
  * Separada de `municipio-composicao.ts` para não puxar `#/pesquisa` no index.
  */
 
+import "./composicao-parecidas-moderno.css";
+import "./mapa-leitura-ux-moderno.css";
 import {
   calcularComposicaoFrota,
   type IdGrupoComposicao,
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
-import { formatarInteiro } from "./format";
+import { formatarInteiro, formatarPercentual } from "./format";
 import { esc } from "./html";
 
 export { valoresPorTipoDeLinha };
@@ -38,15 +40,6 @@ const GRUPOS_MAPA: readonly {
   },
 ];
 
-const pct1 = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
-function formatarPct(p: number): string {
-  return `${pct1.format(p)}%`;
-}
-
 /**
  * Agrupa a composição em 3 faixas para o painel do mapa.
  * Com `total <= 0`, devolve `[]`. A soma das quantidades fecha em `total`.
@@ -72,7 +65,7 @@ export function calcularComposicaoMapaCompacta(
 
 function ariaBarraMapa(visiveis: readonly FatiaComposicaoMapa[]): string {
   return `Composição da frota: ${visiveis
-    .map((f) => `${f.rotulo} ${formatarPct(f.percentual)}`)
+    .map((f) => `${f.rotulo} ${formatarPercentual(f.percentual)}`)
     .join("; ")}`;
 }
 
@@ -90,7 +83,7 @@ export function renderizarComposicaoMapaCompacta(
 
   const segmentos = visiveis
     .map((f) => {
-      const tip = `${f.rotulo}: ${formatarInteiro(f.quantidade)} (${formatarPct(f.percentual)})`;
+      const tip = `${f.rotulo}: ${formatarInteiro(f.quantidade)} (${formatarPercentual(f.percentual)})`;
       return (
         `<span class="composicao-seg composicao-seg--${f.id}" ` +
         `style="flex-grow:${f.quantidade}" title="${esc(tip)}"></span>`
@@ -104,13 +97,13 @@ export function renderizarComposicaoMapaCompacta(
         `<span class="info-composicao-item">` +
         `<span class="composicao-ponto composicao-ponto--${f.id}" aria-hidden="true"></span>` +
         `<span class="info-composicao-rotulo">${esc(f.rotulo)}</span>` +
-        `<span class="info-composicao-pct">${esc(formatarPct(f.percentual))}</span>` +
+        `<span class="info-composicao-pct">${esc(formatarPercentual(f.percentual))}</span>` +
         `</span>`,
     )
     .join('<span class="info-composicao-sep" aria-hidden="true">·</span>');
 
   return (
-    `<div class="info-composicao composicao-frota composicao-frota--mapa">` +
+    `<div class="info-composicao composicao-frota composicao-frota--mapa cp-moderno" aria-live="polite">` +
     `<div class="composicao-barra info-composicao-barra" role="img" ` +
     `aria-label="${esc(ariaBarraMapa(visiveis))}">${segmentos}</div>` +
     `<p class="info-composicao-legenda">${itensLegenda}</p>` +

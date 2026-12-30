@@ -1,6 +1,9 @@
 /** O que o mapa está pintando: um tipo de veículo (arquivo por tipo) ou uma marca/modelo. */
 
+import "./dim-mapa-moderno.css";
+
 import type { Dados } from "./dados";
+import { esc } from "./html";
 import { montarGeografia, somarCidades } from "./mm-geo-base";
 import type { Geografia } from "./mm-geo-base";
 import { hashMarca, hashModelo } from "./rotas";
@@ -38,6 +41,36 @@ export function tituloDaLegenda(c: Camada, metrica: Metrica): string {
   if (metrica === "por1000") return `${c.titulo} por 1.000 habitantes`;
   if (metrica === "pct") return `${c.titulo} (% da frota)`;
   return c.titulo;
+}
+
+export interface OpcoesStatusCamada {
+  /** Inclui botão "Limpar filtro". */
+  limpar?: boolean;
+  /** Link "ver página" quando a camada tem `pagina`. */
+  verPagina?: boolean;
+}
+
+/**
+ * Status escaneável da camada ativa no mapa (“Mostrando …” + ações).
+ * HTML escapado; classes alinhadas a `dim-mapa-moderno.css`.
+ */
+export function htmlStatusCamadaAtiva(
+  c: Pick<Camada, "nome" | "pagina">,
+  op: OpcoesStatusCamada = {},
+): string {
+  const limpar = op.limpar !== false;
+  const verPagina = op.verPagina !== false && !!c.pagina;
+  const partes: string[] = [`Mostrando <strong>${esc(c.nome)}</strong>`];
+  if (verPagina) partes.push(`<a href="${esc(c.pagina!)}">ver página</a>`);
+  if (limpar)
+    partes.push(
+      `<button type="button" class="filtro-limpar dim-mapa-limpar">Limpar filtro</button>`,
+    );
+  return (
+    `<p class="dim-mapa-status filtro-ativo" role="status">` +
+    partes.join(" · ") +
+    `</p>`
+  );
 }
 
 /** Quantidade por código para todos os municípios (0 onde não há nenhum). */

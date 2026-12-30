@@ -5,6 +5,7 @@ import type { Frota, Meta, Municipios } from "./dados";
 import type { MetaDim, NacionalDim } from "./dim";
 import {
   ESTADO_PESQUISA_PADRAO,
+  NOTA_PLANILHAS_SEPARADAS,
   calcularComparativoPesquisa,
   calcularResultadoPesquisa,
   type DadosPesquisaExtras,
@@ -190,7 +191,7 @@ describe("csvResultadoPesquisa", () => {
     expect(linhasDe(csv)[1]).toMatch(/^1;'/);
   });
 
-  it("exporta KPIs múltiplos com nota de planilhas separadas", () => {
+  it("exporta KPIs múltiplos com nota de bases separadas", () => {
     const e: EstadoPesquisa = {
       ...ESTADO_PESQUISA_PADRAO,
       local: { tipo: "uf", uf: "SP" },
@@ -207,7 +208,9 @@ describe("csvResultadoPesquisa", () => {
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
     expect(csv).toContain("Posicao;Item;Localidade;Quantidade");
     expect(csv).toContain(FONTE_CSV_PESQUISA);
-    expect(csv).toContain("planilhas separadas");
+    expect(csv).toContain(NOTA_PLANILHAS_SEPARADAS);
+    expect(csv).toContain("bases separadas");
+    expect(csv).not.toContain("planilhas separadas");
   });
 
   it("exporta placar A↔B com proteção e fonte", () => {
@@ -274,9 +277,18 @@ describe("botão Exportar CSV na #/pesquisa", () => {
     expect(html).toContain("data-baixar-csv");
     expect(html).toContain("rm-csv");
     expect(html).toContain("baixar-csv");
+    expect(html).toContain('class="cmp-link-cidade rm-csv baixar-csv"');
     expect(html).toContain(
       'aria-label="Exportar CSV do resultado da pesquisa"',
     );
+  });
+
+  it("importa CSS de descoberta moderno dedicado", () => {
+    const fonte = readFileSync(
+      new URL("./pesquisa-csv.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./pesquisa-descoberta-moderno.css"');
   });
 
   it("podeExportarCsvPesquisa e contagem", () => {

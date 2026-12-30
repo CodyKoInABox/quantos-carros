@@ -122,6 +122,9 @@ describe("selecionarPodioMM", () => {
     expect(html).toContain("Duelar #1 × #2");
     expect(html).toContain("data-mm-podio-duelo");
     expect(html).toContain(podio.hrefDuelo!);
+    expect(html).toContain(
+      'class="mm-podio mm-ranking-ux marcas-leitura rankings-tabela"',
+    );
 
     expect(
       hrefDueloPodioMM("modelos", [
@@ -129,6 +132,24 @@ describe("selecionarPodioMM", () => {
         { chave: "fiat/uno" },
       ]),
     ).toBe("#/comparar/modelos?itens=volkswagen/gol,fiat/uno");
+  });
+
+  it("preserva ?com_modelo=1 no duelo de marcas e exclui Sem modelo do atalho", () => {
+    const com = selecionarPodioMM("marcas", marcas, TOTAL_FROTA, {
+      comModelo: true,
+    })!;
+    expect(com.hrefDuelo).toBe(
+      "#/comparar/marcas?itens=volkswagen,fiat&com_modelo=1",
+    );
+    expect(hrefDueloPodioMM("marcas", marcas, true)).toBe(
+      "#/comparar/marcas?itens=volkswagen,fiat&com_modelo=1",
+    );
+
+    const podioModelos = selecionarPodioMM("modelos", modelos, TOTAL_FROTA)!;
+    expect(podioModelos.hrefDuelo).toBe(
+      "#/comparar/modelos?itens=volkswagen/gol,fiat/uno",
+    );
+    expect(podioModelos.hrefDuelo).not.toContain(SLUG_SEM_MODELO_INFORMADO);
   });
 
   it("adapta o pódio quando o filtro deixa 1–2 itens", () => {
@@ -167,8 +188,33 @@ describe("integração nas listagens #/ranking?tipo=marcas|modelos", () => {
     expect(vista).toContain("faixaPodio");
   });
 
-  it("CSS do pódio tem grid 3 colunas, empilhamento mobile e print limpo", () => {
-    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  it("medals reutilizam contraste WCAG AA --rm-podio-*", () => {
+    const html = htmlPodioMM(selecionarPodioMM("marcas", marcas, TOTAL_FROTA)!);
+    expect(html).toContain("rm-pos-podio-1");
+    expect(html).toContain("rm-pos-podio-2");
+    expect(html).toContain("rm-pos-podio-3");
+    expect(html).toContain('title="Volkswagen"');
+  });
+});
+
+describe("CSS dedicado mm-podio-moderno", () => {
+  const css = readFileSync(
+    new URL("./mm-podio-moderno.css", import.meta.url),
+    "utf8",
+  );
+  const fonte = readFileSync(new URL("./mm-podio.ts", import.meta.url), "utf8");
+  const detalhe = readFileSync(
+    new URL("./mm-detalhe-ui.ts", import.meta.url),
+    "utf8",
+  );
+
+  it("é importado por mm-podio e mm-detalhe-ui (isolamento)", () => {
+    expect(fonte).toContain('import "./mm-podio-moderno.css"');
+    expect(detalhe).toContain('import "./mm-podio-moderno.css"');
+    expect(fonte).not.toContain('import "./style.css"');
+  });
+
+  it("grid 3 colunas, empilhamento mobile e truncamento de nomes", () => {
     expect(css).toContain(".mm-podio-lista");
     expect(css).toMatch(
       /\.mm-podio-lista\s*\{[^}]*grid-template-columns:\s*repeat\(3,/s,
@@ -176,15 +222,47 @@ describe("integração nas listagens #/ranking?tipo=marcas|modelos", () => {
     expect(css).toMatch(
       /@media \(max-width:\s*640px\)\s*\{[^}]*\.mm-podio-lista[^}]*grid-template-columns:\s*1fr/s,
     );
-    expect(css).toContain(".mm-podio-duelo");
+    expect(css).toMatch(/\.mm-podio-nome\s*\{[^}]*text-overflow:\s*ellipsis/s);
+    expect(css).toMatch(/\.mm-podio-qtd\s*\{[^}]*tabular-nums/s);
+    expect(css).toMatch(/\.mm-podio-pct\s*\{[^}]*tabular-nums/s);
+    expect(css).toMatch(/\.mm-podio-medalha\s*\{[^}]*tabular-nums/s);
     expect(css).toMatch(/min-height:\s*44px/);
-    expect(css).toMatch(/@media print\s*\{[\s\S]*\.mm-podio-duelo/);
   });
 
-  it("medals reutilizam contraste WCAG AA --rm-podio-*", () => {
-    const html = htmlPodioMM(selecionarPodioMM("marcas", marcas, TOTAL_FROTA)!);
-    expect(html).toContain("rm-pos-podio-1");
-    expect(html).toContain("rm-pos-podio-2");
-    expect(html).toContain("rm-pos-podio-3");
+  it("bordas ouro/prata/bronze, elevação e hover/focus-within", () => {
+    expect(css).toContain("--mm-podio-ouro");
+    expect(css).toContain("--mm-podio-prata");
+    expect(css).toContain("--mm-podio-bronze");
+    expect(css).toMatch(/\.mm-podio-card-1\s*\{[^}]*border-color:/s);
+    expect(css).toMatch(/\.mm-podio-card-2\s*\{[^}]*border-color:/s);
+    expect(css).toMatch(/\.mm-podio-card-3\s*\{[^}]*border-color:/s);
+    expect(css).toMatch(
+      /\.mm-podio-card-1 \.mm-podio-medalha\s*\{[^}]*border-color:/s,
+    );
+    expect(css).toContain("--mm-podio-sombra-hover");
+    expect(css).toMatch(/\.mm-podio-card:hover/);
+    expect(css).toMatch(/\.mm-podio-card:focus-within/);
+    expect(css).toMatch(/\.mm-podio-card\s*\{[^}]*transition:/s);
+  });
+
+  it("modo escuro, focus-visible, 360px, reduced-motion e print", () => {
+    expect(css).toContain('html[data-tema="escuro"]');
+    expect(css).toMatch(/html\[data-tema="escuro"\][\s\S]*\.mm-podio-card-1/);
+    expect(css).toMatch(/\.mm-podio-link:focus-visible/);
+    expect(css).toMatch(/\.mm-podio-duelo:focus-visible/);
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*\.mm-podio[\s\S]*max-width:\s*100%/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*overflow-x:\s*clip/s,
+    );
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*transition:\s*none/s,
+    );
+    expect(css).toContain("@media (forced-colors: active)");
+    expect(css).toMatch(/@media print\s*\{[\s\S]*\.mm-podio-duelo/);
+    expect(css).toMatch(/@media print[\s\S]*\.mm-detalhe \.mm-detalhe-acoes/);
   });
 });

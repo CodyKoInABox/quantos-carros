@@ -1,5 +1,7 @@
 /** Regiões do IBGE, capitais e consultas por UF/slug. Módulo leve usado pelo mapa (chunk inicial); regiao-estado.ts reexporta tudo. */
 
+import "./regiao-ux-moderno.css";
+
 export interface Regiao {
   slug: string;
   nome: string;

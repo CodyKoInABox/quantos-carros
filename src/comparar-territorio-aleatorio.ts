@@ -254,7 +254,7 @@ export function botaoSortearComparacao(
   if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
   return (
     `<button type="button" class="copiar-link" ${attr} data-sortear-duelo ` +
-    `title="${esc(titulo)}">${esc(rotulo)}</button>`
+    `title="${esc(titulo)}" aria-label="${esc(titulo)}">${esc(rotulo)}</button>`
   );
 }
 

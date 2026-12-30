@@ -7,8 +7,10 @@ import {
   CORES_SEM_AMOSTRA,
   estiloAmostraCor,
   formatarPctIdade,
+  formatarPctParticipacao,
   hashPesquisaDimensao,
   htmlAmostraCor,
+  htmlBarraDim,
   htmlResumoIdadePilulas,
   localPesquisaTerritorio,
   resumirIdadeFrota,
@@ -138,6 +140,49 @@ describe("resumo de idade da frota (f_ano_fab_mod)", () => {
     expect(
       resumirIdadeFrota(new Map([[0, 10]]), anoRef).recente.pct,
     ).toBeNull();
+  });
+});
+
+describe("formatarPctParticipacao / formatarPctIdade (percentuais minúsculos)", () => {
+  it("1 casa: zero real, limiar < 0,1% e valores normais", () => {
+    expect(formatarPctParticipacao(0, 1)).toBe("0,0%");
+    expect(formatarPctParticipacao(-0, 1)).toBe("0,0%");
+    expect(formatarPctIdade(0)).toBe("0,0%");
+
+    expect(formatarPctParticipacao(0.004, 1)).toBe("< 0,1%");
+    expect(formatarPctParticipacao(0.05, 1)).toBe("< 0,1%");
+    expect(formatarPctIdade(0.05)).toBe("< 0,1%");
+
+    expect(formatarPctParticipacao(0.1, 1)).toBe("0,1%");
+    expect(formatarPctParticipacao(12.34, 1)).toBe("12,3%");
+    expect(formatarPctIdade(12.34)).toBe("12,3%");
+  });
+
+  it("2 casas: zero real, limiar < 0,01% e valores normais", () => {
+    expect(formatarPctParticipacao(0, 2)).toBe("0,00%");
+    expect(formatarPctParticipacao(-0, 2)).toBe("0,00%");
+
+    expect(formatarPctParticipacao(0.004, 2)).toBe("< 0,01%");
+    expect(formatarPctParticipacao(0.05, 2)).toBe("0,05%");
+    expect(formatarPctParticipacao(0.1, 2)).toBe("0,10%");
+    expect(formatarPctParticipacao(12.34, 2)).toBe("12,34%");
+  });
+
+  it("não duplica o símbolo % e null continua como travessão", () => {
+    expect(formatarPctParticipacao(0.004, 1)).toBe("< 0,1%");
+    expect(formatarPctParticipacao(0.004, 1)).not.toContain("%%");
+    expect(formatarPctParticipacao(0.004, 2)).toBe("< 0,01%");
+    expect(formatarPctParticipacao(0.004, 2)).not.toContain("%%");
+    expect(formatarPctParticipacao(null, 1)).toBe("–");
+    expect(formatarPctIdade(null)).toBe("–");
+  });
+
+  it("barra CSS usa o número real, não o texto formatado", () => {
+    const pct = 0.05;
+    expect(formatarPctIdade(pct)).toBe("< 0,1%");
+    expect(htmlBarraDim(pct)).toContain('style="width:0.1%"');
+    expect(htmlBarraDim(pct)).not.toContain("< 0,1");
+    expect(htmlBarraDim(12.34)).toContain('style="width:12.3%"');
   });
 });
 

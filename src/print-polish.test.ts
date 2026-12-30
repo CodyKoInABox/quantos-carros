@@ -56,6 +56,11 @@ describe("print-polish.css", () => {
       ".btn-favorito",
       "button.rm-csv",
       ".mun-acoes-rapidas",
+      ".mun-breadcrumb",
+      ".lug-migalhas",
+      ".exc-migalhas",
+      ".pq-breadcrumb",
+      ".breadcrumb",
       ".df-hero-acoes",
       ".df-mais-acoes",
       ".df-fav-barra",
@@ -78,6 +83,9 @@ describe("print-polish.css", () => {
 
     expect(impressao).toMatch(
       /\.cabecalho[\s\S]*?\.nav-topo[\s\S]*?\.nav-mobile-inferior[\s\S]*?display:\s*none\s*!important;/,
+    );
+    expect(impressao).toMatch(
+      /\.mun-breadcrumb[\s\S]*?\.lug-migalhas[\s\S]*?display:\s*none\s*!important/,
     );
   });
 

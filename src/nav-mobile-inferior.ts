@@ -4,8 +4,13 @@
  */
 
 import "./nav-mobile-ui.css";
-/* Chunk separado: não infla o CSS crítico do index (teto bundle-inicial). */
+/* UX compartilhado com voltar-topo (import estático: dedupe no bundle). */
+import "./nav-mobile-ux-moderno.css";
+/* Chunks separados: não inflam o CSS crítico do index (teto bundle-inicial). */
+void import("./nav-mobile-moderno.css");
 void import("./mobile-polish.css");
+/* Acabamento telefone ≤600px por último (não cobre header 601–860px). */
+void import("./nav-inferior-mobile-moderno.css");
 import type { Rota } from "./rotas";
 
 /** Itens com destino de rota na barra inferior. */

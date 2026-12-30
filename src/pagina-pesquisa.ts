@@ -4,7 +4,15 @@
 
 import "./pesquisa-chips.css";
 import "./pesquisa-moderna.css";
-import { criarIndice, normalizar } from "./busca";
+import "./pesquisa-resultados-moderno.css";
+import { criarIndice, criarIndiceVeiculos, normalizar } from "./busca";
+import {
+  HASH_BRASIL_HISTORICO_INTENCAO,
+  ehHrefCompararIntencao,
+  ehHrefRankingIntencao,
+  ehHrefRankingMmIntencao,
+  interpretarIntencaoBuscaGlobal,
+} from "./busca-global-intencao";
 import { criarBusca } from "./busca-ui";
 import { compartilharRota, podeCompartilharNativo } from "./compartilhar";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
@@ -17,10 +25,16 @@ import {
   type MetaDim,
 } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPct,
+  formatarPorMil,
+} from "./format";
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { eModeloSemInformacao } from "./dados-mm";
+import { htmlCheckboxComModelo, htmlNotaComModeloAtivo } from "./filtro-modelo";
 import {
   buscarCatalogoExclusivo,
   hashExclusivosDoGrupo,
@@ -32,6 +46,7 @@ import { montarGeografia } from "./mm-geo-base";
 import {
   catalogoPadraoParser,
   chaveModeloParser,
+  hrefExclusivosDoParser,
   parsearBuscaRapida,
   type CatalogoParser,
 } from "./pesquisa-parser";
@@ -52,6 +67,7 @@ import {
   chipsFiltrosAtivos,
   criteriosAtivos,
   dadosGraficoPesquisa,
+  hashConsultaNaturalPendente,
   hashPesquisa,
   lerAnoParam,
   lerEstadoPesquisa,
@@ -59,10 +75,13 @@ import {
   locaisIguais,
   opcoesDimensao,
   quantidadeCriterios,
+  regiaoPorSlug,
   removerChipFiltro,
   rotuloConsultaPesquisa,
   rotuloLocalPesquisa,
   serializarAno,
+  serializarLocal,
+  soConsultaNaturalPendente,
   totaisUfCartogramaPesquisa,
   trocarLocaisPesquisa,
   type ComparativoPesquisa,
@@ -83,12 +102,17 @@ import {
 } from "./pesquisa-csv";
 import {
   adicionarPesquisaHistorico,
+  htmlHistoricoPesquisa,
   lerPesquisaHistorico,
   limparPesquisaHistorico,
   removerPesquisaHistorico,
 } from "./pesquisa-historico";
 import {
   gerarSugestoesPesquisa,
+  htmlListaSugestoesPesquisa,
+  indiceAtivoSugestoesAposAtualizar,
+  moverIndiceSugestaoPesquisa,
+  submitBuscaRapidaUsaSugestao,
   type CtxRotulosSugestao,
   type SugestaoPesquisa,
 } from "./pesquisa-sugestoes";
@@ -100,14 +124,12 @@ import {
 import { REGIOES } from "./regiao-estado-base";
 import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { ordenarTipos } from "./selecao";
-import { URL_CANONICA, aplicarMetaSeo } from "./seo-meta";
+import {
+  nomeModeloSeoSeguro,
+  type ContextoSeoMetadados,
+} from "./seo-metadados";
+import { aplicarMetaSeo, filtrosPesquisaDoHash, metaPorRota } from "./seo-meta";
 import { renderizarSkeletonPagina } from "./skeleton";
-import { tituloPagina } from "./titulos";
-
-const pct2 = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 const pctRel = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
@@ -117,8 +139,13 @@ const pctRel = new Intl.NumberFormat("pt-BR", {
 
 let renderAtual = 0;
 
-function pctTxt(v: number | null): string {
-  return v === null ? "–" : pct2.format(v) + "%";
+/**
+ * Percentual da frota local (escala 0–100) em pt-BR com 2 casas.
+ * Delega a `formatarPct` (piso `< 0,01%` para fatias positivas minúsculas).
+ * Não use para variações com sinal — veja `diffRelTxt` / `pctRel`.
+ */
+export function formatarPctFrotaPesquisa(v: number | null): string {
+  return formatarPct(v, 2);
 }
 
 function porMilTxt(v: number | null): string {
@@ -206,6 +233,43 @@ function catalogoComMunicipios(
     }
   }
   return { ...base, municipios, marcas, modelos };
+}
+
+/**
+ * Destino de intenções NL estruturais (comparar, ranking, evolução) quando
+ * a busca rápida as reconhece — evita que o parser local “roube” frases como
+ * `"ferrari vs porsche"` (só marca) ou `"comparar sp e rj"` (só UF).
+ * Não inclui páginas temáticas de combustível/cores (ficam no parser local).
+ */
+export function hrefIntencaoEstruturalPesquisa(
+  texto: string,
+  dados: Dados,
+  indice: IndiceMM | null,
+): string | null {
+  const intencao = interpretarIntencaoBuscaGlobal(texto, {
+    ufs: dados.meta.ufs,
+    municipios: dados.municipios,
+    marcas: indice ? criarIndiceVeiculos(indice) : undefined,
+  });
+  for (const href of intencao.paginasPrioritarias) {
+    if (
+      ehHrefCompararIntencao(href) &&
+      (href.includes("itens=") || href.includes("cidades="))
+    ) {
+      return href;
+    }
+    if (ehHrefRankingIntencao(href) || ehHrefRankingMmIntencao(href)) {
+      return href;
+    }
+    const base = href.split("?")[0] ?? href;
+    if (
+      href === HASH_BRASIL_HISTORICO_INTENCAO ||
+      base.endsWith("/historico")
+    ) {
+      return href;
+    }
+  }
+  return null;
 }
 
 function ufParaLocal(local: LocalPesquisa, dados: Dados): string | null {
@@ -418,7 +482,7 @@ function valorAnoInput(v: number | FaixaAno | null): string {
 
 /**
  * Filtros fora da linha essencial (escopo/tipo/marca).
- * Usado no badge de “Mais filtros” e para abrir o painel automaticamente.
+ * Usado no badge de “Mais filtros” — o painel permanece fechado por padrão.
  */
 function quantidadeFiltrosSecundarios(e: EstadoPesquisa): number {
   let n = 0;
@@ -556,7 +620,7 @@ function controles(
   const ctx = ctxControles(dados, e, metaDim, indice);
   const nSec = quantidadeFiltrosSecundarios(e);
   return (
-    '<div class="pq-filtros-topo">' +
+    '<div class="pq-filtros-topo pq-filtros-mod">' +
     '<div class="pq-essenciais" role="group" aria-label="Filtros principais">' +
     '<label class="pq-essencial">Onde <select id="pq-escopo" aria-label="Escopo geográfico">' +
     '<option value=""' +
@@ -622,9 +686,12 @@ function controles(
     "</div></fieldset>" +
     '<fieldset class="pq-fieldset pq-fieldset-suave"><legend>Dimensões</legend>' +
     (e.marca
-      ? '<label class="pq-com-modelo"><input type="checkbox" id="pq-com-modelo" data-com-modelo' +
-        (e.comModelo ? " checked" : "") +
-        "> Ignorar “Sem modelo informado”</label>"
+      ? htmlCheckboxComModelo({
+          id: "pq-com-modelo",
+          checked: e.comModelo,
+          dataAttr: true,
+          className: "pq-com-modelo",
+        })
       : "") +
     '<label>Cor <select id="pq-cor" aria-label="Cor">' +
     opcoesSelect(
@@ -702,12 +769,12 @@ function htmlKpi(
   porMil: number | null,
 ): string {
   return (
-    '<dl class="resumo pq-resumo">' +
+    '<dl class="resumo pq-resumo pq-kpi" aria-label="Totais oficiais">' +
     "<div><dt>Total oficial</dt><dd>" +
     esc(formatarInteiro(total)) +
     "</dd></div>" +
     "<div><dt>% da frota local</dt><dd>" +
-    esc(pctTxt(pct)) +
+    esc(formatarPctFrotaPesquisa(pct)) +
     "</dd></div>" +
     "<div><dt>Por 1.000 hab.</dt><dd>" +
     esc(porMilTxt(porMil)) +
@@ -752,7 +819,7 @@ function htmlCardMarcaModelo(
       "</a>";
   }
   const notaComModelo = e.comModelo
-    ? '<p class="nota pq-mm-nota-modelo">Ignorando entradas “Sem modelo informado”.</p>'
+    ? htmlNotaComModeloAtivo("nota filtro-com-modelo-nota pq-mm-nota-modelo")
     : "";
   return (
     '<article class="pq-card-mm" aria-label="' +
@@ -788,39 +855,6 @@ function diffRelTxt(v: number | null): string {
 function diffAbsTxt(v: number): string {
   const sinal = v > 0 ? "+" : v < 0 ? "−" : "";
   return sinal + formatarInteiro(Math.abs(v));
-}
-
-function htmlHistoricoBuscas(): string {
-  const itens = lerPesquisaHistorico();
-  if (itens.length === 0) return "";
-  return (
-    '<div class="pq-recentes" data-pq-historico aria-label="Buscas recentes">' +
-    '<div class="pq-recentes-cabecalho">' +
-    '<span class="pq-recentes-titulo">Buscas recentes</span>' +
-    '<button type="button" class="filtro-limpar pq-recentes-limpar" data-pq-limpar-historico>Limpar histórico</button>' +
-    "</div>" +
-    '<div class="pq-recentes-lista" role="list">' +
-    itens
-      .map(
-        (it) =>
-          '<div class="pq-recente-item" role="listitem">' +
-          '<a class="pq-recente-chip" href="' +
-          esc(it.href) +
-          '" title="' +
-          esc(it.rotulo) +
-          '">' +
-          esc(it.rotulo) +
-          "</a>" +
-          '<button type="button" class="pq-recente-remover" data-pq-remover-historico="' +
-          esc(it.href) +
-          '" aria-label="Remover ' +
-          esc(it.rotulo) +
-          ' do histórico"><span aria-hidden="true">×</span></button>' +
-          "</div>",
-      )
-      .join("") +
-    "</div></div>"
-  );
 }
 
 function htmlGrafico(g: DadosGraficoPesquisa): string {
@@ -943,7 +977,7 @@ function htmlComparativo(cmp: ComparativoPesquisa, dados: Dados): string {
           '</span><span class="pq-placar-total">' +
           esc(formatarInteiro(l.totalA)) +
           '</span><span class="pq-placar-pct">% frota: ' +
-          esc(pctTxt(l.pctA)) +
+          esc(formatarPctFrotaPesquisa(l.pctA)) +
           "</span></div>" +
           '<div class="pq-placar-delta" aria-label="Diferença">' +
           '<span class="pq-placar-diff-abs">' +
@@ -958,7 +992,7 @@ function htmlComparativo(cmp: ComparativoPesquisa, dados: Dados): string {
           '</span><span class="pq-placar-total">' +
           esc(formatarInteiro(l.totalB)) +
           '</span><span class="pq-placar-pct">% frota: ' +
-          esc(pctTxt(l.pctB)) +
+          esc(formatarPctFrotaPesquisa(l.pctB)) +
           "</span></div></div></article>"
         );
       })
@@ -981,7 +1015,7 @@ function htmlRanking(
     esc(titulo) +
     " (até " +
     TOP_N +
-    ')</h3><div class="tabela-rolagem"><table class="tabela tabela-cartoes pq-tabela"><thead><tr>' +
+    ')</h3><div class="tabela-rolagem"><table class="tabela tabela-cartoes pq-tabela pq-rank-tabela"><thead><tr>' +
     '<th scope="col">#</th><th scope="col">' +
     (resultado.tipoRanking === "uf" ? "Estado" : "Município") +
     '</th><th scope="col" class="num">Veículos</th>' +
@@ -994,22 +1028,28 @@ function htmlRanking(
         const largura = Math.max(2, Math.round((100 * l.qtd) / max));
         const nome =
           resultado.tipoRanking === "municipio" && l.uf
-            ? esc(l.nome) + ' <span class="pq-uf">' + esc(l.uf) + "</span>"
+            ? esc(l.nome) +
+              ' <span class="pq-uf pq-rank-meta">' +
+              esc(l.uf) +
+              "</span>"
             : esc(l.nome);
         return (
-          '<tr><td data-rotulo="#">' +
+          '<tr class="pq-rank-linha">' +
+          '<td class="pq-rank-pos" data-rotulo="#">' +
           (i + 1) +
-          '</td><td data-rotulo="Nome"><a class="cmp-link-cidade" href="' +
+          '</td><td class="pq-rank-nome" data-rotulo="Nome">' +
+          '<a class="cmp-link-cidade pq-rank-link" href="' +
           esc(l.hash) +
           '">' +
           nome +
-          '</a></td><td class="num" data-rotulo="Veículos">' +
+          "</a></td>" +
+          '<td class="num pq-rank-qtd" data-rotulo="Veículos">' +
           esc(formatarInteiro(l.qtd)) +
-          '</td><td class="num" data-rotulo="% frota">' +
-          esc(pctTxt(l.pct)) +
-          '</td><td class="num" data-rotulo="/1.000">' +
+          '</td><td class="num pq-rank-pct" data-rotulo="% frota">' +
+          esc(formatarPctFrotaPesquisa(l.pct)) +
+          '</td><td class="num pq-rank-pormil" data-rotulo="/1.000">' +
           esc(porMilTxt(l.porMil)) +
-          '</td><td class="barra-celula"><span class="barra" style="width:' +
+          '</td><td class="barra-celula pq-rank-barra"><span class="barra" style="width:' +
           largura +
           '%"></span></td></tr>'
         );
@@ -1079,7 +1119,7 @@ function htmlResultado(
 
   if (resultado.modo === "vazio") {
     return (
-      '<div class="pq-resultado rm-vazio" data-pq-resultado>' +
+      '<div class="pq-resultado pq-resultados-mod rm-vazio" data-pq-resultado>' +
       "<p>Escolha um filtro acima ou use uma consulta pronta para ver os totais oficiais do SENATRAN em " +
       esc(localTxt) +
       ".</p></div>"
@@ -1195,7 +1235,7 @@ function htmlResultado(
       })
       .join("");
     return (
-      '<div class="pq-resultado" data-pq-resultado>' +
+      '<div class="pq-resultado pq-resultados-mod" data-pq-resultado>' +
       '<div class="pq-resultado-cabecalho">' +
       '<p class="pq-escopo-rotulo">Resultados oficiais em <strong>' +
       esc(localTxt) +
@@ -1226,7 +1266,7 @@ function htmlResultado(
       : htmlKpi(resultado.kpi.total, resultado.kpi.pct, resultado.kpi.porMil);
 
   return (
-    '<div class="pq-resultado" data-pq-resultado>' +
+    '<div class="pq-resultado pq-resultados-mod" data-pq-resultado>' +
     '<div class="pq-resultado-cabecalho">' +
     '<p class="pq-escopo-rotulo"><strong>' +
     esc(resultado.kpi.criterio.rotulo) +
@@ -1541,7 +1581,7 @@ function ligarControles(
               },
               {
                 rotulo: "% da frota local",
-                valor: pctTxt(resultado.kpi.pct),
+                valor: formatarPctFrotaPesquisa(resultado.kpi.pct),
               },
               {
                 rotulo: "Por 1.000 hab.",
@@ -1551,7 +1591,7 @@ function ligarControles(
           : resultado.kpis.slice(0, 4).map((k) => ({
               rotulo: k.criterio.rotulo,
               valor: formatarInteiro(k.total),
-              detalhe: pctTxt(k.pct),
+              detalhe: formatarPctFrotaPesquisa(k.pct),
             }));
       const payload = api.montarPayloadPesquisa({
         titulo: tituloConsulta || localTxt,
@@ -1587,7 +1627,10 @@ function ligarBuscaRapidaAutocomplete(
 
   /** Catálogo vivo: incorpora marcas/modelos do índice mm quando ele chega. */
   const catDe = () => catalogoComMunicipios(dados, extras.indice);
-  const ctxSug = ctxRotulosSugestao(dados, extras.metaDim);
+  const ctxSug: CtxRotulosSugestao = {
+    ...ctxRotulosSugestao(dados, extras.metaDim),
+    comModelo: e.comModelo,
+  };
   let sugestoes: SugestaoPesquisa[] = [];
   let ativo = -1;
   let debounceTimer = 0;
@@ -1597,20 +1640,41 @@ function ligarBuscaRapidaAutocomplete(
     municipios: dados.municipios,
   };
 
+  const aplicarFiltrosOuExclusivos = (
+    filtros: ReturnType<typeof parsearBuscaRapida>,
+    q: string,
+  ) => {
+    const hrefExc = hrefExclusivosDoParser(filtros);
+    if (hrefExc) {
+      if (window.location.hash !== hrefExc) window.location.hash = hrefExc;
+      return;
+    }
+    const proximo = aplicarFiltrosParser(e, filtros, ctxParser);
+    proximo.q = q.slice(0, 120);
+    irPara(proximo);
+  };
+
   const aplicarTexto = (texto: string) => {
     const t = texto.trim();
     if (!t) return;
-    const filtros = parsearBuscaRapida(t, catDe());
-    const proximo = aplicarFiltrosParser(e, filtros, ctxParser);
-    proximo.q = t.slice(0, 120);
-    irPara(proximo);
+    // Comparar / ranking / evolução: mesma rota que Ctrl+K (antes do parser local).
+    const hrefEstrutural = hrefIntencaoEstruturalPesquisa(
+      t,
+      dados,
+      extras.indice,
+    );
+    if (hrefEstrutural) {
+      if (window.location.hash !== hrefEstrutural) {
+        window.location.hash = hrefEstrutural;
+      }
+      return;
+    }
+    aplicarFiltrosOuExclusivos(parsearBuscaRapida(t, catDe()), t);
   };
 
   const aplicarSugestao = (s: SugestaoPesquisa) => {
     if (s.tipo === "aplicar") {
-      const proximo = aplicarFiltrosParser(e, s.filtros, ctxParser);
-      proximo.q = buscaRapida.value.trim().slice(0, 120);
-      irPara(proximo);
+      aplicarFiltrosOuExclusivos(s.filtros, buscaRapida.value.trim());
       return;
     }
     const texto = s.texto ?? buscaRapida.value;
@@ -1621,6 +1685,16 @@ function ligarBuscaRapidaAutocomplete(
       s.filtros,
       ctxParser,
     );
+    const hrefExc = hrefExclusivosDoParser({
+      ...ja,
+      ...s.filtros,
+      resto: [],
+      exclusivos: s.filtros.exclusivos ?? ja.exclusivos,
+    });
+    if (hrefExc) {
+      if (window.location.hash !== hrefExc) window.location.hash = hrefExc;
+      return;
+    }
     mesclado.q = texto.slice(0, 120);
     irPara(mesclado);
   };
@@ -1641,24 +1715,7 @@ function ligarBuscaRapidaAutocomplete(
     }
     lista.hidden = false;
     buscaRapida.setAttribute("aria-expanded", "true");
-    lista.innerHTML = sugestoes
-      .map((s, i) => {
-        const id = "pq-sug-" + i;
-        return (
-          '<div class="pq-sugestao' +
-          (i === ativo ? " ativa" : "") +
-          '" role="option" id="' +
-          id +
-          '" data-pq-sug="' +
-          i +
-          '"' +
-          (i === ativo ? ' aria-selected="true"' : ' aria-selected="false"') +
-          ">" +
-          esc(s.rotulo) +
-          "</div>"
-        );
-      })
-      .join("");
+    lista.innerHTML = htmlListaSugestoesPesquisa(sugestoes, ativo);
     if (ativo >= 0) {
       buscaRapida.setAttribute(
         "aria-activedescendant",
@@ -1671,7 +1728,9 @@ function ligarBuscaRapidaAutocomplete(
 
   const atualizarSugestoes = () => {
     sugestoes = gerarSugestoesPesquisa(buscaRapida.value, catDe(), ctxSug);
-    ativo = sugestoes.length ? 0 : -1;
+    // Sem pré-selecionar a 1ª opção — Enter/Buscar usam o texto digitado
+    // até o usuário destacar uma sugestão com ↑/↓.
+    ativo = indiceAtivoSugestoesAposAtualizar(sugestoes.length);
     pintarLista();
   };
 
@@ -1681,6 +1740,19 @@ function ligarBuscaRapidaAutocomplete(
       atualizarSugestoes,
       DEBOUNCE_SUGESTOES_MS,
     );
+  };
+
+  const submeterBuscaRapida = () => {
+    if (
+      submitBuscaRapidaUsaSugestao(!lista.hidden, ativo) &&
+      sugestoes[ativo]
+    ) {
+      aplicarSugestao(sugestoes[ativo]!);
+      fecharLista();
+      return;
+    }
+    aplicarTexto(buscaRapida.value);
+    fecharLista();
   };
 
   buscaRapida.addEventListener("input", agendarSugestoes);
@@ -1693,17 +1765,20 @@ function ligarBuscaRapidaAutocomplete(
     if (key === "ArrowDown") {
       if (!sugestoes.length) {
         atualizarSugestoes();
-        return;
+        if (!sugestoes.length) return;
       }
       ev.preventDefault();
-      ativo = (ativo + 1) % sugestoes.length;
+      ativo = moverIndiceSugestaoPesquisa(ativo, 1, sugestoes.length);
       pintarLista();
       return;
     }
     if (key === "ArrowUp") {
-      if (!sugestoes.length) return;
+      if (!sugestoes.length) {
+        atualizarSugestoes();
+        if (!sugestoes.length) return;
+      }
       ev.preventDefault();
-      ativo = (ativo - 1 + sugestoes.length) % sugestoes.length;
+      ativo = moverIndiceSugestaoPesquisa(ativo, -1, sugestoes.length);
       pintarLista();
       return;
     }
@@ -1716,13 +1791,7 @@ function ligarBuscaRapidaAutocomplete(
     }
     if (key === "Enter") {
       ev.preventDefault();
-      if (!lista.hidden && ativo >= 0 && sugestoes[ativo]) {
-        aplicarSugestao(sugestoes[ativo]!);
-        fecharLista();
-        return;
-      }
-      aplicarTexto(buscaRapida.value);
-      fecharLista();
+      submeterBuscaRapida();
     }
   });
 
@@ -1746,16 +1815,13 @@ function ligarBuscaRapidaAutocomplete(
     }, 120);
   });
 
+  // No mobile o listbox absoluto pode sobrepor o botão; z-index em
+  // .pq-buscar-btn (pesquisa-moderna.css ≤600px) garante que o clique
+  // chegue aqui em vez de numa sugestão.
   container
     .querySelector("[data-pq-aplicar-busca]")
     ?.addEventListener("click", () => {
-      if (!lista.hidden && ativo >= 0 && sugestoes[ativo]) {
-        aplicarSugestao(sugestoes[ativo]!);
-        fecharLista();
-        return;
-      }
-      aplicarTexto(buscaRapida.value);
-      fecharLista();
+      submeterBuscaRapida();
     });
 }
 
@@ -1905,6 +1971,36 @@ export async function renderizarPesquisa(
     ? new Set(extras.indice.marcas.map((m) => m.slug))
     : undefined;
   const e = lerEstado(dados, marcasValidas);
+
+  // Abertura direta `#/pesquisa?q=…` sem filtros estruturados: interpreta a
+  // consulta natural (mesmo parser do submit) e navega uma vez — evita ficar
+  // em "Escolha um filtro acima…" até Enter/Buscar, sem loop de hashchange.
+  // Intenções NL estruturais (comparar / ranking / evolução) têm prioridade.
+  if (soConsultaNaturalPendente(e)) {
+    const hrefEstrutural = hrefIntencaoEstruturalPesquisa(
+      e.q,
+      dados,
+      extras.indice,
+    );
+    if (hrefEstrutural && hrefEstrutural !== window.location.hash) {
+      window.location.hash = hrefEstrutural;
+      return;
+    }
+  }
+  const destinoNatural = hashConsultaNaturalPendente(
+    e,
+    catalogoComMunicipios(dados, extras.indice),
+    {
+      tipos: dados.meta.tipos,
+      ufs: dados.meta.ufs,
+      municipios: dados.municipios,
+    },
+  );
+  if (destinoNatural && destinoNatural !== window.location.hash) {
+    window.location.hash = destinoNatural;
+    return;
+  }
+
   const resultado = calcularResultadoPesquisa(e, dados, extras);
   const comparativo = calcularComparativoPesquisa(e, dados, extras);
   const grafico = dadosGraficoPesquisa(e, dados, extras);
@@ -1939,30 +2035,47 @@ export async function renderizarPesquisa(
     });
   }
 
-  const tituloSeo =
-    critsSeo.length === 0
-      ? tituloPagina("Pesquisa avançada")
-      : tituloPagina(
-          critsSeo.map((c) => c.rotulo).join(" · ") + " — " + localTxt,
-        );
-  document.title = tituloSeo;
-  const descSeo =
-    critsSeo.length === 0
-      ? "Pesquisa avançada da frota brasileira: combine localização com tipo, marca, cor, combustível, ano, potência e outras dimensões oficiais da SENATRAN."
-      : `Consulta oficial SENATRAN: ${critsSeo.map((c) => c.rotulo).join("; ")} em ${localTxt}. Totais exatos por planilha, sem cruzamentos inventados.`;
-  aplicarMetaSeo({
-    titulo: tituloSeo,
-    descricao: descSeo.slice(0, 300),
-    url: URL_CANONICA + hrefConsulta,
-  });
+  // SEO dinâmico: ?q= tem prioridade; senão filtros estruturados com nomes reais.
+  // Não sobrescreve document.title com título genérico via tituloPagina.
+  const nomeModeloSeo = nomeModelo
+    ? nomeModeloSeoSeguro(nomeModelo, e.modelo ?? "")
+    : "";
+  const ctxSeo: ContextoSeoMetadados = {
+    ...filtrosPesquisaDoHash(hrefConsulta),
+    ...(e.q.trim() ? { consultaPesquisa: e.q.trim() } : {}),
+    ...(nomeMarca ? { nomeMarca } : {}),
+    ...(nomeModeloSeo ? { nomeModelo: nomeModeloSeo } : {}),
+  };
+  if (e.local.tipo === "municipio") {
+    const m = dados.municipios[e.local.codigo];
+    if (m) {
+      ctxSeo.nomeMunicipio = m.nome;
+      ctxSeo.uf = m.uf;
+      ctxSeo.localPesquisa = serializarLocal(e.local) ?? undefined;
+    }
+  } else if (e.local.tipo === "uf") {
+    ctxSeo.uf = e.local.uf;
+    ctxSeo.nomeEstado = dados.meta.ufs[e.local.uf] || e.local.uf;
+    ctxSeo.localPesquisa = serializarLocal(e.local) ?? undefined;
+  } else if (e.local.tipo === "regiao") {
+    const reg = regiaoPorSlug(e.local.slug);
+    if (reg) ctxSeo.nomeRegiaoExclusivos = reg.nome;
+    ctxSeo.localPesquisa = serializarLocal(e.local) ?? undefined;
+  }
+  aplicarMetaSeo(metaPorRota({ pagina: "pesquisa" }, ctxSeo));
 
   const temResultado = resultado.modo !== "vazio";
+  const htmlHistorico = htmlHistoricoPesquisa(lerPesquisaHistorico(), {
+    comModelo: e.comModelo,
+  });
+  const temHistorico = htmlHistorico.length > 0;
   const atalhos =
     '<section class="pq-atalhos' +
     (temResultado ? " pq-atalhos-com-resultado" : "") +
     '" data-pq-atalhos aria-label="Sugestões e recentes">' +
-    htmlHistoricoBuscas() +
+    htmlHistorico +
     htmlGaleriaExemplosPesquisa(e, {
+      temHistorico,
       ctx: {
         tipos: dados.meta.tipos,
         ufs: dados.meta.ufs,
@@ -1974,12 +2087,12 @@ export async function renderizarPesquisa(
 
   container.innerHTML =
     '<div class="pq-moderna">' +
-    '<nav class="pq-voltar pq-breadcrumb" aria-label="Navegação">' +
+    '<nav class="pq-voltar pq-breadcrumb" aria-label="Você está em">' +
     '<a class="pq-breadcrumb-link" href="' +
     esc(linkMapa()) +
-    '" data-voltar>Mapa</a>' +
-    '<span class="pq-breadcrumb-sep" aria-hidden="true">/</span>' +
-    '<span class="pq-breadcrumb-atual" aria-current="page">Pesquisa</span>' +
+    '" data-voltar>Início</a>' +
+    '<span class="pq-breadcrumb-sep" aria-hidden="true">›</span>' +
+    '<span class="pq-breadcrumb-atual" aria-current="page">Pesquisar</span>' +
     '<span class="pq-breadcrumb-meta sub-data">Dados de ' +
     esc(formatarMes(dados.frota.mes)) +
     "</span></nav>" +
@@ -1992,10 +2105,10 @@ export async function renderizarPesquisa(
     '<div class="pq-busca-rapida-wrap">' +
     '<label class="sr-only" for="pq-busca-rapida">Busca rápida</label>' +
     '<div class="pq-busca-rapida-campo">' +
-    '<input type="search" id="pq-busca-rapida" class="pq-busca-rapida" placeholder="Ex.: elétricos Curitiba, vermelhos SP" value="' +
+    '<input type="search" id="pq-busca-rapida" class="pq-busca-rapida" placeholder="Ex.: comparar sp e rj, ferrari vs porsche" value="' +
     esc(e.q) +
     '" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pq-busca-sugestoes" aria-haspopup="listbox">' +
-    '<div id="pq-busca-sugestoes" class="pq-busca-sugestoes" role="listbox" aria-label="Sugestões de busca" hidden></div>' +
+    '<div id="pq-busca-sugestoes" class="pq-busca-sugestoes ac-lista" role="listbox" aria-label="Sugestões de busca" hidden></div>' +
     "</div>" +
     '<button type="button" class="pq-buscar-btn" data-pq-aplicar-busca>Buscar</button>' +
     "</div>" +

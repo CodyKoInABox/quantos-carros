@@ -157,10 +157,9 @@
   padding: 0.1rem 0;
 }
 
+/* Destaques: muitos temas → trilho horizontal com fade. */
 .df-ui .dst-temas .mun-nav-secoes-rolagem,
-.df-ui .dst-regioes .mun-nav-secoes-rolagem,
-.df-ui .fav-filtros .mun-nav-secoes-rolagem,
-.df-ui .fav-filtros-uf .mun-nav-secoes-rolagem {
+.df-ui .dst-regioes .mun-nav-secoes-rolagem {
   display: flex;
   flex-wrap: nowrap;
   gap: 0.35rem;
@@ -185,6 +184,33 @@
     #000 calc(100% - 2rem),
     transparent 100%
   );
+}
+
+/*
+ * Favoritos: poucos chips (Todos / Municípios / … / Marcas/Modelos).
+ * Wrap limpo em 360/390px — sem nowrap/overflow-x que corta "Estados"
+ * e "Marcas/Modelos". #/favoritos reusa #pagina-municipio; seletores com ID
+ * vencem o trilho `#pagina-municipio .mun-nav-secoes-rolagem` do mobile-polish.
+ */
+#pagina-municipio .df-ui .fav-filtros .mun-nav-secoes-rolagem,
+#pagina-municipio .df-ui .fav-filtros-uf .mun-nav-secoes-rolagem,
+.df-ui .fav-filtros .mun-nav-secoes-rolagem,
+.df-ui .fav-filtros-uf .mun-nav-secoes-rolagem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: visible;
+  overflow-y: visible;
+  padding-block: 0.1rem;
+  padding-inline: 0;
+  scrollbar-width: auto;
+  overscroll-behavior-x: auto;
+  scroll-snap-type: none;
+  mask-image: none;
+  -webkit-mask-image: none;
 }
 
 .df-ui .dst-temas .mun-nav-pill,
@@ -486,10 +512,6 @@
   margin: 0 0 0.45rem;
   font-size: 0.84rem;
   line-height: 1.3;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 
 .df-ui .df-painel-titulo {
@@ -787,6 +809,21 @@ html[data-tema="escuro"] .df-ui .fav-filtro.mun-nav-pill[aria-pressed="true"] {
     font-size: 1.35rem;
   }
 
+  /*
+   * Meta do hero: sub-info e sub-data em linhas limpas — sem "·" órfão
+   * no fim da 1ª linha (flex-wrap de .mun-hero-meta em mobile-polish).
+   */
+  .df-ui .municipio-sub.mun-hero-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.12rem;
+  }
+
+  .df-ui .municipio-sub.mun-hero-meta .sep-acao {
+    display: none;
+  }
+
   .df-ui .df-hero-acoes {
     width: 100%;
     gap: 0.4rem;
@@ -851,9 +888,7 @@ html[data-tema="escuro"] .df-ui .fav-filtro.mun-nav-pill[aria-pressed="true"] {
   }
 
   .df-ui .dst-temas .mun-nav-secoes-rolagem,
-  .df-ui .dst-regioes .mun-nav-secoes-rolagem,
-  .df-ui .fav-filtros .mun-nav-secoes-rolagem,
-  .df-ui .fav-filtros-uf .mun-nav-secoes-rolagem {
+  .df-ui .dst-regioes .mun-nav-secoes-rolagem {
     padding-inline-end: 2rem;
     mask-image: linear-gradient(
       to right,
@@ -867,6 +902,18 @@ html[data-tema="escuro"] .df-ui .fav-filtro.mun-nav-pill[aria-pressed="true"] {
       #000 calc(100% - 2.5rem),
       transparent 100%
     );
+  }
+
+  #pagina-municipio .df-ui .fav-filtros .mun-nav-secoes-rolagem,
+  #pagina-municipio .df-ui .fav-filtros-uf .mun-nav-secoes-rolagem,
+  .df-ui .fav-filtros .mun-nav-secoes-rolagem,
+  .df-ui .fav-filtros-uf .mun-nav-secoes-rolagem {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    overflow-y: visible;
+    padding-inline: 0;
+    mask-image: none;
+    -webkit-mask-image: none;
   }
 
   .df-ui .fav-vazio {

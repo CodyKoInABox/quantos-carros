@@ -5,26 +5,42 @@
  * Reutiliza o estilo, a acessibilidade e o fallback de cópia de `copiar-link.ts`.
  */
 
+import "./acoes-dados-moderno.css";
+import "./acoes-compartilhar-ux-moderno.css";
 import { hashComparar } from "./comparar";
 import {
+  ATTR_FEEDBACK_ERRO,
+  ATTR_FEEDBACK_OK,
+  TEMPO_AVISO_MS,
+  TEXTO_FALHOU,
   copiarTexto,
   elementoAcionavelPorAtalho,
   elementoVisivel,
-  mostrarAviso,
-  TEXTO_FALHOU,
+  mostrarFeedbackAcao,
 } from "./copiar-link";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { hashMunicipio } from "./rotas";
 
-export { TEXTO_FALHOU };
+export {
+  ATTR_FEEDBACK_ERRO,
+  ATTR_FEEDBACK_OK,
+  TEMPO_AVISO_MS,
+  TEXTO_FALHOU,
+  mostrarFeedbackAcao,
+};
 export const TEXTO_RESUMO_COPIADO = "Resumo copiado!";
+export const TITLE_COPIAR_RESUMO =
+  "Copiar um resumo em texto para colar no WhatsApp, X ou Slack";
 
 /** HTML do botão e do aviso (lido por leitores de tela via aria-live). */
 export function botaoCopiarResumo(): string {
   return (
     '<span class="copiar-link-area">' +
-    '<button type="button" class="copiar-link" data-copiar-resumo title="Copiar um resumo em texto para colar no WhatsApp, X ou Slack">Copiar resumo</button>' +
-    '<span class="copiar-link-status" data-copiar-status role="status" aria-live="polite"></span>' +
+    `<button type="button" class="copiar-link" data-copiar-resumo ` +
+    `aria-label="${TITLE_COPIAR_RESUMO}" title="${TITLE_COPIAR_RESUMO}">` +
+    "Copiar resumo</button>" +
+    '<span class="copiar-link-status" data-copiar-status role="status" ' +
+    'aria-live="polite" aria-atomic="true"></span>' +
     "</span>"
   );
 }
@@ -40,9 +56,19 @@ export function conectarCopiarResumo(
   const botao = container.querySelector("[data-copiar-resumo]");
   if (!botao) return;
   botao.addEventListener("click", () => {
-    void copiarTexto(montarTexto()).then((ok) =>
-      mostrarAviso(botao, ok ? TEXTO_RESUMO_COPIADO : TEXTO_FALHOU),
-    );
+    if (botao.getAttribute("aria-busy") === "true") return;
+    botao.setAttribute("aria-busy", "true");
+    void copiarTexto(montarTexto())
+      .then((ok) =>
+        mostrarFeedbackAcao(
+          botao,
+          ok,
+          ok ? TEXTO_RESUMO_COPIADO : TEXTO_FALHOU,
+        ),
+      )
+      .finally(() => {
+        botao.removeAttribute("aria-busy");
+      });
   });
 }
 

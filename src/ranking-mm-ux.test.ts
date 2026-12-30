@@ -9,6 +9,7 @@ import {
   htmlCabecalhoLinhaRankingMM,
   htmlCelulaQtdRankingMM,
   htmlChipsFiltroCatalogoMM,
+  htmlItemAbrirPesquisaCatalogoMM,
   htmlItensSecundariosCatalogoMM,
   htmlKpisCatalogoMM,
   htmlPosicaoOficialRanking,
@@ -67,13 +68,19 @@ describe("kpisCatalogoMM", () => {
 });
 
 describe("ações e filtros do catálogo", () => {
-  it("ação primária única e secundárias no menu Mais ações", () => {
+  it("Abrir na Pesquisa no menu Mais ações (com URL dos filtros)", () => {
+    const overflow = htmlItemAbrirPesquisaCatalogoMM();
+    expect(overflow).toContain("#/pesquisa");
+    expect(overflow).toContain("Abrir na Pesquisa");
+    expect(overflow).toContain("rm-mais-acoes-item");
+    expect(overflow).not.toContain("rm-acao-primaria");
+    expect(overflow).not.toContain("Abrir recorte");
+    expect(overflow).not.toContain("Exclusivos");
+
+    // Helper legado do botão destacado (não usado no chrome de #/ranking).
     const primaria = htmlAcaoPrimariaCatalogoMM();
-    expect(primaria).toContain("#/pesquisa");
-    expect(primaria).toContain("Abrir na Pesquisa");
     expect(primaria).toContain("rm-acao-primaria");
-    expect(primaria).not.toContain("Abrir recorte");
-    expect(primaria).not.toContain("Exclusivos");
+    expect(primaria).toContain("Abrir na Pesquisa");
 
     const rapidas = htmlAcoesRapidasCatalogoMM();
     expect(rapidas).toContain("Abrir na Pesquisa");
@@ -89,13 +96,21 @@ describe("ações e filtros do catálogo", () => {
       location: { pathname: "/quantos-carros/", search: "", hash: "#/ranking" },
     };
     try {
-      const secundarias = htmlItensSecundariosCatalogoMM(null);
+      const hrefSp = hrefPesquisaCatalogoMM("SP");
+      expect(hrefSp).toContain("local=uf%3Asp");
+      const secundarias = htmlItensSecundariosCatalogoMM("SP", {
+        hrefPesquisa: hrefSp,
+      });
+      expect(secundarias).toContain("Abrir na Pesquisa");
+      expect(secundarias).toContain(hrefSp);
+      expect(secundarias.indexOf("Abrir na Pesquisa")).toBeLessThan(
+        secundarias.indexOf("Exclusivos"),
+      );
       expect(secundarias).toContain("#/exclusivos");
       expect(secundarias).toContain(HASH_DUELO_MODELOS);
       expect(secundarias).toContain("Duelo de Modelos");
       expect(secundarias).toContain("Exclusivos");
       expect(secundarias).toContain("Ver no mapa");
-      expect(hrefPesquisaCatalogoMM("SP")).toContain("local=uf%3Asp");
       expect(hrefMapaCatalogoMM(null)).toBeTruthy();
       expect(textoSubtituloCatalogoMM({ marcas: 2235, modelos: 9433 })).toBe(
         "2.235 marcas · 9.433 modelos",
@@ -133,7 +148,8 @@ describe("ações e filtros do catálogo", () => {
     );
     expect(vista).toContain("textoContagemRankingMM");
     expect(vista).toContain("data-rmm-limpar");
-    expect(vista).toContain("botaoLimparFiltroRanking");
+    expect(vista).toContain("htmlLimparFiltrosRankingSeAtivo");
+    expect(vista).toContain("limparFiltrosRankingMMPreservandoTipo");
     expect(vista).toContain("htmlCabecalhoLinhaRankingMM");
     expect(vista).toContain("htmlCelulaQtdRankingMM");
     expect(vista).toContain("maxQtdRankingMM");
@@ -189,6 +205,8 @@ describe("busca instantânea, barra e com_modelo no ranking MM", () => {
       filtradas[0]!.pos,
       '<a href="#/modelo/citroen/c3">Citroën C3</a>',
     );
+    expect(cab).toContain("rmm-linha-cab");
+    expect(cab).toContain("rmm-linha-nome");
     expect(cab).toContain("rm-pos-podio-3");
     expect(cab).toContain("#3");
     expect(cab).not.toContain("#1");

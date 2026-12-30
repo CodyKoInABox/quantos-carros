@@ -1,0 +1,326 @@
+/**
+ * Estados vazios / “não encontrado” — card centralizado, claro/escuro,
+ * toque confortável em 360px e respiro em 1440px.
+ * Importado só por `estado-vazio.ts` (não editar style.css / main.ts).
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens                                                                      */
+/* -------------------------------------------------------------------------- */
+
+.qc-estado-vazio.ev-moderno {
+  --ev-texto: var(--cor-texto, #0f172a);
+  --ev-suave: var(--cor-texto-suave, #475569);
+  --ev-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 82%, transparent);
+  --ev-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento, #d9480f)));
+  --ev-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #ffffff) 88%,
+    var(--cor-fundo, #f8fafc) 12%
+  );
+  --ev-transicao:
+    border-color 0.15s ease, background-color 0.15s ease, color 0.12s ease,
+    box-shadow 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+  box-sizing: border-box;
+  max-width: min(28rem, 100%);
+  min-width: 0;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio.ev-moderno,
+html[data-tema="escuro"] .qc-estado-vazio.ev-moderno {
+  --ev-texto: var(--cor-texto, #f1f5f9);
+  --ev-suave: var(--cor-texto-suave, #94a3b8);
+  --ev-borda: color-mix(
+    in oklab,
+    var(--cor-borda, rgba(255, 255, 255, 0.14)) 78%,
+    #94a3b8 22%
+  );
+  --ev-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #111827) 92%,
+    #0b1120 8%
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Card de página — centralizado, acolhedor                                    */
+/* -------------------------------------------------------------------------- */
+
+.qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 1.75rem auto 2.25rem;
+  padding: 1.65rem 1.45rem 1.5rem;
+  text-align: center;
+  border: 1px solid var(--ev-borda);
+  border-radius: var(--raio-lg, 14px);
+  background: var(--ev-superficie);
+  color: var(--ev-texto);
+  box-shadow: var(--ds-card-sombra, 0 1px 2px rgba(15, 23, 42, 0.04));
+}
+
+.qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina .qc-estado-vazio-marca {
+  display: block;
+  width: 2.5rem;
+  height: 0.28rem;
+  margin: 0 auto 0.35rem;
+  border-radius: 999px;
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, #d9480f) 45%,
+    var(--ev-suave)
+  );
+  opacity: 0.85;
+}
+
+.qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina .qc-estado-vazio-titulo {
+  margin: 0;
+  max-width: 22rem;
+  font: inherit;
+  font-size: clamp(1.12rem, 1.3vw + 0.92rem, 1.32rem);
+  font-weight: 720;
+  letter-spacing: -0.028em;
+  line-height: 1.22;
+  text-wrap: balance;
+  color: var(--ev-texto);
+}
+
+.qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina .qc-estado-vazio-texto {
+  margin: 0.15rem auto 0.35rem;
+  max-width: 34ch;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 450;
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: var(--ev-suave);
+}
+
+.qc-estado-vazio.ev-moderno .qc-estado-vazio-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.qc-estado-vazio.ev-moderno .qc-estado-vazio-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.45rem 1.05rem;
+  border: 1px solid var(--ev-borda);
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  background: var(--cor-fundo, #f8fafc);
+  color: var(--ev-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--ev-transicao);
+}
+
+.qc-estado-vazio.ev-moderno .qc-estado-vazio-acao:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda, #afb8c1)) 55%,
+    var(--cor-acento, #d9480f) 45%
+  );
+  color: var(--cor-link-hover, var(--cor-link, #0969da));
+  text-decoration: none;
+}
+
+.qc-estado-vazio.ev-moderno .qc-estado-vazio-acao:focus-visible {
+  outline: 2px solid var(--ev-anel);
+  outline-offset: 2px;
+}
+
+.qc-estado-vazio.ev-moderno .qc-estado-vazio-acao--primaria,
+.qc-estado-vazio.ev-moderno
+  .qc-estado-vazio-acao--primaria:is(:link, :visited, :hover, :active) {
+  background: var(--cor-acento, #d9480f);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #d9480f) 78%,
+    transparent
+  );
+  color: var(--cor-texto-sobre-primaria, #fff);
+}
+
+.qc-estado-vazio.ev-moderno .qc-estado-vazio-acao--primaria:hover {
+  background: color-mix(in oklab, var(--cor-acento, #d9480f) 88%, #000);
+  color: var(--cor-texto-sobre-primaria, #fff);
+  border-color: color-mix(in oklab, var(--cor-acento, #d9480f) 70%, #000);
+}
+
+/* Variante 404 / entidade ausente — tom neutro, sem alarme */
+.qc-estado-vazio.ev-moderno.qc-estado-vazio--404 {
+  border-style: solid;
+}
+
+.qc-estado-vazio.ev-moderno.qc-estado-vazio--404 .qc-estado-vazio-marca {
+  background: color-mix(in oklab, var(--ev-suave) 70%, transparent);
+}
+
+/* Inline (não-página): alinhado à esquerda, mas com tokens modernos */
+.qc-estado-vazio.ev-moderno:not(.qc-estado-vazio--pagina) {
+  color: var(--ev-texto);
+}
+
+.qc-estado-vazio.ev-moderno:not(.qc-estado-vazio--pagina)
+  .qc-estado-vazio-atalhos {
+  justify-content: flex-start;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tema escuro                                                                 */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] .qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina,
+html[data-tema="escuro"] .qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina {
+  background: var(--ev-superficie);
+  border-color: var(--ev-borda);
+  box-shadow: var(--ds-card-sombra, 0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio.ev-moderno .qc-estado-vazio-acao,
+html[data-tema="escuro"] .qc-estado-vazio.ev-moderno .qc-estado-vazio-acao {
+  background: var(--cor-superficie-2, #1e293b);
+  color: var(--ev-texto);
+}
+
+:root[data-tema="escuro"]
+  .qc-estado-vazio.ev-moderno
+  .qc-estado-vazio-acao--primaria,
+:root[data-tema="escuro"]
+  .qc-estado-vazio.ev-moderno
+  .qc-estado-vazio-acao--primaria:is(:link, :visited, :hover, :active),
+html[data-tema="escuro"]
+  .qc-estado-vazio.ev-moderno
+  .qc-estado-vazio-acao--primaria,
+html[data-tema="escuro"]
+  .qc-estado-vazio.ev-moderno
+  .qc-estado-vazio-acao--primaria:is(:link, :visited, :hover, :active) {
+  background: var(--cor-acento, #d9480f);
+  color: var(--cor-texto-sobre-primaria, #fff);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile 360px                                                                */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  .qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina {
+    margin: 1.15rem 0 1.5rem;
+    padding: 1.25rem 0.95rem 1.2rem;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .qc-estado-vazio.ev-moderno .qc-estado-vazio-atalhos {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+  }
+
+  .qc-estado-vazio.ev-moderno .qc-estado-vazio-acao {
+    width: 100%;
+    min-height: 44px;
+    padding-block: 0.55rem;
+  }
+
+  .qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina .qc-estado-vazio-texto {
+    max-width: none;
+    padding-inline: 0.1rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Desktop 1440px                                                              */
+/* -------------------------------------------------------------------------- */
+
+@media (min-width: 1440px) {
+  .qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina {
+    margin-block: 2.5rem 3rem;
+    padding: 1.9rem 1.75rem 1.7rem;
+    max-width: 30rem;
+  }
+
+  .qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina .qc-estado-vazio-texto {
+    max-width: 38ch;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Motion / print / forced-colors                                              */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-estado-vazio.ev-moderno .qc-estado-vazio-acao {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  .qc-estado-vazio.ev-moderno .qc-estado-vazio-marca {
+    background: CanvasText;
+  }
+
+  .qc-estado-vazio.ev-moderno .qc-estado-vazio-acao {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  .qc-estado-vazio.ev-moderno .qc-estado-vazio-acao--primaria {
+    border: 1px solid Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+@media print {
+  .qc-estado-vazio.ev-moderno.qc-estado-vazio--pagina {
+    margin: 0.75rem 0;
+    padding: 0.5rem 0;
+    border: none;
+    box-shadow: none !important;
+    background: transparent !important;
+    max-width: none;
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .qc-estado-vazio.ev-moderno .qc-estado-vazio-marca,
+  .qc-estado-vazio.ev-moderno .qc-estado-vazio-atalhos {
+    display: none !important;
+  }
+
+  .qc-estado-vazio.ev-moderno .qc-estado-vazio-titulo,
+  .qc-estado-vazio.ev-moderno .qc-estado-vazio-texto {
+    color: #000 !important;
+  }
+}

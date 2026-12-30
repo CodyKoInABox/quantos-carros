@@ -4,12 +4,14 @@
  * inicial; o mapa usa só copiar-resumo.ts.
  */
 
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
-
-const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
+import "./acoes-dados-moderno.css";
+import { SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPercentual,
+  formatarPorMil,
+} from "./format";
 
 /** Atribuição curta para colar em WhatsApp/X. */
 export const TEXTO_FONTE_RESUMO = "Fonte: SENATRAN/IBGE — Quantos Carros";
@@ -33,7 +35,12 @@ export interface DadosResumoBrasil {
   autosPorMil?: number | null;
   /** Motocicletas por 1.000 hab.; null/omitido = omitir. */
   motosPorMil?: number | null;
-  /** URL completa da página (com hash). */
+  /**
+   * Rótulo legível do tema ativo (`#/brasil/<tema>`), ex.: `"Cores"`.
+   * Omitido/vazio = hub sem tema.
+   */
+  tema?: string | null;
+  /** URL completa da página (com hash; preserva `/<tema>` quando ativo). */
   url: string;
 }
 
@@ -42,7 +49,11 @@ export interface DadosResumoBrasil {
  */
 export function resumoTextoBrasil(d: DadosResumoBrasil): string {
   const linhas: string[] = [];
-  linhas.push(`Brasil — Frota de veículos (${formatarMes(d.mes)})`);
+  const tema = d.tema?.trim();
+  const nucleo = tema
+    ? `Brasil · ${tema} — Frota de veículos`
+    : "Brasil — Frota de veículos";
+  linhas.push(`${nucleo} (${formatarMes(d.mes)})`);
 
   const veiculos = `${formatarInteiro(d.total)} veículos`;
   if (d.porMil != null) {
@@ -86,6 +97,12 @@ export interface DadosResumoTerritorio {
   posicaoRanking?: { posicao: number; de: number } | null;
   populacao?: number;
   municipios: number;
+  /**
+   * Rótulo legível do tema ativo (`#/estado|regiao/.../<tema>`),
+   * ex.: `"Histórico"`. Omitido/vazio = hub sem tema.
+   */
+  tema?: string | null;
+  /** URL completa da página (com hash; preserva `/<tema>` quando ativo). */
   url: string;
 }
 
@@ -94,10 +111,12 @@ export interface DadosResumoTerritorio {
  * para colar em apps de mensagem.
  */
 export function resumoTextoTerritorio(d: DadosResumoTerritorio): string {
-  const titulo =
+  const base =
     d.tipo === "estado"
       ? `${d.nome}${d.uf ? ` (${d.uf})` : ""}`
       : `Região ${d.nome}`;
+  const tema = d.tema?.trim();
+  const titulo = tema ? `${base} · ${tema}` : base;
   const partes: string[] = [`${titulo} — ${formatarInteiro(d.total)} veículos`];
   if (d.porMil != null)
     partes.push(`${formatarPorMil(d.porMil)} por 1.000 hab.`);
@@ -122,6 +141,12 @@ export interface DadosResumoMunicipio {
   posicaoEstado?: { posicao: number; de: number } | null;
   /** População IBGE (ignorada no texto enxuto). */
   populacao?: number;
+  /**
+   * Rótulo legível do tema ativo (`#/municipio/:cod/<tema>`),
+   * ex.: `"Combustível"`. Omitido/vazio = hub sem tema.
+   */
+  tema?: string | null;
+  /** URL completa da página (com hash; preserva `/<tema>` quando ativo). */
   url: string;
 }
 
@@ -130,9 +155,9 @@ export interface DadosResumoMunicipio {
  * em apps de mensagem.
  */
 export function resumoTextoMunicipio(d: DadosResumoMunicipio): string {
-  const partes: string[] = [
-    `${d.nome} (${d.uf}) — ${formatarInteiro(d.total)} veículos`,
-  ];
+  const tema = d.tema?.trim();
+  const titulo = tema ? `${d.nome} (${d.uf}) · ${tema}` : `${d.nome} (${d.uf})`;
+  const partes: string[] = [`${titulo} — ${formatarInteiro(d.total)} veículos`];
   if (d.porMil != null)
     partes.push(`${formatarPorMil(d.porMil)} por 1.000 hab.`);
   const tipo = d.tipoLider?.trim();
@@ -249,7 +274,7 @@ export function resumoTextoExclusivos(d: DadosResumoExclusivos): string {
     : `${segmento} ${onde}`;
   const mesFmt = formatarMes(d.mes);
   const titulo = d.comModelo
-    ? `${nucleo} (${mesFmt}, sem "Sem modelo informado")`
+    ? `${nucleo} (${mesFmt}, ${SUFIXO_COM_MODELO_ATIVO})`
     : `${nucleo} (${mesFmt})`;
   linhas.push(titulo);
 
@@ -380,14 +405,14 @@ export function resumoTextoComparacaoFrota(
   const mesFmt = formatarMes(d.mes);
   const titulo =
     d.comModelo && d.escopo === "marcas"
-      ? `Comparação de marcas (${mesFmt}, sem "Sem modelo informado"): ${nomes}`
+      ? `Comparação de marcas (${mesFmt}, ${SUFIXO_COM_MODELO_ATIVO}): ${nomes}`
       : `Comparação de ${ROTULO_ESCOPO_FROTA[d.escopo]} (${mesFmt}): ${nomes}`;
   const linhas: string[] = [titulo];
 
   for (const item of d.itens) {
     const partes: string[] = [`${formatarInteiro(item.total)} veículos`];
     if (item.pctFrota != null)
-      partes.push(`${pctUmaCasa.format(item.pctFrota)}% da frota`);
+      partes.push(`${formatarPercentual(item.pctFrota)} da frota`);
     if (item.estadoLider) partes.push(`estado líder: ${item.estadoLider}`);
     linhas.push(`${item.nome}: ${partes.join(" · ")}`);
   }

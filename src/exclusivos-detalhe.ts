@@ -1,6 +1,8 @@
 /**
  * Detalhe geográfico de marca/modelo exclusivo: concentração, listas e CSV.
  * Usa só posições reais dos arquivos `mm/marcas` + `municipios.json`.
+ * CSS: `exclusivos-moderno.css` + `exclusivos-detalhe-moderno.css`
+ * (imports side-effect; não editar style.css).
  */
 
 import { normalizar } from "./busca";
@@ -22,6 +24,7 @@ import {
 import {
   badgeRaridadeExclusivos,
   badgesPegadaGeografica,
+  htmlLegendaRaridadeExclusivos,
 } from "./exclusivos-raridade";
 import { escreverFoco } from "./foco-mapa";
 import { esc } from "./html";
@@ -41,6 +44,8 @@ import {
   hashMunicipio,
   hashRegiao,
 } from "./rotas";
+import "./exclusivos-moderno.css";
+import "./exclusivos-detalhe-moderno.css";
 
 /** Resumo de pegada geográfica de um modelo/marca. */
 export interface PegadaExclusivo {
@@ -435,7 +440,7 @@ export function montarFichaResumoExclusivo(opts: {
           nome: lider.nome,
           uf: lider.uf,
           codigo: lider.codigo,
-          hrefMunicipio: hashMunicipio(lider.codigo),
+          hrefMunicipio: hashMunicipio(lider.codigo, lider.nome, "exclusivos"),
           hrefMapa: escreverFoco({ tipo: "municipio", codigo: lider.codigo }),
         }
       : null;
@@ -457,16 +462,22 @@ export function htmlFichaResumoExclusivo(ficha: FichaResumoExclusivo): string {
   const mapaDd = ficha.cidadeLider
     ? `<a class="exc-det-kpi-link" href="${esc(ficha.cidadeLider.hrefMapa)}">Ver no mapa</a>`
     : "—";
-  return (
+  // Primários acima da dobra; legenda de raridade + cidade líder sob demanda.
+  const primario =
     `<dl class="resumo resumo-4 exc-det-kpi" aria-label="Ficha-resumo do exclusivo">` +
     `<div><dt>Unidades no Brasil</dt><dd>${esc(formatarInteiro(ficha.unidades))}</dd></div>` +
     `<div><dt>Nível de raridade</dt><dd>${esc(ficha.nivelRaridade)}</dd></div>` +
     `<div><dt>Cidades</dt><dd>${esc(formatarInteiro(ficha.qtdCidades))}</dd></div>` +
     `<div><dt>Estados</dt><dd>${esc(formatarInteiro(ficha.qtdEstados))}</dd></div>` +
+    `</dl>`;
+  const secundario =
+    `<details class="exc-bloco-recolhivel exc-det-kpi-mais">` +
+    `<summary class="exc-bloco-recolhivel-resumo">Cidade líder e mapa</summary>` +
+    `<dl class="resumo resumo-4 exc-det-kpi exc-det-kpi-secundario" aria-label="Cidade líder e mapa">` +
     `<div><dt>Cidade líder</dt><dd>${liderDd}</dd></div>` +
     `<div><dt>Mapa</dt><dd>${mapaDd}</dd></div>` +
-    `</dl>`
-  );
+    `</dl></details>`;
+  return primario + htmlLegendaRaridadeExclusivos() + secundario;
 }
 
 /** Entrada mínima para Anterior/Próximo no painel de detalhe. */
@@ -710,8 +721,14 @@ export function acoesRapidasDetalheExclusivo(opts: {
   return {
     marca: hashMarca(opts.marcaSlug, { comModelo: opts.comModelo }),
     modelo: hashModelo(opts.marcaSlug, opts.modeloSlug),
-    municipio: opts.cidadeLider ? hashMunicipio(opts.cidadeLider.codigo) : null,
-    estado: opts.ufLider ? hashEstado(opts.ufLider.uf) : null,
+    municipio: opts.cidadeLider
+      ? hashMunicipio(
+          opts.cidadeLider.codigo,
+          opts.cidadeLider.nome,
+          "exclusivos",
+        )
+      : null,
+    estado: opts.ufLider ? hashEstado(opts.ufLider.uf, "exclusivos") : null,
     pesquisaCidade: opts.cidadeLider
       ? hashPesquisaExclusivoLocal({
           marcaSlug: opts.marcaSlug,
@@ -1043,9 +1060,9 @@ export function montarContextoRegistroExclusivo(opts: {
     populacao,
     regiaoNome: reg?.nome ?? null,
     regiaoSlug: reg?.slug ?? null,
-    hrefMunicipio: hashMunicipio(lider.codigo, lider.nome),
-    hrefEstado: hashEstado(lider.uf),
-    hrefRegiao: reg ? hashRegiao(reg.slug) : null,
+    hrefMunicipio: hashMunicipio(lider.codigo, lider.nome, "exclusivos"),
+    hrefEstado: hashEstado(lider.uf, "exclusivos"),
+    hrefRegiao: reg ? hashRegiao(reg.slug, "exclusivos") : null,
     hrefMapa: escreverFoco({ tipo: "municipio", codigo: lider.codigo }),
     hrefExclusivosCidade: hashExclusivosGrupoLocal(opts.tipo, {
       tipo: "municipio",
@@ -1168,18 +1185,27 @@ export function htmlListaSugestoesExclusivo(
 /**
  * Blocos `<details>` de descoberta (mesma marca / mesma cidade).
  * Só renderiza seções com pelo menos 1 item. Recolhidos por padrão.
+ * Rótulos deixam explícito carros exclusivos ≠ motos exclusivas.
  */
 export function htmlDescobertaExclusivo(opts: {
   mesmaMarca: readonly SugestaoExclusivo[];
   mesmaCidade: readonly SugestaoExclusivo[];
   nomeCidade?: string;
   codigoCidade?: string;
+  /** `"carros"` ou `"motos"` — nunca misturar nas sugestões. */
+  tipo?: TipoExclusivo;
 }): string {
+  const prefixo =
+    opts.tipo === "motos"
+      ? "Outras motos exclusivas"
+      : "Outros carros exclusivos";
   const partes: string[] = [];
   if (opts.mesmaMarca.length) {
     partes.push(
       `<details class="exc-bloco-recolhivel exc-det-descoberta">` +
-        `<summary class="exc-bloco-recolhivel-resumo">Outros exclusivos da mesma marca</summary>` +
+        `<summary class="exc-bloco-recolhivel-resumo">` +
+        `${esc(prefixo)} da mesma marca` +
+        `</summary>` +
         htmlListaSugestoesExclusivo(opts.mesmaMarca) +
         `</details>`,
     );
@@ -1188,7 +1214,7 @@ export function htmlDescobertaExclusivo(opts: {
     partes.push(
       `<details class="exc-bloco-recolhivel exc-det-descoberta">` +
         `<summary class="exc-bloco-recolhivel-resumo">` +
-        `Outros exclusivos em ${esc(opts.nomeCidade)}` +
+        `${esc(prefixo)} em ${esc(opts.nomeCidade)}` +
         `</summary>` +
         htmlListaSugestoesExclusivo(opts.mesmaCidade, {
           codigoCidade: opts.codigoCidade,

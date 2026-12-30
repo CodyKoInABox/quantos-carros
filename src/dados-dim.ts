@@ -63,7 +63,10 @@ export function tamanhoCacheDadosDimParaTestes(): number {
 }
 
 function carregar<T>(caminho: string): Promise<T> {
-  return cache.obter(caminho, () => buscarJson<T>(caminho)) as Promise<T>;
+  // Só em voo no fetch base: o LRU de dim retém o sucesso (mobile-safe).
+  return cache.obter(caminho, () =>
+    buscarJson<T>(caminho, { cacheResolvido: false }),
+  ) as Promise<T>;
 }
 
 export const carregarMetaDim = () => carregar<MetaDim>("dim/meta.json");

@@ -31,6 +31,26 @@ describe("contraste WCAG", () => {
     }
   });
 
+  it("inclui pares AA de #/sobre (selos e hints claro/escuro)", () => {
+    const ids = [
+      "claro-sobre-selo",
+      "claro-sobre-hint",
+      "escuro-sobre-selo",
+      "escuro-sobre-hint",
+    ];
+    for (const id of ids) {
+      expect(
+        PARES_CONTRASTE_AA.some((p) => p.id === id),
+        id,
+      ).toBe(true);
+    }
+    const fonte = readFileSync(
+      new URL("./contraste.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./sobre-a11y-ux-moderno.css"');
+  });
+
   it("style.css usa as cores AA auditadas para texto suave e apagado", () => {
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
     // Tema claro: apagado reforçado para >= 4,5:1 no branco e na superfície.

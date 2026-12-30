@@ -1,0 +1,355 @@
+/**
+ * Leitura em tempo real do mapa na Home (`#/`): reforço a11y do tooltip,
+ * overlay de carregamento, indicador discreto de cache e composição compacta.
+ *
+ * Importado por hover-mapa / legenda / mapa-carregando /
+ * mapa-indicador-cache / composicao-mapa-compact — sem editar style.css
+ * nem main.ts. Complementa `mapa-leitura-moderno.css` (legenda/dica).
+ * Tokens: design-system.css (--ds-*, --cor-*).
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+.mapa-palco {
+  --mlux-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mlux-raio-sm: var(--raio-sm, 6px);
+  --mlux-borda: var(--ds-card-borda, var(--cor-borda));
+  --mlux-bg: var(--ds-card-bg, var(--cor-painel));
+  --mlux-sombra: var(--ds-card-sombra, var(--sombra-suave));
+  --mlux-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --mlux-texto: var(--cor-texto);
+  --mlux-suave: var(--cor-texto-suave);
+  --mlux-transicao:
+    opacity 0.16s ease, transform 0.16s ease, background-color 0.14s ease,
+    border-color 0.14s ease, box-shadow 0.14s ease, color 0.12s ease;
+}
+
+:root[data-tema="escuro"] .mapa-palco,
+html[data-tema="escuro"] .mapa-palco {
+  --mlux-borda: var(--ds-card-borda, rgba(255, 255, 255, 0.14));
+  --mlux-bg: var(--ds-card-bg, #111827);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tooltip — sem capturar ponteiro (reforço a11y / UX)                        */
+/* -------------------------------------------------------------------------- */
+
+.mapa-palco .dica {
+  pointer-events: none;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.mapa-palco .dica[hidden] {
+  display: none !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Legenda — respiro e foco no toggle (complementar)                          */
+/* -------------------------------------------------------------------------- */
+
+.mapa-palco .legenda {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.mapa-palco .legenda-faixa-rotulo {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.mapa-palco .legenda-toggle:focus-visible {
+  outline: 2px solid var(--mlux-anel);
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Overlay de carregamento — skeleton calmo + status acessível                */
+/* -------------------------------------------------------------------------- */
+
+.mapa-palco .mapa-carregando {
+  gap: 0.75rem;
+  padding: 1rem;
+  background: color-mix(in oklab, var(--cor-fundo) 90%, transparent);
+  color: var(--mlux-texto);
+  pointer-events: none;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: clip;
+  transition: opacity 0.2s ease;
+}
+
+.mapa-palco .mapa-carregando--erro {
+  pointer-events: auto;
+  background: color-mix(
+    in oklab,
+    var(--cor-fundo) 92%,
+    var(--cor-negativo, #b42318) 6%
+  );
+}
+
+.mapa-palco .mapa-carregando-esqueleto {
+  width: min(15rem, 72%);
+  gap: 0.4rem;
+}
+
+.mapa-palco .mapa-carregando-osso {
+  animation-duration: 1.8s;
+  animation-timing-function: ease-in-out;
+}
+
+.mapa-palco .mapa-carregando-texto {
+  margin: 0;
+  padding: 0.38rem 0.8rem;
+  border-radius: var(--mlux-raio-sm);
+  border: 1px solid var(--mlux-borda);
+  background: var(--mlux-bg);
+  color: var(--mlux-texto);
+  font-size: 0.86rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  box-shadow: var(--mlux-sombra);
+  max-width: min(18rem, 100%);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-tema="escuro"] .mapa-palco .mapa-carregando-texto,
+html[data-tema="escuro"] .mapa-palco .mapa-carregando-texto {
+  border-color: color-mix(in oklab, var(--cor-borda) 90%, #fff 10%);
+  background: color-mix(in oklab, var(--mlux-bg) 94%, #000 6%);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Indicador discreto de cache de pintura                                     */
+/* -------------------------------------------------------------------------- */
+
+.mapa-palco .mapa-cache-indicador,
+.mapa-cache-indicador {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: min(11rem, calc(100% - 5.5rem));
+  margin: 0;
+  padding: 0.22rem 0.55rem 0.22rem 0.45rem;
+  border: 1px solid
+    color-mix(in oklab, var(--mlux-borda, var(--cor-borda)) 88%, transparent);
+  border-radius: 999px;
+  background: color-mix(
+    in oklab,
+    var(--mlux-bg, var(--cor-painel)) 88%,
+    transparent
+  );
+  color: var(--mlux-suave, var(--cor-texto-suave));
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  box-shadow: var(--mlux-sombra, var(--sombra-suave));
+  pointer-events: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.92;
+  transition: var(--mlux-transicao);
+}
+
+.mapa-palco .mapa-cache-indicador::before,
+.mapa-cache-indicador::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--cor-texto-suave);
+  opacity: 0.7;
+}
+
+.mapa-palco .mapa-cache-indicador--hit::before,
+.mapa-cache-indicador--hit::before {
+  background: var(--cor-positivo, #1a7f37);
+  opacity: 1;
+}
+
+.mapa-palco .mapa-cache-indicador--miss::before,
+.mapa-cache-indicador--miss::before {
+  background: var(--cor-acento, #2171b5);
+  opacity: 1;
+  animation: mapa-cache-pulso 1.1s ease-in-out infinite;
+}
+
+.mapa-palco .mapa-cache-indicador[hidden],
+.mapa-cache-indicador[hidden] {
+  display: none !important;
+}
+
+@keyframes mapa-cache-pulso {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+:root[data-tema="escuro"] .mapa-cache-indicador,
+:root[data-tema="escuro"] .mapa-palco .mapa-cache-indicador,
+html[data-tema="escuro"] .mapa-cache-indicador,
+html[data-tema="escuro"] .mapa-palco .mapa-cache-indicador {
+  border-color: color-mix(in oklab, var(--cor-borda) 88%, #fff 12%);
+  background: color-mix(in oklab, var(--cor-painel, #111827) 90%, #000 10%);
+  color: var(--cor-texto-suave, #94a3b8);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Composição compacta no cartão do mapa                                      */
+/* -------------------------------------------------------------------------- */
+
+.mapa-palco .composicao-frota--mapa,
+.composicao-frota--mapa {
+  margin-top: 0.42rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.mapa-palco .composicao-frota--mapa .info-composicao-barra,
+.composicao-frota--mapa .info-composicao-barra {
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 1px;
+}
+
+.mapa-palco .composicao-frota--mapa .info-composicao-legenda,
+.composicao-frota--mapa .info-composicao-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.12rem 0.28rem;
+  margin: 0.28rem 0 0;
+  font-size: 0.64rem;
+  line-height: 1.3;
+  color: var(--mlux-suave, var(--cor-texto-suave));
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mapa-palco .composicao-frota--mapa .info-composicao-pct,
+.composicao-frota--mapa .info-composicao-pct {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--mlux-texto, var(--cor-texto));
+}
+
+.mapa-palco .composicao-frota--mapa .info-composicao-item,
+.composicao-frota--mapa .info-composicao-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mapa-palco .composicao-frota--mapa .info-composicao-rotulo,
+.composicao-frota--mapa .info-composicao-rotulo {
+  overflow-wrap: anywhere;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile 360px — zero overflow horizontal                                    */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  .mapa-palco .mapa-carregando {
+    padding: 0.75rem;
+  }
+
+  .mapa-palco .mapa-carregando-esqueleto {
+    width: min(12.5rem, 78%);
+  }
+
+  .mapa-palco .mapa-carregando-texto {
+    font-size: 0.8rem;
+    padding: 0.32rem 0.65rem;
+  }
+
+  .mapa-palco .mapa-cache-indicador,
+  .mapa-cache-indicador {
+    top: 0.4rem;
+    left: 0.4rem;
+    max-width: min(9.5rem, calc(100% - 4.75rem));
+    font-size: 0.64rem;
+    padding: 0.18rem 0.45rem 0.18rem 0.38rem;
+  }
+
+  .mapa-palco .composicao-frota--mapa .info-composicao-legenda,
+  .composicao-frota--mapa .info-composicao-legenda {
+    font-size: 0.6rem;
+    gap: 0.1rem 0.22rem;
+  }
+
+  .mapa-palco .legenda {
+    max-width: min(10.25rem, calc(100% - 4.25rem));
+  }
+
+  .mapa-palco .dica {
+    max-width: min(12.75rem, calc(100% - 0.85rem));
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion                                                              */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mapa-palco .dica,
+  .mapa-palco .mapa-carregando,
+  .mapa-palco .mapa-cache-indicador,
+  .mapa-cache-indicador,
+  .mapa-palco .legenda-toggle {
+    transition: none !important;
+  }
+
+  .mapa-palco .mapa-carregando-osso {
+    animation: none !important;
+    background-image: none !important;
+  }
+
+  .mapa-palco .mapa-cache-indicador--miss::before,
+  .mapa-cache-indicador--miss::before {
+    animation: none !important;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão — esconde chrome de leitura em tempo real                        */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  .mapa-palco .dica,
+  .mapa-palco .mapa-carregando,
+  .mapa-palco .mapa-cache-indicador,
+  .mapa-cache-indicador,
+  .mapa-palco .legenda-toggle {
+    display: none !important;
+  }
+
+  .mapa-palco .composicao-frota--mapa .info-composicao-barra,
+  .composicao-frota--mapa .info-composicao-barra {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

@@ -1,0 +1,361 @@
+/**
+ * Polimento mobile do mapa inicial (Home `#/`): divulgação progressiva,
+ * tipografia nítida, safe-area e a11y dos filtros + cartão rápido.
+ *
+ * Importado por `filtros-mapa-mobile.ts` e `cartao-mapa-mobile.ts`.
+ * Não editar style.css / main.ts — evita conflitos com PRs paralelos.
+ *
+ * Alvo: 360×800 — mapa em destaque, chrome discreto, zero overflow-x.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) {
+  --mapa-mobile-anel: var(--cor-anel-foco, var(--cor-acento, var(--cor-foco)));
+  --mapa-mobile-transicao: 0.16s ease;
+  --mapa-mobile-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Divulgação progressiva: barra enxuta + botão Filtros discreto               */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  body:not(.em-pagina) {
+    overflow-x: clip;
+  }
+
+  body:not(.em-pagina) .mapa-shell-filtros,
+  body:not(.em-pagina) .barra-mapa-mobile,
+  body:not(.em-pagina) .barra-mapa-flutuante {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  /*
+   * Barra flutuante: uma pílula leve (tipo + Filtros). Sem resumo textual
+   * empilhado — o badge no botão indica filtros não-padrão.
+   */
+  body:not(.em-pagina) .barra-mapa-flutuante,
+  body:not(.em-pagina) .barra-mapa-mobile {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.3rem 0.4rem;
+    margin: 0.35rem 0.45rem 0;
+    padding: 0.22rem 0.3rem;
+    max-width: calc(100% - 0.9rem);
+    border-color: color-mix(in oklab, var(--cor-borda) 72%, transparent);
+    box-shadow: 0 1px 2px
+      color-mix(in oklab, var(--cor-sombra) 70%, transparent);
+  }
+
+  body:not(.em-pagina) .barra-mapa-principais {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  body:not(.em-pagina) .barra-mapa-flutuante .controle--barra select {
+    max-width: min(9.25rem, 100%);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  /* Resumo textual some no mobile estreito (badge basta). */
+  body:not(.em-pagina) .filtros-mapa-resumo {
+    display: none !important;
+  }
+
+  body:not(.em-pagina) .filtros-mapa-abrir {
+    position: relative;
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.35rem 0.7rem;
+    border-color: color-mix(in oklab, var(--cor-borda) 75%, transparent);
+    background: color-mix(in oklab, var(--cor-superficie) 50%, transparent);
+    color: var(--cor-texto);
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.005em;
+    transition:
+      background-color var(--mapa-mobile-transicao),
+      border-color var(--mapa-mobile-transicao),
+      color var(--mapa-mobile-transicao),
+      box-shadow var(--mapa-mobile-transicao);
+  }
+
+  body:not(.em-pagina) .filtros-mapa-abrir:hover {
+    background: color-mix(in oklab, var(--cor-superficie-2) 80%, transparent);
+    color: var(--cor-texto);
+  }
+
+  body:not(.em-pagina) .filtros-mapa-abrir:focus-visible {
+    outline: 2px solid var(--mapa-mobile-anel);
+    outline-offset: 2px;
+  }
+
+  body:not(.em-pagina) .filtros-mapa-abrir[aria-expanded="true"] {
+    border-color: color-mix(in oklab, var(--cor-acento) 50%, var(--cor-borda));
+    background: color-mix(in oklab, var(--cor-acento) 12%, var(--cor-painel));
+    color: var(--cor-texto);
+  }
+
+  /*
+   * Indicador limpo de filtros ativos (além da cor — WCAG 1.4.1):
+   * badge numérico + anel sutil no botão.
+   */
+  body:not(.em-pagina) .filtros-mapa-abrir[data-filtros-ativos="true"] {
+    border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+    box-shadow: 0 0 0 1px
+      color-mix(in oklab, var(--cor-acento) 28%, transparent);
+  }
+
+  body:not(.em-pagina) .filtros-mapa-badge {
+    min-width: 1.15rem;
+    height: 1.15rem;
+    font-size: 0.66rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: var(--cor-acento);
+    color: var(--cor-sobre-acento);
+  }
+
+  /* Painel de filtros: sheet acima da nav + safe-area. */
+  body:not(.em-pagina) dialog.filtros-mapa-painel {
+    max-height: min(
+      88dvh,
+      calc(
+        100% - var(--altura-nav-mobile, 58px) - env(safe-area-inset-bottom, 0px)
+      )
+    );
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    color: var(--cor-texto);
+    background: var(--cor-fundo);
+    overflow-x: clip;
+  }
+
+  body:not(.em-pagina) .filtros-mapa-fechar {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--mapa-mobile-raio);
+    color: var(--cor-texto-suave);
+    transition:
+      background-color var(--mapa-mobile-transicao),
+      color var(--mapa-mobile-transicao);
+  }
+
+  body:not(.em-pagina) .filtros-mapa-fechar:hover {
+    background: color-mix(in oklab, var(--cor-superficie-2) 85%, transparent);
+    color: var(--cor-texto);
+  }
+
+  body:not(.em-pagina) .filtros-mapa-fechar:focus-visible {
+    outline: 2px solid var(--mapa-mobile-anel);
+    outline-offset: 2px;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cartão / bottom sheet: tipografia, fechar ≥44px, respiro                    */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 768px), (hover: none) {
+  body:not(.em-pagina) .info.info--sheet {
+    bottom: calc(
+      var(--altura-nav-mobile, 0px) + env(safe-area-inset-bottom, 0px)
+    );
+    max-width: 100%;
+    padding-inline: 0.8rem;
+    padding-bottom: 0.65rem;
+    overflow-x: clip;
+    color: var(--cor-texto);
+    font-variant-numeric: tabular-nums;
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-cabecalho {
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-identidade {
+    min-width: 0;
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-nome {
+    font-size: 1rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--cor-texto);
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-local {
+    color: var(--cor-texto-suave);
+    font-size: 0.76rem;
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-fechar {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--mapa-mobile-raio);
+    color: var(--cor-texto-suave);
+    font-size: 1.45rem;
+    line-height: 1;
+    transition:
+      background-color var(--mapa-mobile-transicao),
+      color var(--mapa-mobile-transicao);
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-fechar:hover {
+    background: color-mix(in oklab, var(--cor-superficie-2) 85%, transparent);
+    color: var(--cor-texto);
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-fechar:focus-visible {
+    outline: 2px solid var(--mapa-mobile-anel);
+    outline-offset: 2px;
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-principal-valor,
+  body:not(.em-pagina) .info.info--sheet .info-metrica-valor {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--cor-texto);
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-principal-rotulo,
+  body:not(.em-pagina) .info.info--sheet .info-metrica-rotulo {
+    color: var(--cor-texto-suave);
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-acoes .info-link {
+    min-height: 44px;
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-alca {
+    min-height: 44px;
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-alca:focus-visible {
+    outline: 2px solid var(--mapa-mobile-anel);
+    outline-offset: -2px;
+  }
+}
+
+/* 360px: tipografia e padding sem estourar a largura. */
+@media (max-width: 360px) {
+  body:not(.em-pagina) .barra-mapa-flutuante,
+  body:not(.em-pagina) .barra-mapa-mobile {
+    margin-inline: 0.35rem;
+    max-width: calc(100% - 0.7rem);
+    padding-inline: 0.25rem;
+  }
+
+  body:not(.em-pagina) .barra-mapa-flutuante .controle--barra select {
+    max-width: min(8.5rem, 100%);
+    font-size: 0.76rem;
+  }
+
+  body:not(.em-pagina) .filtros-mapa-abrir {
+    padding-inline: 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  body:not(.em-pagina) .info.info--sheet {
+    padding-inline: 0.65rem;
+    padding-bottom: 0.55rem;
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-nome {
+    font-size: 0.95rem;
+  }
+
+  body:not(.em-pagina) .info.info--sheet .info-principal-valor {
+    font-size: 1.15rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tema escuro — contraste AA via tokens                                       */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] body:not(.em-pagina) .filtros-mapa-abrir {
+  border-color: var(--cor-borda);
+  background: color-mix(in oklab, var(--cor-superficie) 70%, transparent);
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .filtros-mapa-abrir[data-filtros-ativos="true"] {
+  border-color: color-mix(in oklab, var(--cor-acento) 55%, var(--cor-borda));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--cor-acento) 35%, transparent);
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .filtros-mapa-badge {
+  background: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) dialog.filtros-mapa-painel {
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .info.info--sheet {
+  color: var(--cor-texto);
+  border-color: color-mix(in oklab, var(--cor-borda) 90%, #fff 8%);
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .info.info--sheet .info-fechar {
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .info.info--sheet
+  .info-fechar:hover {
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie-2) 70%, transparent);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion + impressão                                                  */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.em-pagina) .filtros-mapa-abrir,
+  body:not(.em-pagina) .filtros-mapa-fechar,
+  body:not(.em-pagina) .info.info--sheet,
+  body:not(.em-pagina) .info.info--sheet .info-fechar,
+  body:not(.em-pagina) .info.info--sheet .info-alca-traco,
+  body:not(.em-pagina) .info.info--sheet .info-acoes .info-link {
+    transition: none !important;
+  }
+}
+
+@media print {
+  body:not(.em-pagina) .barra-mapa-mobile,
+  body:not(.em-pagina) .barra-mapa-flutuante,
+  body:not(.em-pagina) .filtros-mapa-abrir,
+  body:not(.em-pagina) .filtros-mapa-badge,
+  body:not(.em-pagina) .filtros-mapa-resumo,
+  body:not(.em-pagina) dialog.filtros-mapa-painel,
+  body:not(.em-pagina) .info,
+  body:not(.em-pagina) .info.info--sheet,
+  body:not(.em-pagina) .info-alca,
+  body:not(.em-pagina) .info-sheet-status,
+  body:not(.em-pagina) .mapa-zoom-controles,
+  body:not(.em-pagina) .legenda {
+    display: none !important;
+  }
+}

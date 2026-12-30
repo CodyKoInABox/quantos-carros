@@ -1,5 +1,6 @@
-/** Páginas de estado e de região: regiões, agregados, rankings e textos. Contas puras, sem DOM. */
+/** Páginas de estado e de região: regiões, agregados, rankings e textos. Contas puras + markup leve dos cartões. */
 
+import "./regiao-ux-moderno.css";
 import type { Dados, Municipios } from "./dados";
 import { hashCompararEstados } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
@@ -349,6 +350,7 @@ export function temEstadosParaDueloRegiao(qtd: number): boolean {
  * Botão discreto "Estado aleatório" (estilo Copiar link).
  * Devolve string vazia se a região tiver menos de 1 estado.
  * Atributo: `data-lug-est-aleatorio`.
+ * Classe `rp-ux-controle` some em `@media print`.
  */
 export function botaoEstadoAleatorioRegiao(
   ufs: readonly string[] | readonly Pick<ResumoEstado, "uf">[],
@@ -356,7 +358,7 @@ export function botaoEstadoAleatorioRegiao(
   const qtd = ufsDistintasEstadosRegiao(ufs).length;
   if (!temEstadosParaAleatoriaRegiao(qtd)) return "";
   return (
-    `<button type="button" class="copiar-link" data-lug-est-aleatorio ` +
+    `<button type="button" class="copiar-link rp-ux-controle" data-lug-est-aleatorio ` +
     `title="${esc("Abrir um estado aleatório desta região")}" ` +
     `aria-label="${esc("Estado aleatório desta região")}">` +
     `Estado aleatório</button>`
@@ -368,6 +370,7 @@ export function botaoEstadoAleatorioRegiao(
  * Devolve string vazia se houver menos de 2 UFs distintas.
  * Inclui `data-sortear-duelo` para o atalho de teclado <kbd>s</kbd>.
  * Atributo: `data-lug-est-duelo`.
+ * Classe `rp-ux-controle` some em `@media print`.
  */
 export function botaoSortearDueloEstadosRegiao(
   ufs: readonly string[] | readonly Pick<ResumoEstado, "uf">[],
@@ -375,11 +378,53 @@ export function botaoSortearDueloEstadosRegiao(
   const qtd = ufsDistintasEstadosRegiao(ufs).length;
   if (!temEstadosParaDueloRegiao(qtd)) return "";
   return (
-    `<button type="button" class="copiar-link" data-lug-est-duelo ` +
+    `<button type="button" class="copiar-link rp-ux-controle" data-lug-est-duelo ` +
     `data-sortear-duelo ` +
     `title="${esc("Sortear dois estados distintos desta região para comparar")}" ` +
     `aria-label="${esc("Sortear duelo entre dois estados")}">` +
     `Sortear duelo</button>`
+  );
+}
+
+/**
+ * Metas secundárias do cartão de outro estado (divulgação progressiva).
+ * Valores já formatados — não inventa números.
+ */
+export function htmlMetasSecundariasEstadoRegiao(
+  itens: readonly { rotulo: string; valor: string }[],
+): string {
+  if (itens.length === 0) return "";
+  const linhas = itens
+    .map((i) => `<div><dt>${esc(i.rotulo)}</dt><dd>${esc(i.valor)}</dd></div>`)
+    .join("");
+  return (
+    `<details class="pp-mais rp-mais">` +
+    `<summary>Mais números</summary>` +
+    `<dl class="pp-metas rp-metas">${linhas}</dl>` +
+    `</details>`
+  );
+}
+
+/**
+ * Cartão de outro estado da mesma região: frota em destaque;
+ * população / veículos por mil sob demanda.
+ * `frotaFormatada` e metas já vêm formatadas.
+ */
+export function htmlCartaoOutroEstadoRegiao(
+  e: Pick<OutroEstadoRegiao, "uf" | "nome" | "hash" | "hashComparar">,
+  frotaFormatada: string,
+  metasSecundarias: readonly { rotulo: string; valor: string }[] = [],
+): string {
+  const mais = htmlMetasSecundariasEstadoRegiao(metasSecundarias);
+  return (
+    `<li class="pp-item rp-ux">` +
+    `<div class="pp-principal">` +
+    `<a class="pp-nome" href="${esc(e.hash)}">${esc(e.nome)} <span class="pp-uf">${esc(e.uf)}</span></a>` +
+    `<a class="pp-comparar" href="${esc(e.hashComparar)}">Comparar</a>` +
+    `</div>` +
+    `<p class="pp-frota-rotulo rp-metrica">Frota total <strong>${esc(frotaFormatada)}</strong></p>` +
+    mais +
+    `</li>`
   );
 }
 

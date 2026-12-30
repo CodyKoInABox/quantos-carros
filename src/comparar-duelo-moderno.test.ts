@@ -24,12 +24,10 @@ describe("CSS dedicado Comparar / Duelo (moderno)", () => {
     expect(paginaComparar).toContain(
       'classList?.add("cmp-pagina-limpa", "cmp-moderno")',
     );
-    expect(paginaDuelo).toContain(
-      'classList?.add("cmp-pagina-limpa", "cmp-moderno")',
-    );
-    expect(paginaDuelo).toContain(
-      'classList?.remove("cmp-pagina-limpa", "cmp-moderno")',
-    );
+    // Marcas/Modelos: escopo via marcarCompararMmModerno; Duelo ainda liga cmp-moderno.
+    expect(paginaDuelo).toContain("marcarCompararMmModerno");
+    expect(paginaDuelo).toContain('classList?.add("cmp-moderno")');
+    expect(paginaDuelo).toContain('classList?.remove("cmp-moderno")');
   });
 
   it("CSS cobre seletor, sugestões, placar, resumo, motion, print e tema", () => {
@@ -51,6 +49,35 @@ describe("CSS dedicado Comparar / Duelo (moderno)", () => {
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("@media (min-width: 1100px)");
     expect(css).toContain("overflow-x: clip");
+  });
+
+  it("360px: fichas em 1 coluna sem ellipsis em nome/selo", () => {
+    const bloco360 = css.slice(css.indexOf("@media (max-width: 360px)"));
+    const fim360 = bloco360.search(/\n@media /);
+    const mobile = fim360 === -1 ? bloco360 : bloco360.slice(0, fim360);
+
+    expect(mobile).toMatch(
+      /\.cmp-fichas\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/,
+    );
+    expect(mobile).toMatch(/\.cmp-ficha\s*\{[\s\S]*?flex-wrap:\s*wrap/);
+    expect(mobile).toMatch(
+      /\.cmp-ficha a[\s\S]*?white-space:\s*normal[\s\S]*?overflow-wrap:\s*anywhere/,
+    );
+    expect(mobile).toContain(".cmp-exc-chip");
+    expect(mobile).toMatch(/\.cmp-ficha-acoes\s*\{[^}]*flex-direction:\s*row/);
+    expect(mobile).toMatch(/\.cmp-ficha-acoes\s*\{[^}]*flex-wrap:\s*nowrap/);
+    expect(mobile).toMatch(/\.cmp-ficha-acoes\s*\{[^}]*width:\s*max-content/);
+    expect(mobile).not.toMatch(
+      /\.cmp-ficha-acoes\s*\{[^}]*flex-wrap:\s*wrap(?:\s|;|})/,
+    );
+    expect(mobile).toMatch(/\.cmp-ficha-acoes button\s*\{[^}]*width:\s*auto/);
+    expect(mobile).toMatch(
+      /\.cmp-ficha-acoes button\s*\{[^}]*flex:\s*0\s+0\s+auto/,
+    );
+    expect(mobile).not.toMatch(
+      /\.cmp-ficha-acoes button\s*\{[^}]*width:\s*100%/,
+    );
+    expect(mobile).not.toMatch(/text-overflow:\s*ellipsis/);
   });
 
   it("Duelo continua excluindo Sem modelo informado nas sugestões", () => {

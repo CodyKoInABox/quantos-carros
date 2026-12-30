@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  CLASSE_EVOLUCAO_UX,
   decodificarDiferencas,
   indicesDaVisao,
   mesCurto,
@@ -58,6 +60,17 @@ const RECORTES = MESES.map((mes) => ({
         ? ["anual"]
         : ["mensal"],
 }));
+
+describe("CLASSE_EVOLUCAO_UX", () => {
+  it("exporta o marcador e importa o CSS dedicado", () => {
+    expect(CLASSE_EVOLUCAO_UX).toBe("mun-evolucao-ux");
+    const fonte = readFileSync(
+      new URL("./historico.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./municipio-evolucao-ux-moderno.css"');
+  });
+});
 
 describe("decodificarDiferencas", () => {
   it("acumula as diferenças a partir do primeiro valor", () => {

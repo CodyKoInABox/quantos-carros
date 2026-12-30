@@ -4,7 +4,10 @@
  * pt-BR contextuais. Sem dependências externas.
  */
 
+import "./compartilhar-moderno.css";
+import "./acoes-compartilhar-ux-moderno.css";
 import { copiarTexto } from "./clipboard";
+import { lerComModeloDoHash, SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
 import { lerRota } from "./rotas";
 import { mostrarToast } from "./toast";
 import { NOME_SITE, tituloPagina } from "./titulos";
@@ -63,7 +66,14 @@ function valorQueryRedundante(
     return true;
   }
 
-  // `?com_modelo=1` é filtro ativo; `0` / vazio / outros = padrão (omitir).
+  // Em `#/marca/…`, o filtro é ligado por padrão: `?com_modelo=0` é override
+  // explícito e deve ser preservado; `1` / outros valores não-`0` seguem a
+  // forma canônica abaixo (não são redundantes no sentido de omitir).
+  if (chave === "com_modelo" && /^#\/marca\//i.test(caminho)) {
+    return false;
+  }
+
+  // Demais páginas: `?com_modelo=1` é filtro ativo; `0` / vazio / outros = omitir.
   if (chave === "com_modelo") return valor !== "1";
 
   // Flags booleanas: só `1` / `true` importam.
@@ -141,9 +151,9 @@ export function normalizarHashCompartilhar(hash: string): string {
     vistos.add(chave);
     const valor = valorBruto.trim();
     if (valorQueryRedundante(chave, valor, caminho)) continue;
-    // `com_modelo` ativo: forma canônica `1`.
+    // `com_modelo`: na marca, preserva `0` (override); demais → forma `1`.
     if (chave === "com_modelo") {
-      saida.set(chave, "1");
+      saida.set(chave, valor === "0" ? "0" : "1");
       continue;
     }
     saida.set(chave, valor);
@@ -219,8 +229,8 @@ export function textosCompartilharPagina(
   const doc = tituloDocumento.trim();
   const qs = partesHashCompartilhar(hashNorm)[1];
   const params = new URLSearchParams(qs);
-  const comModelo = params.get("com_modelo") === "1";
-  const sufixoModelo = comModelo ? ' (sem "Sem modelo informado")' : "";
+  const comModelo = lerComModeloDoHash(hashNorm);
+  const sufixoModelo = comModelo ? ` (${SUFIXO_COM_MODELO_ATIVO})` : "";
 
   switch (rota.pagina) {
     case "exclusivos": {
@@ -234,7 +244,7 @@ export function textosCompartilharPagina(
       if (pais) trechos[0] = `${base} — origem ${pais}`;
       else if (uf) trechos[0] = `${base} em ${uf}`;
       if (q) trechos.push(`filtro “${q}”`);
-      if (comModelo) trechos.push('sem "Sem modelo informado"');
+      if (comModelo) trechos.push(SUFIXO_COM_MODELO_ATIVO);
       return {
         titulo,
         texto: `${trechos.join(" · ")} — ${NOME_SITE}`,
@@ -413,6 +423,7 @@ export function atualizarRotulosCompartilhar(
   for (const botao of doc.querySelectorAll<HTMLElement>("[data-copiar-link]")) {
     botao.textContent = rotulo;
     botao.setAttribute("title", title);
+    botao.setAttribute("aria-label", title);
   }
 }
 

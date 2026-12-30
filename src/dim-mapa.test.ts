@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   acharCategoria,
+  dimensoesDoMapa,
+  htmlChipsDimensaoMapa,
   totaisDaDimensao,
   valoresDaCategoria,
 } from "./dim-mapa";
@@ -122,5 +124,15 @@ describe("camada dim/mapa", () => {
     const outra = valoresDaCategoria(arq, 1);
     expect(outra).not.toBe(a);
     expect(outra.get("20")).toBe(4);
+  });
+
+  it("chips do mapa cobrem só dimensões de meta.mapa", () => {
+    const dims = dimensoesDoMapa(meta);
+    expect(dims.map((d) => d.dim)).toEqual(meta.mapa);
+    const html = htmlChipsDimensaoMapa(meta, "cor");
+    for (const d of dims) {
+      expect(html).toContain(`data-dim="${d.dim}"`);
+      expect(html).toContain(d.nome);
+    }
   });
 });

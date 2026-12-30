@@ -4,6 +4,7 @@
  * O bloco `.so-impressao` só aparece no papel (marca, fonte, mês e URL).
  */
 
+import "./atalhos-ux-moderno.css";
 import { esc } from "./html";
 
 /** Fonte citada no cabeçalho/rodapé só de impressão e nos cartões. */
@@ -21,14 +22,14 @@ const ICONE =
   '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>' +
   '<path d="M6 14h12v8H6z"/></svg>';
 
-/** HTML do botão discreto (mesmo estilo de "Copiar link" / "Baixar CSV"). */
+/** HTML do botão discreto (mesmo tom de "Copiar link" / "Baixar CSV"). */
 export function botaoImprimir(rotulo = ROTULO_IMPRIMIR): string {
   return (
     '<button type="button" class="copiar-link btn-imprimir" data-imprimir ' +
     `aria-label="${esc(ARIA_IMPRIMIR)}" ` +
     'title="Imprimir ou salvar em PDF (A4)">' +
     ICONE +
-    "<span>" +
+    '<span class="imprimir-rotulo">' +
     esc(rotulo) +
     "</span></button>"
   );

@@ -37,6 +37,7 @@ import { carregarIndice, carregarMarca, type IndiceMM } from "./mm";
 import type { Geografia } from "./mm-geo";
 import { pct } from "./municipio-mm";
 import {
+  ajustarTextoCartao,
   arredondarRetangulo,
   desenharBarraCartao,
   desenharCabecalhoCartao,
@@ -276,11 +277,22 @@ export function renderizarCartaoComparacaoMMCanvas(
     ctx.fill();
     cy += Math.round(12 * s);
 
-    ctx.font = fonteCartao("700", Math.round(15 * s));
+    const nomeAjuste = ajustarTextoCartao(ctx, item.nome, largTxt, {
+      peso: "700",
+      pxMax: Math.round(15 * s),
+      pxMin: Math.round(11 * s),
+      maxLinhas: 2,
+      passo: 1,
+    });
+    ctx.font = fonteCartao("700", nomeAjuste.px);
     ctx.fillStyle = cores.texto;
     ctx.textBaseline = "top";
-    ctx.fillText(truncarTextoCanvas(ctx, item.nome, largTxt), x, cy);
-    cy += Math.round(20 * s);
+    const nomeLeading = Math.round(nomeAjuste.px * 1.2);
+    for (const linha of nomeAjuste.linhas) {
+      ctx.fillText(linha, x, cy);
+      cy += nomeLeading;
+    }
+    cy += Math.round(4 * s);
 
     if (item.subtitulo) {
       ctx.font = fonteCartao("400", Math.round(11 * s));

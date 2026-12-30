@@ -452,7 +452,9 @@ html[data-tema="escuro"] .sobre-moderno .sobre-ui-codigo,
   --bgm-transicao:
     background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease,
     box-shadow 0.12s ease;
+  box-sizing: border-box;
   max-width: min(36rem, calc(100vw - 1.25rem));
+  width: 100%;
   margin: min(12vh, 4.5rem) auto auto;
   border: 1px solid var(--bgm-borda);
   border-radius: var(--raio-lg, 14px);
@@ -707,6 +709,16 @@ html[data-tema="escuro"] .busca-global-moderna .busca-global-item-estrela,
   color: var(--cor-texto-suave);
 }
 
+.busca-global-moderna .busca-global-vazio-titulo {
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+.busca-global-moderna .busca-global-vazio-dica {
+  color: var(--cor-texto-suave);
+  line-height: 1.4;
+}
+
 .busca-global-moderna .busca-global-rodape {
   padding: 0.5rem 0.85rem 0.6rem;
   border-top: 1px solid color-mix(in oklab, var(--bgm-borda) 90%, transparent);
@@ -748,6 +760,7 @@ html[data-tema="escuro"] .busca-global-moderna .busca-global-item-estrela,
 
 @media (max-width: 430px) {
   .busca-global.busca-global-moderna {
+    box-sizing: border-box;
     max-width: 100vw;
     width: 100%;
     margin: 0;

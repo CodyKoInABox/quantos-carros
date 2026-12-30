@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   apenasParametrosMapa,
   buscaMapaGuardada,
   buscaMapaParaLinks,
   canonicalizarBuscaMapa,
+  CLASSE_MAPA_SELECAO_UX,
+  classesPalcoSelecaoMapa,
   escreverEstadoMapa,
   guardarBuscaMapa,
   lerEstadoMapa,
@@ -11,10 +14,16 @@ import {
   ordenarParametros,
   semParametrosMapa,
   temParametrosMapa,
+  temSelecaoMapaAtiva,
 } from "./estado-url-mapa";
 import type { ContextoMapa, EstadoMapa } from "./estado-url-mapa";
 import { lerPeriodo, PERIODO_ATUAL } from "./linha-tempo";
-import { SELECAO_PADRAO } from "./selecao";
+import { CLASSE_INFO_SELECAO_UX, SELECAO_PADRAO } from "./selecao";
+
+const fonteEstadoUrl = readFileSync(
+  new URL("./estado-url-mapa.ts", import.meta.url),
+  "utf8",
+);
 
 const tipos = [
   { coluna: "TOTAL", rotulo: "Total" },
@@ -348,5 +357,29 @@ describe("mapa e páginas por hash", () => {
     expect(navegacaoMapa(true, "?marca=fiat", "?uf=BA")).toEqual({
       acao: "manter",
     });
+  });
+});
+
+describe("UX seleção no mapa (pagina-regiao-ux-moderno)", () => {
+  it("importa o CSS isolado", () => {
+    expect(fonteEstadoUrl).toContain('import "./pagina-regiao-ux-moderno.css"');
+  });
+
+  it("temSelecaoMapaAtiva e classesPalcoSelecaoMapa refletem o estado", () => {
+    expect(
+      temSelecaoMapaAtiva({ selecao: { ...SELECAO_PADRAO }, foco: null }),
+    ).toBe(false);
+    expect(
+      classesPalcoSelecaoMapa({
+        selecao: { ...SELECAO_PADRAO },
+        foco: null,
+      }),
+    ).toBe("");
+    expect(
+      classesPalcoSelecaoMapa({
+        selecao: { ...SELECAO_PADRAO },
+        foco: { tipo: "municipio", codigo: "3550308" },
+      }),
+    ).toBe(`${CLASSE_MAPA_SELECAO_UX} ${CLASSE_INFO_SELECAO_UX}`);
   });
 });

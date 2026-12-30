@@ -2,12 +2,17 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { lerRota, HASH_SOBRE } from "./rotas";
 import {
+  ARIA_BREADCRUMB_SOBRE,
+  descGuiaMapaSobre,
   GUIA_POR_ONDE_COMECAR,
   HASH_DUELO_SOBRE,
+  HASH_INICIO_SOBRE,
+  htmlBreadcrumbSobre,
   htmlSobre,
   rotulosEletricos,
 } from "./pagina-sobre";
 import type { Dados } from "./dados";
+import { formatarInteiro } from "./format";
 import { tituloMunicipio, tituloPagina, TITULO_MAPA } from "./titulos";
 import { botaoCopiarLink, copiarTexto, TEXTO_COPIADO } from "./copiar-link";
 
@@ -22,6 +27,8 @@ const ler = (p: string) =>
 
 const meta = ler("meta.json");
 const municipios = ler("municipios.json");
+const totalMunicipios = Object.keys(municipios).length;
+const totalMunicipiosFmt = formatarInteiro(totalMunicipios);
 const dados = { meta, municipios } as unknown as Dados;
 const metas = {
   historico: ler("historico/meta.json"),
@@ -43,8 +50,31 @@ describe("rota #/sobre", () => {
   });
 });
 
+describe("breadcrumb Início › Sobre", () => {
+  it("emite Início › Sobre com aria-label e aria-current", () => {
+    const bc = htmlBreadcrumbSobre();
+    expect(bc).toContain('aria-label="' + ARIA_BREADCRUMB_SOBRE + '"');
+    expect(bc).toContain('aria-label="Você está em"');
+    expect(bc).toContain("data-sobre-breadcrumb");
+    expect(bc).toContain(`href="${HASH_INICIO_SOBRE}"`);
+    expect(bc).toContain(">Início</a>");
+    expect(bc).toContain(`href="${HASH_SOBRE}"`);
+    expect(bc).toContain('aria-current="page"');
+    expect(bc).toContain(">Sobre</a>");
+    expect(bc.match(/aria-current="page"/g)?.length).toBe(1);
+  });
+
+  it("htmlSobre inclui o breadcrumb no topo", () => {
+    const html = htmlSobre(dados, metas, totalMunicipios);
+    expect(html).toContain(htmlBreadcrumbSobre());
+    expect(html.indexOf("data-sobre-breadcrumb")).toBeLessThan(
+      html.indexOf("sobre-ui-titulo"),
+    );
+  });
+});
+
 describe("página sobre", () => {
-  const html = htmlSobre(dados, metas, Object.keys(municipios).length);
+  const html = htmlSobre(dados, metas, totalMunicipios);
 
   it("mostra as datas lidas dos metadados", () => {
     expect(html).toContain("outubro de 2026");
@@ -67,17 +97,37 @@ describe("página sobre", () => {
       "Elétricos e híbridos",
       "GPL-3.0",
       "https://github.com/CodyKoInABox/quantos-carros",
-      "5.571",
+      totalMunicipiosFmt,
     ])
       expect(html).toContain(t);
     expect(html).toContain("data-copiar-link");
+  });
+
+  it("não expõe nomes de arquivo .json nem caminhos public/data/ no HTML", () => {
+    expect(html).not.toMatch(/\.json/i);
+    expect(html).not.toContain("public/data/");
+    expect(html).toContain("base principal de frota municipal");
+    expect(html).toContain("base de características da frota");
+    expect(html).toContain("índice de marcas e modelos");
+  });
+
+  it("alinha a contagem de municípios do KPI e do cartão do mapa", () => {
+    expect(totalMunicipios).toBe(5571);
+    expect(totalMunicipiosFmt).toBe("5.571");
+    expect(html).toContain(
+      `<span class="sobre-ui-metrica-valor">${totalMunicipiosFmt}</span>`,
+    );
+    expect(html).toContain("municípios cobertos");
+    expect(html).toContain(descGuiaMapaSobre(totalMunicipios));
+    expect(html).toContain(`Explore ${totalMunicipiosFmt} municípios`);
+    expect(html).not.toContain("5.570 municípios");
   });
 
   it("tem guia Por onde começar e atalhos para as áreas principais", () => {
     expect(html).toContain("Por onde começar");
     expect(html).toContain('aria-label="Por onde começar"');
     expect(html).toContain("Mapa interativo");
-    expect(html).toContain("5.570 municípios");
+    expect(html).toContain(`Explore ${totalMunicipiosFmt} municípios`);
     expect(html).toContain("Carros e motos exclusivos");
     expect(html).toContain("Comparar e Duelo");
     expect(html).toContain("Favoritos");
@@ -93,10 +143,16 @@ describe("página sobre", () => {
     expect(html).toContain('href="#/brasil"');
     expect(html).toContain('href="#/exclusivos"');
     expect(html).toContain('href="#/pesquisa"');
+    expect(html).toContain(">página de pesquisa</a>");
+    const buscaGlobal = /sobre-atalho-teclado[\s\S]*?<\/li>/.exec(html)?.[0];
+    expect(buscaGlobal).toBeTruthy();
+    expect(buscaGlobal).not.toMatch(/>#\/pesquisa</);
     expect(html).toContain("Exclusivos");
     expect(html).toContain("Pesquisa avançada");
     expect(html).toContain("Busca global");
     expect(html).toContain("<kbd>Ctrl</kbd>+<kbd>K</kbd>");
+    expect(html).toContain("perguntas em português");
+    expect(html).toContain("evolução histórica");
     expect(html).toContain("sobre-atalhos");
     expect(html).toContain('data-sobre-secao="sobre-explorar"');
     expect(html).toContain("Favoritas");
@@ -116,7 +172,9 @@ describe("página sobre", () => {
   });
 
   it("usa divulgação progressiva com details e hero de cobertura", () => {
-    expect(html).toContain('class="sobre-ui sobre-moderno"');
+    expect(html).toContain(
+      'class="sobre-ui sobre-moderno sobre-pagina sobre-a11y-ux sobre-leitura"',
+    );
     expect(html).toContain("sobre-ui-metricas");
     expect(html).toContain("municípios cobertos");
     expect(html).toContain("mês de referência");
@@ -153,7 +211,9 @@ describe("página sobre", () => {
       }
       expect(html).toContain(`href="${cartao.href}"`);
       expect(html).toContain(cartao.titulo);
-      expect(html).toContain(cartao.desc);
+      const desc =
+        cartao.href === "#/" ? descGuiaMapaSobre(totalMunicipios) : cartao.desc;
+      expect(html).toContain(desc);
     }
     expect(HASH_DUELO_SOBRE).toBe("#/comparar/modelos");
     expect(lerRota("#/duelo").pagina).toBe("mapa");
@@ -163,7 +223,7 @@ describe("página sobre", () => {
     expect(html).toContain("SENATRAN");
     expect(html).toContain("IBGE");
     expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
-    expect(html).toContain("sem inventar a interseção entre dimensões");
+    expect(html).toContain("sem cruzar dimensões diferentes entre si");
     expect(html).toContain("100% no navegador");
     expect(html).toContain("sem rastreadores");
     expect(html).toContain("GPL-3.0");
@@ -171,21 +231,133 @@ describe("página sobre", () => {
 
   it("explica planilhas separadas da SENATRAN e metadados reais", () => {
     expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
-    expect(html).toContain("meta.json");
-    expect(html).toContain("dim/meta.json");
-    expect(html).toContain("sem inventar a interseção entre dimensões");
+    expect(html).toContain("base principal de frota municipal");
+    expect(html).toContain("base de características da frota");
+    expect(html).toContain("índice de marcas e modelos");
+    expect(html).toContain("sem cruzar dimensões diferentes entre si");
     expect(html).toContain("perfil local SENATRAN");
     expect(html).toContain("cartograma de 27 UFs");
     expect(html).toContain("filtros sincronizados na URL");
   });
 
+  it("documenta rotas principais e o gerador de SEO estático", () => {
+    expect(html).toContain("Rotas principais:");
+    expect(html).toContain("#/ranking*");
+    expect(html).toContain("#/comparar*");
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    expect(html).toContain("sempre separados");
+    expect(html).toContain("#/brasil/&lt;tema&gt;");
+    expect(html).toContain("#/regiao/&lt;slug&gt;/&lt;tema&gt;");
+    expect(html).toContain("#/estado/&lt;UF&gt;/&lt;tema&gt;");
+    expect(html).toContain("#/municipio/&lt;codigo&gt;/&lt;tema&gt;");
+    expect(html).toContain("historico");
+    expect(html).toContain("evolução histórica");
+    expect(html).toContain("Ctrl+K e Home");
+    expect(html).toContain("páginas SEO estáticas");
+    expect(html).toContain("Páginas estáticas de SEO");
+    expect(html).toContain("scripts/gerar-seo-estatico.mjs");
+    expect(html).toContain("/brasil/*");
+    expect(html).toContain("/regiao/*");
+    expect(html).toContain("/estado/&lt;uf&gt;/*");
+    expect(html).toContain("35");
+    expect(html).toContain("189");
+    expect(html).toContain("temáticas regionais");
+    expect(html).toContain("temáticas estaduais");
+    expect(html).toContain("/brasil/historico/");
+    expect(html).toContain("/regiao/&lt;slug&gt;/historico/");
+    expect(html).toContain("/estado/&lt;uf&gt;/historico/");
+    expect(html).toContain("/cidade/*");
+    expect(html).toContain("/marca/*");
+    expect(html).toContain("/modelo/*");
+    expect(html).toContain("/exclusivos/{carros,motos}/*");
+    expect(html).toContain("/rankings/*");
+    expect(html).toContain("/marcas/");
+    expect(html).toContain("/modelos/");
+    expect(html).toContain("/pesquisa/");
+    expect(html).toContain("/comparar/");
+    expect(html).toContain("/mapa-do-site/");
+    expect(html).toContain(
+      "índice navegável das seções, regiões, estados e temas",
+    );
+    expect(html).toContain("comparar sp e rj");
+    expect(html).toContain("comparar campinas e curitiba");
+    expect(html).toContain("norte vs nordeste");
+    expect(html).toContain("ferrari vs porsche");
+    expect(html).toContain("toyota x honda");
+    expect(html).toContain("cidades com mais carros por habitante");
+    expect(html).toContain("estados com mais carros");
+    expect(html).toContain("marcas mais populares");
+
+    const readme = readFileSync(
+      new URL("../README.md", import.meta.url),
+      "utf8",
+    );
+    expect(readme).toContain("## Páginas estáticas de SEO");
+    expect(readme).toContain("scripts/gerar-seo-estatico.mjs");
+    expect(readme).toContain("/brasil/");
+    expect(readme).toContain("/regiao/<slug>/");
+    expect(readme).toContain("/estado/<uf>/");
+    expect(readme).toContain(
+      "/regiao/<slug>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos,historico}/",
+    );
+    expect(readme).toContain(
+      "/estado/<uf>/{marcas,modelos,combustivel,cores,ano-fabricacao,tipos-de-veiculos,historico}/",
+    );
+    expect(readme).toContain("**35** temáticas");
+    expect(readme).toContain("**189** temáticas");
+    expect(readme).toContain("3.423 URLs");
+    expect(readme).toContain("/brasil/historico/");
+    expect(readme).toContain("/regiao/<slug>/historico/");
+    expect(readme).toContain("/estado/<uf>/historico/");
+    expect(readme).toContain("#/brasil/<tema>");
+    expect(readme).toContain("#/regiao/<slug>/<tema>");
+    expect(readme).toContain("#/estado/<UF>/<tema>");
+    expect(readme).toContain("#/municipio/<code>-<slug>/<tema>");
+    expect(readme).toContain("`historico`");
+    expect(readme).toContain("`exclusivos`");
+    expect(readme).toContain("Ctrl+K` / `⌘K` e Home");
+    expect(readme).toContain("evolução histórica");
+    expect(readme).toContain('"comparar sp e rj"');
+    expect(readme).toContain('"comparar campinas e curitiba"');
+    expect(readme).toContain('"norte vs nordeste"');
+    expect(readme).toContain('"ferrari vs porsche"');
+    expect(readme).toContain('"toyota x honda"');
+    expect(readme).toContain('"cidades com mais carros por habitante"');
+    expect(readme).toContain('"estados com mais carros"');
+    expect(readme).toContain('"marcas mais populares"');
+    expect(readme).toContain("chunk separado");
+    expect(readme).toContain("/cidade/<slug>/");
+    expect(readme).toContain("/exclusivos/carros/");
+    expect(readme).toContain("/exclusivos/motos/");
+    expect(readme).toContain("/rankings/");
+    expect(readme).toContain("/marcas/");
+    expect(readme).toContain("/modelos/");
+    expect(readme).toContain("/pesquisa/");
+    expect(readme).toContain("/comparar/");
+    expect(readme).toContain("/mapa-do-site/");
+    expect(readme).toContain(
+      "índice navegável das seções, regiões, estados e temas",
+    );
+    expect(readme).toContain("outubro de 2026");
+    expect(readme).toContain(
+      "**Carros exclusivos** e **Motos exclusivas** sempre separados",
+    );
+    expect(readme).toContain("**Regiões** (`#/regiao/<slug>`");
+    expect(readme).toContain("**Estados** (`#/estado/<UF>`");
+    expect(readme).toContain("**Municípios** (`#/municipio/<codigo>-<slug>`");
+    expect(readme).toContain("**Rankings** (`#/ranking*`)");
+    expect(readme).toContain("**Comparativos** (`#/comparar*`)");
+  });
+
   it("documenta Pesquisa avançada (NL, chips, cartograma, Ver no mapa) e UX recente (#524–#545)", () => {
-    expect(html).toContain("linguagem natural em PT-BR");
+    expect(html).toContain("linguagem natural em português");
     expect(html).toContain("autocomplete e chips removíveis");
     expect(html).toContain("compara 2 locais");
     expect(html).toContain("cartograma das 27 UFs");
     expect(html).toContain("Ver no mapa");
-    expect(html).toContain("sem cruzamentos inventados");
+    expect(html).toContain("totais oficiais publicados pela SENATRAN");
+    expect(html).not.toContain("sem cruzamentos inventados");
     expect(html).toContain("barra de navegação inferior fixa");
     expect(html).toContain("cartão rápido");
     expect(html).toContain("Web Share API");
@@ -194,7 +366,8 @@ describe("página sobre", () => {
     expect(html).toContain("resumo de idade da frota");
     expect(html).toContain("mini-barras proporcionais");
     expect(html).toContain("manifest.webmanifest");
-    expect(html).toContain("até 20 em qc-favoritos");
+    expect(html).toContain("favoritos salvos no navegador (até 20 itens)");
+    expect(html).not.toContain("até 20 em qc-favoritos");
     // Acorde g inclui pesquisa (g p) e exclusivos (g x).
     expect(html).toContain(
       "exclusivos com <kbd>g</kbd> <kbd>x</kbd>, pesquisa com <kbd>g</kbd> <kbd>p</kbd>, sobre)",
@@ -611,6 +784,11 @@ describe("página sobre", () => {
     expect(html).toContain(
       "desligado por padrão para preservar o total oficial da SENATRAN",
     );
+    expect(html).toContain(
+      "?com_modelo=1 ligado por padrão na tabela de modelos",
+    );
+    expect(html).toContain("?com_modelo=0 mostra todos");
+    expect(html).toContain("total SENATRAN da marca intacto nos KPIs");
     expect(html).toContain(
       "refletido em totais, rankings, CSV, cartão PNG e Comparar top 3",
     );
@@ -1060,7 +1238,9 @@ describe("página sobre", () => {
     expect(html).not.toContain("61 no total");
     expect(html).not.toContain("59 no total");
     expect(html).not.toContain("54 no total");
-    expect(html).toContain("validados contra dim/meta.json");
+    expect(html).toContain(
+      "validados contra a base de características da frota",
+    );
     expect(html).not.toContain("50 no total");
     expect(html).not.toContain("46 no total");
     expect(html).not.toContain("41 no total");
@@ -1096,13 +1276,13 @@ describe("página sobre", () => {
     );
     expect(html).toContain("<kbd>i</kbd> Inverter ordem");
     expect(html).toContain(
-      "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em #/exclusivos)",
+      "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em Exclusivos)",
     );
     expect(html).toContain(
       "<kbd>m</kbd> Alternar Ignorar &quot;Sem modelo informado&quot; (cede a <kbd>g</kbd> <kbd>m</kbd> Mapa)",
     );
     expect(html).toContain(
-      "<kbd>v</kbd> favoritar ou desfavoritar a cidade atual (#/municipio/&lt;ibge&gt; ou seleção do mapa)",
+      "<kbd>v</kbd> favoritar ou desfavoritar a cidade atual (na página do município ou na seleção do mapa)",
     );
     expect(html).toContain("<kbd>t</kbd> tema");
     expect(html).toContain("<kbd>l</kbd> copiar link");
@@ -1211,7 +1391,7 @@ describe("página sobre", () => {
       "botão Aleatório, que sorteia entre os presets visíveis sem repetir o atual (também pelo atalho <kbd>s</kbd>)",
     );
     expect(html).toContain(
-      "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em #/exclusivos) ou, no mapa, Aleatório dos presets rápidos",
+      "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em Exclusivos) ou, no mapa, Aleatório dos presets rápidos",
     );
 
     const readme = readFileSync(
@@ -1352,7 +1532,7 @@ describe("títulos da aba", () => {
       "Sudeste × Nordeste – Comparar regiões – Quantos Carros",
     );
     expect(TITULO_MAPA).toBe(
-      "Quantos Carros – Veículos registrados por município",
+      "Quantos carros tem no Brasil? Frota por cidade – Quantos Carros",
     );
   });
 

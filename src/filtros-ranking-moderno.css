@@ -1,0 +1,270 @@
+/**
+ * Polimento dos filtros de categoria/UF/região e pill "Limpar filtros"
+ * em `#/ranking` e `#/ranking/municipios`. Isolado de style.css —
+ * importado por filtros-ranking-moderno.ts.
+ */
+
+/* —— Faixa chips + limpar: 1 linha no desktop —— */
+.frm-faixa-filtros {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin: 0.35rem 0 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.frm-faixa-filtros > .rf-chips,
+.frm-faixa-filtros > .rm-presets {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.frm-faixa-limpar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* —— Pill discreto (só no DOM quando há filtro ativo) —— */
+.frm-limpar-filtros,
+.rf-mostrando .frm-limpar-filtros,
+.rmm-resumo .frm-limpar-filtros,
+.rm-vazio .frm-limpar-filtros,
+.rf-vazio .frm-limpar-filtros {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0.2rem 0.7rem;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-link);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.frm-limpar-filtros:hover,
+.rf-mostrando .frm-limpar-filtros:hover,
+.rmm-resumo .frm-limpar-filtros:hover,
+.rm-vazio .frm-limpar-filtros:hover,
+.rf-vazio .frm-limpar-filtros:hover {
+  color: var(--cor-link-hover);
+  border-color: var(--ds-card-borda, var(--cor-borda));
+  background: var(--cor-superficie-2);
+  text-decoration: none;
+}
+
+.frm-limpar-filtros:focus-visible,
+.rf-mostrando .frm-limpar-filtros:focus-visible,
+.rmm-resumo .frm-limpar-filtros:focus-visible,
+.rm-vazio .frm-limpar-filtros:focus-visible,
+.rf-vazio .frm-limpar-filtros:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  outline-offset: 2px;
+}
+
+/* Contagem + limpar na mesma linha, sem overflow */
+.rf-mostrando:has(.frm-limpar-filtros),
+.rmm-resumo:has(.frm-limpar-filtros) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Grade categoria/UF/região: alinhamento limpo */
+.rm-filtros-corpo .rm-filtros-grade.frm-grade-filtros,
+.rm-filtros-corpo .frm-grade-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.5rem 0.65rem;
+  margin: 0.5rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rm-filtros-corpo .frm-grade-filtros > label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+}
+
+.rm-filtros-corpo .frm-grade-filtros > label > select {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--ds-controle-altura, 2.25rem);
+  color: var(--cor-texto);
+  background-color: var(--cor-superficie);
+  border-color: var(--ds-card-borda, var(--cor-borda));
+}
+
+.rm-filtros-corpo .frm-grade-filtros .rm-favoritas {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+  color: var(--cor-texto);
+  font-weight: 500;
+}
+
+/* Chips de Grande Região: contraste AA + rolagem contida */
+.frm-faixa-filtros .rf-chips-rolagem,
+.rm-filtros-corpo .rf-chips-rolagem {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  max-width: 100%;
+  min-width: 0;
+  padding-bottom: 0.1rem;
+}
+
+.frm-faixa-filtros .rf-chip,
+.rm-filtros-corpo .rf-chip {
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border-color: var(--ds-card-borda, var(--cor-borda-forte));
+}
+
+.frm-faixa-filtros .rf-chip[aria-pressed="true"],
+.frm-faixa-filtros .rf-chip.ativo,
+.rm-filtros-corpo .rf-chip[aria-pressed="true"],
+.rm-filtros-corpo .rf-chip.ativo {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-texto-sobre-primaria, var(--cor-sobre-acento, #ffffff));
+}
+
+/* Tema escuro: contraste WCAG AA via tokens */
+html[data-tema="escuro"] .frm-limpar-filtros,
+html[data-tema="escuro"] .rf-mostrando .frm-limpar-filtros,
+html[data-tema="escuro"] .rmm-resumo .frm-limpar-filtros {
+  color: var(--cor-link);
+}
+
+html[data-tema="escuro"] .frm-limpar-filtros:hover,
+html[data-tema="escuro"] .rf-mostrando .frm-limpar-filtros:hover,
+html[data-tema="escuro"] .rmm-resumo .frm-limpar-filtros:hover {
+  color: var(--cor-link-hover);
+  background: var(--cor-superficie-2);
+  border-color: var(--ds-card-borda, var(--cor-borda));
+}
+
+html[data-tema="escuro"] .frm-faixa-filtros .rf-chip,
+html[data-tema="escuro"] .rm-filtros-corpo .rf-chip {
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border-color: var(--ds-card-borda, var(--cor-borda));
+}
+
+html[data-tema="escuro"] .rm-filtros-corpo .frm-grade-filtros > label > select {
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto);
+  border-color: var(--ds-card-borda, var(--cor-borda));
+}
+
+/* Desktop ~1280px: faixa e barra sem quebra forçada */
+@media (min-width: 70rem) {
+  .frm-faixa-filtros {
+    flex-wrap: nowrap;
+  }
+
+  .rm-filtros-corpo .frm-grade-filtros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Mobile ~360px: quebra elegante, sem overflow horizontal */
+@media (max-width: 40rem) {
+  .frm-faixa-filtros {
+    flex-wrap: wrap;
+    gap: 0.35rem 0.45rem;
+  }
+
+  .frm-faixa-filtros > .rf-chips,
+  .frm-faixa-filtros > .rm-presets {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .frm-faixa-limpar {
+    flex: 1 1 auto;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .frm-limpar-filtros {
+    min-height: 44px;
+  }
+
+  .rm-filtros-corpo .frm-grade-filtros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rf-mostrando:has(.frm-limpar-filtros),
+  .rmm-resumo:has(.frm-limpar-filtros) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 360px) {
+  .frm-faixa-filtros,
+  .frm-faixa-filtros .rf-chips,
+  .frm-faixa-filtros .rf-chips-rolagem,
+  .rm-filtros-corpo .frm-grade-filtros,
+  .frm-limpar-filtros {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frm-limpar-filtros,
+  .frm-faixa-filtros .rf-chip,
+  .rm-filtros-corpo .rf-chip {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .frm-limpar-filtros,
+  .frm-faixa-limpar {
+    display: none !important;
+  }
+}

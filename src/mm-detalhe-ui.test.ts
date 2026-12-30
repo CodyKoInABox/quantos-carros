@@ -18,9 +18,12 @@ import {
   ID_MAIS_ACOES_MM,
   itemMaisAcoesMm,
   ligarMaisAcoesMm,
+  ligarPaineisAcordeaoMm,
+  ligarPaineisImpressaoMm,
   MIN_ITENS_FILTRO_RAPIDO_MM,
   modeloTopoElegivelDueloMm,
   painelMmDetalhe,
+  SELETORES_PAINEIS_ACORDEAO_MM,
   secaoAbertaMmDetalhe,
   temFiltroRapidoMm,
 } from "./mm-detalhe-ui";
@@ -74,6 +77,7 @@ describe("mm-detalhe-ui builders", () => {
         }),
       });
       expect(html).toContain("mm-detalhe-hero");
+      expect(html).toContain("mm-detalhe-hero-fino");
       expect(html).toContain("municipio-titulo");
       expect(html).toContain("municipio-sub");
       expect(html).toContain("foto-modelo-espaco");
@@ -95,6 +99,7 @@ describe("mm-detalhe-ui builders", () => {
     expect(painel).toContain("<details");
     expect(painel).toContain('id="mm-geo"');
     expect(painel).toContain("mm-painel-resumo");
+    expect(painel).toContain("mm-detalhe-cartao");
     expect(painel).not.toContain(" open");
     expect(painelMmDetalhe("x", "T", "", "<p>y</p>", true)).toContain(" open");
     expect(painelMmDetalhe("x", "T", "", "  ")).toBe("");
@@ -285,15 +290,245 @@ describe("integração pagina-mm + css isolado", () => {
     expect(pagina).toContain("htmlFiltroRapidoBuscaCidadesMM");
   });
 
+  it("% do total das regiões usa pct (piso < 0,1%), sem pctRegiao local", () => {
+    const pagina = fonte("pagina-mm.ts");
+    expect(pagina).toContain("pct(r.pct, 1)");
+    expect(pagina).not.toMatch(/const pctRegiao\s*=/);
+    expect(pagina).not.toContain("pctRegiao.format");
+  });
+
   it("css dedicado existe e cobre print / mobile / filtro rápido", () => {
     const css = fonte("mm-detalhe-ui.css");
     expect(css).toContain(".mm-detalhe-kpis");
     expect(css).toContain("tabular-nums");
+    expect(css).toContain('font-feature-settings: "tnum" 1');
     expect(css).toContain("@media print");
     expect(css).toContain(".mm-mais-acoes");
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain(".mm-filtro-rapido");
     expect(css).toContain("prefers-reduced-motion");
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain('html[data-tema="escuro"]');
+    expect(css).toContain('[data-tema="escuro"]');
+    expect(css).toContain("--mm-ui-hairline");
+    expect(css).toContain("--mm-ui-anel");
+    expect(css).toContain("--ds-card-sombra");
+    expect(css).toContain("foto-modelo-espaco");
+    expect(css).toContain("border: 1px dashed");
+    expect(css).toMatch(/\.mm-detalhe-voltar a:focus-visible/);
+    expect(css).toMatch(/\.mm-kpi-valor a:focus-visible/);
+    expect(css).toMatch(/\.mm-detalhe-acoes[\s\S]*:focus-visible/);
+    expect(css).toMatch(
+      /@supports \(anchor-name: --mm-mais\)[\s\S]*position-anchor:\s*--mm-mais/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*flex-direction:\s*column/,
+    );
     expect(fonte("mm-detalhe-ui.ts")).toContain('import "./mm-detalhe-ui.css"');
+    expect(fonte("mm-detalhe-ui.ts")).toContain(
+      'import "./mm-podio-moderno.css"',
+    );
+    expect(fonte("mm-detalhe-ui.ts")).toContain(
+      'import "./mm-detalhe-moderno.css"',
+    );
+  });
+
+  it("mm-podio-moderno reforça a11y do detalhe (escuro, 360px, print)", () => {
+    const css = fonte("mm-podio-moderno.css");
+    expect(css).toContain(".mm-detalhe");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain('html[data-tema="escuro"]');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(/@media print[\s\S]*\.mm-detalhe \.mm-mais-acoes/);
+    expect(css).toMatch(/\.mm-detalhe \.mm-detalhe-voltar a:focus-visible/);
+  });
+
+  it("mm-detalhe-moderno cobre cartões, geo, a11y e print", () => {
+    const css = fonte("mm-detalhe-moderno.css");
+    expect(css).toContain(".mm-detalhe-cartao");
+    expect(css).toContain("[data-mm-reg-secao]");
+    expect(css).toContain("[data-mm-uf-secao]");
+    expect(css).toContain(".mm-modelo-regioes");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain("min-height: 44px");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toMatch(/@media print[\s\S]*\.mm-modelo-regioes-atalhos/);
+    expect(fonte("mm-detalhe-ui.ts")).not.toContain('import "./style.css"');
+    expect(fonte("main.ts")).not.toContain("mm-detalhe-moderno");
+    expect(fonte("style.css")).not.toContain("mm-detalhe-moderno");
+  });
+});
+
+describe("acordeão de painéis (divulgação progressiva)", () => {
+  it("fecha irmãos ao abrir um painel e respeita impressão", () => {
+    expect(SELETORES_PAINEIS_ACORDEAO_MM).toContain("details.mm-painel");
+    expect(SELETORES_PAINEIS_ACORDEAO_MM).toContain("details.lista-completa");
+
+    const listeners = new Map<HTMLDetailsElement, EventListener[]>();
+    const makeDet = (open = false) => {
+      const det = {
+        open,
+        addEventListener(tipo: string, fn: EventListener) {
+          if (tipo !== "toggle") return;
+          const arr = listeners.get(det as unknown as HTMLDetailsElement) ?? [];
+          arr.push(fn);
+          listeners.set(det as unknown as HTMLDetailsElement, arr);
+        },
+        matches(sel: string) {
+          return sel.includes("mm-painel");
+        },
+        contains() {
+          return false;
+        },
+      };
+      return det as unknown as HTMLDetailsElement;
+    };
+
+    const a = makeDet(false);
+    const b = makeDet(true);
+    const dets = [a, b];
+    const container = {
+      dataset: {} as Record<string, string>,
+      querySelectorAll(sel: string) {
+        if (sel.includes("mm-painel")) return dets;
+        return [];
+      },
+    } as unknown as HTMLElement;
+
+    const g = globalThis as unknown as {
+      window?: { matchMedia?: (q: string) => { matches: boolean } };
+    };
+    const prevWin = g.window;
+    g.window = { matchMedia: () => ({ matches: false }) };
+
+    try {
+      ligarPaineisAcordeaoMm(container);
+      expect(container.dataset.mmAcordeaoLigado).toBe("1");
+      // Idempotente.
+      ligarPaineisAcordeaoMm(container);
+
+      a.open = true;
+      for (const fn of listeners.get(a) ?? []) fn({} as Event);
+      expect(b.open).toBe(false);
+
+      // Durante impressão, não fecha irmãos.
+      container.dataset.mmImprimindo = "1";
+      b.open = true;
+      a.open = true;
+      for (const fn of listeners.get(a) ?? []) fn({} as Event);
+      expect(b.open).toBe(true);
+    } finally {
+      if (prevWin === undefined) delete g.window;
+      else g.window = prevWin;
+    }
+  });
+
+  it("não fecha o painel pai ao abrir lista-completa aninhada", () => {
+    const listeners = new Map<HTMLDetailsElement, EventListener[]>();
+    const makeDet = (open: boolean) => {
+      const det = {
+        open,
+        addEventListener(tipo: string, fn: EventListener) {
+          if (tipo !== "toggle") return;
+          const arr = listeners.get(det as unknown as HTMLDetailsElement) ?? [];
+          arr.push(fn);
+          listeners.set(det as unknown as HTMLDetailsElement, arr);
+        },
+        contains() {
+          return false;
+        },
+      };
+      return det as unknown as HTMLDetailsElement;
+    };
+
+    const painel = makeDet(true);
+    const lista = makeDet(false);
+    // pai contém filho; filho não contém pai.
+    (
+      painel as unknown as { contains: (o: HTMLDetailsElement) => boolean }
+    ).contains = (o) => o === lista;
+    (
+      lista as unknown as { contains: (o: HTMLDetailsElement) => boolean }
+    ).contains = () => false;
+
+    const outroPainel = makeDet(true);
+    (
+      outroPainel as unknown as { contains: (o: HTMLDetailsElement) => boolean }
+    ).contains = () => false;
+
+    const dets = [painel, lista, outroPainel];
+    const container = {
+      dataset: {} as Record<string, string>,
+      querySelectorAll() {
+        return dets;
+      },
+    } as unknown as HTMLElement;
+
+    const g = globalThis as unknown as {
+      window?: { matchMedia?: (q: string) => { matches: boolean } };
+    };
+    const prevWin = g.window;
+    g.window = { matchMedia: () => ({ matches: false }) };
+
+    try {
+      ligarPaineisAcordeaoMm(container);
+      lista.open = true;
+      for (const fn of listeners.get(lista) ?? []) fn({} as Event);
+      // Pai permanece aberto (ancestro); irmão fecha.
+      expect(painel.open).toBe(true);
+      expect(outroPainel.open).toBe(false);
+    } finally {
+      if (prevWin === undefined) delete g.window;
+      else g.window = prevWin;
+    }
+  });
+
+  it("ligarPaineisImpressaoMm liga o acordeão", () => {
+    const listeners = new Map<string, EventListener[]>();
+    const container = {
+      dataset: {} as Record<string, string>,
+      querySelectorAll() {
+        return [];
+      },
+    } as unknown as HTMLElement;
+
+    const winMock = {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener(tipo: string, fn: EventListener) {
+          const arr = listeners.get(`mql:${tipo}`) ?? [];
+          arr.push(fn);
+          listeners.set(`mql:${tipo}`, arr);
+        },
+        addListener(fn: EventListener) {
+          const arr = listeners.get("mql:change") ?? [];
+          arr.push(fn);
+          listeners.set("mql:change", arr);
+        },
+      }),
+      addEventListener(tipo: string, fn: EventListener) {
+        const arr = listeners.get(tipo) ?? [];
+        arr.push(fn);
+        listeners.set(tipo, arr);
+      },
+    };
+
+    const g = globalThis as unknown as { window?: typeof winMock };
+    const prevWin = g.window;
+    g.window = winMock;
+    try {
+      ligarPaineisImpressaoMm(container);
+      expect(container.dataset.mmAcordeaoLigado).toBe("1");
+      expect(listeners.has("beforeprint")).toBe(true);
+      expect(listeners.has("afterprint")).toBe(true);
+    } finally {
+      if (prevWin === undefined) delete g.window;
+      else g.window = prevWin;
+    }
   });
 });

@@ -1,6 +1,7 @@
 /**
  * Agregação geográfica do recorte de marcas exclusivas
  * (cidades, estados e regiões). Contas puras — sem DOM e sem rede.
+ * CSS: `exclusivos-controles-moderno.css` (botões de sorteio geo).
  */
 
 import { normalizar } from "./busca";
@@ -33,6 +34,8 @@ import {
   type EstadoOrdUrl,
 } from "./ordenacao-url";
 import { hashEstado, hashMunicipio, slugNome } from "./rotas";
+
+import "./exclusivos-controles-moderno.css";
 
 /**
  * População mínima para entrar no ranking "por 100 mil hab."
@@ -832,7 +835,7 @@ export function botaoCidadeAleatoriaExclusivos(
   const qtd = codigosDistintosCidadesExclusivos(linhas).length;
   if (!temCidadesParaAleatoriaExclusivos(qtd)) return "";
   return (
-    `<button type="button" class="copiar-link" data-exc-cid-aleatoria ` +
+    `<button type="button" class="copiar-link exc-ctrl-geo-acao" data-exc-cid-aleatoria ` +
     `title="${esc("Abrir um município aleatório deste recorte")}" ` +
     `aria-label="${esc("Cidade aleatória deste recorte")}">` +
     `Cidade aleatória</button>`
@@ -851,7 +854,7 @@ export function botaoSortearDueloCidadesExclusivos(
   const qtd = codigosDistintosCidadesExclusivos(linhas).length;
   if (!temCidadesParaDueloExclusivos(qtd)) return "";
   return (
-    `<button type="button" class="copiar-link" data-exc-cid-duelo ` +
+    `<button type="button" class="copiar-link exc-ctrl-geo-acao" data-exc-cid-duelo ` +
     `data-sortear-duelo ` +
     `title="${esc("Sortear dois municípios distintos deste recorte para comparar")}" ` +
     `aria-label="${esc("Sortear duelo entre dois municípios")}">` +
@@ -963,7 +966,7 @@ export function botaoEstadoAleatorioExclusivos(
   const qtd = ufsDistintasEstadosExclusivos(linhas).length;
   if (!temEstadosParaAleatoriaExclusivos(qtd)) return "";
   return (
-    `<button type="button" class="copiar-link" data-exc-est-aleatoria ` +
+    `<button type="button" class="copiar-link exc-ctrl-geo-acao" data-exc-est-aleatoria ` +
     `title="${esc("Abrir um estado aleatório deste recorte")}" ` +
     `aria-label="${esc("Estado aleatório deste recorte")}">` +
     `Estado aleatório</button>`
@@ -982,7 +985,7 @@ export function botaoSortearDueloEstadosExclusivos(
   const qtd = ufsDistintasEstadosExclusivos(linhas).length;
   if (!temEstadosParaDueloExclusivos(qtd)) return "";
   return (
-    `<button type="button" class="copiar-link" data-exc-est-duelo ` +
+    `<button type="button" class="copiar-link exc-ctrl-geo-acao" data-exc-est-duelo ` +
     `data-sortear-duelo ` +
     `title="${esc("Sortear dois estados distintos deste recorte para comparar")}" ` +
     `aria-label="${esc("Sortear duelo entre dois estados")}">` +

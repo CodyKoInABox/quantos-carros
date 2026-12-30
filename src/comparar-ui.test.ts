@@ -8,9 +8,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
+  CLASSE_CMP_FLUXO_UX,
+  CLASSE_CMP_TOPO_MAIS,
+  SUMARIO_CMP_TOPO_MAIS,
+  SUMARIO_CMP_TOPO_MAIS_SUGESTOES,
   botaoInverterSelecao,
   envolverDetalheComparar,
   fichasComInverterEntre,
+  htmlAcoesSecundariasTopoComparar,
   htmlDetalheAssincrono,
   htmlMaisAcoes,
   htmlTopoComparar,
@@ -31,6 +36,7 @@ describe("htmlMaisAcoes", () => {
       "cmp-teste-mais",
     );
     expect(html).toContain("Mais ações");
+    expect(html).toContain(`class="cmp-mais-acoes ${CLASSE_CMP_FLUXO_UX}"`);
     expect(html).toContain('id="cmp-teste-mais"');
     expect(html).toContain('popovertarget="cmp-teste-mais-painel"');
     expect(html).toContain('popover="auto"');
@@ -59,11 +65,61 @@ describe("htmlTopoComparar", () => {
       acoesPrimarias:
         '<button type="button" class="mun-acao duelo-aleatorio">Duelo aleatório</button>',
     });
-    expect(html).toContain('class="cmp-topo"');
+    expect(html).toContain(`class="cmp-topo ${CLASSE_CMP_FLUXO_UX}"`);
     expect(html).toContain("data-voltar");
     expect(html).toContain("← Voltar ao mapa");
     expect(html).toContain("Mais ações");
     expect(html).toContain("Duelo aleatório");
+  });
+});
+
+describe("htmlAcoesSecundariasTopoComparar", () => {
+  it("recolhe ações em details fechado por padrão (acessível sob demanda)", () => {
+    const html = htmlAcoesSecundariasTopoComparar([
+      '<button type="button" class="copiar-link" data-copiar-link>Copiar link</button>',
+      '<button type="button" class="copiar-link" data-imprimir>Imprimir / PDF</button>',
+      '<button type="button" data-cmp-csv>Exportar CSV</button>',
+    ]);
+    expect(html).toContain(
+      `class="${CLASSE_CMP_TOPO_MAIS} ${CLASSE_CMP_FLUXO_UX}"`,
+    );
+    expect(html).toContain("data-cmp-topo-mais");
+    expect(html).toContain(SUMARIO_CMP_TOPO_MAIS);
+    expect(html).toContain("data-copiar-link");
+    expect(html).toContain("data-imprimir");
+    expect(html).toContain("data-cmp-csv");
+    expect(html).toContain("cmp-topo-mais-acoes");
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
+    expect(html).not.toContain("data-cmp-detalhe");
+  });
+
+  it("inclui sugestões e usa summary combinado quando há comparação ativa", () => {
+    const html = htmlAcoesSecundariasTopoComparar(
+      ['<button type="button" data-x>X</button>'],
+      {
+        sugestoesHtml:
+          '<div class="cmp-exemplos cmp-sugestoes-vazias">pares</div>',
+      },
+    );
+    expect(html).toContain(SUMARIO_CMP_TOPO_MAIS_SUGESTOES);
+    expect(html).toContain("cmp-sugestoes-vazias");
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
+  });
+
+  it("abre sob demanda quando aberto=true (estado vazio / explicito)", () => {
+    const html = htmlAcoesSecundariasTopoComparar(
+      ['<button type="button" data-y>Y</button>'],
+      { aberto: true },
+    );
+    expect(html).toMatch(/<details[^>]*\sopen/);
+  });
+
+  it("devolve vazio sem itens nem sugestões", () => {
+    expect(htmlAcoesSecundariasTopoComparar([])).toBe("");
+    expect(htmlAcoesSecundariasTopoComparar(["", "  "])).toBe("");
+    expect(htmlAcoesSecundariasTopoComparar([], { sugestoesHtml: "   " })).toBe(
+      "",
+    );
   });
 });
 
@@ -74,6 +130,7 @@ describe("envolverDetalheComparar / htmlDetalheAssincrono", () => {
       '<section class="secao"><h3>Resumo geral</h3><p>ok</p></section>',
     );
     expect(html).toContain("data-cmp-detalhe");
+    expect(html).toContain(`class="cmp-detalhe ${CLASSE_CMP_FLUXO_UX}"`);
     expect(html).toContain("cmp-detalhe-titulo");
     expect(html).toContain("Resumo geral");
     expect(html).toContain("cmp-detalhe-corpo");
@@ -87,7 +144,7 @@ describe("envolverDetalheComparar / htmlDetalheAssincrono", () => {
       id: "d1",
     });
     expect(html).toContain(" open");
-    expect(html).toContain("cmp-detalhe extra");
+    expect(html).toContain(`cmp-detalhe ${CLASSE_CMP_FLUXO_UX} extra`);
     expect(html).toContain('id="d1"');
   });
 
@@ -259,10 +316,12 @@ describe("botaoInverterSelecao / fichasComInverterEntre", () => {
 });
 
 describe("CSS dedicado comparar-ui", () => {
-  it("existe e isola impressão do menu Mais ações", () => {
+  it("existe e isola impressão do menu Mais ações e do topo-mais", () => {
     const css = readFileSync(join(raizRepo, "src/comparar-ui.css"), "utf8");
     expect(css).toContain(".cmp-mais-acoes");
     expect(css).toContain(".cmp-detalhe");
+    expect(css).toContain(".cmp-topo-mais");
+    expect(css).toContain(".cmp-topo-mais-acoes");
     expect(css).toContain("@media print");
     expect(css).toContain(".cmp-mais-acoes-painel");
     expect(css).toContain("font-variant-numeric: tabular-nums");
@@ -270,5 +329,137 @@ describe("CSS dedicado comparar-ui", () => {
     expect(css).toContain("min-height: 44px");
     expect(css).toContain("prefers-reduced-motion");
     expect(css).toContain(".cmp-sugestoes-vazias");
+  });
+
+  it("polimento: cards, delta/vencedor, foco, 360px, tema e print", () => {
+    const css = readFileSync(join(raizRepo, "src/comparar-ui.css"), "utf8");
+    expect(css).toContain(".cmp-pagina-limpa .cmp-ficha");
+    expect(css).toContain(".cmp-pagina-limpa .cmp-ficha-acoes");
+    expect(css).toContain(".cmp-pagina-limpa .cmp-placar-lider");
+    expect(css).toContain(".cmp-pagina-limpa .cmp-placar-diff");
+    expect(css).toContain('font-feature-settings: "tnum" 1');
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toMatch(/\.cmp-mais-acoes-gatilho:focus-visible/);
+    expect(css).toMatch(/\.cmp-inverter-selecao:focus-visible/);
+    expect(css).toMatch(/\.cmp-detalhe-resumo:focus-visible/);
+    expect(css).toMatch(/\.cmp-topo-mais-resumo:focus-visible/);
+    expect(css).toMatch(
+      /@media print[\s\S]*\.cmp-pagina-limpa \.cmp-ficha-acoes/,
+    );
+    expect(css).toMatch(/@media print[\s\S]*\.cmp-mais-acoes/);
+    expect(css).toMatch(/@media print[\s\S]*\.cmp-topo-mais/);
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*\.cmp-topo-mais[\s\S]*overflow-x:\s*clip/,
+    );
+  });
+
+  it("360px: fichas wrap sem cortar nome, selo de exclusivos nem remover", () => {
+    const css = readFileSync(join(raizRepo, "src/comparar-ui.css"), "utf8");
+    const bloco360 = css.slice(css.indexOf("@media (max-width: 360px)"));
+    const fim360 = bloco360.search(/\n@media /);
+    const mobile = fim360 === -1 ? bloco360 : bloco360.slice(0, fim360);
+
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha\s*\{[^}]*flex-wrap:\s*wrap/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[^}]*white-space:\s*normal/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[^}]*overflow-wrap:\s*anywhere/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[^}]*overflow:\s*visible/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[^}]*text-overflow:\s*unset/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha \.cmp-exc-chip\s*\{[^}]*white-space:\s*normal/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha \.cmp-exc-chip\s*\{[^}]*overflow-wrap:\s*anywhere/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[^}]*flex-direction:\s*row/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[^}]*flex-wrap:\s*nowrap/,
+    );
+    expect(mobile).toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[^}]*width:\s*max-content/,
+    );
+    expect(mobile).not.toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[^}]*flex-wrap:\s*wrap(?:\s|;|})/,
+    );
+    expect(mobile).not.toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha a\s*\{[^}]*text-overflow:\s*ellipsis/,
+    );
+    expect(mobile).not.toMatch(
+      /\.cmp-pagina-limpa \.cmp-ficha\s*\{[^}]*flex-wrap:\s*nowrap/,
+    );
+  });
+
+  it("360px: ações ← → × das fichas ficam em linha horizontal", () => {
+    const css = readFileSync(join(raizRepo, "src/comparar-ui.css"), "utf8");
+    const bloco360 = css.slice(css.indexOf("@media (max-width: 360px)"));
+    const fim360 = bloco360.search(/\n@media /);
+    const mobile = fim360 === -1 ? bloco360 : bloco360.slice(0, fim360);
+    const acoes = [
+      ...mobile.matchAll(/\.cmp-pagina-limpa \.cmp-ficha-acoes\s*\{[^}]+\}/g),
+    ]
+      .map((m) => m[0])
+      .find((regra) => /flex-wrap:/.test(regra));
+    const botoes = [
+      ...mobile.matchAll(
+        /\.cmp-pagina-limpa \.cmp-ficha-acoes button\s*\{[^}]+\}/g,
+      ),
+    ].map((m) => m[0])[0];
+
+    expect(acoes).toBeTruthy();
+    expect(acoes).toMatch(/flex-direction:\s*row/);
+    expect(acoes).toMatch(/flex-wrap:\s*nowrap/);
+    expect(acoes).toMatch(/width:\s*max-content/);
+    expect(acoes).not.toMatch(/flex-direction:\s*column/);
+    expect(acoes).not.toMatch(/flex-wrap:\s*wrap(?:\s|;|})/);
+    expect(botoes).toBeTruthy();
+    expect(botoes).toMatch(/width:\s*auto/);
+    expect(botoes).toMatch(/flex:\s*0\s+0\s+auto/);
+    expect(botoes).not.toMatch(/width:\s*100%/);
+  });
+
+  it("≤560px: .cmp-seletor .cmp-ficha-acoes button não herda width:100%", () => {
+    const style = readFileSync(join(raizRepo, "src/style.css"), "utf8");
+    const bloco560 = style.slice(style.indexOf("@media (max-width: 560px)"));
+    const fim560 = bloco560.search(/\n@media /);
+    const mobile = fim560 === -1 ? bloco560 : bloco560.slice(0, fim560);
+    const regras = [
+      ...mobile.matchAll(
+        /\.cmp-seletor \.cmp-ficha-acoes button[^{]*\{[^}]+\}/g,
+      ),
+    ].map((m) => m[0]);
+
+    expect(regras.length).toBeGreaterThan(0);
+    for (const regra of regras) {
+      expect(regra).not.toMatch(/width:\s*100%/);
+      expect(regra).toMatch(/width:\s*auto/);
+      expect(regra).toMatch(/flex:\s*0\s+0\s+auto/);
+    }
+    // Não compartilha o bloco width:100% de copiar-link / busca.
+    expect(mobile).not.toMatch(
+      /\.cmp-seletor \.cmp-ficha-acoes button\s*,[\s\S]*?width:\s*100%/,
+    );
+  });
+
+  it("importa o CSS unificado dos fluxos sem tocar style.css", () => {
+    const modulo = readFileSync(join(raizRepo, "src/comparar-ui.ts"), "utf8");
+    const style = readFileSync(join(raizRepo, "src/style.css"), "utf8");
+    expect(modulo).toContain('import "./comparar-fluxo-ux-moderno.css"');
+    expect(modulo).toContain(
+      'export const CLASSE_CMP_FLUXO_UX = "cmp-fluxo-ux"',
+    );
+    expect(style).not.toContain("comparar-fluxo-ux-moderno");
   });
 });

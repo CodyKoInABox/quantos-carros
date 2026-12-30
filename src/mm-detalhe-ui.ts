@@ -1,10 +1,14 @@
 /**
  * Chrome das páginas `#/marca/:slug` e `#/modelo/:slug`:
  * hero enxuto, KPIs, menu "Mais ações" e painéis com divulgação progressiva.
- * Estilos isolados em `mm-detalhe-ui.css`.
+ * Estilos isolados em `mm-detalhe-ui.css` + polimento em
+ * `mm-podio-moderno.css` / `mm-detalhe-moderno.css` /
+ * `marca-modelo-detalhe-moderno.css` (via `pagina-mm.ts`).
  */
 
 import "./mm-detalhe-ui.css";
+import "./mm-podio-moderno.css";
+import "./mm-detalhe-moderno.css";
 
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { eModeloSemInformacao } from "./dados-mm";
@@ -196,20 +200,73 @@ export function ligarMaisAcoesMm(container: HTMLElement): void {
 }
 
 /**
+ * Seletores dos `<details>` que participam do acordeão (um aberto por vez)
+ * nas fichas de marca/modelo — evita empilhar listas longas abertas.
+ */
+export const SELETORES_PAINEIS_ACORDEAO_MM =
+  "details.mm-painel, details.mm-bloco-recolhivel, details.lista-completa, details.mm-geo-mais, details.mm-modelo-regioes-mais";
+
+/**
+ * Divulgação progressiva em acordeão: ao abrir um painel, fecha os demais
+ * no mesmo container. Ignora o ciclo de impressão (`data-mm-imprimindo`).
+ */
+export function ligarPaineisAcordeaoMm(container: HTMLElement): void {
+  if (container.dataset.mmAcordeaoLigado === "1") return;
+  container.dataset.mmAcordeaoLigado = "1";
+
+  const emImpressao = () =>
+    container.dataset.mmImprimindo === "1" ||
+    (typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("print").matches);
+
+  for (const det of container.querySelectorAll<HTMLDetailsElement>(
+    SELETORES_PAINEIS_ACORDEAO_MM,
+  )) {
+    det.addEventListener("toggle", () => {
+      if (!det.open || emImpressao()) return;
+      for (const outro of container.querySelectorAll<HTMLDetailsElement>(
+        SELETORES_PAINEIS_ACORDEAO_MM,
+      )) {
+        // Não fecha ancestrais nem descendentes: «Ver todas» (lista-completa)
+        // vive dentro do painel «Cidades com mais» — fechar o pai ao abrir o
+        // filho destruía o input de busca e o foco ao digitar ?q=.
+        if (
+          outro !== det &&
+          outro.open &&
+          !outro.contains(det) &&
+          !det.contains(outro)
+        ) {
+          outro.open = false;
+        }
+      }
+    });
+  }
+}
+
+/**
  * Na impressão, abre os painéis `<details>` (e blocos recolhíveis) para o
- * conteúdo útil sair no papel.
+ * conteúdo útil sair no papel. Também liga o acordeão de divulgação
+ * progressiva (desligado durante o print).
  */
 export function ligarPaineisImpressaoMm(container: HTMLElement): void {
+  ligarPaineisAcordeaoMm(container);
+
   const abrir = () => {
+    container.dataset.mmImprimindo = "1";
     for (const el of container.querySelectorAll<HTMLDetailsElement>(
-      "details.mm-painel, details.mm-bloco-recolhivel",
+      "details.mm-painel, details.mm-bloco-recolhivel, details.lista-completa, details.mm-geo-mais, details.mm-modelo-regioes-mais",
     )) {
       el.open = true;
     }
   };
+  const liberar = () => {
+    delete container.dataset.mmImprimindo;
+  };
   const mql = window.matchMedia("print");
   const onChange = () => {
     if (mql.matches) abrir();
+    else liberar();
   };
   if (typeof mql.addEventListener === "function") {
     mql.addEventListener("change", onChange);
@@ -217,6 +274,7 @@ export function ligarPaineisImpressaoMm(container: HTMLElement): void {
     mql.addListener(onChange);
   }
   window.addEventListener("beforeprint", abrir);
+  window.addEventListener("afterprint", liberar);
 }
 
 /**
@@ -232,7 +290,7 @@ export function painelMmDetalhe(
 ): string {
   if (!corpo.trim()) return "";
   return (
-    `<details class="mm-painel" id="${esc(id)}" data-mm-painel${aberto ? " open" : ""}>` +
+    `<details class="mm-painel mm-detalhe-cartao" id="${esc(id)}" data-mm-painel${aberto ? " open" : ""}>` +
     `<summary class="mm-painel-sumario">` +
     `<span class="mm-painel-titulo">${esc(titulo)}</span>` +
     (resumo ? `<span class="mm-painel-resumo">${esc(resumo)}</span>` : "") +
@@ -305,7 +363,7 @@ export function htmlHeroMmDetalhe(o: OpcoesHeroMmDetalhe): string {
     : "";
   const extras = o.extrasHtml?.trim() ?? "";
   return (
-    `<header class="mm-detalhe-hero">` +
+    `<header class="mm-detalhe-hero mm-detalhe-hero-fino">` +
     `<div class="mm-detalhe-hero-corpo">` +
     media +
     `<div class="mm-detalhe-hero-texto">` +

@@ -1,0 +1,124 @@
+/**
+ * Correção do overflow horizontal do cabeçalho entre 601px e ~860px
+ * (auditoria visual Playwright — achado #2).
+ *
+ * Importado por `nav-topo.ts` e `nav-explorar.ts` (chrome crítico).
+ * Não editar style.css / main.ts — evita conflitos com PRs paralelos.
+ *
+ * Causa: o layout “desktop” do header entra em 601px, mas logo + pílula
+ * Ctrl+K + Mapa/Pesquisa/Rankings/Brasil/Explorar + tema só cabem ~≥840px.
+ * Nesta faixa: logo nowrap, busca só ícone, nav/gaps compactos; altura ~56px.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Logo: nunca quebra em duas linhas                                           */
+/* -------------------------------------------------------------------------- */
+
+.cabecalho-marca {
+  flex-wrap: nowrap;
+}
+
+.cabecalho-marca-link,
+.cabecalho h1 {
+  white-space: nowrap;
+}
+
+/* Em desktop/tablet o título não encolhe (em ≤600px a grade mobile pode). */
+@media (min-width: 601px) {
+  .cabecalho-marca {
+    flex-shrink: 0;
+  }
+
+  .cabecalho-marca-link,
+  .cabecalho h1 {
+    flex-shrink: 0;
+  }
+
+  .tema-botao {
+    flex-shrink: 0;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Faixa intermediária 601–860px: chrome compacto, 0 overflow horizontal       */
+/* -------------------------------------------------------------------------- */
+
+@media (min-width: 601px) and (max-width: 860px) {
+  .cabecalho {
+    box-sizing: border-box;
+    gap: 0.3rem 0.45rem;
+    padding-block: 0.3rem;
+    padding-inline: 0.55rem;
+    min-height: 3.5rem; /* ~56px */
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .cabecalho-marca {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .cabecalho h1 {
+    font-size: 1.05rem;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .cabecalho-acoes {
+    gap: 0.25rem 0.35rem;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 auto;
+  }
+
+  /*
+   * Pílula Ctrl+K vira ícone (como ≤600px): libera ~14rem e evita empurrar
+   * Rankings/Brasil/Explorar para fora da viewport.
+   * Prefixo `.cabecalho` vence `flex: 1 1 14rem` de style.css.
+   */
+  .cabecalho .busca-global-botao {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    min-height: 2.25rem;
+    max-width: 2.25rem;
+    max-height: 2.5rem;
+    padding: 0;
+    justify-content: center;
+    align-self: center;
+  }
+
+  /* Especificidade acima de `(min-width:601px) and (hover:hover)` do chrome. */
+  .cabecalho .busca-global-botao-texto,
+  .cabecalho .busca-global-botao-atalho {
+    display: none;
+  }
+
+  .nav-topo {
+    gap: 0.05rem;
+    font-size: 0.8rem;
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 1 auto;
+  }
+
+  .nav-topo a,
+  .nav-topo .nav-explorar-botao {
+    padding: 0.22rem 0.36rem;
+    min-height: 2rem;
+  }
+
+  .tema-botao {
+    flex: none;
+    align-self: center;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .tema-botao svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}

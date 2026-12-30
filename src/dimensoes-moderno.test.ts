@@ -92,7 +92,8 @@ describe("divulgação progressiva e swatches", () => {
   it("htmlBarraDim usa trilha interna (não pílula no td)", () => {
     const html = htmlBarraDim(42.5);
     expect(html).toContain('class="barra-celula"');
-    expect(html).toContain('class="barra-trilha"');
+    expect(html).toContain("barra-trilha");
+    expect(html).toContain("bs-moderno");
     expect(html).toContain('style="width:42.5%"');
     expect(htmlBarraDim(-10)).toContain('style="width:0.0%"');
     expect(htmlBarraDim(150)).toContain('style="width:100.0%"');

@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Dados } from "./dados";
 import {
+  acoesRapidasDetalheExclusivo,
   badgesModeloExclusivo,
   contarOutrosExclusivosNoLocal,
   csvDistribuicaoModeloExclusivo,
@@ -35,6 +37,35 @@ import {
   type PegadaExclusivo,
 } from "./exclusivos-detalhe";
 import type { ArquivoMarca } from "./mm";
+
+const cssDetalhe = readFileSync(
+  new URL("./exclusivos-detalhe.css", import.meta.url),
+  "utf8",
+);
+const cssModerno = readFileSync(
+  new URL("./exclusivos-moderno.css", import.meta.url),
+  "utf8",
+);
+const cssDetalheModerno = readFileSync(
+  new URL("./exclusivos-detalhe-moderno.css", import.meta.url),
+  "utf8",
+);
+const fonteDetalhe = readFileSync(
+  new URL("./exclusivos-detalhe.ts", import.meta.url),
+  "utf8",
+);
+const fontePainel = readFileSync(
+  new URL("./exclusivos-painel.ts", import.meta.url),
+  "utf8",
+);
+const fontePerfil = readFileSync(
+  new URL("./exclusivos-perfil-local.ts", import.meta.url),
+  "utf8",
+);
+const fonteRaridade = readFileSync(
+  new URL("./exclusivos-raridade.ts", import.meta.url),
+  "utf8",
+);
 
 const dados = {
   meta: {
@@ -270,7 +301,9 @@ describe("ficha-resumo de raridade", () => {
     expect(ficha.qtdEstados).toBe(2);
     expect(ficha.cidadeLider?.nome).toBe("São Paulo");
     expect(ficha.cidadeLider?.codigo).toBe("3550308");
-    expect(ficha.cidadeLider?.hrefMunicipio).toBe("#/municipio/3550308");
+    expect(ficha.cidadeLider?.hrefMunicipio).toBe(
+      "#/municipio/3550308-sao-paulo/exclusivos",
+    );
     expect(ficha.cidadeLider?.hrefMapa).toContain("municipio=3550308");
 
     const html = htmlFichaResumoExclusivo(ficha);
@@ -278,9 +311,22 @@ describe("ficha-resumo de raridade", () => {
     expect(html).toContain("Nível de raridade");
     expect(html).toContain("Cidades");
     expect(html).toContain("Estados");
-    expect(html).toContain("#/municipio/3550308");
+    expect(html).toContain("#/municipio/3550308-sao-paulo/exclusivos");
+    expect(html).not.toContain('href="#/municipio/3550308"');
     expect(html).toContain("Ver no mapa");
     expect(html).toContain("exc-det-kpi");
+    expect(html).toContain("exc-det-kpi-mais");
+    expect(html).toContain("exc-raridade-legenda");
+    expect(html).toContain("<details");
+    expect(html).toContain("Cidade líder e mapa");
+    expect(html).toContain("O que significam os selos de raridade");
+    // Primários fora do details; líder/mapa sob demanda.
+    expect(html.indexOf("Unidades no Brasil")).toBeLessThan(
+      html.indexOf("exc-det-kpi-mais"),
+    );
+    expect(html.indexOf("exc-det-kpi-mais")).toBeLessThan(
+      html.indexOf(">Cidade líder<"),
+    );
   });
 
   it("Único no Brasil com 1 unidade e 1 cidade", () => {
@@ -289,6 +335,22 @@ describe("ficha-resumo de raridade", () => {
     expect(ficha.nivelRaridade).toBe("Único no Brasil");
     expect(ficha.qtdCidades).toBe(1);
     expect(ficha.cidadeLider?.nome).toBe("São Paulo");
+  });
+
+  it("ações rápidas apontam município/estado para sub-rota /exclusivos", () => {
+    const pegada = pegadaDoModelo(dados, arquivo, 10);
+    const acoes = acoesRapidasDetalheExclusivo({
+      marcaSlug: "ferrari",
+      modeloSlug: "488-gtb",
+      comModelo: true,
+      cidadeLider: pegada.cidadeLider,
+      ufLider: pegada.ufLider,
+    });
+    expect(acoes.municipio).toBe("#/municipio/3550308-sao-paulo/exclusivos");
+    expect(acoes.estado).toBe("#/estado/SP/exclusivos");
+    expect(acoes.municipio).not.toBe("#/municipio/3550308");
+    expect(acoes.municipio).not.toBe("#/municipio/3550308-sao-paulo");
+    expect(acoes.estado).not.toBe("#/estado/SP");
   });
 });
 
@@ -591,9 +653,9 @@ describe("contexto geográfico e descoberta sob demanda", () => {
     expect(ctx!.populacao).toBe(100_000);
     expect(ctx!.regiaoNome).toBe("Sudeste");
     expect(ctx!.regiaoSlug).toBe("sudeste");
-    expect(ctx!.hrefMunicipio).toContain("#/municipio/3550308");
-    expect(ctx!.hrefEstado).toBe("#/estado/SP");
-    expect(ctx!.hrefRegiao).toBe("#/regiao/sudeste");
+    expect(ctx!.hrefMunicipio).toBe("#/municipio/3550308-sao-paulo/exclusivos");
+    expect(ctx!.hrefEstado).toBe("#/estado/SP/exclusivos");
+    expect(ctx!.hrefRegiao).toBe("#/regiao/sudeste/exclusivos");
     expect(ctx!.outrosNaCidade).toBe(1);
     expect(ctx!.outrosNaUf).toBe(1);
     expect(ctx!.hrefExclusivosCidade).not.toContain("motos");
@@ -601,8 +663,12 @@ describe("contexto geográfico e descoberta sob demanda", () => {
     const html = htmlContextoRegistroExclusivo(ctx!);
     expect(html).toContain("exc-det-ctx");
     expect(html).toContain("Registrado em");
-    expect(html).toContain("#/municipio/3550308");
-    expect(html).toContain("#/estado/SP");
+    expect(html).toContain("#/municipio/3550308-sao-paulo/exclusivos");
+    expect(html).not.toContain('href="#/municipio/3550308-sao-paulo"');
+    expect(html).toContain("#/estado/SP/exclusivos");
+    expect(html).not.toContain('href="#/estado/SP"');
+    expect(html).toContain("#/regiao/sudeste/exclusivos");
+    expect(html).not.toContain('href="#/regiao/sudeste"');
     expect(html).toContain("Sudeste");
     expect(html).toContain("Pop.");
     expect(html).toContain("carros exclusivos");
@@ -661,13 +727,23 @@ describe("contexto geográfico e descoberta sob demanda", () => {
       mesmaCidade,
       nomeCidade: "São Paulo",
       codigoCidade: "3550308",
+      tipo: "carros",
     });
-    expect(html).toContain("Outros exclusivos da mesma marca");
-    expect(html).toContain("Outros exclusivos em São Paulo");
+    expect(html).toContain("Outros carros exclusivos da mesma marca");
+    expect(html).toContain("Outros carros exclusivos em São Paulo");
+    expect(html).not.toContain("motos exclusivas");
     expect(html).toContain("<details");
     expect(html).toContain('data-exc-abrir-detalhe="ferrari/roma"');
     expect(html).not.toContain("Sem modelo informado");
     expect(html).not.toContain("Panigale");
+
+    const htmlMotos = htmlDescobertaExclusivo({
+      mesmaMarca: mesmaMarca.map((m) => ({ ...m })),
+      mesmaCidade: [],
+      tipo: "motos",
+    });
+    expect(htmlMotos).toContain("Outras motos exclusivas da mesma marca");
+    expect(htmlMotos).not.toContain("carros exclusivos");
 
     expect(
       htmlDescobertaExclusivo({
@@ -725,5 +801,75 @@ describe("montarDadosCartaoModeloExclusivo", () => {
     expect(cartao.partesArquivo[0]).toBe("moto-exclusiva");
     expect(cartao.partesArquivo).toEqual(["moto-exclusiva", "mv-agusta", "f4"]);
     expect(cartao.metricas[0]!.valor).toBe("1");
+  });
+});
+
+describe("CSS/a11y do detalhe e painel de exclusivos", () => {
+  it("detalhe, perfil e raridade importam o CSS moderno isolado (não style.css)", () => {
+    expect(fonteDetalhe).toContain('import "./exclusivos-moderno.css"');
+    expect(fonteDetalhe).toContain('import "./exclusivos-detalhe-moderno.css"');
+    expect(fontePerfil).toContain('import "./exclusivos-detalhe-moderno.css"');
+    expect(fonteRaridade).toContain(
+      'import "./exclusivos-detalhe-moderno.css"',
+    );
+    expect(fontePainel).toContain('import "./exclusivos-moderno.css"');
+    expect(fontePainel).toContain('import "./exclusivos-detalhe.css"');
+    expect(fonteDetalhe).not.toContain('import "./style.css"');
+    expect(fontePerfil).not.toContain('import "./style.css"');
+    expect(fonteRaridade).not.toContain('import "./style.css"');
+    expect(fontePainel).not.toContain('import "./style.css"');
+  });
+
+  it("detalhe.css cobre contraste escuro, 360px, focus, reduced-motion e print", () => {
+    expect(cssDetalhe).toContain(":focus-visible");
+    expect(cssDetalhe).toContain("font-variant-numeric: tabular-nums");
+    expect(cssDetalhe).toContain('data-tema="escuro"');
+    expect(cssDetalhe).toContain("@media (max-width: 360px)");
+    expect(cssDetalhe).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(cssDetalhe).toMatch(
+      /@media print[\s\S]*\.exc-det-nav[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(cssDetalhe).toMatch(
+      /@media print[\s\S]*\.exc-det-sug-atalho[\s\S]*display:\s*none\s*!important/,
+    );
+  });
+
+  it("detalhe-moderno.css reforça KPIs, perfil, raridade, a11y e print", () => {
+    expect(cssDetalheModerno).toContain(".exc-det-kpi");
+    expect(cssDetalheModerno).toContain(".exc-det-kpi-mais");
+    expect(cssDetalheModerno).toContain(".exc-perfil-local");
+    expect(cssDetalheModerno).toContain(".exc-perfil-mais");
+    expect(cssDetalheModerno).toContain(".exc-badge-raridade");
+    expect(cssDetalheModerno).toContain(".exc-raridade-legenda");
+    expect(cssDetalheModerno).toContain("font-variant-numeric: tabular-nums");
+    expect(cssDetalheModerno).toContain(":focus-visible");
+    expect(cssDetalheModerno).toContain('data-tema="escuro"');
+    expect(cssDetalheModerno).toContain("@media (max-width: 360px)");
+    expect(cssDetalheModerno).toContain(
+      "@media (prefers-reduced-motion: reduce)",
+    );
+    expect(cssDetalheModerno).toMatch(
+      /@media print[\s\S]*\.exc-det-nav[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(cssDetalheModerno).toMatch(
+      /@media print[\s\S]*\.exc-perfil-acoes[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(cssDetalheModerno).not.toMatch(/@import\s+["'].*style\.css/);
+  });
+
+  it("moderno.css reforça nav/resumo tabulares e oculta nav na impressão", () => {
+    expect(cssModerno).toContain(".exc-det-nav-pos");
+    expect(cssModerno).toContain(".exc-det-resumo dd");
+    expect(cssModerno).toContain("font-variant-numeric: tabular-nums");
+    expect(cssModerno).toMatch(
+      /@media print[\s\S]*\.exc-det-nav[\s\S]*display:\s*none\s*!important/,
+    );
+  });
+
+  it("painel marca data-exc-tipo e selo sem misturar carros/motos", () => {
+    expect(fontePainel).toContain('data-exc-tipo="${esc(d.tipo)}"');
+    expect(fontePainel).toContain('"Moto exclusiva"');
+    expect(fontePainel).toContain('"Carro exclusivo"');
+    expect(fontePainel).toContain("ROTULO_GRUPO_EXCLUSIVOS");
   });
 });

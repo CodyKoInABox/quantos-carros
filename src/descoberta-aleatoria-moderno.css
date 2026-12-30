@@ -1,0 +1,169 @@
+/**
+ * Botões de descoberta aleatória (município / estado / região / marca / modelo).
+ * Importado pelos módulos `*-aleatorio(a).ts` — não editar style.css / main.ts.
+ *
+ * Visual: pílula secundária discreta com ícone leve, sem competir com o
+ * cabeçalho. Contraste AA claro/escuro, :focus-visible, alvo tátil ≥ 44px,
+ * zero overflow em 360px, prefers-reduced-motion e oculto em @media print.
+ */
+
+.descoberta-aleatoria {
+  --da-texto: var(--cor-texto-suave, #475569);
+  --da-texto-hover: var(--cor-texto, #0f172a);
+  --da-borda: color-mix(
+    in oklab,
+    var(--cor-borda, #d0d7de) 82%,
+    var(--cor-texto, #0f172a) 10%
+  );
+  --da-borda-hover: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda, #d0d7de)) 70%,
+    var(--cor-acento, #2171b5) 30%
+  );
+  --da-fundo: color-mix(
+    in oklab,
+    var(--cor-superficie, #ffffff) 88%,
+    var(--cor-fundo, #f8fafc) 12%
+  );
+  --da-fundo-hover: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #f1f5f9) 78%,
+    var(--cor-superficie, #ffffff) 22%
+  );
+  --da-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento, #d9480f)));
+  --da-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --da-transicao:
+    color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease,
+    box-shadow 0.14s ease;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+  min-width: 44px;
+  margin: 0;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--da-borda);
+  border-radius: 999px;
+  background: var(--da-fundo);
+  color: var(--da-texto);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  vertical-align: middle;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--da-transicao);
+}
+
+.descoberta-aleatoria > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.descoberta-aleatoria-icone {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  opacity: 0.88;
+}
+
+.descoberta-aleatoria:hover {
+  color: var(--da-texto-hover);
+  border-color: var(--da-borda-hover);
+  background: var(--da-fundo-hover);
+  text-decoration: none;
+}
+
+.descoberta-aleatoria:focus {
+  outline: none;
+}
+
+.descoberta-aleatoria:focus-visible {
+  outline: 2px solid var(--da-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--da-anel-halo);
+}
+
+.descoberta-aleatoria:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.descoberta-aleatoria:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+:root[data-tema="escuro"] .descoberta-aleatoria,
+html[data-tema="escuro"] .descoberta-aleatoria {
+  --da-texto: var(--cor-texto-suave, #a3b1c2);
+  --da-texto-hover: var(--cor-texto, #e2e8f0);
+  --da-borda: color-mix(
+    in oklab,
+    var(--cor-borda, rgba(255, 255, 255, 0.12)) 78%,
+    #94a3b8 22%
+  );
+  --da-borda-hover: color-mix(
+    in oklab,
+    var(--cor-borda, rgba(255, 255, 255, 0.14)) 55%,
+    var(--cor-acento, #60a5fa) 45%
+  );
+  --da-fundo: color-mix(
+    in oklab,
+    var(--cor-superficie, #111827) 92%,
+    #0b1120 8%
+  );
+  --da-fundo-hover: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #1e293b) 82%,
+    var(--cor-superficie, #111827) 18%
+  );
+  --da-anel: var(--cor-anel-foco, var(--cor-foco, #fb923c));
+  --da-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+  color: var(--da-texto);
+}
+
+@media (max-width: 360px) {
+  .descoberta-aleatoria {
+    max-width: 100%;
+    min-width: 0;
+    width: auto;
+    padding-inline: 0.7rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .descoberta-aleatoria > span {
+    overflow: visible;
+    text-overflow: unset;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .descoberta-aleatoria {
+    transition: none !important;
+  }
+
+  .descoberta-aleatoria:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media print {
+  .descoberta-aleatoria {
+    display: none !important;
+  }
+}

@@ -1011,7 +1011,8 @@ describe("sortearCidadeExclusivos / botaoCidadeAleatoriaExclusivos", () => {
     );
     expect(sortearCidadeExclusivos(uma, () => 0)).toBe("#/municipio/3550308");
     const html = botaoCidadeAleatoriaExclusivos(uma);
-    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("copiar-link");
+    expect(html).toContain("exc-ctrl-geo-acao");
     expect(html).toContain("data-exc-cid-aleatoria");
     expect(html).toContain("Cidade aleatória");
     expect(html).toContain('type="button"');
@@ -1175,7 +1176,8 @@ describe("sortearDueloCidadesExclusivos / botaoSortearDueloCidadesExclusivos", (
       { codigo: "3550308" },
       { codigo: "3304557" },
     ]);
-    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("copiar-link");
+    expect(html).toContain("exc-ctrl-geo-acao");
     expect(html).toContain("data-exc-cid-duelo");
     expect(html).toContain("data-sortear-duelo");
     expect(html).toContain("Sortear duelo");
@@ -1247,7 +1249,8 @@ describe("sortearEstadoExclusivos / botaoEstadoAleatorioExclusivos", () => {
     expect(sortearEstadoExclusivos(uma, () => 0)).toBe(hashEstado("SP"));
     expect(sortearEstadoExclusivos(uma, () => 0)).toBe("#/estado/SP");
     const html = botaoEstadoAleatorioExclusivos(uma);
-    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("copiar-link");
+    expect(html).toContain("exc-ctrl-geo-acao");
     expect(html).toContain("data-exc-est-aleatoria");
     expect(html).toContain("Estado aleatório");
     expect(html).toContain('type="button"');
@@ -1364,7 +1367,8 @@ describe("sortearDueloEstadosExclusivos / botaoSortearDueloEstadosExclusivos", (
       { uf: "SP" },
       { uf: "RJ" },
     ]);
-    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("copiar-link");
+    expect(html).toContain("exc-ctrl-geo-acao");
     expect(html).toContain("data-exc-est-duelo");
     expect(html).toContain("data-sortear-duelo");
     expect(html).toContain("Sortear duelo");

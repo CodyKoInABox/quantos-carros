@@ -24,6 +24,10 @@ describe("CSS dedicado marcas-moderno", () => {
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
+    expect(css).toMatch(/64rem/);
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain("focus-within");
   });
 
   it("KPIs pedem valor limpo (ellipsis) e detalhe fora do número", () => {
@@ -34,9 +38,12 @@ describe("CSS dedicado marcas-moderno", () => {
       /\.mm-moderno \.mm-kpi-valor[^}]*white-space:\s*nowrap/s,
     );
     expect(css).toContain(".mm-kpi-detalhe");
+    expect(css).toMatch(
+      /\.mm-moderno \.mm-kpi-valor[^}]*font-variant-numeric:\s*tabular-nums/s,
+    );
   });
 
-  it("migalhas e links da tabela sem azul/sublinhado de descanso", () => {
+  it("migalhas e links da tabela sem azul/sublinhado de descanso; hover/focus nítidos", () => {
     expect(css).toContain(".mm-detalhe-voltar a");
     expect(css).toMatch(
       /\.mm-moderno \.mm-detalhe-voltar a(?::visited)?[^}]*text-decoration:\s*none/s,
@@ -44,12 +51,35 @@ describe("CSS dedicado marcas-moderno", () => {
     expect(css).toMatch(
       /\.mm-moderno \.tabela-rolagem \.tabela a(?::visited)?[^}]*text-decoration:\s*none/s,
     );
+    expect(css).toMatch(
+      /\.mm-moderno \.tabela-rolagem \.tabela a:hover[\s\S]*text-decoration:\s*underline/,
+    );
+    expect(css).toMatch(
+      /\.mm-moderno \.tabela-rolagem \.tabela a:focus-visible[\s\S]*outline:\s*2px solid/,
+    );
+  });
+
+  it("desktop 64rem respira KPIs/tabela; 360px e print cobrem overflow/controles", () => {
+    expect(css).toMatch(
+      /@media \(min-width:\s*64rem\)[\s\S]*\.mm-moderno \.mm-kpi/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*max-width:\s*100%/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.mm-bloco-recolhivel > summary[\s\S]*display:\s*none\s*!important/s,
+    );
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*transition:\s*none/,
+    );
   });
 });
 
 describe("HTML da ficha marca/modelo (divulgação progressiva)", () => {
   it("wrapper mm-moderno e Pesquisa no menu Mais ações", () => {
-    expect(pagina).toContain('class="mm-detalhe mm-moderno"');
+    expect(pagina).toContain(
+      'class="mm-detalhe mm-moderno marcas-leitura marca-modelo-detalhe"',
+    );
     expect(pagina).toContain("linkPesquisaMaisAcoesMm");
     expect(pagina).toContain("Explorar na Pesquisa avançada");
     // Não renderiza mais o bloco solto acima da dobra.
@@ -76,10 +106,12 @@ describe("HTML da ficha marca/modelo (divulgação progressiva)", () => {
     );
   });
 
-  it("migalha aponta para o catálogo #/ranking (não existe #/marcas)", () => {
-    expect(pagina).toContain("Marcas e modelos");
+  it("migalha usa marca-navegacao (catálogo #/ranking?tipo=marcas; sem #/marcas)", () => {
+    expect(pagina).toContain("htmlNavegacaoMarca");
+    expect(pagina).toContain("htmlNavegacaoModelo");
+    expect(pagina).toContain('from "./marca-navegacao"');
     expect(pagina).toContain("hashRanking(null)");
-    expect(pagina).not.toContain("#/marcas");
+    expect(pagina).not.toContain('href="#/marcas"');
   });
 
   it("impressão abre blocos recolhíveis junto com painéis", () => {
@@ -89,10 +121,14 @@ describe("HTML da ficha marca/modelo (divulgação progressiva)", () => {
   });
 
   it("respeita ?com_modelo=1 e exclusivos carros/motos na página", () => {
-    expect(pagina).toContain("mm-com-modelo");
-    expect(pagina).toContain("Ignorar &quot;Sem modelo informado&quot;");
-    expect(pagina).toContain("mm-com-modelo-detalhe");
-    expect(pagina).toContain("Detalhe do filtro");
+    expect(pagina).toContain("htmlCheckboxComModelo");
+    expect(pagina).toContain("htmlDetalheComModelo");
+    expect(pagina).toContain("htmlVazioModelosMarca");
+    expect(pagina).toContain("lerComModeloMarcaDoHash");
+    expect(pagina).toContain("comModeloMarcaNoHash");
+    expect(pagina).toContain("data-mm-mostrar-sem-modelo");
+    expect(pagina).toContain("totalOficial");
+    expect(pagina).toContain('id: "mm-com-modelo"');
     expect(pagina).toContain("ehCategoriaMoto");
     expect(pagina).toContain("hashExclusivosDoGrupo");
   });

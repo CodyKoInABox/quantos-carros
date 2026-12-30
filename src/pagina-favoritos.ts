@@ -6,6 +6,9 @@
 import "./destaques-favoritos-ui.css";
 import "./pagina-favoritos.css";
 import "./destaques-favoritos-moderno.css";
+import "./favoritos-moderno.css";
+import "./favoritos-ux-moderno.css";
+import "./favoritos-cards-moderno.css";
 import { hashComparar, MAX_CIDADES } from "./comparar";
 import {
   hashCompararEstados,
@@ -27,16 +30,23 @@ import {
   consultaFavoritosAtiva,
   copiarListaFavoritos,
   htmlBuscaFavoritosVazia,
+  htmlLimparFiltrosFavoritosSeAtivo,
   normalizarOrdemFavoritos,
   OPCOES_ORDEM_FAVORITOS,
   processarFavoritosVisiveis,
+  temFiltrosFavoritosAtivos,
   type OrdemFavoritos,
 } from "./favoritos-filtros";
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { linkMapa } from "./link-mapa";
 import { CAPITAIS } from "./regiao-estado-base";
-import { HASH_FAVORITOS, hashRanking } from "./rotas";
+import {
+  HASH_EXCLUSIVOS,
+  HASH_FAVORITOS,
+  HASH_PESQUISA,
+  hashRanking,
+} from "./rotas";
 import { mostrarToast } from "./toast";
 import { tituloPagina } from "./titulos";
 
@@ -46,6 +56,72 @@ const PREFIXO_UF: Readonly<Record<string, string>> = Object.fromEntries(
 );
 
 export { HASH_FAVORITOS };
+
+/** Home do site (mapa interativo). */
+export const HASH_INICIO_FAVORITOS = "#/";
+
+/** Rankings (visão geral). */
+export const HASH_RANKING_FAVORITOS = hashRanking(null);
+
+/** Catálogo de carros exclusivos (sem misturar motos). */
+export const HASH_FAV_EXCLUSIVOS_CARROS = HASH_EXCLUSIVOS;
+
+/** Catálogo de motos exclusivas (estritamente separado dos carros). */
+export const HASH_FAV_EXCLUSIVOS_MOTOS = `${HASH_EXCLUSIVOS}?cat=motos-exclusivas`;
+
+/** Classe do breadcrumb (reusa tipografia `.mun-breadcrumb`). */
+export const CLASSE_BREADCRUMB_FAVORITOS = "mun-breadcrumb fav-breadcrumb";
+
+/** `aria-label` do breadcrumb de `#/favoritos`. */
+export const ARIA_BREADCRUMB_FAVORITOS = "Você está em";
+
+/** Item do estado vazio (descoberta enxuta). */
+export interface AtalhoVazioFavoritos {
+  href: string;
+  rotulo: string;
+  primaria?: boolean;
+  attrs?: string;
+}
+
+/**
+ * Atalhos do estado vazio: mapa, pesquisa, rankings e exclusivos
+ * (carros ≠ motos). Ordem fixa e escaneável — sem beco sem saída.
+ */
+export function atalhosEstadoVazioFavoritos(): readonly AtalhoVazioFavoritos[] {
+  return [
+    {
+      href: HASH_INICIO_FAVORITOS,
+      rotulo: "Mapa interativo",
+      primaria: true,
+      attrs: " data-voltar",
+    },
+    { href: HASH_PESQUISA, rotulo: "Pesquisar cidade ou marca" },
+    { href: HASH_RANKING_FAVORITOS, rotulo: "Rankings" },
+    { href: HASH_FAV_EXCLUSIVOS_CARROS, rotulo: "Carros exclusivos" },
+    { href: HASH_FAV_EXCLUSIVOS_MOTOS, rotulo: "Motos exclusivas" },
+  ];
+}
+
+function itemBreadcrumbFavoritos(
+  href: string,
+  rotulo: string,
+  atual = false,
+): string {
+  const aria = atual ? ' aria-current="page"' : "";
+  return `<li><a href="${esc(href)}"${aria}>${esc(rotulo)}</a></li>`;
+}
+
+/** Trilha clara: Início › Favoritos. */
+export function htmlBreadcrumbFavoritos(): string {
+  return (
+    `<nav class="${CLASSE_BREADCRUMB_FAVORITOS}" data-fav-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_FAVORITOS}">` +
+    `<ol>` +
+    itemBreadcrumbFavoritos(HASH_INICIO_FAVORITOS, "Início") +
+    itemBreadcrumbFavoritos(HASH_FAVORITOS, "Favoritos", true) +
+    `</ol></nav>`
+  );
+}
 
 /** Timeout para cancelar o estado "Confirmar?" do Limpar todos. */
 export const MS_CONFIRMAR_LIMPAR_FAVORITOS = 4000;
@@ -326,16 +402,41 @@ export function hrefDueloModelosFavoritos(
   return hashCompararMM("modelos", modelos.slice(0, MAX_ITENS));
 }
 
-/** Estado vazio acolhedor com atalhos diretos para o mapa e os rankings. */
+/**
+ * Separa títulos no formato `Nome (UF)` para hierarquia tipográfica
+ * (nome forte + UF tabular). Sem UF, devolve o título inteiro.
+ */
+export function partesTituloFavorito(titulo: string): {
+  nome: string;
+  uf: string | null;
+} {
+  const t = (titulo ?? "").trim();
+  if (!t) return { nome: "", uf: null };
+  const m = /^(.*?)\s*\(([A-Z]{2})\)\s*$/.exec(t);
+  if (!m) return { nome: t, uf: null };
+  const nome = (m[1] ?? "").trim();
+  return { nome: nome || t, uf: m[2]! };
+}
+
+/** Estado vazio limpo com atalhos enxutos para começar a explorar. */
 export function htmlEstadoVazioFavoritos(): string {
+  const links = atalhosEstadoVazioFavoritos()
+    .map((a, i) => {
+      const cls =
+        "fav-vazio-acao" + (a.primaria ? " fav-vazio-acao--primaria" : "");
+      const link =
+        `<a class="${cls}" href="${esc(a.href)}"${a.attrs ?? ""}>` +
+        `${esc(a.rotulo)}</a>`;
+      if (i === 0) return link;
+      return `<span class="fav-vazio-sep" aria-hidden="true"> · </span>` + link;
+    })
+    .join("");
   return (
-    `<div class="fav-vazio" role="status">` +
+    `<div class="fav-vazio fav-vazio--cards" role="status">` +
     `<p class="fav-vazio-titulo">Nenhum favorito ainda</p>` +
-    `<p class="fav-vazio-texto">Salve cidades, estados, modelos ou pesquisas clicando na estrela ★ em qualquer ficha. Os itens ficam só neste navegador.</p>` +
-    `<p class="fav-vazio-atalhos">` +
-    `<a href="${esc(linkMapa())}" data-voltar>Abrir o mapa</a>` +
-    `<span class="fav-vazio-sep" aria-hidden="true"> · </span>` +
-    `<a href="${esc(hashRanking(null))}">Ver rankings</a>` +
+    `<p class="fav-vazio-texto">Toque na estrela ★ em qualquer ficha para salvar. Tudo fica só neste navegador.</p>` +
+    `<p class="fav-vazio-atalhos" aria-label="Começar a explorar">` +
+    links +
     `</p></div>`
   );
 }
@@ -347,12 +448,23 @@ function htmlBadgeTipo(tipo: TipoFavorito): string {
   );
 }
 
+function htmlTituloItemFavorito(f: Favorito): string {
+  const { nome, uf } = partesTituloFavorito(f.titulo);
+  const ufHtml = uf ? `<span class="fav-item-uf">${esc(uf)}</span>` : "";
+  return (
+    `<span class="fav-item-principal">` +
+    `<span class="fav-item-titulo">${esc(nome)}</span>` +
+    ufHtml +
+    `</span>`
+  );
+}
+
 function htmlItemFavorito(f: Favorito): string {
   const rotuloRemover = `Remover ${f.titulo} dos favoritos`;
   return (
-    `<li class="fav-item" data-fav-id="${esc(f.id)}">` +
+    `<li class="fav-item fav-item--cards" data-fav-id="${esc(f.id)}">` +
     `<a class="fav-item-link" href="${esc(f.href)}">` +
-    `<span class="fav-item-titulo">${esc(f.titulo)}</span>` +
+    htmlTituloItemFavorito(f) +
     htmlBadgeTipo(f.tipo) +
     `</a>` +
     `<button type="button" class="fav-remover" data-fav-remover="${esc(f.id)}" ` +
@@ -443,7 +555,10 @@ function htmlFiltrosUf(
   );
 }
 
-/** Atalho discreto "Comparar N primeiras" (visível na barra de ações). */
+/**
+ * Atalho discreto "Comparar N primeiras" (secundário na barra de ações;
+ * exportar/limpar/duelos ficam em Mais ações).
+ */
 export function htmlCompararRapidoFavoritos(
   lista: readonly Favorito[],
 ): string {
@@ -452,7 +567,7 @@ export function htmlCompararRapidoFavoritos(
   if (!href || qtd < 2) return "";
   const rotulo = rotuloCompararMunicipiosFavoritos(qtd);
   return (
-    `<a class="fav-comparar-rapido" href="${esc(href)}" ` +
+    `<a class="fav-comparar-rapido fav-comparar-rapido--discreto" href="${esc(href)}" ` +
     `data-fav-comparar-rapido>` +
     `${esc(rotulo)}</a>`
   );
@@ -706,7 +821,8 @@ export function htmlPaginaFavoritos(
   const filtroTipo = normalizarFiltroFavoritos(lista, filtro);
   const filtroUf = normalizarFiltroUfFavoritos(lista, opcoes.filtroUf);
   const topo =
-    `<p class="sobre-topo"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>` +
+    htmlBreadcrumbFavoritos() +
+    `<p class="sobre-topo fav-topo"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>` +
     `<header class="municipio-cabecalho mun-hero df-cabecalho">` +
     `<h2 class="municipio-titulo">Favoritos</h2>` +
     `<p class="municipio-sub mun-hero-meta">Salvos neste navegador. Nada sai do aparelho.</p>` +
@@ -722,10 +838,21 @@ export function htmlPaginaFavoritos(
   );
   const visiveis = processarFavoritosVisiveis(porCategoria, busca, ordem);
   const buscando = consultaFavoritosAtiva(busca) !== "";
-  const filtroAtivo = filtroTipo !== "todos" || filtroUf != null;
+  const estadoFiltros = {
+    busca,
+    ordem,
+    filtroTipo,
+    filtroUf,
+  };
+  const filtrosAtivos = temFiltrosFavoritosAtivos(estadoFiltros);
+  const limparFiltrosHtml = htmlLimparFiltrosFavoritosSeAtivo(estadoFiltros);
   const listaHtml =
     porCategoria.length === 0
-      ? `<p class="fav-filtro-vazio" role="status">Nenhum item nesta categoria. Escolha outro filtro.</p>`
+      ? `<p class="fav-filtro-vazio" role="status">Nenhum item nesta categoria.` +
+        (limparFiltrosHtml
+          ? ` ${limparFiltrosHtml}`
+          : " Escolha outro filtro.") +
+        `</p>`
       : buscando && visiveis.length === 0
         ? htmlBuscaFavoritosVazia()
         : `<ul class="fav-lista" aria-label="Lista de favoritos">` +
@@ -733,7 +860,7 @@ export function htmlPaginaFavoritos(
           `</ul>`;
 
   const resumo =
-    buscando || filtroAtivo
+    buscando || filtrosAtivos
       ? `${visiveis.length} de ${lista.length}`
       : `${lista.length} ${lista.length === 1 ? "favorito" : "favoritos"}`;
 
@@ -750,6 +877,7 @@ export function htmlPaginaFavoritos(
     htmlAtalhosInteligentes(lista) +
     `<div class="fav-barra-acoes">` +
     `<p class="fav-resumo" aria-live="polite">${esc(resumo)}</p>` +
+    (porCategoria.length === 0 ? "" : limparFiltrosHtml) +
     htmlCompararRapidoFavoritos(lista) +
     `</div>` +
     listaHtml
@@ -798,7 +926,7 @@ function pintar(
     : null;
   const selInicio = campoAntes?.selectionStart ?? null;
   const selFim = campoAntes?.selectionEnd ?? null;
-  container.classList?.add("df-ui");
+  container.classList?.add("df-ui", "fav-moderno", "fav-ux", "fav-cards");
   container.innerHTML = htmlPaginaFavoritos(
     lista,
     filtroEfetivo,
@@ -855,6 +983,21 @@ function ligarInteracoes(
       filtroUfAtual = raw ? raw.toUpperCase() : null;
       cancelarConfirmacaoLimpar(container);
       pintar(container, armazem, "todos");
+      return;
+    }
+
+    const limparFiltrosBtn = alvo.closest<HTMLElement>(
+      "[data-fav-limpar-filtros]",
+    );
+    if (limparFiltrosBtn) {
+      buscaAtual = "";
+      ordemAtual = "recentes";
+      filtroUfAtual = null;
+      cancelarConfirmacaoLimpar(container);
+      pintar(container, armazem, "todos");
+      container
+        .querySelector<HTMLInputElement>("[data-fav-busca]")
+        ?.focus({ preventScroll: true });
       return;
     }
 
@@ -961,7 +1104,7 @@ export function renderizarFavoritos(
   filtroUfAtual = null;
   buscaAtual = "";
   ordemAtual = "recentes";
-  container.classList?.add("df-ui");
+  container.classList?.add("df-ui", "fav-moderno", "fav-ux", "fav-cards");
   pintar(container, armazem, filtroAtual);
   desligarAtual = ligarInteracoes(container, armazem);
 }

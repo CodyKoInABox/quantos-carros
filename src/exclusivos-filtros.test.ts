@@ -56,7 +56,10 @@ function estado(parcial: Partial<EstadoExclusivos> = {}): EstadoExclusivos {
 
 describe("ordenação limpa na toolbar de #/exclusivos", () => {
   it("importa CSS isolado (não style.css) e coloca o select na toolbar", () => {
+    expect(mod).toContain('import "./exclusivos-moderno.css"');
     expect(mod).toContain('import "./exclusivos-filtros.css"');
+    expect(mod).toContain('import "./exclusivos-controles-moderno.css"');
+    expect(mod).not.toContain('import "./style.css"');
     expect(pagina).toContain('from "./exclusivos-filtros"');
     expect(pagina).toContain("htmlSelectOrdemToolbarExclusivos");
     expect(pagina).not.toContain("exc-ordem-seletor");
@@ -77,6 +80,7 @@ describe("ordenação limpa na toolbar de #/exclusivos", () => {
 
   it("select compacto tem label, aria-label e opções reais (Padrão / Marca A–Z)", () => {
     const html = htmlSelectOrdemToolbarExclusivos(ORDEM_EXCLUSIVOS_PADRAO);
+    expect(html).toContain("exc-ctrl-ordem");
     expect(html).toContain('for="exc-ordem"');
     expect(html).toContain('id="exc-ordem"');
     expect(html).toContain('aria-label="Ordenar marcas"');
@@ -252,14 +256,20 @@ describe("limpeza de filtros e chips em #/exclusivos", () => {
     expect(botaoLimparFiltrosExclusivos()).toContain("data-exc-limpar");
   });
 
-  it("CSS cobre toolbar, contraste escuro, reduced-motion e print", () => {
+  it("CSS cobre toolbar, contraste escuro, reduced-motion, 360px e print", () => {
     expect(css).toContain(".exc-toolbar-ordem");
     expect(css).toContain(".exc-toolbar-ordem-sel");
     expect(css).toContain("min-height: 44px");
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain(":focus-visible");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("prefers-reduced-motion");
+    expect(css).toContain("@media (max-width: 360px)");
     expect(css).toMatch(
       /@media print[\s\S]*\.exc-toolbar-ordem[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.exc-chips-ativos[\s\S]*display:\s*none\s*!important/,
     );
     expect(css).toContain("@media (max-width: 40rem)");
   });

@@ -1,0 +1,199 @@
+/**
+ * Polimento dos botões Baixar / Copiar / Cartão PNG compartilhável.
+ * Importado por cartao-imagem-botao / cartao-resumo-botao / cartao-clipboard /
+ * cartao-imagem — não editar style.css nem main.ts.
+ * Tokens: design-system / tema (`--cor-*`, `data-tema="escuro"`).
+ * Contraste AA claro/escuro, :focus-visible, alvos táteis, reduced-motion, print.
+ */
+
+.cartao-imagem,
+[data-cartao-imagem],
+.baixar-cartao,
+[data-baixar-cartao],
+.copiar-cartao,
+[data-copiar-cartao] {
+  --cpng-anel: var(
+    --cor-anel-foco,
+    var(--cor-foco, var(--cor-acento, #d9480f))
+  );
+  --cpng-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --cpng-link: var(--cor-link, #0969da);
+  --cpng-link-hover: var(--cor-link-hover, #1d68b2);
+  --cpng-texto: var(--cor-texto, #1f2328);
+  --cpng-suave: var(--cor-texto-suave, #57606a);
+  --cpng-positivo: var(--cor-positivo, #1a7f37);
+  --cpng-negativo: var(--cor-negativo, #b42318);
+  --cpng-busy-bg: color-mix(
+    in srgb,
+    var(--cor-acento, #2171b5) 10%,
+    transparent
+  );
+  --cpng-ok-bg: color-mix(in srgb, var(--cpng-positivo) 12%, transparent);
+  --cpng-erro-bg: color-mix(in srgb, var(--cpng-negativo) 12%, transparent);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+  min-inline-size: 7.5rem;
+  padding-block: 0.35rem;
+  padding-inline: 0.15rem;
+  border-radius: var(--ds-controle-raio, var(--raio-md, 8px));
+  color: var(--cpng-link);
+  font: inherit;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    outline-color 0.12s ease;
+}
+
+.cartao-imagem:hover:not(:disabled):not([aria-disabled="true"]),
+[data-cartao-imagem]:hover:not(:disabled):not([aria-disabled="true"]),
+.baixar-cartao:hover:not(:disabled):not([aria-disabled="true"]),
+[data-baixar-cartao]:hover:not(:disabled):not([aria-disabled="true"]),
+.copiar-cartao:hover:not(:disabled):not([aria-disabled="true"]),
+[data-copiar-cartao]:hover:not(:disabled):not([aria-disabled="true"]) {
+  color: var(--cpng-link-hover);
+}
+
+.cartao-imagem:focus-visible,
+[data-cartao-imagem]:focus-visible,
+.baixar-cartao:focus-visible,
+[data-baixar-cartao]:focus-visible,
+.copiar-cartao:focus-visible,
+[data-copiar-cartao]:focus-visible {
+  outline: 2px solid var(--cpng-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--cpng-anel-halo);
+}
+
+.cartao-imagem:focus:not(:focus-visible),
+[data-cartao-imagem]:focus:not(:focus-visible),
+.baixar-cartao:focus:not(:focus-visible),
+[data-baixar-cartao]:focus:not(:focus-visible),
+.copiar-cartao:focus:not(:focus-visible),
+[data-copiar-cartao]:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Gerando… — feedback discreto sem poluir a barra de ações */
+.cartao-imagem[aria-busy="true"],
+[data-cartao-imagem][aria-busy="true"],
+.baixar-cartao[aria-busy="true"],
+[data-baixar-cartao][aria-busy="true"],
+.copiar-cartao[aria-busy="true"],
+[data-copiar-cartao][aria-busy="true"],
+.cartao-imagem[data-cartao-png-estado="gerando"],
+[data-cartao-imagem][data-cartao-png-estado="gerando"],
+.baixar-cartao[data-cartao-png-estado="gerando"],
+[data-baixar-cartao][data-cartao-png-estado="gerando"],
+.copiar-cartao[data-cartao-png-estado="gerando"],
+[data-copiar-cartao][data-cartao-png-estado="gerando"] {
+  color: var(--cpng-texto);
+  background-color: var(--cpng-busy-bg);
+  cursor: progress;
+}
+
+.cartao-imagem[data-cartao-png-estado="sucesso"],
+[data-cartao-imagem][data-cartao-png-estado="sucesso"],
+.baixar-cartao[data-cartao-png-estado="sucesso"],
+[data-baixar-cartao][data-cartao-png-estado="sucesso"],
+.copiar-cartao[data-cartao-png-estado="sucesso"],
+[data-copiar-cartao][data-cartao-png-estado="sucesso"] {
+  color: var(--cpng-positivo);
+  background-color: var(--cpng-ok-bg);
+}
+
+.cartao-imagem[data-cartao-png-estado="erro"],
+[data-cartao-imagem][data-cartao-png-estado="erro"],
+.baixar-cartao[data-cartao-png-estado="erro"],
+[data-baixar-cartao][data-cartao-png-estado="erro"],
+.copiar-cartao[data-cartao-png-estado="erro"],
+[data-copiar-cartao][data-cartao-png-estado="erro"] {
+  color: var(--cpng-negativo);
+  background-color: var(--cpng-erro-bg);
+}
+
+.cartao-imagem[aria-disabled="true"],
+[data-cartao-imagem][aria-disabled="true"],
+.baixar-cartao[aria-disabled="true"],
+[data-baixar-cartao][aria-disabled="true"],
+.copiar-cartao[aria-disabled="true"],
+[data-copiar-cartao][aria-disabled="true"] {
+  pointer-events: none;
+}
+
+[data-cartao-png-status] {
+  /* Região sr-only; cor só para contraste se algum tema a tornar visível. */
+  color: var(--cpng-suave);
+}
+
+:root[data-tema="escuro"] .cartao-imagem,
+:root[data-tema="escuro"] [data-cartao-imagem],
+:root[data-tema="escuro"] .baixar-cartao,
+:root[data-tema="escuro"] [data-baixar-cartao],
+:root[data-tema="escuro"] .copiar-cartao,
+:root[data-tema="escuro"] [data-copiar-cartao],
+html[data-tema="escuro"] .cartao-imagem,
+html[data-tema="escuro"] [data-cartao-imagem],
+html[data-tema="escuro"] .baixar-cartao,
+html[data-tema="escuro"] [data-baixar-cartao],
+html[data-tema="escuro"] .copiar-cartao,
+html[data-tema="escuro"] [data-copiar-cartao] {
+  --cpng-anel: var(--cor-anel-foco, var(--cor-foco, #fb923c));
+  --cpng-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+  --cpng-link: var(--cor-link, #60a5fa);
+  --cpng-link-hover: var(--cor-link-hover, #93c5fd);
+  --cpng-texto: var(--cor-texto, #e2e8f0);
+  --cpng-suave: var(--cor-texto-suave, #a3b1c2);
+  --cpng-positivo: var(--cor-positivo, #3fb950);
+  --cpng-negativo: var(--cor-negativo, #f87171);
+  --cpng-busy-bg: color-mix(
+    in srgb,
+    var(--cor-acento, #60a5fa) 16%,
+    transparent
+  );
+  --cpng-ok-bg: color-mix(in srgb, var(--cpng-positivo) 16%, transparent);
+  --cpng-erro-bg: color-mix(in srgb, var(--cpng-negativo) 16%, transparent);
+  color: var(--cpng-link);
+}
+
+@media (max-width: 360px) {
+  .cartao-imagem,
+  [data-cartao-imagem],
+  .baixar-cartao,
+  [data-baixar-cartao],
+  .copiar-cartao,
+  [data-copiar-cartao] {
+    min-inline-size: 0;
+    max-width: 100%;
+    padding-inline: 0.1rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cartao-imagem,
+  [data-cartao-imagem],
+  .baixar-cartao,
+  [data-baixar-cartao],
+  .copiar-cartao,
+  [data-copiar-cartao] {
+    transition: none;
+  }
+}
+
+@media print {
+  .cartao-imagem,
+  [data-cartao-imagem],
+  .baixar-cartao,
+  [data-baixar-cartao],
+  .copiar-cartao,
+  [data-copiar-cartao],
+  [data-cartao-png-status] {
+    display: none !important;
+  }
+}

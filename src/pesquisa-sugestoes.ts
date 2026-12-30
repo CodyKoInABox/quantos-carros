@@ -3,7 +3,11 @@
  * Prévia interpretada + autocompletar cidades/UFs/regiões/marcas/dimensões.
  */
 
+import "./pesquisa-ux-moderno.css";
+import "./pesquisa-descoberta-moderno.css";
+import "./autocomplete-busca-moderno.css";
 import { normalizar } from "./busca";
+import { esc } from "./html";
 import {
   catalogoPadraoParser,
   filtrosParserTemConteudo,
@@ -22,6 +26,8 @@ const MARCAS_BLOQUEADAS = new Set([
   "sem-informacao",
   "sem-modelo",
 ]);
+
+const RE_SEM_MODELO = /sem modelo informado/i;
 
 export type TipoSugestaoPesquisa = "aplicar" | "completar";
 
@@ -49,6 +55,11 @@ export interface CtxRotulosSugestao {
     eixos?: Record<string, string>;
     restricao?: Record<string, string>;
   };
+  /**
+   * Quando `true` (`?com_modelo=1`), reforça a exclusão de
+   * “Sem modelo informado” nas sugestões.
+   */
+  comModelo?: boolean;
 }
 
 function rotuloAno(v: number | FaixaAnoParser): string {
@@ -102,6 +113,9 @@ export function rotuloFiltrosParser(
   ctx: CtxRotulosSugestao = {},
 ): string {
   const partes: string[] = [];
+  // Exclusivos primeiro: deixa claro o recorte (carros ≠ motos) na prévia.
+  if (f.exclusivos === "motos") partes.push("Motos exclusivas");
+  else if (f.exclusivos === "carros") partes.push("Carros exclusivos");
   if (f.tipo) partes.push(rotuloTipo(f.tipo, ctx));
   if (f.marca) {
     const nomeMarca = f.marca
@@ -460,8 +474,21 @@ export function gerarSugestoesPesquisa(
   for (const c of cands) {
     if (out.length >= limite) break;
     if (vistos.has(c.id)) continue;
-    // Não sugerir "Sem modelo informado"
-    if (/sem modelo informado/i.test(c.rotulo)) continue;
+    // Nunca sugerir "Sem modelo informado" (também com ?com_modelo=1).
+    if (RE_SEM_MODELO.test(c.rotulo) || RE_SEM_MODELO.test(c.texto)) continue;
+    if (
+      c.filtros.modelo &&
+      /sem-modelo|sem-informacao/i.test(c.filtros.modelo)
+    ) {
+      continue;
+    }
+    if (
+      ctx.comModelo &&
+      c.filtros.marca &&
+      MARCAS_BLOQUEADAS.has(c.filtros.marca)
+    ) {
+      continue;
+    }
     vistos.add(c.id);
     out.push({
       id: c.id,
@@ -472,5 +499,115 @@ export function gerarSugestoesPesquisa(
     });
   }
 
-  return out.slice(0, limite);
+  return out.filter((s) => !RE_SEM_MODELO.test(s.rotulo)).slice(0, limite);
+}
+
+/**
+ * Separa o rótulo em tipo discreto + texto principal
+ * (ex.: "Aplicar: Curitiba" → { tipo: "Aplicar", rotulo: "Curitiba" }).
+ */
+export function partesSugestaoPesquisa(s: SugestaoPesquisa): {
+  tipo: string;
+  rotulo: string;
+} {
+  if (s.tipo === "aplicar") {
+    const r = s.rotulo.replace(/^Aplicar:\s*/i, "").trim();
+    return { tipo: "Aplicar", rotulo: r || s.rotulo };
+  }
+  const i = s.rotulo.indexOf(": ");
+  if (i > 0) {
+    return {
+      tipo: s.rotulo.slice(0, i).trim(),
+      rotulo: s.rotulo.slice(i + 2).trim() || s.rotulo,
+    };
+  }
+  return { tipo: "Sugestão", rotulo: s.rotulo };
+}
+
+/**
+ * Texto curto para região `aria-live` ao atualizar o listbox
+ * (ex.: "3 sugestões" / "1 sugestão" / "Nenhuma sugestão").
+ */
+export function textoStatusSugestoesPesquisa(quantidade: number): string {
+  const n = Math.max(0, Math.floor(quantidade));
+  if (n === 0) return "Nenhuma sugestão";
+  if (n === 1) return "1 sugestão";
+  return `${n} sugestões`;
+}
+
+/**
+ * Índice ativo ao abrir/atualizar o listbox da busca rápida.
+ * Sem pré-seleção: Enter/Buscar executam o texto digitado até o usuário
+ * destacar uma opção com ↑/↓ (evita “Aplicar: Motocicleta” interceptar NL).
+ */
+export function indiceAtivoSugestoesAposAtualizar(
+  quantidadeSugestoes = 0,
+): number {
+  void quantidadeSugestoes;
+  return -1;
+}
+
+/**
+ * Move o destaque do listbox. Com `ativo < 0` (nenhuma pré-selecionada),
+ * ↓ vai para a 1ª opção e ↑ para a última.
+ */
+export function moverIndiceSugestaoPesquisa(
+  ativo: number,
+  delta: 1 | -1,
+  total: number,
+): number {
+  if (total <= 0) return -1;
+  if (ativo < 0) return delta > 0 ? 0 : total - 1;
+  return (ativo + delta + total) % total;
+}
+
+/**
+ * Enter ou o botão “Buscar” só aplicam a sugestão destacada quando o
+ * usuário navegou com ↑/↓ (`ativo ≥ 0`). Caso contrário, usa o texto.
+ */
+export function submitBuscaRapidaUsaSugestao(
+  listaAberta: boolean,
+  ativo: number,
+): boolean {
+  return listaAberta && Number.isInteger(ativo) && ativo >= 0;
+}
+
+/**
+ * Markup das opções do listbox de sugestões (combobox da busca rápida).
+ * Inclui `aria-selected`, hierarquia discreta tipo/rótulo e classes de
+ * descoberta moderna (`pq-descoberta-sug`).
+ */
+export function htmlListaSugestoesPesquisa(
+  sugestoes: readonly SugestaoPesquisa[],
+  ativo = -1,
+): string {
+  return sugestoes
+    .map((s, i) => {
+      const id = "pq-sug-" + i;
+      const selecionada = i === ativo;
+      const partes = partesSugestaoPesquisa(s);
+      return (
+        '<div class="pq-sugestao pq-descoberta-sug' +
+        (selecionada ? " ativa" : "") +
+        '" role="option" id="' +
+        id +
+        '" data-pq-sug="' +
+        i +
+        '" data-pq-sug-tipo="' +
+        esc(s.tipo) +
+        '" aria-selected="' +
+        (selecionada ? "true" : "false") +
+        '" aria-label="' +
+        esc(s.rotulo) +
+        '">' +
+        '<span class="pq-sugestao-tipo">' +
+        esc(partes.tipo) +
+        "</span>" +
+        '<span class="pq-sugestao-rotulo">' +
+        esc(partes.rotulo) +
+        "</span>" +
+        "</div>"
+      );
+    })
+    .join("");
 }

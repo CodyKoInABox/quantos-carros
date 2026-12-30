@@ -2,8 +2,10 @@
  * Estado e URL do ranking de municípios: tipos, padrões, reconciliação e
  * hashRankingMunicipios. Módulo leve, usado pela ponte Mapa → Ranking no
  * chunk inicial; ranking-municipios.ts reexporta tudo.
+ * Polimento visual: `ranking-municipios-moderno.css` (side-effect).
  */
 
+import "./ranking-municipios-moderno.css";
 import {
   aplicarOrdEmParams,
   formatarOrdUrl,
@@ -13,6 +15,12 @@ import {
 import { regiaoPorSlug } from "./regiao-estado-base";
 import { slugTipo } from "./selecao";
 
+/**
+ * Classe-raiz do polimento tipográfico / divulgação progressiva do ranking
+ * de municípios (chrome + tabela). Usada pela UI e pelos testes de CSS.
+ */
+export const CLASSE_RANKING_MUNICIPIOS_MODERNO = "rmm-chrome";
+
 export type IndicadorMunicipios =
   | "total"
   | "por-mil"
@@ -21,6 +29,11 @@ export type IndicadorMunicipios =
   | "motos-pct"
   | "crescimento"
   | "eletricos"
+  | "eletricos-pct"
+  | "diesel-pct"
+  | "flex-pct"
+  | "gasolina-pct"
+  | "idade-media"
   | "tipo-pct";
 
 /**
@@ -207,6 +220,34 @@ export const SLUGS_ELETRICOS: readonly string[] = [
   "etanol-eletrico",
   "hibrido-gas-natural-veicular",
 ];
+
+/**
+ * Categoria Diesel pura SENATRAN (`slug === "diesel"`, bruto `DIESEL`).
+ * Mesmo critério de Destaques, do grupo Diesel do comparador e das páginas
+ * estáticas `estados-proporcao-diesel` / `cidades-proporcao-diesel`.
+ * Misturas (`diesel-eletrico`, `diesel-gas-natural-*`) ficam de fora.
+ */
+export const SLUGS_DIESEL: readonly string[] = ["diesel"];
+
+/**
+ * Categoria flex pura SENATRAN (`slug === "alcool-gasolina"`, bruto
+ * `ALCOOL/GASOLINA`, rótulo "Álcool / Gasolina (flex)").
+ * Mesmo critério de Destaques, do grupo Flex do comparador e das páginas
+ * estáticas `estados-proporcao-flex` / `cidades-proporcao-flex`.
+ * Misturas (`gasolina-alcool-gas-natural`, `gasolina-alcool-eletrico`)
+ * ficam de fora.
+ */
+export const SLUGS_FLEX: readonly string[] = ["alcool-gasolina"];
+
+/**
+ * Categoria gasolina pura SENATRAN (`slug === "gasolina"`, bruto
+ * `GASOLINA`, rótulo "Gasolina").
+ * Mesmo critério de Destaques, do grupo Gasolina do comparador e das
+ * páginas estáticas `estados-proporcao-gasolina` /
+ * `cidades-proporcao-gasolina`. Flex (`alcool-gasolina`) e misturas
+ * (`gasolina-gas-natural-veicular`, `gasolina-eletrico`, …) ficam de fora.
+ */
+export const SLUGS_GASOLINA: readonly string[] = ["gasolina"];
 
 /**
  * Evita estados impossíveis tipo×indicador.

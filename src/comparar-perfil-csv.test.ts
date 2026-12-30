@@ -80,11 +80,13 @@ function tabelaTela(html: string, titulo: string): string[][] {
 /** "12,3% <span…>1.234</span>" → ["1234", "12,3"]; "–" → ["", ""]. */
 function celulaTela(td: string): [string, string] {
   if (td === "–") return ["", ""];
-  const p = /^(<?[\d.,]+)%\s*<span class="cmp-tipo-qtd">([\d.]+)<\/span>$/.exec(
-    td,
-  );
+  const p =
+    /^(?:<\s*)?([\d.,]+)%\s*<span class="cmp-tipo-qtd">([\d.]+)<\/span>$/.exec(
+      td,
+    );
   expect(p, td).not.toBeNull();
-  return [p![2]!.replace(/\./g, ""), p![1]!.replace(/\./g, "")];
+  const pctTxt = (td.startsWith("<") ? "< " : "") + p![1]!.replace(/\./g, "");
+  return [p![2]!.replace(/\./g, ""), pctTxt];
 }
 
 const num = (v: number) => String(v).replace(".", ",");
@@ -305,8 +307,13 @@ describe("csvPerfilComparacao", () => {
             if (k % 2 === 0) return;
             const tela = esperado[k]!;
             if (tela === "") expect(v, onde).toBe("");
-            else if (tela === "<0,01") expect(v, onde).toBe("0,0");
-            else {
+            else if (tela.startsWith("<")) {
+              // Piso na tela (`< 0,1%`); CSV pode arredondar o real para 0,1.
+              expect(v, onde).toMatch(/^\d+,\d$/);
+              expect(Number(v.replace(",", ".")), onde).toBeLessThanOrEqual(
+                0.1,
+              );
+            } else {
               expect(v, onde).toMatch(/^\d+,\d$/);
               expect(
                 Math.abs(
@@ -386,7 +393,10 @@ describe("csvPerfilComparacao", () => {
       if (c.opcoes.idade) {
         expect(html).toContain("cmp-idade-resumos");
         expect(html).toContain("dim-idade-pilulas");
-        expect(html).toContain("f_ano_fab_mod");
+        expect(html).toContain(
+          "dados oficiais de ano de fabricação da SENATRAN",
+        );
+        expect(html).not.toContain("f_ano_fab_mod");
       }
     });
   }
@@ -428,7 +438,9 @@ describe("botão Baixar CSV do Perfil da frota nos comparadores", () => {
     ];
     for (const [n, d, o] of casos) {
       const h = htmlPerfilComparacaoLugares(meta, n, d, envolver, o);
-      expect(h.startsWith('<section class="secao">' + botao)).toBe(true);
+      expect(
+        h.startsWith('<section class="secao cmp-perfil-secao">' + botao),
+      ).toBe(true);
       expect(h.match(/Baixar CSV/g)).toHaveLength(1);
     }
   });

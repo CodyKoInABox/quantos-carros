@@ -1,0 +1,857 @@
+/**
+ * Modernização visual dos comparativos territoriais:
+ * Capital (atalhos), Estados (`#/comparar/estados`) e Regiões (`#/comparar/regioes`).
+ * Importado só por comparar-capital / comparar-estados / comparar-regioes —
+ * não editar style.css. Escopo: `.cmp-pagina-limpa.cmp-territorio-moderno`
+ * (+ atalhos `.cmp-atalho-capital` / `.lug-mun-comparar-capital`).
+ */
+
+.cmp-pagina-limpa.cmp-territorio-moderno {
+  --cmp-terr-raio: calc(var(--raio-md, 10px) + 2px);
+  --cmp-terr-raio-lg: calc(var(--raio-lg, 14px) + 2px);
+  --cmp-terr-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --cmp-terr-transicao: 0.15s ease;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+/* —— Voltar / abas —— */
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-voltar {
+  margin: 0 0 0.75rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--cor-texto-suave);
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-voltar a {
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+  border-radius: var(--raio-sm, 6px);
+  padding: 0.15rem 0.25rem;
+  margin-inline: -0.25rem;
+  transition:
+    color var(--cmp-terr-transicao),
+    background-color var(--cmp-terr-transicao);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-voltar a:hover {
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie-2) 70%, transparent);
+  text-decoration: none;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-voltar a:focus-visible,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-escalonar:focus-visible,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-exemplo:focus-visible,
+.cmp-pagina-limpa.cmp-territorio-moderno .preset-chip:focus-visible,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-ficha a:focus-visible,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-ficha button:focus-visible,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-busca input:focus-visible,
+.cmp-pagina-limpa.cmp-territorio-moderno .mun-acao:focus-visible,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-inverter:focus-visible,
+.cmp-pagina-limpa.cmp-territorio-moderno
+  .abas-comparar
+  .aba-ranking:focus-visible {
+  outline: 2px solid var(--cmp-terr-anel);
+  outline-offset: 2px;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .abas-comparar {
+  margin: 0 0 0.85rem;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .abas-comparar .aba-ranking {
+  min-height: 44px;
+  border-radius: var(--cmp-terr-raio);
+  font-weight: 650;
+  transition:
+    background var(--cmp-terr-transicao),
+    border-color var(--cmp-terr-transicao),
+    color var(--cmp-terr-transicao);
+}
+
+/* —— Cabeçalho —— */
+
+.cmp-pagina-limpa.cmp-territorio-moderno .municipio-cabecalho {
+  margin-bottom: 0.95rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .municipio-titulo {
+  margin: 0 0 0.3rem;
+  font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .municipio-sub {
+  margin: 0;
+  max-width: 42rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.94rem;
+  line-height: 1.45;
+}
+
+/* —— Seletor / fichas —— */
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-seletor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+  margin: 0.7rem 0 0.25rem;
+  padding: 0.55rem 0.15rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-ficha {
+  padding: 0.35rem 0.4rem 0.35rem 0.65rem;
+  border-radius: var(--cmp-terr-raio);
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 45%, var(--cor-fundo));
+  gap: 0.4rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-ficha a {
+  color: var(--cor-texto);
+  text-decoration: none;
+  font-weight: 650;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-ficha a:hover {
+  color: var(--cor-texto);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-ficha button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--raio-sm, 6px);
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 75%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  color: var(--cor-texto);
+  font-weight: 650;
+  transition:
+    background var(--cmp-terr-transicao),
+    border-color var(--cmp-terr-transicao);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-ficha
+  button:hover:not(:disabled) {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 32%, var(--cor-borda));
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-busca {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: min(22rem, 100%);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-busca input[type="search"] {
+  min-height: 44px;
+  border-radius: var(--cmp-terr-raio);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* —— Chips / sugestões (divulgação progressiva no vazio) —— */
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-sugestoes-vazias,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-exemplos.cmp-sugestoes-vazias {
+  display: grid;
+  gap: 0.55rem 0.75rem;
+  margin-top: 0.95rem;
+  max-width: 100%;
+  min-width: 0;
+  align-items: start;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-sugestoes-vazias > span {
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-sugestoes-vazias ul,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-exemplos.cmp-sugestoes-vazias ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  gap: 0.45rem 0.55rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-sugestoes-vazias .cmp-exemplo,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-sugestoes-vazias .preset-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--cmp-terr-raio);
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition:
+    background var(--cmp-terr-transicao),
+    border-color var(--cmp-terr-transicao);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  .cmp-exemplo:hover,
+.cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  .preset-chip:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 32%, var(--cor-borda));
+}
+
+/* —— Em resumo + placar (métrica principal em destaque) —— */
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-em-resumo {
+  margin: 1rem 0 0.4rem;
+  padding: 0.9rem 1.05rem;
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 75%, transparent);
+  border-radius: var(--cmp-terr-raio-lg);
+  background: color-mix(in oklab, var(--cor-superficie) 40%, var(--cor-fundo));
+  box-shadow: none;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-em-resumo .lug-resumo-titulo {
+  margin: 0 0 0.35rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-em-resumo-texto {
+  margin: 0;
+  max-width: 44rem;
+  color: var(--cor-texto);
+  line-height: 1.55;
+  font-size: 0.95rem;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar {
+  margin: 1.05rem 0 1.25rem;
+  padding: 1rem 1.05rem 1.1rem;
+  border-radius: var(--cmp-terr-raio-lg);
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 70%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 35%, var(--cor-fundo));
+  box-shadow: none;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-titulo {
+  margin: 0 0 0.2rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-duelo {
+  font-size: 0.94rem;
+  gap: 0.35rem 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-lista {
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-linha {
+  padding: 0.55rem 0.45rem;
+  border-radius: var(--raio-sm, 6px);
+  background: transparent;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cor-linha, var(--cor-borda)) 85%, transparent);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-linha:last-child {
+  border-bottom: 0;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-a,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-b,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-diff,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-valores,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-diff-hint {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-a,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-b {
+  font-weight: 650;
+  font-size: 1.02rem;
+}
+
+/* Líder: peso + fundo (não só cor) */
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-lider {
+  color: var(--cor-texto);
+  font-weight: 750;
+  background: color-mix(in oklab, var(--cor-lider-fundo) 70%, transparent);
+  border-radius: 4px;
+  padding: 0.05rem 0.28rem;
+  margin-inline: -0.28rem;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-diff {
+  color: var(--cor-texto);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-barra {
+  height: 0.6rem;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 0;
+  background: color-mix(in oklab, var(--cor-superficie-2) 85%, transparent);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-barra-a,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-barra-b {
+  border-radius: 0;
+  transition: width 0.35s ease;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-barra-a {
+  background: color-mix(in oklab, var(--cor-barra) 88%, var(--cor-acento));
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-barra-b {
+  background: color-mix(in oklab, var(--cor-foco) 72%, var(--cor-texto) 28%);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-acoes {
+  margin-top: 0.8rem;
+  gap: 0.45rem;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-acoes .mun-acao,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-acoes .copiar-link,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-acoes button {
+  font-size: 0.88rem;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: var(--cmp-terr-raio);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .mun-acao-destaque {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .mun-acao-destaque:hover {
+  background: var(--cor-link-hover);
+  border-color: var(--cor-link-hover);
+  color: var(--cor-sobre-acento);
+}
+
+/* —— Tabelas / métricas —— */
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-tabela td.num,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-tabela th.num,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-tipo-pct,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-tipo-qtd,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-top-pct,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-mm-top-val,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-diff-celula,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-crescimento dd {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-tabela td.cmp-lider {
+  background: color-mix(in oklab, var(--cor-lider-fundo) 75%, transparent);
+  font-weight: 650;
+  box-shadow: inset 0 -1.5px 0
+    color-mix(in oklab, var(--cor-positivo) 55%, transparent);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-diff-hint {
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-diff-vazia {
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-barra {
+  height: 0.5rem;
+  margin-top: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cor-superficie-2) 90%, transparent);
+  overflow: hidden;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-barra > span {
+  border-radius: 999px;
+  min-width: 2px;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-escalonar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--cmp-terr-raio);
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 50%, var(--cor-fundo));
+  color: var(--cor-texto);
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition:
+    background var(--cmp-terr-transicao),
+    border-color var(--cmp-terr-transicao);
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-escalonar:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 32%, var(--cor-borda));
+  text-decoration: none;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-est-resumo,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-reg-resumo,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-est-evolucao,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-reg-evolucao,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-est-mm,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-reg-mm,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-est-perfil,
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-reg-perfil {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .tabela-rolagem {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-crescimento {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-cartao-cresc {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--cmp-terr-raio);
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 75%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 40%, var(--cor-fundo));
+  min-width: 0;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-cartao-cresc dt {
+  font-weight: 650;
+  font-size: 0.9rem;
+  margin: 0 0 0.2rem;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-cartao-cresc dd {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-pagina-limpa.cmp-territorio-moderno .cmp-cartao-cresc .sub {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+}
+
+/* —— Atalho Comparar com a capital —— */
+
+.cmp-atalho-capital,
+.lug-mun-comparar-capital {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  margin-left: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: calc(var(--raio-md, 10px) + 2px);
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  color: var(--cor-texto);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  box-sizing: border-box;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.cmp-atalho-capital:hover,
+.lug-mun-comparar-capital:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 32%, var(--cor-borda));
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.cmp-atalho-capital:focus-visible,
+.lug-mun-comparar-capital:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  outline-offset: 2px;
+}
+
+.info-acoes .cmp-atalho-capital {
+  margin-left: 0;
+}
+
+/* —— Tema escuro —— */
+
+html[data-tema="escuro"] .cmp-pagina-limpa.cmp-territorio-moderno .cmp-seletor,
+:root[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-seletor {
+  background: transparent;
+}
+
+html[data-tema="escuro"] .cmp-pagina-limpa.cmp-territorio-moderno .cmp-ficha,
+:root[data-tema="escuro"] .cmp-pagina-limpa.cmp-territorio-moderno .cmp-ficha,
+html[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-em-resumo,
+:root[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-em-resumo,
+html[data-tema="escuro"] .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar,
+:root[data-tema="escuro"] .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar,
+html[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-cartao-cresc,
+:root[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-cartao-cresc,
+html[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-escalonar,
+:root[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-escalonar {
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-borda) 65%, transparent);
+}
+
+html[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  .cmp-exemplo,
+:root[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  .cmp-exemplo,
+html[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  .preset-chip,
+:root[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  .preset-chip,
+html[data-tema="escuro"] .cmp-atalho-capital,
+:root[data-tema="escuro"] .cmp-atalho-capital,
+html[data-tema="escuro"] .lug-mun-comparar-capital,
+:root[data-tema="escuro"] .lug-mun-comparar-capital {
+  background: color-mix(in oklab, var(--cor-superficie) 80%, var(--cor-fundo));
+  color: var(--cor-texto);
+  border-color: color-mix(in oklab, var(--cor-borda) 70%, transparent);
+}
+
+html[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-placar-lider,
+:root[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-placar-lider {
+  background: color-mix(in oklab, var(--cor-lider-fundo) 85%, transparent);
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-tabela
+  td.cmp-lider,
+:root[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-tabela
+  td.cmp-lider {
+  background: color-mix(in oklab, var(--cor-lider-fundo) 80%, transparent);
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-voltar
+  a:hover,
+:root[data-tema="escuro"]
+  .cmp-pagina-limpa.cmp-territorio-moderno
+  .cmp-voltar
+  a:hover {
+  color: var(--cor-texto);
+}
+
+/* —— Desktop confortável —— */
+
+@media (min-width: 1100px) {
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-fichas {
+    gap: 0.55rem 0.7rem;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar {
+    padding: 1.1rem 1.2rem 1.2rem;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-sugestoes-vazias ul,
+  .cmp-pagina-limpa.cmp-territorio-moderno
+    .cmp-exemplos.cmp-sugestoes-vazias
+    ul {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+}
+
+/* —— Mobile / 360 —— */
+
+@media (max-width: 600px) {
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-voltar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
+    align-items: center;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-seletor {
+    padding: 0.35rem 0;
+    gap: 0.5rem;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-fichas {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+    gap: 0.45rem;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-busca {
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-sugestoes-vazias ul,
+  .cmp-pagina-limpa.cmp-territorio-moderno
+    .cmp-exemplos.cmp-sugestoes-vazias
+    ul {
+    grid-template-columns: 1fr;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar {
+    padding: 0.85rem 0.75rem 0.95rem;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-em-resumo {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-acoes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-acoes .mun-acao,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-acoes button {
+    width: 100%;
+  }
+
+  .cmp-atalho-capital,
+  .lug-mun-comparar-capital {
+    margin-left: 0;
+    margin-top: 0.25rem;
+    width: auto;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .cmp-pagina-limpa.cmp-territorio-moderno {
+    overflow-x: clip;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .municipio-titulo {
+    font-size: 1.28rem;
+    overflow-wrap: anywhere;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .municipio-sub {
+    font-size: 0.86rem;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-ficha,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-em-resumo,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-sugestoes-vazias,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-seletor,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-escalonar,
+  .cmp-atalho-capital,
+  .lug-mun-comparar-capital {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-a,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-b {
+    font-size: 0.98rem;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .abas-comparar .aba-ranking {
+    font-size: 0.82rem;
+    padding-inline: 0.55rem;
+  }
+}
+
+/* —— Redução de movimento —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-voltar a,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-ficha button,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-sugestoes-vazias .cmp-exemplo,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-sugestoes-vazias .preset-chip,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-escalonar,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-barra-a,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-barra-b,
+  .cmp-pagina-limpa.cmp-territorio-moderno .abas-comparar .aba-ranking,
+  .cmp-atalho-capital,
+  .lug-mun-comparar-capital {
+    transition: none;
+  }
+}
+
+/* —— Impressão —— */
+
+@media print {
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-seletor,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-exemplos,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-sugestoes-vazias,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-acoes,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-ficha-acoes,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-busca,
+  .cmp-pagina-limpa.cmp-territorio-moderno .ev-controles,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-escalonar,
+  .cmp-atalho-capital,
+  .lug-mun-comparar-capital {
+    display: none !important;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-em-resumo,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-cartao-cresc {
+    border: 1px solid #999;
+    background: transparent;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-lider {
+    background: transparent;
+    color: #000;
+    font-weight: 700;
+    padding: 0;
+    margin: 0;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-tabela td.cmp-lider {
+    background: transparent;
+    box-shadow: none;
+    font-weight: 700;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-barra,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-barra > span,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-barra,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-barra-a,
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-placar-barra-b {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .cmp-pagina-limpa.cmp-territorio-moderno .cmp-voltar a {
+    color: #000;
+    text-decoration: underline;
+  }
+}

@@ -1,9 +1,14 @@
 /**
  * Toast leve e acessível: uma mensagem por vez, canto inferior,
  * aria-live polite. Sem dependências externas.
+ * Polimento: feedback-ux-moderno.css + estados-feedback-ux-moderno.css
+ * + feedback-toast-moderno.css (não editar style.css / main.ts).
  */
 import "./feedback-ui.css";
 import "./feedback-moderno.css";
+import "./feedback-ux-moderno.css";
+import "./estados-feedback-ux-moderno.css";
+import "./feedback-toast-moderno.css";
 
 export const TEMPO_TOAST_MS = 2800;
 export const ID_REGIAO_TOAST = "qc-toast-regiao";
@@ -69,7 +74,24 @@ function agendarDismiss(doc: DocToast, duracaoMs: number): void {
   }, duracaoMs);
 }
 
-/** Garante a região de notificações (role=status, aria-live=polite). */
+/**
+ * Ajusta role / aria-live da região: polite para info/sucesso,
+ * assertive para erros (anúncio urgente sem cobrir o fluxo).
+ */
+export function configurarUrgenciaToast(
+  regiao: HTMLElement,
+  tipo: TipoToast,
+): void {
+  if (tipo === "erro") {
+    regiao.setAttribute("role", "alert");
+    regiao.setAttribute("aria-live", "assertive");
+  } else {
+    regiao.setAttribute("role", "status");
+    regiao.setAttribute("aria-live", "polite");
+  }
+}
+
+/** Garante a região de notificações (role=status, aria-live=polite por padrão). */
 export function garantirRegiaoToast(doc: DocToast): HTMLElement {
   let regiao = doc.getElementById(ID_REGIAO_TOAST);
   if (regiao) return regiao;
@@ -116,6 +138,7 @@ export function mostrarToast(
 
   const { tipo, duracaoMs } = normalizarOpcoes(duracaoOuOpcoes);
   const regiao = garantirRegiaoToast(doc);
+  configurarUrgenciaToast(regiao, tipo);
   toastComFoco = false;
   if (timerToast !== undefined) {
     clearTimeout(timerToast);

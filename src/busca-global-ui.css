@@ -14,6 +14,7 @@
   --bg-ui-mark-bg: var(--cor-mark-bg);
   --bg-ui-mark-fg: var(--cor-mark-fg);
   --bg-ui-sombra: var(--cor-sombra-forte);
+  box-sizing: border-box;
   max-width: min(34rem, calc(100vw - 1.25rem));
   width: 100%;
   margin: min(14vh, 5.5rem) auto auto;
@@ -320,11 +321,26 @@ html[data-tema="escuro"] .busca-global-item-estrela,
 }
 
 .busca-global-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
   margin: 0;
   padding: 1.5rem 0.85rem;
   color: var(--bg-ui-suave);
   font-size: 0.9rem;
   text-align: center;
+}
+
+.busca-global-vazio-titulo {
+  color: var(--bg-ui-texto);
+  font-weight: 600;
+}
+
+.busca-global-vazio-dica {
+  max-width: 22rem;
+  line-height: 1.4;
+  font-size: 0.82rem;
 }
 
 .busca-global-acao-geo {
@@ -421,6 +437,7 @@ html[data-tema="escuro"] .busca-global-item-estrela,
 
 @media (max-width: 430px) {
   .busca-global {
+    box-sizing: border-box;
     max-width: 100vw;
     width: 100%;
     margin: 0;

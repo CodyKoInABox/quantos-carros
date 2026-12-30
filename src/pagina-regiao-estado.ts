@@ -2,7 +2,11 @@
 
 import "./estado-regiao-busca.css";
 import "./estado-regiao-moderno.css";
-import type { Dados } from "./dados";
+import "./estado-hero-kpis-moderno.css";
+import "./estado-tipos-colapsavel-moderno.css";
+import "./pagina-regiao-ux-moderno.css";
+import "./regiao-cards-moderno.css";
+import type { Dados, Frota } from "./dados";
 import {
   formatarCompacto,
   formatarData,
@@ -12,18 +16,23 @@ import {
   formatarPorMil,
   formatarVariacaoPct,
 } from "./format";
-import { estadosFrotaParecida, type EstadoFrota } from "./estados-parecidos";
+import {
+  estadosFrotaParecida,
+  htmlSecaoEstadosFrotaParecida,
+  type EstadoFrota,
+} from "./estados-parecidos";
 import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
 import {
   HASH_BRASIL,
+  extrairTemaEstado,
+  extrairTemaRegiao,
   hashEstado,
   hashMarca,
   hashModelo,
   hashMunicipio,
   hashRanking,
-  hashRegiao,
 } from "./rotas";
 import { hashDestaques } from "./destaques-temas";
 import {
@@ -32,28 +41,38 @@ import {
   hrefRankingTipoVeiculo,
 } from "./ranking-municipios";
 import type { PorteMunicipio } from "./ranking-municipios";
-import { linkMapa } from "./link-mapa";
+import { CLASSE_LINK_MAPA_UX, linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoTerritorio } from "./copiar-resumo-paginas";
+import { rotuloBreadcrumbEstadoRegiaoTema } from "./seo-metadados";
+import { aplicarMetaSeo, metaDocumentEstado } from "./seo-meta";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
+import { htmlTerritorioNaoEncontrado } from "./estado-vazio";
 import { renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
 import {
   htmlAcoesRapidasEstado,
   htmlAcoesRapidasRegiao,
-  htmlBreadcrumbEstado,
-  htmlBreadcrumbRegiao,
   htmlKpisTerritorio,
   htmlNavSecoesTerritorio,
+  htmlOrientacaoEstado,
+  htmlOrientacaoRegiao,
   ligarMaisAcoesLugar,
   ligarNavSecoesTerritorio,
+  rolarParaSecaoTerritorio,
 } from "./territorio-ux";
+import {
+  desativarEstadoScrollSubrotaTema,
+  ENTRADA_TEMA_SCROLL_INSTANTANEO,
+  focarSecaoAposRolagemTema,
+  prepararScrollSubrotaTema,
+} from "./foco-secao-tema";
 import {
   htmlNavPillsRegiao,
   htmlNavPillsTerritorio,
@@ -65,6 +84,7 @@ import {
   htmlBenchmarkTerritorio,
 } from "./territorio-benchmark";
 import {
+  htmlListaRegioesParecidas,
   outrasRegioesDoBrasilPorFrota,
   type RegiaoFrota,
 } from "./regioes-parecidas";
@@ -100,6 +120,7 @@ import {
   proximaOrdemMmLugar,
   proximaOrdemTiposLugar,
   hrefRankingPosicaoEstado,
+  htmlCartaoOutroEstadoRegiao,
   outrosEstadosDaRegiao,
   porMil,
   posicaoEntre,
@@ -132,37 +153,79 @@ import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import { lerFavoritos } from "./favoritos";
 import { botaoLimparFiltroRanking } from "./comparar-ranking-ux";
 import {
-  ORDENS_MUNICIPIOS_ESTADO,
+  ariaSortMunicipiosEstadoComIndicador,
   contarFavoritasNoLugar,
   controlesListaMunicipiosVisiveis,
   csvMunicipiosEstado,
+  dieselPctPorMunicipio,
   ehOrdemMunicipiosEstado,
+  eletricosPctPorMunicipio,
   fatiarMunicipiosEstado,
+  flexPctPorMunicipio,
+  gasolinaPctPorMunicipio,
   htmlCelulaValorMunicipioEstado,
+  htmlLinhasMunicipiosEstadoDieselPct,
+  htmlLinhasMunicipiosEstadoEletricosPct,
+  htmlLinhasMunicipiosEstadoFlexPct,
+  htmlLinhasMunicipiosEstadoGasolinaPct,
+  htmlLinhasMunicipiosEstadoIdadeMedia,
+  htmlLinhasMunicipiosEstadoTipoPct,
   htmlNomeMunicipioLugar,
+  INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT,
+  INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT,
+  INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT,
+  INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT,
+  INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA,
+  INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT,
   infoOrdemMunicipiosEstado,
+  idadeMediaPorMunicipio,
   larguraBarraMunicipioEstado,
   lerBuscaMunicipiosLugar,
+  lerDirecaoValorIndicadorMunicipiosLugar,
+  lerIndicadorMunicipiosLugar,
+  lerTipoMunicipiosLugar,
   atalhoCompararTopMunicipios,
   botaoCidadeAleatoriaTabela,
   botaoSortearDueloMunicipiosTabela,
   limiteInicialMunicipios,
-  mapaPosicoesOficiaisMunicipios,
+  rotuloBotaoMaisMunicipios,
+  rotuloColunaTipoPctMunicipiosLugar,
+  mapaPosicoesAtivasMunicipios,
+  maxLiderDieselPctMunicipios,
+  maxLiderEletricosPctMunicipios,
+  maxLiderFlexPctMunicipios,
+  maxLiderGasolinaPctMunicipios,
+  maxLiderIdadeMediaMunicipios,
   maxLiderOrdenacaoMunicipios,
+  maxLiderTipoPctMunicipios,
   nomeArquivoCsvMunicipiosEstado,
+  opcoesSeletorOrdemMunicipiosEstado,
   prepararMunicipiosEstado,
+  prepararMunicipiosEstadoDieselPct,
+  prepararMunicipiosEstadoEletricosPct,
+  prepararMunicipiosEstadoFlexPct,
+  prepararMunicipiosEstadoGasolinaPct,
+  prepararMunicipiosEstadoIdadeMedia,
+  prepararMunicipiosEstadoTipoPct,
   proximoLimiteMunicipios,
   resumirMunicipiosEstado,
+  ROTULO_COLUNA_DIESEL_PCT_MUNICIPIOS_LUGAR,
+  ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR,
+  ROTULO_COLUNA_FLEX_PCT_MUNICIPIOS_LUGAR,
+  ROTULO_COLUNA_GASOLINA_PCT_MUNICIPIOS_LUGAR,
+  ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR,
   rotuloTodasUfs,
   lerOrdMunicipiosLugar,
   sincronizarUrlMunicipiosLugar,
   sortearDueloMunicipiosTabela,
   sortearMunicipioTabela,
   textoContagemMunicipios,
+  tipoPctPorMunicipio,
   ufsOrdenadas,
 } from "./municipios-estado";
 import type {
   EscopoUrlMunicipiosLugar,
+  IndicadorMunicipiosLugar,
   OrdemMunicipiosEstado,
   ResumoMunicipiosEstado,
 } from "./municipios-estado";
@@ -186,24 +249,46 @@ import {
   ligarInteracaoGrafico,
 } from "./grafico-interativo";
 import { marcasEixo } from "./municipio-historico";
+import { montarExclusivos } from "./exclusivos";
+import { rankingCidadesExclusivos } from "./exclusivos-cidades-ranking";
 import {
-  exclusivosDoLugar,
-  renderizarSecoesExclusivosLugar,
-} from "./exclusivos";
+  agregarEstadosRankingExclusivos,
+  aplicarPosicoesRankingExclusivosEstado,
+  calcularPosicaoRankingExclusivosEstado,
+  htmlExclusivosEstado,
+  ID_EXCLUSIVOS_ESTADO,
+  ligarExclusivosEstado,
+  rankingExclusivosEstado,
+  somarUnidadesExclusivosEstado,
+  type PosicoesRankingExclusivosEstado,
+} from "./estado-exclusivos";
+import {
+  agregarRegioesRankingExclusivos,
+  aplicarPosicoesRankingExclusivosRegiao,
+  calcularPosicaoRankingExclusivosRegiao,
+  htmlExclusivosRegiao,
+  ID_EXCLUSIVOS_REGIAO,
+  ligarExclusivosRegiao,
+  rankingExclusivosRegiao,
+  somarUnidadesExclusivosRegiao,
+  type PosicoesRankingExclusivosRegiao,
+} from "./regiao-exclusivos";
 import {
   carregarIndice,
+  carregarMarca,
   carregarUfMM,
   razaoParticipacao,
   somarPorMarca,
   textoRazao,
 } from "./mm";
-import type { FrotaLugarMM, IndiceMM } from "./mm";
+import type { ArquivoMarca, FrotaLugarMM, IndiceMM } from "./mm";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { pct } from "./municipio-mm";
 import { linkCompararTopMM } from "./ranking-mm";
 import {
   carregarMetaDim,
   carregarNacionalDim,
+  carregarUfDim,
   csvPerfilFrota,
   decodificarDimensoes,
   idadeMediaAnos,
@@ -213,7 +298,9 @@ import {
   soma,
 } from "./dim";
 import type { DimensoesMunicipio, MetaDim } from "./dim";
+import type { DirecaoOrdUrl } from "./ordenacao-url";
 import {
+  classesLinhaDim,
   htmlAmostraCor,
   htmlCabecalhoExplorar,
   htmlCelulaExplorarDimensao,
@@ -239,6 +326,71 @@ import {
 } from "./regiao-aleatoria";
 
 let renderAtual = 0;
+
+/**
+ * Slugs temáticos de `#/estado/<uf>/<tema>` e `#/regiao/<slug>/<tema>`
+ * (espelham as páginas estáticas de SEO + seções exclusivos/histórico).
+ */
+export type TemaLugar =
+  | "combustivel"
+  | "cores"
+  | "ano-fabricacao"
+  | "tipos-de-veiculos"
+  | "marcas"
+  | "modelos"
+  | "exclusivos"
+  | "historico";
+
+/**
+ * Tema da sub-rota `#/estado/<uf>/<tema>` ou `#/regiao/<slug>/<tema>`, ou
+ * `null` sem tema (e fora dessas páginas). Case-insensitive; aceita
+ * aliases amigáveis (`idade`, `combustiveis`, …) e devolve sempre o slug
+ * canônico. Query é ignorada no caminho.
+ */
+export function temaRotaLugar(hash: string): TemaLugar | null {
+  return extrairTemaEstado(hash) ?? extrairTemaRegiao(hash);
+}
+
+/**
+ * Id da seção na página de estado/região para o tema (alvo de
+ * `scrollIntoView`). Combustível → início de `#lug-cor-combustivel`;
+ * cores → sub-bloco `#lug-cores` (fallback para a seção pai no scroll);
+ * marcas e modelos compartilham o painel `#lug-marcas`; exclusivos →
+ * `#exclusivos-estado` / `#exclusivos-regiao`; histórico → `#lug-evolucao`.
+ */
+export function idSecaoTemaLugar(
+  tema: TemaLugar,
+  escopo: "estado" | "regiao" = "estado",
+): string {
+  switch (tema) {
+    case "combustivel":
+      return "lug-cor-combustivel";
+    case "cores":
+      return "lug-cores";
+    case "ano-fabricacao":
+      return "lug-ano-potencia";
+    case "tipos-de-veiculos":
+      return "lug-tipos";
+    case "marcas":
+    case "modelos":
+      return "lug-marcas";
+    case "exclusivos":
+      return escopo === "regiao" ? ID_EXCLUSIVOS_REGIAO : ID_EXCLUSIVOS_ESTADO;
+    case "historico":
+      return "lug-evolucao";
+  }
+}
+
+/**
+ * Temas cuja âncora fica abaixo da lista completa de municípios.
+ * No mobile, essa lista vira cartões e cresce ~2kpx após o 1º paint —
+ * o auto-scroll inicial precisa de uma 2ª passagem.
+ */
+export function temaComAncoraAbaixoDaListaMunicipios(
+  tema: TemaLugar | null,
+): boolean {
+  return tema === "historico";
+}
 
 const umaCasa = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
@@ -287,7 +439,7 @@ function painelLugar(
   aberto = false,
 ): string {
   return (
-    `<details class="lug-painel mun-secao-alvo" id="${esc(id)}"${aberto ? " open" : ""}>` +
+    `<details class="lug-painel lug-painel-ux mun-secao-alvo" id="${esc(id)}"${aberto ? " open" : ""}>` +
     `<summary class="lug-painel-sumario">` +
     `<span class="lug-painel-titulo">${esc(titulo)}</span>` +
     (resumo ? `<span class="lug-painel-resumo">${esc(resumo)}</span>` : "") +
@@ -332,16 +484,25 @@ function secaoHeroLugar(
 ): string {
   const { dados, lugar, agregado, brasil } = c;
   const tipos = ordenarTipos(dados.meta.tipos);
-  const breadcrumb =
+  const temaAtivo = temaRotaLugar(window.location.hash);
+  const orientacao =
     lugar.tipo === "estado"
-      ? htmlBreadcrumbEstado(lugar.chave, lugar.nome)
-      : htmlBreadcrumbRegiao(lugar.chave, lugar.nome);
+      ? htmlOrientacaoEstado(lugar.chave, lugar.nome, temaAtivo)
+      : htmlOrientacaoRegiao(lugar.chave, lugar.nome, temaAtivo);
   const acoes =
     lugar.tipo === "estado"
       ? htmlAcoesRapidasEstado(lugar.chave, lugar.nome, extrasAcoes)
       : htmlAcoesRapidasRegiao(lugar.chave, lugar.nome, extrasAcoes);
+  const regiaoEstado = lugar.tipo === "estado" ? regiaoDaUf(lugar.chave) : null;
+  const tituloHtml =
+    lugar.tipo === "estado"
+      ? `${esc(lugar.nome)} <span class="lug-hero-uf">${esc(lugar.chave)}</span>`
+      : esc(titulo);
   const meta =
     `<p class="municipio-sub mun-hero-meta lug-hero-meta">` +
+    (regiaoEstado
+      ? `<span class="lug-hero-regiao">${esc(regiaoEstado.nome)}</span>`
+      : "") +
     `<span class="sub-info">${formatarInteiro(agregado.municipios)} municípios` +
     (lugar.tipo === "regiao" ? ` · ${lugar.ufs.length} estados` : "") +
     `</span>` +
@@ -349,24 +510,28 @@ function secaoHeroLugar(
     `<span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))} (SENATRAN)</span>` +
     `</p>`;
   return (
-    `<header class="municipio-cabecalho mun-hero lug-hero">` +
-    breadcrumb +
+    `<header class="municipio-cabecalho mun-hero lug-hero lug-hero-kpis-moderno">` +
+    orientacao +
     `<div class="mun-hero-topo lug-hero-topo">` +
     `<div class="mun-hero-identidade lug-hero-identidade">` +
-    `<h1 class="municipio-titulo">${esc(titulo)}</h1>` +
+    `<h1 class="municipio-titulo">${tituloHtml}</h1>` +
     meta +
     `</div>` +
     acoes +
     `</div>` +
+    `<div class="lug-kpis-ux">` +
     htmlKpisTerritorio(agregado, brasil, dados.frota.colunas, tipos) +
-    htmlNavSecoesTerritorio(lugar.tipo === "estado" ? "estado" : "regiao") +
+    `</div>` +
     (lugar.tipo === "estado" || lugar.tipo === "regiao"
       ? htmlNavPillsTerritorio(
           { tipo: lugar.tipo, chave: lugar.chave },
           dados.meta.ufs,
+          temaAtivo,
         )
       : "") +
-    `</header>`
+    `</header>` +
+    // Fora do <header>: sticky só funciona no bloco contendo (.pagina).
+    htmlNavSecoesTerritorio(lugar.tipo === "estado" ? "estado" : "regiao")
   );
 }
 
@@ -704,18 +869,35 @@ function seletorOrdemTipos(ordem: EstadoOrdemTiposLugar): string {
   );
 }
 
+/**
+ * Quantas linhas da tabela `lug-tipos` ficam visíveis antes do controle
+ * “Mostrar todos os N tipos” (mesmo limite da ficha de município).
+ */
+export const LIMITE_TIPOS_TABELA_LUGAR = 8;
+
+/** Rótulo do botão recolhido: revela o restante da tabela de tipos. */
+export function rotuloMostrarTodosTiposLugar(total: number): string {
+  return `Mostrar todos os ${formatarInteiro(total)} tipos`;
+}
+
+/** Rótulo do botão expandido: volta ao topo limitado. */
+export const ROTULO_RECOLHER_TIPOS_LUGAR = "Mostrar menos tipos";
+
 function corpoTabelaTiposLugar(
   linhas: readonly LinhaTipo[],
   escopoTipo: { uf: string } | { regiao: string },
+  /** Índice a partir do qual a linha recebe `lug-tipo-extra` (cauda). */
+  inicioExtra: number = Number.POSITIVE_INFINITY,
 ): string {
   const max = Math.max(0, ...linhas.flatMap((l) => [l.pct ?? 0, l.pctBr ?? 0]));
   return linhas
-    .map((l) => {
+    .map((l, i) => {
       const dif = razaoVsBrasilTipo(l);
       const href = hrefRankingTipoVeiculo(l.coluna, escopoTipo);
       const title = `Ver ranking de municípios por ${l.rotulo}`;
+      const extra = i >= inicioExtra ? ' class="lug-tipo-extra"' : "";
       return (
-        `<tr><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
+        `<tr${extra}><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
         `<td class="num">${formatarInteiro(l.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pctTxt(l.pct)}</td>` +
         `<td class="num" data-rotulo="% no Brasil">${pctTxt(l.pctBr)}</td>` +
@@ -727,14 +909,32 @@ function corpoTabelaTiposLugar(
     .join("");
 }
 
-function tabelaTiposLugarHtml(
+/**
+ * Tabela Tipos de veículo com divulgação progressiva (8 linhas + cauda).
+ * Todas as linhas ficam no HTML; a cauda some via CSS até expandir.
+ */
+export function tabelaTiposLugarHtml(
   linhas: readonly LinhaTipo[],
   ordem: EstadoOrdemTiposLugar,
   total: number,
   escopoTipo: { uf: string } | { regiao: string },
+  expandido = false,
 ): string {
   const ordenadas = ordenarLinhasTiposLugar(linhas, ordem);
+  const temCauda = ordenadas.length > LIMITE_TIPOS_TABELA_LUGAR;
+  const inicioExtra = temCauda
+    ? LIMITE_TIPOS_TABELA_LUGAR
+    : Number.POSITIVE_INFINITY;
+  const expandAttr = expandido ? "true" : "false";
+  const botao = temCauda
+    ? `<button type="button" class="lug-tipos-mais" data-lug-tipos-mais ` +
+      `aria-expanded="${expandAttr}" ` +
+      `data-lug-tipos-total="${ordenadas.length}">` +
+      `${esc(expandido ? ROTULO_RECOLHER_TIPOS_LUGAR : rotuloMostrarTodosTiposLugar(ordenadas.length))}` +
+      `</button>`
+    : "";
   return (
+    `<div class="lug-tipos-tabela" data-lug-tipos-expandido="${expandAttr}">` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes lug-tipos">` +
     `<thead><tr>` +
     botaoOrdemTipos("tipo", ordem, "Tipo", false) +
@@ -744,10 +944,30 @@ function tabelaTiposLugarHtml(
     botaoOrdemTipos("vsBr", ordem, "vs. Brasil") +
     `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
     `</tr></thead>` +
-    `<tbody>${corpoTabelaTiposLugar(ordenadas, escopoTipo)}</tbody>` +
+    `<tbody>${corpoTabelaTiposLugar(ordenadas, escopoTipo, inicioExtra)}</tbody>` +
     `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(total)}</td><td class="num">100%</td><td class="num">100%</td><td></td><td></td></tr></tfoot>` +
-    `</table></div>`
+    `</table></div>` +
+    botao +
+    `</div>`
   );
+}
+
+/**
+ * Atualiza wrapper + botão após clique em Mostrar todos / Mostrar menos.
+ * Espelha o fluxo da ficha de município (sem redesenhar a tabela).
+ */
+export function sincronizarExpansaoTiposLugar(
+  wrap: HTMLElement,
+  botao: HTMLButtonElement,
+  expandido: boolean,
+): void {
+  const attr = expandido ? "true" : "false";
+  wrap.setAttribute("data-lug-tipos-expandido", attr);
+  botao.setAttribute("aria-expanded", attr);
+  const n = Number(botao.getAttribute("data-lug-tipos-total") || "0");
+  botao.textContent = expandido
+    ? ROTULO_RECOLHER_TIPOS_LUGAR
+    : rotuloMostrarTodosTiposLugar(n);
 }
 
 function secaoTipos(c: Contexto): string {
@@ -795,6 +1015,7 @@ function ligarOrdenacaoTipos(container: HTMLElement, c: Contexto): void {
   const escopoTipo =
     lugar.tipo === "estado" ? { uf: lugar.chave } : { regiao: lugar.chave };
   let ordem: EstadoOrdemTiposLugar = { ...ORDEM_PADRAO_TIPOS_LUGAR };
+  let tiposExpandido = false;
 
   const redesenhar = (manterFoco?: string) => {
     const area = secao.querySelector<HTMLElement>("[data-lug-tipos]");
@@ -804,6 +1025,7 @@ function ligarOrdenacaoTipos(container: HTMLElement, c: Contexto): void {
         ordem,
         c.agregado.total,
         escopoTipo,
+        tiposExpandido,
       );
     }
     const sel = secao.querySelector<HTMLSelectElement>(".lug-tipos-ordem");
@@ -827,6 +1049,13 @@ function ligarOrdenacaoTipos(container: HTMLElement, c: Contexto): void {
         }),
         csvTiposLugar(ordenarLinhasTiposLugar(base, ordem)),
       );
+      return;
+    }
+    const mais = t?.closest?.("[data-lug-tipos-mais]");
+    if (mais instanceof HTMLButtonElement) {
+      tiposExpandido = !tiposExpandido;
+      const wrap = mais.closest<HTMLElement>(".lug-tipos-tabela");
+      if (wrap) sincronizarExpansaoTiposLugar(wrap, mais, tiposExpandido);
       return;
     }
     const b = t?.closest?.(".lug-tipos-ordenar");
@@ -880,11 +1109,12 @@ function tabelaMunicipios(
 
 function botaoOrdemMun(
   ordem: OrdemMunicipiosEstado,
-  atual: OrdemMunicipiosEstado,
+  /** Coluna clássica ativa; `null` = indicador especial (nenhuma clássica). */
+  atual: OrdemMunicipiosEstado | null,
   rotulo: string,
   numerico = true,
 ): string {
-  const ativo = ordem === atual;
+  const ativo = atual !== null && ordem === atual;
   const info = infoOrdemMunicipiosEstado(ordem);
   const aria = ativo ? (info.crescente ? "ascending" : "descending") : "none";
   return (
@@ -897,14 +1127,36 @@ function botaoOrdemMun(
   );
 }
 
-function seletorOrdemMun(ordem: OrdemMunicipiosEstado): string {
+function seletorOrdemMun(
+  valorSelecionado: string,
+  incluirIndicadoresDim: boolean,
+  tipoPctSlug?: string | null,
+): string {
   return (
     `<label class="controle br-ordem-seletor lug-mun-ordem-seletor"><span>Ordenar municípios por</span><select class="lug-mun-ordem">` +
-    ORDENS_MUNICIPIOS_ESTADO.map(
-      (o) =>
-        `<option value="${o.valor}"${o.valor === ordem ? " selected" : ""}>${esc(o.rotulo)}</option>`,
-    ).join("") +
+    opcoesSeletorOrdemMunicipiosEstado(incluirIndicadoresDim, tipoPctSlug)
+      .map(
+        (o) =>
+          `<option value="${esc(o.valor)}"${o.valor === valorSelecionado ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+      )
+      .join("") +
     `</select></label>`
+  );
+}
+
+/** Cabeçalho de coluna de indicador especial (`idade-media` / pct). */
+function botaoOrdemMunIndicador(
+  indicador: IndicadorMunicipiosLugar,
+  rotulo: string,
+  direcao: DirecaoOrdUrl,
+): string {
+  const crescente = direcao === "asc";
+  const aria = ariaSortMunicipiosEstadoComIndicador("indicador", direcao);
+  return (
+    `<th scope="col" class="num" aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar lug-mun-ordenar ativo" data-ordem="${esc(indicador)}" aria-description="Ordenável">${esc(rotulo)}` +
+    ` <span aria-hidden="true">${crescente ? "▲" : "▼"}</span>` +
+    `</button></th>`
   );
 }
 
@@ -988,6 +1240,91 @@ function tabelaMunicipiosEstadoHtml(
   );
 }
 
+/** Tabela com coluna de indicador especial ativa (`?indicador=`). */
+function tabelaMunicipiosEstadoIndicadorHtml(
+  indicador: IndicadorMunicipiosLugar,
+  linhas: MunicipioLugar[],
+  direcao: DirecaoOrdUrl,
+  posicoes: ReadonlyMap<string, number>,
+  valores: ReadonlyMap<string, number | null>,
+  maxLider: number,
+  mostrarUf: boolean,
+  tipoPctSlug?: string | null,
+): string {
+  // Nenhuma coluna clássica ativa — só o indicador carrega aria-sort ≠ none.
+  const rotuloColuna =
+    indicador === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT && tipoPctSlug
+      ? rotuloColunaTipoPctMunicipiosLugar(tipoPctSlug)
+      : indicador === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT
+        ? ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR
+        : indicador === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT
+          ? ROTULO_COLUNA_DIESEL_PCT_MUNICIPIOS_LUGAR
+          : indicador === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT
+            ? ROTULO_COLUNA_FLEX_PCT_MUNICIPIOS_LUGAR
+            : indicador === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT
+              ? ROTULO_COLUNA_GASOLINA_PCT_MUNICIPIOS_LUGAR
+              : ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR;
+  const corpo =
+    indicador === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT && tipoPctSlug
+      ? htmlLinhasMunicipiosEstadoTipoPct(
+          linhas,
+          posicoes,
+          valores,
+          maxLider,
+          mostrarUf,
+          rotuloColuna,
+        )
+      : indicador === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT
+        ? htmlLinhasMunicipiosEstadoEletricosPct(
+            linhas,
+            posicoes,
+            valores,
+            maxLider,
+            mostrarUf,
+          )
+        : indicador === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT
+          ? htmlLinhasMunicipiosEstadoDieselPct(
+              linhas,
+              posicoes,
+              valores,
+              maxLider,
+              mostrarUf,
+            )
+          : indicador === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT
+            ? htmlLinhasMunicipiosEstadoFlexPct(
+                linhas,
+                posicoes,
+                valores,
+                maxLider,
+                mostrarUf,
+              )
+            : indicador === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT
+              ? htmlLinhasMunicipiosEstadoGasolinaPct(
+                  linhas,
+                  posicoes,
+                  valores,
+                  maxLider,
+                  mostrarUf,
+                )
+              : htmlLinhasMunicipiosEstadoIdadeMedia(
+                  linhas,
+                  posicoes,
+                  valores,
+                  maxLider,
+                  mostrarUf,
+                );
+  return (
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes lug-tabela-municipios">` +
+    `<thead><tr>` +
+    botaoOrdemMun("nome", null, "Município", false) +
+    botaoOrdemMunIndicador(indicador, rotuloColuna, direcao) +
+    botaoOrdemMun("total", null, "Frota total") +
+    botaoOrdemMun("porMil", null, "Por 1.000 hab.") +
+    botaoOrdemMun("populacao", null, "População") +
+    `</tr></thead><tbody>${corpo}</tbody></table></div>`
+  );
+}
+
 /** Escopo da tabela completa: um estado ou uma região (com filtro de UF). */
 export type EscopoTabelaMunicipios =
   | { tipo: "estado"; uf: string }
@@ -1000,6 +1337,31 @@ interface EstadoTabelaMun {
   /** Só municípios favoritos deste estado/região (local; não vai na URL). */
   somenteFavoritas: boolean;
   ordem: OrdemMunicipiosEstado;
+  /**
+   * `idade-media` / `eletricos-pct` / `diesel-pct` / `flex-pct` /
+   * `gasolina-pct` / `tipo-pct` em `#/estado/<UF>` (`?indicador=`).
+   * Null = modo clássico (frota / …).
+   */
+  indicador: IndicadorMunicipiosLugar | null;
+  /** Slug `?tipo=` quando `indicador=tipo-pct` (`automovel`, …). */
+  tipoPct: string | null;
+  /** Direção de `ord=valor-*` com indicador especial. */
+  direcaoValor: DirecaoOrdUrl;
+  /** Idades por código IBGE; null = ainda não carregou. */
+  idades: Map<string, number | null> | null;
+  /** % elétricos/híbridos por código IBGE; null = ainda não carregou. */
+  eletricosPct: Map<string, number | null> | null;
+  /** % diesel por código IBGE; null = ainda não carregou. */
+  dieselPct: Map<string, number | null> | null;
+  /** % flex (`alcool-gasolina`) por código IBGE; null = ainda não carregou. */
+  flexPct: Map<string, number | null> | null;
+  /** % gasolina pura (`gasolina`) por código IBGE; null = ainda não carregou. */
+  gasolinaPct: Map<string, number | null> | null;
+  /** % do tipo SENATRAN na frota por código IBGE; null = ainda não calculou. */
+  tipoPctMapa: Map<string, number | null> | null;
+  /** Lazy-load compartilhado de `dim/uf/<UF>.json` (idade + combustível). */
+  carregandoDim: boolean;
+  erroDim: boolean;
   limite: number;
 }
 
@@ -1066,45 +1428,171 @@ export function montarTabelaMunicipiosEstado(
   el: HTMLElement,
   lista: MunicipioLugar[],
   escopo: EscopoTabelaMunicipios,
+  frota?: Pick<Frota, "colunas" | "municipios">,
 ): void {
   const controles = controlesListaMunicipiosVisiveis(lista.length);
   const mostrarUf = escopo.tipo === "regiao";
   const ufsRegiao = escopo.tipo === "regiao" ? escopo.ufs : [];
   const frotaTotalEscopo = lista.reduce((s, m) => s + m.total, 0);
   const totalMunicipiosEscopo = lista.length;
-  /** `#N` oficial por frota total no escopo — nunca renumerado ao filtrar. */
-  const posicoesOficiais = mapaPosicoesOficiaisMunicipios(lista);
   const setFav = new Set(lerFavoritos());
   const qtdFavNoLugar = contarFavoritasNoLugar(lista, setFav);
   const escopoUrl: EscopoUrlMunicipiosLugar =
     escopo.tipo === "estado"
       ? { tipo: "estado", uf: escopo.uf }
       : { tipo: "regiao", slug: escopo.slug };
+  const incluirIndicadoresDim = escopo.tipo === "estado";
   const hashInicial = window.location.hash;
-  // Carregamento inicial: ?q= e ?ord= da tabela principal de municípios.
+  const indicadorInicial = incluirIndicadoresDim
+    ? lerIndicadorMunicipiosLugar(hashInicial)
+    : null;
+  const tipoPctInicial =
+    indicadorInicial === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT
+      ? lerTipoMunicipiosLugar(hashInicial)
+      : null;
+  // Carregamento inicial: ?q=,
+  // ?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|gasolina-pct|
+  // tipo-pct (+ ?tipo=) e ?ord=.
   const estado: EstadoTabelaMun = {
     texto: lerBuscaMunicipiosLugar(hashInicial),
     uf: "",
     porte: "",
     somenteFavoritas: false,
-    ordem: lerOrdMunicipiosLugar(hashInicial),
+    ordem: indicadorInicial ? "total" : lerOrdMunicipiosLugar(hashInicial),
+    indicador: indicadorInicial,
+    tipoPct: tipoPctInicial,
+    direcaoValor: lerDirecaoValorIndicadorMunicipiosLugar(hashInicial),
+    idades: null,
+    eletricosPct: null,
+    dieselPct: null,
+    flexPct: null,
+    gasolinaPct: null,
+    tipoPctMapa:
+      tipoPctInicial && frota
+        ? tipoPctPorMunicipio(frota, tipoPctInicial)
+        : null,
+    carregandoDim: false,
+    erroDim: false,
     limite: limiteInicialMunicipios(lista.length),
   };
   const incluirUfNaBusca = escopo.tipo === "regiao";
   const rotuloBusca = incluirUfNaBusca
     ? "Filtrar município ou UF"
     : "Filtrar município";
-  const filtradosAgora = () =>
-    prepararMunicipiosEstado(
+  const favoritasAtivas = () =>
+    estado.somenteFavoritas && qtdFavNoLugar > 0 ? setFav : undefined;
+  const mapaIndicadorAtivo = (): Map<string, number | null> | null => {
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA)
+      return estado.idades;
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT)
+      return estado.eletricosPct;
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT)
+      return estado.dieselPct;
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT)
+      return estado.flexPct;
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT)
+      return estado.gasolinaPct;
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT)
+      return estado.tipoPctMapa;
+    return null;
+  };
+  const filtradosAgora = () => {
+    const mapa = mapaIndicadorAtivo();
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA && mapa) {
+      return prepararMunicipiosEstadoIdadeMedia(
+        lista,
+        estado.texto,
+        mapa,
+        estado.direcaoValor === "asc",
+        estado.uf || null,
+        estado.porte || null,
+        favoritasAtivas(),
+        incluirUfNaBusca,
+      );
+    }
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT && mapa) {
+      return prepararMunicipiosEstadoEletricosPct(
+        lista,
+        estado.texto,
+        mapa,
+        estado.direcaoValor === "asc",
+        estado.uf || null,
+        estado.porte || null,
+        favoritasAtivas(),
+        incluirUfNaBusca,
+      );
+    }
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT && mapa) {
+      return prepararMunicipiosEstadoDieselPct(
+        lista,
+        estado.texto,
+        mapa,
+        estado.direcaoValor === "asc",
+        estado.uf || null,
+        estado.porte || null,
+        favoritasAtivas(),
+        incluirUfNaBusca,
+      );
+    }
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT && mapa) {
+      return prepararMunicipiosEstadoFlexPct(
+        lista,
+        estado.texto,
+        mapa,
+        estado.direcaoValor === "asc",
+        estado.uf || null,
+        estado.porte || null,
+        favoritasAtivas(),
+        incluirUfNaBusca,
+      );
+    }
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT && mapa) {
+      return prepararMunicipiosEstadoGasolinaPct(
+        lista,
+        estado.texto,
+        mapa,
+        estado.direcaoValor === "asc",
+        estado.uf || null,
+        estado.porte || null,
+        favoritasAtivas(),
+        incluirUfNaBusca,
+      );
+    }
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT && mapa) {
+      return prepararMunicipiosEstadoTipoPct(
+        lista,
+        estado.texto,
+        mapa,
+        estado.direcaoValor === "asc",
+        estado.uf || null,
+        estado.porte || null,
+        favoritasAtivas(),
+        incluirUfNaBusca,
+      );
+    }
+    return prepararMunicipiosEstado(
       lista,
       estado.texto,
       estado.ordem,
       null,
       estado.uf || null,
       estado.porte || null,
-      estado.somenteFavoritas && qtdFavNoLugar > 0 ? setFav : undefined,
+      favoritasAtivas(),
       incluirUfNaBusca,
     );
+  };
+  /** `#N` na ordenação ativa no escopo completo — não renumerado ao filtrar/paginar. */
+  const posicoesAtivasAgora = () => {
+    const mapa = mapaIndicadorAtivo();
+    if (estado.indicador && mapa) {
+      return mapaPosicoesAtivasMunicipios(lista, {
+        valores: mapa,
+        crescente: estado.direcaoValor === "asc",
+      });
+    }
+    return mapaPosicoesAtivasMunicipios(lista, { ordem: estado.ordem });
+  };
+  const valorSeletor = () => estado.indicador ?? estado.ordem;
   const escopoCsv =
     escopo.tipo === "estado"
       ? { tipo: "estado" as const, uf: escopo.uf }
@@ -1124,7 +1612,7 @@ export function montarTabelaMunicipiosEstado(
         `</div>` +
         (mostrarUf ? seletorUfRegiao(ufsRegiao, estado.uf) : "") +
         seletorPorteMun(estado.porte) +
-        seletorOrdemMun(estado.ordem) +
+        seletorOrdemMun(valorSeletor(), incluirIndicadoresDim, estado.tipoPct) +
         (qtdFavNoLugar > 0
           ? `<label class="rm-favoritas"><input type="checkbox" data-lug-favoritas /> Só favoritas (${formatarInteiro(qtdFavNoLugar)})</label>`
           : "") +
@@ -1137,7 +1625,7 @@ export function montarTabelaMunicipiosEstado(
     (controles.mostrarMais
       ? `<button type="button" class="botao-mais lug-mun-mais" hidden>Mostrar mais</button>`
       : "") +
-    `<p class="nota">Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado/região (não muda ao filtrar). Para ordenar, clique no título de uma coluna` +
+    `<p class="nota lug-mun-nota">Clique no município para abrir a página dele. O #N é a posição na ordenação ativa no estado/região (não muda ao filtrar ou paginar). Para ordenar, clique no título de uma coluna` +
     (controles.busca ? " ou use o seletor" : "") +
     `. A mini-barra compara com o líder da ordenação ativa. Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.</p></section>`;
 
@@ -1152,8 +1640,209 @@ export function montarTabelaMunicipiosEstado(
   const acoes = el.querySelector<HTMLElement>(".lug-mun-acoes")!;
   const area = el.querySelector<HTMLElement>(".lug-mun-tabela")!;
   const mais = el.querySelector<HTMLButtonElement>(".lug-mun-mais");
+  const notaEl = el.querySelector<HTMLElement>(".lug-mun-nota");
+
+  let cargaDimSeq = 0;
+
+  /** SEO de `#/estado/<UF>?indicador=` / `?ord=` após replaceState (sem hashchange). */
+  const sincronizarSeoEstado = () => {
+    if (escopo.tipo !== "estado") return;
+    aplicarMetaSeo(
+      metaDocumentEstado(escopo.uf, { hash: window.location.hash }),
+    );
+  };
+
+  const sincronizarUrl = () => {
+    if (estado.indicador) {
+      sincronizarUrlMunicipiosLugar(escopoUrl, estado.texto, {
+        indicador: estado.indicador,
+        direcaoValor: estado.direcaoValor,
+        tipo:
+          estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT
+            ? estado.tipoPct
+            : null,
+      });
+      return;
+    }
+    sincronizarUrlMunicipiosLugar(escopoUrl, estado.texto, {
+      ord: estado.ordem,
+      indicador: null,
+    });
+  };
+
+  const mapaProntoParaIndicador = (ind: IndicadorMunicipiosLugar): boolean => {
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA)
+      return estado.idades !== null;
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT)
+      return estado.eletricosPct !== null;
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT)
+      return estado.dieselPct !== null;
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT)
+      return estado.flexPct !== null;
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT)
+      return estado.gasolinaPct !== null;
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT)
+      return estado.tipoPctMapa !== null;
+    return false;
+  };
+
+  const garantirDimIndicador = () => {
+    if (
+      !estado.indicador ||
+      escopo.tipo !== "estado" ||
+      mapaProntoParaIndicador(estado.indicador) ||
+      estado.carregandoDim
+    ) {
+      return;
+    }
+    // tipo-pct usa a frota já carregada — sem lazy-load de dim/uf.
+    if (estado.indicador === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT) {
+      if (frota && estado.tipoPct) {
+        estado.tipoPctMapa = tipoPctPorMunicipio(frota, estado.tipoPct);
+        resetLimite();
+        redesenhar();
+      }
+      return;
+    }
+    const seq = ++cargaDimSeq;
+    estado.carregandoDim = true;
+    estado.erroDim = false;
+    redesenhar();
+    void Promise.all([carregarMetaDim(), carregarUfDim(escopo.uf)])
+      .then(([meta, ufDim]) => {
+        if (seq !== cargaDimSeq || !el.isConnected) return;
+        estado.idades = idadeMediaPorMunicipio(ufDim, meta);
+        estado.eletricosPct = eletricosPctPorMunicipio(ufDim, meta);
+        estado.dieselPct = dieselPctPorMunicipio(ufDim, meta);
+        estado.flexPct = flexPctPorMunicipio(ufDim, meta);
+        estado.gasolinaPct = gasolinaPctPorMunicipio(ufDim, meta);
+        estado.carregandoDim = false;
+        estado.erroDim = false;
+        resetLimite();
+        redesenhar();
+      })
+      .catch((erro) => {
+        console.error(erro);
+        if (seq !== cargaDimSeq || !el.isConnected) return;
+        estado.carregandoDim = false;
+        estado.erroDim = true;
+        redesenhar();
+      });
+  };
+
+  const notaIndicadorAtivo = (ind: IndicadorMunicipiosLugar): string => {
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT && estado.tipoPct) {
+      const rotulo = rotuloColunaTipoPctMunicipiosLugar(estado.tipoPct);
+      return (
+        "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
+        `${rotulo} na frota a partir das contagens oficiais da SENATRAN por tipo de veículo. ` +
+        `Clique em ${rotulo} para alternar entre maior e menor participação.`
+      );
+    }
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT) {
+      return (
+        "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
+        "% de elétricos e híbridos na frota a partir do combustível informado pela SENATRAN (mesmo grupo do ranking territorial). " +
+        "Clique em % de elétricos e híbridos para alternar entre maior e menor participação."
+      );
+    }
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT) {
+      return (
+        "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
+        "% de veículos a diesel na frota a partir do combustível informado pela SENATRAN (categoria Diesel, slug diesel). " +
+        "Clique em % de diesel para alternar entre maior e menor participação."
+      );
+    }
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT) {
+      return (
+        "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
+        "% de veículos flex na frota a partir do combustível informado pela SENATRAN (categoria Álcool / Gasolina (flex), slug alcool-gasolina). " +
+        "Clique em % de flex para alternar entre maior e menor participação."
+      );
+    }
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT) {
+      return (
+        "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
+        "% de veículos a gasolina pura na frota a partir do combustível informado pela SENATRAN (categoria Gasolina, slug gasolina). " +
+        "Clique em % de gasolina para alternar entre maior e menor participação."
+      );
+    }
+    return (
+      "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa (não muda ao filtrar ou paginar). " +
+      "Idade média da frota em anos a partir do ano de fabricação informado pela SENATRAN (veículos sem ano ficam de fora da média). " +
+      "Clique em Idade média da frota para alternar entre frota mais antiga e mais nova."
+    );
+  };
+
+  const rotuloCarregandoIndicador = (ind: IndicadorMunicipiosLugar): string => {
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT && estado.tipoPct)
+      return `Carregando ${rotuloColunaTipoPctMunicipiosLugar(estado.tipoPct)}…`;
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT)
+      return "Carregando % de elétricos e híbridos…";
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT)
+      return "Carregando % de diesel…";
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT)
+      return "Carregando % de flex…";
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT)
+      return "Carregando % de gasolina…";
+    return "Carregando idade média da frota…";
+  };
+
+  const rotuloErroIndicador = (ind: IndicadorMunicipiosLugar): string => {
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT && estado.tipoPct)
+      return rotuloColunaTipoPctMunicipiosLugar(estado.tipoPct);
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT)
+      return ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR;
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT)
+      return ROTULO_COLUNA_DIESEL_PCT_MUNICIPIOS_LUGAR;
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT)
+      return ROTULO_COLUNA_FLEX_PCT_MUNICIPIOS_LUGAR;
+    if (ind === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT)
+      return ROTULO_COLUNA_GASOLINA_PCT_MUNICIPIOS_LUGAR;
+    return ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR;
+  };
 
   const redesenhar = (manterFoco?: string) => {
+    const indAtivo = estado.indicador;
+    const mapa = mapaIndicadorAtivo();
+    const posicoesAtivas = posicoesAtivasAgora();
+    if (notaEl) {
+      notaEl.textContent = indAtivo
+        ? notaIndicadorAtivo(indAtivo)
+        : "Clique no município para abrir a página dele. O #N é a posição na ordenação ativa no estado/região (não muda ao filtrar ou paginar). Para ordenar, clique no título de uma coluna" +
+          (controles.busca ? " ou use o seletor" : "") +
+          ". A mini-barra compara com o líder da ordenação ativa. Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.";
+    }
+
+    if (indAtivo && estado.carregandoDim && !mapa) {
+      contagem.textContent = rotuloCarregandoIndicador(indAtivo);
+      resumoEl.hidden = true;
+      resumoEl.textContent = "";
+      acoes.hidden = true;
+      acoes.innerHTML = "";
+      area.setAttribute("aria-busy", "true");
+      area.innerHTML = `<div class="lug-mun-idade-carregando">${renderizarSkeletonLista(6)}</div>`;
+      if (mais) mais.hidden = true;
+      if (sel) sel.value = valorSeletor();
+      return;
+    }
+
+    if (indAtivo && estado.erroDim && !mapa) {
+      contagem.textContent = "";
+      resumoEl.hidden = true;
+      acoes.hidden = true;
+      acoes.innerHTML = "";
+      area.removeAttribute("aria-busy");
+      area.innerHTML = markupSecaoErroRede(rotuloErroIndicador(indAtivo));
+      ligarErroRede(area, () => {
+        estado.erroDim = false;
+        garantirDimIndicador();
+      });
+      if (mais) mais.hidden = true;
+      if (sel) sel.value = valorSeletor();
+      return;
+    }
+
     const filtrados = filtradosAgora();
     const filtrando = filtroMunicipiosEstadoAtivo(estado);
     if (estado.limite > filtrados.length) estado.limite = filtrados.length;
@@ -1195,8 +1884,25 @@ export function montarTabelaMunicipiosEstado(
       resumoEl.textContent = "";
       resumoEl.hidden = true;
     }
-    // Mini-barra relativa ao líder da ordenação no escopo completo.
-    const maxLider = maxLiderOrdenacaoMunicipios(lista, estado.ordem);
+    const maxLider =
+      indAtivo === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA && estado.idades
+        ? maxLiderIdadeMediaMunicipios(lista, estado.idades)
+        : indAtivo === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT &&
+            estado.eletricosPct
+          ? maxLiderEletricosPctMunicipios(lista, estado.eletricosPct)
+          : indAtivo === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT &&
+              estado.dieselPct
+            ? maxLiderDieselPctMunicipios(lista, estado.dieselPct)
+            : indAtivo === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT && estado.flexPct
+              ? maxLiderFlexPctMunicipios(lista, estado.flexPct)
+              : indAtivo === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT &&
+                  estado.gasolinaPct
+                ? maxLiderGasolinaPctMunicipios(lista, estado.gasolinaPct)
+                : indAtivo === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT &&
+                    estado.tipoPctMapa
+                  ? maxLiderTipoPctMunicipios(lista, estado.tipoPctMapa)
+                  : maxLiderOrdenacaoMunicipios(lista, estado.ordem);
+    area.removeAttribute("aria-busy");
     if (filtrados.length > 0) {
       const cmp = atalhoCompararTopMunicipios(filtrados);
       const links: string[] = [];
@@ -1213,13 +1919,25 @@ export function montarTabelaMunicipiosEstado(
       );
       acoes.innerHTML = links.join("");
       acoes.hidden = false;
-      area.innerHTML = tabelaMunicipiosEstadoHtml(
-        visiveis,
-        estado.ordem,
-        posicoesOficiais,
-        maxLider,
-        mostrarUf,
-      );
+      area.innerHTML =
+        indAtivo && mapa
+          ? tabelaMunicipiosEstadoIndicadorHtml(
+              indAtivo,
+              visiveis,
+              estado.direcaoValor,
+              posicoesAtivas,
+              mapa,
+              maxLider,
+              mostrarUf,
+              estado.tipoPct,
+            )
+          : tabelaMunicipiosEstadoHtml(
+              visiveis,
+              estado.ordem,
+              posicoesAtivas,
+              maxLider,
+              mostrarUf,
+            );
     } else {
       acoes.innerHTML = filtrando
         ? `<p class="rm-vazio">Nenhum município encontrado. ` +
@@ -1232,21 +1950,20 @@ export function montarTabelaMunicipiosEstado(
     }
     const csvMun = el.querySelector<HTMLButtonElement>("[data-lug-mun-csv]");
     if (csvMun) csvMun.disabled = filtrados.length === 0;
-    if (sel) sel.value = estado.ordem;
+    if (sel) sel.value = valorSeletor();
     if (selUf) selUf.value = estado.uf;
     if (selPorte) selPorte.value = estado.porte;
     if (chkFav) chkFav.checked = estado.somenteFavoritas;
     if (mais) {
-      const prox = proximoLimiteMunicipios(estado.limite, filtrados.length);
-      if (prox === null || filtrados.length === 0) {
+      const rotuloMais = rotuloBotaoMaisMunicipios(
+        estado.limite,
+        filtrados.length,
+      );
+      if (rotuloMais === null) {
         mais.hidden = true;
       } else {
         mais.hidden = false;
-        const restam = filtrados.length - estado.limite;
-        mais.textContent =
-          prox >= filtrados.length
-            ? `Mostrar todos (${formatarInteiro(filtrados.length)})`
-            : `Mostrar mais (${formatarInteiro(restam)} restantes)`;
+        mais.textContent = rotuloMais;
       }
     }
     if (manterFoco)
@@ -1259,10 +1976,41 @@ export function montarTabelaMunicipiosEstado(
     estado.limite = limiteInicialMunicipios(filtradosAgora().length);
   };
 
-  const sincronizarUrl = () =>
-    sincronizarUrlMunicipiosLugar(escopoUrl, estado.texto, {
-      ord: estado.ordem,
-    });
+  const ativarIndicadorEspecial = (
+    indicador: IndicadorMunicipiosLugar,
+    direcao: DirecaoOrdUrl = "desc",
+    tipoSlug?: string | null,
+  ) => {
+    estado.indicador = indicador;
+    estado.direcaoValor = direcao;
+    if (indicador === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT) {
+      estado.tipoPct = tipoSlug ?? estado.tipoPct;
+      if (frota && estado.tipoPct) {
+        estado.tipoPctMapa = tipoPctPorMunicipio(frota, estado.tipoPct);
+      }
+    } else {
+      estado.tipoPct = null;
+    }
+    sincronizarUrl();
+    sincronizarSeoEstado();
+    if (mapaProntoParaIndicador(indicador)) {
+      resetLimite();
+      redesenhar(indicador);
+      return;
+    }
+    garantirDimIndicador();
+  };
+
+  const ativarOrdemClassica = (ordem: OrdemMunicipiosEstado) => {
+    estado.indicador = null;
+    estado.tipoPct = null;
+    estado.ordem = ordem;
+    estado.carregandoDim = false;
+    sincronizarUrl();
+    sincronizarSeoEstado();
+    resetLimite();
+    redesenhar(ordem);
+  };
 
   const limparFiltros = () => {
     estado.texto = "";
@@ -1303,10 +2051,25 @@ export function montarTabelaMunicipiosEstado(
     redesenhar();
   });
   sel?.addEventListener("change", () => {
-    if (!ehOrdemMunicipiosEstado(sel.value)) return;
-    estado.ordem = sel.value;
-    sincronizarUrl();
-    redesenhar();
+    const v = sel.value;
+    if (
+      (v === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA ||
+        v === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT ||
+        v === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT ||
+        v === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT ||
+        v === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT ||
+        v === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT) &&
+      incluirIndicadoresDim
+    ) {
+      ativarIndicadorEspecial(
+        v,
+        "desc",
+        v === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT ? estado.tipoPct : null,
+      );
+      return;
+    }
+    if (!ehOrdemMunicipiosEstado(v)) return;
+    ativarOrdemClassica(v);
   });
   el.addEventListener("click", (ev) => {
     const t = ev.target as Element | null;
@@ -1335,17 +2098,40 @@ export function montarTabelaMunicipiosEstado(
           estado.somenteFavoritas,
           estado.texto,
         ),
-        csvMunicipiosEstado(filtrados, { posicoes: posicoesOficiais }),
+        csvMunicipiosEstado(filtrados, { posicoes: posicoesAtivasAgora() }),
       );
       return;
     }
     const b = t?.closest?.(".lug-mun-ordenar");
     if (b) {
       const v = b.getAttribute("data-ordem") ?? "";
+      if (
+        (v === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA ||
+          v === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT ||
+          v === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT ||
+          v === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT ||
+          v === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT ||
+          v === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT) &&
+        incluirIndicadoresDim
+      ) {
+        if (estado.indicador === v) {
+          // Mesma coluna: inverte direção (asc ↔ desc).
+          ativarIndicadorEspecial(
+            v,
+            estado.direcaoValor === "asc" ? "desc" : "asc",
+            v === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT ? estado.tipoPct : null,
+          );
+        } else {
+          ativarIndicadorEspecial(
+            v,
+            "desc",
+            v === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT ? estado.tipoPct : null,
+          );
+        }
+        return;
+      }
       if (!ehOrdemMunicipiosEstado(v)) return;
-      estado.ordem = v;
-      sincronizarUrl();
-      redesenhar(v);
+      ativarOrdemClassica(v);
       return;
     }
     if (!t?.closest?.(".lug-mun-mais")) return;
@@ -1355,7 +2141,11 @@ export function montarTabelaMunicipiosEstado(
     estado.limite = prox;
     redesenhar();
   });
-  redesenhar();
+  if (estado.indicador) {
+    garantirDimIndicador();
+  } else {
+    redesenhar();
+  }
 }
 
 function linkCompararTopMunicipiosSecao(
@@ -1383,23 +2173,21 @@ function cabecalhoMunicipiosTop(
 /** Cartão compacto de outro estado da região (mesmo visual de porte parecido). */
 function cartaoOutroEstado(e: OutroEstadoRegiao): string {
   const frota = formatarInteiro(e.total);
-  const taxa = e.porMil === null ? "–" : formatarPorMil(e.porMil);
-  return (
-    `<li class="pp-item">` +
-    `<div class="pp-principal">` +
-    `<a class="pp-nome" href="${esc(e.hash)}">${esc(e.nome)} <span class="pp-uf">${esc(e.uf)}</span></a>` +
-    `<a class="pp-comparar" href="${esc(e.hashComparar)}">Comparar</a>` +
-    `</div>` +
-    `<dl class="pp-metas">` +
-    `<div><dt>Frota total</dt><dd>${frota}</dd></div>` +
-    `<div><dt>Veículos/1.000 hab.</dt><dd>${taxa}</dd></div>` +
-    `</dl>` +
-    `</li>`
-  );
+  const metas: { rotulo: string; valor: string }[] = [
+    { rotulo: "População", valor: formatarInteiro(e.populacao) },
+  ];
+  if (e.porMil !== null) {
+    metas.push({
+      rotulo: "Veículos/1.000 hab.",
+      valor: formatarPorMil(e.porMil),
+    });
+  }
+  return htmlCartaoOutroEstadoRegiao(e, frota, metas);
 }
 
 /**
- * Chips de estados vizinhos no ranking nacional por frota.
+ * Cartões de estados vizinhos no ranking nacional por frota
+ * (divulgação progressiva via `htmlSecaoEstadosFrotaParecida`).
  * Só em `#/estado/<uf>` (não na página de região).
  */
 function secaoEstadosFrotaParecida(c: Contexto): string {
@@ -1418,25 +2206,12 @@ function secaoEstadosFrotaParecida(c: Contexto): string {
     nome: r.nome,
     total: r.total,
   }));
-  const r = estadosFrotaParecida(atual, todos);
-  if (!r.vizinhas.length) return "";
-
-  const chips = r.vizinhas
-    .map(
-      (v) =>
-        `<a class="exc-vizinha-chip" href="${esc(hashEstado(v.uf))}">${esc(v.nome)} (${esc(v.uf)}, ${esc(formatarCompacto(v.total))})</a>`,
-    )
-    .join("");
-  const comparar = r.compararSemelhantes
-    ? `<a class="cmp-link-cidade" href="${esc(r.compararSemelhantes)}">Comparar com semelhantes</a>`
-    : "";
-  return (
-    `<section class="secao exc-vizinhas">` +
-    `<h3>Estados de frota parecida</h3>` +
-    `<div class="exc-vizinhas-chips">${chips}</div>` +
-    (comparar ? `<p class="exc-vizinhas-acoes">${comparar}</p>` : "") +
-    `</section>`
-  );
+  return htmlSecaoEstadosFrotaParecida({
+    nomeAtual: atual.nome,
+    ufAtual: atual.uf,
+    totalAtual: atual.total,
+    resultado: estadosFrotaParecida(atual, todos),
+  });
 }
 
 /**
@@ -1487,38 +2262,67 @@ function secaoOutrosEstadosDaRegiao(c: Contexto): string {
 }
 
 /**
- * Chips das outras 4 grandes regiões (frota total desc).
- * Só em `#/regiao/<slug>` — mesmo visual de Estados de frota parecida.
+ * Cartões das outras 4 grandes regiões (frota total desc).
+ * Só em `#/regiao/<slug>` — mesmo visual de cidades/estados parecidos (`pp-*`).
  */
 function secaoOutrasRegioesDoBrasil(c: Contexto): string {
   if (c.lugar.tipo !== "regiao") return "";
   const atualMeta = regiaoPorSlug(c.lugar.chave);
   if (!atualMeta) return "";
 
-  const todas: RegiaoFrota[] = REGIOES.map((reg) => {
-    const ag = agregarLugar(c.dados, reg.ufs);
-    return { slug: reg.slug, nome: reg.nome, total: ag.total };
-  });
+  const agregados = new Map(
+    REGIOES.map((reg) => {
+      const ag = agregarLugar(c.dados, reg.ufs);
+      return [reg.slug, ag] as const;
+    }),
+  );
+  const todas: RegiaoFrota[] = REGIOES.map((reg) => ({
+    slug: reg.slug,
+    nome: reg.nome,
+    total: agregados.get(reg.slug)?.total ?? 0,
+  }));
   const atual = todas.find((reg) => reg.slug === atualMeta.slug);
   if (!atual) return "";
 
   const r = outrasRegioesDoBrasilPorFrota(atual, todas);
   if (!r.outras.length) return "";
 
-  const chips = r.outras
-    .map(
-      (v) =>
-        `<a class="exc-vizinha-chip" href="${esc(hashRegiao(v.slug))}">${esc(v.nome)} (${esc(formatarCompacto(v.total))})</a>`,
-    )
-    .join("");
+  const lista = htmlListaRegioesParecidas(
+    r.outras.map((v) => {
+      const ag = agregados.get(v.slug);
+      const metas: { rotulo: string; valor: string }[] = [];
+      if (ag) {
+        metas.push(
+          { rotulo: "População", valor: formatarInteiro(ag.populacao) },
+          { rotulo: "Municípios", valor: formatarInteiro(ag.municipios) },
+        );
+        const pm = porMil(ag.total, ag.populacao);
+        if (pm !== null) {
+          metas.push({
+            rotulo: "Veículos/1.000 hab.",
+            valor: formatarPorMil(pm),
+          });
+        }
+      }
+      return {
+        slug: v.slug,
+        nome: v.nome,
+        frotaFormatada: formatarCompacto(v.total),
+        metasSecundarias: metas,
+      };
+    }),
+  );
   const comparar = r.compararRegioes
-    ? `<a class="cmp-link-cidade" href="${esc(r.compararRegioes)}">Comparar regiões</a>`
+    ? `<a class="cmp-link-cidade pp-botao-top2" href="${esc(r.compararRegioes)}">Comparar regiões</a>`
     : "";
   return (
-    `<section class="secao exc-vizinhas">` +
-    `<h3>Outras regiões do Brasil</h3>` +
-    `<div class="exc-vizinhas-chips">${chips}</div>` +
-    (comparar ? `<p class="exc-vizinhas-acoes">${comparar}</p>` : "") +
+    `<section class="secao pp-secao rp-secao" aria-labelledby="rp-titulo">` +
+    `<div class="pp-cabecalho">` +
+    `<div class="pp-titulos">` +
+    `<h3 id="rp-titulo">Outras regiões do Brasil</h3>` +
+    `<p class="pp-subtitulo">Ordenadas por frota total</p>` +
+    `</div>${comparar}</div>` +
+    lista +
     `</section>`
   );
 }
@@ -1651,21 +2455,37 @@ function tabelaEstados(
   );
 }
 
+/** Summary do `<details>` com atalhos secundários da lista de estados. */
+const SUMARIO_ESTADOS_MAIS_ATALHOS = "Mais atalhos";
+
+function htmlAtalhosSecundariosEstadosRegiao(ufs: readonly string[]): string {
+  const secundarios = [
+    botaoEstadoAleatorioRegiao(ufs),
+    botaoSortearDueloEstadosRegiao(ufs),
+  ]
+    .filter((s) => !!s && s.trim())
+    .join("");
+  if (!secundarios) return "";
+  return (
+    `<details class="lug-estados-mais rc-mais">` +
+    `<summary>${SUMARIO_ESTADOS_MAIS_ATALHOS}</summary>` +
+    `<div class="lug-estados-mais-corpo">${secundarios}</div>` +
+    `</details>`
+  );
+}
+
 function secaoEstadosRegiao(
   c: Contexto,
   cresc: Map<string, number | null> | null,
   ordem: OrdemEstadosRegiao,
 ): string {
   const linhas = linhasEstadosDoLugar(c);
-  const botaoAleatorio = botaoEstadoAleatorioRegiao(c.lugar.ufs);
-  const botaoDuelo = botaoSortearDueloEstadosRegiao(c.lugar.ufs);
   return (
-    `<div class="lug-estados"><section class="secao"><h3>Estados da região</h3>` +
+    `<div class="lug-estados lug-rc-estados"><section class="secao"><h3>Estados da região</h3>` +
     `<div class="lista-controles lug-estados-controles">` +
     seletorOrdemEstadosRegiao(ordem) +
     linkAtalhoCompararEstados(linhas, ordem, cresc) +
-    botaoAleatorio +
-    botaoDuelo +
+    htmlAtalhosSecundariosEstadosRegiao(c.lugar.ufs) +
     `</div>` +
     `<div data-estados>${tabelaEstados(c, cresc, ordem)}</div>` +
     `<p class="nota">Clique no estado para abrir a página dele. Para ordenar, clique no título de uma coluna ou use o seletor. Crescimento da frota total desde dezembro de 2013.</p></section></div>`
@@ -2185,10 +3005,126 @@ export function somarLugaresMM(lugares: FrotaLugarMM[]): {
   return [...soma].map(([modelo, qtd]) => ({ modelo, qtd }));
 }
 
+/**
+ * Carrega arquivos MM das marcas do catálogo de exclusivos (carros OU motos).
+ * Reusa o cache LRU de `carregarJsonMm` — sem inventar totais.
+ */
+async function carregarArquivosMarcasExclusivasEstado(
+  indice: IndiceMM,
+  categoria: "todas" | "motos-exclusivas",
+): Promise<ArquivoMarca[]> {
+  const montado = montarExclusivos(indice, categoria);
+  const porSlug = new Map(indice.marcas.map((marca) => [marca.slug, marca]));
+  const carregados = await Promise.all(
+    montado.marcas.map(async (m) => {
+      const meta = porSlug.get(m.slug);
+      if (!meta) return null;
+      try {
+        return await carregarMarca(indice, meta.id);
+      } catch (erro) {
+        console.error(erro);
+        return null;
+      }
+    }),
+  );
+  return carregados.filter((a): a is ArquivoMarca => a !== null);
+}
+
+/**
+ * Posições reais do estado no ranking nacional de UFs com exclusivos
+ * (carros ≠ motos). Usa a mesma agregação de `#/exclusivos`
+ * (`rankingCidadesExclusivos` → soma por UF).
+ */
+async function carregarPosicoesRankingExclusivosEstado(
+  dados: Dados,
+  indice: IndiceMM,
+  uf: string,
+  unidadesEstado: { carros: number; motos: number },
+): Promise<PosicoesRankingExclusivosEstado> {
+  const precisaCarros = unidadesEstado.carros > 0;
+  const precisaMotos = unidadesEstado.motos > 0;
+  const [arqCarros, arqMotos] = await Promise.all([
+    precisaCarros
+      ? carregarArquivosMarcasExclusivasEstado(indice, "todas")
+      : Promise.resolve([] as ArquivoMarca[]),
+    precisaMotos
+      ? carregarArquivosMarcasExclusivasEstado(indice, "motos-exclusivas")
+      : Promise.resolve([] as ArquivoMarca[]),
+  ]);
+
+  const carros = precisaCarros
+    ? calcularPosicaoRankingExclusivosEstado(
+        agregarEstadosRankingExclusivos(
+          rankingCidadesExclusivos(dados, indice, arqCarros),
+        ),
+        uf,
+        unidadesEstado.carros,
+      )
+    : null;
+  const motos = precisaMotos
+    ? calcularPosicaoRankingExclusivosEstado(
+        agregarEstadosRankingExclusivos(
+          rankingCidadesExclusivos(dados, indice, arqMotos),
+        ),
+        uf,
+        unidadesEstado.motos,
+      )
+    : null;
+  return { carros, motos };
+}
+
+/**
+ * Posições reais da região no ranking nacional das 5 regiões com
+ * exclusivos (carros ≠ motos). Mesma fonte de `#/exclusivos`
+ * (`rankingCidadesExclusivos` → UF → região via `regiaoDaUf`).
+ */
+async function carregarPosicoesRankingExclusivosRegiao(
+  dados: Dados,
+  indice: IndiceMM,
+  slugRegiao: string,
+  unidadesRegiao: { carros: number; motos: number },
+): Promise<PosicoesRankingExclusivosRegiao> {
+  const precisaCarros = unidadesRegiao.carros > 0;
+  const precisaMotos = unidadesRegiao.motos > 0;
+  const [arqCarros, arqMotos] = await Promise.all([
+    precisaCarros
+      ? carregarArquivosMarcasExclusivasEstado(indice, "todas")
+      : Promise.resolve([] as ArquivoMarca[]),
+    precisaMotos
+      ? carregarArquivosMarcasExclusivasEstado(indice, "motos-exclusivas")
+      : Promise.resolve([] as ArquivoMarca[]),
+  ]);
+
+  const carros = precisaCarros
+    ? calcularPosicaoRankingExclusivosRegiao(
+        agregarRegioesRankingExclusivos(
+          agregarEstadosRankingExclusivos(
+            rankingCidadesExclusivos(dados, indice, arqCarros),
+          ),
+        ),
+        slugRegiao,
+        unidadesRegiao.carros,
+      )
+    : null;
+  const motos = precisaMotos
+    ? calcularPosicaoRankingExclusivosRegiao(
+        agregarRegioesRankingExclusivos(
+          agregarEstadosRankingExclusivos(
+            rankingCidadesExclusivos(dados, indice, arqMotos),
+          ),
+        ),
+        slugRegiao,
+        unidadesRegiao.motos,
+      )
+    : null;
+  return { carros, motos };
+}
+
 async function preencherMM(
   raiz: HTMLElement,
   lugar: Lugar,
   id: number,
+  dados: Dados,
 ): Promise<void> {
   const el = raiz.querySelector<HTMLElement>(".lug-mm");
   if (!el) return;
@@ -2199,7 +3135,8 @@ async function preencherMM(
     );
     if (id !== renderAtual || !el.isConnected) return;
     const comModelo = lerComModeloDoHash(window.location.hash);
-    const tops = topsMmLugar(indice, somarLugaresMM(lugares), { comModelo });
+    const modelosLugar = somarLugaresMM(lugares);
+    const tops = topsMmLugar(indice, modelosLugar, { comModelo });
     const totalBr = indice.fonte.total_municipios;
     let ordemMarcas: EstadoOrdemMmLugar = { ...ORDEM_MM_LUGAR_PADRAO };
     let ordemModelos: EstadoOrdemMmLugar = { ...ORDEM_MM_LUGAR_PADRAO };
@@ -2226,20 +3163,38 @@ async function preencherMM(
       lugar.tipo === "estado"
         ? `<p class="nota"><a href="${esc(hashRanking(lugar.chave))}">Ver o ranking completo de marcas e modelos ${doLugar(lugar)}</a></p>`
         : `<p class="nota"><a href="#/ranking">Ver o ranking de marcas e modelos do Brasil</a></p>`;
-    const secaoExclusivos = renderizarSecoesExclusivosLugar(
-      exclusivosDoLugar(indice, tops.mapaPorMarca),
+    const porUf =
+      lugar.tipo === "regiao"
+        ? lugar.ufs.map((uf, i) => ({
+            uf,
+            modelos: lugares[i]!.modelos,
+          }))
+        : undefined;
+    const rankingExcEstado =
       lugar.tipo === "estado"
-        ? {
-            lugar: "no estado",
-            complemento: "neste estado",
-            uf: lugar.chave,
-          }
-        : {
-            lugar: "na região",
-            complemento: "nesta região",
-            regiao: lugar.chave,
-          },
-    );
+        ? rankingExclusivosEstado(indice, modelosLugar)
+        : null;
+    const rankingExcRegiao =
+      lugar.tipo === "regiao"
+        ? rankingExclusivosRegiao(indice, modelosLugar, porUf)
+        : null;
+    const unidadesEstadoExc = rankingExcEstado
+      ? {
+          carros: somarUnidadesExclusivosEstado(rankingExcEstado.carros),
+          motos: somarUnidadesExclusivosEstado(rankingExcEstado.motos),
+        }
+      : null;
+    const unidadesRegiaoExc = rankingExcRegiao
+      ? {
+          carros: somarUnidadesExclusivosRegiao(rankingExcRegiao.carros),
+          motos: somarUnidadesExclusivosRegiao(rankingExcRegiao.motos),
+        }
+      : null;
+    const secaoExclusivos = rankingExcEstado
+      ? htmlExclusivosEstado(rankingExcEstado, lugar.chave, lugar.nome)
+      : rankingExcRegiao
+        ? htmlExclusivosRegiao(rankingExcRegiao, lugar.chave, lugar.nome)
+        : "";
     el.innerHTML =
       `<section class="secao" data-lug-mm-secao><h2>Marcas e modelos</h2>` +
       `<div class="lug-mm-colunas" data-lug-mm-colunas>${htmlTabelas()}</div>` +
@@ -2250,6 +3205,43 @@ async function preencherMM(
       `</section>` +
       secaoExclusivos;
     el.removeAttribute("aria-busy");
+    if (rankingExcEstado) ligarExclusivosEstado(el, rankingExcEstado);
+    else if (rankingExcRegiao) ligarExclusivosRegiao(el, rankingExcRegiao);
+    // Posição nacional entre UFs / 5 regiões: agregação real via arquivos
+    // das marcas exclusivas (cache MM). Não bloqueia a pintura inicial;
+    // omite se não calculável. Carros ≠ motos; ignora "Sem modelo informado".
+    if (
+      rankingExcEstado &&
+      unidadesEstadoExc &&
+      (unidadesEstadoExc.carros > 0 || unidadesEstadoExc.motos > 0)
+    ) {
+      void carregarPosicoesRankingExclusivosEstado(
+        dados,
+        indice,
+        lugar.chave,
+        unidadesEstadoExc,
+      ).then((posicoes) => {
+        if (id !== renderAtual || !el.isConnected) return;
+        if (!el.querySelector("[data-est-exc]")) return;
+        aplicarPosicoesRankingExclusivosEstado(el, posicoes);
+      });
+    }
+    if (
+      rankingExcRegiao &&
+      unidadesRegiaoExc &&
+      (unidadesRegiaoExc.carros > 0 || unidadesRegiaoExc.motos > 0)
+    ) {
+      void carregarPosicoesRankingExclusivosRegiao(
+        dados,
+        indice,
+        lugar.chave,
+        unidadesRegiaoExc,
+      ).then((posicoes) => {
+        if (id !== renderAtual || !el.isConnected) return;
+        if (!el.querySelector("[data-reg-exc]")) return;
+        aplicarPosicoesRankingExclusivosRegiao(el, posicoes);
+      });
+    }
 
     const lugarCsv = {
       tipo: (lugar.tipo === "regiao" ? "regiao" : "estado") as
@@ -2321,7 +3313,7 @@ async function preencherMM(
     if (el.isConnected) {
       el.innerHTML = markupSecaoErroRede("Marcas e modelos");
       el.removeAttribute("aria-busy");
-      ligarErroRede(el, () => void preencherMM(raiz, lugar, id));
+      ligarErroRede(el, () => void preencherMM(raiz, lugar, id, dados));
     }
   }
 }
@@ -2349,14 +3341,20 @@ function tabelaPerfil(
   linhas: LinhaPerfilLugar[],
   lugar: Lugar,
   nota = "",
-  op: { cores?: boolean; dim?: DimPesquisa; progressiva?: boolean } = {},
+  op: {
+    cores?: boolean;
+    dim?: DimPesquisa;
+    progressiva?: boolean;
+    /** Âncora do sub-bloco (ex.: `#lug-cores` para a sub-rota `/cores`). */
+    id?: string;
+  } = {},
 ): string {
   const max = Math.max(0, ...linhas.flatMap((l) => [l.pct ?? 0, l.pctBr ?? 0]));
   const local = localPesquisaLugar(lugar);
   const explorar = Boolean(op.dim);
-  const montar = (recorte: LinhaPerfilLugar[]): string => {
+  const montar = (recorte: LinhaPerfilLugar[], principal: boolean): string => {
     const corpo = recorte
-      .map((l) => {
+      .map((l, idx) => {
         const th =
           `<th scope="row">` +
           (op.cores && l.slug ? htmlAmostraCor(l.slug) : "") +
@@ -2373,8 +3371,11 @@ function tabelaPerfil(
             : explorar
               ? `<td class="dim-explorar-celula"></td>`
               : "";
+        const cls = classesLinhaDim({
+          topo: principal && idx === 0 && op.progressiva !== false,
+        });
         return (
-          `<tr>${th}` +
+          `<tr${cls}>${th}` +
           `<td class="num">${pctTxt(l.pct)}</td>` +
           `<td class="num" data-rotulo="Brasil">${pctTxt(l.pctBr)}</td>` +
           `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
@@ -2397,11 +3398,14 @@ function tabelaPerfil(
     op.progressiva === false
       ? { visiveis: linhas, resto: [] as LinhaPerfilLugar[] }
       : partirDimVisivel(linhas);
+  const idAttr = op.id
+    ? ` id="${esc(op.id)}" class="subsecao mun-secao-alvo"`
+    : ` class="subsecao"`;
   return (
-    `<div class="subsecao"><h4>${esc(titulo)}</h4>` +
+    `<div${idAttr}><h4>${esc(titulo)}</h4>` +
     htmlComDimMais(
-      montar(visiveis),
-      resto.length > 0 ? montar(resto) : null,
+      montar(visiveis, true),
+      resto.length > 0 ? montar(resto, false) : null,
       `Ver todos (${formatarInteiro(linhas.length)})`,
     ) +
     `${nota ? `<p class="nota">${nota}</p>` : ""}</div>`
@@ -2565,7 +3569,11 @@ export function secaoPerfil(
     `<div id="lug-cor-combustivel" class="mun-secao-alvo"><section class="secao"><div class="mm-subcabecalho"><h2>Cor e combustível</h2>${csv}</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Combustível", linhasComb, lugar) +
-    tabelaPerfil("Cor", cores, lugar, "", { cores: true, dim: "cor" }) +
+    tabelaPerfil("Cor", cores, lugar, "", {
+      cores: true,
+      dim: "cor",
+      id: "lug-cores",
+    }) +
     `</div></section></div>` +
     `<div id="lug-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>` +
     `<div class="pagina-colunas">` +
@@ -2598,6 +3606,9 @@ export function secaoPerfil(
       { dim: "potencia", progressiva: false },
     ) +
     `</div>` +
+    `<details class="dim-frota-secundarias">` +
+    `<summary>Espécie, eixos e restrições</summary>` +
+    `<div class="dim-frota-secundarias-corpo">` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Espécie", especie, lugar, "", { dim: "especie" }) +
     tabelaPerfil("Eixos", eixos, lugar, "", {
@@ -2614,6 +3625,7 @@ export function secaoPerfil(
       { dim: "restricao" },
     ) +
     `</div>` +
+    `</div></details>` +
     `<p class="nota lug-legenda-barras"><span class="lug-amostra"></span> ${esc(lugar.nome)} <span class="lug-amostra lug-amostra-br"></span> Brasil. ` +
     `Combustível: "Elétrico / híbrido" soma os combustíveis elétricos e híbridos. Idade com referência em ${anoRef}. Fonte: SENATRAN, ${esc(formatarMes(meta.mes))}.</p>` +
     `</section></div>`
@@ -2809,19 +3821,156 @@ function fontes(dados: Dados): string {
 
 function naoEncontrado(
   container: HTMLElement,
-  oque: string,
+  oque: "Estado" | "Região",
   valor: string,
   mes: string,
 ): void {
   container.innerHTML = comCabecalhoImpressao(
-    `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>` +
-      `<h2>${esc(oque)} ${oque === "Região" ? "não encontrada" : "não encontrado"}</h2><p>Não há página para "${esc(valor)}".</p>` +
+    `<p><a href="${esc(linkMapa())}" class="${CLASSE_LINK_MAPA_UX}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>` +
+      htmlTerritorioNaoEncontrado(oque, valor) +
       htmlNavPillsRegiao(""),
     mes,
   );
   document.title = tituloPagina(
     `${oque} ${oque === "Região" ? "não encontrada" : "não encontrado"}`,
   );
+}
+
+/**
+ * Rola até a seção de `#/estado/<uf>/<tema>` ou `#/regiao/<slug>/<tema>`
+ * depois do DOM local. O `main` remonta a página no `hashchange` de tema;
+ * interações internas (`?q=`, `?ord=`) usam `replaceState` e não re-rolam.
+ * Sempre instantâneo (`ENTRADA_TEMA_SCROLL_INSTANTANEO`): `smooth` perde
+ * o alvo quando a lista de municípios / painéis assíncronos ainda crescem
+ * a página. Seguro em jsdom (sem `requestAnimationFrame` / `scrollIntoView`).
+ * Exclusivos e histórico podem precisar de uma 2ª tentativa após o
+ * preenchimento assíncrono (`preencherMM` / `preencherHistorico`).
+ */
+export function rolarParaTemaLugarSeHouver(
+  container: HTMLElement,
+  idRender: number,
+  hash: string,
+  renderIdAtual: () => number = () => renderAtual,
+): void {
+  const tema = temaRotaLugar(hash);
+  if (!tema) {
+    desativarEstadoScrollSubrotaTema();
+    return;
+  }
+  const caminho = hash.split("?")[0] ?? hash;
+  const escopo = /^#\/regiao\//i.test(caminho) ? "regiao" : "estado";
+  const secaoId = idSecaoTemaLugar(tema, escopo);
+  const tentar = () => {
+    if (idRender !== renderIdAtual() || !container.isConnected) return;
+    // Layout real dos blocos com content-visibility:auto antes do scroll.
+    prepararScrollSubrotaTema();
+    if (
+      rolarParaSecaoTerritorio(
+        container,
+        secaoId,
+        ENTRADA_TEMA_SCROLL_INSTANTANEO,
+      )
+    ) {
+      focarSecaoAposRolagemTema(
+        container.querySelector<HTMLElement>("#" + secaoId),
+      );
+      return;
+    }
+    // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
+    if (tema === "cores") {
+      if (
+        rolarParaSecaoTerritorio(
+          container,
+          "lug-cor-combustivel",
+          ENTRADA_TEMA_SCROLL_INSTANTANEO,
+        )
+      ) {
+        focarSecaoAposRolagemTema(
+          container.querySelector<HTMLElement>("#lug-cor-combustivel"),
+        );
+      }
+    }
+  };
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(tentar);
+  } else {
+    tentar();
+  }
+}
+
+const TECLAS_ROLAGEM_MANUAL = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  " ",
+]);
+
+/**
+ * Re-rola para o tema ativo depois que a lista de municípios entrou no DOM
+ * (e o layout dos cartões mobile estabilizou). Dois `requestAnimationFrame`
+ * cobrem o crescimento pós-paint; cancela se o render ficou obsoleto, a rota
+ * mudou ou o usuário já rolou (wheel / touchmove / teclas de página).
+ */
+export function agendarReScrollAposListaMunicipios(
+  container: HTMLElement,
+  idRender: number,
+  hash: string,
+  renderIdAtual: () => number = () => renderAtual,
+): void {
+  const tema = temaRotaLugar(hash);
+  if (!temaComAncoraAbaixoDaListaMunicipios(tema)) return;
+
+  let cancelado = false;
+  const marcarManual = () => {
+    cancelado = true;
+  };
+  const onKey = (ev: KeyboardEvent) => {
+    if (TECLAS_ROLAGEM_MANUAL.has(ev.key)) cancelado = true;
+  };
+
+  if (
+    typeof window !== "undefined" &&
+    typeof window.addEventListener === "function"
+  ) {
+    window.addEventListener("wheel", marcarManual, { passive: true });
+    window.addEventListener("touchmove", marcarManual, { passive: true });
+    window.addEventListener("keydown", onKey);
+  }
+
+  const limpar = () => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.removeEventListener !== "function"
+    )
+      return;
+    window.removeEventListener("wheel", marcarManual);
+    window.removeEventListener("touchmove", marcarManual);
+    window.removeEventListener("keydown", onKey);
+  };
+
+  const tentar = () => {
+    limpar();
+    if (cancelado) return;
+    if (idRender !== renderIdAtual() || !container.isConnected) return;
+    const hashAgora =
+      typeof window !== "undefined" && window.location
+        ? window.location.hash
+        : hash;
+    if (temaRotaLugar(hashAgora) !== tema) return;
+    rolarParaTemaLugarSeHouver(container, idRender, hashAgora, renderIdAtual);
+  };
+
+  // Frame 1: DOM da lista; frame 2: layout dos cartões (~360px).
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(tentar);
+    });
+  } else {
+    tentar();
+  }
 }
 
 function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
@@ -2891,7 +4040,9 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     botaoOutroEstado,
     botaoOutraRegiao,
   ].filter((s) => !!s && s.trim());
-  container.classList.add("lug-moderno");
+  container.classList.add("lug-moderno", "lug-pagina-ux");
+  container.classList.toggle("lug-pagina-regiao", lugar.tipo === "regiao");
+  container.classList.toggle("lug-rc", lugar.tipo === "regiao");
   container.innerHTML = comCabecalhoImpressao(
     secaoHeroLugar(c, titulo, extrasAcoes) +
       secaoVisaoGeralLugar(c) +
@@ -2899,7 +4050,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       painelLugar(
         "lug-perfil-painel",
         "Cor, combustível, ano e potência",
-        "Dimensões SENATRAN",
+        "Perfil oficial da frota",
         `<div class="lug-perfil" aria-busy="true">` +
           `<div id="lug-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
           `<div id="lug-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
@@ -2909,7 +4060,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       painelLugar(
         "lug-marcas",
         "Marcas e modelos",
-        "Ranking interno da frota",
+        "Mais comuns e destaques",
         `<div class="lug-mm" aria-busy="true"><section class="secao">${renderizarSkeletonLista(6)}</section></div>`,
         false,
       ) +
@@ -2931,7 +4082,17 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       "afterbegin",
       `<h3 class="lug-resumo-titulo">Em resumo</h3>`,
     );
-  document.title = tituloPagina(titulo);
+  // Estado: preserva SEO dinâmico (?indicador= / tema path). Região: título curto.
+  if (lugar.tipo === "estado") {
+    aplicarMetaSeo(
+      metaDocumentEstado(lugar.chave, {
+        hash: window.location.hash,
+        nomeEstado: lugar.nome,
+      }),
+    );
+  } else {
+    document.title = tituloPagina(titulo);
+  }
   ligarNavSecoesTerritorio(container);
   ligarMaisAcoesLugar(container);
   ligarPaineisImpressaoLugar(container);
@@ -2983,6 +4144,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
             ),
             lugar.chave,
           );
+    const tema = temaRotaLugar(window.location.hash);
     return resumoTextoTerritorio({
       tipo: lugar.tipo === "estado" ? "estado" : "regiao",
       nome: lugar.nome,
@@ -2994,6 +4156,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       posicaoRanking,
       populacao: a.populacao,
       municipios: a.municipios,
+      ...(tema ? { tema: rotuloBreadcrumbEstadoRegiaoTema(tema) } : {}),
       url: window.location.href,
     });
   });
@@ -3002,6 +4165,9 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     if (!payload) return "falhou";
     return api.gerarECompartilharCartao(payload);
   });
+
+  const hashAtual = window.location.hash;
+  const temaAtivoScroll = temaRotaLugar(hashAtual);
 
   const listaEl = container.querySelector<HTMLElement>(
     "[data-lista-municipios]",
@@ -3016,7 +4182,15 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
             slug: lugar.chave,
             ufs: lugar.ufs,
           };
-    montarTabelaMunicipiosEstado(listaEl, c.agregado.lista, escopo);
+    montarTabelaMunicipiosEstado(
+      listaEl,
+      c.agregado.lista,
+      escopo,
+      c.dados.frota,
+    );
+    // Histórico (e futuros temas abaixo da lista): re-rola após os cartões
+    // mobile expandirem o layout — cancela se o usuário já rolou.
+    agendarReScrollAposListaMunicipios(container, id, hashAtual);
   }
   ligarOrdenacaoTipos(container, c);
   if (lugar.tipo === "regiao") {
@@ -3053,9 +4227,29 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       redesenharEstadosRegiao(container, c, estado);
     });
   }
-  void preencherHistorico(container, c, id, estado);
-  void preencherMM(container, lugar, id);
+  const hist = preencherHistorico(container, c, id, estado);
+  const mm = preencherMM(container, lugar, id, dados);
   void preencherPerfil(container, c, id);
+
+  // Ctrl+K / SEO: `#/estado|regiao/.../<tema>` cai na seção (sync no DOM
+  // local; exclusivos só após MM; histórico re-rola após lista + série).
+  rolarParaTemaLugarSeHouver(container, id, hashAtual);
+  if (temaAtivoScroll === "exclusivos") {
+    void mm.then(() => {
+      if (id !== renderAtual || !container.isConnected) return;
+      rolarParaTemaLugarSeHouver(container, id, window.location.hash);
+    });
+  } else {
+    void mm;
+  }
+  if (temaAtivoScroll === "historico") {
+    void hist.then(() => {
+      if (id !== renderAtual || !container.isConnected) return;
+      rolarParaTemaLugarSeHouver(container, id, window.location.hash);
+    });
+  } else {
+    void hist;
+  }
 }
 
 export function renderizarEstado(

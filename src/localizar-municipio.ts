@@ -1,7 +1,12 @@
 /**
  * Localiza o município IBGE a partir de coordenadas, só no cliente:
  * point-in-polygon sobre a malha já carregada (sem API externa).
+ *
+ * CSS UX do mapa mobile / Minha cidade (side-effect): mantém o polimento
+ * ortogonal a style.css / main.ts quando este módulo entra no grafo.
  */
+
+import "./mapa-mobile-ux-moderno.css";
 
 import type { Position } from "geojson";
 import type { MunicipioFeature } from "./dados";

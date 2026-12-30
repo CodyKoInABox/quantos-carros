@@ -1,0 +1,323 @@
+/**
+ * Polimento visual do "Retrato em números" (#/brasil).
+ * Importado só por `brasil-retrato.ts` — não editar style.css / main.ts.
+ * Contraste WCAG AA em claro/escuro; foco nítido; print limpo.
+ */
+
+/* —— Tokens locais (AA: texto ≥ 4,5:1; links ≥ 4,5:1) —— */
+
+.br-retrato.br-retrato-moderno {
+  --brt-texto: #1f2328;
+  --brt-suave: #57606a;
+  --brt-fundo: #ffffff;
+  --brt-superficie: #f6f8fa;
+  --brt-borda: #d0d7de;
+  --brt-link: #0969da;
+  --brt-link-hover: #0550ae;
+  --brt-foco: #0969da;
+  --brt-gap: 0.85rem;
+  --brt-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--cor-texto, var(--brt-texto));
+}
+
+html[data-tema="escuro"] .br-retrato.br-retrato-moderno,
+:root[data-tema="escuro"] .br-retrato.br-retrato-moderno {
+  --brt-texto: #e2e8f0;
+  --brt-suave: #a3b1c2;
+  --brt-fundo: #0f172a;
+  --brt-superficie: #1e293b;
+  --brt-borda: #334155;
+  --brt-link: #93c5fd;
+  --brt-link-hover: #bfdbfe;
+  --brt-foco: #93c5fd;
+}
+
+.br-retrato-moderno .br-retrato-titulo {
+  margin: 0 0 0.75rem;
+  font-size: 1.12rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--cor-texto, var(--brt-texto));
+}
+
+/* —— Grade: respiro generoso, sem empilhar densamente —— */
+
+.br-retrato-moderno .br-retrato-grade {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--brt-gap);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.br-retrato-moderno .br-retrato-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.9rem 1rem;
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, var(--brt-borda)) 85%, transparent);
+  border-radius: var(--brt-raio);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, var(--brt-superficie)) 70%,
+    var(--cor-fundo, var(--brt-fundo))
+  );
+  box-shadow: none;
+  color: var(--cor-texto, var(--brt-texto));
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.br-retrato-moderno .br-retrato-rotulo {
+  margin: 0;
+  color: var(--cor-texto-suave, var(--brt-suave));
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+.br-retrato-moderno .br-retrato-numero {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.4vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto, var(--brt-texto));
+  max-width: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.br-retrato-moderno .br-retrato-texto {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--cor-texto-suave, var(--brt-suave));
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* —— Carros × motos: faixas separadas, nunca misturadas —— */
+
+.br-retrato-moderno .br-retrato-equilibrio {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0.1rem 0 0;
+  min-width: 0;
+}
+
+.br-retrato-moderno .br-retrato-parte,
+.br-retrato-moderno .br-retrato-parte--carros,
+.br-retrato-moderno .br-retrato-parte--motos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+  padding: 0.35rem 0 0.2rem;
+  border-block-start: 1px solid
+    color-mix(in oklab, var(--cor-borda, var(--brt-borda)) 55%, transparent);
+}
+
+.br-retrato-moderno .br-retrato-parte:first-child,
+.br-retrato-moderno .br-retrato-parte--carros:first-child {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+
+.br-retrato-moderno .br-retrato-parte .br-retrato-numero {
+  font-size: clamp(1.2rem, 2.1vw, 1.45rem);
+}
+
+.br-retrato-moderno .br-retrato-parte-rotulo {
+  font-size: 0.82rem;
+  font-weight: 550;
+  color: var(--cor-texto-suave, var(--brt-suave));
+  line-height: 1.3;
+}
+
+/* —— Links de estado: alvo ≥ 44×44, contraste AA —— */
+
+.br-retrato-moderno .br-retrato-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  margin: -0.35rem 0;
+  padding: 0.35rem 0.1rem;
+  color: var(--cor-link, var(--brt-link));
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: var(--raio-sm, 6px);
+  transition: color 0.15s ease;
+}
+
+.br-retrato-moderno .br-retrato-link:hover {
+  color: var(--cor-link-hover, var(--brt-link-hover));
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.br-retrato-moderno .br-retrato-link:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--brt-foco));
+  outline-offset: 2px;
+}
+
+.br-retrato-moderno .br-retrato-destaque {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.br-retrato-moderno .br-retrato-destaque-meta {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--cor-texto-suave, var(--brt-suave));
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— Tema escuro: superfícies e links —— */
+
+html[data-tema="escuro"] .br-retrato-moderno .br-retrato-card,
+:root[data-tema="escuro"] .br-retrato-moderno .br-retrato-card {
+  background: color-mix(in oklab, var(--brt-superficie) 88%, #000);
+  border-color: color-mix(in oklab, var(--brt-borda) 80%, transparent);
+}
+
+html[data-tema="escuro"] .br-retrato-moderno .br-retrato-link,
+:root[data-tema="escuro"] .br-retrato-moderno .br-retrato-link {
+  color: var(--brt-link);
+}
+
+html[data-tema="escuro"] .br-retrato-moderno .br-retrato-link:hover,
+:root[data-tema="escuro"] .br-retrato-moderno .br-retrato-link:hover {
+  color: var(--brt-link-hover);
+}
+
+/* —— Tablet / mobile —— */
+
+@media (max-width: 900px) {
+  .br-retrato-moderno .br-retrato-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .br-retrato-moderno .br-retrato-card {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .br-retrato-moderno .br-retrato-numero {
+    font-size: clamp(1.25rem, 5vw, 1.5rem);
+  }
+}
+
+@media (max-width: 360px) {
+  .br-retrato-moderno,
+  .br-retrato-moderno .br-retrato-grade,
+  .br-retrato-moderno .br-retrato-card {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .br-retrato-moderno .br-retrato-grade {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+
+  .br-retrato-moderno .br-retrato-titulo {
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+  }
+
+  .br-retrato-moderno .br-retrato-numero {
+    font-size: 1.28rem;
+  }
+
+  .br-retrato-moderno .br-retrato-texto,
+  .br-retrato-moderno .br-retrato-destaque-meta {
+    font-size: 0.84rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-retrato-moderno .br-retrato-card,
+  .br-retrato-moderno .br-retrato-link {
+    transition: none;
+  }
+}
+
+@media print {
+  .br-retrato-moderno .br-retrato-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .br-retrato-moderno .br-retrato-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none;
+    background: transparent;
+    border: 1px solid #999;
+    color: #111;
+  }
+
+  .br-retrato-moderno .br-retrato-rotulo,
+  .br-retrato-moderno .br-retrato-texto,
+  .br-retrato-moderno .br-retrato-parte-rotulo,
+  .br-retrato-moderno .br-retrato-destaque-meta {
+    color: #333;
+  }
+
+  .br-retrato-moderno .br-retrato-numero {
+    color: #000;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .br-retrato-moderno .br-retrato-link {
+    color: #000;
+    text-decoration: underline;
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+  }
+
+  .br-retrato-moderno .br-retrato-link::after {
+    content: " (" attr(href) ")";
+    font-weight: 400;
+    font-size: 0.75em;
+  }
+}
+
+@media (forced-colors: active) {
+  .br-retrato-moderno .br-retrato-card {
+    border: 1px solid CanvasText;
+  }
+
+  .br-retrato-moderno .br-retrato-link:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

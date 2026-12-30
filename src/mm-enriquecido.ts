@@ -6,6 +6,7 @@
  */
 
 import { normalizar } from "./busca";
+import { aplicarComModeloEmParams } from "./dados-mm";
 import {
   badgeRaridadeExclusivos,
   badgeUfLiderConcentracao,
@@ -16,6 +17,7 @@ import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import { REGIOES, regiaoDaUf } from "./regiao-estado-base";
 import { HASH_PESQUISA } from "./rotas";
+import "./municipio-mm-moderno.css";
 
 /** Cidade mínima para filtros e % no alvo (marca/modelo). */
 export interface CidadeMmFiltro {
@@ -59,14 +61,29 @@ export function rotuloPctCidadeNoAlvo(qtd: number, totalAlvo: number): string {
 }
 
 /**
+ * Normaliza consulta textual cidade/UF (vírgulas, acentos, caixa).
+ * Ex.: `"Curitiba, SP"` → `"curitiba sp"`.
+ */
+function normalizarBuscaCidadeMm(texto: string): string {
+  return normalizar(
+    texto
+      .replace(/[?!¿¡]+/g, " ")
+      .replace(/[.,;:]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+}
+
+/**
  * Filtra cidades por busca textual (nome/UF), UF exata e/ou região IBGE.
  * Todos os critérios são AND; vazios são ignorados.
+ * A busca casa nome, sigla ou combinação (`"Curitiba PR"` / `"Curitiba, SP"`).
  */
 export function filtrarCidadesMmEnriquecido<T extends CidadeMmFiltro>(
   cidades: readonly T[],
   opts: { busca?: string; uf?: string; regiao?: string } = {},
 ): T[] {
-  const q = normalizar(opts.busca ?? "");
+  const q = normalizarBuscaCidadeMm(opts.busca ?? "");
   const uf = (opts.uf ?? "").trim().toUpperCase();
   const regiao = (opts.regiao ?? "").trim().toLowerCase();
   const ufsRegiao = regiao
@@ -77,7 +94,10 @@ export function filtrarCidadesMmEnriquecido<T extends CidadeMmFiltro>(
     if (uf && c.uf.toUpperCase() !== uf) return false;
     if (ufsRegiao && !ufsRegiao.has(c.uf.toUpperCase())) return false;
     if (!q) return true;
-    return normalizar(c.nome).includes(q) || normalizar(c.uf).includes(q);
+    const nome = normalizar(c.nome);
+    const sigla = normalizar(c.uf);
+    if (nome.includes(q) || sigla.includes(q)) return true;
+    return normalizar(`${c.nome} ${c.uf}`).includes(q);
   });
 }
 
@@ -135,7 +155,7 @@ export function hashPesquisaMm(opts: {
   if (marca) p.set("marca", marca);
   const modelo = (opts.modeloSlug ?? "").trim().toLowerCase();
   if (marca && modelo) p.set("modelo", modelo);
-  if (opts.comModelo) p.set("com_modelo", "1");
+  aplicarComModeloEmParams(p, !!opts.comModelo);
   const qs = p.toString().replace(/\+/g, "%20");
   return HASH_PESQUISA + (qs ? "?" + qs : "");
 }
@@ -282,7 +302,7 @@ export function htmlSecaoPerfilLocalMm(opts: {
     `<section class="secao mm-perfil-local-secao" data-mm-perfil-secao>` +
     `<h3>Perfil oficial da frota na localidade sede</h3>` +
     `<p class="nota mm-perfil-intro">Cor, ano, potência, combustível e espécie — o SENATRAN <strong>não</strong> cruza esses atributos por marca ou modelo individual. ` +
-    `Os números abaixo são da frota <strong>inteira</strong> da cidade ou UF escolhida (planilhas oficiais).</p>` +
+    `Os números abaixo são da frota <strong>inteira</strong> da cidade ou UF escolhida (dados oficiais da SENATRAN).</p>` +
     `<div class="mm-perfil-sede lista-controles">` +
     `<label for="mm-perfil-sede">Localidade do perfil ` +
     `<select id="mm-perfil-sede" data-mm-perfil-sede aria-label="Localidade do perfil oficial da frota">${optsHtml}</select>` +

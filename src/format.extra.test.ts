@@ -1,42 +1,61 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatarData,
+  FORMAT_VAZIO,
+  formatarCompacto,
+  formatarContagem,
   formatarDecimal,
   formatarInteiro,
-  formatarMes,
-  porHabitante,
+  formatarPercentual,
+  formatarPorMil,
+  formatarVariacaoPct,
 } from "./format";
+import { mesCurto } from "./mes-formato";
 
 const semNbsp = (s: string) => s.replace(/\u00a0/g, " ");
 
-describe("formatação", () => {
-  it("formata mês de referência", () => {
-    expect(formatarMes("2026-10")).toBe("outubro de 2026");
-    expect(formatarMes("2024-03")).toBe("março de 2024");
-    expect(() => formatarMes("2026-13")).toThrow();
+describe("format helpers — bordas extras", () => {
+  it("nenhum formatador numérico vaza NaN/∞/-0 como texto", () => {
+    const formatadores = [
+      formatarInteiro,
+      formatarDecimal,
+      formatarCompacto,
+      formatarPorMil,
+      formatarPercentual,
+      formatarVariacaoPct,
+      (v: number | null | undefined) => formatarContagem(v, "item", "itens"),
+    ];
+    const entradas = [NaN, Infinity, -Infinity, null, undefined, -0];
+
+    for (const fmt of formatadores) {
+      for (const v of entradas) {
+        const s = fmt(v);
+        expect(s).not.toBe("NaN");
+        expect(s).not.toBe("Infinity");
+        expect(s).not.toBe("-Infinity");
+        expect(s).not.toBe("-0");
+        expect(s).not.toMatch(/^-0(,0+)?%?$/);
+        if (Object.is(v, -0)) {
+          // -0 é finito: cai no caminho numérico limpo (0), não no placeholder.
+          expect(s).not.toBe(FORMAT_VAZIO);
+          expect(s.includes("-0")).toBe(false);
+          expect(s).toMatch(/0/);
+        } else if (v === null || v === undefined || !Number.isFinite(v)) {
+          expect(s).toBe(FORMAT_VAZIO);
+        }
+      }
+    }
   });
 
-  it("formata data no horário de Brasília", () => {
-    // 23/11/2026 15:22 UTC = 12:22 em Brasília
-    expect(formatarData("2026-11-23T15:22:00+00:00")).toBe("23/11/2026");
-    // 01:00 UTC ainda é o dia anterior em Brasília
-    expect(formatarData("2026-11-24T01:00:00+00:00")).toBe("23/11/2026");
+  it("compacto com nbsp tipográfico do Intl", () => {
+    expect(semNbsp(formatarCompacto(1_200_000))).toMatch(/1,2\s*mi/);
   });
+});
 
-  it("formata decimais com vírgula", () => {
-    expect(formatarDecimal(0.4321)).toBe("0,43");
-    expect(formatarInteiro(10187619)).toBe("10.187.619");
-  });
-
-  it("calcula veículos por habitante", () => {
-    expect(porHabitante(2967, 6857)).toBeCloseTo(0.4327, 4);
-    expect(porHabitante(10, 0)).toBeNull();
-    expect(porHabitante(10, undefined)).toBeNull();
-  });
-
-  it("compacto", async () => {
-    const { formatarCompacto } = await import("./format");
-    expect(semNbsp(formatarCompacto(12345))).toBe("12,3 mil");
-    expect(formatarCompacto(729)).toBe("729");
+describe("mesCurto (competência curta)", () => {
+  it("formata AAAA-MM e preserva inválidos", () => {
+    expect(mesCurto("2026-10")).toBe("out/2026");
+    expect(mesCurto("2026-01")).toBe("jan/2026");
+    expect(mesCurto("2026-13")).toBe("2026-13");
+    expect(mesCurto("lixo")).toBe("lixo");
   });
 });

@@ -20,6 +20,7 @@ import {
   type TemaExportacao,
 } from "./cartao-resumo-png";
 import type { Dados } from "./dados";
+import { eModeloSemInformacao } from "./dados-mm";
 import {
   CATALOGO_EXCLUSIVOS,
   LIMIAR_RARIDADE,
@@ -36,11 +37,11 @@ import {
   desenharBarraCartao,
   desenharCabecalhoCartao,
   desenharRodapeCartao,
+  desenharRotuloListaCartao,
   desenharSubtituloCartao,
   desenharTituloCartao,
   fonteCartao,
   iniciarCartaoVisual,
-  truncarTextoCartao,
 } from "./cartao-visual";
 
 export type { TemaExportacao, ResultadoCartaoPagina, ResultadoCopiaCartao };
@@ -191,7 +192,14 @@ export function prepararCartaoExclusivos(
   const max = Math.max(0, ...top.map((m) => m.total));
   const itens: ItemCartaoExclusivos[] = top.map((m, i) => {
     const fracao = max > 0 ? Math.min(1, Math.max(0, m.total / max)) : 0;
-    const lider = m.topModelos[0]?.nome?.trim();
+    // Nunca destaca "Sem modelo informado" se houver modelo real na marca.
+    const lider = m.topModelos
+      .find(
+        (mod) =>
+          !!mod.nome?.trim() &&
+          !eModeloSemInformacao({ nome: mod.nome, slug: mod.slug }),
+      )
+      ?.nome?.trim();
     return {
       posicao: i + 1,
       nome: m.nome,
@@ -260,13 +268,13 @@ export function desenharCartaoExclusivos(
   y = desenharSubtituloCartao(ctx, area, y, dados.subtitulo, 1);
   y += Math.round(14 * s);
 
-  const rotuloW = Math.round(340 * s);
-  const valorW = Math.round(140 * s);
+  const rotuloW = Math.round(360 * s);
+  const valorW = Math.round(130 * s);
   const barraGap = Math.round(18 * s);
   const barraX = margem + rotuloW + barraGap;
   const barraW = util - rotuloW - valorW - barraGap * 2;
-  const barraH = Math.round(12 * s);
-  const linhaH = Math.round(52 * s);
+  const barraH = Math.round(11 * s);
+  const linhaH = Math.round(50 * s);
 
   if (dados.itens.length === 0) {
     ctx.font = fonteCartao("400", Math.round(14 * s));
@@ -281,10 +289,7 @@ export function desenharCartaoExclusivos(
         ? `${rotuloBase} (${item.modeloLider})`
         : rotuloBase;
 
-      ctx.font = fonteCartao("600", Math.round(14 * s));
-      ctx.fillStyle = cores.texto;
-      ctx.textBaseline = "middle";
-      ctx.fillText(truncarTextoCartao(ctx, rotulo, rotuloW), margem, cy);
+      desenharRotuloListaCartao(ctx, rotulo, margem, cy, rotuloW, cores, s, 14);
 
       desenharBarraCartao(
         ctx,
@@ -301,6 +306,7 @@ export function desenharCartaoExclusivos(
       ctx.font = fonteCartao("700", Math.round(14 * s));
       ctx.fillStyle = cores.texto;
       ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
       ctx.fillText(
         truncarTextoCanvas(ctx, item.valorTexto, valorW),
         margem + util,

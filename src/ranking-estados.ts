@@ -1,8 +1,17 @@
-/** Ranking de estados: indicadores, filtro por região, ordenação e estado na URL. Contas puras, sem DOM. */
+/**
+ * Ranking de estados: indicadores, filtro por região, ordenação e estado na URL.
+ * Contas puras (sem DOM). Estilos em `ranking-territorio-moderno.css` e
+ * `ranking-estados-ux-moderno.css`.
+ */
+
+import "./ranking-territorio-moderno.css";
+import "./ranking-estados-ux-moderno.css";
 
 import { normalizar } from "./busca";
 import { hashCompararEstados } from "./comparar-mm-rotas";
 import type { Dados } from "./dados";
+import type { MetaDim, NacionalDim } from "./dados-dim";
+import { decodificarDimensoes, idadeMediaAnos } from "./dim";
 import type { MapaDim } from "./dim-mapa";
 import type { NacionalHistorico } from "./historico";
 import { esc } from "./html";
@@ -13,9 +22,16 @@ import {
   type EstadoOrdUrl,
 } from "./ordenacao-url";
 import {
+  INDICADOR_DIESEL_PCT,
+  INDICADOR_FLEX_PCT,
+  INDICADOR_GASOLINA_PCT,
+  INDICADOR_IDADE_MEDIA,
   INDICADORES,
   PRESETS_RANKING_MUNICIPIOS,
+  SLUGS_DIESEL,
   SLUGS_ELETRICOS,
+  SLUGS_FLEX,
+  SLUGS_GASOLINA,
   aoMudarIndicador,
   aoMudarTipo,
   indicadoresParaTipo,
@@ -24,8 +40,10 @@ import {
   reconciliarTipoIndicador,
   resolverTipoColuna,
   rotuloTipo,
+  textoOrientacaoRanking,
 } from "./ranking-municipios";
 import type {
+  CriterioOrientacaoRanking,
   IndicadorMunicipios,
   InfoIndicador,
   PresetRankingMunicipios,
@@ -119,13 +137,28 @@ export function ehColunaOrdemRankingEstados(
   return ORDENS_RANKING_ESTADOS.some((o) => o.valor === v);
 }
 
-/** Direção do primeiro clique (numérico: desc; Estado: A–Z). */
+/**
+ * Direção do primeiro clique (numérico: desc; Estado: A–Z).
+ * Em `idade-media`, a coluna do indicador começa pela frota mais nova (asc).
+ */
 export function direcaoPadraoColunaRankingEstados(
   coluna: ColunaOrdemRankingEstados,
+  indicador?: IndicadorEstados,
 ): OrdemEstados {
+  if (coluna === "valor" && indicador === "idade-media") return "asc";
   return (
     ORDENS_RANKING_ESTADOS.find((o) => o.valor === coluna)?.ordem ?? "desc"
   );
+}
+
+/** Ordenação omitida na URL: valor desc, exceto idade média (valor asc). */
+export function ordPadraoRankingEstados(
+  indicador: IndicadorEstados,
+): EstadoOrdUrl<ColunaOrdemRankingEstados> {
+  if (indicador === "idade-media") {
+    return { coluna: "valor", direcao: "asc" };
+  }
+  return ORD_RANKING_ESTADOS_PADRAO;
 }
 
 /**
@@ -133,7 +166,9 @@ export function direcaoPadraoColunaRankingEstados(
  * coluna; novo clique na mesma coluna inverte. Trocar de coluna reinicia.
  */
 export function proximaOrdemRankingEstados(
-  atual: Pick<EstadoRankingEstados, "ordenarPor" | "ordem">,
+  atual: Pick<EstadoRankingEstados, "ordenarPor" | "ordem"> & {
+    indicador?: IndicadorEstados;
+  },
   clicada: ColunaOrdemRankingEstados,
 ): Pick<EstadoRankingEstados, "ordenarPor" | "ordem"> {
   if (atual.ordenarPor === clicada) {
@@ -144,13 +179,20 @@ export function proximaOrdemRankingEstados(
   }
   return {
     ordenarPor: clicada,
-    ordem: direcaoPadraoColunaRankingEstados(clicada),
+    ordem: direcaoPadraoColunaRankingEstados(clicada, atual.indicador),
   };
 }
 
 export {
+  INDICADOR_DIESEL_PCT,
+  INDICADOR_FLEX_PCT,
+  INDICADOR_GASOLINA_PCT,
+  INDICADOR_IDADE_MEDIA,
   INDICADORES,
+  SLUGS_DIESEL,
   SLUGS_ELETRICOS,
+  SLUGS_FLEX,
+  SLUGS_GASOLINA,
   aoMudarIndicador,
   aoMudarTipo,
   indicadoresParaTipo,
@@ -160,6 +202,21 @@ export {
   resolverTipoColuna,
   rotuloTipo,
 };
+
+/**
+ * Indicadores do select em `#/ranking/estados`.
+ * Inclui `idade-media` (só estados; fora de `INDICADORES` municipais).
+ * `diesel-pct`, `flex-pct` e `gasolina-pct` já vêm de `INDICADORES`
+ * (municípios + estados).
+ */
+export function indicadoresParaTipoEstados(
+  tipo: string,
+  tipos: readonly Tipo[] = [],
+): InfoIndicador[] {
+  const base = indicadoresParaTipo(tipo, tipos);
+  if (tipo !== "TOTAL") return base;
+  return [...base, INDICADOR_IDADE_MEDIA];
+}
 
 export type { PresetRankingMunicipios };
 
@@ -269,33 +326,51 @@ export function lerEstadoRankingEstados(
   const p = new URLSearchParams(partesHash(hash)[1]);
   const ind = p.get("indicador");
   let indicador: IndicadorEstados = ESTADO_PADRAO.indicador;
-  if (ind === "tipo-pct" || INDICADORES.some((i) => i.chave === ind))
+  if (
+    ind === "tipo-pct" ||
+    ind === "idade-media" ||
+    INDICADORES.some((i) => i.chave === ind)
+  ) {
     indicador = ind as IndicadorEstados;
+  }
   const tipo = resolverTipoColuna(p.get("tipo"), tipos);
   Object.assign(e, reconciliarTipoIndicador(tipo, indicador));
   const reg = p.get("regiao")?.toLowerCase() ?? "";
   const r = reg ? regiaoPorSlug(reg) : null;
   if (r) e.regiao = r.slug;
+  const padraoOrd = ordPadraoRankingEstados(e.indicador);
+  const direcaoPadrao = (col: ColunaOrdemRankingEstados) =>
+    direcaoPadraoColunaRankingEstados(col, e.indicador);
   const ordRaw = p.get("ord");
   if (ordRaw !== null && ordRaw.trim() !== "") {
     // Canônico: `?ord=coluna` / `?ord=coluna-asc|desc`.
     const lido = parseOrdUrl(
       ordRaw,
       COLUNAS_ORD_RANKING_ESTADOS,
-      ORD_RANKING_ESTADOS_PADRAO,
-      direcaoPadraoColunaRankingEstados,
+      padraoOrd,
+      direcaoPadrao,
     );
     e.ordenarPor = lido.coluna;
     e.ordem = lido.direcao;
   } else {
     // Legado: `?ordenar=<coluna>` + `?ordem=asc|desc`.
     const ordenar = p.get("ordenar") ?? "";
-    if (ehColunaOrdemRankingEstados(ordenar)) e.ordenarPor = ordenar;
     const ordem = p.get("ordem");
-    if (ordem === "asc" || ordem === "desc") {
-      e.ordem = ordem;
-    } else if (e.ordenarPor !== ESTADO_PADRAO.ordenarPor) {
-      e.ordem = direcaoPadraoColunaRankingEstados(e.ordenarPor);
+    if (
+      ehColunaOrdemRankingEstados(ordenar) ||
+      ordem === "asc" ||
+      ordem === "desc"
+    ) {
+      if (ehColunaOrdemRankingEstados(ordenar)) e.ordenarPor = ordenar;
+      if (ordem === "asc" || ordem === "desc") {
+        e.ordem = ordem;
+      } else if (e.ordenarPor !== padraoOrd.coluna) {
+        e.ordem = direcaoPadrao(e.ordenarPor);
+      }
+    } else {
+      // Sem `ord`/`ordem`/`ordenar`: padrão do indicador (idade-media → asc).
+      e.ordenarPor = padraoOrd.coluna;
+      e.ordem = padraoOrd.direcao;
     }
   }
   e.q = (p.get("q") ?? "").trim().slice(0, MAX_BUSCA_RANKING_ESTADOS);
@@ -312,12 +387,11 @@ export function hashRankingEstados(e: EstadoRankingEstados): string {
   if (tipo !== ESTADO_PADRAO.tipo) p.set("tipo", slugTipo(tipo));
   if (indicador !== ESTADO_PADRAO.indicador) p.set("indicador", indicador);
   if (e.regiao) p.set("regiao", e.regiao);
+  const padraoOrd = ordPadraoRankingEstados(indicador);
   aplicarOrdEmParams(
     p,
-    formatarOrdUrl(
-      { coluna: ordenarPor, direcao: e.ordem },
-      ORD_RANKING_ESTADOS_PADRAO,
-      direcaoPadraoColunaRankingEstados,
+    formatarOrdUrl({ coluna: ordenarPor, direcao: e.ordem }, padraoOrd, (col) =>
+      direcaoPadraoColunaRankingEstados(col, indicador),
     ),
   );
   const busca = e.q.trim().slice(0, MAX_BUSCA_RANKING_ESTADOS);
@@ -385,8 +459,10 @@ export interface LinhaRankingEstado {
 export interface ExtrasRankingEstados {
   /** Série histórica nacional, só para o indicador de crescimento. */
   nacional?: NacionalHistorico | null;
-  /** Combustível por município e slugs, só para elétricos e híbridos. */
+  /** Combustível por município e slugs (`eletricos`, `eletricos-pct`, `diesel-pct`, `flex-pct`, `gasolina-pct`). */
   combustivel?: { mapa: MapaDim; categorias: readonly string[] } | null;
+  /** Meta + agregados nacionais de dimensões (`idade-media`). */
+  idade?: { meta: MetaDim; nacional: NacionalDim } | null;
 }
 
 /** Participação (%) de elétricos e híbridos na frota de cada UF. */
@@ -415,6 +491,212 @@ export function eletricosPorUf(
   const out = new Map<string, number | null>();
   for (const [uf, s] of soma)
     out.set(uf, s.total > 0 ? (s.eletricos / s.total) * 100 : null);
+  return out;
+}
+
+/**
+ * Idade média da frota (anos) por UF — mesma fórmula de
+ * `#/brasil/ano-fabricacao` e `#/estado/<UF>/ano-fabricacao`
+ * (`idadeMediaAnos` + ano de `dim/meta.json`).
+ */
+export function idadeMediaPorUf(
+  nacional: NacionalDim,
+  meta: MetaDim,
+): Map<string, number | null> {
+  const anoRef = Number(meta.mes.slice(0, 4));
+  const out = new Map<string, number | null>();
+  for (const [uf, bruto] of Object.entries(nacional.ufs)) {
+    const dims = decodificarDimensoes(meta, bruto);
+    out.set(uf, idadeMediaAnos(dims?.anos.ano_fabricacao, anoRef));
+  }
+  return out;
+}
+
+/**
+ * Participação (%) de veículos a diesel na frota de cada UF — mesma conta
+ * de `/rankings/estados-proporcao-diesel/` (`SLUGS_DIESEL` / slug `diesel`
+ * sobre `dim/nacional.json` → `ufs[uf].combustivel`). Mantida para
+ * validação / SEO estático; o ranking interativo agrega o mapa municipal.
+ */
+export function dieselPctPorUf(
+  nacional: NacionalDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_DIESEL.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria diesel encontrada (slug diesel)");
+  const out = new Map<string, number | null>();
+  for (const [uf, bruto] of Object.entries(nacional.ufs)) {
+    const combustivel = bruto.combustivel;
+    if (!Array.isArray(combustivel) || combustivel.length === 0) {
+      out.set(uf, null);
+      continue;
+    }
+    const diesel = indices.reduce((a, i) => a + (combustivel[i] ?? 0), 0);
+    const total = combustivel.reduce((a, v) => a + (Number(v) || 0), 0);
+    out.set(uf, total > 0 ? (diesel / total) * 100 : null);
+  }
+  return out;
+}
+
+/**
+ * Participação (%) de veículos a diesel na frota de cada UF, agregando
+ * `dim/mapa/combustivel.json` por município (mesmo critério do ranking de
+ * municípios e de `eletricosPorUf`).
+ */
+export function dieselPorUf(
+  dados: Pick<Dados, "municipios">,
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_DIESEL.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria diesel encontrada (slug diesel)");
+  const soma = new Map<string, { total: number; diesel: number }>();
+  mapa.municipios.forEach((codigo, i) => {
+    const uf = dados.municipios[String(codigo)]?.uf;
+    if (!uf) return;
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const diesel = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    const cur = soma.get(uf) ?? { total: 0, diesel: 0 };
+    cur.total += total;
+    cur.diesel += diesel;
+    soma.set(uf, cur);
+  });
+  const out = new Map<string, number | null>();
+  for (const [uf, s] of soma)
+    out.set(uf, s.total > 0 ? (s.diesel / s.total) * 100 : null);
+  return out;
+}
+
+/**
+ * Participação (%) de veículos flex na frota de cada UF — mesma conta de
+ * `/rankings/estados-proporcao-flex/` (`SLUGS_FLEX` / slug `alcool-gasolina`
+ * sobre `dim/nacional.json` → `ufs[uf].combustivel`). Mantida para
+ * validação / SEO estático; o ranking interativo agrega o mapa municipal.
+ */
+export function flexPctPorUf(
+  nacional: NacionalDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_FLEX.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria flex encontrada (slug alcool-gasolina)");
+  const out = new Map<string, number | null>();
+  for (const [uf, bruto] of Object.entries(nacional.ufs)) {
+    const combustivel = bruto.combustivel;
+    if (!Array.isArray(combustivel) || combustivel.length === 0) {
+      out.set(uf, null);
+      continue;
+    }
+    const flex = indices.reduce((a, i) => a + (combustivel[i] ?? 0), 0);
+    const total = combustivel.reduce((a, v) => a + (Number(v) || 0), 0);
+    out.set(uf, total > 0 ? (flex / total) * 100 : null);
+  }
+  return out;
+}
+
+/**
+ * Participação (%) de veículos flex na frota de cada UF, agregando
+ * `dim/mapa/combustivel.json` por município (mesmo critério do ranking de
+ * municípios e de `dieselPorUf`).
+ */
+export function flexPorUf(
+  dados: Pick<Dados, "municipios">,
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_FLEX.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria flex encontrada (slug alcool-gasolina)");
+  const soma = new Map<string, { total: number; flex: number }>();
+  mapa.municipios.forEach((codigo, i) => {
+    const uf = dados.municipios[String(codigo)]?.uf;
+    if (!uf) return;
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const flex = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    const cur = soma.get(uf) ?? { total: 0, flex: 0 };
+    cur.total += total;
+    cur.flex += flex;
+    soma.set(uf, cur);
+  });
+  const out = new Map<string, number | null>();
+  for (const [uf, s] of soma)
+    out.set(uf, s.total > 0 ? (s.flex / s.total) * 100 : null);
+  return out;
+}
+
+/**
+ * Participação (%) de veículos a gasolina pura na frota de cada UF — mesma
+ * conta de `/rankings/estados-proporcao-gasolina/` (`SLUGS_GASOLINA` / slug
+ * `gasolina` sobre `dim/nacional.json` → `ufs[uf].combustivel`). Flex
+ * (`alcool-gasolina`) e misturas ficam de fora. Mantida para validação /
+ * SEO estático; o ranking interativo agrega o mapa municipal.
+ */
+export function gasolinaPctPorUf(
+  nacional: NacionalDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_GASOLINA.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria gasolina encontrada (slug gasolina)");
+  const out = new Map<string, number | null>();
+  for (const [uf, bruto] of Object.entries(nacional.ufs)) {
+    const combustivel = bruto.combustivel;
+    if (!Array.isArray(combustivel) || combustivel.length === 0) {
+      out.set(uf, null);
+      continue;
+    }
+    const gasolina = indices.reduce((a, i) => a + (combustivel[i] ?? 0), 0);
+    const total = combustivel.reduce((a, v) => a + (Number(v) || 0), 0);
+    out.set(uf, total > 0 ? (gasolina / total) * 100 : null);
+  }
+  return out;
+}
+
+/**
+ * Participação (%) de veículos a gasolina pura na frota de cada UF,
+ * agregando `dim/mapa/combustivel.json` por município (mesmo critério do
+ * ranking de municípios e de `flexPorUf`). Flex (`alcool-gasolina`) e
+ * misturas ficam de fora.
+ */
+export function gasolinaPorUf(
+  dados: Pick<Dados, "municipios">,
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_GASOLINA.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria gasolina encontrada (slug gasolina)");
+  const soma = new Map<string, { total: number; gasolina: number }>();
+  mapa.municipios.forEach((codigo, i) => {
+    const uf = dados.municipios[String(codigo)]?.uf;
+    if (!uf) return;
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const gasolina = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    const cur = soma.get(uf) ?? { total: 0, gasolina: 0 };
+    cur.total += total;
+    cur.gasolina += gasolina;
+    soma.set(uf, cur);
+  });
+  const out = new Map<string, number | null>();
+  for (const [uf, s] of soma)
+    out.set(uf, s.total > 0 ? (s.gasolina / s.total) * 100 : null);
   return out;
 }
 
@@ -468,9 +750,42 @@ function valoresDoIndicador(
       const series = extras.nacional.series;
       return (uf) => crescimentoSerie(series[uf]?.TOTAL);
     }
-    case "eletricos": {
+    case "eletricos":
+    case "eletricos-pct": {
       if (!extras.combustivel) throw new Error("Combustível não carregado");
       const m = eletricosPorUf(
+        dados,
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
+      return (uf) => m.get(uf) ?? null;
+    }
+    case "idade-media": {
+      if (!extras.idade) throw new Error("Dimensões nacionais não carregadas");
+      const m = idadeMediaPorUf(extras.idade.nacional, extras.idade.meta);
+      return (uf) => m.get(uf) ?? null;
+    }
+    case "diesel-pct": {
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = dieselPorUf(
+        dados,
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
+      return (uf) => m.get(uf) ?? null;
+    }
+    case "flex-pct": {
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = flexPorUf(
+        dados,
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
+      return (uf) => m.get(uf) ?? null;
+    }
+    case "gasolina-pct": {
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = gasolinaPorUf(
         dados,
         extras.combustivel.mapa,
         extras.combustivel.categorias,
@@ -782,4 +1097,33 @@ export function slugBuscaRankingEstados(consulta: string, maxLen = 40): string {
   if (!s) return "";
   if (s.length <= maxLen) return s;
   return s.slice(0, maxLen).replace(/-+$/, "");
+}
+
+/**
+ * Critério da orientação "Agora: …" a partir do estado do ranking de
+ * estados. `asc` só quando a coluna do indicador está crescente
+ * (`ord=valor-asc`).
+ */
+export function criterioOrientacaoEstados(
+  e: Pick<
+    EstadoRankingEstados,
+    "indicador" | "tipo" | "ordem" | "ordenarPor" | "regiao"
+  >,
+): CriterioOrientacaoRanking {
+  return {
+    indicador: e.indicador,
+    tipo: e.tipo,
+    asc: e.ordenarPor === "valor" && e.ordem === "asc",
+    regiao: e.regiao,
+  };
+}
+
+/** Texto "Agora: …" das abas Estados, fiel ao critério ativo. */
+export function textoOrientacaoEstados(
+  e: Pick<
+    EstadoRankingEstados,
+    "indicador" | "tipo" | "ordem" | "ordenarPor" | "regiao"
+  >,
+): string {
+  return textoOrientacaoRanking("estados", criterioOrientacaoEstados(e));
 }

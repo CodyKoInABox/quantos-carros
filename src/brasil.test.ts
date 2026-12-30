@@ -28,6 +28,8 @@ import {
   ehRotaBrasil,
   filtrarEstadosBrasil,
   hashBrasil,
+  htmlCardsRegioesBrasil,
+  idSecaoTemaBrasil,
   lerBuscaBrasil,
   lerOrdBrasil,
   linkCompararTopEstadosBrasil,
@@ -47,6 +49,7 @@ import {
   proximaOrdemTiposBr,
   rotuloCompararTopEstadosBrasil,
   sincronizarUrlBrasil,
+  temaRotaBrasil,
   slugBuscaBrasil,
   slugsDistintosRegioesBrasil,
   sortearDueloEstadosBrasil,
@@ -66,11 +69,19 @@ import { BOM_UTF8 } from "./csv";
 import { hashEstado, hashRegiao, lerRota } from "./rotas";
 import { buscar, criarIndice, criarIndiceLugares } from "./busca";
 import {
+  ARIA_DESCOBERTA_BRASIL,
+  HASH_BRASIL_EXCLUSIVOS_CARROS,
+  HASH_BRASIL_EXCLUSIVOS_MOTOS,
+  HASH_MAPA_BRASIL,
+  HASH_RANKING_BRASIL,
+  ID_BR_DESCOBERTA,
+  atalhosDescobertaBrasil,
   frasesBrasil,
   htmlAcoesHeroBrasil,
   htmlAtalhosPanoramaBrasil,
-  htmlCardsRegioesBrasil,
+  htmlDescobertaBrasil,
   htmlMaisAcoesBrasil,
+  htmlOrientacaoBrasil,
   htmlSubtituloBrasil,
   linhasMmBrasil,
   painelBrasil,
@@ -78,6 +89,10 @@ import {
   tabelaEstadosBrasil,
   topsNacionais,
 } from "./pagina-brasil";
+import {
+  ARIA_BREADCRUMB_BRASIL,
+  htmlBreadcrumbBrasil,
+} from "./pagina-brasil-cat";
 import { decodificarDimensoes, linhasPerfilFrotaCsv } from "./dim";
 import type { MetaDim, NacionalDim } from "./dim";
 import { formatarInteiro } from "./format";
@@ -256,6 +271,7 @@ describe("cards das 5 Grandes Regiões (#/brasil)", () => {
     const cards = cardsRegioesBrasil(linhasRegioes(dados, null));
     const html = htmlCardsRegioesBrasil(cards);
     expect(html).toContain('aria-label="Grandes Regiões por frota"');
+    expect(html).toContain("br-estados-ux");
     expect(html).toContain('href="#/regiao/sudeste"');
     expect(html).toContain('href="#/regiao/sul"');
     expect(html).toContain('href="#/regiao/nordeste"');
@@ -267,18 +283,112 @@ describe("cards das 5 Grandes Regiões (#/brasil)", () => {
     expect(html).toContain("por 1.000 hab.");
     expect(html).toContain('style="width:100.0%"');
     expect(html).toContain("br-card-regiao-barra");
+    expect(html).toContain("br-card-regiao-mais");
+    expect(html).toContain("Participação e motorização");
     expect(html.indexOf("sudeste")).toBeLessThan(html.indexOf("sul"));
     expect(html.indexOf("sul")).toBeLessThan(html.indexOf("nordeste"));
   });
 
-  it("atalhos do panorama: pesquisa, ranking de estados e comparar", () => {
-    const html = htmlAtalhosPanoramaBrasil();
-    expect(html).toContain("Pesquisar no Brasil");
-    expect(html).toContain('href="#/pesquisa"');
-    expect(html).toContain("Ranking de estados");
-    expect(html).toContain('href="#/ranking/estados"');
-    expect(html).toContain("Comparar regiões");
+  it("brasil.ts importa CSS UX isolado (não style.css/main.ts)", () => {
+    const fonte = readFileSync(new URL("./brasil.ts", import.meta.url), "utf8");
+    const css = readFileSync(
+      new URL("./brasil-estados-ux-moderno.css", import.meta.url),
+      "utf8",
+    );
+    const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+    expect(fonte).toContain('import "./brasil-estados-ux-moderno.css"');
+    expect(fonte).toContain("htmlCardsRegioesBrasil");
+    expect(main).not.toContain("brasil-estados-ux-moderno");
+    expect(style).not.toContain("brasil-estados-ux-moderno");
+    expect(css).toContain(".br-cards-regioes.br-estados-ux");
+    expect(css).toContain(".br-card-regiao-mais");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain("@media print");
+  });
+
+  it("faixa de descoberta: Mapa, Rankings, exclusivos separados, Comparar, Pesquisar", () => {
+    expect(HASH_MAPA_BRASIL).toBe("#/");
+    expect(HASH_RANKING_BRASIL).toBe("#/ranking");
+    expect(HASH_BRASIL_EXCLUSIVOS_CARROS).toBe("#/exclusivos");
+    expect(HASH_BRASIL_EXCLUSIVOS_MOTOS).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
+    expect(HASH_BRASIL_EXCLUSIVOS_MOTOS).not.toBe(
+      HASH_BRASIL_EXCLUSIVOS_CARROS,
+    );
+
+    const atalhos = atalhosDescobertaBrasil();
+    expect(atalhos.map((a) => a.rotulo)).toEqual([
+      "Mapa do Brasil",
+      "Rankings",
+      "Carros exclusivos",
+      "Motos exclusivas",
+      "Comparar",
+      "Pesquisar",
+    ]);
+    expect(atalhos.map((a) => a.href)).toEqual([
+      "#/",
+      "#/ranking",
+      "#/exclusivos",
+      "#/exclusivos?cat=motos-exclusivas",
+      "#/comparar",
+      "#/pesquisa",
+    ]);
+
+    const html = htmlDescobertaBrasil();
+    expect(html).toContain(`id="${ID_BR_DESCOBERTA}"`);
+    expect(html).toContain(`aria-label="${ARIA_DESCOBERTA_BRASIL}"`);
+    expect(html).toContain('href="#/"');
+    expect(html).toContain(">Mapa do Brasil</a>");
+    expect(html).toContain('href="#/ranking"');
+    expect(html).toContain(">Rankings</a>");
+    expect(html).toContain('href="#/exclusivos"');
+    expect(html).toContain(">Carros exclusivos</a>");
+    expect(html).toContain('href="#/exclusivos?cat=motos-exclusivas"');
+    expect(html).toContain(">Motos exclusivas</a>");
     expect(html).toContain('href="#/comparar"');
+    expect(html).toContain(">Comparar</a>");
+    expect(html).toContain('href="#/pesquisa"');
+    expect(html).toContain(">Pesquisar</a>");
+    // Carros e motos nunca compartilham o mesmo href.
+    const iCarros = html.indexOf('href="#/exclusivos"');
+    const iMotos = html.indexOf('href="#/exclusivos?cat=motos-exclusivas"');
+    expect(iCarros).toBeGreaterThanOrEqual(0);
+    expect(iMotos).toBeGreaterThan(iCarros);
+    // Alias legado aponta para a mesma faixa.
+    expect(htmlAtalhosPanoramaBrasil()).toBe(html);
+  });
+
+  it("orientação junta breadcrumb + descoberta com aria-label", () => {
+    const tiposLocais = ordenarTipos([
+      { coluna: "TOTAL", rotulo: "Total" },
+      { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+    ]);
+    const total = htmlOrientacaoBrasil("TOTAL", tiposLocais);
+    expect(total).toContain('class="br-orientacao"');
+    expect(total).toContain(htmlBreadcrumbBrasil("TOTAL", tiposLocais));
+    expect(total).toContain(htmlDescobertaBrasil());
+    expect(total).toContain(`aria-label="${ARIA_BREADCRUMB_BRASIL}"`);
+    expect(total).toContain(`aria-label="${ARIA_DESCOBERTA_BRASIL}"`);
+    expect(total).toContain('aria-current="page"');
+    expect(total).toContain(">Brasil</a>");
+
+    const cat = htmlOrientacaoBrasil("AUTOMOVEL", tiposLocais);
+    expect(cat).toContain(">Início</a>");
+    expect(cat).toContain('href="#/brasil"');
+    expect(cat).toContain(">Automóvel</a>");
+    expect(cat).toContain('href="#/brasil?cat=automovel"');
+    expect(cat.match(/aria-current="page"/g)?.length).toBe(1);
+
+    const tema = htmlOrientacaoBrasil("TOTAL", tiposLocais, "ano-fabricacao");
+    expect(tema).toContain(
+      htmlBreadcrumbBrasil("TOTAL", tiposLocais, "ano-fabricacao"),
+    );
+    expect(tema).toContain(">Ano de fabricação</a>");
+    expect(tema).toContain('href="#/brasil/ano-fabricacao"');
+    expect(tema).toMatch(/href="#\/brasil"(?![^>]*aria-current)/);
+    expect(tema.match(/aria-current="page"/g)?.length).toBe(1);
   });
 
   it("hero: Ver no mapa + Rankings + menu Mais ações", () => {
@@ -299,7 +409,7 @@ describe("cards das 5 Grandes Regiões (#/brasil)", () => {
     expect(html).toContain("data-copiar-resumo");
     expect(html).toContain("data-cartao-imagem");
     expect(html).toContain("Copiar link");
-    expect(html).not.toContain("br-atalhos");
+    expect(html).not.toContain("br-descoberta");
     vi.unstubAllGlobals();
   });
 
@@ -481,6 +591,89 @@ describe("filtrarEstadosBrasil / textoContagemEstadosBrasil", () => {
     expect(pagina).not.toContain(
       "csv.hidden = filtrando && filtradas.length === 0",
     );
+  });
+});
+
+describe("temas de #/brasil/<tema>", () => {
+  it("mapeia os 5 slugs para o tema e a seção", () => {
+    expect(temaRotaBrasil("#/brasil/combustivel")).toBe("combustivel");
+    expect(temaRotaBrasil("#/brasil/cores")).toBe("cores");
+    expect(temaRotaBrasil("#/brasil/ano-fabricacao")).toBe("ano-fabricacao");
+    expect(temaRotaBrasil("#/brasil/tipos-de-veiculos")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(temaRotaBrasil("#/brasil/historico")).toBe("historico");
+    expect(idSecaoTemaBrasil("combustivel")).toBe("br-cor-combustivel");
+    expect(idSecaoTemaBrasil("cores")).toBe("br-cores");
+    expect(idSecaoTemaBrasil("ano-fabricacao")).toBe("br-ano-potencia");
+    expect(idSecaoTemaBrasil("tipos-de-veiculos")).toBe("br-tipos");
+    expect(idSecaoTemaBrasil("historico")).toBe("br-evolucao");
+  });
+
+  it("é case-insensitive e ignora barra final", () => {
+    expect(temaRotaBrasil("#/Brasil/Combustivel")).toBe("combustivel");
+    expect(temaRotaBrasil("#/BRASIL/CORES/")).toBe("cores");
+    expect(temaRotaBrasil("#/brasil/Ano-Fabricacao/")).toBe("ano-fabricacao");
+    expect(temaRotaBrasil("#/brasil/TIPOS-DE-VEICULOS")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(temaRotaBrasil("#/BRASIL/HISTORICO/")).toBe("historico");
+  });
+
+  it("preserva query params e devolve null sem tema", () => {
+    expect(temaRotaBrasil("#/brasil/combustivel?q=flex")).toBe("combustivel");
+    expect(temaRotaBrasil("#/brasil/cores?com_modelo=1&ord=porMil")).toBe(
+      "cores",
+    );
+    expect(temaRotaBrasil("#/brasil/ano-fabricacao?q=2010")).toBe(
+      "ano-fabricacao",
+    );
+    expect(temaRotaBrasil("#/brasil/tipos-de-veiculos?q=moto")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(temaRotaBrasil("#/brasil/historico?q=frota")).toBe("historico");
+    expect(temaRotaBrasil("#/brasil")).toBeNull();
+    expect(temaRotaBrasil("#/brasil/")).toBeNull();
+    expect(temaRotaBrasil("#/brasil?q=sul")).toBeNull();
+    expect(temaRotaBrasil("#/brasil/inexistente")).toBeNull();
+    expect(temaRotaBrasil("#/estado/SP")).toBeNull();
+    expect(temaRotaBrasil("#/destaques")).toBeNull();
+  });
+
+  it("hashBrasil preserva o tema ao sincronizar ?q=", () => {
+    expect(hashBrasil("flex", "#/brasil/combustivel")).toBe(
+      "#/brasil/combustivel?q=flex",
+    );
+    expect(hashBrasil("", "#/brasil/cores?q=branco")).toBe("#/brasil/cores");
+    expect(hashBrasil("sul", "#/brasil/tipos-de-veiculos?com_modelo=1")).toBe(
+      "#/brasil/tipos-de-veiculos?com_modelo=1&q=sul",
+    );
+    expect(hashBrasil("frota", "#/brasil/historico")).toBe(
+      "#/brasil/historico?q=frota",
+    );
+    expect(ehRotaBrasil("#/brasil/combustivel?q=flex")).toBe(true);
+    expect(ehRotaBrasil("#/brasil/historico")).toBe(true);
+  });
+
+  it("pagina-brasil rola para a seção do tema após montar o DOM", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-brasil.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("temaRotaBrasil");
+    expect(pagina).toContain("idSecaoTemaBrasil");
+    expect(pagina).toContain("rolarParaTemaBrasilSeHouver");
+    expect(pagina).toContain("ENTRADA_TEMA_SCROLL_INSTANTANEO");
+    expect(pagina).toMatch(
+      /rolarParaSecaoTerritorio\(\s*container,\s*secaoId,\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
+    // /cores → #br-cores; fallback para a seção pai se o sub-bloco ainda não existir.
+    expect(pagina).toContain('id: "br-cores"');
+    expect(pagina).toMatch(
+      /rolarParaSecaoTerritorio\(\s*container,\s*"br-cor-combustivel",\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
+    // /historico → #br-evolucao; re-rola após preencherHistorico.
+    expect(pagina).toContain('temaAtivoScroll === "historico"');
   });
 });
 
@@ -1881,8 +2074,9 @@ describe("Perfil da frota brasileira: tabela Eixos (#/brasil)", () => {
   const titulos = [...html.matchAll(/<h4>([^<]+)<\/h4>/g)].map((m) => m[1]);
   const blocoEixos =
     html.split("<h4>Eixos</h4>")[1]?.split("</table>")[0] ?? "";
+  // Aceita `<tr>` e `<tr class="dim-topo">` (destaque da linha líder).
   const linhasEixos = blocoEixos
-    .split("<tr>")
+    .split(/<tr\b[^>]*>/)
     .slice(2)
     .map((tr) => {
       const celulas = [...tr.matchAll(/<(?:th|td)\b[^>]*>(.*?)<\/(?:th|td)>/g)];
@@ -1922,10 +2116,13 @@ describe("Perfil da frota brasileira: tabela Eixos (#/brasil)", () => {
     );
   });
 
-  it("layout: Espécie | Eixos numa linha e Restrições na linha seguinte", () => {
+  it("layout: Espécie | Eixos numa linha e Restrições na linha seguinte (sob details)", () => {
+    const secundarias = html.indexOf('class="br-dim-secundarias"');
     const especie = html.indexOf("<h4>Espécie</h4>");
     const eixos = html.indexOf("<h4>Eixos</h4>");
     const restr = html.indexOf("<h4>Restrições</h4>");
+    expect(secundarias).toBeGreaterThan(-1);
+    expect(especie).toBeGreaterThan(secundarias);
     const entre = html.slice(especie, eixos);
     expect(entre).not.toContain('<div class="pagina-colunas">');
     expect(html.slice(eixos, restr)).toContain('<div class="pagina-colunas">');

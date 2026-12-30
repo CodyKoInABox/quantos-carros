@@ -12,7 +12,6 @@ import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { hashMarca, hashModelo, hashRegiao } from "./rotas";
 import { renderizarSecoesExclusivosComparacao } from "./exclusivos";
-import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoComparacaoTerritorial } from "./copiar-resumo-paginas";
@@ -39,6 +38,7 @@ import {
   indiceBase100,
   inverterOrdem,
   lideres,
+  marcarCompararTerritorioModerno,
   moverItem,
   removerItem,
   resumoRegiao,
@@ -89,7 +89,7 @@ import { marcasEixo } from "./municipio-historico";
 import { pct } from "./municipio-mm";
 import { carregarIndice, carregarUfMM, somarPorMarca } from "./mm";
 import type { FrotaLugarMM, IndiceMM } from "./mm";
-import { abasComparar } from "./pagina-comparar-mm";
+import { htmlOrientacaoComparar } from "./comparar-navegacao";
 import {
   carregarMetaDim,
   carregarNacionalDim,
@@ -102,6 +102,7 @@ import {
   htmlPerfilComparacaoLugares,
   nomeCsvPerfilComparacao,
 } from "./comparar-perfil";
+import { htmlAcoesSecundariasTopoComparar } from "./comparar-ui";
 
 /** Cores das regiões (até 5), com traços diferentes. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df", "#1a7f37", "#9a6700"];
@@ -189,6 +190,7 @@ function seletor(cols: RegiaoCol[], slugs: string[]): string {
 }
 
 function exemplos(cols: RegiaoCol[]): string {
+  // Com comparação ativa as sugestões vão para o `<details>` do topo.
   if (cols.length >= 2) return "";
   if (cols.length === 1) {
     const atual = cols[0]!.slug;
@@ -202,6 +204,12 @@ function exemplos(cols: RegiaoCol[]): string {
     return htmlChipsComparar(`Comparar ${cols[0]!.nome} com:`, outras);
   }
   return htmlChipsComparar("Comparações populares", chipsRegioesPopulares());
+}
+
+/** Sugestões de pares para o `<details>` quando a comparação já está ativa. */
+function exemplosRecolhidos(cols: RegiaoCol[]): string {
+  if (cols.length < 2) return "";
+  return htmlChipsComparar("Outras comparações", chipsRegioesPopulares());
 }
 
 function placarRegioes(dados: Dados, cols: RegiaoCol[]): string {
@@ -396,7 +404,7 @@ function secaoResumo(
     tabela("Indicador", cols, corpo, "", true) +
     `<p class="nota">Em destaque, o maior valor de cada linha.` +
     (cols.length === 2
-      ? " Com 2 regiões, a coluna Diferença mostra o afastamento absoluto e percentual (pt-BR)."
+      ? " Com 2 regiões, a coluna Diferença mostra o afastamento absoluto e percentual."
       : "") +
     ` Dados de ${esc(formatarMes(mesFrota))}. Crescimento da frota total desde dezembro de 2013.</p></section>`
   );
@@ -957,25 +965,34 @@ export function renderizarComparadorRegioes(
             "Exportar CSV da tabela comparativa de regiões (indicadores lado a lado)",
         })
       : "";
-  const voltar =
-    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoCsv + " · " + botaoBaixarCartao() : ""}${cols.length === 2 ? " · " + botaoCartaoImagem("copiar-link cartao-imagem") : ""} · ${botaoImprimir()}` +
-    (botaoSortear ? ` · ${botaoSortear}` : "") +
-    (botaoInverter ? ` · ${botaoInverter}` : "") +
-    (botaoTodas ? ` · ${botaoTodas}` : "") +
-    (atalhoEstadosLideres ? ` · ${atalhoEstadosLideres}` : "") +
-    `</p>`;
+  const itensAcoes = [
+    botaoCopiarLink(),
+    cols.length >= 2 ? botaoCopiarResumo() : "",
+    botaoCsv,
+    cols.length >= 2 ? botaoBaixarCartao() : "",
+    cols.length === 2 ? botaoCartaoImagem("copiar-link cartao-imagem") : "",
+    botaoImprimir(),
+    botaoSortear,
+    botaoInverter,
+    botaoTodas,
+    atalhoEstadosLideres,
+  ];
+  const comparacaoAtiva = cols.length >= 2;
+  const acoesSecundarias = htmlAcoesSecundariasTopoComparar(itensAcoes, {
+    sugestoesHtml: comparacaoAtiva ? exemplosRecolhidos(cols) : "",
+  });
   const titulo =
     cols.length >= 2 ? cols.map((c) => c.nome).join(" × ") : "Comparar regiões";
   const totalBr = agregarLugar(dados, null).total;
   const resumos = slugs.map((s) => resumoRegiao(dados, s, null, totalBr)!);
   let html =
-    voltar +
-    abasComparar("regioes") +
+    htmlOrientacaoComparar("regioes") +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${
       cols.length >= 2 ? "Comparando: " : ""
     }${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Compare até ${MAX_REGIOES} regiões lado a lado. Dados de ${esc(formatarMes(dados.frota.mes))}.</p></header>` +
     seletor(cols, slugs) +
+    acoesSecundarias +
     exemplos(cols);
   if (cols.length >= 2) {
     const itensResumo = itensComparacaoRegioes(dados, slugs);
@@ -990,6 +1007,7 @@ export function renderizarComparadorRegioes(
   } else if (cols.length === 1) {
     html += `<p class="cmp-vazio">Escolha mais uma região para começar a comparação.</p>`;
   }
+  marcarCompararTerritorioModerno(container);
   container.innerHTML = comCabecalhoImpressao(
     html,
     formatarMes(dados.frota.mes),

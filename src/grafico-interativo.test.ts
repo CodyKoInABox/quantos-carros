@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   afinarRotulosEixoX,
   aprimorarSvgEvolucao,
+  CLASSE_DICA_ABERTA,
   clampPosicao,
   classeVariacao,
+  DICA_FADE_MS,
   fatiarPorJanela,
   formatarVariacaoAbs,
   formatarVariacaoCompleta,
@@ -19,6 +21,7 @@ import {
   ligarInteracaoGrafico,
   normalizarJanela,
   prepararDica,
+  reduzirMovimento,
   textoResumoVariacaoPeriodo,
   variacaoAcumulada,
   variacaoDoPeriodo,
@@ -30,6 +33,10 @@ import { variacao } from "./historico";
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const cssGraficos = () =>
   readFileSync(join(raiz, "src/graficos-ui.css"), "utf8");
+const cssInterativoModerno = () =>
+  readFileSync(join(raiz, "src/grafico-interativo-moderno.css"), "utf8");
+const moduloInterativo = () =>
+  readFileSync(join(raiz, "src/grafico-interativo.ts"), "utf8");
 
 describe("formatarVariacaoAbs / completa", () => {
   it("formata absoluto com sinal tipográfico", () => {
@@ -146,6 +153,7 @@ describe("htmlTooltipEvolucao", () => {
       ],
     });
     expect(html).toContain("<strong>out/2026</strong>");
+    expect(html).toContain('class="ge-ux-num"');
     expect(html).toContain("11.234 veículos");
     expect(html).toContain("+234 (+2,13%)");
     expect(html).toContain("desde set/2026");
@@ -174,8 +182,10 @@ describe("htmlTooltipEvolucao", () => {
         { nome: "Campinas", valor: 3000, serie: [2900, 3000] },
       ],
     });
-    expect(html).toContain("São Paulo: 5.000 veículos");
-    expect(html).toContain("Campinas: 3.000 veículos");
+    expect(html).toContain("São Paulo:");
+    expect(html).toContain("Campinas:");
+    expect(html).toContain('<span class="ge-ux-num">5.000 veículos</span>');
+    expect(html).toContain('<span class="ge-ux-num">3.000 veículos</span>');
     expect(html).toContain("Diferença (São Paulo − Campinas)");
     expect(html).toContain("+2.000");
   });
@@ -192,7 +202,7 @@ describe("htmlTooltipEvolucao", () => {
 });
 
 describe("prepararDica", () => {
-  it("define role, aria-live e classe", () => {
+  it("define role, aria-live polite, aria-atomic e classe", () => {
     const attrs = new Map<string, string>();
     const dica = {
       classList: { add: vi.fn() },
@@ -201,9 +211,17 @@ describe("prepararDica", () => {
       },
     };
     prepararDica(dica as never);
-    expect(dica.classList.add).toHaveBeenCalledWith("ev-dica");
+    expect(dica.classList.add).toHaveBeenCalledWith("ev-dica", "ge-ux-dica");
     expect(attrs.get("role")).toBe("status");
     expect(attrs.get("aria-live")).toBe("polite");
+    expect(attrs.get("aria-atomic")).toBe("true");
+  });
+});
+
+describe("reduzirMovimento", () => {
+  it("respeita matchMedia e media injetada", () => {
+    expect(reduzirMovimento({ matches: true })).toBe(true);
+    expect(reduzirMovimento({ matches: false })).toBe(false);
   });
 });
 
@@ -265,14 +283,30 @@ function areaFalsa(nPontos: number) {
     getBoundingClientRect: () => ({ width: 300, height: 150 }),
   };
 
+  const classes = new Set<string>();
+  const dicaAttrs = new Map<string, string>();
   const dica = {
     hidden: true,
     innerHTML: "",
     offsetWidth: 120,
     offsetHeight: 48,
     style: { left: "", top: "" },
-    classList: { add: vi.fn() },
-    setAttribute: vi.fn(),
+    classList: {
+      add: vi.fn((c: string) => {
+        classes.add(c);
+      }),
+      remove: vi.fn((c: string) => {
+        classes.delete(c);
+      }),
+      contains: (c: string) => classes.has(c),
+    },
+    setAttribute: vi.fn((k: string, v: string) => {
+      dicaAttrs.set(k, v);
+    }),
+    removeAttribute: vi.fn((k: string) => {
+      dicaAttrs.delete(k);
+    }),
+    getAttribute: (k: string) => dicaAttrs.get(k) ?? null,
   };
   Object.defineProperty(dica, "hidden", {
     get: () => estado.dicaHidden,
@@ -341,6 +375,8 @@ function areaFalsa(nPontos: number) {
     area: area as unknown as HTMLElement,
     dica: dica as unknown as HTMLElement,
     estado,
+    classes,
+    dicaAttrs,
     nPontos,
     disparar(tipo: string, ev: object) {
       for (const fn of [...(ouvintes.get(tipo) ?? [])]) {
@@ -354,7 +390,12 @@ function areaFalsa(nPontos: number) {
 }
 
 describe("ligarInteracaoGrafico", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("mostra no pointermove/pointerdown e esconde no pointerleave", () => {
+    vi.useFakeTimers();
     const amb = areaFalsa(3);
     const ctrl = ligarInteracaoGrafico(amb.area, {
       dica: amb.dica,
@@ -376,12 +417,18 @@ describe("ligarInteracaoGrafico", () => {
     expect(amb.estado.dicaHidden).toBe(false);
     expect(amb.estado.dicaHtml).toBe("ponto-1");
     expect(ctrl.ativo()).toBe(1);
+    expect(amb.classes.has(CLASSE_DICA_ABERTA)).toBe(true);
     expect(amb.estado.left).toMatch(/px$/);
     expect(amb.estado.top).toMatch(/px$/);
 
     amb.disparar("pointerleave", { pointerType: "mouse" });
-    expect(amb.estado.dicaHidden).toBe(true);
     expect(ctrl.ativo()).toBe(-1);
+    expect(amb.classes.has(CLASSE_DICA_ABERTA)).toBe(false);
+    expect(amb.dicaAttrs.get("aria-hidden")).toBe("true");
+    // Fade-out: hidden só após a transição.
+    expect(amb.estado.dicaHidden).toBe(false);
+    vi.advanceTimersByTime(DICA_FADE_MS);
+    expect(amb.estado.dicaHidden).toBe(true);
 
     ctrl.limpar();
     amb.disparar("pointermove", { target: alvo });
@@ -405,6 +452,7 @@ describe("ligarInteracaoGrafico", () => {
     amb.disparar("pointerdown", { target: alvo, pointerType: "touch" });
     expect(amb.estado.dicaHidden).toBe(false);
     expect(ctrl.ativo()).toBe(1);
+    expect(amb.classes.has(CLASSE_DICA_ABERTA)).toBe(true);
 
     amb.disparar("pointerleave", { pointerType: "touch" });
     expect(amb.estado.dicaHidden).toBe(false);
@@ -414,6 +462,7 @@ describe("ligarInteracaoGrafico", () => {
   });
 
   it("navega com setas e Escape no SVG focado", () => {
+    vi.useFakeTimers();
     const amb = areaFalsa(4);
     const ctrl = ligarInteracaoGrafico(amb.area, {
       dica: amb.dica,
@@ -433,6 +482,7 @@ describe("ligarInteracaoGrafico", () => {
     // Sem ponto ativo, base = último; seta esquerda vai para n-2.
     expect(ctrl.ativo()).toBe(2);
     expect(amb.estado.dicaHtml).toBe("k=2");
+    expect(amb.classes.has(CLASSE_DICA_ABERTA)).toBe(true);
 
     amb.disparar("keydown", {
       target: {
@@ -451,7 +501,46 @@ describe("ligarInteracaoGrafico", () => {
       preventDefault,
     });
     expect(ctrl.ativo()).toBe(-1);
+    expect(amb.classes.has(CLASSE_DICA_ABERTA)).toBe(false);
+    vi.advanceTimersByTime(DICA_FADE_MS);
     expect(amb.estado.dicaHidden).toBe(true);
+  });
+
+  it("esconde de imediato com prefers-reduced-motion", () => {
+    const matchMediaOrig = (
+      globalThis as { matchMedia?: (q: string) => { matches: boolean } }
+    ).matchMedia;
+    (
+      globalThis as { matchMedia: (q: string) => { matches: boolean } }
+    ).matchMedia = (q: string) => ({
+      matches: q.includes("prefers-reduced-motion"),
+    });
+    try {
+      const amb = areaFalsa(3);
+      const ctrl = ligarInteracaoGrafico(amb.area, {
+        dica: amb.dica,
+        totalPontos: () => amb.nPontos,
+        conteudo: (k) => `ponto-${k}`,
+      });
+      const alvo = {
+        closest(sel: string) {
+          return sel === "[data-k]" ? { getAttribute: () => "0" } : null;
+        },
+      };
+      amb.disparar("pointermove", { target: alvo });
+      expect(amb.estado.dicaHidden).toBe(false);
+      amb.disparar("pointerleave", { pointerType: "mouse" });
+      expect(amb.estado.dicaHidden).toBe(true);
+      expect(ctrl.ativo()).toBe(-1);
+      ctrl.limpar();
+    } finally {
+      if (matchMediaOrig) {
+        (globalThis as { matchMedia: typeof matchMediaOrig }).matchMedia =
+          matchMediaOrig;
+      } else {
+        delete (globalThis as { matchMedia?: unknown }).matchMedia;
+      }
+    }
   });
 });
 
@@ -755,6 +844,7 @@ describe("aprimorarSvgEvolucao / gradiente / rótulos", () => {
     });
     let defs: ReturnType<typeof elNs> | null = null;
     const svgAttrs = new Map<string, string>();
+    const classListAdd = vi.fn();
     const svg = {
       ownerDocument: {
         createElementNS(_ns: string, tag: string) {
@@ -762,6 +852,7 @@ describe("aprimorarSvgEvolucao / gradiente / rótulos", () => {
         },
       },
       firstChild: null as unknown,
+      classList: { add: classListAdd },
       getAttribute(k: string) {
         return svgAttrs.get(k) ?? null;
       },
@@ -784,11 +875,17 @@ describe("aprimorarSvgEvolucao / gradiente / rótulos", () => {
         return [];
       },
     };
-    return { svg: svg as unknown as SVGElement, areas, textos, svgAttrs };
+    return {
+      svg: svg as unknown as SVGElement,
+      areas,
+      textos,
+      svgAttrs,
+      classListAdd,
+    };
   }
 
   it("injeta gradiente idempotente e aplica fill nas áreas", () => {
-    const { svg, areas, svgAttrs } = svgComAreasERotulos([
+    const { svg, areas, svgAttrs, classListAdd } = svgComAreasERotulos([
       { x: 0, w: 20 },
       { x: 40, w: 20 },
       { x: 80, w: 20 },
@@ -803,6 +900,7 @@ describe("aprimorarSvgEvolucao / gradiente / rótulos", () => {
     expect(id2).toBe(id1);
     aprimorarSvgEvolucao(svg);
     expect(svgAttrs.get("data-ev-polido")).toBe("1");
+    expect(classListAdd).toHaveBeenCalledWith("bs-moderno");
   });
 
   it("oculta rótulos intermediários que se encavalam", () => {
@@ -858,5 +956,87 @@ describe("CSS dedicado dos gráficos (graficos-ui.css)", () => {
     expect(texto).toMatch(/\.ev-ponto\.ativo/);
     expect(texto).toMatch(/paint-order:\s*stroke fill/);
     expect(texto).toMatch(/\.ev-grade\s*\{[^}]*stroke-opacity/s);
+  });
+});
+
+describe("grafico-interativo-moderno.css", () => {
+  it("é importado por grafico-interativo depois dos CSS base", () => {
+    const modulo = moduloInterativo();
+    expect(modulo).toContain('import "./grafico-interativo-moderno.css"');
+    expect(modulo).toContain('import "./graficos-export-ux-moderno.css"');
+    expect(
+      modulo.indexOf('import "./grafico-interativo-moderno.css"'),
+    ).toBeGreaterThan(modulo.indexOf('import "./evolucao-moderno.css"'));
+    expect(modulo.indexOf('import "./evolucao-moderno.css"')).toBeGreaterThan(
+      modulo.indexOf('import "./graficos-ui.css"'),
+    );
+    expect(
+      modulo.indexOf('import "./graficos-export-ux-moderno.css"'),
+    ).toBeGreaterThan(
+      modulo.indexOf('import "./grafico-interativo-moderno.css"'),
+    );
+  });
+
+  it("não edita style.css nem main.ts", () => {
+    const main = readFileSync(join(raiz, "src/main.ts"), "utf8");
+    const style = readFileSync(join(raiz, "src/style.css"), "utf8");
+    expect(main).not.toContain("grafico-interativo-moderno");
+    expect(main).not.toContain("graficos-export-ux-moderno");
+    expect(style).not.toContain("grafico-interativo-moderno");
+    expect(style).not.toContain("--ge-ux-anel");
+  });
+
+  it("tooltip limpo: tabular-nums, fade e clamp em 360px", () => {
+    const css = cssInterativoModerno();
+    expect(css).toMatch(
+      /\.ev-dica\s*\{[\s\S]*?font-variant-numeric:\s*tabular-nums/s,
+    );
+    expect(css).toContain(".ev-dica--aberta");
+    expect(css).toContain("--ev-int-dica-borda");
+    expect(css).toContain("--ev-int-dica-fundo");
+    expect(css).toMatch(/opacity:\s*0/);
+    expect(css).toMatch(/visibility:\s*hidden/);
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("--ev-int-dica-max");
+  });
+
+  it("card wrapper, grade/eixos e pílulas com contraste claro/escuro", () => {
+    const css = cssInterativoModerno();
+    expect(css).toContain("--ev-int-superficie");
+    expect(css).toContain("--ev-int-borda");
+    expect(css).toContain("--ev-int-grade-opacidade");
+    expect(css).toContain("--ev-int-eixo-opacidade");
+    expect(css).toMatch(/\.ev-grafico\s+\.ev-grade/);
+    expect(css).toMatch(/\.ev-eixo-x/);
+    expect(css).toMatch(/\.ev-eixo-y/);
+    expect(css).toContain(".ev-janela-pilula");
+    expect(css).toMatch(
+      /\.ev-janela-pilula\[aria-pressed="true"\][\s\S]*?color:\s*var\(--cor-link\)/,
+    );
+    expect(css).toContain(".ev-guia");
+    expect(css).toContain("--ev-int-guia");
+    expect(css).toMatch(/\.ev-ponto\.ativo/);
+    expect(css).toContain('data-tema="escuro"');
+  });
+
+  it("a11y: focus-visible, reduced-motion, print, legendas e 360 sem overflow", () => {
+    const css = cssInterativoModerno();
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(/@media print[\s\S]*?\.ev-dica/);
+    expect(css).toMatch(
+      /@media print[\s\S]*?\.ev-grafico[\s\S]*?box-shadow:\s*none/,
+    );
+    expect(css).toContain(".composicao-legenda");
+    expect(css).toContain(".cmp-legenda");
+    expect(css).toMatch(
+      /\.composicao-legenda[\s\S]*?font-variant-numeric:\s*tabular-nums/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?overflow-x:\s*clip/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*?\.ev-janela-pilula[\s\S]*?min-height:\s*44px/,
+    );
   });
 });

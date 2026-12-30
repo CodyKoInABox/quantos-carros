@@ -367,7 +367,7 @@ describe("critérios e múltiplos filtros", () => {
     ]);
     expect(chips.at(-1)).toEqual({
       id: "com_modelo",
-      rotulo: "Ignorar sem modelo",
+      rotulo: 'Ignorar "Sem modelo informado"',
       valor: "1",
     });
     expect(removerChipFiltro(e, "com_modelo").comModelo).toBe(false);
@@ -1010,6 +1010,18 @@ describe("marca/modelo real sem cruzamento inventado", () => {
     expect(e.marca).toBe("honda");
     expect(e.modelo).toBe("civic");
     expect(e.local).toEqual({ tipo: "brasil" });
+  });
+});
+
+describe("NOTA_PLANILHAS_SEPARADAS (copy amigável)", () => {
+  it("explica bases separadas sem jargão interno", () => {
+    expect(NOTA_PLANILHAS_SEPARADAS).toBe(
+      "A SENATRAN publica cada característica (tipo, cor, combustível, ano, potência, espécie, eixos, restrição e marca/modelo) em bases separadas, sem dados cruzados por veículo. Por isso, exibimos o total oficial de cada filtro lado a lado.",
+    );
+    expect(NOTA_PLANILHAS_SEPARADAS).not.toMatch(/microdado/i);
+    expect(NOTA_PLANILHAS_SEPARADAS).not.toMatch(/interseção/i);
+    expect(NOTA_PLANILHAS_SEPARADAS).not.toContain("planilhas separadas");
+    expect(NOTA_PLANILHAS_SEPARADAS).not.toMatch(/^O SENATRAN/);
   });
 });
 

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Dados, Frota, Meta, Municipios } from "./dados";
+import type { MetaDim, NacionalDim } from "./dados-dim";
 import type { MapaDim } from "./dim-mapa";
 import type { NacionalHistorico } from "./historico";
 import { hashCompararEstados } from "./comparar-mm-rotas";
@@ -14,12 +15,22 @@ import {
   ESTADO_PADRAO,
   ORDENS_RANKING_ESTADOS,
   PRESETS_RANKING_ESTADOS,
+  SLUGS_DIESEL,
   SLUGS_ELETRICOS,
+  SLUGS_FLEX,
+  SLUGS_GASOLINA,
   aoMudarIndicador,
   aoMudarTipo,
   aplicarPresetRankingEstados,
   atalhoCompararTopEstadosRanking,
   botaoSortearDueloEstados,
+  criterioOrientacaoEstados,
+  dieselPctPorUf,
+  dieselPorUf,
+  flexPctPorUf,
+  flexPorUf,
+  gasolinaPctPorUf,
+  gasolinaPorUf,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
   ehRotaRankingEstados,
@@ -28,7 +39,10 @@ import {
   hashRankingEstados,
   sincronizarUrlRankingEstados,
   hrefRankingEstadosTipoVeiculo,
+  idadeMediaPorUf,
   indicadoresParaTipo,
+  indicadoresParaTipoEstados,
+  infoIndicador,
   infoIndicadorEstados,
   lerEstadoRankingEstados,
   montarRankingEstados,
@@ -42,8 +56,15 @@ import {
   sortearDueloEstados,
   temUfsParaDueloEstados,
   textoContagemRankingEstados,
+  textoOrientacaoEstados,
   ufsDistintasRankingEstados,
 } from "./ranking-estados";
+import {
+  PRESETS_RANKING_MUNICIPIOS,
+  abasRanking,
+  hashRankingMunicipios,
+  lerEstadoRankingMunicipios,
+} from "./ranking-municipios";
 import type {
   ColunaOrdemRankingEstados,
   EstadoRankingEstados,
@@ -57,7 +78,6 @@ import {
   regiaoPorSlug,
 } from "./regiao-estado";
 import { lerRota } from "./rotas";
-import { PRESETS_RANKING_MUNICIPIOS, abasRanking } from "./ranking-municipios";
 import { slugTipo } from "./selecao";
 
 const ler = <T>(p: string): T =>
@@ -70,15 +90,17 @@ const municipios = ler<Municipios>("municipios.json");
 const frota = ler<Frota>("frota/2026-10.json");
 const nacional = ler<NacionalHistorico>("historico/nacional.json");
 const combustivelMapa = ler<MapaDim>("dim/mapa/combustivel.json");
-const dimMeta = ler<{
-  dimensoes: { combustivel: { categorias: { slug: string }[] } };
-}>("dim/meta.json");
-const categorias = dimMeta.dimensoes.combustivel.categorias.map((c) => c.slug);
+const dimMeta = ler<MetaDim>("dim/meta.json");
+const nacionalDim = ler<NacionalDim>("dim/nacional.json");
+const categorias = dimMeta.dimensoes.combustivel!.categorias!.map(
+  (c) => c.slug,
+);
 
 const dados = { meta, municipios, frota } as unknown as Dados;
 const extras = {
   nacional,
   combustivel: { mapa: combustivelMapa, categorias },
+  idade: { meta: dimMeta, nacional: nacionalDim },
 };
 const estado = (
   p: Partial<EstadoRankingEstados> = {},
@@ -341,6 +363,36 @@ describe("indicadores", () => {
     expect(sp.valor!).toBeCloseTo(20, 9);
   });
 
+  it("eletricos-pct: mesma agregação por UF, ordenado e hash estável", () => {
+    const m = eletricosPorUf(dados, combustivelMapa, categorias);
+    const r = montarRankingEstados(
+      dados,
+      estado({ indicador: "eletricos-pct" }),
+      extras,
+    );
+    expect(r.linhas).toHaveLength(27);
+    expect(r.semValor).toHaveLength(0);
+    expect(r.linhas.every((l) => l.valor! >= 0 && l.valor! <= 100)).toBe(true);
+    for (let i = 1; i < r.linhas.length; i++)
+      expect(r.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        r.linhas[i]!.valor!,
+      );
+    expect(r.linhas.find((l) => l.uf === "SP")!.valor!).toBeCloseTo(
+      m.get("SP")!,
+      9,
+    );
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?indicador=eletricos-pct")
+        .indicador,
+    ).toBe("eletricos-pct");
+    expect(hashRankingEstados(estado({ indicador: "eletricos-pct" }))).toBe(
+      "#/ranking/estados?indicador=eletricos-pct",
+    );
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "eletricos-pct" })),
+    ).toContain("maior % de elétricos e híbridos");
+  });
+
   it("crescimento e elétricos exigem os arquivos extras", () => {
     expect(() =>
       montarRankingEstados(dados, estado({ indicador: "crescimento" })),
@@ -348,6 +400,308 @@ describe("indicadores", () => {
     expect(() =>
       montarRankingEstados(dados, estado({ indicador: "eletricos" })),
     ).toThrow();
+    expect(() =>
+      montarRankingEstados(dados, estado({ indicador: "eletricos-pct" })),
+    ).toThrow();
+  });
+
+  it("idade-media: mesma fórmula por UF, frota mais nova primeiro e hash estável", () => {
+    const m = idadeMediaPorUf(nacionalDim, dimMeta);
+    expect(m.size).toBe(27);
+    expect(m.get("AP")!).toBeLessThan(m.get("RS")!);
+    const r = montarRankingEstados(
+      dados,
+      estado({ indicador: "idade-media", ordem: "asc" }),
+      extras,
+    );
+    expect(r.linhas).toHaveLength(27);
+    expect(r.semValor).toHaveLength(0);
+    for (let i = 1; i < r.linhas.length; i++) {
+      expect(r.linhas[i - 1]!.valor!).toBeLessThanOrEqual(r.linhas[i]!.valor!);
+    }
+    expect(r.linhas[0]!.uf).toBe("AP");
+    expect(r.linhas.find((l) => l.uf === "SP")!.valor!).toBeCloseTo(
+      m.get("SP")!,
+      9,
+    );
+    const antigo = montarRankingEstados(
+      dados,
+      estado({ indicador: "idade-media", ordem: "desc" }),
+      extras,
+    );
+    expect(antigo.linhas[0]!.uf).toBe("RS");
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?indicador=idade-media"),
+    ).toMatchObject({
+      indicador: "idade-media",
+      ordem: "asc",
+      ordenarPor: "valor",
+    });
+    expect(
+      hashRankingEstados(estado({ indicador: "idade-media", ordem: "asc" })),
+    ).toBe("#/ranking/estados?indicador=idade-media");
+    expect(
+      hashRankingEstados(estado({ indicador: "idade-media", ordem: "desc" })),
+    ).toBe("#/ranking/estados?indicador=idade-media&ord=valor-desc");
+    expect(infoIndicador("idade-media").formato).toBe("anos");
+    expect(infoIndicador("idade-media").extra).toBe("idade");
+    expect(
+      textoOrientacaoEstados(
+        estado({ indicador: "idade-media", ordem: "asc" }),
+      ),
+    ).toContain("frota mais nova");
+    expect(
+      textoOrientacaoEstados(
+        estado({ indicador: "idade-media", ordem: "desc" }),
+      ),
+    ).toContain("frota mais antiga");
+    expect(() =>
+      montarRankingEstados(dados, estado({ indicador: "idade-media" })),
+    ).toThrow(/Dimensões nacionais/);
+  });
+
+  it("diesel-pct: slug diesel no mapa de combustível, valor-desc/asc e hash estável", () => {
+    expect(SLUGS_DIESEL).toEqual(["diesel"]);
+    expect(categorias).toContain("diesel");
+    const mNacional = dieselPctPorUf(nacionalDim, categorias);
+    const m = dieselPorUf(dados, combustivelMapa, categorias);
+    expect(m.size).toBe(27);
+    expect(m.get("MT")!).toBeGreaterThan(m.get("RJ")!);
+    // Agregação municipal bate com o nacional por UF.
+    expect(m.get("MT")!).toBeCloseTo(mNacional.get("MT")!, 6);
+    expect(m.get("RJ")!).toBeCloseTo(mNacional.get("RJ")!, 6);
+
+    const desc = montarRankingEstados(
+      dados,
+      estado({ indicador: "diesel-pct" }),
+      extras,
+    );
+    expect(desc.linhas).toHaveLength(27);
+    expect(desc.semValor).toHaveLength(0);
+    expect(desc.linhas.every((l) => l.valor! >= 0 && l.valor! <= 100)).toBe(
+      true,
+    );
+    for (let i = 1; i < desc.linhas.length; i++) {
+      expect(desc.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        desc.linhas[i]!.valor!,
+      );
+    }
+    expect(desc.linhas[0]!.uf).toBe("MT");
+    expect(desc.linhas.find((l) => l.uf === "MT")!.valor!).toBeCloseTo(
+      m.get("MT")!,
+      9,
+    );
+
+    const asc = montarRankingEstados(
+      dados,
+      estado({ indicador: "diesel-pct", ordem: "asc" }),
+      extras,
+    );
+    expect(asc.linhas[0]!.uf).toBe("RJ");
+    for (let i = 1; i < asc.linhas.length; i++) {
+      expect(asc.linhas[i - 1]!.valor!).toBeLessThanOrEqual(
+        asc.linhas[i]!.valor!,
+      );
+    }
+
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?indicador=diesel-pct"),
+    ).toMatchObject({
+      indicador: "diesel-pct",
+      ordem: "desc",
+      ordenarPor: "valor",
+    });
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?indicador=diesel-pct&ord=valor-asc",
+      ),
+    ).toMatchObject({
+      indicador: "diesel-pct",
+      ordem: "asc",
+      ordenarPor: "valor",
+    });
+    expect(hashRankingEstados(estado({ indicador: "diesel-pct" }))).toBe(
+      "#/ranking/estados?indicador=diesel-pct",
+    );
+    expect(
+      hashRankingEstados(estado({ indicador: "diesel-pct", ordem: "asc" })),
+    ).toBe("#/ranking/estados?indicador=diesel-pct&ord=valor-asc");
+    expect(infoIndicador("diesel-pct").formato).toBe("pct");
+    expect(infoIndicador("diesel-pct").extra).toBe("combustivel");
+    expect(infoIndicador("diesel-pct").coluna).toBe("% de diesel");
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "diesel-pct" })),
+    ).toContain("maior proporção de veículos a diesel");
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "diesel-pct", ordem: "asc" })),
+    ).toContain("menor proporção de veículos a diesel");
+    expect(() =>
+      montarRankingEstados(dados, estado({ indicador: "diesel-pct" })),
+    ).toThrow(/Combustível/);
+  });
+
+  it("flex-pct: slug alcool-gasolina no mapa de combustível, valor-desc/asc e hash estável", () => {
+    expect(SLUGS_FLEX).toEqual(["alcool-gasolina"]);
+    expect(categorias).toContain("alcool-gasolina");
+    const mNacional = flexPctPorUf(nacionalDim, categorias);
+    const m = flexPorUf(dados, combustivelMapa, categorias);
+    expect(m.size).toBe(27);
+    expect(m.get("DF")!).toBeGreaterThan(m.get("SP")!);
+    // Agregação municipal bate com o nacional por UF.
+    expect(m.get("DF")!).toBeCloseTo(mNacional.get("DF")!, 6);
+    expect(m.get("SP")!).toBeCloseTo(mNacional.get("SP")!, 6);
+    expect(m.get("DF")!).toBeCloseTo(55.05, 1);
+
+    const desc = montarRankingEstados(
+      dados,
+      estado({ indicador: "flex-pct" }),
+      extras,
+    );
+    expect(desc.linhas).toHaveLength(27);
+    expect(desc.semValor).toHaveLength(0);
+    expect(desc.linhas.every((l) => l.valor! >= 0 && l.valor! <= 100)).toBe(
+      true,
+    );
+    for (let i = 1; i < desc.linhas.length; i++) {
+      expect(desc.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        desc.linhas[i]!.valor!,
+      );
+    }
+    expect(desc.linhas[0]!.uf).toBe("DF");
+    expect(desc.linhas.find((l) => l.uf === "DF")!.valor!).toBeCloseTo(
+      m.get("DF")!,
+      9,
+    );
+
+    const asc = montarRankingEstados(
+      dados,
+      estado({ indicador: "flex-pct", ordem: "asc" }),
+      extras,
+    );
+    expect(asc.linhas[0]!.uf).toBe(desc.linhas[desc.linhas.length - 1]!.uf);
+    for (let i = 1; i < asc.linhas.length; i++) {
+      expect(asc.linhas[i - 1]!.valor!).toBeLessThanOrEqual(
+        asc.linhas[i]!.valor!,
+      );
+    }
+
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?indicador=flex-pct"),
+    ).toMatchObject({
+      indicador: "flex-pct",
+      ordem: "desc",
+      ordenarPor: "valor",
+    });
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?indicador=flex-pct&ord=valor-asc",
+      ),
+    ).toMatchObject({
+      indicador: "flex-pct",
+      ordem: "asc",
+      ordenarPor: "valor",
+    });
+    expect(hashRankingEstados(estado({ indicador: "flex-pct" }))).toBe(
+      "#/ranking/estados?indicador=flex-pct",
+    );
+    expect(
+      hashRankingEstados(estado({ indicador: "flex-pct", ordem: "asc" })),
+    ).toBe("#/ranking/estados?indicador=flex-pct&ord=valor-asc");
+    expect(infoIndicador("flex-pct").formato).toBe("pct");
+    expect(infoIndicador("flex-pct").extra).toBe("combustivel");
+    expect(infoIndicador("flex-pct").coluna).toBe("% de flex");
+    expect(textoOrientacaoEstados(estado({ indicador: "flex-pct" }))).toContain(
+      "maior proporção de veículos flex",
+    );
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "flex-pct", ordem: "asc" })),
+    ).toContain("menor proporção de veículos flex");
+    expect(() =>
+      montarRankingEstados(dados, estado({ indicador: "flex-pct" })),
+    ).toThrow(/Combustível/);
+  });
+
+  it("gasolina-pct: slug gasolina no mapa de combustível, valor-desc/asc e hash estável", () => {
+    expect(SLUGS_GASOLINA).toEqual(["gasolina"]);
+    expect(categorias).toContain("gasolina");
+    const mNacional = gasolinaPctPorUf(nacionalDim, categorias);
+    const m = gasolinaPorUf(dados, combustivelMapa, categorias);
+    expect(m.size).toBe(27);
+    expect(m.get("PI")!).toBeGreaterThan(m.get("SP")!);
+    // Agregação municipal bate com o nacional por UF.
+    expect(m.get("PI")!).toBeCloseTo(mNacional.get("PI")!, 6);
+    expect(m.get("SP")!).toBeCloseTo(mNacional.get("SP")!, 6);
+    expect(m.get("PI")!).toBeCloseTo(46.84, 1);
+
+    const desc = montarRankingEstados(
+      dados,
+      estado({ indicador: "gasolina-pct" }),
+      extras,
+    );
+    expect(desc.linhas).toHaveLength(27);
+    expect(desc.semValor).toHaveLength(0);
+    expect(desc.linhas.every((l) => l.valor! >= 0 && l.valor! <= 100)).toBe(
+      true,
+    );
+    for (let i = 1; i < desc.linhas.length; i++) {
+      expect(desc.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        desc.linhas[i]!.valor!,
+      );
+    }
+    expect(desc.linhas[0]!.uf).toBe("PI");
+    expect(desc.linhas.find((l) => l.uf === "PI")!.valor!).toBeCloseTo(
+      m.get("PI")!,
+      9,
+    );
+
+    const asc = montarRankingEstados(
+      dados,
+      estado({ indicador: "gasolina-pct", ordem: "asc" }),
+      extras,
+    );
+    expect(asc.linhas[0]!.uf).toBe(desc.linhas[desc.linhas.length - 1]!.uf);
+    for (let i = 1; i < asc.linhas.length; i++) {
+      expect(asc.linhas[i - 1]!.valor!).toBeLessThanOrEqual(
+        asc.linhas[i]!.valor!,
+      );
+    }
+
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?indicador=gasolina-pct"),
+    ).toMatchObject({
+      indicador: "gasolina-pct",
+      ordem: "desc",
+      ordenarPor: "valor",
+    });
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?indicador=gasolina-pct&ord=valor-asc",
+      ),
+    ).toMatchObject({
+      indicador: "gasolina-pct",
+      ordem: "asc",
+      ordenarPor: "valor",
+    });
+    expect(hashRankingEstados(estado({ indicador: "gasolina-pct" }))).toBe(
+      "#/ranking/estados?indicador=gasolina-pct",
+    );
+    expect(
+      hashRankingEstados(estado({ indicador: "gasolina-pct", ordem: "asc" })),
+    ).toBe("#/ranking/estados?indicador=gasolina-pct&ord=valor-asc");
+    expect(infoIndicador("gasolina-pct").formato).toBe("pct");
+    expect(infoIndicador("gasolina-pct").extra).toBe("combustivel");
+    expect(infoIndicador("gasolina-pct").coluna).toBe("% de gasolina");
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "gasolina-pct" })),
+    ).toContain("maior proporção de veículos a gasolina");
+    expect(
+      textoOrientacaoEstados(
+        estado({ indicador: "gasolina-pct", ordem: "asc" }),
+      ),
+    ).toContain("menor proporção de veículos a gasolina");
+    expect(() =>
+      montarRankingEstados(dados, estado({ indicador: "gasolina-pct" })),
+    ).toThrow(/Combustível/);
   });
 });
 
@@ -516,13 +870,78 @@ describe("abas do ranking", () => {
     expect(html).toContain('href="#/ranking/estados"');
     expect(html).toContain("Estados");
     expect(html).toContain('aria-current="page"');
-    expect(html).toContain("Municípios");
+    expect(html).toContain("Cidades");
     expect(html).toContain("Marcas");
     expect(html).toContain("Modelos");
     expect(html).not.toContain("Resumo");
     expect(abasRanking("municipios", null)).toContain(
       'href="#/ranking/estados"',
     );
+  });
+
+  it("orientação Agora: … reflete critério no HTML das abas", () => {
+    const eletricos = abasRanking(
+      "estados",
+      null,
+      criterioOrientacaoEstados(estado({ indicador: "eletricos" })),
+    );
+    expect(eletricos).toContain(
+      "Agora: Estados com maior % de elétricos e híbridos.",
+    );
+    const menos = abasRanking(
+      "estados",
+      null,
+      criterioOrientacaoEstados(estado({ ordem: "asc" })),
+    );
+    expect(menos).toContain("Agora: Estados com menos veículos.");
+  });
+});
+
+describe("textoOrientacaoEstados (Agora: …)", () => {
+  it("padrão: estados com mais veículos", () => {
+    expect(textoOrientacaoEstados(estado())).toBe(
+      "Agora: Estados com mais veículos. Troque de aba para Cidades, Marcas ou Modelos.",
+    );
+  });
+
+  it("ord=valor-asc: estados com menos veículos", () => {
+    expect(textoOrientacaoEstados(estado({ ordem: "asc" }))).toBe(
+      "Agora: Estados com menos veículos. Troque de aba para Cidades, Marcas ou Modelos.",
+    );
+    expect(criterioOrientacaoEstados(estado({ ordem: "asc" })).asc).toBe(true);
+  });
+
+  it("indicador=eletricos e por-mil", () => {
+    expect(textoOrientacaoEstados(estado({ indicador: "eletricos" }))).toBe(
+      "Agora: Estados com maior % de elétricos e híbridos. Troque de aba para Cidades, Marcas ou Modelos.",
+    );
+    expect(textoOrientacaoEstados(estado({ indicador: "por-mil" }))).toBe(
+      "Agora: Estados com mais veículos por 1.000 hab. Troque de aba para Cidades, Marcas ou Modelos.",
+    );
+  });
+
+  it("motos-pct, crescimento, tipo e região", () => {
+    expect(
+      textoOrientacaoEstados(estado({ indicador: "motos-pct" })),
+    ).toContain("maior % de motos");
+    expect(
+      textoOrientacaoEstados(
+        estado({ indicador: "crescimento", ordem: "asc" }),
+      ),
+    ).toContain("menor crescimento da frota");
+    expect(textoOrientacaoEstados(estado({ tipo: "CAMINHAO" }))).toContain(
+      "mais caminhões",
+    );
+    expect(textoOrientacaoEstados(estado({ regiao: "sul" }))).toContain(
+      "Estados do Sul com mais veículos",
+    );
+  });
+
+  it("ordenar por estado não altera mais/menos do indicador", () => {
+    expect(
+      criterioOrientacaoEstados(estado({ ordenarPor: "estado", ordem: "asc" }))
+        .asc,
+    ).toBe(false);
   });
 });
 
@@ -678,7 +1097,24 @@ describe("tipo de veículo (SENATRAN)", () => {
   });
 
   it("rótulos dinâmicos e indicadores disponíveis por tipo", () => {
-    expect(indicadoresParaTipo("TOTAL")).toHaveLength(7);
+    expect(indicadoresParaTipo("TOTAL")).toHaveLength(11);
+    expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
+      "idade-media",
+    );
+    expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
+      "diesel-pct",
+    );
+    expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
+      "flex-pct",
+    );
+    expect(indicadoresParaTipoEstados("TOTAL").map((i) => i.chave)).toContain(
+      "gasolina-pct",
+    );
+    // base (11, incl. diesel-pct + flex-pct + gasolina-pct) + idade-media
+    expect(indicadoresParaTipoEstados("TOTAL")).toHaveLength(12);
+    expect(
+      indicadoresParaTipoEstados("CAMINHAO", tipos).map((i) => i.chave),
+    ).toEqual(["total", "por-mil", "tipo-pct"]);
     expect(indicadoresParaTipo("CAMINHAO", tipos).map((i) => i.chave)).toEqual([
       "total",
       "por-mil",
@@ -694,6 +1130,94 @@ describe("tipo de veículo (SENATRAN)", () => {
       infoIndicadorEstados({ tipo: "ONIBUS", indicador: "tipo-pct" }, tipos)
         .coluna,
     ).toMatch(/Ônibus|Onibus/i);
+  });
+
+  it("idade-media não vaza para o ranking de municípios", () => {
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?indicador=idade-media")
+        .indicador,
+    ).toBe("total");
+    expect(
+      hashRankingMunicipios(
+        lerEstadoRankingMunicipios(
+          "#/ranking/municipios?indicador=idade-media",
+        ),
+      ),
+    ).toBe("#/ranking/municipios");
+    expect(
+      hashRankingMunicipios(
+        lerEstadoRankingMunicipios(
+          "#/ranking/municipios?indicador=idade-media&uf=SP",
+        ),
+      ),
+    ).toBe("#/ranking/municipios?uf=sp");
+    expect(
+      indicadoresParaTipo("TOTAL").some((i) => i.chave === "idade-media"),
+    ).toBe(false);
+    const cidades = abasRanking("estados", null);
+    expect(cidades).toContain('href="#/ranking/municipios"');
+    expect(cidades).not.toContain("idade-media");
+  });
+
+  it("diesel-pct existe no ranking de municípios (mesmo indicador dos estados)", () => {
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?indicador=diesel-pct")
+        .indicador,
+    ).toBe("diesel-pct");
+    expect(
+      hashRankingMunicipios(
+        lerEstadoRankingMunicipios("#/ranking/municipios?indicador=diesel-pct"),
+      ),
+    ).toBe("#/ranking/municipios?indicador=diesel-pct");
+    expect(
+      indicadoresParaTipo("TOTAL").some((i) => i.chave === "diesel-pct"),
+    ).toBe(true);
+    expect(
+      indicadoresParaTipoEstados("TOTAL").filter(
+        (i) => i.chave === "diesel-pct",
+      ).length,
+    ).toBe(1);
+  });
+
+  it("flex-pct existe no ranking de municípios (mesmo indicador dos estados)", () => {
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?indicador=flex-pct")
+        .indicador,
+    ).toBe("flex-pct");
+    expect(
+      hashRankingMunicipios(
+        lerEstadoRankingMunicipios("#/ranking/municipios?indicador=flex-pct"),
+      ),
+    ).toBe("#/ranking/municipios?indicador=flex-pct");
+    expect(
+      indicadoresParaTipo("TOTAL").some((i) => i.chave === "flex-pct"),
+    ).toBe(true);
+    expect(
+      indicadoresParaTipoEstados("TOTAL").filter((i) => i.chave === "flex-pct")
+        .length,
+    ).toBe(1);
+  });
+
+  it("gasolina-pct existe no ranking de municípios (mesmo indicador dos estados)", () => {
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?indicador=gasolina-pct")
+        .indicador,
+    ).toBe("gasolina-pct");
+    expect(
+      hashRankingMunicipios(
+        lerEstadoRankingMunicipios(
+          "#/ranking/municipios?indicador=gasolina-pct",
+        ),
+      ),
+    ).toBe("#/ranking/municipios?indicador=gasolina-pct");
+    expect(
+      indicadoresParaTipo("TOTAL").some((i) => i.chave === "gasolina-pct"),
+    ).toBe(true);
+    expect(
+      indicadoresParaTipoEstados("TOTAL").filter(
+        (i) => i.chave === "gasolina-pct",
+      ).length,
+    ).toBe(1);
   });
 
   it("total / por-mil / % da frota para CAMINHAO e CAMINHONETE", () => {
@@ -979,6 +1503,9 @@ describe("ehColunaOrdemRankingEstados / direcaoPadrao / proximaOrdem", () => {
 
   it("direção inicial: numérico desc, Estado A–Z", () => {
     expect(direcaoPadraoColunaRankingEstados("valor")).toBe("desc");
+    expect(direcaoPadraoColunaRankingEstados("valor", "idade-media")).toBe(
+      "asc",
+    );
     expect(direcaoPadraoColunaRankingEstados("pctBrasil")).toBe("desc");
     expect(direcaoPadraoColunaRankingEstados("populacao")).toBe("desc");
     expect(direcaoPadraoColunaRankingEstados("municipios")).toBe("desc");
@@ -1800,5 +2327,36 @@ describe("ordenação na URL (#/ranking/estados ?ord=)", () => {
     expect(pagina).toContain("sincronizarUrlRankingEstados");
     expect(pagina).toContain("proximaOrdemRankingEstados");
     expect(pagina).toContain("data-re-ordem");
+  });
+});
+
+describe("CSS territorial moderno (isolamento)", () => {
+  it("ranking-estados importa ranking-territorio-moderno.css e não style.css", () => {
+    const mod = readFileSync(
+      new URL("./ranking-estados.ts", import.meta.url),
+      "utf8",
+    );
+    expect(mod).toContain('import "./ranking-territorio-moderno.css"');
+    expect(mod).toContain('import "./ranking-estados-ux-moderno.css"');
+    expect(mod).not.toContain('import "./style.css"');
+    expect(mod).not.toContain('import "./main.ts"');
+  });
+});
+
+describe("estrutura do cartão mobile (#/ranking/estados)", () => {
+  it("linha expõe % do Brasil, População e Mapa com data-rotulo para o cartão", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-ranking-estados.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain(
+      'class="tabela tabela-cartoes rm-tabela re-tabela"',
+    );
+    expect(pagina).toContain('data-rotulo="% do Brasil"');
+    expect(pagina).toContain('data-rotulo="População"');
+    expect(pagina).toContain('data-rotulo="Municípios"');
+    expect(pagina).toContain('class="mapa-celula" data-rotulo="Mapa"');
+    expect(pagina).toContain(">Mapa</a>");
+    expect(pagina).toContain("htmlCelulaValorComBarra");
   });
 });

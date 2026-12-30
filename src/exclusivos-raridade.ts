@@ -3,6 +3,9 @@
  * Totais vêm do índice SENATRAN — nada é inventado aqui.
  */
 
+import { esc } from "./html";
+import "./exclusivos-detalhe-moderno.css";
+
 /**
  * Filtro de faixa de unidades no Brasil (URL `?raridade=`).
  * Chips rápidos: `todos` | `unico` | `de2a5` | `de6a10` (limiar editorial 10).
@@ -91,6 +94,55 @@ export function badgeRaridadeExclusivos(
   return { nivel, rotulo: rotuloNivelRaridadeExclusivos(nivel) };
 }
 
+/** Classes CSS do selo de raridade (`exc-badge-raridade--unico`, …). */
+export function classeBadgeRaridadeExclusivos(
+  nivel: NivelRaridadeExclusivos,
+): string {
+  return `exc-badge-raridade exc-badge-raridade--${nivel}`;
+}
+
+/**
+ * HTML do selo de raridade a partir do total nacional.
+ * `""` se o total não for raro (≤ 20). Nunca inventa unidades.
+ */
+export function htmlBadgeRaridadeExclusivos(total: number): string {
+  const badge = badgeRaridadeExclusivos(total);
+  if (!badge) return "";
+  return (
+    `<span class="${classeBadgeRaridadeExclusivos(badge.nivel)}">` +
+    `${esc(badge.rotulo)}</span>`
+  );
+}
+
+/**
+ * Legenda das faixas de raridade sob demanda (divulgação progressiva).
+ * Texto editorial fixo — não mistura carros e motos.
+ */
+export function htmlLegendaRaridadeExclusivos(): string {
+  const itens: { nivel: NivelRaridadeExclusivos; faixa: string }[] = [
+    { nivel: "unico", faixa: "1 unidade no Brasil" },
+    { nivel: "ultrararo", faixa: "2 a 5 unidades" },
+    { nivel: "raro", faixa: "6 a 20 unidades" },
+  ];
+  const lis = itens
+    .map(
+      (i) =>
+        `<li>` +
+        `<span class="${classeBadgeRaridadeExclusivos(i.nivel)}">` +
+        `${esc(rotuloNivelRaridadeExclusivos(i.nivel))}</span>` +
+        `<span>${esc(i.faixa)}</span>` +
+        `</li>`,
+    )
+    .join("");
+  return (
+    `<details class="exc-raridade-legenda">` +
+    `<summary>O que significam os selos de raridade</summary>` +
+    `<ul class="exc-raridade-legenda-lista" aria-label="Faixas de raridade">` +
+    lis +
+    `</ul></details>`
+  );
+}
+
 /** O total passa no filtro de faixa? `"todos"` sempre passa. */
 export function passaFaixaRaridadeExclusivos(
   total: number,
@@ -114,11 +166,18 @@ export function rotuloFaixaRaridadeExclusivos(
   );
 }
 
-/** Formata fração 0–1 como percentual pt-BR (1 casa). */
+/**
+ * Formata fração 0–1 como percentual pt-BR (1 casa).
+ * Participações positivas abaixo de 0,1% viram "< 0,1%" (evita "0,0%" falso);
+ * zero real permanece "0,0%". O texto já inclui "%".
+ */
 export function formatarPctConcentracao(pct: number): string {
   if (!(pct >= 0) || !Number.isFinite(pct)) return "";
+  const p = pct * 100;
+  if (p === 0) return "0,0%";
+  if (p > 0 && p < 0.1) return "< 0,1%";
   return (
-    (pct * 100).toLocaleString("pt-BR", {
+    p.toLocaleString("pt-BR", {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     }) + "%"

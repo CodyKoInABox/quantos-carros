@@ -1,8 +1,14 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  ATTR_FEEDBACK_ERRO,
+  ATTR_FEEDBACK_OK,
+  TEMPO_AVISO_MS,
+  TITLE_COPIAR_RESUMO,
   botaoCopiarResumo,
   conectarCopiarResumo,
   gerarResumoFavoritas,
+  mostrarFeedbackAcao,
   resumoTextoSelecaoMapa,
   TEXTO_RESUMO_COPIADO,
   type ItemResumoFavorita,
@@ -23,15 +29,37 @@ import {
 import { resumoTextoDestaques } from "./copiar-resumo-destaques";
 import { TEXTO_FALHOU } from "./copiar-link";
 
+const moduloResumo = readFileSync(
+  new URL("./copiar-resumo.ts", import.meta.url),
+  "utf8",
+);
+const moduloPaginas = readFileSync(
+  new URL("./copiar-resumo-paginas.ts", import.meta.url),
+  "utf8",
+);
+
 describe("botaoCopiarResumo", () => {
-  it("gera botão com aviso aria-live", () => {
+  it("gera botão com aviso aria-live e atributos acessíveis", () => {
     const h = botaoCopiarResumo();
     expect(h).toContain("data-copiar-resumo");
     expect(h).toContain('aria-live="polite"');
+    expect(h).toContain('aria-atomic="true"');
+    expect(h).toContain(`aria-label="${TITLE_COPIAR_RESUMO}"`);
+    expect(h).toContain(`title="${TITLE_COPIAR_RESUMO}"`);
     expect(h).toContain("Copiar resumo");
     expect(h).toContain("copiar-link");
     expect(h).toContain("data-copiar-status");
     expect(TEXTO_RESUMO_COPIADO).toBe("Resumo copiado!");
+  });
+
+  it("importa o CSS moderno dedicado (sem style.css)", () => {
+    expect(moduloResumo).toContain('import "./acoes-dados-moderno.css"');
+    expect(moduloResumo).toContain(
+      'import "./acoes-compartilhar-ux-moderno.css"',
+    );
+    expect(moduloPaginas).toContain('import "./acoes-dados-moderno.css"');
+    expect(moduloResumo).not.toContain('import "./style.css"');
+    expect(moduloPaginas).not.toContain('import "./style.css"');
   });
 });
 
@@ -91,6 +119,35 @@ describe("resumoTextoBrasil", () => {
     expect(texto).toContain("50,5 por 1.000 hab.");
     expect(texto).toContain("30,2 carros");
     expect(texto).not.toContain("motos");
+  });
+
+  it("com tema ativo: rótulo no título e URL com sub-rota #/brasil/<tema>", () => {
+    const texto = resumoTextoBrasil({
+      mes: "2026-10",
+      total: 1000,
+      municipios: 10,
+      tema: "Histórico",
+      url: "https://exemplo.test/#/brasil/historico",
+    });
+    expect(texto).toContain(
+      "Brasil · Histórico — Frota de veículos (outubro de 2026)",
+    );
+    expect(texto).not.toContain("Brasil — Frota de veículos");
+    expect(texto.endsWith("https://exemplo.test/#/brasil/historico")).toBe(
+      true,
+    );
+  });
+
+  it("tema vazio/só espaços não altera o título do hub", () => {
+    const texto = resumoTextoBrasil({
+      mes: "2026-01",
+      total: 1,
+      municipios: 1,
+      tema: "   ",
+      url: "https://exemplo.test/#/brasil",
+    });
+    expect(texto).toContain("Brasil — Frota de veículos (janeiro de 2026)");
+    expect(texto).not.toContain("Brasil ·");
   });
 });
 
@@ -174,6 +231,39 @@ describe("resumoTextoTerritorio", () => {
     );
     expect(texto).not.toContain("1 municípios");
   });
+
+  it("estado com tema: rótulo no título e URL #/estado/:uf/:tema", () => {
+    const texto = resumoTextoTerritorio({
+      tipo: "estado",
+      nome: "São Paulo",
+      uf: "SP",
+      mes: "2026-10",
+      total: 1000,
+      municipios: 645,
+      tema: "Cores",
+      url: "https://exemplo.test/#/estado/SP/cores",
+    });
+    expect(texto).toContain("São Paulo (SP) · Cores — 1.000 veículos");
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
+    expect(texto.endsWith("https://exemplo.test/#/estado/SP/cores")).toBe(true);
+  });
+
+  it("região com tema: rótulo no título e URL #/regiao/:slug/:tema", () => {
+    const texto = resumoTextoTerritorio({
+      tipo: "regiao",
+      nome: "Sudeste",
+      mes: "2026-10",
+      total: 5000,
+      municipios: 1668,
+      tema: "Exclusivos",
+      url: "https://exemplo.test/#/regiao/sudeste/exclusivos",
+    });
+    expect(texto).toContain("Região Sudeste · Exclusivos — 5.000 veículos");
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
+    expect(
+      texto.endsWith("https://exemplo.test/#/regiao/sudeste/exclusivos"),
+    ).toBe(true);
+  });
 });
 
 describe("resumoTextoMunicipio", () => {
@@ -219,6 +309,28 @@ describe("resumoTextoMunicipio", () => {
     );
     expect(texto).not.toContain("por 1.000");
     expect(texto).not.toContain("Tipo líder");
+  });
+
+  it("com tema ativo: rótulo no título e URL #/municipio/:cod/:tema", () => {
+    const texto = resumoTextoMunicipio({
+      nome: "Campinas",
+      uf: "SP",
+      mes: "2026-10",
+      total: 890123,
+      porMil: 712.4,
+      tipoLider: "Automóvel",
+      tema: "Combustível",
+      url: "https://exemplo.test/#/municipio/3509502-campinas/combustivel",
+    });
+    expect(texto).toContain(
+      "Campinas (SP) · Combustível — 890.123 veículos · 712 por 1.000 hab. · Tipo líder: Automóvel",
+    );
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
+    expect(
+      texto.endsWith(
+        "https://exemplo.test/#/municipio/3509502-campinas/combustivel",
+      ),
+    ).toBe(true);
   });
 });
 
@@ -849,6 +961,38 @@ describe("resumoTextoComparacaoFrota", () => {
     );
     expect(texto).not.toContain("Sem modelo informado");
   });
+
+  it("participação positiva < 0,1% vira < 0,1%; zero real permanece 0,0%", () => {
+    const texto = resumoTextoComparacaoFrota({
+      escopo: "marcas",
+      mes: "2026-10",
+      itens: [
+        {
+          nome: "Rara",
+          total: 42,
+          pctFrota: 0.04,
+          estadoLider: "SP",
+        },
+        {
+          nome: "Zero",
+          total: 0,
+          pctFrota: 0,
+          estadoLider: null,
+        },
+        {
+          nome: "Fiat",
+          total: 9_000_000,
+          pctFrota: 7.5,
+          estadoLider: "SP",
+        },
+      ],
+      url: "https://exemplo.test/#/comparar/marcas?itens=rara,zero,fiat",
+    });
+    expect(texto).toContain("Rara: 42 veículos · < 0,1% da frota");
+    expect(texto).toContain("Zero: 0 veículos · 0,0% da frota");
+    expect(texto).toContain("Fiat: 9.000.000 veículos · 7,5% da frota");
+    expect(texto).not.toContain("%%");
+  });
 });
 
 describe("resumoTextoRanking", () => {
@@ -1401,14 +1545,30 @@ describe("resumoTextoSelecaoMapa", () => {
 /** Container mínimo com botão + status (sem jsdom). */
 function areaCopiarResumoFake(): {
   container: ParentNode;
+  botao: Element;
   clicar: () => void;
   status: { textContent: string };
+  attrs: Record<string, string>;
 } {
   const status = { textContent: "" };
+  const attrs: Record<string, string> = {};
   const ouvintes: EventListener[] = [];
   const botao = {
+    attrs,
     addEventListener(_tipo: string, fn: EventListener) {
       ouvintes.push(fn);
+    },
+    setAttribute(nome: string, valor: string) {
+      attrs[nome] = valor;
+    },
+    removeAttribute(nome: string) {
+      delete attrs[nome];
+    },
+    getAttribute(nome: string) {
+      return attrs[nome] ?? null;
+    },
+    hasAttribute(nome: string) {
+      return Object.prototype.hasOwnProperty.call(attrs, nome);
     },
     parentElement: {
       querySelector(sel: string) {
@@ -1423,7 +1583,9 @@ function areaCopiarResumoFake(): {
   } as unknown as ParentNode;
   return {
     container,
+    botao: botao as unknown as Element,
     status,
+    attrs,
     clicar: () => {
       for (const fn of ouvintes) fn({} as Event);
     },
@@ -1436,10 +1598,10 @@ describe("conectarCopiarResumo", () => {
     vi.useRealTimers();
   });
 
-  it("copia o texto montado e mostra o aviso", async () => {
+  it("copia o texto montado e mostra o aviso com data-ok", async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    const { container, clicar, status } = areaCopiarResumoFake();
+    const { container, clicar, status, attrs } = areaCopiarResumoFake();
 
     conectarCopiarResumo(
       container,
@@ -1452,17 +1614,21 @@ describe("conectarCopiarResumo", () => {
         "resumo de teste\nhttps://x/#/brasil",
       );
       expect(status.textContent).toBe(TEXTO_RESUMO_COPIADO);
+      expect(attrs[ATTR_FEEDBACK_OK]).toBe("");
+      expect(attrs[ATTR_FEEDBACK_ERRO]).toBeUndefined();
     });
   });
 
-  it("mostra falha quando não há como copiar", async () => {
+  it("mostra falha com data-erro quando não há como copiar", async () => {
     vi.stubGlobal("navigator", { clipboard: undefined });
-    const { container, clicar, status } = areaCopiarResumoFake();
+    const { container, clicar, status, attrs } = areaCopiarResumoFake();
     conectarCopiarResumo(container, () => "x");
     clicar();
 
     await vi.waitFor(() => {
       expect(status.textContent).toBe(TEXTO_FALHOU);
+      expect(attrs[ATTR_FEEDBACK_ERRO]).toBe("");
+      expect(attrs[ATTR_FEEDBACK_OK]).toBeUndefined();
     });
   });
 
@@ -1471,6 +1637,33 @@ describe("conectarCopiarResumo", () => {
       querySelector: () => null,
     } as unknown as ParentNode;
     expect(() => conectarCopiarResumo(vazio, () => "x")).not.toThrow();
+  });
+});
+
+describe("mostrarFeedbackAcao", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("marca data-ok, anuncia e limpa após o tempo sem alterar o texto", () => {
+    vi.useFakeTimers();
+    const { botao, status, attrs } = areaCopiarResumoFake();
+    mostrarFeedbackAcao(botao, true, TEXTO_RESUMO_COPIADO);
+    expect(status.textContent).toBe(TEXTO_RESUMO_COPIADO);
+    expect(attrs[ATTR_FEEDBACK_OK]).toBe("");
+    vi.advanceTimersByTime(TEMPO_AVISO_MS);
+    expect(status.textContent).toBe("");
+    expect(attrs[ATTR_FEEDBACK_OK]).toBeUndefined();
+  });
+
+  it("marca data-erro em falha e limpa depois", () => {
+    vi.useFakeTimers();
+    const { botao, status, attrs } = areaCopiarResumoFake();
+    mostrarFeedbackAcao(botao, false, TEXTO_FALHOU);
+    expect(status.textContent).toBe(TEXTO_FALHOU);
+    expect(attrs[ATTR_FEEDBACK_ERRO]).toBe("");
+    vi.advanceTimersByTime(TEMPO_AVISO_MS);
+    expect(attrs[ATTR_FEEDBACK_ERRO]).toBeUndefined();
   });
 });
 

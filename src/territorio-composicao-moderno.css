@@ -1,0 +1,358 @@
+/**
+ * Polimento visual e a11y da composição territorial (`.lug-comp`) em
+ * `#/estado/:uf` e `#/regiao/:slug`. Importado só por territorio-composicao.ts
+ * — não editar style.css / main.ts / a11y-navegacao / pills / parecidas.
+ */
+
+/* —— Escopo e respiro —— */
+
+.lug-comp {
+  --lug-comp-barra-altura: 14px;
+  --lug-comp-barra-raio: 8px;
+  --lug-comp-seg-gap: 2px;
+  --lug-comp-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2) 82%,
+    transparent
+  );
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  margin-bottom: 1.05rem;
+  box-sizing: border-box;
+}
+
+.lug-comp .composicao-titulo {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto-suave);
+}
+
+.lug-comp .mun-comp-resumo {
+  margin: 0 0 0.65rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--cor-texto);
+  max-width: 42rem;
+}
+
+/* —— Barra proporcional limpa —— */
+
+.lug-comp .mun-comp-barra,
+.lug-comp .composicao-barra.mun-comp-barra {
+  height: var(--lug-comp-barra-altura);
+  gap: var(--lug-comp-seg-gap);
+  border-radius: var(--lug-comp-barra-raio);
+  overflow: hidden;
+  background: var(--lug-comp-trilha);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lug-comp .mun-comp-seg {
+  border-radius: 2px;
+  min-width: 0;
+  transition:
+    filter 0.15s ease,
+    outline-color 0.15s ease;
+}
+
+.lug-comp .mun-comp-seg:first-child {
+  border-radius: 6px 2px 2px 6px;
+}
+
+.lug-comp .mun-comp-seg:last-child {
+  border-radius: 2px 6px 6px 2px;
+}
+
+.lug-comp .mun-comp-seg:only-child {
+  border-radius: 6px;
+}
+
+/* Cores Okabe–Ito já vêm de --composicao-*; reforça distinção carros × motos. */
+.lug-comp .composicao-seg--automoveis,
+.lug-comp .composicao-ponto--automoveis {
+  background: var(--composicao-automoveis);
+}
+
+.lug-comp .composicao-seg--motos,
+.lug-comp .composicao-ponto--motos {
+  background: var(--composicao-motos);
+}
+
+.lug-comp .composicao-seg--caminhonetes,
+.lug-comp .composicao-ponto--caminhonetes {
+  background: var(--composicao-caminhonetes);
+}
+
+.lug-comp .composicao-seg--caminhoes,
+.lug-comp .composicao-ponto--caminhoes {
+  background: var(--composicao-caminhoes);
+}
+
+.lug-comp .composicao-seg--outros,
+.lug-comp .composicao-ponto--outros {
+  background: var(--composicao-outros);
+}
+
+/* —— Foco nítido (só :focus-visible) —— */
+
+.lug-comp .mun-comp-seg:focus-visible,
+.lug-comp .mun-comp-link:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco));
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.lug-comp .mun-comp-seg:focus:not(:focus-visible),
+.lug-comp .mun-comp-link:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lug-comp .mun-comp-link:hover {
+  background: color-mix(in oklab, var(--cor-realce) 70%, transparent);
+}
+
+.lug-comp .mun-comp-link:focus-visible {
+  background: color-mix(in oklab, var(--cor-realce) 85%, transparent);
+}
+
+/* —— Legenda: hierarquia + tabular-nums + contraste AA —— */
+
+.lug-comp .mun-comp-legenda {
+  gap: 0.3rem 0.55rem;
+  margin-top: 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lug-comp .mun-comp-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lug-comp .mun-comp-link {
+  min-height: 44px;
+  padding: 0.2rem 0.4rem;
+  gap: 0.28rem 0.4rem;
+  border-radius: var(--raio-sm, 6px);
+  color: var(--cor-texto);
+  transition: background 0.15s ease;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.lug-comp .composicao-ponto {
+  width: 0.55rem;
+  height: 0.55rem;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in oklab, var(--cor-texto) 18%, transparent);
+  box-sizing: border-box;
+}
+
+.lug-comp .composicao-rotulo {
+  color: var(--cor-texto);
+  font-weight: 550;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lug-comp .composicao-pct,
+.lug-comp .composicao-qtd {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto);
+}
+
+.lug-comp .composicao-pct {
+  font-weight: 650;
+}
+
+.lug-comp .composicao-qtd {
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+}
+
+/* Principais (automóveis / motocicletas) vs secundárias. */
+.lug-comp .mun-comp-item:has([data-mun-comp="automoveis"]) .composicao-rotulo,
+.lug-comp .mun-comp-item:has([data-mun-comp="motos"]) .composicao-rotulo {
+  font-weight: 700;
+  color: var(--cor-texto);
+}
+
+.lug-comp .mun-comp-item:has([data-mun-comp="automoveis"]) .composicao-pct,
+.lug-comp .mun-comp-item:has([data-mun-comp="motos"]) .composicao-pct {
+  font-weight: 700;
+}
+
+.lug-comp
+  .mun-comp-item:has(
+    [data-mun-comp="caminhonetes"],
+    [data-mun-comp="caminhoes"],
+    [data-mun-comp="outros"]
+  )
+  .composicao-rotulo {
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+}
+
+.lug-comp
+  .mun-comp-item:has(
+    [data-mun-comp="caminhonetes"],
+    [data-mun-comp="caminhoes"],
+    [data-mun-comp="outros"]
+  )
+  .composicao-pct {
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+/* —— Tema escuro: contraste reforçado na legenda —— */
+
+html[data-tema="escuro"] .lug-comp {
+  --lug-comp-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2) 55%,
+    var(--cor-fundo)
+  );
+}
+
+html[data-tema="escuro"] .lug-comp .composicao-titulo {
+  color: var(--cor-texto-suave);
+}
+
+html[data-tema="escuro"] .lug-comp .mun-comp-resumo,
+html[data-tema="escuro"] .lug-comp .mun-comp-link,
+html[data-tema="escuro"] .lug-comp .composicao-rotulo,
+html[data-tema="escuro"] .lug-comp .composicao-pct {
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .lug-comp .composicao-qtd {
+  color: var(--cor-texto-suave);
+}
+
+html[data-tema="escuro"]
+  .lug-comp
+  .mun-comp-item:has(
+    [data-mun-comp="caminhonetes"],
+    [data-mun-comp="caminhoes"],
+    [data-mun-comp="outros"]
+  )
+  .composicao-rotulo {
+  /* Texto suave no escuro ainda passa AA sobre --cor-fundo (#0f172a). */
+  color: #c5d0dc;
+}
+
+html[data-tema="escuro"] .lug-comp .composicao-ponto {
+  border-color: color-mix(in oklab, var(--cor-texto) 28%, transparent);
+}
+
+html[data-tema="escuro"] .lug-comp .mun-comp-link:hover,
+html[data-tema="escuro"] .lug-comp .mun-comp-link:focus-visible {
+  background: color-mix(in oklab, var(--cor-realce) 80%, transparent);
+}
+
+/* —— Mobile 360px: sem overflow horizontal —— */
+
+@media (max-width: 600px) {
+  .lug-comp .mun-comp-legenda {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+
+  .lug-comp .mun-comp-item,
+  .lug-comp .mun-comp-link {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .lug-comp .mun-comp-link {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 360px) {
+  .lug-comp {
+    margin-bottom: 0.9rem;
+    padding-inline: 0;
+  }
+
+  .lug-comp .mun-comp-resumo {
+    font-size: 0.88rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .lug-comp .mun-comp-legenda {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+
+  .lug-comp .mun-comp-link {
+    min-height: 40px;
+    padding: 0.15rem 0.3rem;
+    gap: 0.22rem 0.35rem;
+  }
+
+  .lug-comp .composicao-rotulo,
+  .lug-comp .composicao-pct,
+  .lug-comp .composicao-qtd {
+    font-size: 0.88rem;
+  }
+}
+
+/* —— Redução de movimento —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .lug-comp .mun-comp-seg,
+  .lug-comp .mun-comp-link {
+    transition: none;
+  }
+}
+
+/* —— Impressão: cores fiéis, sem chrome interativo —— */
+
+@media print {
+  .lug-comp {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 0.75rem;
+  }
+
+  .lug-comp .mun-comp-barra,
+  .lug-comp .mun-comp-seg,
+  .lug-comp .composicao-seg,
+  .lug-comp .composicao-ponto {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .lug-comp .mun-comp-seg,
+  .lug-comp .mun-comp-link {
+    color: inherit;
+    text-decoration: none;
+    outline: none !important;
+    filter: none !important;
+    box-shadow: none;
+    background: transparent !important;
+    pointer-events: none;
+  }
+
+  .lug-comp .mun-comp-link {
+    min-height: 0;
+    padding: 0.05rem 0;
+  }
+
+  .lug-comp .mun-comp-seg:hover,
+  .lug-comp .mun-comp-seg:focus-visible,
+  .lug-comp .mun-comp-link:hover,
+  .lug-comp .mun-comp-link:focus-visible {
+    outline: none !important;
+    filter: none !important;
+    background: transparent !important;
+  }
+}

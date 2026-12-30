@@ -1,7 +1,12 @@
 /** Lista completa com busca, ordenação e "mostrar mais" (para centenas ou milhares de linhas). */
 
+import "./municipio-evolucao-ux-moderno.css";
+
 import { normalizar } from "./busca";
 import { esc } from "./html";
+
+/** Marcador de escopo do polimento visual das listas compactas. */
+export const CLASSE_LISTA_COMPACTA_UX = "lista-compacta-ux";
 
 export interface LinhaLista {
   /** Texto usado na busca (nome, marca…). */
@@ -108,6 +113,30 @@ function htmlFiltroDestaque(id: string, o: OpcoesLista): string {
   );
 }
 
+/** Markup inicial da lista (controles + tabela + “mostrar mais”). */
+export function htmlEstruturaLista(
+  o: OpcoesLista,
+  grupos: readonly string[] = [],
+): string {
+  return (
+    `<div class="${CLASSE_LISTA_COMPACTA_UX}" data-lista-ux>` +
+    `<div class="lista-controles">` +
+    `<label class="sr-only" for="${o.id}-busca">${esc(o.rotuloBusca)}</label>` +
+    `<input id="${o.id}-busca" type="search" placeholder="${esc(o.rotuloBusca)}..." aria-label="${esc(o.rotuloBusca)}" autocomplete="off" />` +
+    htmlFiltroGrupo(o.id, o, [...grupos]) +
+    htmlFiltroDestaque(o.id, o) +
+    `<label>Ordenar por <select id="${o.id}-ordem">` +
+    o.ordens
+      .map((x, i) => `<option value="${i}">${esc(x.rotulo)}</option>`)
+      .join("") +
+    `</select></label></div>` +
+    `<p class="nota" id="${o.id}-contagem" aria-live="polite"></p>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${o.cabecalho}</thead><tbody></tbody></table></div>` +
+    `<button type="button" class="botao-mais" hidden>Mostrar mais</button>` +
+    `</div>`
+  );
+}
+
 /** Monta a lista dentro de `el`. */
 export function montarLista(
   el: HTMLElement,
@@ -116,20 +145,7 @@ export function montarLista(
 ): void {
   const passo = o.passo ?? 100;
   const grupos = o.filtroGrupo ? gruposPresentes(linhas) : [];
-  el.innerHTML =
-    `<div class="lista-controles">` +
-    `<label class="sr-only" for="${o.id}-busca">${esc(o.rotuloBusca)}</label>` +
-    `<input id="${o.id}-busca" type="search" placeholder="${esc(o.rotuloBusca)}..." aria-label="${esc(o.rotuloBusca)}" autocomplete="off" />` +
-    htmlFiltroGrupo(o.id, o, grupos) +
-    htmlFiltroDestaque(o.id, o) +
-    `<label>Ordenar por <select id="${o.id}-ordem">` +
-    o.ordens
-      .map((x, i) => `<option value="${i}">${x.rotulo}</option>`)
-      .join("") +
-    `</select></label></div>` +
-    `<p class="nota" id="${o.id}-contagem" aria-live="polite"></p>` +
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${o.cabecalho}</thead><tbody></tbody></table></div>` +
-    `<button type="button" class="botao-mais" hidden>Mostrar mais</button>`;
+  el.innerHTML = htmlEstruturaLista(o, grupos);
   const busca = el.querySelector<HTMLInputElement>(`#${o.id}-busca`)!;
   const ordem = el.querySelector<HTMLSelectElement>(`#${o.id}-ordem`)!;
   const selGrupo = el.querySelector<HTMLSelectElement>(`#${o.id}-grupo`);

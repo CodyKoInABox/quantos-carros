@@ -48,6 +48,7 @@ describe("atalhoCompararComCapital", () => {
       nome: "Florianópolis",
       uf: "SC",
       hash: "#/comparar?cidades=4202404,4205407",
+      classe: "cmp-atalho-capital dsg-atalho",
     });
   });
 
@@ -58,6 +59,7 @@ describe("atalhoCompararComCapital", () => {
       nome: "São Paulo",
       uf: "SP",
       hash: "#/comparar?cidades=3509502,3550308",
+      classe: "cmp-atalho-capital dsg-atalho",
     });
   });
 
@@ -100,6 +102,9 @@ describe("atalhoCompararComCapital no painel do mapa (acoesInfoMapa)", () => {
       compararCapital: capital,
     });
     expect(h).toContain(`href="${capital!.hash}"`);
+    expect(h).toContain(`class="info-link ${capital!.classe}"`);
+    expect(h).toContain("cmp-atalho-capital");
+    expect(h).toContain("dsg-atalho");
     expect(h).toContain(">Comparar com Florianópolis</a>");
   });
 
@@ -110,6 +115,7 @@ describe("atalhoCompararComCapital no painel do mapa (acoesInfoMapa)", () => {
       compararCapital: capital,
     });
     expect(h).toContain('href="#/comparar?cidades=3509502,3550308"');
+    expect(h).toContain('class="info-link cmp-atalho-capital dsg-atalho"');
     expect(h).toContain(">Comparar com São Paulo</a>");
   });
 
@@ -129,5 +135,54 @@ describe("atalhoCompararComCapital no painel do mapa (acoesInfoMapa)", () => {
       expect(h).toContain(">Comparar</a>");
       expect(h).not.toContain("Comparar com");
     }
+  });
+});
+
+describe("CSS dedicado Comparar territórios (capital)", () => {
+  const ler = (arquivo: string) =>
+    readFileSync(new URL("./" + arquivo, import.meta.url), "utf8");
+  const css = ler("comparar-territorios-moderno.css");
+  const dsg = ler("duelo-sugestoes-moderno.css");
+  const modulo = ler("comparar-capital.ts");
+
+  it("módulo importa CSS moderno e não edita style.css", () => {
+    expect(modulo).toContain('import "./comparar-territorios-moderno.css"');
+    expect(modulo).toContain('import "./duelo-sugestoes-moderno.css"');
+    expect(modulo).not.toContain('import "./style.css"');
+    expect(modulo).toContain('CLASSE_ATALHO_CAPITAL = "cmp-atalho-capital"');
+    expect(modulo).toContain("dsg-atalho");
+  });
+
+  it("CSS cobre atalho da capital, foco, escuro, mobile, motion e print", () => {
+    expect(css).toContain(".cmp-atalho-capital");
+    expect(css).toContain(".lug-mun-comparar-capital");
+    expect(css).toContain(".cmp-pagina-limpa.cmp-territorio-moderno");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.cmp-atalho-capital[\s\S]*display:\s*none/,
+    );
+  });
+
+  it("duelo-sugestoes-moderno.css reforça atalho capital e a11y", () => {
+    expect(dsg).toContain(".cmp-atalho-capital");
+    expect(dsg).toContain("dsg-atalho");
+    expect(dsg).toContain("tabular-nums");
+    expect(dsg).toContain(":focus-visible");
+    expect(dsg).toContain('data-tema="escuro"');
+    expect(dsg).toContain("@media (max-width: 360px)");
+    expect(dsg).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(dsg).toContain("@media print");
+    expect(dsg).toMatch(
+      /@media print[\s\S]*\.cmp-atalho-capital[\s\S]*display:\s*none/,
+    );
   });
 });

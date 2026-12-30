@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  CLASSE_INFO_SELECAO_UX,
   escreverSelecao,
   lerSelecao,
   linkMapaVeiculo,
@@ -8,11 +10,20 @@ import {
   ordenarTipos,
   pctDaFrota,
   porMilHabitantes,
+  prepararInfoSelecaoMapa,
+  ROTULO_TIPO_TOTAL_MAPA,
+  rotuloMetricaSelecao,
+  rotuloOpcaoTipoMapa,
   slugTipo,
   valoresDaSelecao,
 } from "./selecao";
 import { limitesParaValores } from "./escala";
 import { formatarPorMil } from "./format";
+
+const fonteSelecao = readFileSync(
+  new URL("./selecao.ts", import.meta.url),
+  "utf8",
+);
 
 const tipos = [
   { coluna: "TOTAL", rotulo: "Total" },
@@ -31,6 +42,39 @@ describe("ordenarTipos", () => {
       "CAMINHAO TRATOR",
       "BONDE",
     ]);
+  });
+});
+
+describe("rotuloOpcaoTipoMapa (barra #tipo vs métrica Total)", () => {
+  it("desambigua TOTAL como 'Todos os veículos', sem colidir com métrica Total", () => {
+    expect(ROTULO_TIPO_TOTAL_MAPA).toBe("Todos os veículos");
+    expect(ROTULO_TIPO_TOTAL_MAPA.toLowerCase()).not.toBe("total");
+    expect(rotuloOpcaoTipoMapa({ coluna: "TOTAL", rotulo: "Total" })).toBe(
+      ROTULO_TIPO_TOTAL_MAPA,
+    );
+    expect(rotuloOpcaoTipoMapa({ coluna: "TOTAL", rotulo: "TOTAL" })).toBe(
+      "Todos os veículos",
+    );
+  });
+
+  it("preserva o rótulo de meta.json para tipos específicos", () => {
+    expect(
+      rotuloOpcaoTipoMapa({ coluna: "AUTOMOVEL", rotulo: "Automóvel" }),
+    ).toBe("Automóvel");
+    expect(
+      rotuloOpcaoTipoMapa({
+        coluna: "CAMINHAO TRATOR",
+        rotulo: "Caminhão-trator",
+      }),
+    ).toBe("Caminhão-trator");
+  });
+
+  it("main.ts monta #tipo com rotuloOpcaoTipoMapa (não t.rotulo cru)", () => {
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+    expect(main).toContain("rotuloOpcaoTipoMapa");
+    expect(main).toMatch(
+      /option value=.*\$\{escapar\(t\.coluna\)\}.*\$\{escapar\(rotuloOpcaoTipoMapa\(t\)\)\}/s,
+    );
   });
 });
 
@@ -341,5 +385,36 @@ describe("limitesParaValores", () => {
 
   it("não quebra quando todos são zero", () => {
     expect(limitesParaValores([0, 0, 0], 7)).toEqual([]);
+  });
+});
+
+describe("UX card seleção (pagina-regiao-ux-moderno)", () => {
+  it("importa o CSS isolado e exporta marcador do card", () => {
+    expect(fonteSelecao).toContain('import "./pagina-regiao-ux-moderno.css"');
+    expect(CLASSE_INFO_SELECAO_UX).toBe("info-selecao-ux");
+    expect(rotuloMetricaSelecao("pct")).toBe("% da frota");
+  });
+
+  it("prepararInfoSelecaoMapa é observável (classe + region)", () => {
+    const classes: string[] = [];
+    const attrs: Record<string, string> = {};
+    prepararInfoSelecaoMapa({
+      classList: {
+        add(...t: string[]) {
+          classes.push(...t);
+        },
+      },
+      setAttribute(n, v) {
+        attrs[n] = v;
+      },
+      getAttribute(n) {
+        return attrs[n] ?? null;
+      },
+    });
+    expect(classes).toEqual([CLASSE_INFO_SELECAO_UX]);
+    expect(attrs).toEqual({
+      role: "region",
+      "aria-label": "Município selecionado",
+    });
   });
 });

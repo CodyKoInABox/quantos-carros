@@ -3,22 +3,32 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Dados } from "./dados";
 import {
+  ARIA_BREADCRUMB_BRASIL,
+  CAT_PILLS_DESTAQUE_BRASIL,
+  CLASSE_BREADCRUMB_BRASIL,
+  HASH_INICIO_BRASIL,
+  LIMITE_CAT_TIPOS_VISIVEL,
   PARAM_CAT_BRASIL,
   TOP_UFS_BRASIL,
   calcularKpisCatBrasil,
   categoriasFrotaBrasil,
   colunaDeCatSlug,
   hashBrasilComCat,
+  htmlBreadcrumbBrasil,
+  htmlComCatTiposMais,
   htmlKpisCatBrasil,
   htmlSecaoDistribuicaoUfBrasil,
   htmlSeletorCatBrasil,
   htmlTopUfsBrasil,
   lerCatBrasil,
   ligarSeletorCatBrasil,
+  partirCatTiposVisivel,
+  rotuloBreadcrumbCatBrasil,
   sincronizarCatBrasil,
   topUfsPorCategoria,
   totaisUfPorCategoria,
 } from "./pagina-brasil-cat";
+import { HASH_BRASIL } from "./rotas";
 import { ordenarTipos, slugTipo } from "./selecao";
 
 const tipos = ordenarTipos([
@@ -80,6 +90,144 @@ describe("categoriasFrotaBrasil", () => {
       "CAMINHAO",
     ]);
     expect(cats.find((c) => c.coluna === "BONDE")).toBeUndefined();
+  });
+});
+
+describe("breadcrumb Início › Brasil › Categoria", () => {
+  it("TOTAL: Início › Brasil com aria-current em Brasil", () => {
+    expect(HASH_INICIO_BRASIL).toBe("#/");
+    expect(rotuloBreadcrumbCatBrasil("TOTAL", tipos)).toBeNull();
+    const html = htmlBreadcrumbBrasil("TOTAL", tipos);
+    expect(html).toContain(`class="${CLASSE_BREADCRUMB_BRASIL}"`);
+    expect(html).toContain(`aria-label="${ARIA_BREADCRUMB_BRASIL}"`);
+    expect(html).toContain("data-br-breadcrumb");
+    expect(html).toContain(`href="${HASH_INICIO_BRASIL}"`);
+    expect(html).toContain(">Início</a>");
+    expect(html).toContain(`href="${HASH_BRASIL}"`);
+    expect(html).toContain(">Brasil</a>");
+    expect(html).toContain('aria-current="page"');
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html).not.toContain("Automóvel");
+    expect(html).not.toContain("Combustível");
+    expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Brasil"));
+  });
+
+  it("categoria: Início › Brasil › rotulo com aria-current na categoria", () => {
+    expect(rotuloBreadcrumbCatBrasil("AUTOMOVEL", tipos)).toBe("Automóvel");
+    const html = htmlBreadcrumbBrasil("AUTOMOVEL", tipos);
+    expect(html).toContain(`aria-label="${ARIA_BREADCRUMB_BRASIL}"`);
+    expect(html).toContain(`href="${HASH_INICIO_BRASIL}"`);
+    expect(html).toContain(">Início</a>");
+    expect(html).toContain(`href="${HASH_BRASIL}"`);
+    expect(html).toContain(">Brasil</a>");
+    expect(html).toContain('href="#/brasil?cat=automovel"');
+    expect(html).toContain(">Automóvel</a>");
+    expect(html).toContain('aria-current="page"');
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    // Brasil sem aria-current (volta com 1 clique).
+    expect(html).toMatch(
+      new RegExp(`href="${HASH_BRASIL}"(?![^>]*aria-current)`),
+    );
+    expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Brasil"));
+    expect(html.indexOf("Brasil")).toBeLessThan(html.indexOf("Automóvel"));
+  });
+
+  it("tema: Início › Brasil › tema com aria-current no tema", () => {
+    const html = htmlBreadcrumbBrasil("TOTAL", tipos, "combustivel");
+    expect(html).toContain(`href="${HASH_BRASIL}"`);
+    expect(html).toContain(">Brasil</a>");
+    expect(html).toContain('href="#/brasil/combustivel"');
+    expect(html).toContain(">Combustível</a>");
+    expect(html).toContain('aria-current="page"');
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html).toMatch(
+      new RegExp(`href="${HASH_BRASIL}"(?![^>]*aria-current)`),
+    );
+    expect(html).toMatch(
+      /href="#\/brasil\/combustivel"[^>]*aria-current="page"/,
+    );
+    expect(html.indexOf("Brasil")).toBeLessThan(html.indexOf("Combustível"));
+    expect(html).not.toContain("Automóvel");
+  });
+
+  it("tema tem prioridade sobre ?cat= na migalha", () => {
+    const html = htmlBreadcrumbBrasil("AUTOMOVEL", tipos, "cores");
+    expect(html).toContain(">Cores</a>");
+    expect(html).toContain('href="#/brasil/cores"');
+    expect(html).not.toContain("Automóvel");
+    expect(html).not.toContain("?cat=");
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+  });
+
+  it("todos os temas nacionais têm rótulo e aria-current", () => {
+    const casos = [
+      ["combustivel", "Combustível"],
+      ["cores", "Cores"],
+      ["ano-fabricacao", "Ano de fabricação"],
+      ["tipos-de-veiculos", "Tipos de veículo"],
+      ["historico", "Histórico"],
+    ] as const;
+    for (const [tema, rotulo] of casos) {
+      const html = htmlBreadcrumbBrasil("TOTAL", tipos, tema);
+      expect(html).toContain(`href="#/brasil/${tema}"`);
+      expect(html).toContain(`>${rotulo}</a>`);
+      expect(html).toMatch(
+        new RegExp(`href="#/brasil/${tema}"[^>]*aria-current="page"`),
+      );
+    }
+  });
+
+  it("escapa HTML perigoso no rótulo da categoria", () => {
+    const tiposX = ordenarTipos([
+      { coluna: "TOTAL", rotulo: "Total" },
+      { coluna: "X", rotulo: `<img src=x onerror=alert(1)> & "Y"` },
+    ]);
+    const html = htmlBreadcrumbBrasil("X", tiposX);
+    expect(html).not.toContain("<img");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    expect(html).toContain("&amp;");
+    expect(html).toContain("&quot;Y&quot;");
+  });
+
+  it("ligarSeletorCatBrasil redesenha o breadcrumb ao trocar categoria", () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal("location", { hash: "#/brasil" });
+    vi.stubGlobal("history", { replaceState });
+    vi.stubGlobal("window", {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+
+    let bcHtml = htmlBreadcrumbBrasil("TOTAL", tipos);
+    const bcHost = {
+      get outerHTML() {
+        return bcHtml;
+      },
+      set outerHTML(v: string) {
+        bcHtml = v;
+      },
+    };
+    const raiz = {
+      querySelector(sel: string) {
+        if (sel === "[data-br-breadcrumb]") return bcHost;
+        return null;
+      },
+      querySelectorAll: () => [],
+      addEventListener() {},
+      removeEventListener() {},
+      contains: () => false,
+    };
+    const ctrl = ligarSeletorCatBrasil(raiz as unknown as HTMLElement, dados, {
+      colunaInicial: "TOTAL",
+    });
+    expect(bcHtml).toContain(">Brasil</a>");
+    expect(bcHtml).toContain('aria-current="page"');
+    ctrl.setColuna("AUTOMOVEL");
+    expect(bcHtml).toContain(">Automóvel</a>");
+    expect(bcHtml).toContain('href="#/brasil?cat=automovel"');
+    expect(bcHtml).toContain(`href="${HASH_BRASIL}"`);
+    expect(bcHtml.match(/aria-current="page"/g)?.length).toBe(1);
+    ctrl.destruir();
   });
 });
 
@@ -180,6 +328,8 @@ describe("KPIs e top UFs por categoria", () => {
     expect(sel).toContain('aria-label="Categorias em destaque"');
     expect(sel).toContain("data-br-cat-select");
     expect(sel).toContain('aria-label="Todas as categorias de veículo"');
+    expect(sel).toContain("br-cat-mais-rotulo");
+    expect(sel).toContain("Mais categorias");
     // Caminhão fica no <select> (não nas pills de destaque).
     expect(sel).toContain('<option value="CAMINHAO"');
     expect(sel).toContain("selected");
@@ -198,12 +348,45 @@ describe("KPIs e top UFs por categoria", () => {
     expect(html).toContain("data-br-top-ufs");
     expect(html).toContain("São Paulo");
     expect(html).toContain("#/estado/SP");
+    expect(html).toContain("br-top-ufs-barra");
+    expect(html).toContain('aria-hidden="true"');
   });
 
   it("htmlTopUfs lista vazia quando ninguém tem a categoria", () => {
     const vazio = htmlTopUfsBrasil([], "Bonde");
     expect(vazio).toContain("Nenhuma UF");
     expect(vazio).toContain("bonde");
+  });
+
+  it("htmlTopUfs preserva quantidades e links reais com barra", () => {
+    const top = topUfsPorCategoria(dados, "MOTOCICLETA", 3);
+    const html = htmlTopUfsBrasil(top, "Motocicleta");
+    expect(html).toContain("250");
+    expect(html).toContain("#/estado/SP");
+    expect(html).toContain("#/estado/BA");
+    expect(html).toContain("br-top-ufs-barra");
+    expect(html).toContain("width:100.0%");
+  });
+});
+
+describe("divulgação progressiva de tipos", () => {
+  it("parte no limite e htmlComCatTiposMais só envolve quando há resto", () => {
+    expect(LIMITE_CAT_TIPOS_VISIVEL).toBe(8);
+    const itens = Array.from({ length: 10 }, (_, i) => i + 1);
+    const { visiveis, resto } = partirCatTiposVisivel(itens);
+    expect(visiveis).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(resto).toEqual([9, 10]);
+    expect(partirCatTiposVisivel([1, 2, 3])).toEqual({
+      visiveis: [1, 2, 3],
+      resto: [],
+    });
+
+    expect(htmlComCatTiposMais("<p>a</p>", null, "Ver todos")).toBe("<p>a</p>");
+    const com = htmlComCatTiposMais("<p>a</p>", "<p>b</p>", "Ver todos (10)");
+    expect(com).toContain("br-cat-tipos-mais");
+    expect(com).toContain("<summary>Ver todos (10)</summary>");
+    expect(com).toContain("br-cat-tipos-mais-corpo");
+    expect(com).toContain("<p>b</p>");
   });
 });
 
@@ -308,6 +491,128 @@ describe("CSS isolado de #/brasil cat", () => {
     expect(css).toContain("@media print");
     expect(css).toContain('data-tema="escuro"');
     expect(css).toContain("overflow-x: auto");
+  });
+
+  it("pagina-brasil-cat-moderno.css cobre a11y, 360px, print e tabular-nums", () => {
+    const css = readFileSync(
+      new URL("./pagina-brasil-cat-moderno.css", import.meta.url),
+      "utf8",
+    );
+    const cat = readFileSync(
+      new URL("./pagina-brasil-cat.ts", import.meta.url),
+      "utf8",
+    );
+    const pagina = readFileSync(
+      new URL("./pagina-brasil.ts", import.meta.url),
+      "utf8",
+    );
+    const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+
+    expect(cat).toContain('import "./pagina-brasil-cat-moderno.css"');
+    expect(cat).toContain("htmlBreadcrumbBrasil");
+    expect(cat).toContain("data-br-breadcrumb");
+    expect(pagina).toContain('import "./pagina-brasil-cat-moderno.css"');
+    expect(pagina).toContain("htmlOrientacaoBrasil");
+    expect(pagina).toContain("htmlDescobertaBrasil");
+    expect(pagina).toContain("partirCatTiposVisivel");
+    expect(pagina).toContain("htmlComCatTiposMais");
+    expect(pagina).toContain("br-tipos-wrap");
+    expect(main).not.toContain("pagina-brasil-cat-moderno");
+    expect(style).not.toContain("pagina-brasil-cat-moderno");
+    expect(css).not.toMatch(/@import\s+["'].*style\.css/);
+
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain("min-height: 44px");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toContain(".br-cat-tipos-mais");
+    expect(css).toContain(".br-top-ufs-barra");
+    expect(css).toContain(".br-cat-mais-select");
+    expect(css).toContain("@media (max-width: 860px)");
+    expect(css).toContain("@media (max-width: 768px)");
+    expect(css).not.toContain("@media (max-width: 720px)");
+  });
+
+  /** Corpo de um `@media (max-width: Npx)` (respeita chaves aninhadas). */
+  function blocoMediaMaxWidth(fonte: string, px: number): string {
+    const start = fonte.search(
+      new RegExp(`@media\\s*\\(\\s*max-width:\\s*${px}px\\s*\\)`),
+    );
+    expect(start).toBeGreaterThan(-1);
+    const open = fonte.indexOf("{", start);
+    let depth = 0;
+    for (let i = open; i < fonte.length; i++) {
+      if (fonte[i] === "{") depth++;
+      else if (fonte[i] === "}") {
+        depth--;
+        if (depth === 0) return fonte.slice(open + 1, i);
+      }
+    }
+    throw new Error(`bloco @media (max-width: ${px}px) sem fechamento`);
+  }
+
+  it("em ≤860px, fileira de categorias faz wrap (não corta Utilitário)", () => {
+    const css = readFileSync(
+      new URL("./pagina-brasil-cat-moderno.css", import.meta.url),
+      "utf8",
+    );
+    // Base ainda usa nowrap + scroll (desktop largo).
+    const base = readFileSync(
+      new URL("./pagina-brasil-cat.css", import.meta.url),
+      "utf8",
+    );
+    expect(base).toMatch(/\.br-cat-seletor\s*\{[^}]*flex-wrap:\s*nowrap/);
+    expect(base).toContain("overflow-x: auto");
+
+    // mobile-polish (≤640px) força nowrap com body.em-pagina — vencer isso.
+    const polish = readFileSync(
+      new URL("./mobile-polish.css", import.meta.url),
+      "utf8",
+    );
+    expect(polish).toMatch(
+      /body\.em-pagina\s+\.br-cat-seletor[\s\S]*?flex-wrap:\s*nowrap/,
+    );
+
+    const tablet = blocoMediaMaxWidth(css, 860);
+    expect(tablet).toMatch(/\.br-cat-seletor[\s\S]*?\{[^}]*flex-wrap:\s*wrap/);
+    expect(tablet).toMatch(/\.br-cat-seletor[\s\S]*?\{[^}]*overflow-x:\s*clip/);
+    expect(tablet).toMatch(/\.br-cat-seletor[\s\S]*?\{[^}]*mask-image:\s*none/);
+    expect(tablet).toMatch(
+      /\.br-cat-seletor[\s\S]*?\{[^}]*scroll-snap-type:\s*none/,
+    );
+    // Especificidade ≥ body.em-pagina (.br-moderno) .br-cat-seletor (vence polish).
+    expect(tablet).toContain("body.em-pagina .br-cat-seletor");
+    expect(tablet).toContain("body.em-pagina .br-moderno .br-cat-seletor");
+    expect(tablet).toMatch(
+      /body\.em-pagina\s+\.br-moderno\s+\.br-cat-seletor[\s\S]*?\{[^}]*flex-wrap:\s*wrap/,
+    );
+    expect(tablet).toMatch(
+      /body\.em-pagina\s+\.br-moderno\s+\.br-cat-seletor[\s\S]*?\{[^}]*overflow-x:\s*clip/,
+    );
+    // Chips compactos (não blocos que preenchem a fileira).
+    expect(tablet).toMatch(/\.br-cat-pill[\s\S]*?\{[^}]*flex:\s*0\s+0\s+auto/);
+    expect(tablet).toContain("body.em-pagina .br-cat-pill");
+    // Destaque inclui Utilitário como último pill — alvo do corte em 601–768.
+    expect([...CAT_PILLS_DESTAQUE_BRASIL].at(-1)).toBe("UTILITARIO");
+  });
+
+  it("em ≤768px, .br-cat-seletor não usa flex-basis que vira altura dos chips", () => {
+    const css = readFileSync(
+      new URL("./pagina-brasil-cat-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(css).toMatch(/\.br-cat-seletor\s*\{[^}]*flex:\s*1\s+1\s+12rem/);
+    const mobile = blocoMediaMaxWidth(css, 768);
+    expect(mobile).toMatch(/\.br-cat-seletor\s*\{[^}]*flex:\s*0\s+0\s+auto/);
+    expect(mobile).toMatch(/\.br-cat-seletor\s*\{[^}]*align-self:\s*stretch/);
+    expect(mobile).toMatch(/\.br-cat-seletor\s*\{[^}]*height:\s*auto/);
+    expect(mobile).toMatch(/\.br-cat-mais\s*\{[^}]*flex-direction:\s*row/);
+    expect(mobile).toMatch(/\.br-cat-barra\s*\{[^}]*flex-direction:\s*column/);
   });
 
   it("pagina-brasil importa o módulo de categoria e brasil-moderno.css", () => {

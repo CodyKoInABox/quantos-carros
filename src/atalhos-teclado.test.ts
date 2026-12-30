@@ -44,7 +44,7 @@ describe("markupAjudaAtalhos", () => {
     expect(html).toContain("<kbd>0</kbd>");
     expect(html).toContain("Aproximar o mapa");
     expect(html).toContain("Afastar o mapa");
-    expect(html).toContain("Resetar visão do mapa (Brasil)");
+    expect(html).toContain("Centralizar no Brasil");
     expect(html).toContain("Navegar pontos nos gráficos interativos");
     expect(html).toContain("data-atalhos-fechar");
     expect(GRUPOS_AJUDA.map((g) => g.titulo)).toEqual([
@@ -103,7 +103,7 @@ function docModal() {
 
   const dialog = {
     open: false,
-    className: "atalhos-ajuda atalhos-ajuda-moderna",
+    className: "atalhos-ajuda atalhos-ajuda-moderna atalhos-ajuda-ux",
     tagName: "DIALOG",
     showModal() {
       this.open = true;
@@ -230,6 +230,7 @@ describe("atalhos-teclado.css", () => {
     );
     expect(fonte).toContain('import "./atalhos-teclado.css"');
     expect(fonte).toContain('import "./atalhos-moderno.css"');
+    expect(fonte).toContain('import "./atalhos-ux-moderno.css"');
     const css = cssAjuda();
     expect(css).toContain(".atalhos-ajuda");
     expect(css).toContain(".atalhos-ajuda::backdrop");

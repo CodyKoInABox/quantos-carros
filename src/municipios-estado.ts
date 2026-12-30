@@ -1,5 +1,7 @@
 /** Tabela de todos os municípios (estado ou região): filtro, ordenação, paginação e célula HTML. */
 
+import "./uf-blocos-moderno.css";
+import "./municipios-estado-lista-moderno.css";
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import {
@@ -7,23 +9,186 @@ import {
   larguraBarraRanking,
 } from "./comparar-ranking-ux";
 import { gerarCsv, numeroCsv } from "./csv";
-import { formatarInteiro, formatarPorMil, formatarVariacaoPct } from "./format";
+import type { MetaDim, UfDim } from "./dados-dim";
+import { decodificarDimensoes, idadeMediaAnos, soma } from "./dim";
+import {
+  FORMAT_VAZIO,
+  formatarDecimal,
+  formatarInteiro,
+  formatarPct,
+  formatarPorMil,
+  formatarVariacaoPct,
+} from "./format";
 import { botaoFavorito } from "./favoritos";
 import { esc } from "./html";
 import {
   aplicarOrdEmParams,
+  ariaSortDeDirecao,
   formatarOrdUrl,
   lerOrdDoHash,
+  type AriaSort,
   type DirecaoOrdUrl,
   type EstadoOrdUrl,
 } from "./ordenacao-url";
 import { municipioNoPorte } from "./ranking-municipios";
 import type { PorteMunicipio } from "./ranking-municipios";
+import type { Frota } from "./dados";
+import { resolverTipoColuna } from "./ranking-municipios";
+import {
+  SLUGS_DIESEL,
+  SLUGS_ELETRICOS,
+  SLUGS_FLEX,
+  SLUGS_GASOLINA,
+} from "./ranking-municipios-estado";
 import { CAPITAIS } from "./regiao-estado-base";
 import type { MunicipioLugar } from "./regiao-estado";
 import { hashMunicipio, slugNome } from "./rotas";
+import { rotuloTipoRankingSeo, tipoRankingSeoValido } from "./seo-metadados";
 
 export type { PorteMunicipio };
+
+/**
+ * Indicadores especiais da tabela de `#/estado/<UF>` (`?indicador=`),
+ * alinhados a `IndicadorMunicipios` / Ctrl+K / ranking territorial.
+ * Só na página do estado (lazy-load de `dim/uf/<UF>.json`).
+ */
+export const INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA = "idade-media" as const;
+export const INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT =
+  "eletricos-pct" as const;
+export const INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT = "diesel-pct" as const;
+export const INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT = "flex-pct" as const;
+export const INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT = "gasolina-pct" as const;
+export const INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT = "tipo-pct" as const;
+
+export type IndicadorMunicipiosLugar =
+  | typeof INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA
+  | typeof INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT
+  | typeof INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT
+  | typeof INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT
+  | typeof INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT
+  | typeof INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT;
+
+function ehIndicadorMunicipiosLugar(
+  v: string | null | undefined,
+): v is IndicadorMunicipiosLugar {
+  return (
+    v === INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA ||
+    v === INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT ||
+    v === INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT ||
+    v === INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT ||
+    v === INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT ||
+    v === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT
+  );
+}
+
+/**
+ * Slug `?tipo=` SENATRAN válido para `indicador=tipo-pct` em `#/estado/<UF>`
+ * (`automovel`, `motocicleta`, …). `total` / ausente / desconhecido → `null`.
+ */
+export function tipoMunicipiosLugarValido(
+  bruto: string | null | undefined,
+): string | null {
+  return tipoRankingSeoValido(bruto);
+}
+
+/**
+ * Rótulo curto do seletor — `% de carros` → `Carros (%)` (plural SEO).
+ */
+export function rotuloIndicadorTipoPctMunicipiosLugar(
+  tipoSlug: string,
+): string {
+  const rotulo = rotuloTipoRankingSeo(tipoSlug);
+  if (!rotulo) return "% por tipo";
+  return rotulo.charAt(0).toUpperCase() + rotulo.slice(1) + " (%)";
+}
+
+/**
+ * Rótulo da coluna / `data-rotulo` — `% de carros`, `% de motos`, …
+ * (mesmo contrato de `rotuloTipoRankingSeo` / ranking territorial).
+ */
+export function rotuloColunaTipoPctMunicipiosLugar(tipoSlug: string): string {
+  const rotulo = rotuloTipoRankingSeo(tipoSlug);
+  return rotulo ? `% de ${rotulo}` : "% por tipo";
+}
+
+/** Rótulo do seletor / coluna — idade média (pt-BR). */
+export const ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR =
+  "Idade média da frota";
+
+/** Rótulo curto do seletor — elétricos (pt-BR). */
+export const ROTULO_INDICADOR_ELETRICOS_PCT_MUNICIPIOS_LUGAR = "Elétricos (%)";
+
+/** Rótulo da coluna / data-rotulo — elétricos (pt-BR). */
+export const ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR =
+  "% de elétricos e híbridos";
+
+/** Rótulo curto do seletor — diesel (pt-BR). */
+export const ROTULO_INDICADOR_DIESEL_PCT_MUNICIPIOS_LUGAR = "Diesel (%)";
+
+/** Rótulo da coluna / data-rotulo — diesel (pt-BR). */
+export const ROTULO_COLUNA_DIESEL_PCT_MUNICIPIOS_LUGAR = "% de diesel";
+
+/** Rótulo curto do seletor — flex (pt-BR). */
+export const ROTULO_INDICADOR_FLEX_PCT_MUNICIPIOS_LUGAR = "Flex (%)";
+
+/** Rótulo da coluna / data-rotulo — flex (pt-BR). */
+export const ROTULO_COLUNA_FLEX_PCT_MUNICIPIOS_LUGAR = "% de flex";
+
+/** Rótulo curto do seletor — gasolina pura (pt-BR). */
+export const ROTULO_INDICADOR_GASOLINA_PCT_MUNICIPIOS_LUGAR = "Gasolina (%)";
+
+/** Rótulo da coluna / data-rotulo — gasolina pura (pt-BR). */
+export const ROTULO_COLUNA_GASOLINA_PCT_MUNICIPIOS_LUGAR = "% de gasolina";
+
+/**
+ * Rótulo mobile (`data-rotulo`) da célula Frota total quando um indicador
+ * especial está ativo — no modo clássico a frota fica sem rótulo (valor
+ * principal ao lado do nome).
+ */
+export const ROTULO_FROTA_TOTAL_MUNICIPIOS_LUGAR = "Frota total";
+
+/**
+ * Padrão de `?ord=` com indicador especial em `#/estado/<UF>`:
+ * `valor` desc (maiores primeiro) — mesmo contrato de
+ * `ORD_RANKING_MUNICIPIOS_PADRAO` em `ranking-municipios-estado.ts`.
+ * Idade: frota mais antiga; elétricos/diesel/flex/gasolina/tipo-pct:
+ * maior % primeiro. Inverso: `ord=valor-asc`.
+ */
+export const ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO: EstadoOrdUrl<"valor"> =
+  {
+    coluna: "valor",
+    direcao: "desc",
+  };
+
+/** @see {@link ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO} */
+export const ORD_IDADE_MEDIA_MUNICIPIOS_LUGAR_PADRAO =
+  ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO;
+
+/** @see {@link ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO} */
+export const ORD_ELETRICOS_PCT_MUNICIPIOS_LUGAR_PADRAO =
+  ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO;
+
+/** @see {@link ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO} */
+export const ORD_DIESEL_PCT_MUNICIPIOS_LUGAR_PADRAO =
+  ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO;
+
+/** @see {@link ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO} */
+export const ORD_FLEX_PCT_MUNICIPIOS_LUGAR_PADRAO =
+  ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO;
+
+/** @see {@link ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO} */
+export const ORD_GASOLINA_PCT_MUNICIPIOS_LUGAR_PADRAO =
+  ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO;
+
+/** @see {@link ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO} */
+export const ORD_TIPO_PCT_MUNICIPIOS_LUGAR_PADRAO =
+  ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO;
+
+/**
+ * Quantas linhas ficam visíveis antes do `<details class="uf-blocos-mais">`
+ * na divulgação progressiva de listas longas de municípios.
+ */
+export const LIMITE_UF_BLOCOS_VISIVEL = 8;
 
 export type EscopoCsvMunicipiosEstado =
   { tipo: "estado"; uf: string } | { tipo: "regiao"; slug: string };
@@ -70,6 +235,105 @@ export function lerBuscaMunicipiosLugar(hash: string): string {
     .slice(0, MAX_BUSCA_MUNICIPIOS_LUGAR);
 }
 
+/**
+ * True se o path é `#/estado/<UF>` (com ou sem query). Regiões não entram —
+ * `indicador=idade-media` / `eletricos-pct` / `diesel-pct` / `flex-pct` /
+ * `gasolina-pct` / `tipo-pct` só existem na página do estado
+ * (`dim/uf/<UF>.json` para combustível/idade; frota SENATRAN para tipo-pct).
+ */
+export function ehRotaEstadoMunicipiosLugar(hash: string): boolean {
+  return /^#\/estado\/[a-z]{2}\/?$/i.test(partesHash(hash)[0]);
+}
+
+/**
+ * Lê `?tipo=` SENATRAN em `#/estado/<UF>` (só slugs de veículo, nunca
+ * `total`). Fora da rota / inválido → `null`.
+ */
+export function lerTipoMunicipiosLugar(hash: string): string | null {
+  if (!ehRotaEstadoMunicipiosLugar(hash)) return null;
+  return tipoMunicipiosLugarValido(
+    new URLSearchParams(partesHash(hash)[1]).get("tipo"),
+  );
+}
+
+/**
+ * Lê `?indicador=idade-media|eletricos-pct|diesel-pct|flex-pct|gasolina-pct|
+ * tipo-pct` em `#/estado/<UF>`. `tipo-pct` só vale com `?tipo=` de veículo
+ * válido (não `total`). Em `#/regiao` ou valor desconhecido → `null`
+ * (tabela cai no modo frota).
+ */
+export function lerIndicadorMunicipiosLugar(
+  hash: string,
+): IndicadorMunicipiosLugar | null {
+  if (!ehRotaEstadoMunicipiosLugar(hash)) return null;
+  const ind = new URLSearchParams(partesHash(hash)[1]).get("indicador");
+  if (!ehIndicadorMunicipiosLugar(ind)) return null;
+  if (ind === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT) {
+    return lerTipoMunicipiosLugar(hash) ? ind : null;
+  }
+  return ind;
+}
+
+/**
+ * Direção de `?ord=valor-asc|valor-desc` com indicador especial ativo.
+ * Sem `ord` / inválido → `desc` (maiores primeiro).
+ */
+export function lerDirecaoValorIndicadorMunicipiosLugar(
+  hash: string,
+): DirecaoOrdUrl {
+  if (!lerIndicadorMunicipiosLugar(hash)) {
+    return ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO.direcao;
+  }
+  return lerOrdDoHash(
+    hash,
+    ["valor"] as const,
+    ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO,
+    () => ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO.direcao,
+  ).direcao;
+}
+
+/** @see {@link lerDirecaoValorIndicadorMunicipiosLugar} */
+export function lerDirecaoValorIdadeMediaMunicipiosLugar(
+  hash: string,
+): DirecaoOrdUrl {
+  return lerDirecaoValorIndicadorMunicipiosLugar(hash);
+}
+
+/** @see {@link lerDirecaoValorIndicadorMunicipiosLugar} */
+export function lerDirecaoValorEletricosPctMunicipiosLugar(
+  hash: string,
+): DirecaoOrdUrl {
+  return lerDirecaoValorIndicadorMunicipiosLugar(hash);
+}
+
+/** @see {@link lerDirecaoValorIndicadorMunicipiosLugar} */
+export function lerDirecaoValorDieselPctMunicipiosLugar(
+  hash: string,
+): DirecaoOrdUrl {
+  return lerDirecaoValorIndicadorMunicipiosLugar(hash);
+}
+
+/** @see {@link lerDirecaoValorIndicadorMunicipiosLugar} */
+export function lerDirecaoValorFlexPctMunicipiosLugar(
+  hash: string,
+): DirecaoOrdUrl {
+  return lerDirecaoValorIndicadorMunicipiosLugar(hash);
+}
+
+/** @see {@link lerDirecaoValorIndicadorMunicipiosLugar} */
+export function lerDirecaoValorGasolinaPctMunicipiosLugar(
+  hash: string,
+): DirecaoOrdUrl {
+  return lerDirecaoValorIndicadorMunicipiosLugar(hash);
+}
+
+/** @see {@link lerDirecaoValorIndicadorMunicipiosLugar} */
+export function lerDirecaoValorTipoPctMunicipiosLugar(
+  hash: string,
+): DirecaoOrdUrl {
+  return lerDirecaoValorIndicadorMunicipiosLugar(hash);
+}
+
 /** Ordenação padrão da tabela de municípios (mais veículos). */
 export const ORD_MUNICIPIOS_LUGAR_PADRAO: EstadoOrdUrl<OrdemMunicipiosEstado> =
   {
@@ -107,18 +371,61 @@ export function lerOrdMunicipiosLugar(hash: string): OrdemMunicipiosEstado {
 }
 
 /**
+ * Opções extras de `hashMunicipiosLugar` / `sincronizarUrlMunicipiosLugar`.
+ * - `ord`: coluna clássica (total / porMil / …); limpa `indicador` / `tipo`.
+ * - `indicador: "idade-media"|"eletricos-pct"|"diesel-pct"|"flex-pct"|
+ *   "gasolina-pct"`: grava `?indicador=` + `ord=valor-*` (remove `tipo`).
+ * - `indicador: "tipo-pct"`: grava `?tipo=` + `?indicador=tipo-pct` +
+ *   `ord=valor-*` (`tipo` via `opcoes.tipo` ou o já presente no hash).
+ * - `indicador: null`: remove o indicador (volta ao modo frota).
+ * - `direcaoValor`: só com indicador especial (`asc` = menores primeiro).
+ * - `tipo`: slug SENATRAN (`automovel`, …) para `tipo-pct`.
+ */
+export type OpcoesHashMunicipiosLugar = {
+  ord?: OrdemMunicipiosEstado;
+  indicador?: IndicadorMunicipiosLugar | null;
+  direcaoValor?: DirecaoOrdUrl;
+  tipo?: string | null;
+};
+
+function normalizarOpcoesHashMunicipiosLugar(
+  ordOuOpcoes?: OrdemMunicipiosEstado | OpcoesHashMunicipiosLugar,
+): OpcoesHashMunicipiosLugar {
+  if (ordOuOpcoes == null) return {};
+  if (typeof ordOuOpcoes === "string") return { ord: ordOuOpcoes };
+  return ordOuOpcoes;
+}
+
+function aplicarOrdValorIndicadorMunicipiosLugar(
+  p: URLSearchParams,
+  direcao: DirecaoOrdUrl,
+): void {
+  aplicarOrdEmParams(
+    p,
+    formatarOrdUrl(
+      { coluna: "valor", direcao },
+      ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO,
+      () => ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO.direcao,
+    ),
+  );
+}
+
+/**
  * Hash canônico de `#/estado/<uf>` ou `#/regiao/<slug>` com busca textual
  * opcional (`?q=` omitido quando vazio após trim) e ordenação opcional
  * (`?ord=` omitido no padrão). Preserva os demais query params de
  * `hashAtual` quando o path for o mesmo (ex.: `?com_modelo=1`). Com `ord`
- * indefinido, mantém `?ord=` já presente em `hashAtual`.
+ * / `indicador` indefinidos, mantém os params já presentes em `hashAtual`.
+ * O 4º argumento aceita a coluna legada (`"porMil"`) ou
+ * {@link OpcoesHashMunicipiosLugar}.
  */
 export function hashMunicipiosLugar(
   escopo: EscopoUrlMunicipiosLugar,
   q: string = "",
   hashAtual: string = "",
-  ord?: OrdemMunicipiosEstado,
+  ordOuOpcoes?: OrdemMunicipiosEstado | OpcoesHashMunicipiosLugar,
 ): string {
+  const opcoes = normalizarOpcoesHashMunicipiosLugar(ordOuOpcoes);
   const base = pathMunicipiosLugar(escopo);
   const pathAtual = partesHash(hashAtual)[0].replace(/\/$/, "");
   const mesmaRota = pathAtual.toLowerCase() === base.toLowerCase();
@@ -126,20 +433,72 @@ export function hashMunicipiosLugar(
   const busca = q.trim().slice(0, MAX_BUSCA_MUNICIPIOS_LUGAR);
   if (busca) p.set("q", busca);
   else p.delete("q");
-  if (ord !== undefined) {
-    const coluna = ehOrdemMunicipiosEstado(ord)
-      ? ord
-      : ORD_MUNICIPIOS_LUGAR_PADRAO.coluna;
-    const direcao = direcaoPadraoOrdMunicipiosLugar(coluna);
-    aplicarOrdEmParams(
-      p,
-      formatarOrdUrl(
-        { coluna, direcao },
-        ORD_MUNICIPIOS_LUGAR_PADRAO,
-        direcaoPadraoOrdMunicipiosLugar,
-      ),
-    );
+
+  const indicadorEspecialAtivo =
+    (ehIndicadorMunicipiosLugar(opcoes.indicador) &&
+      (opcoes.indicador !== INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT ||
+        tipoMunicipiosLugarValido(opcoes.tipo) != null ||
+        tipoMunicipiosLugarValido(p.get("tipo")) != null)) ||
+    (opcoes.indicador === undefined &&
+      opcoes.ord === undefined &&
+      lerIndicadorMunicipiosLugar(hashAtual) !== null);
+
+  if (ehIndicadorMunicipiosLugar(opcoes.indicador)) {
+    if (opcoes.indicador === INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT) {
+      const tipo =
+        tipoMunicipiosLugarValido(opcoes.tipo) ??
+        tipoMunicipiosLugarValido(p.get("tipo"));
+      if (!tipo) {
+        // tipo-pct sem tipo válido → limpa e cai no modo frota.
+        p.delete("indicador");
+        p.delete("tipo");
+        aplicarOrdEmParams(p, null);
+      } else {
+        // Ordem canônica: tipo → indicador (como no ranking territorial).
+        p.delete("tipo");
+        p.delete("indicador");
+        p.set("tipo", tipo);
+        p.set("indicador", INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT);
+        aplicarOrdValorIndicadorMunicipiosLugar(
+          p,
+          opcoes.direcaoValor ??
+            ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO.direcao,
+        );
+      }
+    } else {
+      p.delete("tipo");
+      p.set("indicador", opcoes.indicador);
+      aplicarOrdValorIndicadorMunicipiosLugar(
+        p,
+        opcoes.direcaoValor ??
+          ORD_INDICADOR_VALOR_MUNICIPIOS_LUGAR_PADRAO.direcao,
+      );
+    }
+  } else if (opcoes.indicador === null || opcoes.ord !== undefined) {
+    p.delete("indicador");
+    p.delete("tipo");
+    if (opcoes.ord !== undefined) {
+      const coluna = ehOrdemMunicipiosEstado(opcoes.ord)
+        ? opcoes.ord
+        : ORD_MUNICIPIOS_LUGAR_PADRAO.coluna;
+      const direcao = direcaoPadraoOrdMunicipiosLugar(coluna);
+      aplicarOrdEmParams(
+        p,
+        formatarOrdUrl(
+          { coluna, direcao },
+          ORD_MUNICIPIOS_LUGAR_PADRAO,
+          direcaoPadraoOrdMunicipiosLugar,
+        ),
+      );
+    } else if (opcoes.indicador === null) {
+      // Saiu do indicador especial sem nova coluna → padrão (sem ?ord=).
+      aplicarOrdEmParams(p, null);
+    }
+  } else if (indicadorEspecialAtivo && opcoes.direcaoValor !== undefined) {
+    // Só inverte a direção mantendo o indicador especial atual.
+    aplicarOrdValorIndicadorMunicipiosLugar(p, opcoes.direcaoValor);
   }
+
   const qs = p.toString().replace(/\+/g, "%20");
   return base + (qs ? "?" + qs : "");
 }
@@ -148,7 +507,7 @@ export function hashMunicipiosLugar(
  * Atualiza o hash de `#/estado` / `#/regiao` via `history.replaceState` (não
  * `pushState`, para não poluir o histórico ao digitar letra a letra).
  * Retorna o hash canônico; só chama `replaceState` se mudou.
- * `deps.ord` atualiza `?ord=`; omitido preserva o valor atual da URL.
+ * `deps.ord` / `deps.indicador` atualizam a URL; omitidos preservam o atual.
  */
 export function sincronizarUrlMunicipiosLugar(
   escopo: EscopoUrlMunicipiosLugar,
@@ -157,6 +516,9 @@ export function sincronizarUrlMunicipiosLugar(
     hashAtual?: string;
     replaceState?: (data: unknown, unused: string, url: string) => void;
     ord?: OrdemMunicipiosEstado;
+    indicador?: IndicadorMunicipiosLugar | null;
+    direcaoValor?: DirecaoOrdUrl;
+    tipo?: string | null;
   } = {},
 ): string {
   const hashAtual =
@@ -166,7 +528,12 @@ export function sincronizarUrlMunicipiosLugar(
     ((data, unused, url) => {
       history.replaceState(data, unused, url);
     });
-  const novo = hashMunicipiosLugar(escopo, q, hashAtual, deps.ord);
+  const novo = hashMunicipiosLugar(escopo, q, hashAtual, {
+    ord: deps.ord,
+    indicador: deps.indicador,
+    direcaoValor: deps.direcaoValor,
+    tipo: deps.tipo,
+  });
   if (novo !== hashAtual) replaceState(null, "", novo);
   return novo;
 }
@@ -175,8 +542,8 @@ export type OpcoesCsvMunicipiosEstado = {
   /** Se definido, inclui a coluna crescimento_2013_2026_pct. */
   crescimentos?: ReadonlyMap<string, number | null> | null;
   /**
-   * Posições oficiais (frota total no escopo). Sem mapa, cai no índice
-   * 1-based da lista (compatível com testes antigos).
+   * Posições `#N` da ordenação ativa no escopo completo. Sem mapa, cai
+   * no índice 1-based da lista exportada (compatível com testes antigos).
    */
   posicoes?: ReadonlyMap<string, number> | null;
 };
@@ -196,8 +563,94 @@ export const ORDENS_MUNICIPIOS_ESTADO: {
   { valor: "nome", rotulo: "Nome A–Z", crescente: true },
 ];
 
+/**
+ * Opções do seletor "Ordenar municípios por". Em `#/estado/<UF>`, inclui
+ * `Elétricos (%)`, `Diesel (%)`, `Flex (%)`, `Gasolina (%)` e
+ * `Idade média da frota` logo após frota total. Com `tipoPctSlug` válido
+ * (URL `?tipo=&indicador=tipo-pct`), injeta a opção dinâmica
+ * (`Carros (%)`, …) após frota. `incluirIndicadoresDim` false (região) →
+ * só clássicas.
+ */
+export function opcoesSeletorOrdemMunicipiosEstado(
+  incluirIndicadoresDim: boolean,
+  tipoPctSlug?: string | null,
+): { valor: string; rotulo: string }[] {
+  if (!incluirIndicadoresDim) {
+    return ORDENS_MUNICIPIOS_ESTADO.map((o) => ({
+      valor: o.valor,
+      rotulo: o.rotulo,
+    }));
+  }
+  const [frota, ...resto] = ORDENS_MUNICIPIOS_ESTADO;
+  const tipo = tipoMunicipiosLugarValido(tipoPctSlug);
+  const opcaoTipoPct = tipo
+    ? [
+        {
+          valor: INDICADOR_MUNICIPIOS_LUGAR_TIPO_PCT,
+          rotulo: rotuloIndicadorTipoPctMunicipiosLugar(tipo),
+        },
+      ]
+    : [];
+  return [
+    { valor: frota!.valor, rotulo: frota!.rotulo },
+    ...opcaoTipoPct,
+    {
+      valor: INDICADOR_MUNICIPIOS_LUGAR_ELETRICOS_PCT,
+      rotulo: ROTULO_INDICADOR_ELETRICOS_PCT_MUNICIPIOS_LUGAR,
+    },
+    {
+      valor: INDICADOR_MUNICIPIOS_LUGAR_DIESEL_PCT,
+      rotulo: ROTULO_INDICADOR_DIESEL_PCT_MUNICIPIOS_LUGAR,
+    },
+    {
+      valor: INDICADOR_MUNICIPIOS_LUGAR_FLEX_PCT,
+      rotulo: ROTULO_INDICADOR_FLEX_PCT_MUNICIPIOS_LUGAR,
+    },
+    {
+      valor: INDICADOR_MUNICIPIOS_LUGAR_GASOLINA_PCT,
+      rotulo: ROTULO_INDICADOR_GASOLINA_PCT_MUNICIPIOS_LUGAR,
+    },
+    {
+      valor: INDICADOR_MUNICIPIOS_LUGAR_IDADE_MEDIA,
+      rotulo: ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR,
+    },
+    ...resto.map((o) => ({ valor: o.valor, rotulo: o.rotulo })),
+  ];
+}
+
 /** Passos de "Mostrar mais": 25 → 75 → 150 → todos. */
 export const PASSOS_MUNICIPIOS_ESTADO = [25, 75, 150] as const;
+
+/** Parte itens em visíveis + cauda longa (recolhida sob demanda). */
+export function partirUfBlocosVisivel<T>(
+  itens: readonly T[],
+  limite = LIMITE_UF_BLOCOS_VISIVEL,
+): { visiveis: T[]; resto: T[] } {
+  if (itens.length <= limite) return { visiveis: [...itens], resto: [] };
+  return {
+    visiveis: itens.slice(0, limite) as T[],
+    resto: itens.slice(limite) as T[],
+  };
+}
+
+/**
+ * Concatena o bloco principal com `<details class="uf-blocos-mais">` quando
+ * há itens além do limite. `summary` é texto curto controlado (escapado).
+ */
+export function htmlComUfBlocosMais(
+  htmlPrincipal: string,
+  htmlResto: string | null,
+  summary: string,
+): string {
+  if (!htmlResto) return htmlPrincipal;
+  return (
+    htmlPrincipal +
+    `<details class="uf-blocos-mais">` +
+    `<summary>${esc(summary)}</summary>` +
+    `<div class="uf-blocos-mais-corpo">${htmlResto}</div>` +
+    `</details>`
+  );
+}
 
 export function ehOrdemMunicipiosEstado(v: string): v is OrdemMunicipiosEstado {
   return ORDENS_MUNICIPIOS_ESTADO.some((o) => o.valor === v);
@@ -347,6 +800,369 @@ export function ordenarMunicipiosEstado(
 }
 
 /**
+ * Idade média da frota (anos) por município a partir de `dim/uf/<UF>.json`.
+ * Mesma fórmula de `idadeMediaPorUf` / `idadeMediaAnos` (ignora ano ≤ 0).
+ * Município sem veículos com ano informado → `null`.
+ */
+export function idadeMediaPorMunicipio(
+  ufDim: UfDim,
+  meta: MetaDim,
+): Map<string, number | null> {
+  const anoRef = Number(meta.mes.slice(0, 4));
+  const out = new Map<string, number | null>();
+  for (const [codigo, bruto] of Object.entries(ufDim.municipios)) {
+    const dims = decodificarDimensoes(meta, bruto);
+    out.set(codigo, idadeMediaAnos(dims?.anos.ano_fabricacao, anoRef));
+  }
+  return out;
+}
+
+/**
+ * % de elétricos e híbridos na frota por município a partir de
+ * `dim/uf/<UF>.json` (dimensão `combustivel` + {@link SLUGS_ELETRICOS}).
+ * Mesma agregação de `eletricosPorCodigo` no ranking territorial:
+ * `(soma SLUGS_ELETRICOS / total combustível) * 100`. Frota combustível
+ * zero → `null`.
+ */
+export function eletricosPctPorMunicipio(
+  ufDim: UfDim,
+  meta: MetaDim,
+): Map<string, number | null> {
+  return combustivelPctPorMunicipio(ufDim, meta, SLUGS_ELETRICOS);
+}
+
+/**
+ * % de veículos a diesel na frota por município a partir de
+ * `dim/uf/<UF>.json` (dimensão `combustivel` + {@link SLUGS_DIESEL}).
+ * Mesma agregação de `dieselPorCodigo` / ranking territorial:
+ * `(soma SLUGS_DIESEL / total combustível) * 100`. Frota combustível
+ * zero → `null`.
+ */
+export function dieselPctPorMunicipio(
+  ufDim: UfDim,
+  meta: MetaDim,
+): Map<string, number | null> {
+  return combustivelPctPorMunicipio(ufDim, meta, SLUGS_DIESEL);
+}
+
+/**
+ * % de veículos flex (`alcool-gasolina`) na frota por município a partir
+ * de `dim/uf/<UF>.json` (dimensão `combustivel` + {@link SLUGS_FLEX}).
+ * Mesma agregação de `flexPorCodigo` / ranking territorial:
+ * `(soma SLUGS_FLEX / total combustível) * 100`. Frota combustível
+ * zero → `null`.
+ */
+export function flexPctPorMunicipio(
+  ufDim: UfDim,
+  meta: MetaDim,
+): Map<string, number | null> {
+  return combustivelPctPorMunicipio(ufDim, meta, SLUGS_FLEX);
+}
+
+/**
+ * % de veículos a gasolina pura (`gasolina`) na frota por município a
+ * partir de `dim/uf/<UF>.json` (dimensão `combustivel` +
+ * {@link SLUGS_GASOLINA}). Mesma agregação de `gasolinaPorCodigo` /
+ * ranking territorial: `(soma SLUGS_GASOLINA / total combustível) * 100`.
+ * Flex (`alcool-gasolina`) e misturas ficam de fora. Frota combustível
+ * zero → `null`.
+ */
+export function gasolinaPctPorMunicipio(
+  ufDim: UfDim,
+  meta: MetaDim,
+): Map<string, number | null> {
+  return combustivelPctPorMunicipio(ufDim, meta, SLUGS_GASOLINA);
+}
+
+/**
+ * % do tipo SENATRAN na frota por município a partir da frota oficial
+ * (`(qtdTipo / TOTAL) * 100`). Mesma fórmula de `tipo-pct` no ranking
+ * territorial. `tipoColunaOuSlug` aceita coluna (`AUTOMOVEL`) ou slug
+ * (`automovel`). Frota total ≤ 0 / tipo inválido → `null`.
+ */
+export function tipoPctPorMunicipio(
+  frota: Pick<Frota, "colunas" | "municipios">,
+  tipoColunaOuSlug: string,
+): Map<string, number | null> {
+  const out = new Map<string, number | null>();
+  const bruto = (tipoColunaOuSlug ?? "").trim();
+  if (!bruto) return out;
+  // Coluna SENATRAN direta (`AUTOMOVEL`) ou slug URL (`automovel`).
+  const coluna = frota.colunas.includes(bruto)
+    ? bruto
+    : resolverTipoColuna(bruto);
+  if (coluna === "TOTAL" || !frota.colunas.includes(coluna)) return out;
+  const iTotal = frota.colunas.indexOf("TOTAL");
+  const iTipo = frota.colunas.indexOf(coluna);
+  if (iTotal < 0 || iTipo < 0) return out;
+  for (const [codigo, linha] of Object.entries(frota.municipios)) {
+    const total = linha[iTotal];
+    const v = linha[iTipo];
+    if (typeof total === "number" && total > 0 && typeof v === "number") {
+      out.set(codigo, (v / total) * 100);
+    } else {
+      out.set(codigo, null);
+    }
+  }
+  return out;
+}
+
+/**
+ * Participação (%) de um conjunto de slugs de combustível na frota por
+ * município (`dim/uf/<UF>.json`). Reutilizado por elétricos, diesel,
+ * flex e gasolina.
+ */
+function combustivelPctPorMunicipio(
+  ufDim: UfDim,
+  meta: MetaDim,
+  slugs: readonly string[],
+): Map<string, number | null> {
+  const out = new Map<string, number | null>();
+  for (const [codigo, bruto] of Object.entries(ufDim.municipios)) {
+    const dims = decodificarDimensoes(meta, bruto);
+    const comb = dims?.categorias.combustivel;
+    if (!comb || comb.size === 0) {
+      out.set(codigo, null);
+      continue;
+    }
+    const total = soma(comb.values());
+    if (total <= 0) {
+      out.set(codigo, null);
+      continue;
+    }
+    let alvo = 0;
+    for (const slug of slugs) alvo += comb.get(slug) ?? 0;
+    out.set(codigo, (alvo / total) * 100);
+  }
+  return out;
+}
+
+/**
+ * Ordena por valor numérico de um mapa (idade / % elétricos / …).
+ * `crescente` true = menores primeiro (`ord=valor-asc`); false = maiores
+ * (`ord` omitido / `valor-desc`). Sem valor (`null`) no fim; empate → nome.
+ */
+export function ordenarMunicipiosPorValorMapa(
+  lista: readonly MunicipioLugar[],
+  valores: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+): MunicipioLugar[] {
+  return [...lista].sort((a, b) => {
+    const va = valores.get(a.codigo) ?? null;
+    const vb = valores.get(b.codigo) ?? null;
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null)
+      return a.nome.localeCompare(b.nome, "pt-BR");
+    const c = (va as number) - (vb as number);
+    const primario = crescente ? c : -c;
+    return primario || a.nome.localeCompare(b.nome, "pt-BR");
+  });
+}
+
+/**
+ * Ordena por idade média. `crescente` true = frota mais nova primeiro
+ * (`ord=valor-asc`); false = mais antiga (`ord` omitido / `valor-desc`).
+ * Sem idade (`null`) fica no fim; empate → nome A–Z.
+ */
+export function ordenarMunicipiosPorIdadeMedia(
+  lista: readonly MunicipioLugar[],
+  idades: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+): MunicipioLugar[] {
+  return ordenarMunicipiosPorValorMapa(lista, idades, crescente);
+}
+
+/**
+ * Ordena por % de elétricos/híbridos. `crescente` true = menor % primeiro
+ * (`ord=valor-asc`); false = maior % (`ord` omitido / `valor-desc`).
+ */
+export function ordenarMunicipiosPorEletricosPct(
+  lista: readonly MunicipioLugar[],
+  pcts: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+): MunicipioLugar[] {
+  return ordenarMunicipiosPorValorMapa(lista, pcts, crescente);
+}
+
+/**
+ * Ordena por % de diesel. `crescente` true = menor % primeiro
+ * (`ord=valor-asc`); false = maior % (`ord` omitido / `valor-desc`).
+ */
+export function ordenarMunicipiosPorDieselPct(
+  lista: readonly MunicipioLugar[],
+  pcts: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+): MunicipioLugar[] {
+  return ordenarMunicipiosPorValorMapa(lista, pcts, crescente);
+}
+
+/**
+ * Ordena por % de flex. `crescente` true = menor % primeiro
+ * (`ord=valor-asc`); false = maior % (`ord` omitido / `valor-desc`).
+ */
+export function ordenarMunicipiosPorFlexPct(
+  lista: readonly MunicipioLugar[],
+  pcts: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+): MunicipioLugar[] {
+  return ordenarMunicipiosPorValorMapa(lista, pcts, crescente);
+}
+
+/**
+ * Ordena por % de gasolina pura. `crescente` true = menor % primeiro
+ * (`ord=valor-asc`); false = maior % (`ord` omitido / `valor-desc`).
+ */
+export function ordenarMunicipiosPorGasolinaPct(
+  lista: readonly MunicipioLugar[],
+  pcts: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+): MunicipioLugar[] {
+  return ordenarMunicipiosPorValorMapa(lista, pcts, crescente);
+}
+
+/**
+ * Ordena por % do tipo SENATRAN na frota. `crescente` true = menor %
+ * primeiro (`ord=valor-asc`); false = maior % (`ord` omitido /
+ * `valor-desc`).
+ */
+export function ordenarMunicipiosPorTipoPct(
+  lista: readonly MunicipioLugar[],
+  pcts: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+): MunicipioLugar[] {
+  return ordenarMunicipiosPorValorMapa(lista, pcts, crescente);
+}
+
+/**
+ * Formata idade média para a tabela (`12,35 anos`) — mesmo contrato de
+ * `formatarValorEstados` / indicador `idade-media` no ranking de estados.
+ * `null` → "–" (município sem ano de fabricação informado).
+ */
+export function formatarIdadeMediaMunicipioEstado(
+  idade: number | null | undefined,
+): string {
+  if (idade === null || idade === undefined || !Number.isFinite(idade)) {
+    return FORMAT_VAZIO;
+  }
+  return formatarDecimal(idade) + " anos";
+}
+
+/**
+ * Formata % de elétricos/híbridos (`2,45%`) — mesmo contrato de
+ * `formatarValor` / `eletricos-pct` no ranking de municípios (`formatarPct`
+ * com 2 casas; piso `< 0,01%`).
+ */
+export function formatarEletricosPctMunicipioEstado(
+  pct: number | null | undefined,
+): string {
+  return formatarPct(pct, 2);
+}
+
+/**
+ * Formata % de diesel (`12,34%`) — mesmo contrato de `formatarValor` /
+ * `diesel-pct` no ranking territorial (`formatarPct` com 2 casas).
+ */
+export function formatarDieselPctMunicipioEstado(
+  pct: number | null | undefined,
+): string {
+  return formatarPct(pct, 2);
+}
+
+/**
+ * Formata % de flex (`12,34%`) — mesmo contrato de `formatarValor` /
+ * `flex-pct` no ranking territorial (`formatarPct` com 2 casas).
+ */
+export function formatarFlexPctMunicipioEstado(
+  pct: number | null | undefined,
+): string {
+  return formatarPct(pct, 2);
+}
+
+/**
+ * Formata % de gasolina pura (`12,34%`) — mesmo contrato de
+ * `formatarValor` / `gasolina-pct` no ranking territorial
+ * (`formatarPct` com 2 casas).
+ */
+export function formatarGasolinaPctMunicipioEstado(
+  pct: number | null | undefined,
+): string {
+  return formatarPct(pct, 2);
+}
+
+/**
+ * Formata % do tipo SENATRAN na frota (`12,34%`) — mesmo contrato de
+ * `formatarValor` / `tipo-pct` no ranking territorial (`formatarPct`
+ * com 2 casas).
+ */
+export function formatarTipoPctMunicipioEstado(
+  pct: number | null | undefined,
+): string {
+  return formatarPct(pct, 2);
+}
+
+/** Maior valor finito do mapa no recorte (mini-barra); 0 se ninguém tiver. */
+export function maxLiderValorMapaMunicipios(
+  lista: readonly MunicipioLugar[],
+  valores: ReadonlyMap<string, number | null>,
+): number {
+  let max = 0;
+  for (const m of lista) {
+    const v = valores.get(m.codigo);
+    if (v !== null && v !== undefined && Number.isFinite(v) && v > max) max = v;
+  }
+  return max;
+}
+
+/** Maior idade finita do recorte (mini-barra); 0 se ninguém tiver valor. */
+export function maxLiderIdadeMediaMunicipios(
+  lista: readonly MunicipioLugar[],
+  idades: ReadonlyMap<string, number | null>,
+): number {
+  return maxLiderValorMapaMunicipios(lista, idades);
+}
+
+/** Maior % elétricos finita do recorte (mini-barra). */
+export function maxLiderEletricosPctMunicipios(
+  lista: readonly MunicipioLugar[],
+  pcts: ReadonlyMap<string, number | null>,
+): number {
+  return maxLiderValorMapaMunicipios(lista, pcts);
+}
+
+/** Maior % diesel finita do recorte (mini-barra). */
+export function maxLiderDieselPctMunicipios(
+  lista: readonly MunicipioLugar[],
+  pcts: ReadonlyMap<string, number | null>,
+): number {
+  return maxLiderValorMapaMunicipios(lista, pcts);
+}
+
+/** Maior % flex finita do recorte (mini-barra). */
+export function maxLiderFlexPctMunicipios(
+  lista: readonly MunicipioLugar[],
+  pcts: ReadonlyMap<string, number | null>,
+): number {
+  return maxLiderValorMapaMunicipios(lista, pcts);
+}
+
+/** Maior % gasolina pura finita do recorte (mini-barra). */
+export function maxLiderGasolinaPctMunicipios(
+  lista: readonly MunicipioLugar[],
+  pcts: ReadonlyMap<string, number | null>,
+): number {
+  return maxLiderValorMapaMunicipios(lista, pcts);
+}
+
+/** Maior % do tipo SENATRAN finita do recorte (mini-barra). */
+export function maxLiderTipoPctMunicipios(
+  lista: readonly MunicipioLugar[],
+  pcts: ReadonlyMap<string, number | null>,
+): number {
+  return maxLiderValorMapaMunicipios(lista, pcts);
+}
+
+/**
  * Filtra (UF + porte + favoritas opcionais + nome) e ordena de uma vez.
  * `favoritas` undefined = sem filtro de favoritas (retrocompatível).
  * `incluirUf` true = a busca textual também casa a sigla da UF (páginas de região).
@@ -376,18 +1192,248 @@ export function prepararMunicipiosEstado(
 }
 
 /**
- * Posição oficial (1-based) no escopo estado/região por frota total
- * (empate → nome A–Z). Independente do filtro e da ordenação ativa da UI —
- * ao filtrar, o `#N` nunca é renumerado.
+ * Filtra como {@link prepararMunicipiosEstado} e ordena por valor de mapa
+ * (idade média / % elétricos / …).
+ */
+export function prepararMunicipiosEstadoValorMapa(
+  lista: readonly MunicipioLugar[],
+  texto: string,
+  valores: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+  uf?: string | null,
+  porte?: PorteMunicipio | null,
+  favoritas?: ReadonlySet<string>,
+  incluirUf?: boolean,
+): MunicipioLugar[] {
+  return ordenarMunicipiosPorValorMapa(
+    filtrarMunicipiosEstado(
+      filtrarMunicipiosPorFavoritas(
+        filtrarMunicipiosPorPorte(filtrarMunicipiosPorUf(lista, uf), porte),
+        favoritas,
+      ),
+      texto,
+      { incluirUf },
+    ),
+    valores,
+    crescente,
+  );
+}
+
+/**
+ * Filtra como {@link prepararMunicipiosEstado} e ordena por idade média.
+ * `crescente` true = `ord=valor-asc` (mais nova); false = mais antiga.
+ */
+export function prepararMunicipiosEstadoIdadeMedia(
+  lista: readonly MunicipioLugar[],
+  texto: string,
+  idades: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+  uf?: string | null,
+  porte?: PorteMunicipio | null,
+  favoritas?: ReadonlySet<string>,
+  incluirUf?: boolean,
+): MunicipioLugar[] {
+  return prepararMunicipiosEstadoValorMapa(
+    lista,
+    texto,
+    idades,
+    crescente,
+    uf,
+    porte,
+    favoritas,
+    incluirUf,
+  );
+}
+
+/**
+ * Filtra como {@link prepararMunicipiosEstado} e ordena por % elétricos.
+ * `crescente` true = `ord=valor-asc` (menor %); false = maior %.
+ */
+export function prepararMunicipiosEstadoEletricosPct(
+  lista: readonly MunicipioLugar[],
+  texto: string,
+  pcts: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+  uf?: string | null,
+  porte?: PorteMunicipio | null,
+  favoritas?: ReadonlySet<string>,
+  incluirUf?: boolean,
+): MunicipioLugar[] {
+  return prepararMunicipiosEstadoValorMapa(
+    lista,
+    texto,
+    pcts,
+    crescente,
+    uf,
+    porte,
+    favoritas,
+    incluirUf,
+  );
+}
+
+/**
+ * Filtra como {@link prepararMunicipiosEstado} e ordena por % diesel.
+ * `crescente` true = `ord=valor-asc` (menor %); false = maior %.
+ */
+export function prepararMunicipiosEstadoDieselPct(
+  lista: readonly MunicipioLugar[],
+  texto: string,
+  pcts: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+  uf?: string | null,
+  porte?: PorteMunicipio | null,
+  favoritas?: ReadonlySet<string>,
+  incluirUf?: boolean,
+): MunicipioLugar[] {
+  return prepararMunicipiosEstadoValorMapa(
+    lista,
+    texto,
+    pcts,
+    crescente,
+    uf,
+    porte,
+    favoritas,
+    incluirUf,
+  );
+}
+
+/**
+ * Filtra como {@link prepararMunicipiosEstado} e ordena por % flex.
+ * `crescente` true = `ord=valor-asc` (menor %); false = maior %.
+ */
+export function prepararMunicipiosEstadoFlexPct(
+  lista: readonly MunicipioLugar[],
+  texto: string,
+  pcts: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+  uf?: string | null,
+  porte?: PorteMunicipio | null,
+  favoritas?: ReadonlySet<string>,
+  incluirUf?: boolean,
+): MunicipioLugar[] {
+  return prepararMunicipiosEstadoValorMapa(
+    lista,
+    texto,
+    pcts,
+    crescente,
+    uf,
+    porte,
+    favoritas,
+    incluirUf,
+  );
+}
+
+/**
+ * Filtra como {@link prepararMunicipiosEstado} e ordena por % gasolina.
+ * `crescente` true = `ord=valor-asc` (menor %); false = maior %.
+ */
+export function prepararMunicipiosEstadoGasolinaPct(
+  lista: readonly MunicipioLugar[],
+  texto: string,
+  pcts: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+  uf?: string | null,
+  porte?: PorteMunicipio | null,
+  favoritas?: ReadonlySet<string>,
+  incluirUf?: boolean,
+): MunicipioLugar[] {
+  return prepararMunicipiosEstadoValorMapa(
+    lista,
+    texto,
+    pcts,
+    crescente,
+    uf,
+    porte,
+    favoritas,
+    incluirUf,
+  );
+}
+
+/**
+ * Filtra como {@link prepararMunicipiosEstado} e ordena por % do tipo
+ * SENATRAN na frota. `crescente` true = `ord=valor-asc` (menor %);
+ * false = maior %.
+ */
+export function prepararMunicipiosEstadoTipoPct(
+  lista: readonly MunicipioLugar[],
+  texto: string,
+  pcts: ReadonlyMap<string, number | null>,
+  crescente: boolean,
+  uf?: string | null,
+  porte?: PorteMunicipio | null,
+  favoritas?: ReadonlySet<string>,
+  incluirUf?: boolean,
+): MunicipioLugar[] {
+  return prepararMunicipiosEstadoValorMapa(
+    lista,
+    texto,
+    pcts,
+    crescente,
+    uf,
+    porte,
+    favoritas,
+    incluirUf,
+  );
+}
+
+/**
+ * Posição 1-based na lista já ordenada pelo critério ativo.
+ * Independente do filtro textual e da paginação — ao filtrar ou
+ * “mostrar mais”, o `#N` não é renumerado.
+ */
+export function mapaPosicoesMunicipiosOrdenados(
+  listaOrdenada: readonly MunicipioLugar[],
+): Map<string, number> {
+  const mapa = new Map<string, number>();
+  listaOrdenada.forEach((m, i) => {
+    mapa.set(m.codigo, i + 1);
+  });
+  return mapa;
+}
+
+/**
+ * Posições `#N` da ordenação ativa no escopo completo (sem busca/UF/porte).
+ * - Com `valores`: ranking pelo mapa (idade / % combustível / tipo / …).
+ * - Sem `valores`: coluna clássica (`ordem`, padrão `total`).
+ * Inclui `nome` (A–Z / Z–A): o `#N` acompanha a ordem ativa, não a frota.
+ */
+export function mapaPosicoesAtivasMunicipios(
+  lista: readonly MunicipioLugar[],
+  opcoes: {
+    ordem?: OrdemMunicipiosEstado;
+    valores?: ReadonlyMap<string, number | null> | null;
+    crescente?: boolean;
+    crescimentos?: ReadonlyMap<string, number | null> | null;
+  } = {},
+): Map<string, number> {
+  if (opcoes.valores != null) {
+    return mapaPosicoesMunicipiosOrdenados(
+      ordenarMunicipiosPorValorMapa(
+        lista,
+        opcoes.valores,
+        opcoes.crescente ?? false,
+      ),
+    );
+  }
+  return mapaPosicoesMunicipiosOrdenados(
+    ordenarMunicipiosEstado(
+      lista,
+      opcoes.ordem ?? "total",
+      opcoes.crescimentos,
+    ),
+  );
+}
+
+/**
+ * Atalho: posição 1-based no escopo por frota total (empate → nome A–Z).
+ * Equivale a {@link mapaPosicoesAtivasMunicipios} com `ordem: "total"`.
+ * Preferir {@link mapaPosicoesAtivasMunicipios} quando a UI tiver outra
+ * coluna/indicador ativo — o `#N` da tabela acompanha a ordenação ativa.
  */
 export function mapaPosicoesOficiaisMunicipios(
   lista: readonly MunicipioLugar[],
 ): Map<string, number> {
-  const mapa = new Map<string, number>();
-  ordenarMunicipiosEstado(lista, "total").forEach((m, i) => {
-    mapa.set(m.codigo, i + 1);
-  });
-  return mapa;
+  return mapaPosicoesAtivasMunicipios(lista, { ordem: "total" });
 }
 
 /** Valor numérico da coluna de ordenação (null = sem métrica / nome). */
@@ -470,6 +1516,22 @@ export function htmlBadgeCapitalMunicipio(): string {
   );
 }
 
+/**
+ * Atalho discreto "Comparar com a capital" para a célula da lista.
+ * Ícone + texto (o CSS compacta/oculta o texto no mobile para não criar
+ * uma linha extra em cada município).
+ */
+export function htmlAtalhoCompararCapitalMunicipio(href: string): string {
+  const rotulo = "Comparar com a capital";
+  return (
+    `<a class="lug-mun-comparar-capital" href="${esc(href)}" ` +
+    `title="${esc(rotulo)}" aria-label="${esc(rotulo)}">` +
+    `<span class="lug-mun-comparar-capital-icone" aria-hidden="true">↔</span>` +
+    `<span class="lug-mun-comparar-capital-texto">${esc(rotulo)}</span>` +
+    `</a>`
+  );
+}
+
 /** Próximo limite da paginação (null = já mostra todos). */
 export function proximoLimiteMunicipios(
   limiteAtual: number,
@@ -486,6 +1548,22 @@ export function proximoLimiteMunicipios(
 export function limiteInicialMunicipios(totalFiltrado: number): number {
   if (totalFiltrado <= 1) return totalFiltrado;
   return Math.min(PASSOS_MUNICIPIOS_ESTADO[0], totalFiltrado);
+}
+
+/**
+ * Rótulo do botão de divulgação progressiva da lista de municípios.
+ * `null` quando já estão todos visíveis (ocultar o botão).
+ */
+export function rotuloBotaoMaisMunicipios(
+  limiteAtual: number,
+  totalFiltrado: number,
+): string | null {
+  const prox = proximoLimiteMunicipios(limiteAtual, totalFiltrado);
+  if (prox === null || totalFiltrado <= 0) return null;
+  if (prox >= totalFiltrado) {
+    return `Mostrar todos (${totalFiltrado.toLocaleString("pt-BR")})`;
+  }
+  return "Mostrar mais municípios";
 }
 
 export function fatiarMunicipiosEstado<T>(
@@ -689,7 +1767,7 @@ export function botaoSortearDueloMunicipiosTabela(
 /**
  * CSV (UTF-8 com BOM, separador ";") de todos os municípios da lista
  * filtrada/ordenada, na ordem mostrada. Com `posicoes`, a coluna `posicao`
- * usa o `#N` oficial do escopo (não renumerado pelo filtro).
+ * usa o `#N` da ordenação ativa no escopo (não renumerado pelo filtro).
  */
 export function csvMunicipiosEstado(
   lista: readonly MunicipioLugar[],
@@ -782,8 +1860,8 @@ export function slugBuscaMunicipiosEstado(
 
 /**
  * Conteúdo da célula Município nas tabelas de `#/estado/<uf>` e
- * `#/regiao/<slug>`: `#N` oficial + link + estrela compacta (+ UF opcional,
- * badge Capital e atalho Comparar com a capital).
+ * `#/regiao/<slug>`: `#N` da ordenação ativa + link + estrela compacta
+ * (+ UF opcional, badge Capital e atalho Comparar com a capital).
  * Reutiliza `botaoFavorito` (`soIcone`); o listener global
  * `ligarBotoesFavorito` sincroniza cliques sem recarregar a página.
  */
@@ -817,9 +1895,7 @@ export function htmlNomeMunicipioLugar(
     }) +
     (opcoes.mostrarUf ? ` <span class="busca-uf">${esc(m.uf)}</span>` : "") +
     (ehCapital ? ` ${htmlBadgeCapitalMunicipio()}` : "") +
-    (compararHref
-      ? ` <a class="lug-mun-comparar-capital" href="${esc(compararHref)}">${esc("Comparar com a capital")}</a>`
-      : "")
+    (compararHref ? ` ${htmlAtalhoCompararCapitalMunicipio(compararHref)}` : "")
   );
 }
 
@@ -863,6 +1939,287 @@ export function textoValorOrdenacaoMunicipio(
     return formatarVariacaoPct(g);
   }
   return formatarInteiro(m.total);
+}
+
+/**
+ * Célula da coluna Idade média (com mini-barra vs. o líder do recorte).
+ * `idade` null → "–" sem barra (município sem ano informado).
+ */
+export function htmlCelulaIdadeMediaMunicipioEstado(
+  idade: number | null | undefined,
+  maxLider: number,
+): string {
+  const texto = formatarIdadeMediaMunicipioEstado(idade);
+  if (idade === null || idade === undefined || !Number.isFinite(idade)) {
+    return `<td class="num" data-rotulo="${esc(ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR)}">${texto}</td>`;
+  }
+  return htmlCelulaValorMunicipioEstado(
+    texto,
+    larguraBarraRanking(idade, maxLider),
+    ROTULO_INDICADOR_IDADE_MEDIA_MUNICIPIOS_LUGAR,
+  );
+}
+
+/**
+ * Célula da coluna % elétricos (mini-barra vs. o líder). `pct` null → "–".
+ */
+export function htmlCelulaEletricosPctMunicipioEstado(
+  pct: number | null | undefined,
+  maxLider: number,
+): string {
+  const texto = formatarEletricosPctMunicipioEstado(pct);
+  if (pct === null || pct === undefined || !Number.isFinite(pct)) {
+    return `<td class="num" data-rotulo="${esc(ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR)}">${texto}</td>`;
+  }
+  return htmlCelulaValorMunicipioEstado(
+    texto,
+    larguraBarraRanking(pct, maxLider),
+    ROTULO_COLUNA_ELETRICOS_PCT_MUNICIPIOS_LUGAR,
+  );
+}
+
+/**
+ * Célula da coluna % diesel (mini-barra vs. o líder). `pct` null → "–".
+ */
+export function htmlCelulaDieselPctMunicipioEstado(
+  pct: number | null | undefined,
+  maxLider: number,
+): string {
+  const texto = formatarDieselPctMunicipioEstado(pct);
+  if (pct === null || pct === undefined || !Number.isFinite(pct)) {
+    return `<td class="num" data-rotulo="${esc(ROTULO_COLUNA_DIESEL_PCT_MUNICIPIOS_LUGAR)}">${texto}</td>`;
+  }
+  return htmlCelulaValorMunicipioEstado(
+    texto,
+    larguraBarraRanking(pct, maxLider),
+    ROTULO_COLUNA_DIESEL_PCT_MUNICIPIOS_LUGAR,
+  );
+}
+
+/**
+ * Célula da coluna % flex (mini-barra vs. o líder). `pct` null → "–".
+ */
+export function htmlCelulaFlexPctMunicipioEstado(
+  pct: number | null | undefined,
+  maxLider: number,
+): string {
+  const texto = formatarFlexPctMunicipioEstado(pct);
+  if (pct === null || pct === undefined || !Number.isFinite(pct)) {
+    return `<td class="num" data-rotulo="${esc(ROTULO_COLUNA_FLEX_PCT_MUNICIPIOS_LUGAR)}">${texto}</td>`;
+  }
+  return htmlCelulaValorMunicipioEstado(
+    texto,
+    larguraBarraRanking(pct, maxLider),
+    ROTULO_COLUNA_FLEX_PCT_MUNICIPIOS_LUGAR,
+  );
+}
+
+/**
+ * Célula da coluna % gasolina (mini-barra vs. o líder). `pct` null → "–".
+ */
+export function htmlCelulaGasolinaPctMunicipioEstado(
+  pct: number | null | undefined,
+  maxLider: number,
+): string {
+  const texto = formatarGasolinaPctMunicipioEstado(pct);
+  if (pct === null || pct === undefined || !Number.isFinite(pct)) {
+    return `<td class="num" data-rotulo="${esc(ROTULO_COLUNA_GASOLINA_PCT_MUNICIPIOS_LUGAR)}">${texto}</td>`;
+  }
+  return htmlCelulaValorMunicipioEstado(
+    texto,
+    larguraBarraRanking(pct, maxLider),
+    ROTULO_COLUNA_GASOLINA_PCT_MUNICIPIOS_LUGAR,
+  );
+}
+
+/**
+ * Célula da coluna % do tipo SENATRAN (mini-barra vs. o líder).
+ * `rotuloColuna` dinâmico (`% de carros`, `% de motos`, …).
+ * `pct` null → "–".
+ */
+export function htmlCelulaTipoPctMunicipioEstado(
+  pct: number | null | undefined,
+  maxLider: number,
+  rotuloColuna: string,
+): string {
+  const texto = formatarTipoPctMunicipioEstado(pct);
+  if (pct === null || pct === undefined || !Number.isFinite(pct)) {
+    return `<td class="num" data-rotulo="${esc(rotuloColuna)}">${texto}</td>`;
+  }
+  return htmlCelulaValorMunicipioEstado(
+    texto,
+    larguraBarraRanking(pct, maxLider),
+    rotuloColuna,
+  );
+}
+
+/**
+ * `aria-sort` das colunas quando um indicador especial (`idade-media` /
+ * `eletricos-pct` / `diesel-pct` / `flex-pct` / `gasolina-pct` /
+ * `tipo-pct`) está ativo: só a coluna do indicador carrega ascending /
+ * descending; clássicas ficam `"none"`.
+ */
+export function ariaSortMunicipiosEstadoComIndicador(
+  coluna: "nome" | "indicador" | "total" | "porMil" | "populacao",
+  direcaoIndicador: DirecaoOrdUrl,
+): AriaSort {
+  if (coluna === "indicador") {
+    return ariaSortDeDirecao(true, direcaoIndicador);
+  }
+  return "none";
+}
+
+/**
+ * Linhas `<tr>` com coluna de indicador especial (mapa numérico) ativa
+ * logo após o nome. Frota leva `data-rotulo` (cartão mobile); por mil /
+ * população idem. No modo clássico (sem indicador) a frota continua sem
+ * rótulo — valor principal ao lado do nome.
+ */
+export function htmlLinhasMunicipiosEstadoValorMapa(
+  linhas: readonly MunicipioLugar[],
+  posicoes: ReadonlyMap<string, number>,
+  valores: ReadonlyMap<string, number | null>,
+  maxLider: number,
+  mostrarUf: boolean,
+  celulaValor: (valor: number | null | undefined, maxLider: number) => string,
+): string {
+  return linhas
+    .map((m) => {
+      const pos = posicoes.get(m.codigo) ?? 0;
+      const valor = valores.get(m.codigo) ?? null;
+      return (
+        `<tr><th scope="row">${htmlNomeMunicipioLugar(m, pos, { mostrarUf })}</th>` +
+        celulaValor(valor, maxLider) +
+        `<td class="num" data-rotulo="${esc(ROTULO_FROTA_TOTAL_MUNICIPIOS_LUGAR)}">${formatarInteiro(m.total)}</td>` +
+        `<td class="num" data-rotulo="Por 1.000 hab.">${m.porMil === null ? FORMAT_VAZIO : formatarPorMil(m.porMil)}</td>` +
+        `<td class="num" data-rotulo="População">${formatarInteiro(m.populacao)}</td>` +
+        `</tr>`
+      );
+    })
+    .join("");
+}
+
+/**
+ * Linhas `<tr>` da tabela de municípios com coluna de idade média ativa
+ * (logo após o nome). Usado pela página do estado e pelos testes de render.
+ */
+export function htmlLinhasMunicipiosEstadoIdadeMedia(
+  linhas: readonly MunicipioLugar[],
+  posicoes: ReadonlyMap<string, number>,
+  idades: ReadonlyMap<string, number | null>,
+  maxLider: number,
+  mostrarUf: boolean,
+): string {
+  return htmlLinhasMunicipiosEstadoValorMapa(
+    linhas,
+    posicoes,
+    idades,
+    maxLider,
+    mostrarUf,
+    htmlCelulaIdadeMediaMunicipioEstado,
+  );
+}
+
+/**
+ * Linhas `<tr>` com coluna `% de elétricos e híbridos` ativa.
+ */
+export function htmlLinhasMunicipiosEstadoEletricosPct(
+  linhas: readonly MunicipioLugar[],
+  posicoes: ReadonlyMap<string, number>,
+  pcts: ReadonlyMap<string, number | null>,
+  maxLider: number,
+  mostrarUf: boolean,
+): string {
+  return htmlLinhasMunicipiosEstadoValorMapa(
+    linhas,
+    posicoes,
+    pcts,
+    maxLider,
+    mostrarUf,
+    htmlCelulaEletricosPctMunicipioEstado,
+  );
+}
+
+/**
+ * Linhas `<tr>` com coluna `% de diesel` ativa.
+ */
+export function htmlLinhasMunicipiosEstadoDieselPct(
+  linhas: readonly MunicipioLugar[],
+  posicoes: ReadonlyMap<string, number>,
+  pcts: ReadonlyMap<string, number | null>,
+  maxLider: number,
+  mostrarUf: boolean,
+): string {
+  return htmlLinhasMunicipiosEstadoValorMapa(
+    linhas,
+    posicoes,
+    pcts,
+    maxLider,
+    mostrarUf,
+    htmlCelulaDieselPctMunicipioEstado,
+  );
+}
+
+/**
+ * Linhas `<tr>` com coluna `% de flex` ativa.
+ */
+export function htmlLinhasMunicipiosEstadoFlexPct(
+  linhas: readonly MunicipioLugar[],
+  posicoes: ReadonlyMap<string, number>,
+  pcts: ReadonlyMap<string, number | null>,
+  maxLider: number,
+  mostrarUf: boolean,
+): string {
+  return htmlLinhasMunicipiosEstadoValorMapa(
+    linhas,
+    posicoes,
+    pcts,
+    maxLider,
+    mostrarUf,
+    htmlCelulaFlexPctMunicipioEstado,
+  );
+}
+
+/**
+ * Linhas `<tr>` com coluna `% de gasolina` ativa.
+ */
+export function htmlLinhasMunicipiosEstadoGasolinaPct(
+  linhas: readonly MunicipioLugar[],
+  posicoes: ReadonlyMap<string, number>,
+  pcts: ReadonlyMap<string, number | null>,
+  maxLider: number,
+  mostrarUf: boolean,
+): string {
+  return htmlLinhasMunicipiosEstadoValorMapa(
+    linhas,
+    posicoes,
+    pcts,
+    maxLider,
+    mostrarUf,
+    htmlCelulaGasolinaPctMunicipioEstado,
+  );
+}
+
+/**
+ * Linhas `<tr>` com coluna `% de <tipo>` ativa (`tipo-pct`).
+ * `rotuloColuna` dinâmico (`% de carros`, `% de motos`, …).
+ */
+export function htmlLinhasMunicipiosEstadoTipoPct(
+  linhas: readonly MunicipioLugar[],
+  posicoes: ReadonlyMap<string, number>,
+  pcts: ReadonlyMap<string, number | null>,
+  maxLider: number,
+  mostrarUf: boolean,
+  rotuloColuna: string,
+): string {
+  return htmlLinhasMunicipiosEstadoValorMapa(
+    linhas,
+    posicoes,
+    pcts,
+    maxLider,
+    mostrarUf,
+    (valor, max) => htmlCelulaTipoPctMunicipioEstado(valor, max, rotuloColuna),
+  );
 }
 
 /**

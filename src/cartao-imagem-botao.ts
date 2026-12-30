@@ -3,12 +3,28 @@
  * O gerador Canvas fica em `cartao-imagem.ts` e só carrega no clique.
  */
 
+import "./cartao-png-ui-moderno.css";
+import {
+  definirEstadoBotaoCartaoPng,
+  TEXTO_ERRO_CARTAO_IMAGEM,
+  TEXTO_GERANDO_CARTAO,
+  type EstadoBotaoCartaoPng,
+} from "./cartao-png-estado";
+
+export {
+  definirEstadoBotaoCartaoPng,
+  TEXTO_ERRO_CARTAO_IMAGEM,
+  TEXTO_GERANDO_CARTAO,
+  type EstadoBotaoCartaoPng,
+};
+
 export const TEXTO_BOTAO_CARTAO_IMAGEM = "Cartão PNG";
 export const TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM = "Baixar cartão PNG";
 export const TEXTO_BOTAO_BAIXAR_IMAGEM = "Baixar imagem";
 export const TEXTO_IMAGEM_BAIXADA = "Imagem baixada";
 export const TEXTO_IMAGEM_COMPARTILHADA = "Imagem compartilhada";
 export const TEMPO_FEEDBACK_CARTAO_IMAGEM_MS = 1800;
+export const TEMPO_ERRO_CARTAO_IMAGEM_MS = 2500;
 export const TITLE_CARTAO_IMAGEM =
   "Baixar cartão PNG 1200×630 para compartilhar";
 
@@ -40,24 +56,38 @@ export function ligarCartaoImagem(
   if (!botao || botao.dataset.cartaoImagemLigado === "1") return;
   botao.dataset.cartaoImagemLigado = "1";
   botao.addEventListener("click", () => {
-    if (botao.disabled) return;
-    botao.disabled = true;
-    botao.setAttribute("aria-busy", "true");
-    const rotulo = botao.textContent;
-    botao.textContent = "Gerando…";
+    if (
+      botao.disabled ||
+      botao.getAttribute("aria-disabled") === "true" ||
+      botao.getAttribute("aria-busy") === "true"
+    ) {
+      return;
+    }
+    const rotulo = botao.textContent || TEXTO_BOTAO_CARTAO_IMAGEM;
+    definirEstadoBotaoCartaoPng(botao, "gerando", rotulo);
     void import("./cartao-imagem")
       .then(async (api) => {
         const resultado = await aoClique(api);
         if (resultado === "compartilhado") {
-          botao.textContent = TEXTO_IMAGEM_COMPARTILHADA;
+          definirEstadoBotaoCartaoPng(
+            botao,
+            "sucesso",
+            rotulo,
+            TEXTO_IMAGEM_COMPARTILHADA,
+          );
         } else if (resultado === "baixado") {
-          botao.textContent = TEXTO_IMAGEM_BAIXADA;
+          definirEstadoBotaoCartaoPng(
+            botao,
+            "sucesso",
+            rotulo,
+            TEXTO_IMAGEM_BAIXADA,
+          );
         } else if (resultado === "cancelado") {
-          botao.textContent = rotulo || TEXTO_BOTAO_CARTAO_IMAGEM;
+          definirEstadoBotaoCartaoPng(botao, "cancelado", rotulo);
           return;
         } else {
-          botao.textContent = "Erro ao gerar";
-          await new Promise((r) => setTimeout(r, 2500));
+          definirEstadoBotaoCartaoPng(botao, "erro", rotulo);
+          await new Promise((r) => setTimeout(r, TEMPO_ERRO_CARTAO_IMAGEM_MS));
           return;
         }
         await new Promise((r) =>
@@ -66,13 +96,11 @@ export function ligarCartaoImagem(
       })
       .catch((erro: unknown) => {
         console.error(erro);
-        botao.textContent = "Erro ao gerar";
-        return new Promise((r) => setTimeout(r, 2500));
+        definirEstadoBotaoCartaoPng(botao, "erro", rotulo);
+        return new Promise((r) => setTimeout(r, TEMPO_ERRO_CARTAO_IMAGEM_MS));
       })
       .finally(() => {
-        botao.disabled = false;
-        botao.removeAttribute("aria-busy");
-        botao.textContent = rotulo || TEXTO_BOTAO_CARTAO_IMAGEM;
+        definirEstadoBotaoCartaoPng(botao, "ocioso", rotulo);
       });
   });
 }

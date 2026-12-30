@@ -7,6 +7,7 @@
 
 import { hashComparar } from "./comparar";
 import { topModelosDaMarcaComparar } from "./comparar-mm";
+import { comModeloNoHash } from "./dados-mm";
 import {
   hashCompararEstados,
   hashCompararMM,
@@ -16,6 +17,7 @@ import type { Municipios } from "./dados";
 import { esc } from "./html";
 import type { IndiceMM } from "./mm";
 import { CAPITAIS, regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
+import "./comparar-ux-moderno.css";
 
 export interface LinkEscalonamento {
   href: string;
@@ -173,14 +175,12 @@ export function linkCompararModelosLideresDasMarcas(
   }
   if (lideres.length < 2) return null;
 
-  let href = hashCompararMM(
+  const hrefBase = hashCompararMM(
     "modelos",
     lideres.map((l) => l.chave),
   );
   // Round-trip: na aba modelos o atalho inverso lê `?com_modelo=1` do hash.
-  if (opcoes.comModelo === true) {
-    href += (href.includes("?") ? "&" : "?") + "com_modelo=1";
-  }
+  const href = comModeloNoHash(hrefBase, opcoes.comModelo === true);
   return {
     href,
     rotulo: `Comparar modelos líderes (${lideres.map((l) => l.nome).join(" × ")})`,
@@ -247,5 +247,8 @@ export function htmlAtalhoEscalonamento(
   link: LinkEscalonamento | null,
 ): string {
   if (!link) return "";
-  return `<a class="cmp-escalonar" href="${esc(link.href)}">${esc(link.rotulo)}</a>`;
+  return (
+    `<a class="cmp-escalonar cmp-ux-escalonar" href="${esc(link.href)}">` +
+    `${esc(link.rotulo)}</a>`
+  );
 }

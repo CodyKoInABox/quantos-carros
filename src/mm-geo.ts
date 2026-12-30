@@ -1,4 +1,10 @@
-/** Agregações geográficas (município → UF → região → Brasil) para marcas e modelos. Puras. */
+/**
+ * Agregações geográficas (município → UF → região → Brasil) para marcas e
+ * modelos. Puras + helpers de divulgação progressiva das tabelas geo.
+ * Estilos: `mm-detalhe-moderno.css` (não editar style.css / main.ts).
+ */
+
+import "./mm-detalhe-moderno.css";
 
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
@@ -410,17 +416,36 @@ const COLUNAS_CSV_CIDADES_MM = [
 ] as const;
 
 /**
+ * Normaliza consulta cidade/UF: tira vírgulas (`Curitiba, SP` → `curitiba sp`),
+ * acentos e caixa — alinhado ao filtro rápido da seção de cidades da marca.
+ */
+export function normalizarBuscaCidadesMM(texto: string): string {
+  return normalizar(
+    texto
+      .replace(/[?!¿¡]+/g, " ")
+      .replace(/[.,;:]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+}
+
+/**
  * Filtro instantâneo por município e/ou UF (lista "Ver todas as N cidades").
  * Insensível a maiúsculas e acentos (NFD). Casa nome, sigla ou combinações
- * como `"Curitiba PR"` / `"SC"`. Texto vazio = tudo (cópia rasa).
+ * como `"Curitiba PR"` / `"Curitiba, SP"` / `"SC"`. Texto vazio = tudo (cópia rasa).
  */
 export function filtrarCidadesMM<T extends { nome: string; uf: string }>(
   linhas: readonly T[],
   texto: string,
 ): T[] {
-  const q = normalizar(texto);
+  const q = normalizarBuscaCidadesMM(texto);
   if (!q) return [...linhas];
-  return linhas.filter((l) => normalizar(`${l.nome} ${l.uf}`).includes(q));
+  return linhas.filter((l) => {
+    const nome = normalizar(l.nome);
+    const uf = normalizar(l.uf);
+    if (nome.includes(q) || uf.includes(q)) return true;
+    return normalizar(`${l.nome} ${l.uf}`).includes(q);
+  });
 }
 
 /**
@@ -468,10 +493,10 @@ export function htmlFiltroRapidoBuscaCidadesMM(
   const valor = opcoes.valor ?? "";
   const filtrando = Boolean(valor.trim());
   return (
-    `<label class="sr-only" for="${esc(id)}">Filtrar cidade ou UF</label>` +
+    `<label class="sr-only" for="${esc(id)}">Buscar cidade ou UF</label>` +
     `<input id="${esc(id)}" type="search" class="mm-cidades-busca mm-filtro-rapido-busca" ` +
-    `placeholder="Filtrar cidade ou UF…" autocomplete="off" spellcheck="false" ` +
-    `aria-label="Filtrar cidade ou UF" value="${esc(valor)}" />` +
+    `placeholder="Buscar cidade ou UF (ex.: Curitiba, SP)..." autocomplete="off" spellcheck="false" ` +
+    `aria-label="Buscar cidade ou UF" value="${esc(valor)}" />` +
     `<button type="button" class="filtro-limpar mm-cidades-limpar mm-filtro-rapido-limpar" ` +
     `data-mm-cidades-limpar${filtrando ? "" : " hidden"}>Limpar</button>`
   );
@@ -526,6 +551,75 @@ export function nomeArquivoCsvCidadesMM(opcoes: {
     slugNome(opcoes.modeloSlug ?? "") +
     `-cidades${sufixo}${sufixoBusca}.csv`
   );
+}
+
+/**
+ * Mínimo de linhas geográficas (UFs / regiões / cidades) para recolher a
+ * cauda sob `<details class="mm-geo-mais">`. Equivale a “mais de 8”.
+ */
+export const LIMITE_GEO_VISIVEL = 8;
+
+/** Parte itens em visíveis + cauda longa (divulgação progressiva). */
+export function partirGeoVisivel<T>(
+  itens: readonly T[],
+  limite = LIMITE_GEO_VISIVEL,
+): { visiveis: T[]; resto: T[] } {
+  if (itens.length <= limite) return { visiveis: [...itens], resto: [] };
+  return {
+    visiveis: itens.slice(0, limite) as T[],
+    resto: itens.slice(limite) as T[],
+  };
+}
+
+/**
+ * Concatena o bloco principal com `<details class="mm-geo-mais">` quando há
+ * linhas além do limite. `summary` é texto curto controlado (escapado).
+ */
+export function htmlComGeoMais(
+  htmlPrincipal: string,
+  htmlResto: string | null,
+  summary: string,
+): string {
+  if (!htmlResto) return htmlPrincipal;
+  return (
+    htmlPrincipal +
+    `<details class="mm-geo-mais">` +
+    `<summary><span class="mm-geo-mais-contagem">${esc(summary)}</span></summary>` +
+    `<div class="mm-geo-mais-corpo">${htmlResto}</div>` +
+    `</details>`
+  );
+}
+
+/**
+ * Rótulo do summary da cauda geográfica.
+ * Ex.: `"Ver mais 19 estados"`, `"Ver mais 2 regiões"`.
+ */
+export function rotuloGeoMais(
+  resto: number,
+  tipo: "estados" | "regiões" | "cidades",
+): string {
+  if (!(resto > 0)) return "";
+  const n = resto.toLocaleString("pt-BR");
+  if (tipo === "estados") {
+    return resto === 1 ? "Ver mais 1 estado" : `Ver mais ${n} estados`;
+  }
+  if (tipo === "regiões") {
+    return resto === 1 ? "Ver mais 1 região" : `Ver mais ${n} regiões`;
+  }
+  return resto === 1 ? "Ver mais 1 cidade" : `Ver mais ${n} cidades`;
+}
+
+/**
+ * Filtra grupos/linhas geográficas com quantidade > 0.
+ * Útil ao montar tabelas sob `?com_modelo=1` (já recalculadas a montante).
+ */
+export function gruposComRegistroGeoMM<
+  T extends { qtd?: number; total?: number },
+>(grupos: readonly T[]): T[] {
+  return grupos.filter((g) => {
+    const v = g.qtd ?? g.total ?? 0;
+    return Number.isFinite(v) && v > 0;
+  });
 }
 
 /** Ordenação interativa da tabela "Por estado" (marca/modelo). */

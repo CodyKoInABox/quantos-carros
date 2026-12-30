@@ -7,7 +7,11 @@ import { normalizar } from "./busca";
 import { celulaLider, lideres } from "./comparar";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { gerarCsv } from "./csv";
-import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
+import {
+  aplicarComModeloEmParams,
+  eModeloSemInformacao,
+  somarModelosDefinidos,
+} from "./dados-mm";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import type { IndiceMM, Marca, Modelo } from "./mm";
@@ -756,7 +760,9 @@ export function lerEstadoExclusivos(hash: string): EstadoExclusivos {
     };
   }
   e.raras = p.get("raras") === "1";
-  e.busca = (p.get("q") ?? "").trim().slice(0, 80);
+  // `?q=` (busca livre) tem prioridade; `?marca=` é atalho canônico das fichas
+  // `#/marca` / `#/modelo` para o catálogo filtrado pela marca.
+  e.busca = (p.get("q") ?? p.get("marca") ?? "").trim().slice(0, 80);
   const pais = (p.get("pais") ?? "").trim().toLowerCase();
   if (pais && SLUGS_PAIS_CATALOGO.has(pais)) e.pais = pais;
   e.comModelo = p.get("com_modelo") === "1";
@@ -837,7 +843,8 @@ function resolverOrdTabelaUrl(
  * Hash canônico de `#/exclusivos` com query só quando difere do padrão
  * (`cat`, `ordem`, `dir`, `raras=1`, `q`, `pais`, `com_modelo=1`,
  * `regiao`, `uf`, `cidade`, `raridade`, `detalhe`, `ord_cidades`,
- * `ord_modelos`).
+ * `ord_modelos`). Na leitura, `?marca=` é alias de `?q=` (atalhos
+ * `#/marca` / `#/modelo`); a serialização continua escrevendo `?q=`.
  */
 export function hashExclusivosEstado(
   estado: EstadoExclusivos,
@@ -854,7 +861,7 @@ export function hashExclusivosEstado(
   if (q) p.set("q", q);
   const pais = (estado.pais ?? "").trim();
   if (pais && SLUGS_PAIS_CATALOGO.has(pais)) p.set("pais", pais);
-  if (estado.comModelo) p.set("com_modelo", "1");
+  aplicarComModeloEmParams(p, estado.comModelo);
   const regiao = (estado.regiao ?? "").trim().toLowerCase();
   if (regiao && SLUGS_REGIAO.has(regiao)) p.set("regiao", regiao);
   const uf = (estado.uf ?? "").trim().toUpperCase();
@@ -1921,17 +1928,39 @@ export function temModelosParaDueloExclusivos(qtd: number): boolean {
   return Number.isFinite(qtd) && qtd >= MIN_MODELOS_DUELO_EXCLUSIVOS;
 }
 
+/** Opções do sorteio de modelo exclusivo (anti-repetição + RNG injetável). */
+export interface OpcoesSortearModeloExclusivo {
+  /** Chave `marca/modelo` do último sorteio — ignorada se só houver 1 elegível. */
+  excluirChave?: string;
+  /** `() => [0, 1)` para testes determinísticos (padrão `Math.random`). */
+  rng?: () => number;
+}
+
 /**
  * Sorteia um modelo válido do recorte e devolve `#/modelo/<marca>/<modelo>`.
- * Sempre exclui `"Sem modelo informado"`. `null` se não houver elegível.
- * `rng` deve devolver um número em `[0, 1)` (padrão `Math.random`).
+ * Sempre exclui `"Sem modelo informado"`. Com ≥ 2 elegíveis, evita repetir
+ * `excluirChave`. `null` se não houver elegível.
+ *
+ * O 2º argumento aceita `() => number` (legado) ou {@link OpcoesSortearModeloExclusivo}.
  */
 export function sortearModeloExclusivo(
   linhas: readonly ModeloParaSorteioExclusivos[],
-  rng: () => number = Math.random,
+  rngOuOpcoes: (() => number) | OpcoesSortearModeloExclusivo = Math.random,
 ): string | null {
-  const elegiveis = modelosElegiveisSorteioExclusivos(linhas);
+  const opcoes: OpcoesSortearModeloExclusivo =
+    typeof rngOuOpcoes === "function" ? { rng: rngOuOpcoes } : rngOuOpcoes;
+  let elegiveis = modelosElegiveisSorteioExclusivos(linhas);
   if (!elegiveis.length) return null;
+
+  const excluir = (opcoes.excluirChave ?? "").trim();
+  if (excluir && elegiveis.length >= 2) {
+    const semUltimo = elegiveis.filter(
+      (m) => `${m.marcaSlug}/${m.modeloSlug}` !== excluir,
+    );
+    if (semUltimo.length) elegiveis = semUltimo;
+  }
+
+  const rng = opcoes.rng ?? Math.random;
   const i = escolherIndiceExclusivos(elegiveis.length, rng);
   const escolhido = elegiveis[i];
   if (!escolhido) return null;
@@ -1998,9 +2027,10 @@ export function botaoModeloAleatorioExclusivos(
   if (!(Number.isFinite(qtd) && qtd >= 1)) return "";
   const attr = dataAttr.trim();
   if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
+  const tip = "Abrir um modelo aleatório deste recorte";
   return (
     `<button type="button" class="copiar-link" ${attr} ` +
-    `title="${esc("Abrir um modelo aleatório deste recorte")}">` +
+    `title="${esc(tip)}" aria-label="${esc(tip)}">` +
     `Modelo aleatório</button>`
   );
 }

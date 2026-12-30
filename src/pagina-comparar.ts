@@ -30,7 +30,7 @@ import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { renderizarSkeletonCards, renderizarSkeletonLista } from "./skeleton";
-import { tituloPagina } from "./titulos";
+import { aplicarMetaSeo, aplicarWebPageJsonLd, metaPorRota } from "./seo-meta";
 import {
   botaoFavorito,
   favoritasParaComparar,
@@ -102,8 +102,9 @@ import {
   htmlPerfilComparacaoLugares,
   nomeCsvPerfilComparacao,
 } from "./comparar-perfil";
-import { abasComparar, renderizarComparadorMM } from "./pagina-comparar-mm";
+import { htmlOrientacaoComparar } from "./comparar-navegacao";
 import type { AbaComparar } from "./comparar-mm-rotas";
+import { renderizarComparadorMM } from "./pagina-comparar-mm";
 import {
   calcularPlacarTerritorial,
   chipsMunicipiosPopulares,
@@ -115,10 +116,12 @@ import {
   PARES_COMPARAR_MUNICIPIOS,
   qtdColunaFrota,
 } from "./comparar-ranking-ux";
+import { htmlExemplosCompararVazio } from "./comparar-exemplos-moderno";
 import {
   botaoInverterSelecao,
   envolverDetalheComparar,
   fichasComInverterEntre,
+  htmlAcoesSecundariasTopoComparar,
   htmlDetalheAssincrono,
   htmlMaisAcoes,
   htmlTopoComparar,
@@ -126,10 +129,40 @@ import {
   ligarMaisAcoes,
 } from "./comparar-ui";
 import "./comparar-duelo-moderno.css";
+import "./autocomplete-busca-moderno.css";
 
 /** Cores das cidades (azul, laranja, roxo), com traços diferentes para não depender só da cor. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
 const TRACOS = ["", "7 4", "2 3"];
+
+/** Mensagem do listbox quando a busca de cidades não encontra resultados. */
+export const TEXTO_BUSCA_VAZIA_COMPARAR = "Nenhuma cidade encontrada";
+
+/**
+ * Item do autocomplete de municípios no comparador
+ * (nome em destaque + UF tabular discreta).
+ */
+export function htmlItemSugestaoCompararMunicipio(
+  r: Pick<ItemBusca, "nome" | "detalhe">,
+  i: number,
+  idPrefix = "cmp-op",
+): string {
+  return (
+    `<li id="${esc(idPrefix)}-${i}" role="option" aria-selected="false" data-i="${i}">` +
+    `<span class="busca-nome">${esc(r.nome)}</span>` +
+    `<span class="busca-direita">` +
+    `<span class="busca-uf busca-badge" data-busca-badge>${esc(r.detalhe)}</span>` +
+    `</span></li>`
+  );
+}
+
+/** Estado vazio discreto do listbox de cidades do comparador. */
+export function htmlBuscaVaziaCompararMunicipio(): string {
+  return (
+    `<li class="busca-vazio" role="option" aria-disabled="true">` +
+    `${TEXTO_BUSCA_VAZIA_COMPARAR}</li>`
+  );
+}
 
 const EXEMPLOS: [string, string][] = PARES_COMPARAR_MUNICIPIOS.map((p) => [
   p.codigos[0],
@@ -207,11 +240,11 @@ function seletor(cs: Cidade[], codigos: string[]): string {
   );
   const campo =
     codigos.length < MAX_CIDADES
-      ? `<div class="cmp-busca busca">` +
+      ? `<div class="cmp-busca busca ac-busca">` +
         `<label class="sr-only" for="cmp-busca">${cs.length ? "Adicionar cidade" : "Escolher cidade"}</label>` +
         `<input id="cmp-busca" type="search" placeholder="${cs.length ? "Adicionar cidade…" : "Escolher cidade…"}" autocomplete="off" spellcheck="false"` +
         ` role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cmp-busca-lista" />` +
-        `<ul id="cmp-busca-lista" class="busca-lista" role="listbox" aria-label="Cidades encontradas" hidden></ul></div>`
+        `<ul id="cmp-busca-lista" class="busca-lista ac-lista" role="listbox" aria-label="Cidades encontradas" hidden></ul></div>`
       : `<p class="nota cmp-limite">Limite de ${MAX_CIDADES} cidades. Remova uma para trocar.</p>`;
   return (
     `<div class="cmp-seletor">` +
@@ -264,6 +297,7 @@ export function htmlFavoritasComparar(
 }
 
 function exemplos(dados: Dados, cs: Cidade[]): string {
+  // Com comparação ativa as sugestões vão para o `<details>` do topo.
   if (cs.length >= 2) return "";
   if (cs.length === 1) {
     const atual = cs[0]!.codigo;
@@ -276,10 +310,21 @@ function exemplos(dados: Dados, cs: Cidade[]): string {
       }));
     return htmlChipsComparar(`Comparar ${cs[0]!.nome} com:`, outras);
   }
-  return htmlChipsComparar(
-    "Sugestões rápidas",
+  return htmlExemplosCompararVazio((c) => !!dados.municipios[c]);
+}
+
+/** Favoritas + pares populares recolhidos quando a comparação já está ativa. */
+function atalhosRecolhidosComparar(dados: Dados, codigos: string[]): string {
+  if (codigos.length < 2) return "";
+  const fav = htmlFavoritasComparar(dados, codigos);
+  const outras = htmlChipsComparar(
+    "Outras comparações",
     chipsMunicipiosPopulares((c) => !!dados.municipios[c]),
   );
+  return htmlAcoesSecundariasTopoComparar([], {
+    sugestoesHtml: fav + outras,
+    sumario: "Sugestões e atalhos",
+  });
 }
 
 function placarMunicipios(dados: Dados, cs: Cidade[]): string {
@@ -383,12 +428,9 @@ function ligarSeletor(
     ativo = -1;
     lista.innerHTML = resultados.length
       ? resultados
-          .map(
-            (r, i) =>
-              `<li id="cmp-op-${i}" role="option" aria-selected="false" data-i="${i}"><span>${esc(r.nome)}</span> <span class="busca-uf">${esc(r.detalhe)}</span></li>`,
-          )
+          .map((r, i) => htmlItemSugestaoCompararMunicipio(r, i))
           .join("")
-      : `<li class="busca-vazio" role="option" aria-disabled="true">Nenhuma cidade encontrada</li>`;
+      : htmlBuscaVaziaCompararMunicipio();
     lista.hidden = false;
     input.setAttribute("aria-expanded", "true");
     marcar();
@@ -1163,16 +1205,18 @@ export function renderizarComparador(
   });
   const titulo =
     cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar municípios";
+  const comparacaoAtiva = cs.length >= 2;
   let html =
     topo +
-    abasComparar("cidades") +
+    htmlOrientacaoComparar("cidades") +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${
-      cs.length >= 2 ? "Comparando: " : ""
+      comparacaoAtiva ? "Comparando: " : ""
     }${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Compare até ${MAX_CIDADES} municípios lado a lado. Dados de ${esc(formatarMes(dados.frota.mes))}.</p></header>` +
     seletor(cs, codigos) +
-    htmlFavoritasComparar(dados, codigos) +
-    exemplos(dados, cs);
+    (comparacaoAtiva
+      ? atalhosRecolhidosComparar(dados, codigos)
+      : htmlFavoritasComparar(dados, codigos) + exemplos(dados, cs));
   if (cs.length >= 2) {
     const itensResumo = itensComparacaoMunicipios(dados, codigos);
     html +=
@@ -1205,10 +1249,19 @@ export function renderizarComparador(
   );
   ligarMaisAcoes(container);
   ligarDetalhesImpressao(container);
-  document.title =
-    cs.length >= 2
-      ? tituloPagina(titulo, "Comparar municípios")
-      : tituloPagina("Comparar municípios");
+  // SEO dinâmico com nomes/UFs reais da base (não sobrescreve com genérico).
+  const metaCmp = metaPorRota(
+    { pagina: "comparar", aba: "cidades", cidades: codigos, itens: [] },
+    {
+      cidadesComparar: cs.map((c) => ({
+        codigo: c.codigo,
+        nome: c.nome,
+        uf: c.uf,
+      })),
+    },
+  );
+  aplicarMetaSeo(metaCmp);
+  aplicarWebPageJsonLd(metaCmp);
   indiceCidades ??= criarIndice(dados.municipios);
   ligarSeletor(container, codigos, indiceCidades);
   container

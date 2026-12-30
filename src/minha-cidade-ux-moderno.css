@@ -1,0 +1,288 @@
+/**
+ * Polimento UX/a11y de Minha cidade (gatilho, status aria-live, geo e erros).
+ * Importado por `minha-cidade.ts` — não editar style.css / main.ts.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens de contraste (claro + escuro)                                        */
+/* -------------------------------------------------------------------------- */
+
+.mc-moderno,
+.mc-area,
+.minha-cidade-area {
+  --mc-ux-texto: var(--cor-texto, #0f172a);
+  --mc-ux-suave: var(--cor-texto-suave, #475569);
+  --mc-ux-borda: color-mix(
+    in oklab,
+    var(--cor-borda, #d0d7de) 78%,
+    var(--cor-texto, #0f172a) 12%
+  );
+  --mc-ux-bg: color-mix(
+    in oklab,
+    var(--cor-superficie, #ffffff) 82%,
+    var(--cor-fundo, #f8fafc) 18%
+  );
+  --mc-ux-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --mc-ux-busy: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 14%,
+    var(--cor-superficie, #ffffff)
+  );
+  --mc-ux-erro: color-mix(
+    in oklab,
+    var(--cor-negativo, #b42318) 10%,
+    var(--cor-painel, var(--cor-superficie, #ffffff))
+  );
+  --mc-ux-erro-borda: color-mix(
+    in oklab,
+    var(--cor-negativo, #b42318) 38%,
+    var(--cor-borda, #d0d7de)
+  );
+}
+
+:root[data-tema="escuro"] .mc-moderno,
+:root[data-tema="escuro"] .mc-area,
+:root[data-tema="escuro"] .minha-cidade-area {
+  --mc-ux-texto: var(--cor-texto, #f1f5f9);
+  --mc-ux-suave: var(--cor-texto-suave, #94a3b8);
+  --mc-ux-borda: color-mix(
+    in oklab,
+    var(--cor-borda, rgba(255, 255, 255, 0.1)) 72%,
+    #94a3b8 28%
+  );
+  --mc-ux-bg: color-mix(
+    in oklab,
+    var(--cor-superficie, #111827) 90%,
+    #0b1120 10%
+  );
+  --mc-ux-busy: color-mix(
+    in oklab,
+    var(--cor-acento, #60a5fa) 18%,
+    var(--cor-superficie, #111827)
+  );
+  --mc-ux-erro: color-mix(
+    in oklab,
+    var(--cor-negativo, #f87171) 14%,
+    var(--cor-painel, var(--cor-superficie, #111827))
+  );
+  --mc-ux-erro-borda: color-mix(
+    in oklab,
+    var(--cor-negativo, #f87171) 42%,
+    var(--cor-borda, rgba(255, 255, 255, 0.1))
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Gatilho enxuto + foco visível                                               */
+/* -------------------------------------------------------------------------- */
+
+.mc-moderno .mc-gatilho,
+.controles .minha-cidade.mc-gatilho,
+.controles .minha-cidade {
+  max-width: 100%;
+  color: var(--mc-ux-texto);
+  border-color: transparent;
+  background: transparent;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mc-moderno .mc-gatilho:hover:not(:disabled),
+.controles .minha-cidade.mc-gatilho:hover:not(:disabled),
+.controles .minha-cidade:hover:not(:disabled) {
+  border-color: var(--mc-ux-borda);
+  background: var(--mc-ux-bg);
+  color: var(--mc-ux-texto);
+}
+
+.mc-moderno .mc-gatilho:focus-visible,
+.controles .minha-cidade.mc-gatilho:focus-visible,
+.controles .minha-cidade:focus-visible,
+.mc-geo:focus-visible,
+.mc-limpar:focus-visible,
+.mc-painel-fechar:focus-visible,
+.mc-sugestao:focus-visible,
+.mc-badge:focus-visible {
+  outline: 2px solid var(--mc-ux-anel);
+  outline-offset: 2px;
+}
+
+.mc-moderno .mc-gatilho:focus:not(:focus-visible),
+.controles .minha-cidade:focus:not(:focus-visible),
+.mc-geo:focus:not(:focus-visible),
+.mc-limpar:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.mc-moderno .mc-gatilho[aria-busy="true"],
+.controles .minha-cidade[aria-busy="true"],
+.mc-geo[aria-busy="true"] {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 35%,
+    var(--mc-ux-borda)
+  );
+  background: var(--mc-ux-busy);
+  color: var(--mc-ux-texto);
+  cursor: progress;
+}
+
+.mc-gatilho-rotulo {
+  color: var(--mc-ux-suave);
+}
+
+.mc-gatilho-nome {
+  color: var(--mc-ux-texto);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Status aria-live (feedback durante busca / falha)                           */
+/* -------------------------------------------------------------------------- */
+
+.mc-moderno .mc-status,
+.mc-area .minha-cidade-status,
+.controles .minha-cidade-status {
+  max-width: min(16rem, calc(100vw - 1.25rem));
+  color: var(--mc-ux-texto);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.mc-moderno .mc-status:not(:empty),
+.mc-area .minha-cidade-status:not(:empty),
+.controles .minha-cidade-status:not(:empty) {
+  border-color: var(--mc-ux-borda);
+  background: var(--cor-painel, var(--mc-ux-bg));
+  box-shadow: 0 1px 2px
+    color-mix(
+      in oklab,
+      var(--cor-sombra, rgba(15, 23, 42, 0.08)) 80%,
+      transparent
+    );
+}
+
+.mc-moderno .mc-status[data-mc-estado="localizando"]:not(:empty),
+.mc-area .minha-cidade-status[data-mc-estado="localizando"]:not(:empty),
+.controles .minha-cidade-status[data-mc-estado="localizando"]:not(:empty) {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 32%,
+    var(--mc-ux-borda)
+  );
+  background: var(--mc-ux-busy);
+}
+
+.mc-moderno .mc-status[data-mc-estado="erro"]:not(:empty),
+.mc-area .minha-cidade-status[data-mc-estado="erro"]:not(:empty),
+.controles .minha-cidade-status[data-mc-estado="erro"]:not(:empty) {
+  border-color: var(--mc-ux-erro-borda);
+  background: var(--mc-ux-erro);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Painel geo / ações — contraste AA                                           */
+/* -------------------------------------------------------------------------- */
+
+.mc-painel {
+  color: var(--mc-ux-texto);
+  max-width: calc(100vw - 1rem);
+}
+
+.mc-painel-titulo {
+  color: var(--mc-ux-texto);
+}
+
+.mc-geo,
+.mc-limpar {
+  color: var(--mc-ux-texto);
+}
+
+.mc-sugestao-uf,
+.mc-badge-rotulo,
+.mc-limpar {
+  color: var(--mc-ux-suave);
+}
+
+.mc-busca {
+  color: var(--mc-ux-texto);
+}
+
+.mc-busca::placeholder {
+  color: var(--mc-ux-suave);
+  opacity: 1;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile 360px — zero overflow horizontal                                     */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  .mc-moderno,
+  .mc-area,
+  .minha-cidade-area {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .mc-moderno .mc-gatilho,
+  .controles .minha-cidade.mc-gatilho,
+  .controles .minha-cidade {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mc-moderno .mc-status:not(:empty),
+  .mc-area .minha-cidade-status:not(:empty),
+  .controles .minha-cidade-status:not(:empty) {
+    left: 0;
+    right: auto;
+    max-width: min(14.5rem, calc(100vw - 0.85rem));
+  }
+
+  .mc-painel,
+  .mc-painel:popover-open {
+    width: min(17.5rem, calc(100vw - 0.85rem));
+    max-width: calc(100vw - 0.85rem);
+    overflow-x: hidden;
+  }
+
+  .mc-sugestao-nome {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion + impressão                                                  */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-moderno .mc-gatilho,
+  .controles .minha-cidade,
+  .mc-geo,
+  .mc-limpar,
+  .mc-badge,
+  .mc-busca,
+  .mc-sugestao,
+  .mc-moderno .mc-status,
+  .mc-area .minha-cidade-status,
+  .controles .minha-cidade-status {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media print {
+  .mc-moderno,
+  .mc-moderno .mc-gatilho,
+  .mc-moderno .mc-status,
+  .mc-area,
+  .minha-cidade-area,
+  .controles .minha-cidade,
+  .controles .minha-cidade-status,
+  .mc-painel,
+  .mc-geo,
+  .mc-limpar {
+    display: none !important;
+  }
+}

@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  ARIA_PAUSAR,
+  ARIA_REPRODUZIR,
   PERIODO_ATUAL,
   TIPOS_LINHA_TEMPO,
   crescimento,
   decodificarTipo,
   escreverPeriodo,
   lerPeriodo,
+  mesPorExtenso,
   mesmoPeriodo,
   passosAnimacao,
+  rotuloAriaPlay,
+  textoAriaValorPeriodo,
   valoresNoRecorte,
 } from "./linha-tempo";
 
@@ -159,5 +164,16 @@ describe("passosAnimacao", () => {
       "caminhao",
       "onibus",
     ]);
+  });
+});
+
+describe("acessibilidade da linha do tempo (reexport)", () => {
+  it("expõe mês por extenso e rótulos ARIA em português", () => {
+    expect(mesPorExtenso("2026-10")).toBe("Outubro de 2026");
+    expect(textoAriaValorPeriodo({ modo: "mes", mes: "2026-10" }, MESES)).toBe(
+      "Outubro de 2026",
+    );
+    expect(rotuloAriaPlay(false)).toBe(ARIA_REPRODUZIR);
+    expect(rotuloAriaPlay(true)).toBe(ARIA_PAUSAR);
   });
 });

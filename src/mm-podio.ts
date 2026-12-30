@@ -2,14 +2,17 @@
  * Pódio visual compacto do Top 3 nas listagens `#/ranking?tipo=marcas` e
  * `#/ranking?tipo=modelos`. Seleção pura (sem fetch) a partir da lista já
  * carregada; em modelos, sempre exclui `"Sem modelo informado"`.
+ * Estilos isolados em `mm-podio-moderno.css` + `mm-ranking-ux-moderno.css` +
+ * `marcas-leitura-moderno.css` + `rankings-tabela-moderno.css`.
  */
 
+import "./mm-podio-moderno.css";
+import "./mm-ranking-ux-moderno.css";
+import "./marcas-leitura-moderno.css";
+import "./rankings-tabela-moderno.css";
+
 import { hashCompararMM } from "./comparar-mm-rotas";
-import {
-  NOME_SEM_MODELO_INFORMADO,
-  SLUG_SEM_MODELO_INFORMADO,
-  eSemModeloInformado,
-} from "./dados-mm";
+import { eModeloSemInformacaoPorChave } from "./dados-mm";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import { pct } from "./municipio-mm";
@@ -78,15 +81,7 @@ export function itemPodioSemModeloInformado(
   item: Pick<ItemPodioMM, "chave" | "nome">,
 ): boolean {
   if (tipo !== "modelos") return false;
-  const i = item.chave.lastIndexOf("/");
-  const slug = (i < 0 ? item.chave : item.chave.slice(i + 1))
-    .trim()
-    .toLowerCase();
-  if (!slug || slug === SLUG_SEM_MODELO_INFORMADO) return true;
-  return (
-    eSemModeloInformado(item.nome) ||
-    item.nome.endsWith(" " + NOME_SEM_MODELO_INFORMADO)
-  );
+  return eModeloSemInformacaoPorChave(item.chave, item.nome);
 }
 
 /** Itens elegíveis ao pódio (ordem da lista; em modelos, sem genéricos). */
@@ -227,7 +222,8 @@ export function htmlPodioMM(podio: PodioMM): string {
         `<li class="mm-podio-card mm-podio-card-${med}">` +
         `<span class="mm-podio-medalha rm-pos rm-pos-podio-${med}" ` +
         `aria-label="Posição #${med} no pódio">#${med}</span>` +
-        `<a class="mm-podio-link" href="${esc(it.href)}">` +
+        `<a class="mm-podio-link" href="${esc(it.href)}" ` +
+        `title="${esc(it.nome)}">` +
         `<span class="mm-podio-nome">${esc(it.nome)}</span>` +
         `</a>` +
         `<span class="mm-podio-qtd">${esc(formatarInteiro(it.qtd))}</span>` +
@@ -248,7 +244,7 @@ export function htmlPodioMM(podio: PodioMM): string {
       : "";
 
   return (
-    `<section class="mm-podio" data-mm-podio="${esc(podio.tipo)}" ` +
+    `<section class="mm-podio mm-ranking-ux marcas-leitura rankings-tabela" data-mm-podio="${esc(podio.tipo)}" ` +
     `data-mm-podio-nacional="${podio.nacional ? "1" : "0"}" ` +
     `aria-label="${esc(podio.rotulo)}">` +
     `<div class="mm-podio-cab">` +

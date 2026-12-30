@@ -12,12 +12,16 @@ import {
   gradienteCssLegenda,
   htmlCabecalhoLegenda,
   htmlCorpoLegenda,
+  htmlItemFaixaLegenda,
   ID_LEGENDA_CORPO,
+  prepararRaizLegenda,
   LARGURA_LEGENDA_COMPACTA_PX,
   legendaEstaExpandida,
   lerPreferenciaLegendaExpandida,
   reiniciarPreferenciaLegendaSessao,
+  ROTULO_EXPANDIR_LEGENDA,
   ROTULO_LEGENDA_PILULA,
+  ROTULO_RECOLHER_LEGENDA,
   salvarPreferenciaLegendaExpandida,
   TEXTO_SEM_DADOS_LEGENDA,
 } from "./legenda";
@@ -54,16 +58,21 @@ function memoriaLocalStorage(): Storage {
 function alvoLegendaFake(expandidaInicial = true) {
   let recolhida = !expandidaInicial;
   let ariaExpanded = expandidaInicial ? "true" : "false";
-  let ariaLabel = expandidaInicial ? "Recolher legenda" : "Expandir legenda";
+  let ariaLabel = expandidaInicial
+    ? ROTULO_RECOLHER_LEGENDA
+    : ROTULO_EXPANDIR_LEGENDA;
+  let title = ariaLabel;
   const botao = {
     getAttribute(nome: string) {
       if (nome === "aria-expanded") return ariaExpanded;
       if (nome === "aria-label") return ariaLabel;
+      if (nome === "title") return title;
       return null;
     },
     setAttribute(nome: string, valor: string) {
       if (nome === "aria-expanded") ariaExpanded = valor;
       if (nome === "aria-label") ariaLabel = valor;
+      if (nome === "title") title = valor;
     },
   };
   return {
@@ -127,6 +136,31 @@ describe("formatarPctDaFrota", () => {
   it("monta o texto do balão e da barra lateral", () => {
     expect(formatarPctDaFrota(64.2)).toBe("64,2% da frota");
     expect(formatarPctDaFrota(45)).toBe("45% da frota");
+  });
+
+  it("zero real permanece 0% da frota", () => {
+    expect(formatarPctDaFrota(0)).toBe("0% da frota");
+    expect(formatarPctDaFrota(-0)).toBe("0% da frota");
+  });
+
+  it("participações positivas < 0,01% viram < 0,01% da frota", () => {
+    expect(formatarPctDaFrota(0.0001)).toBe("< 0,01% da frota");
+    expect(formatarPctDaFrota(0.004)).toBe("< 0,01% da frota");
+    expect(formatarPctDaFrota(0.008)).toBe("< 0,01% da frota");
+    expect(formatarPctDaFrota(0.00999)).toBe("< 0,01% da frota");
+  });
+
+  it("limiar 0,01% e valores normais mantêm formatação existente", () => {
+    expect(formatarPctDaFrota(0.01)).toBe("0,01% da frota");
+    expect(formatarPctDaFrota(0.023)).toBe("0,023% da frota");
+    expect(formatarPctDaFrota(1.23)).toBe("1,2% da frota");
+    expect(formatarPctDaFrota(100)).toBe("100% da frota");
+  });
+
+  it("não duplica o símbolo %", () => {
+    expect(formatarPctDaFrota(0.004)).toBe("< 0,01% da frota");
+    expect(formatarPctDaFrota(0.004)).not.toContain("%%");
+    expect(formatarPctDaFrota(64.2)).not.toContain("%%");
   });
 });
 
@@ -222,12 +256,14 @@ describe("alternância recolhido/expandido (aria-expanded)", () => {
     aplicarEstadoLegenda(alvo, false);
     expect(alvo.classList.contains(CLASSE_LEGENDA_RECOLHIDA)).toBe(true);
     expect(alvo.botao.getAttribute("aria-expanded")).toBe("false");
-    expect(alvo.botao.getAttribute("aria-label")).toBe("Expandir legenda");
+    expect(alvo.botao.getAttribute("aria-label")).toBe(ROTULO_EXPANDIR_LEGENDA);
+    expect(alvo.botao.getAttribute("title")).toBe(ROTULO_EXPANDIR_LEGENDA);
 
     aplicarEstadoLegenda(alvo, true);
     expect(alvo.classList.contains(CLASSE_LEGENDA_RECOLHIDA)).toBe(false);
     expect(alvo.botao.getAttribute("aria-expanded")).toBe("true");
-    expect(alvo.botao.getAttribute("aria-label")).toBe("Recolher legenda");
+    expect(alvo.botao.getAttribute("aria-label")).toBe(ROTULO_RECOLHER_LEGENDA);
+    expect(alvo.botao.getAttribute("title")).toBe(ROTULO_RECOLHER_LEGENDA);
   });
 
   it("alterna, persiste e reporta o novo estado", () => {
@@ -258,6 +294,8 @@ describe("html da legenda", () => {
     );
     expect(cab).toContain(`aria-expanded="false"`);
     expect(cab).toContain(`aria-controls="${ID_LEGENDA_CORPO}"`);
+    expect(cab).toContain(`aria-label="${ROTULO_EXPANDIR_LEGENDA}"`);
+    expect(cab).toContain(`title="${ROTULO_EXPANDIR_LEGENDA}"`);
     expect(cab).toContain(ROTULO_LEGENDA_PILULA);
     expect(cab).toContain("legenda-gradiente");
     expect(cab).toContain("linear-gradient(90deg, #eff3ff, #08519c)");
@@ -265,14 +303,28 @@ describe("html da legenda", () => {
     expect(cab).toContain("veículos");
 
     const corpo = htmlCorpoLegenda({
-      itensHtml: "<li>ok</li>",
+      itensHtml: htmlItemFaixaLegenda("#abc", "ok"),
       nota: "out/2026",
       semDados: true,
       corSemDados: "#e0e0e0",
     });
     expect(corpo).toContain(`id="${ID_LEGENDA_CORPO}"`);
+    expect(corpo).toContain('aria-hidden="true"');
+    expect(corpo).toContain("legenda-faixa-rotulo");
     expect(corpo).toContain(TEXTO_SEM_DADOS_LEGENDA);
     expect(corpo).toContain("out/2026");
     expect(corpo).toContain("#e0e0e0");
+  });
+
+  it("prepararRaizLegenda reforça region acessível", () => {
+    const attrs = new Map<string, string>();
+    prepararRaizLegenda({
+      getAttribute: (n) => (attrs.has(n) ? attrs.get(n)! : null),
+      setAttribute: (n, v) => {
+        attrs.set(n, v);
+      },
+    });
+    expect(attrs.get("role")).toBe("region");
+    expect(attrs.get("aria-label")).toBe(ROTULO_LEGENDA_PILULA);
   });
 });

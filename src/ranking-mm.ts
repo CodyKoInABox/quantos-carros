@@ -6,14 +6,17 @@
  * (`mm/marcas/*.json`), carregados só quando uma dessas ordens é escolhida.
  * Os arquivos de UF (`mm/uf/<UF>.json`) só têm quantidades por modelo, então no
  * estado só a ordem por quantidade está disponível.
+ *
+ * Estilos do explorador em `ranking-mm-moderno.css`.
  */
+
+import "./ranking-mm-moderno.css";
 
 import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import {
-  NOME_SEM_MODELO_INFORMADO,
-  SLUG_SEM_MODELO_INFORMADO,
-  eSemModeloInformado,
+  aplicarComModeloEmParams,
+  eModeloSemInformacaoPorChave,
 } from "./dados-mm";
 import {
   buscarCatalogoExclusivo,
@@ -21,6 +24,7 @@ import {
   type TipoExclusivo,
 } from "./exclusivos";
 import { esc } from "./html";
+import { consultaCasaComNomeMarca } from "./marcas-busca";
 import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
 import type { Histograma, IndiceMM } from "./mm";
 import {
@@ -243,9 +247,24 @@ export interface EstadoRankingMM {
   exclusivas: false | TipoExclusivo;
   /**
    * Na aba Modelos, ignora entradas `"Sem modelo informado"` (`?com_modelo=1`).
-   * Desligado por padrão (total oficial SENATRAN).
+   * Desligado por padrão (total oficial SENATRAN), exceto com `exclusivas`
+   * ativo — aí o filtro fica ligado (páginas estáticas de modelos exclusivos
+   * nunca listam `"Sem modelo informado"`).
    */
   comModelo: boolean;
+}
+
+/**
+ * Efeito do filtro Ignorar `"Sem modelo informado"` no ranking MM.
+ * Ligado com `?com_modelo=1` ou, na aba modelos com `exclusivas` (carros/motos),
+ * por padrão — alinhado às páginas estáticas de modelos exclusivos.
+ */
+export function comModeloEfetivoRankingMM(
+  e: Pick<EstadoRankingMM, "tipo" | "exclusivas" | "comModelo">,
+  tipo: TipoRankingMM = e.tipo === "marcas" ? "marcas" : "modelos",
+): boolean {
+  if (e.comModelo) return true;
+  return tipo === "modelos" && e.exclusivas !== false;
 }
 
 export const ESTADO_MM_PADRAO: EstadoRankingMM = {
@@ -490,6 +509,9 @@ export function lerEstadoRankingMM(hash: string): EstadoRankingMM {
     (p.get("q") ?? "") !== "";
   if (e.tipo === null && (tipo === "marcas" || tipo === "modelos" || outros))
     e.tipo = "modelos";
+  // Modelos exclusivos: nunca mostrar "Sem modelo informado" por padrão
+  // (espelha /rankings/modelos-*-exclusiv*/ e deixa o checkbox coerente).
+  if (e.tipo === "modelos" && e.exclusivas !== false) e.comModelo = true;
   if (e.tipo !== null) e.q = (p.get("q") ?? "").trim().slice(0, 80);
   return e;
 }
@@ -546,7 +568,10 @@ export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
   if (e.min !== null) p.set("min", String(e.min));
   const exc = valorQueryExclusivasMM(e.exclusivas);
   if (exc) p.set("exclusivas", exc);
-  if (e.comModelo && e.tipo === "modelos") p.set("com_modelo", "1");
+  if (e.tipo === "modelos") {
+    // Exclusivas força o filtro (URL canônica com ?com_modelo=1; idempotente).
+    aplicarComModeloEmParams(p, comModeloEfetivoRankingMM(e, "modelos"));
+  }
   if (e.q.trim()) p.set("q", e.q.trim());
   return base + "?" + p.toString().replace(/\+/g, "%20");
 }
@@ -583,15 +608,7 @@ export function itemRankingSemModeloInformado(
   item: Pick<ItemRankingMM, "chave" | "nome">,
 ): boolean {
   if (tipo !== "modelos") return false;
-  const i = item.chave.lastIndexOf("/");
-  const slug = (i < 0 ? item.chave : item.chave.slice(i + 1))
-    .trim()
-    .toLowerCase();
-  if (!slug || slug === SLUG_SEM_MODELO_INFORMADO) return true;
-  return (
-    eSemModeloInformado(item.nome) ||
-    item.nome.endsWith(" " + NOME_SEM_MODELO_INFORMADO)
-  );
+  return eModeloSemInformacaoPorChave(item.chave, item.nome);
 }
 
 export interface ItemRankingMM {
@@ -720,9 +737,10 @@ export function montarRankingMM(
   const coluna = ehColunaOrdemRankingMM(e.ordenarPor) ? e.ordenarPor : "qtd";
   const linhas: LinhaRankingMM[] = [];
   let semValor = 0;
+  const ignoraSemModelo = comModeloEfetivoRankingMM(e, tipo);
   for (const it of itens) {
     if (it.qtd < min) continue;
-    if (e.comModelo && itemRankingSemModeloInformado(tipo, it)) continue;
+    if (ignoraSemModelo && itemRankingSemModeloInformado(tipo, it)) continue;
     if (e.exclusivas) {
       const cat = buscarCatalogoExclusivo(slugMarcaDoItem(tipo, it));
       if (!cat || tipoExclusivoDaCategoria(cat.categoria) !== e.exclusivas)
@@ -746,6 +764,8 @@ export function montarRankingMM(
  * A consulta casa com o nome (ex.: "citroën", "toyota hilux"); com mais de
  * um termo, cada token precisa aparecer no nome (ex.: "toyota corolla",
  * "honda cg", "fiat"). Acentos e maiúsculas são ignorados (NFD).
+ * Em marcas, aceita plurais naturais (`ferraris` → Ferrari) e prefixos
+ * (`"quantas ferraris"`, `"carros da volkswagen"`) via {@link consultaCasaComNomeMarca}.
  */
 export function filtrarLinhasRankingMM(
   linhas: readonly LinhaRankingMM[],
@@ -757,7 +777,9 @@ export function filtrarLinhasRankingMM(
   return linhas.filter((l) => {
     const alvo = normalizar(l.nome);
     if (alvo.includes(q)) return true;
-    return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
+    if (tokens.length > 1 && tokens.every((t) => alvo.includes(t))) return true;
+    // Busca natural (plurais / prefixos) — cobre o que o match literal perde.
+    return consultaCasaComNomeMarca(consulta, l.nome);
   });
 }
 
@@ -986,7 +1008,7 @@ export function botaoSortearDueloRankingMm(
     ? "Sortear duelo entre dois modelos"
     : "Sortear duelo entre duas marcas";
   return (
-    `<button type="button" class="copiar-link" data-rmm-sortear-duelo ` +
+    `<button type="button" class="copiar-link rmm-acao-sec" data-rmm-sortear-duelo ` +
     `data-sortear-duelo title="${esc(tip)}" aria-label="${esc(aria)}">` +
     `Sortear duelo</button>`
   );

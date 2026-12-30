@@ -28,14 +28,30 @@ import { formatarInteiro } from "./format";
 import { pct } from "./municipio-mm";
 import { regiaoPorSlug } from "./regiao-estado";
 
-function raizCaptura(): { raiz: HTMLElement; html: () => string } {
+function raizCaptura(): {
+  raiz: HTMLElement;
+  html: () => string;
+  classes: () => string[];
+} {
   let html = "";
+  const classes = new Set<string>();
   const raiz = {
     get innerHTML() {
       return html;
     },
     set innerHTML(v: string) {
       html = v;
+    },
+    classList: {
+      add(...nomes: string[]) {
+        for (const n of nomes) classes.add(n);
+      },
+      remove(...nomes: string[]) {
+        for (const n of nomes) classes.delete(n);
+      },
+      contains(nome: string) {
+        return classes.has(nome);
+      },
     },
     querySelector() {
       return null;
@@ -44,7 +60,11 @@ function raizCaptura(): { raiz: HTMLElement; html: () => string } {
       return [];
     },
   };
-  return { raiz: raiz as unknown as HTMLElement, html: () => html };
+  return {
+    raiz: raiz as unknown as HTMLElement,
+    html: () => html,
+    classes: () => [...classes],
+  };
 }
 
 const json = <T>(p: string): T =>
@@ -100,6 +120,26 @@ describe("rotas do comparador de regiões", () => {
       ),
     ).toEqual(["sudeste", "nordeste"]);
     expect(lerRegioesComparar("#/comparar/estados?itens=sudeste")).toEqual([]);
+  });
+
+  it("aceita alias ?regioes=; ?itens= tem precedência", () => {
+    expect(
+      lerRegioesComparar("#/comparar/regioes?regioes=sul,sudeste"),
+    ).toEqual(["sul", "sudeste"]);
+    expect(
+      lerRegioesComparar("#/comparar/regioes?itens=&regioes=norte,nordeste"),
+    ).toEqual(["norte", "nordeste"]);
+    expect(
+      lerRegioesComparar(
+        "#/comparar/regioes?itens=sudeste,sul&regioes=norte,nordeste",
+      ),
+    ).toEqual(["sudeste", "sul"]);
+    expect(lerRota("#/comparar/regioes?regioes=sul,sudeste")).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "regioes",
+      itens: ["sul", "sudeste"],
+    });
   });
 
   it("escreve a URL e mexe na lista", () => {
@@ -290,15 +330,25 @@ describe("destaque do líder no HTML", () => {
       location: { search: "", pathname: "/", hash: "", href: "http://x/" },
     });
     try {
-      const { raiz, html } = raizCaptura();
+      const { raiz, html, classes } = raizCaptura();
       renderizarComparadorRegioes(raiz, dados, ["sudeste", "nordeste"]);
       const h = html();
+      expect(classes()).toEqual(
+        expect.arrayContaining(["cmp-pagina-limpa", "cmp-territorio-moderno"]),
+      );
       expect(h).toContain("cmp-lider");
       expect(h).toContain('title="Maior valor"');
       expect(h).toMatch(
         /Total de veículos<\/th><td class="num cmp-lider" title="Maior valor"/,
       );
       expect(h).toContain('<span class="sr-only"> (destaque)</span>');
+      expect(h).toContain("cmp-placar");
+      expect(h).toContain("cmp-placar-diff");
+      expect(h).toContain("Placar da comparação");
+      expect(h).toContain(
+        "Com 2 regiões, a coluna Diferença mostra o afastamento absoluto e percentual.",
+      );
+      expect(h).not.toContain("(pt-BR)");
     } finally {
       vi.unstubAllGlobals();
     }
@@ -313,7 +363,7 @@ describe("destaque do líder no HTML", () => {
       const { raiz, html } = raizCaptura();
       renderizarComparadorRegioes(raiz, dados, ["sudeste", "sul"]);
       const h = html();
-      expect(h).toContain('class="cmp-escalonar"');
+      expect(h).toContain('class="cmp-escalonar cmp-ux-escalonar"');
       expect(h).toContain("Comparar estados líderes (SP × PR)");
       expect(h).toContain('href="#/comparar/estados?itens=SP,PR"');
     } finally {
@@ -510,5 +560,106 @@ describe("Perfil da frota do comparador de regiões", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("divulgação progressiva do topo (regiões)", () => {
+  it("com comparação ativa: details fechado e Comparando antes das ações", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorRegioes(raiz, dados, ["sudeste", "nordeste"]);
+      const h = html();
+      expect(h).toContain("Comparando:");
+      expect(h).toContain("data-cmp-topo-mais");
+      expect(h).not.toMatch(/<details class="cmp-topo-mais[^"]*"[^>]*\sopen/);
+      expect(h).not.toContain("cmp-voltar-acoes");
+      expect(h).toContain("data-cmp-csv");
+      expect(h).toContain("Outras comparações");
+      expect(h.indexOf("Comparando:")).toBeLessThan(
+        h.indexOf("data-cmp-topo-mais"),
+      );
+      expect(h.indexOf("data-cmp-topo-mais")).toBeLessThan(
+        h.indexOf("cmp-placar"),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("estado vazio: sugestões rápidas abertas fora do details", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorRegioes(raiz, dados, []);
+      const h = html();
+      expect(h).toContain("Comparações populares");
+      expect(h).toContain("cmp-sugestoes-vazias");
+      expect(h).toContain("data-cmp-topo-mais");
+      expect(h).not.toMatch(/<details class="cmp-topo-mais[^"]*"[^>]*\sopen/);
+      expect(h.indexOf("Comparações populares")).toBeGreaterThan(
+        h.indexOf("cmp-topo-mais-corpo"),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("CSS dedicado Comparar regiões (territórios moderno)", () => {
+  const ler = (arquivo: string) =>
+    readFileSync(new URL("./" + arquivo, import.meta.url), "utf8");
+  const css = ler("comparar-territorios-moderno.css");
+  const dsg = ler("duelo-sugestoes-moderno.css");
+  const modulo = ler("comparar-regioes.ts");
+  const pagina = ler("pagina-comparar-regioes.ts");
+
+  it("módulo importa o CSS e a página marca o escopo moderno", () => {
+    expect(modulo).toContain('import "./comparar-territorios-moderno.css"');
+    expect(modulo).toContain('import "./comparar-fluxo-ux-moderno.css"');
+    expect(modulo).toContain('import "./duelo-sugestoes-moderno.css"');
+    expect(modulo).not.toContain('import "./style.css"');
+    expect(modulo).toContain("marcarCompararTerritorioModerno");
+    expect(modulo).toContain("dsg-territorio");
+    expect(modulo).toContain("CLASSE_CMP_FLUXO_UX");
+    expect(pagina).toContain("marcarCompararTerritorioModerno(container)");
+    expect(pagina).not.toContain('import "./style.css"');
+  });
+
+  it("CSS cobre placar, tabular-nums, escuro, 360px, motion e print", () => {
+    expect(css).toContain(".cmp-pagina-limpa.cmp-territorio-moderno");
+    expect(css).toContain(".cmp-placar");
+    expect(css).toContain(".cmp-placar-lider");
+    expect(css).toContain(".cmp-est-resumo");
+    expect(css).toContain(".cmp-reg-resumo");
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toContain("-webkit-print-color-adjust: exact");
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.cmp-seletor[\s\S]*display:\s*none/,
+    );
+  });
+
+  it("duelo-sugestoes-moderno.css cobre território dsg, chips e tabular-nums", () => {
+    expect(dsg).toContain(".dsg-territorio");
+    expect(dsg).toContain(".cmp-sugestoes-vazias");
+    expect(dsg).toContain("tabular-nums");
+    expect(dsg).toContain("min-height: 44px");
+    expect(dsg).toContain("@media (max-width: 360px)");
+    expect(dsg).toContain("@media print");
   });
 });

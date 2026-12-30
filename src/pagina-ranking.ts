@@ -1,6 +1,8 @@
 /** Rankings de marcas e modelos: Brasil (#/ranking) e cada UF (#/ranking/sp). */
 
 import "./ranking-moderno.css";
+import "./rankings-acoes-mobile-moderno.css";
+import "./rankings-tabela-moderno.css";
 
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
@@ -25,8 +27,9 @@ import { resumoTextoRanking } from "./copiar-resumo-paginas";
 import { botaoImprimir } from "./imprimir";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { limparCacheCartaoRanking } from "./cartao-ranking-dados";
+import { htmlTerritorioNaoEncontrado } from "./estado-vazio";
 import { renderizarSkeletonPagina } from "./skeleton";
-import { tituloPagina } from "./titulos";
+import { tituloDocumentRankingMm } from "./seo-meta";
 import {
   HASH_DESTAQUES,
   hashEstado,
@@ -38,6 +41,7 @@ import {
 import { REGIOES } from "./regiao-estado";
 import {
   htmlMaisAcoesRanking,
+  htmlOrientacaoRankingHub,
   htmlTopoRanking,
   ligarMaisAcoesNaPagina,
 } from "./ranking-chrome";
@@ -48,7 +52,6 @@ import {
 } from "./ranking-mm";
 import type { ItemRankingMM } from "./ranking-mm";
 import {
-  htmlAcaoPrimariaCatalogoMM,
   htmlItensSecundariosCatalogoMM,
   hrefPesquisaCatalogoMM,
   kpisCatalogoMM,
@@ -406,35 +409,38 @@ export async function renderizarRanking(
   const ativoAntes = container.ownerDocument.activeElement;
   let focoId =
     ativoAntes && container.contains(ativoAntes) ? ativoAntes.id : "";
-  const maisAcoes = (ufAtual: string | null = null) =>
+  /** Overflow único: Abrir na Pesquisa + secundárias (sem botão primário). */
+  const maisAcoes = (
+    ufAtual: string | null = null,
+    hrefPesquisa: string | null = null,
+  ) =>
     htmlMaisAcoesRanking({
       idSufixo: "mm",
       itensHtml:
-        htmlItensSecundariosCatalogoMM(ufAtual) +
+        htmlItensSecundariosCatalogoMM(ufAtual, {
+          hrefPesquisa: hrefPesquisa ?? hrefPesquisaCatalogoMM(ufAtual),
+        }) +
         `<a class="rm-mais-acoes-item" href="${esc(HASH_DESTAQUES)}">Destaques e recordes</a>` +
         botaoCopiarLink() +
         botaoCopiarResumo() +
         botaoBaixarCartao() +
         botaoImprimir(),
     });
-  /** Primário + Mais ações na mesma linha do chrome (máx. 1 botão azul). */
+  /** Só "Mais ações" no chrome (Pesquisa recolhida no overflow). */
   const acoesChrome = (
     ufAtual: string | null = null,
     hrefPesquisa: string | null = null,
-  ) => {
-    const primaria = hrefPesquisa
-      ? htmlAcaoPrimariaCatalogoMM(hrefPesquisa)
-      : "";
-    return (
-      `<div class="rm-chrome-acoes">` + primaria + maisAcoes(ufAtual) + `</div>`
-    );
-  };
+  ) =>
+    `<div class="rm-chrome-acoes rm-acoes-overflow">` +
+    maisAcoes(ufAtual, hrefPesquisa) +
+    `</div>`;
   const chromeTopo = (
     titulo: string,
     sub?: string,
     ufAtual: string | null = null,
     hrefPesquisa: string | null = null,
   ) =>
+    htmlOrientacaoRankingHub() +
     htmlTopoRanking({
       titulo,
       subtitulo: sub,
@@ -448,7 +454,7 @@ export async function renderizarRanking(
     const sigla = uf?.toUpperCase() ?? null;
     if (sigla && !dados.meta.ufs[sigla]) {
       limparCacheCartaoRanking();
-      container.innerHTML = `${chromeTopo("Estado não encontrado")}`;
+      container.innerHTML = `${chromeTopo("Estado não encontrado")}${htmlTerritorioNaoEncontrado("Estado", sigla)}`;
       return;
     }
     const lugar = sigla ? await carregarUfMM(indice, sigla) : null;
@@ -538,8 +544,9 @@ export async function renderizarRanking(
         (c.uf
           ? ` · <a class="rm-link" href="${esc(hashEstado(c.uf))}">Página de ${esc(c.dados.meta.ufs[c.uf] ?? c.uf)}</a>`
           : "");
-      const hrefPesquisa = explorando ? null : hrefPesquisaCatalogoMM(c.uf);
-      // Visão geral: 4 KPIs + 1 primário no chrome; abas/tabela na 1ª dobra.
+      // Pesquisa sempre no overflow "Mais ações" (não compete com filtros).
+      const hrefPesquisa = hrefPesquisaCatalogoMM(c.uf);
+      // Visão geral: 4 KPIs + chrome enxuto; abas/tabela na 1ª dobra.
       // Ao explorar Marcas/Modelos: chrome enxuto + tabela (sem parede de KPIs).
       container.innerHTML =
         chromeTopo(tituloExplorar, subMeta, c.uf, hrefPesquisa) +
@@ -579,7 +586,7 @@ export async function renderizarRanking(
       void aplicarFotos(container, () => id === renderAtual);
     };
     render();
-    document.title = tituloPagina("Catálogo de Marcas e Modelos", nomeLugar(c));
+    document.title = tituloDocumentRankingMm(c.uf, window.location.hash);
     const caminho = window.location.hash.split("?")[0]!;
     if (ultimoCaminho !== caminho) window.scrollTo(0, 0);
     ultimoCaminho = caminho;

@@ -1,0 +1,424 @@
+/**
+ * Polimento UX/a11y da barra inferior mobile + botão "Voltar ao topo".
+ * Importado por `nav-mobile-inferior.ts` e `voltar-topo.ts` —
+ * sem editar style.css nem main.ts (evita conflito com PRs paralelos).
+ *
+ * Foco: alvos ≥44×44 na barra, safe-area, indicador ativo além da cor
+ * (pílula + traço + peso), rótulos legíveis sem truncar em 360px, FAB
+ * "voltar ao topo" discreto (pílula no desktop; círculo 36×36 só com ↑
+ * no mobile, acima da nav, sem cobrir KPIs), contraste AA,
+ * :focus-visible, print e prefers-reduced-motion.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Barra inferior: leve, confortável, sem overflow                             */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 768px) {
+  /*
+   * Foco de teclado / âncoras não ficam atrás da barra (WCAG 2.4.11).
+   * Complementa o padding das páginas; não altera o layout do mapa.
+   */
+  html {
+    scroll-padding-bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.85rem
+    );
+  }
+
+  .nav-mobile-inferior {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+    overflow-y: visible;
+    /* Safe-area em todos os lados ancorados à borda do aparelho. */
+    padding-top: 0.22rem;
+    padding-right: max(0.18rem, env(safe-area-inset-right, 0px));
+    padding-left: max(0.18rem, env(safe-area-inset-left, 0px));
+    padding-bottom: max(0.28rem, env(safe-area-inset-bottom, 0px));
+    /* Elevação mínima: limpa, sem competir com cartão/toast. */
+    box-shadow: 0 -1px 0 color-mix(in srgb, var(--cor-linha) 70%, transparent);
+    border-top-color: color-mix(in srgb, var(--cor-borda) 70%, transparent);
+  }
+
+  .nav-mobile-inferior > a,
+  .nav-mobile-inferior > button {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    max-width: 100%;
+    gap: 0.1rem;
+    padding: 0.2rem 0.1rem 0.14rem;
+    border-radius: calc(var(--raio-md, 10px) - 2px);
+    color: var(--cor-texto-suave);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    line-height: 1.15;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color 0.14s ease,
+      background-color 0.14s ease,
+      box-shadow 0.14s ease;
+  }
+
+  /*
+   * Rótulos curtos: nowrap sem ellipsis — cabem em 360–768px com
+   * tipografia ≥0.625rem (Mapa, Pesquisa, Rankings, Exclusivos, Favoritos).
+   */
+  .nav-mobile-inferior-rotulo {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  .nav-mobile-inferior-icone {
+    flex: none;
+    display: block;
+    opacity: 0.88;
+  }
+
+  /*
+   * Ativo: aria-current="page" + pílula + traço + peso (indicador além da
+   * cor, WCAG 1.4.1). Texto --cor-texto sobre superfície do tema (AA).
+   */
+  .nav-mobile-inferior > a[aria-current="page"] {
+    color: var(--cor-texto);
+    font-weight: 700;
+    background: color-mix(
+      in srgb,
+      var(--cor-acento) 16%,
+      var(--cor-superficie, var(--cor-painel)) 84%
+    );
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--cor-acento) 26%, transparent);
+  }
+
+  .nav-mobile-inferior > a[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: 0.08rem;
+    left: 50%;
+    width: 1.15rem;
+    height: 0.18rem;
+    border-radius: 999px;
+    background: var(--cor-acento);
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .nav-mobile-inferior > a[aria-current="page"] .nav-mobile-inferior-icone {
+    opacity: 1;
+  }
+
+  .nav-mobile-inferior > a:focus-visible,
+  .nav-mobile-inferior > button:focus-visible {
+    outline: 2px solid var(--cor-foco, var(--cor-acento));
+    outline-offset: 2px;
+    z-index: 1;
+  }
+
+  .nav-mobile-inferior .nav-favoritos-badge {
+    position: absolute;
+    top: 0.06rem;
+    right: max(0.04rem, 6%);
+    z-index: 2;
+    pointer-events: none;
+  }
+}
+
+/* Viewport 360px: rótulos curtos legíveis, sem truncar, sem overflow-x. */
+@media (max-width: 360px) {
+  .nav-mobile-inferior {
+    gap: 0.04rem;
+    padding-right: max(0.08rem, env(safe-area-inset-right, 0px));
+    padding-left: max(0.08rem, env(safe-area-inset-left, 0px));
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  .nav-mobile-inferior > a,
+  .nav-mobile-inferior > button {
+    min-width: 44px;
+    min-height: 44px;
+    gap: 0.06rem;
+    padding: 0.16rem 0.02rem 0.1rem;
+    /* ≥0.625rem: “Exclusivos” permanece legível sem truncar. */
+    font-size: 0.625rem;
+    letter-spacing: 0;
+  }
+
+  .nav-mobile-inferior-icone {
+    width: 20px;
+    height: 20px;
+  }
+
+  .nav-mobile-inferior > a[aria-current="page"]::before {
+    width: 1rem;
+    height: 0.16rem;
+    top: 0.06rem;
+  }
+}
+
+/* Tema escuro: pílula legível; tokens AA do design system. */
+:root[data-tema="escuro"] .nav-mobile-inferior > a,
+:root[data-tema="escuro"] .nav-mobile-inferior > button,
+html[data-tema="escuro"] .nav-mobile-inferior > a,
+html[data-tema="escuro"] .nav-mobile-inferior > button {
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"] .nav-mobile-inferior > a[aria-current="page"],
+html[data-tema="escuro"] .nav-mobile-inferior > a[aria-current="page"] {
+  color: var(--cor-texto);
+  background: color-mix(in srgb, var(--cor-acento) 26%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--cor-acento) 40%, transparent);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Voltar ao topo: discreto, acima da nav, fora da zona de toasts              */
+/* -------------------------------------------------------------------------- */
+
+.voltar-topo {
+  /* Desktop: pílula limpa; alvo ≥44×44; contraste AA (claro/escuro). */
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid
+    color-mix(in srgb, var(--cor-borda) 85%, var(--cor-texto) 8%);
+  border-radius: var(--raio-md, 10px);
+  background: color-mix(
+    in srgb,
+    var(--cor-painel) 92%,
+    var(--cor-superficie, var(--cor-fundo)) 8%
+  );
+  color: var(--cor-texto);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  /* Sombra leve: não compete com toast (z-index 50) nem nav (45). */
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--cor-sombra) 45%, transparent),
+    0 4px 14px color-mix(in srgb, var(--cor-sombra) 35%, transparent);
+  opacity: 0.94;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    opacity 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.voltar-topo:hover {
+  opacity: 1;
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda-forte, var(--cor-borda));
+}
+
+.voltar-topo:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+.voltar-topo-texto {
+  letter-spacing: 0.01em;
+}
+
+:root[data-tema="escuro"] .voltar-topo,
+html[data-tema="escuro"] .voltar-topo {
+  color: var(--cor-texto);
+  background: color-mix(
+    in srgb,
+    var(--cor-superficie) 92%,
+    var(--cor-painel, #0b1120) 8%
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--cor-borda-forte, var(--cor-borda)) 80%,
+    #94a3b8 20%
+  );
+}
+
+@media (max-width: 768px) {
+  /*
+   * Círculo compacto 36×36 só com ↑ — canto inferior direito, acima da
+   * nav + safe-area (+ 0.75rem). Opacidade sutil em repouso; :focus-visible
+   * e :hover voltam a 1. z-index 40: abaixo da nav (45) e toasts (50).
+   * Rótulo "Topo" some; aria-label/title ficam no botão.
+   */
+  .voltar-topo {
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.75rem
+    );
+    z-index: 40;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    max-width: 36px;
+    padding: 0;
+    gap: 0;
+    border-radius: 50%;
+    font-size: 0.95rem;
+    font-weight: 600;
+    /* Fundo translúcido: respeita claro/escuro sem cobrir o conteúdo. */
+    background: color-mix(in srgb, var(--cor-painel) 72%, transparent);
+    border-color: color-mix(in srgb, var(--cor-borda) 70%, transparent);
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--cor-sombra) 35%, transparent),
+      0 3px 10px color-mix(in srgb, var(--cor-sombra) 28%, transparent);
+    opacity: 0.82;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  /*
+   * Vence o bottom de mobile-polish.css (import dinâmico posterior) nas
+   * páginas internas, mantendo o FAB colado ao canto sem subir nos cartões.
+   */
+  html body.em-pagina .voltar-topo,
+  html body:has(#pagina-municipio:not([hidden])) .voltar-topo {
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.75rem
+    );
+  }
+
+  .voltar-topo:hover,
+  .voltar-topo:focus-visible {
+    opacity: 1;
+    background: color-mix(in srgb, var(--cor-painel) 86%, transparent);
+  }
+
+  .voltar-topo-icone {
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  /* Texto "Topo" só no desktop; mobile usa aria-label / title. */
+  .voltar-topo-texto {
+    display: none;
+  }
+
+  :root[data-tema="escuro"] .voltar-topo,
+  html[data-tema="escuro"] .voltar-topo {
+    background: color-mix(in srgb, var(--cor-superficie) 68%, transparent);
+    border-color: color-mix(
+      in srgb,
+      var(--cor-borda-forte, var(--cor-borda)) 65%,
+      transparent
+    );
+  }
+
+  :root[data-tema="escuro"] .voltar-topo:hover,
+  :root[data-tema="escuro"] .voltar-topo:focus-visible,
+  html[data-tema="escuro"] .voltar-topo:hover,
+  html[data-tema="escuro"] .voltar-topo:focus-visible {
+    background: color-mix(in srgb, var(--cor-superficie) 82%, transparent);
+  }
+
+  /*
+   * Respiro inferior (vence mobile-polish ≤640px via html body…): o último
+   * bloco das páginas internas não fica preso atrás do FAB 36×36.
+   */
+  html body.em-pagina .pagina,
+  html body.em-pagina #pagina-municipio,
+  html body:has(#pagina-municipio:not([hidden])) #pagina-municipio {
+    padding-bottom: calc(
+      2rem + 36px + var(--altura-nav-mobile, 58px) +
+        env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  /*
+   * Toasts centrados: reserva a faixa direita do FAB circular.
+   */
+  .qc-toast-regiao {
+    padding-inline-end: calc(3rem + env(safe-area-inset-right, 0px));
+    box-sizing: border-box;
+  }
+}
+
+/* Telefone estreito (≤640px): reforça canto + respiro do FAB 36×36. */
+@media (max-width: 640px) {
+  .voltar-topo {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    max-width: 36px;
+  }
+
+  html body.em-pagina .voltar-topo,
+  html body:has(#pagina-municipio:not([hidden])) .voltar-topo {
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.75rem
+    );
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    max-width: 36px;
+  }
+
+  html body.em-pagina .pagina,
+  html body.em-pagina #pagina-municipio,
+  html body:has(#pagina-municipio:not([hidden])) #pagina-municipio {
+    padding-bottom: calc(
+      2rem + 36px + var(--altura-nav-mobile, 58px) +
+        env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
+@media (max-width: 360px) {
+  html body.em-pagina .voltar-topo,
+  html body:has(#pagina-municipio:not([hidden])) .voltar-topo {
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.75rem
+    );
+  }
+
+  .qc-toast-regiao {
+    padding-inline-end: calc(2.85rem + env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-mobile-inferior > a,
+  .nav-mobile-inferior > button,
+  .voltar-topo {
+    transition: none !important;
+  }
+
+  .nav-mobile-inferior > a:active,
+  .nav-mobile-inferior > button:active {
+    transform: none;
+  }
+}
+
+@media print {
+  .nav-mobile-inferior,
+  .voltar-topo,
+  .progresso-leitura {
+    display: none !important;
+  }
+}

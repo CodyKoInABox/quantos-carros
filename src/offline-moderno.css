@@ -1,0 +1,350 @@
+/**
+ * Polimento visual do banner offline e dos estados de erro de rede.
+ * Importado por offline-banner.ts / erro-rede.ts — sem editar style.css.
+ */
+
+/* ─── Banner offline: contraste, indicador e folga da nav mobile ─────────── */
+
+.qc-offline-banner {
+  --qc-offline-indicador: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #475569) 78%,
+    var(--cor-negativo, #b42318) 22%
+  );
+  gap: 0.4rem 0.6rem;
+  padding: 0.45rem 0.35rem 0.45rem 0.85rem;
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda, #d0d7de) 55%,
+    var(--cor-texto, #0f172a) 12%
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-painel, rgba(255, 255, 255, 0.97)) 88%,
+    var(--cor-superficie, #ffffff) 12%
+  );
+  color: var(--cor-texto, #0f172a);
+  box-shadow:
+    0 1px 2px
+      color-mix(
+        in oklab,
+        var(--cor-sombra, rgba(15, 23, 42, 0.08)) 80%,
+        transparent
+      ),
+    0 12px 32px
+      color-mix(
+        in oklab,
+        var(--cor-sombra-forte, rgba(15, 23, 42, 0.12)) 55%,
+        transparent
+      );
+  letter-spacing: -0.01em;
+}
+
+.qc-offline-banner::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--qc-offline-indicador);
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--qc-offline-indicador) 22%, transparent);
+}
+
+.qc-offline-banner--online {
+  --qc-offline-indicador: var(--cor-positivo, #1a7f37);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-positivo, #1a7f37) 42%,
+    var(--cor-borda, #d0d7de) 58%
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-positivo, #1a7f37) 8%,
+    var(--cor-painel, rgba(255, 255, 255, 0.97))
+  );
+}
+
+.qc-offline-banner-texto {
+  color: var(--cor-texto, #0f172a);
+  font-weight: 600;
+}
+
+.qc-offline-banner-fechar {
+  color: var(--cor-texto-suave, #475569);
+}
+
+.qc-offline-banner-fechar:hover {
+  color: var(--cor-texto, #0f172a);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #f1f5f9) 78%,
+    transparent
+  );
+}
+
+:root[data-tema="escuro"] .qc-offline-banner {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda, rgba(255, 255, 255, 0.08)) 70%,
+    #94a3b8 30%
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-painel, rgba(17, 24, 39, 0.96)) 90%,
+    #0b1120 10%
+  );
+  color: var(--cor-texto, #f1f5f9);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 14px 36px rgba(0, 0, 0, 0.42);
+}
+
+:root[data-tema="escuro"] .qc-offline-banner--online {
+  background: color-mix(
+    in oklab,
+    var(--cor-positivo, #4ade80) 14%,
+    var(--cor-painel, rgba(17, 24, 39, 0.96))
+  );
+  border-color: color-mix(
+    in oklab,
+    var(--cor-positivo, #4ade80) 48%,
+    var(--cor-borda, rgba(255, 255, 255, 0.08))
+  );
+}
+
+:root[data-tema="escuro"] .qc-offline-banner-texto {
+  color: var(--cor-texto, #f1f5f9);
+}
+
+:root[data-tema="escuro"] .qc-offline-banner-fechar {
+  color: var(--cor-texto-suave, #94a3b8);
+}
+
+:root[data-tema="escuro"] .qc-offline-banner-fechar:hover {
+  color: var(--cor-texto, #f1f5f9);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #1e293b) 80%,
+    transparent
+  );
+}
+
+/* Mobile: acima da barra inferior, sem cobrir controles. */
+@media (max-width: 768px) {
+  .qc-offline-banner {
+    --qc-pwa-folga-base: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.95rem
+    );
+    max-width: min(26rem, calc(100vw - 1.1rem));
+    padding: 0.4rem 0.25rem 0.4rem 0.75rem;
+    font-size: 0.84rem;
+  }
+
+  .qc-offline-banner-texto {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    line-height: 1.35;
+  }
+}
+
+@media (max-width: 360px) {
+  .qc-offline-banner {
+    max-width: calc(100vw - 0.85rem);
+    gap: 0.3rem 0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-offline-banner::before {
+    box-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .qc-offline-banner::before {
+    background: CanvasText;
+    box-shadow: none;
+  }
+}
+
+/* ─── Estado de erro de rede + “Tentar novamente” ────────────────────────── */
+
+.erro-rede {
+  position: relative;
+  gap: 0.65rem;
+  max-width: 28rem;
+  margin: 1rem 0;
+  padding: 1.15rem 1.2rem 1.2rem;
+  border: 1px solid
+    color-mix(
+      in oklab,
+      var(--cor-borda, #d0d7de) 78%,
+      var(--cor-negativo, #b42318) 22%
+    );
+  border-radius: var(--raio-lg, 14px);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #ffffff) 86%,
+    var(--cor-fundo, #f8fafc) 14%
+  );
+  box-shadow: var(--ds-card-sombra, 0 1px 2px rgba(15, 23, 42, 0.04));
+}
+
+.erro-rede::before {
+  content: "";
+  display: block;
+  width: 2.35rem;
+  height: 0.28rem;
+  border-radius: 999px;
+  background: color-mix(
+    in oklab,
+    var(--cor-negativo, #b42318) 55%,
+    transparent
+  );
+}
+
+.erro-rede-mensagem {
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  color: var(--cor-texto, #0f172a);
+}
+
+.erro-rede-detalhe {
+  max-width: 38ch;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--cor-texto-suave, #475569);
+}
+
+.erro-rede-retry {
+  align-self: flex-start;
+  min-height: 44px;
+  min-width: 44px;
+  margin-top: 0.15rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid
+    color-mix(
+      in oklab,
+      var(--cor-acento, #2171b5) 55%,
+      var(--cor-borda-forte, #afb8c1)
+    );
+  border-radius: var(--raio-md, 10px);
+  background: var(--cor-acento, #2171b5);
+  color: var(--cor-sobre-acento, #ffffff);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    filter 0.16s ease;
+}
+
+.erro-rede-retry:hover {
+  filter: none;
+  background: color-mix(in oklab, var(--cor-acento, #2171b5) 88%, #0f172a 12%);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #2171b5) 70%,
+    #0f172a 30%
+  );
+}
+
+.erro-rede-retry:focus-visible {
+  outline: 2px solid var(--cor-foco, #d9480f);
+  outline-offset: 2px;
+}
+
+.erro-rede-retry:disabled,
+.erro-rede-retry[aria-busy="true"] {
+  opacity: 0.72;
+  cursor: progress;
+}
+
+:root[data-tema="escuro"] .erro-rede {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda, rgba(255, 255, 255, 0.08)) 65%,
+    var(--cor-negativo, #f87171) 35%
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-negativo, #f87171) 8%,
+    var(--cor-superficie, #111827)
+  );
+  box-shadow: var(--ds-card-sombra, 0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+:root[data-tema="escuro"] .erro-rede::before {
+  background: color-mix(
+    in oklab,
+    var(--cor-negativo, #f87171) 65%,
+    transparent
+  );
+}
+
+:root[data-tema="escuro"] .erro-rede-mensagem {
+  color: var(--cor-texto, #f1f5f9);
+}
+
+:root[data-tema="escuro"] .erro-rede-detalhe {
+  color: var(--cor-texto-suave, #94a3b8);
+}
+
+:root[data-tema="escuro"] .erro-rede-retry {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #2563eb) 60%,
+    rgba(255, 255, 255, 0.2)
+  );
+}
+
+@media (max-width: 360px) {
+  .erro-rede {
+    width: 100%;
+    max-width: 100%;
+    padding: 1rem 0.95rem 1.05rem;
+  }
+
+  .erro-rede-retry {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erro-rede-retry {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .erro-rede {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  .erro-rede::before {
+    background: CanvasText;
+  }
+
+  .erro-rede-retry {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+}
+
+@media print {
+  .erro-rede-retry {
+    display: none !important;
+  }
+}

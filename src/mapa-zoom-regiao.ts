@@ -1,12 +1,14 @@
 /**
  * Atalhos rápidos de enquadramento/zoom por grande região no mapa (#/).
- * Lista pura + HTML leve; o enquadramento real usa a malha via `definirFoco`
- * / `caixaDoFoco` (as caixas estáticas validam e documentam os bounds).
+ * Lista pura + HTML leve com divulgação progressiva; o enquadramento real
+ * usa a malha via `definirFoco` / `caixaDoFoco` (caixas estáticas validam
+ * e documentam os bounds). Estilos: `mapa-zoom-moderno.css`.
  */
 
 import type { Caixa, Foco } from "./foco-mapa";
 import { escaparHtml } from "./html";
 import { duracaoEnquadramento } from "./mapa-estado";
+import "./mapa-zoom-moderno.css";
 import { REGIOES } from "./regiao-estado-base";
 
 /** Ids das pílulas: Brasil + as 5 grandes regiões do IBGE. */
@@ -69,9 +71,50 @@ export const OPCOES_ZOOM_REGIAO: readonly OpcaoZoomRegiao[] = [
 const IDS_ZOOM = new Set<string>(OPCOES_ZOOM_REGIAO.map((o) => o.id));
 const SLUGS_REGIAO = new Set(REGIOES.map((r) => r.slug));
 
+/**
+ * Primárias sempre visíveis (Brasil + macrorregiões mais consultadas).
+ * Norte e Centro-Oeste ficam sob “Mais regiões”.
+ */
+export const IDS_ZOOM_REGIAO_PRIMARIAS: readonly IdZoomRegiao[] = [
+  "brasil",
+  "sudeste",
+  "nordeste",
+  "sul",
+];
+
+/** Rótulo do grupo e do disclosure (pt-BR). */
+export const ROTULO_GRUPO_ZOOM_REGIAO = "Zoom rápido por região";
+export const ROTULO_MAIS_REGIOES = "Mais regiões";
+
 /** True se o id é uma das 6 opções. */
 export function ehIdZoomRegiao(id: string): id is IdZoomRegiao {
   return IDS_ZOOM.has(id);
+}
+
+/** aria-label claro da pílula (pt-BR). */
+export function ariaLabelZoomRegiao(opcao: OpcaoZoomRegiao): string {
+  if (opcao.id === "brasil") return "Enquadrar o Brasil todo";
+  return `Enquadrar a região ${opcao.rotulo}`;
+}
+
+/**
+ * Parte opções em faixa principal + extras (divulgação progressiva).
+ * Ordem das primárias segue `IDS_ZOOM_REGIAO_PRIMARIAS`; extras na ordem
+ * de `OPCOES_ZOOM_REGIAO`.
+ */
+export function partirZoomRegiao(
+  opcoes: readonly OpcaoZoomRegiao[] = OPCOES_ZOOM_REGIAO,
+  primarias: readonly IdZoomRegiao[] = IDS_ZOOM_REGIAO_PRIMARIAS,
+): { primarias: OpcaoZoomRegiao[]; extras: OpcaoZoomRegiao[] } {
+  const setPrim = new Set<string>(primarias);
+  const porId = new Map(opcoes.map((o) => [o.id, o]));
+  const prim: OpcaoZoomRegiao[] = [];
+  for (const id of primarias) {
+    const o = porId.get(id);
+    if (o) prim.push(o);
+  }
+  const extras = opcoes.filter((o) => !setPrim.has(o.id));
+  return { primarias: prim, extras };
 }
 
 /** Opção pelo id, ou undefined. */
@@ -145,27 +188,51 @@ export function htmlPilulaZoomRegiao(
   ativo: IdZoomRegiao | null,
 ): string {
   const pressed = opcao.id === ativo ? "true" : "false";
+  const aria = escaparHtml(ariaLabelZoomRegiao(opcao));
   return (
     `<button type="button" class="mapa-zoom-regiao-pilula" ` +
     `data-zoom-regiao="${escaparHtml(opcao.id)}" ` +
+    `aria-label="${aria}" ` +
     `aria-pressed="${pressed}">` +
     `${escaparHtml(opcao.rotulo)}</button>`
   );
 }
 
+/** True se o ativo está entre as extras (abre o `<details>`). */
+export function ativoZoomRegiaoNasExtras(
+  ativo: IdZoomRegiao | null,
+  extras: readonly OpcaoZoomRegiao[],
+): boolean {
+  if (!ativo) return false;
+  return extras.some((o) => o.id === ativo);
+}
+
 /** Conteúdo completo da faixa `#mapa-zoom-regiao`. */
 export function htmlZoomRegiao(ativo: IdZoomRegiao | null = "brasil"): string {
+  const { primarias, extras } = partirZoomRegiao();
+  const partes = primarias.map((o) => htmlPilulaZoomRegiao(o, ativo));
+  if (extras.length > 0) {
+    const aberto = ativoZoomRegiaoNasExtras(ativo, extras) ? " open" : "";
+    partes.push(
+      `<details class="mapa-zoom-regiao-mais"${aberto}>` +
+        `<summary>${escaparHtml(ROTULO_MAIS_REGIOES)}</summary>` +
+        `<div class="mapa-zoom-regiao-mais-corpo" role="group" ` +
+        `aria-label="${escaparHtml(ROTULO_MAIS_REGIOES)}">` +
+        extras.map((o) => htmlPilulaZoomRegiao(o, ativo)).join("") +
+        `</div></details>`,
+    );
+  }
   return (
-    '<div class="mapa-zoom-regiao-faixa" role="group" ' +
-    'aria-label="Zoom rápido por região">' +
-    OPCOES_ZOOM_REGIAO.map((o) => htmlPilulaZoomRegiao(o, ativo)).join("") +
+    `<div class="mapa-zoom-regiao-faixa" role="group" ` +
+    `aria-label="${escaparHtml(ROTULO_GRUPO_ZOOM_REGIAO)}">` +
+    partes.join("") +
     "</div>"
   );
 }
 
 /** Controle devolvido por `montarZoomRegiaoUi`. */
 export interface ControleZoomRegiaoUi {
-  /** Reaplica `aria-pressed` nas pílulas. */
+  /** Reaplica `aria-pressed` nas pílulas e abre extras se preciso. */
   sincronizarAtivo(): void;
 }
 
@@ -191,11 +258,22 @@ export function montarZoomRegiaoUi(
         btn.dataset.zoomRegiao === ativo ? "true" : "false",
       );
     }
+    const details = raiz.querySelector<HTMLDetailsElement>(
+      ".mapa-zoom-regiao-mais",
+    );
+    if (details) {
+      const extras = [
+        ...details.querySelectorAll<HTMLButtonElement>("[data-zoom-regiao]"),
+      ].map((b) => b.dataset.zoomRegiao ?? "");
+      if (ativo && extras.includes(ativo)) details.open = true;
+    }
   }
 
   raiz.addEventListener("click", (ev) => {
     const alvo = ev.target as Element | null;
     if (!alvo || typeof alvo.closest !== "function") return;
+    // Clique no summary só abre/fecha o disclosure — não escolhe região.
+    if (alvo.closest("summary")) return;
     const btn = alvo.closest<HTMLButtonElement>("[data-zoom-regiao]");
     if (!btn || !raiz.contains(btn)) return;
     const id = btn.dataset.zoomRegiao ?? "";

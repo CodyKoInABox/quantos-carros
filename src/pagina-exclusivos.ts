@@ -21,7 +21,11 @@ import {
   limparFiltrosExclusivosPreservandoAba,
   temFiltrosListagemExclusivosAtivos,
 } from "./exclusivos-filtros";
+import "./exclusivos-celula-moderno.css";
+import "./exclusivos-mobile-moderno.css";
 import "./exclusivos-moderno.css";
+import "./mais-acoes-menu-moderno.css";
+import { htmlCheckboxComModelo } from "./filtro-modelo";
 import {
   CATALOGO_EXCLUSIVOS,
   ESTADO_EXCLUSIVOS_PADRAO,
@@ -88,6 +92,7 @@ import {
   type ItemModeloExclusivo,
   type MarcaExclusiva,
   type PaisExclusivo,
+  type TipoExclusivo,
   badgeRaridadeExclusivos,
 } from "./exclusivos";
 import { ligarCartaoImagem } from "./cartao-imagem-botao";
@@ -172,7 +177,17 @@ import {
   type EstadoOrdemEstadosExclusivos,
   type RegiaoExclusivosGeo,
 } from "./exclusivos-geo";
-import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
+import { formatarPctConcentracao } from "./exclusivos-raridade";
+import {
+  ligarFiltroRankingCidadesExclusivos,
+  montarSecaoRankingCidadesExclusivos,
+} from "./exclusivos-cidades-ranking";
+import {
+  formatarDecimal,
+  formatarInteiro,
+  formatarMes,
+  formatarPct,
+} from "./format";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
@@ -180,15 +195,13 @@ import { botaoImprimir } from "./imprimir";
 import { comportamentoScrollSuave } from "./movimento";
 import { agruparAnos, carregarIndice, carregarMarca, resumirAnos } from "./mm";
 import type { ArquivoMarca, Histograma, IndiceMM } from "./mm";
-import { linkMapa } from "./link-mapa";
 import { anos, pct } from "./municipio-mm";
 import {
   hashEstado,
   hashMarca,
   hashModelo,
+  hashMunicipio,
   hashRegiao,
-  hashRanking,
-  HASH_EXCLUSIVOS,
   HASH_PESQUISA,
 } from "./rotas";
 import { linkMapaVeiculo } from "./selecao";
@@ -196,6 +209,283 @@ import { renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
 
 let renderAtual = 0;
+
+/** Home canônica para a trilha (`Início › …`). */
+export const HASH_INICIO_EXCLUSIVOS = "#/";
+
+/** `aria-label` da trilha / faixa de escopo. */
+export const ARIA_ESCOPO_EXCLUSIVOS = "Escopo ativo";
+
+/** Ranking nacional de marcas de carros exclusivos (`?exclusivas=carros`). */
+export const HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS =
+  "#/ranking?tipo=marcas&exclusivas=carros";
+
+/** Ranking nacional de modelos de carros exclusivos. */
+export const HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS =
+  "#/ranking?tipo=modelos&exclusivas=carros";
+
+/** Ranking nacional de marcas de motos exclusivas (`?exclusivas=motos`). */
+export const HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS =
+  "#/ranking?tipo=marcas&exclusivas=motos";
+
+/** Ranking nacional de modelos de motos exclusivas. */
+export const HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS =
+  "#/ranking?tipo=modelos&exclusivas=motos";
+
+/** Id estável da faixa de descoberta em `#/exclusivos`. */
+export const ID_EXC_DESCOBERTA = "exc-descoberta-atalhos";
+
+/** `aria-label` da faixa Explorar (carros ≠ motos). */
+export const ARIA_DESCOBERTA_EXCLUSIVOS_CARROS =
+  "Rankings completos de carros exclusivos";
+export const ARIA_DESCOBERTA_EXCLUSIVOS_MOTOS =
+  "Rankings completos de motos exclusivas";
+
+/** Item da faixa de descoberta (marcas / modelos do grupo ativo). */
+export interface AtalhoDescobertaExclusivos {
+  href: string;
+  rotulo: string;
+}
+
+/** Contexto de rótulos territoriais (cidade / UF / região). */
+export type CtxLugarExclusivos = {
+  nomeCidade: string | null;
+  ufCidade: string | null;
+  nomeRegiao: string | null;
+};
+
+/** Há recorte territorial ativo (`?cidade=` / `?uf=` / `?regiao=`). */
+export function temRecorteTerritorialExclusivos(
+  estado: EstadoExclusivos,
+): boolean {
+  return (
+    estado.cidade.trim() !== "" ||
+    estado.uf.trim() !== "" ||
+    estado.regiao.trim() !== ""
+  );
+}
+
+/**
+ * Limpa só o recorte territorial, preservando a aba carros/motos e demais
+ * filtros (busca, país, raridade…).
+ */
+export function limparTerritorioExclusivosPreservandoCategoria(
+  estado: EstadoExclusivos,
+): EstadoExclusivos {
+  return { ...estado, cidade: "", uf: "", regiao: "" };
+}
+
+/** Rótulo curto da categoria ativa (carros ≠ motos). */
+export function rotuloCategoriaExclusivos(
+  categoria: CategoriaExclusivos | "todas",
+): string {
+  return ehCategoriaMoto(categoria) ? "Motos exclusivas" : "Carros exclusivos";
+}
+
+/**
+ * Rótulo do território ativo: `Curitiba (PR)`, `São Paulo (SP)`, `Região Sul`.
+ * Prioridade: cidade › UF › região.
+ */
+export function rotuloTerritorioExclusivos(
+  estado: EstadoExclusivos,
+  ctx: CtxLugarExclusivos,
+  nomesUf: Readonly<Record<string, string>> = {},
+): string | null {
+  const cidade = estado.cidade.trim();
+  if (cidade) {
+    const nome = (ctx.nomeCidade ?? "").trim();
+    const uf = (ctx.ufCidade ?? "").trim().toUpperCase();
+    if (nome && uf) return `${nome} (${uf})`;
+    if (nome) return nome;
+    return cidade;
+  }
+  const uf = estado.uf.trim().toUpperCase();
+  if (uf) {
+    const nome = (nomesUf[uf] ?? "").trim();
+    return nome ? `${nome} (${uf})` : uf;
+  }
+  const regiao = estado.regiao.trim().toLowerCase();
+  if (regiao) {
+    const nome =
+      (ctx.nomeRegiao ?? "").trim() ||
+      REGIOES.find((r) => r.slug === regiao)?.nome ||
+      regiao;
+    return nome.toLowerCase().startsWith("região") ? nome : `Região ${nome}`;
+  }
+  return null;
+}
+
+/**
+ * Hash da página completa do território (`#/municipio/:cod/exclusivos`,
+ * `#/estado/:uf/exclusivos` ou `#/regiao/:slug/exclusivos`). `null` no
+ * escopo nacional. Abre direto na seção de exclusivos da ficha.
+ */
+export function hrefTerritorioExclusivos(
+  estado: EstadoExclusivos,
+  ctx: CtxLugarExclusivos = {
+    nomeCidade: null,
+    ufCidade: null,
+    nomeRegiao: null,
+  },
+): string | null {
+  const cidade = estado.cidade.trim();
+  if (cidade && ehCodigoIbgeMunicipio(cidade)) {
+    return hashMunicipio(cidade, ctx.nomeCidade ?? undefined, "exclusivos");
+  }
+  if (cidade) return null;
+  const uf = estado.uf.trim().toUpperCase();
+  if (uf) return hashEstado(uf, "exclusivos");
+  const regiao = estado.regiao.trim().toLowerCase();
+  if (regiao) return hashRegiao(regiao, "exclusivos");
+  return null;
+}
+
+/** Hash de `#/exclusivos` na mesma aba, sem filtro territorial. */
+export function hashExclusivosBrasilPreservandoCategoria(
+  estado: EstadoExclusivos,
+): string {
+  return hashExclusivosEstado(
+    limparTerritorioExclusivosPreservandoCategoria(estado),
+  );
+}
+
+/**
+ * Hash do ranking MM de marcas/modelos exclusivos do grupo (carros ≠ motos).
+ * Usa `exclusivas=carros|motos` (nunca mistura os dois).
+ */
+export function hashRankingExclusivas(
+  tipo: "marcas" | "modelos",
+  exclusivas: TipoExclusivo,
+): string {
+  return `#/ranking?tipo=${tipo}&exclusivas=${exclusivas}`;
+}
+
+/**
+ * Atalhos de descoberta para a aba ativa: só carros ou só motos.
+ * Ordem fixa — ranking completo de marcas, depois de modelos.
+ */
+export function atalhosDescobertaExclusivos(
+  categoria: CategoriaExclusivos | "todas",
+): readonly AtalhoDescobertaExclusivos[] {
+  const grupo = tipoExclusivoDaCategoria(categoria);
+  if (grupo === "motos") {
+    return [
+      {
+        href: HASH_RANKING_MARCAS_MOTOS_EXCLUSIVAS,
+        rotulo: "Ranking completo de marcas",
+      },
+      {
+        href: HASH_RANKING_MODELOS_MOTOS_EXCLUSIVAS,
+        rotulo: "Ranking completo de modelos",
+      },
+    ];
+  }
+  return [
+    {
+      href: HASH_RANKING_MARCAS_CARROS_EXCLUSIVOS,
+      rotulo: "Ranking completo de marcas",
+    },
+    {
+      href: HASH_RANKING_MODELOS_CARROS_EXCLUSIVOS,
+      rotulo: "Ranking completo de modelos",
+    },
+  ];
+}
+
+/**
+ * Faixa enxuta Explorar: rankings completos de marcas e modelos do grupo
+ * ativo (carros exclusivos ≠ motos exclusivas). Sem empilhar blocos.
+ */
+export function htmlDescobertaExclusivos(
+  categoria: CategoriaExclusivos | "todas",
+): string {
+  const grupo = tipoExclusivoDaCategoria(categoria);
+  const aria =
+    grupo === "motos"
+      ? ARIA_DESCOBERTA_EXCLUSIVOS_MOTOS
+      : ARIA_DESCOBERTA_EXCLUSIVOS_CARROS;
+  const itens = atalhosDescobertaExclusivos(categoria);
+  const links = itens
+    .map((a, i) => {
+      const link =
+        `<a class="exc-descoberta-atalho" href="${esc(a.href)}">` +
+        `${esc(a.rotulo)}</a>`;
+      if (i >= itens.length - 1) return link;
+      return (
+        link + ` <span class="exc-descoberta-sep" aria-hidden="true">·</span> `
+      );
+    })
+    .join("");
+  return (
+    `<nav class="exc-descoberta" id="${ID_EXC_DESCOBERTA}" ` +
+    `aria-label="${esc(aria)}">` +
+    `<span class="exc-descoberta-rotulo">Explorar</span>` +
+    `<span class="exc-descoberta-links">${links}</span>` +
+    `</nav>`
+  );
+}
+
+/**
+ * Trilha discreta (Brasil) ou faixa de escopo territorial: categoria,
+ * recorte, link para a página do território e 1 clique “Brasil inteiro”
+ * (preserva carros vs motos). Sem caixas pesadas.
+ */
+export function htmlEscopoExclusivos(
+  estado: EstadoExclusivos,
+  ctx: CtxLugarExclusivos,
+  nomesUf: Readonly<Record<string, string>> = {},
+): string {
+  const rotuloCat = rotuloCategoriaExclusivos(estado.categoria);
+  const hrefCat = hashExclusivos(estado.categoria);
+  const territorio = rotuloTerritorioExclusivos(estado, ctx, nomesUf);
+  const hrefTerritorio = hrefTerritorioExclusivos(estado, ctx);
+  const hrefBrasil = hashExclusivosBrasilPreservandoCategoria(estado);
+
+  if (!territorio) {
+    return (
+      `<nav class="lug-migalhas exc-migalhas exc-escopo" aria-label="${ARIA_ESCOPO_EXCLUSIVOS}">` +
+      `<a href="${esc(HASH_INICIO_EXCLUSIVOS)}">Início</a>` +
+      `<span aria-hidden="true"> › </span>` +
+      `<span aria-current="page">${esc(rotuloCat)}</span>` +
+      `</nav>`
+    );
+  }
+
+  const linkTerritorio = hrefTerritorio
+    ? `<a class="exc-escopo-territorio" href="${esc(hrefTerritorio)}">${esc(
+        territorio,
+      )}</a>`
+    : `<span class="exc-escopo-territorio">${esc(territorio)}</span>`;
+  const verPagina = hrefTerritorio
+    ? `<a class="exc-escopo-abrir" href="${esc(hrefTerritorio)}">` +
+      `Abrir página</a>`
+    : "";
+
+  return (
+    `<div class="exc-escopo exc-escopo--territorio" aria-label="${ARIA_ESCOPO_EXCLUSIVOS}">` +
+    `<nav class="lug-migalhas exc-migalhas" aria-label="Você está em">` +
+    `<a href="${esc(HASH_INICIO_EXCLUSIVOS)}">Início</a>` +
+    `<span aria-hidden="true"> › </span>` +
+    `<a href="${esc(hrefCat)}">${esc(rotuloCat)}</a>` +
+    `<span aria-hidden="true"> › </span>` +
+    `<span aria-current="page">${esc(territorio)}</span>` +
+    `</nav>` +
+    `<p class="exc-escopo-meta">` +
+    `<span class="exc-escopo-recorte">` +
+    `Vendo <strong>${esc(rotuloCat)}</strong> em ${linkTerritorio}` +
+    `</span>` +
+    (verPagina
+      ? `<span class="exc-escopo-sep" aria-hidden="true">·</span>${verPagina}`
+      : "") +
+    `<span class="exc-escopo-sep" aria-hidden="true">·</span>` +
+    `<button type="button" class="exc-escopo-brasil" data-exc-brasil ` +
+    `data-exc-brasil-href="${esc(hrefBrasil)}" ` +
+    `aria-label="Voltar ao Brasil inteiro (manter ${esc(rotuloCat)})">` +
+    `Brasil inteiro</button>` +
+    `</p>` +
+    `</div>`
+  );
+}
 
 /** Desabilita CSV / Copiar resumo / Cartão PNG quando o recorte zera as marcas. */
 function atualizarBotoesExportacaoExclusivos(
@@ -225,36 +515,15 @@ type ModoGeo = "total" | "por100mil";
 type ModoComposicaoExc = "categoria" | "pais";
 let modoComposicaoExc: ModoComposicaoExc = "categoria";
 
-const pct1 = new Intl.NumberFormat("pt-BR", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
-const pctComp = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
-function formatarPctComp(p: number): string {
-  return `${pctComp.format(p)}%`;
+/** Participação 0–100 na barra de composição (reusa `formatarPct`). */
+export function formatarPctComp(p: number): string {
+  return formatarPct(p, 1);
 }
 
 const IDS_CATEGORIA_EXC = new Set<string>(CATALOGO_EXCLUSIVOS.map((c) => c.id));
 
-function navegacao(): string {
-  return (
-    `<nav class="lug-migalhas exc-migalhas" aria-label="Você está em">` +
-    `<a href="${esc(linkMapa())}" data-voltar>Mapa</a>` +
-    `<span aria-hidden="true"> › </span>` +
-    `<a href="${esc(hashRanking(null))}">Rankings</a>` +
-    `<span aria-hidden="true"> › </span>` +
-    `<span aria-current="page">Exclusivos</span></nav>`
-  );
-}
-
 function tituloExclusivos(categoria: CategoriaExclusivos | "todas"): string {
-  return ehCategoriaMoto(categoria) ? "Motos exclusivas" : "Carros exclusivos";
+  return rotuloCategoriaExclusivos(categoria);
 }
 
 function subtituloExclusivos(categoria: CategoriaExclusivos | "todas"): string {
@@ -263,17 +532,26 @@ function subtituloExclusivos(categoria: CategoriaExclusivos | "todas"): string {
     : "Superesportivos, alto luxo, ícones e elétricos exclusivos registrados no RENAVAM";
 }
 
-function abasExclusivos(categoria: CategoriaExclusivos | "todas"): string {
-  const tipo = tipoExclusivoDaCategoria(categoria);
+/**
+ * Seletor Carros | Motos: preserva o recorte territorial ativo ao alternar,
+ * sem misturar totais entre as abas.
+ */
+function abasExclusivos(estado: EstadoExclusivos): string {
+  const tipo = tipoExclusivoDaCategoria(estado.categoria);
   const aba = (chave: "carros" | "motos", href: string, texto: string) =>
     `<a class="aba-ranking exc-tipo-seg-item${chave === tipo ? " aba-ativa" : ""}" href="${esc(href)}"` +
     (chave === tipo ? ' aria-current="page"' : "") +
     ` role="tab"${chave === tipo ? ' aria-selected="true"' : ' aria-selected="false"'}>` +
     `${esc(texto)}</a>`;
+  const hrefCarros = hashExclusivosEstado({ ...estado, categoria: "todas" });
+  const hrefMotos = hashExclusivosEstado({
+    ...estado,
+    categoria: "motos-exclusivas",
+  });
   return (
     `<nav class="abas-ranking abas-exclusivos exc-tipo-seg" role="tablist" aria-label="Tipo de exclusivos">` +
-    aba("carros", hashExclusivos("todas"), "Carros exclusivos") +
-    aba("motos", hashExclusivos("motos-exclusivas"), "Motos exclusivas") +
+    aba("carros", hrefCarros, "Carros exclusivos") +
+    aba("motos", hrefMotos, "Motos exclusivas") +
     `</nav>`
   );
 }
@@ -731,9 +1009,10 @@ function controles(
     `<label class="rm-favoritas"><input type="checkbox" id="exc-raras"` +
     (estado.raras ? " checked" : "") +
     ` /> Só raridades (&lt; ${LIMIAR_RARIDADE})${esc(contagem)}</label>` +
-    `<label class="rm-favoritas"><input type="checkbox" id="exc-com-modelo"` +
-    (estado.comModelo ? " checked" : "") +
-    ` /> Ignorar &quot;Sem modelo informado&quot;</label>` +
+    htmlCheckboxComModelo({
+      id: "exc-com-modelo",
+      checked: estado.comModelo,
+    }) +
     `</div></div></div>`
   );
 }
@@ -805,6 +1084,53 @@ function listaTopModelos(marca: MarcaExclusiva): string {
   );
 }
 
+/**
+ * Célula de marca/modelo na tabela de `#/exclusivos`:
+ * link principal limpo + selos compactos; modelos e “Ver no mapa”
+ * sob divulgação progressiva (sem empilhar “Ver marca” duplicado).
+ */
+export function htmlCelulaMarcaExclusiva(
+  marca: MarcaExclusiva,
+  comModelo: boolean,
+): string {
+  const mapa = linkMapaVeiculo(window.location.pathname, marca.slug);
+  const raroBadge = badgeRaridadeExclusivos(marca.total);
+  const selo = raroBadge
+    ? `<span class="exc-badge-raridade exc-badge-raridade--${raroBadge.nivel}">${esc(raroBadge.rotulo)}</span>`
+    : marca.raridade
+      ? `<span class="exc-selo">Raridade</span>`
+      : "";
+  const pegada =
+    marca.qtdCidades != null && marca.qtdUfs != null
+      ? `<span class="exc-badge-geo">Em ${esc(formatarInteiro(marca.qtdCidades))} ${marca.qtdCidades === 1 ? "cidade" : "cidades"} · ${esc(formatarInteiro(marca.qtdUfs))} ${marca.qtdUfs === 1 ? "UF" : "UFs"}</span>`
+      : "";
+  const local =
+    marca.totalLocal != null && marca.totalLocal > 0
+      ? `<span class="exc-badge-geo exc-badge-local">${esc(formatarInteiro(marca.totalLocal))} ${marca.totalLocal === 1 ? "unidade" : "unidades"} nesta cidade</span>`
+      : "";
+  const selos = [selo, pegada, local].filter(Boolean).join("");
+  const hrefMarca = hashMarca(marca.slug, { comModelo });
+  const top = listaTopModelos(marca);
+  const resumoMais = top ? "Modelos e mapa" : "Ver no mapa";
+  return (
+    `<div class="exc-celula-marca">` +
+    `<div class="exc-celula-marca-principal">` +
+    `<a href="${esc(hrefMarca)}" class="exc-nome-link">${esc(marca.nome)}</a>` +
+    (selos ? `<span class="exc-celula-marca-selos">${selos}</span>` : "") +
+    `</div>` +
+    `<details class="exc-celula-marca-mais">` +
+    `<summary class="exc-celula-marca-mais-resumo">${esc(resumoMais)}</summary>` +
+    `<div class="exc-celula-marca-mais-corpo">` +
+    (top ? top : "") +
+    `<p class="exc-acoes">` +
+    `<a class="exc-celula-marca-mapa" href="${esc(mapa)}">Ver no mapa</a>` +
+    `</p>` +
+    `</div>` +
+    `</details>` +
+    `</div>`
+  );
+}
+
 function botaoOrdemExclusivos(
   coluna: ColunaOrdemExclusivos,
   atual: EstadoOrdemExclusivos,
@@ -831,37 +1157,14 @@ function linhaMarcaExclusiva(
 ): string {
   const pctBarra = maxTotal > 0 ? (marca.total / maxTotal) * 100 : 0;
   const pctSeg = pctSegmentoExclusivo(marca.total, totalSegmento);
-  const mapa = linkMapaVeiculo(window.location.pathname, marca.slug);
-  const raroBadge = badgeRaridadeExclusivos(marca.total);
-  const selo = raroBadge
-    ? `<span class="exc-badge-raridade exc-badge-raridade--${raroBadge.nivel}">${esc(raroBadge.rotulo)}</span>`
-    : marca.raridade
-      ? `<span class="exc-selo">Raridade</span>`
-      : "";
-  const pegada =
-    marca.qtdCidades != null && marca.qtdUfs != null
-      ? `<span class="exc-badge-geo">Em ${esc(formatarInteiro(marca.qtdCidades))} ${marca.qtdCidades === 1 ? "cidade" : "cidades"} · ${esc(formatarInteiro(marca.qtdUfs))} ${marca.qtdUfs === 1 ? "UF" : "UFs"}</span>`
-      : "";
-  const local =
-    marca.totalLocal != null && marca.totalLocal > 0
-      ? `<span class="exc-badge-geo exc-badge-local">${esc(formatarInteiro(marca.totalLocal))} ${marca.totalLocal === 1 ? "unidade" : "unidades"} nesta cidade</span>`
-      : "";
-  const hrefMarca = hashMarca(marca.slug, { comModelo });
-  const top = listaTopModelos(marca);
   return (
     `<tr>` +
     `<th scope="row">` +
-    `<a href="${esc(hrefMarca)}" class="exc-nome-link">${esc(marca.nome)}</a> ${selo} ${pegada} ${local}` +
-    (top ? top : "") +
-    `<p class="exc-acoes">` +
-    `<a href="${esc(hrefMarca)}">Ver marca</a>` +
-    ` · ` +
-    `<a href="${esc(mapa)}">Ver no mapa</a>` +
-    `</p>` +
+    htmlCelulaMarcaExclusiva(marca, comModelo) +
     `</th>` +
     `<td data-rotulo="País">${renderizarOrigemClicavel(marca.origem)}</td>` +
     `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(marca.total))}</td>` +
-    `<td class="num" data-rotulo="% do segmento">${pctSeg === null ? "–" : `${formatarDecimal(pctSeg)}%`}</td>` +
+    `<td class="num" data-rotulo="% do segmento">${pctSeg === null ? "–" : esc(formatarPct(pctSeg, 2))}</td>` +
     `<td class="num" data-rotulo="Modelos">${esc(formatarInteiro(marca.qtdModelos))}</td>` +
     `<td class="num" data-rotulo="Raridade">${marca.raridade ? "sim" : "não"}</td>` +
     `<td class="num" data-rotulo="Cidades">${marca.qtdCidades != null ? esc(formatarInteiro(marca.qtdCidades)) : "–"}</td>` +
@@ -1070,8 +1373,8 @@ function cartaoModeloExclusivo(
     `aria-controls="exc-painel-detalhe">` +
     `${esc(item.modeloNome)}</button>` +
     `<a class="exc-cartao-modelo-marca" href="${esc(item.hrefMarca)}">${esc(item.marcaNome)}</a>` +
-    `<p class="exc-cartao-modelo-total">${esc(unidades)}</p>` +
     badges +
+    `<p class="exc-cartao-modelo-total">${esc(unidades)}</p>` +
     `</div></li>`
   );
 }
@@ -1375,7 +1678,7 @@ function linhasTbodyCidadesGeo(
         `<td class="num" data-rotulo="Por 100 mil hab.">${
           taxa === null ? "–" : esc(formatarDecimal(taxa))
         }</td>` +
-        `<td class="num" data-rotulo="% do recorte">${esc(pct1.format(c.pct))}</td>` +
+        `<td class="num" data-rotulo="% do recorte">${esc(formatarPctConcentracao(c.pct))}</td>` +
         `<td class="barra-celula"><span class="barra" style="width:${pctBarra.toFixed(1)}%"></span></td>` +
         `</tr>`
       );
@@ -1513,11 +1816,11 @@ function listaEstadosGeo(
         return (
           `<tr>` +
           `<th scope="row">` +
-          `<a href="${esc(hashEstado(e.uf))}">${esc(e.nome)} (${esc(e.uf)})</a>` +
+          `<a href="${esc(hashEstado(e.uf, "exclusivos"))}">${esc(e.nome)} (${esc(e.uf)})</a>` +
           `</th>` +
           `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(e.total))}</td>` +
           `<td class="num" data-rotulo="Por 100 mil hab.">${esc(formatarDecimal(e.por100Mil))}</td>` +
-          `<td class="num" data-rotulo="% do recorte">${esc(pct1.format(e.pct))}</td>` +
+          `<td class="num" data-rotulo="% do recorte">${esc(formatarPctConcentracao(e.pct))}</td>` +
           `<td class="num" data-rotulo="População">${esc(formatarInteiro(e.populacao))}</td>` +
           `<td class="barra-celula"><span class="barra" style="width:${pctBarra.toFixed(1)}%"></span></td>` +
           `</tr>`
@@ -1542,12 +1845,12 @@ function listaRegioesGeo(regioes: readonly RegiaoExclusivosGeo[]): string {
         return (
           `<li class="exc-geo-item">` +
           `<span class="exc-geo-pos">${esc(formatarInteiro(i + 1))}.</span>` +
-          `<a class="exc-geo-nome" href="${esc(hashRegiao(r.slug))}">${esc(r.nome)}</a>` +
+          `<a class="exc-geo-nome" href="${esc(hashRegiao(r.slug, "exclusivos"))}">${esc(r.nome)}</a>` +
           barraGeo(pctBarra) +
           `<span class="exc-geo-nums">` +
           `${esc(formatarInteiro(r.total))}` +
           ` · ${esc(formatarDecimal(r.por100Mil))}/100&nbsp;mil` +
-          ` · ${esc(pct1.format(r.pct))}` +
+          ` · ${esc(formatarPctConcentracao(r.pct))}` +
           `</span></li>`
         );
       })
@@ -1870,9 +2173,14 @@ function desenhar(
     });
   };
 
+  const nomesUf = dados.meta.ufs;
   const linkOutroTipo = ehCategoriaMoto(estado.categoria)
-    ? `<a href="${HASH_EXCLUSIVOS}">Ver carros exclusivos</a>`
-    : `<a href="${esc(hashExclusivos("motos-exclusivas"))}">Ver motos exclusivas</a>`;
+    ? `<a href="${esc(hashExclusivosEstado({ ...estado, categoria: "todas" }))}">Ver carros exclusivos</a>`
+    : `<a href="${esc(hashExclusivosEstado({ ...estado, categoria: "motos-exclusivas" }))}">Ver motos exclusivas</a>`;
+  const atalhosRanking = atalhosDescobertaExclusivos(estado.categoria);
+  const linksRankingRodape = atalhosRanking
+    .map((a) => `<a href="${esc(a.href)}">${esc(a.rotulo)}</a>`)
+    .join(" · ");
 
   const sorteiosIni = acoesSorteioExclusivos(
     m.marcas,
@@ -1888,10 +2196,11 @@ function desenhar(
   );
 
   container.innerHTML =
-    navegacao() +
+    htmlEscopoExclusivos(estado, ctxLugar, nomesUf) +
+    htmlDescobertaExclusivos(estado.categoria) +
     `<header class="exc-cabecalho municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    abasExclusivos(estado.categoria) +
+    abasExclusivos(estado) +
     `<p class="exc-cabecalho-sub municipio-sub">` +
     `<span class="sub-info">${esc(subtituloExclusivos(estado.categoria))}</span>` +
     `<span class="sep-acao"> · </span>` +
@@ -1903,10 +2212,11 @@ function desenhar(
     `</header>` +
     chipsFiltrosAtivosExclusivosHtml(estado, ctxLugar) +
     `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos, buscaModelos, totalSemBuscaInicial, pegadasPorModelo, painelHtml, { ufCidade: ctxLugar.ufCidade })}</div>` +
+    `<div data-exc-cidades-ranking-host></div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. Localização exata vem dos arquivos de marca; cor/ano/potência/combustível são o perfil oficial SENATRAN da localidade (não cruzados por modelo). ` +
     `${linkOutroTipo} · ` +
-    `<a href="${esc(hashRanking(null))}">Rankings</a> · ` +
+    `${linksRankingRodape} · ` +
     `<a href="${esc(HASH_PESQUISA)}">Pesquisa avançada</a>.</p>`;
 
   document.title = tituloPagina(tituloSeo);
@@ -2135,6 +2445,42 @@ function desenhar(
     }
   };
 
+  /**
+   * Bloco recolhível “Cidades com mais exclusivos de [carros|motos]”.
+   * Usa o recorte filtrado atual (nunca mistura carros e motos) e os
+   * arquivos já em cache; respeita UF/região/cidade da URL.
+   */
+  const pintarRankingCidades = () => {
+    const host = container.querySelector<HTMLElement>(
+      "[data-exc-cidades-ranking-host]",
+    );
+    if (!host) return;
+    const est = estadoAtual();
+    const tipo = tipoExclusivoDaCategoria(est.categoria);
+    const arquivos: ArquivoMarca[] = [];
+    for (const m of recorteAtual.marcas) {
+      const arq = cacheMarcasExc.get(m.slug);
+      if (arq) arquivos.push(arq);
+    }
+    if (!arquivos.length) {
+      host.innerHTML = "";
+      return;
+    }
+    const secao = montarSecaoRankingCidadesExclusivos(
+      dados,
+      indice,
+      arquivos,
+      tipo,
+      {
+        uf: est.uf,
+        regiao: est.regiao,
+        cidade: est.cidade,
+      },
+    );
+    host.innerHTML = secao.html;
+    ligarFiltroRankingCidadesExclusivos(host, secao.cidades);
+  };
+
   const popularPegadasModelosVisiveis = (limite = LIMITE_MODELOS_EXPANDIDO) => {
     const est = estadoAtual();
     const { itens } = topModelosExclusivos(
@@ -2172,7 +2518,10 @@ function desenhar(
     if (seq !== indiceGeoSeq || idDesenho !== renderAtual) return;
     popularGeoPorSlug(base.marcas);
     popularPegadasModelosVisiveis();
-    if (!reaplicar) return;
+    if (!reaplicar) {
+      pintarRankingCidades();
+      return;
+    }
     const est = estadoAtual();
     const filtrado = montarFiltradoComGeo(base, est, geoPorSlug);
     recorteAtual = filtrado;
@@ -2210,6 +2559,7 @@ function desenhar(
         .querySelector(".exc-cabecalho, .municipio-cabecalho")
         ?.insertAdjacentHTML("afterend", chipsAtivosHtml);
     }
+    pintarRankingCidades();
     ligarFiltrosControles();
     ligarLimpar();
     ligarComposicao();
@@ -2242,6 +2592,7 @@ function desenhar(
     const somados = somarAnosMarcas(arquivosRecorte);
     geoAnos = somados.anos;
     geoSemAno = somados.semAno;
+    pintarRankingCidades();
     pintarGeo(agg);
   };
 
@@ -2661,11 +3012,19 @@ function desenhar(
           csvLinhasModelosExclusivos(ordenados, recorteAtual.marcas, mesCsv),
         );
       });
+    let ultimoModeloExclusivo: string | undefined;
     container
       .querySelector("[data-exc-modelo-aleatorio]")
       ?.addEventListener("click", () => {
-        const hash = sortearModeloExclusivo(linhasModelosAtuais());
-        if (hash) window.location.hash = hash;
+        const hash = sortearModeloExclusivo(linhasModelosAtuais(), {
+          excluirChave: ultimoModeloExclusivo,
+        });
+        if (!hash) return;
+        const partes = hash.match(/^#\/modelo\/([^/]+)\/(.+)$/);
+        if (partes) {
+          ultimoModeloExclusivo = `${partes[1]}/${partes[2]}`;
+        }
+        window.location.hash = hash;
       });
     container
       .querySelector("[data-exc-modelos-duelo]")
@@ -2807,6 +3166,17 @@ function desenhar(
       url: URL_CANONICA + hashExclusivosEstado(proximo),
     });
 
+    const escopoHtml = htmlEscopoExclusivos(proximo, ctx, nomesUf);
+    const escopoAntigo = container.querySelector(".exc-escopo");
+    if (escopoAntigo) escopoAntigo.outerHTML = escopoHtml;
+    else
+      container
+        .querySelector(".exc-cabecalho, .municipio-cabecalho")
+        ?.insertAdjacentHTML("beforebegin", escopoHtml);
+
+    const abasAntigas = container.querySelector(".abas-exclusivos");
+    if (abasAntigas) abasAntigas.outerHTML = abasExclusivos(proximo);
+
     const chipsAtivosHtml = chipsFiltrosAtivosExclusivosHtml(proximo, ctx);
     const chipsAtivosAntigos = container.querySelector(".exc-chips-ativos");
     if (chipsAtivosAntigos) {
@@ -2866,6 +3236,7 @@ function desenhar(
       void aplicarFotos(din, () => idDesenho === renderAtual);
     }
 
+    pintarRankingCidades();
     ligarSorteios();
 
     if (proximo.regiao.trim() || proximo.uf.trim() || proximo.cidade.trim()) {
@@ -2890,6 +3261,14 @@ function desenhar(
     container.querySelectorAll("[data-exc-limpar]").forEach((btn) => {
       btn.addEventListener("click", () => {
         atualizar(limparFiltrosExclusivosPreservandoAba(estadoAtual()), true);
+      });
+    });
+    container.querySelectorAll("[data-exc-brasil]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        atualizar(
+          limparTerritorioExclusivosPreservandoCategoria(estadoAtual()),
+          true,
+        );
       });
     });
   };
@@ -3150,11 +3529,22 @@ export function renderizarExclusivos(
   const estado = lerEstadoExclusivos(window.location.hash);
   const titulo = tituloExclusivos(estado.categoria);
 
+  const ctxCarregando: CtxLugarExclusivos = {
+    nomeCidade: null,
+    ufCidade: null,
+    nomeRegiao: null,
+  };
+  const escopoCarregando = htmlEscopoExclusivos(
+    estado,
+    ctxLugarExclusivos(estado, dados.municipios),
+    dados.meta.ufs,
+  );
+
   container.innerHTML =
-    navegacao() +
+    escopoCarregando +
     `<header class="exc-cabecalho municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    abasExclusivos(estado.categoria) +
+    abasExclusivos(estado) +
     `<p class="exc-cabecalho-sub municipio-sub">Carregando ${esc(titulo.toLowerCase())}…</p></header>` +
     renderizarSkeletonLista(8);
 
@@ -3173,7 +3563,7 @@ export function renderizarExclusivos(
       if (id !== renderAtual) return;
       console.error(erro);
       mostrarErroRede(container, () => renderizarExclusivos(container, dados), {
-        prefixoHtml: navegacao(),
+        prefixoHtml: htmlEscopoExclusivos(estado, ctxCarregando),
       });
     },
   );

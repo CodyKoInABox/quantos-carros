@@ -1,0 +1,361 @@
+/**
+ * Polimento moderno da barra superior, menu Explorar e badge de favoritos.
+ * Importado por `nav-topo.ts` e `nav-explorar.ts`.
+ * Não editar style.css / main.ts — evita conflitos com PRs paralelos.
+ *
+ * Foco: estado ativo claro (aria-current), menu com aria-expanded,
+ * contraste AA claro/escuro, :focus-visible, mobile 360px sem overflow,
+ * badge tabular-nums, prefers-reduced-motion e @media print.
+ */
+
+/* —— Barra superior: compacta, tipografia estável, alvos confortáveis —— */
+
+.nav-topo {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.nav-topo a,
+.nav-topo .nav-explorar-botao {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 0.28rem 0.55rem;
+  border-radius: var(--raio-sm, 6px);
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.nav-topo a:hover,
+.nav-topo .nav-explorar-botao:hover {
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  text-decoration: none;
+}
+
+.nav-topo a:focus:not(:focus-visible),
+.nav-topo .nav-explorar-botao:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.nav-topo a:focus-visible,
+.nav-topo .nav-explorar-botao:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-anel-foco, var(--cor-acento)));
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+/*
+ * Ativo: aria-current="page" — indicador além da cor (WCAG 1.4.1).
+ * Texto --cor-texto sobre superfície (AA via tokens).
+ */
+.nav-topo a[aria-current="page"] {
+  color: var(--cor-texto);
+  font-weight: 700;
+  background: color-mix(
+    in srgb,
+    var(--cor-acento) 12%,
+    var(--cor-superficie, var(--cor-painel)) 88%
+  );
+  box-shadow: inset 0 -2px 0 var(--cor-acento);
+  text-decoration: none;
+}
+
+.nav-topo a[aria-current="page"]:hover {
+  color: var(--cor-texto);
+  background: color-mix(
+    in srgb,
+    var(--cor-acento) 16%,
+    var(--cor-superficie, var(--cor-painel)) 84%
+  );
+}
+
+/* —— Menu Explorar: botão + painel —— */
+
+.nav-explorar {
+  position: relative;
+  flex: none;
+  max-width: 100%;
+}
+
+.nav-explorar-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--cor-texto-suave);
+}
+
+.nav-explorar-botao[aria-expanded="true"] {
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+}
+
+.nav-explorar-seta {
+  font-size: 0.7em;
+  opacity: 0.75;
+  transition: transform 0.16s ease;
+}
+
+.nav-explorar-botao[aria-expanded="true"] .nav-explorar-seta {
+  transform: rotate(180deg);
+}
+
+.nav-explorar-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: min(11rem, calc(100vw - 1.5rem));
+  max-width: min(16rem, calc(100vw - 1rem));
+  padding: 0.35rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md, 10px);
+  background: var(--cor-painel);
+  box-shadow: var(--sombra-elevada, 0 8px 24px rgba(15, 23, 42, 0.12));
+  box-sizing: border-box;
+}
+
+.nav-explorar-menu[hidden] {
+  display: none !important;
+}
+
+.nav-explorar-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--raio-sm, 6px);
+  color: var(--cor-texto);
+  text-decoration: none;
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.nav-explorar-menu a:hover {
+  background: var(--cor-superficie);
+  text-decoration: none;
+}
+
+.nav-explorar-menu a:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.nav-explorar-menu a:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-anel-foco, var(--cor-acento)));
+  outline-offset: 2px;
+  background: var(--cor-superficie);
+}
+
+.nav-explorar-menu a[aria-current="page"] {
+  color: var(--cor-texto);
+  font-weight: 700;
+  background: color-mix(
+    in srgb,
+    var(--cor-acento) 14%,
+    var(--cor-superficie, var(--cor-painel)) 86%
+  );
+  box-shadow: inset 3px 0 0 var(--cor-acento);
+}
+
+/* —— Badge de favoritos: discreto, tabular-nums, oculto em zero —— */
+
+.nav-favoritos {
+  position: relative;
+}
+
+.nav-favoritos-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  margin-left: 0.28rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  background: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+.nav-favoritos-badge[hidden] {
+  display: none !important;
+}
+
+/* —— Tema escuro: contraste AA reforçado —— */
+
+:root[data-tema="escuro"] .nav-topo a,
+:root[data-tema="escuro"] .nav-topo .nav-explorar-botao,
+html[data-tema="escuro"] .nav-topo a,
+html[data-tema="escuro"] .nav-topo .nav-explorar-botao {
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"] .nav-topo a[aria-current="page"],
+html[data-tema="escuro"] .nav-topo a[aria-current="page"] {
+  color: var(--cor-texto);
+  background: color-mix(in srgb, var(--cor-acento) 22%, transparent);
+  box-shadow: inset 0 -2px 0 var(--cor-acento);
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu,
+html[data-tema="escuro"] .nav-explorar-menu {
+  background: var(--cor-painel);
+  border-color: var(--cor-borda-forte, var(--cor-borda));
+  box-shadow: var(--sombra-elevada, 0 12px 32px rgba(0, 0, 0, 0.45));
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu a,
+html[data-tema="escuro"] .nav-explorar-menu a {
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"],
+html[data-tema="escuro"] .nav-explorar-menu a[aria-current="page"] {
+  color: var(--cor-texto);
+  background: color-mix(in srgb, var(--cor-acento) 24%, transparent);
+}
+
+:root[data-tema="escuro"] .nav-favoritos-badge,
+html[data-tema="escuro"] .nav-favoritos-badge {
+  background: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  box-shadow: 0 0 0 1px
+    color-mix(in srgb, var(--cor-sobre-acento) 18%, transparent);
+}
+
+:root[data-tema="escuro"] .nav-topo a:focus-visible,
+:root[data-tema="escuro"] .nav-topo .nav-explorar-botao:focus-visible,
+:root[data-tema="escuro"] .nav-explorar-menu a:focus-visible,
+html[data-tema="escuro"] .nav-topo a:focus-visible,
+html[data-tema="escuro"] .nav-topo .nav-explorar-botao:focus-visible,
+html[data-tema="escuro"] .nav-explorar-menu a:focus-visible {
+  outline-color: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+}
+
+/* —— Mobile / 360px: sem overflow horizontal —— */
+
+@media (max-width: 600px) {
+  body.em-pagina .nav-topo {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  body.em-pagina .nav-topo::-webkit-scrollbar {
+    display: none;
+  }
+
+  body.em-pagina .nav-topo a,
+  body.em-pagina .nav-topo .nav-explorar-botao {
+    flex: none;
+    min-height: 44px;
+    padding: 0.4rem 0.6rem;
+  }
+
+  body.em-pagina .nav-topo a[aria-current="page"] {
+    background: transparent;
+    box-shadow: none;
+    color: var(--cor-texto);
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 2px;
+  }
+
+  .nav-explorar-menu {
+    right: 0;
+    left: auto;
+    min-width: min(11rem, calc(100vw - 1.25rem));
+    max-width: calc(100vw - 1rem);
+  }
+}
+
+@media (max-width: 360px) {
+  .nav-topo {
+    gap: 0.05rem;
+    font-size: 0.8rem;
+  }
+
+  .nav-topo a,
+  .nav-topo .nav-explorar-botao {
+    min-height: 44px;
+    padding: 0.35rem 0.42rem;
+  }
+
+  .nav-explorar-menu {
+    min-width: 0;
+    max-width: calc(100vw - 0.75rem);
+    padding: 0.28rem;
+  }
+
+  .nav-explorar-menu a {
+    min-height: 44px;
+    padding: 0.4rem 0.55rem;
+  }
+
+  .nav-favoritos-badge {
+    min-width: 1.05rem;
+    height: 1.05rem;
+    margin-left: 0.18rem;
+    padding: 0 0.22rem;
+    font-size: 0.6rem;
+  }
+}
+
+/* —— Reduced motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-topo a,
+  .nav-topo .nav-explorar-botao,
+  .nav-explorar-menu a,
+  .nav-explorar-seta {
+    transition: none;
+  }
+
+  .nav-explorar-botao[aria-expanded="true"] .nav-explorar-seta {
+    transform: none;
+  }
+}
+
+/* —— Impressão: chrome de navegação fora do relatório —— */
+
+@media print {
+  .nav-topo,
+  .nav-explorar,
+  .nav-explorar-menu,
+  .nav-explorar-botao,
+  .nav-favoritos-badge {
+    display: none !important;
+  }
+}

@@ -79,6 +79,15 @@ describe("nome do arquivo", () => {
     );
     expect(nomeArquivoGrafico("")).toBe("quantos-carros-evolucao-grafico.png");
   });
+
+  it("preserva YYYY-MM quando a última parte é mês de referência", () => {
+    expect(nomeArquivoGrafico("São Paulo (SP)", "2026-10")).toBe(
+      "quantos-carros-evolucao-sao-paulo-sp-2026-10.png",
+    );
+    expect(nomeArquivoGrafico("Brasil", "outubro de 2026")).toBe(
+      "quantos-carros-evolucao-brasil-outubro-de-2026.png",
+    );
+  });
 });
 
 describe("resolução de variáveis CSS", () => {

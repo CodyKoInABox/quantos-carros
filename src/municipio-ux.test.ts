@@ -3,21 +3,37 @@ import { describe, expect, it, vi } from "vitest";
 import { lerComModeloDoHash } from "./dados-mm";
 import type { Dados } from "./dados";
 import {
-  CHAVE_MINHA_CIDADE_MUNICIPIO,
-  SECOES_NAV_MUNICIPIO,
+  ARIA_BREADCRUMB_MUNICIPIO,
+  ARIA_DESCOBERTA_MUNICIPIO,
   atalhoCompararComMinhaCidade,
+  atalhosDescobertaMunicipio,
+  CHAVE_MINHA_CIDADE_MUNICIPIO,
+  CLASSE_ORIENTACAO_MUNICIPIO,
+  HASH_COMPARAR_CIDADE_DESCOBERTA,
+  HASH_INICIO_MUNICIPIO,
   hashPesquisaMunicipio,
   htmlAcoesRapidasMunicipio,
   htmlBlocoRecolhivelMunicipio,
   htmlBreadcrumbMunicipio,
   htmlCompararComMinhaCidade,
+  htmlDescobertaMunicipio,
   htmlKpisMunicipio,
   htmlMaisAcoesMunicipio,
   htmlNavSecoesMunicipio,
+  htmlOrientacaoMunicipio,
+  ID_MUN_DESCOBERTA,
+  idSecaoTemaMunicipio,
   opcoesScrollSecaoMunicipio,
   rolarParaSecaoMunicipio,
+  rolarParaTemaMunicipioSeHouver,
+  rolarTemaMunicipioAposPreenchimento,
+  SECOES_NAV_MUNICIPIO,
+  temaMunicipioAguardaDimensoes,
+  temaRotaMunicipio,
   tipoPredominanteMunicipio,
 } from "./municipio";
+import { lerRota } from "./rotas";
+import { hashExclusivosMunicipio } from "./municipio-exclusivos";
 import { CHAVE_MINHA_CIDADE } from "./minha-cidade";
 
 function armazem(inicial: Record<string, string> = {}) {
@@ -84,17 +100,159 @@ describe("hashPesquisaMunicipio", () => {
 });
 
 describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
-  it("breadcrumb Brasil → Região → Estado → Município", () => {
+  it("breadcrumb Início › Brasil › Região › Estado › Cidade com links reais", () => {
     const html = htmlBreadcrumbMunicipio(dados, "3550308");
-    expect(html).toContain('aria-label="Você está em"');
+    expect(html).toContain(`aria-label="${ARIA_BREADCRUMB_MUNICIPIO}"`);
+    expect(html).toContain("data-mun-breadcrumb");
+    expect(html).toContain(`href="${HASH_INICIO_MUNICIPIO}"`);
+    expect(html).toContain(">Início</a>");
     expect(html).toContain('href="#/brasil"');
-    expect(html).toContain(">Brasil<");
+    expect(html).toContain(">Brasil</a>");
     expect(html).toContain("Sudeste");
+    expect(html).toContain('href="#/regiao/sudeste"');
     expect(html).toContain("São Paulo (SP)");
+    expect(html).toContain('href="#/estado/SP"');
     expect(html).toContain('aria-current="page"');
     expect(html).toContain(">São Paulo</a>");
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html).not.toContain("Combustível");
+    expect(html).not.toContain("Exclusivos");
+    expect(html.indexOf("Início")).toBeLessThan(html.indexOf("Brasil"));
     expect(html.indexOf("Brasil")).toBeLessThan(html.indexOf("Sudeste"));
     expect(html.indexOf("Sudeste")).toBeLessThan(html.indexOf("(SP)"));
+    expect(html.indexOf("(SP)")).toBeLessThan(
+      html.indexOf('aria-current="page"'),
+    );
+    // Início / Brasil / Região / Estado sem aria-current (volta com 1 clique).
+    expect(html).toMatch(
+      new RegExp(`href="${HASH_INICIO_MUNICIPIO}"(?![^>]*aria-current)`),
+    );
+    expect(html).toMatch(/href="#\/brasil"(?![^>]*aria-current)/);
+    expect(html).toMatch(/href="#\/regiao\/sudeste"(?![^>]*aria-current)/);
+    expect(html).toMatch(/href="#\/estado\/SP"(?![^>]*aria-current)/);
+  });
+
+  it("breadcrumb com tema: cidade vira link e folha é o tema", () => {
+    const html = htmlBreadcrumbMunicipio(dados, "3550308", "combustivel");
+    expect(html).toContain(">São Paulo</a>");
+    expect(html).toContain('href="#/municipio/3550308-sao-paulo"');
+    expect(html).toContain('href="#/municipio/3550308/combustivel"');
+    expect(html).toContain(">Combustível</a>");
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    // Cidade sem aria-current (volta ao hub com 1 clique).
+    expect(html).toMatch(
+      /href="#\/municipio\/3550308-sao-paulo"(?![^>]*aria-current)/,
+    );
+    expect(html).toMatch(
+      /href="#\/municipio\/3550308\/combustivel"[^>]*aria-current="page"/,
+    );
+    expect(html.indexOf("São Paulo")).toBeLessThan(html.indexOf("Combustível"));
+  });
+
+  it("todos os temas municipais têm rótulo e aria-current", () => {
+    const casos = [
+      ["exclusivos", "Exclusivos"],
+      ["marcas", "Marcas"],
+      ["modelos", "Modelos"],
+      ["combustivel", "Combustível"],
+      ["cores", "Cores"],
+      ["ano-fabricacao", "Ano de fabricação"],
+      ["tipos-de-veiculos", "Tipos de veículo"],
+      ["historico", "Histórico"],
+    ] as const;
+    for (const [tema, rotulo] of casos) {
+      const html = htmlBreadcrumbMunicipio(dados, "3550308", tema);
+      expect(html).toContain(`href="#/municipio/3550308/${tema}"`);
+      expect(html).toContain(`>${rotulo}</a>`);
+      expect(html).toMatch(
+        new RegExp(
+          `href="#/municipio/3550308/${tema}"[^>]*aria-current="page"`,
+        ),
+      );
+      expect(html).toMatch(
+        /href="#\/municipio\/3550308-sao-paulo"(?![^>]*aria-current)/,
+      );
+    }
+  });
+
+  it("orientação com tema inclui migalha temática", () => {
+    const html = htmlOrientacaoMunicipio(dados, "3550308", "historico");
+    expect(html).toContain(
+      htmlBreadcrumbMunicipio(dados, "3550308", "historico"),
+    );
+    expect(html).toContain(">Histórico</a>");
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain(htmlDescobertaMunicipio("3550308"));
+  });
+
+  it("descoberta Explorar: comparar, mapa e exclusivos (carros ≠ motos)", () => {
+    const atalhos = atalhosDescobertaMunicipio("3550308");
+    expect(atalhos.map((a) => a.rotulo)).toEqual([
+      "Comparar esta cidade",
+      "Ver no mapa",
+      "Carros exclusivos",
+      "Motos exclusivas",
+    ]);
+    expect(atalhos.map((a) => a.href)).toEqual([
+      HASH_COMPARAR_CIDADE_DESCOBERTA,
+      HASH_INICIO_MUNICIPIO,
+      "#/exclusivos?cidade=3550308",
+      "#/exclusivos?cat=motos-exclusivas&cidade=3550308",
+    ]);
+    expect(hashExclusivosMunicipio("3550308", "carros")).toBe(
+      "#/exclusivos?cidade=3550308",
+    );
+    expect(hashExclusivosMunicipio("3550308", "motos")).toBe(
+      "#/exclusivos?cat=motos-exclusivas&cidade=3550308",
+    );
+    expect(hashExclusivosMunicipio("3550308", "carros")).not.toContain(
+      "motos-exclusivas",
+    );
+    expect(hashExclusivosMunicipio("3550308", "motos")).toContain(
+      "motos-exclusivas",
+    );
+
+    const html = htmlDescobertaMunicipio("3550308");
+    expect(html).toContain(`id="${ID_MUN_DESCOBERTA}"`);
+    expect(html).toContain(`aria-label="${ARIA_DESCOBERTA_MUNICIPIO}"`);
+    expect(html).toContain(">Explorar</span>");
+    expect(html).toContain('href="#/comparar"');
+    expect(html).toContain(`href="${HASH_INICIO_MUNICIPIO}"`);
+    expect(html).toContain(">Comparar esta cidade</a>");
+    expect(html).toContain(">Ver no mapa</a>");
+    expect(html).toContain('href="#/exclusivos?cidade=3550308"');
+    expect(html).toContain(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;cidade=3550308"',
+    );
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    const iCarros = html.indexOf('href="#/exclusivos?cidade=3550308"');
+    const iMotos = html.indexOf(
+      'href="#/exclusivos?cat=motos-exclusivas&amp;cidade=3550308"',
+    );
+    expect(iCarros).toBeGreaterThan(-1);
+    expect(iMotos).toBeGreaterThan(iCarros);
+    // Strict: link de carros nunca carrega cat=motos-exclusivas.
+    expect(html).toMatch(
+      /href="#\/exclusivos\?cidade=3550308"(?![^>]*motos-exclusivas)/,
+    );
+  });
+
+  it("orientação junta breadcrumb + descoberta sem misturar carros/motos", () => {
+    const html = htmlOrientacaoMunicipio(dados, "3550308");
+    expect(html).toContain(`class="${CLASSE_ORIENTACAO_MUNICIPIO}"`);
+    expect(html).toContain(htmlBreadcrumbMunicipio(dados, "3550308"));
+    expect(html).toContain(htmlDescobertaMunicipio("3550308"));
+    expect(html).toContain(">Início</a>");
+    expect(html).toContain('href="#/regiao/sudeste"');
+    expect(html).toContain('href="#/estado/SP"');
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    expect(html).toContain("#/exclusivos?cidade=3550308");
+    expect(html).toContain("motos-exclusivas&amp;cidade=3550308");
+    expect(html.indexOf("mun-breadcrumb")).toBeLessThan(
+      html.indexOf("mun-descoberta"),
+    );
   });
 
   it("KPIs: frota, por mil, posição Brasil/UF e principal tipo", () => {
@@ -123,6 +281,7 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
       "utf8",
     );
     expect(fonte).toContain('import "./municipio-moderno.css"');
+    expect(fonte).toContain('import "./municipio-hero-kpis-moderno.css"');
     expect(fonte).not.toContain('import "./style.css"');
   });
 
@@ -142,10 +301,12 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     expect(html).toContain("Ver no mapa");
     expect(html).toContain("municipio=3550308");
     expect(html).toContain("Comparar");
+    expect(html).toContain('class="mun-acao mun-acao-secundaria"');
     expect(html).toContain("#/comparar?cidades=3550308");
     expect(html).toContain('data-favorito="3550308"');
     expect(html).toContain("Favoritar");
     expect(html).toContain("Mais ações");
+    expect(html).toContain("mun-acao-secundaria mun-mais-trigger");
     expect(html).toContain("data-mun-mais-acoes");
     expect(html).toContain("Pesquisar nesta cidade");
     expect(html).toContain("#/pesquisa?local=municipio%3A3550308");
@@ -181,6 +342,20 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     expect(html).toContain('role="menu"');
     expect(html).toContain('role="menuitem"');
     expect(html).toContain('popovertarget="mun-mais-menu"');
+    vi.unstubAllGlobals();
+  });
+
+  it("mun-mais-item só no botão Imprimir, não no SVG interno", () => {
+    vi.stubGlobal("window", {
+      location: { pathname: "/quantos-carros/", search: "", hash: "" },
+    });
+    const html = htmlMaisAcoesMunicipio("3550308");
+    expect(html).toMatch(
+      /<button\b[^>]*\bclass="[^"]*\bbtn-imprimir\b[^"]*\bmun-mais-item\b/,
+    );
+    expect(html).toContain('<svg class="imprimir-icone"');
+    expect(html).not.toContain('class="imprimir-icone mun-mais-item"');
+    expect(html).not.toContain('class="imprimir-rotulo mun-mais-item"');
     vi.unstubAllGlobals();
   });
 });
@@ -283,6 +458,7 @@ describe("navegação rápida por seções", () => {
       "Cor e combustível",
       "Ano e potência",
       "Marcas e modelos",
+      "Exclusivos",
       "Parecidas",
     ]);
   });
@@ -295,6 +471,7 @@ describe("navegação rápida por seções", () => {
     expect(html).toContain('data-mun-secao="mun-cor-combustivel"');
     expect(html).toContain('data-mun-secao="mun-ano-potencia"');
     expect(html).toContain('data-mun-secao="mun-marcas"');
+    expect(html).toContain('data-mun-secao="exclusivos-cidade"');
     expect(html).toContain('data-mun-secao="mun-evolucao"');
     expect(html).toContain('data-mun-secao="mun-parecidas"');
     expect(html).not.toMatch(/href\s*=\s*["']#mun-/);
@@ -345,6 +522,228 @@ describe("navegação rápida por seções", () => {
     expect(rolarParaSecaoMunicipio(container, "mun-marcas", true)).toBe(true);
     expect(details.open).toBe(true);
     expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("atalho Exclusivos abre o bloco pai e rola até #exclusivos-cidade", () => {
+    const scrollIntoView = vi.fn();
+    const details = { open: false } as HTMLDetailsElement;
+    const alvo = {
+      id: "exclusivos-cidade",
+      scrollIntoView,
+      closest: (sel: string) => (sel === "details.mun-bloco" ? details : null),
+    } as unknown as HTMLElement;
+    const container = {
+      querySelector: (sel: string) =>
+        sel === "#exclusivos-cidade" ? alvo : null,
+    } as unknown as ParentNode;
+
+    expect(rolarParaSecaoMunicipio(container, "exclusivos-cidade", false)).toBe(
+      true,
+    );
+    expect(details.open).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith(
+      opcoesScrollSecaoMunicipio(false),
+    );
+  });
+});
+
+describe("temas de #/municipio/<cod>/<tema>", () => {
+  const TEMAS = [
+    "exclusivos",
+    "marcas",
+    "modelos",
+    "combustivel",
+    "cores",
+    "ano-fabricacao",
+    "tipos-de-veiculos",
+    "historico",
+  ] as const;
+
+  it("mapeia os 8 slugs para o tema e a seção", () => {
+    expect(temaRotaMunicipio("#/municipio/3550308/exclusivos")).toBe(
+      "exclusivos",
+    );
+    expect(temaRotaMunicipio("#/municipio/3550308/marcas")).toBe("marcas");
+    expect(temaRotaMunicipio("#/municipio/3550308/modelos")).toBe("modelos");
+    expect(temaRotaMunicipio("#/municipio/3550308/combustivel")).toBe(
+      "combustivel",
+    );
+    expect(temaRotaMunicipio("#/municipio/3550308/cores")).toBe("cores");
+    expect(temaRotaMunicipio("#/municipio/3550308/ano-fabricacao")).toBe(
+      "ano-fabricacao",
+    );
+    expect(temaRotaMunicipio("#/municipio/3550308/tipos-de-veiculos")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(temaRotaMunicipio("#/municipio/3550308/historico")).toBe(
+      "historico",
+    );
+    expect(idSecaoTemaMunicipio("exclusivos")).toBe("exclusivos-cidade");
+    expect(idSecaoTemaMunicipio("marcas")).toBe("mun-marcas");
+    expect(idSecaoTemaMunicipio("modelos")).toBe("mun-marcas");
+    expect(idSecaoTemaMunicipio("combustivel")).toBe("mun-cor-combustivel");
+    expect(idSecaoTemaMunicipio("cores")).toBe("mun-cores");
+    expect(idSecaoTemaMunicipio("ano-fabricacao")).toBe("mun-ano-potencia");
+    expect(idSecaoTemaMunicipio("tipos-de-veiculos")).toBe("mun-tipos");
+    expect(idSecaoTemaMunicipio("historico")).toBe("mun-evolucao");
+  });
+
+  it("é case-insensitive e ignora barra final nos 8 slugs", () => {
+    for (const tema of TEMAS) {
+      expect(
+        temaRotaMunicipio(`#/Municipio/3550308/${tema.toUpperCase()}/`),
+      ).toBe(tema);
+      expect(
+        temaRotaMunicipio(
+          `#/municipio/3550308-sao-paulo/${tema.toUpperCase()}`,
+        ),
+      ).toBe(tema);
+    }
+  });
+
+  it("preserva query params e devolve null sem tema", () => {
+    for (const tema of TEMAS) {
+      expect(temaRotaMunicipio(`#/municipio/3550308/${tema}?q_marcas=vw`)).toBe(
+        tema,
+      );
+      expect(
+        temaRotaMunicipio(`#/municipio/3550308-sao-paulo/${tema}?com_modelo=1`),
+      ).toBe(tema);
+    }
+    expect(temaRotaMunicipio("#/municipio/3550308")).toBeNull();
+    expect(temaRotaMunicipio("#/municipio/3550308/")).toBeNull();
+    expect(temaRotaMunicipio("#/municipio/3550308-sao-paulo")).toBeNull();
+    expect(temaRotaMunicipio("#/municipio/3550308?q_marcas=vw")).toBeNull();
+    expect(temaRotaMunicipio("#/municipio/3550308/inexistente")).toBeNull();
+    expect(temaRotaMunicipio("#/brasil/combustivel")).toBeNull();
+    expect(temaRotaMunicipio("#/estado/SP/cores")).toBeNull();
+  });
+
+  it("municipio.ts rola para a seção do tema após montar o DOM", () => {
+    const pagina = readFileSync(
+      new URL("./municipio.ts", import.meta.url),
+      "utf8",
+    );
+    const dim = readFileSync(
+      new URL("./municipio-dim.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("temaRotaMunicipio");
+    expect(pagina).toContain("idSecaoTemaMunicipio");
+    expect(pagina).toContain("rolarParaTemaMunicipioSeHouver");
+    expect(pagina).toContain("ENTRADA_TEMA_SCROLL_INSTANTANEO");
+    expect(pagina).toMatch(
+      /rolarParaSecaoMunicipio\(\s*container,\s*secaoId,\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
+    // /cores → #mun-cores; fallback para a seção pai se o sub-bloco ainda não existir.
+    expect(dim).toContain('id="mun-cores"');
+    expect(pagina).toMatch(
+      /rolarParaSecaoMunicipio\(\s*container,\s*"mun-cor-combustivel",\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
+    // Re-scroll após preencherDimensoes (mesmo padrão de /exclusivos).
+    expect(pagina).toContain("temaMunicipioAguardaDimensoes");
+    expect(pagina).toContain("rolarTemaMunicipioAposPreenchimento");
+    expect(pagina).toContain("preencherDimensoes(container, dados, codigo)");
+  });
+
+  it("só cores aguarda âncora criada por preencherDimensoes", () => {
+    expect(temaMunicipioAguardaDimensoes("cores")).toBe(true);
+    expect(temaMunicipioAguardaDimensoes("combustivel")).toBe(false);
+    expect(temaMunicipioAguardaDimensoes("ano-fabricacao")).toBe(false);
+    expect(temaMunicipioAguardaDimensoes("exclusivos")).toBe(false);
+    expect(temaMunicipioAguardaDimensoes("historico")).toBe(false);
+    expect(temaMunicipioAguardaDimensoes(null)).toBe(false);
+  });
+
+  it("re-rola para #mun-cores depois do carregamento assíncrono das dimensões", async () => {
+    const loc = {
+      pathname: "/",
+      search: "",
+      hash: "#/municipio/3550308/cores",
+    };
+    // matchMedia sem reduce: entrada temática ainda deve ser instantânea.
+    vi.stubGlobal("window", {
+      location: loc,
+      matchMedia: () => ({ matches: false }),
+    });
+
+    const scrollFallback = vi.fn();
+    const scrollCores = vi.fn();
+    const pai = {
+      id: "mun-cor-combustivel",
+      scrollIntoView: scrollFallback,
+      closest: () => null,
+    } as unknown as HTMLElement;
+    const cores = {
+      id: "mun-cores",
+      scrollIntoView: scrollCores,
+      closest: () => null,
+    } as unknown as HTMLElement;
+    let temCores = false;
+    const container = {
+      get isConnected() {
+        return true;
+      },
+      querySelector: (sel: string) => {
+        if (sel === "#mun-cores") return temCores ? cores : null;
+        if (sel === "#mun-cor-combustivel") return pai;
+        return null;
+      },
+    } as unknown as HTMLElement;
+
+    // 1ª tentativa: #mun-cores ainda não existe → fallback na seção pai.
+    rolarParaTemaMunicipioSeHouver(container, loc.hash);
+    expect(scrollFallback).toHaveBeenCalledWith(
+      opcoesScrollSecaoMunicipio(true),
+    );
+    expect(scrollCores).not.toHaveBeenCalled();
+
+    // 2ª tentativa após preencherDimensoes popular o DOM.
+    temCores = true;
+    await rolarTemaMunicipioAposPreenchimento(Promise.resolve(), container);
+    expect(scrollCores).toHaveBeenCalledWith(opcoesScrollSecaoMunicipio(true));
+    expect(opcoesScrollSecaoMunicipio(true).behavior).toBe("auto");
+
+    vi.unstubAllGlobals();
+  });
+
+  it("não re-rola se o container já saiu da rota (abort/navegação)", async () => {
+    vi.stubGlobal("window", {
+      location: {
+        pathname: "/",
+        search: "",
+        hash: "#/municipio/3550308/cores",
+      },
+    });
+    const scrollIntoView = vi.fn();
+    const cores = {
+      id: "mun-cores",
+      scrollIntoView,
+      closest: () => null,
+    } as unknown as HTMLElement;
+    const container = {
+      get isConnected() {
+        return false;
+      },
+      querySelector: (sel: string) => (sel === "#mun-cores" ? cores : null),
+    } as unknown as HTMLElement;
+
+    await rolarTemaMunicipioAposPreenchimento(Promise.resolve(), container);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("lerRota aceita os 8 slugs sem mudar a chave da página", () => {
+    for (const tema of TEMAS) {
+      expect(lerRota(`#/municipio/3550308/${tema}`)).toEqual({
+        pagina: "municipio",
+        codigo: "3550308",
+      });
+    }
+    expect(lerRota("#/municipio/3550308")).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
+    });
   });
 });
 

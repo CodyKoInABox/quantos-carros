@@ -10,6 +10,20 @@ import {
   pontoNoPoligono,
 } from "./localizar-municipio";
 
+describe("mapa-mobile-ux-moderno.css (localizar-municipio)", () => {
+  it("é importado pelo módulo e não por main/style", () => {
+    const modulo = readFileSync(
+      new URL("./localizar-municipio.ts", import.meta.url),
+      "utf8",
+    );
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+    const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(modulo).toContain('import "./mapa-mobile-ux-moderno.css"');
+    expect(main).not.toContain("mapa-mobile-ux-moderno");
+    expect(style).not.toContain("mapa-mobile-ux-moderno");
+  });
+});
+
 const quadrado = (x: number, y: number, l: number): Position[][] => [
   [
     [x, y],

@@ -640,8 +640,9 @@ export type OpcoesAcoesInfoMapa = {
   /**
    * Atalho "Comparar com \<Capital\>" (via `atalhoCompararComCapital`).
    * Omitido ou null na própria capital — o link não aparece.
+   * `classe` opcional aplica o polimento territorial (`.cmp-atalho-capital`).
    */
-  compararCapital?: { hash: string; nome: string } | null;
+  compararCapital?: { hash: string; nome: string; classe?: string } | null;
   armazem?: Armazem | null;
   /** Nome do município para aria-label do favoritar (ex. "São Paulo"). */
   nome?: string;
@@ -662,8 +663,11 @@ export function acoesInfoMapa(
   const armazem =
     opcoes.armazem === undefined ? armazemPadrao() : opcoes.armazem;
   const capital = opcoes.compararCapital;
+  const classeCapital = capital?.classe?.trim()
+    ? ` ${capital.classe.trim()}`
+    : "";
   const linkCapital = capital
-    ? `<a class="info-link" href="${esc(capital.hash)}">Comparar com ${esc(capital.nome)}</a>`
+    ? `<a class="info-link${classeCapital}" href="${esc(capital.hash)}">Comparar com ${esc(capital.nome)}</a>`
     : "";
   const nome = opcoes.nome?.trim() || "";
   const uf = opcoes.uf?.trim() || "";

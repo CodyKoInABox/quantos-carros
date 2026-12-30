@@ -1,10 +1,38 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  MARGEM_DICA_ESTREITA,
+  MARGEM_DICA_PADRAO,
   agruparPorQuadro,
+  aplicarPosicaoDica,
   criarDestaqueDeduplicado,
+  dicaDentroDaArea,
+  htmlConteudoDica,
   posicaoDica,
+  prepararDicaMapa,
+  prepararElementoDica,
 } from "./hover-mapa";
+
+describe("prepararElementoDica / aplicarPosicaoDica", () => {
+  it("define aria-live e pointer-events:none sem capturar o mouse", () => {
+    const attrs: Record<string, string> = {};
+    const style: { pointerEvents?: string; left?: string; top?: string } = {};
+    const el = {
+      setAttribute(n: string, v: string) {
+        attrs[n] = v;
+      },
+      style,
+    };
+    prepararElementoDica(el);
+    expect(attrs.role).toBe("status");
+    expect(attrs["aria-live"]).toBe("polite");
+    expect(attrs["aria-atomic"]).toBe("true");
+    expect(style.pointerEvents).toBe("none");
+    aplicarPosicaoDica(el, { esquerda: 40, topo: 80 });
+    expect(style.left).toBe("40px");
+    expect(style.top).toBe("80px");
+  });
+});
 
 describe("criarDestaqueDeduplicado", () => {
   it("só aplica quando o município apontado muda", () => {
@@ -136,6 +164,42 @@ describe("posicaoDica", () => {
       reservarLegenda: false,
     });
     expect(pos).toEqual({ esquerda: 688, topo: 62 });
+  });
+
+  it("usa margem estreita por padrão em área ≤360px", () => {
+    const comPadrao = posicaoDica(100, 50, 180, 80, 360, 640);
+    expect(comPadrao).toEqual({
+      esquerda: 100 + MARGEM_DICA_ESTREITA,
+      topo: 50 + MARGEM_DICA_ESTREITA,
+    });
+    expect(MARGEM_DICA_ESTREITA).toBeLessThan(MARGEM_DICA_PADRAO);
+    expect(dicaDentroDaArea(comPadrao, 180, 80, 360, 640)).toBe(true);
+  });
+
+  it("htmlConteudoDica e prepararDicaMapa cobrem conteúdo e a11y", () => {
+    const html = htmlConteudoDica({
+      nome: "Natal",
+      uf: "RN",
+      linhas: ["Total: 10"],
+    });
+    expect(html).toContain("<strong>Natal – RN</strong>");
+    expect(html).toContain("dica-acao");
+
+    const attrs = new Map<string, string>();
+    const classes = new Set<string>();
+    prepararDicaMapa({
+      classList: {
+        add(...tokens: string[]) {
+          for (const t of tokens) classes.add(t);
+        },
+      },
+      setAttribute(nome, valor) {
+        attrs.set(nome, valor);
+      },
+    });
+    expect(classes.has("dica")).toBe(true);
+    expect(attrs.get("role")).toBe("status");
+    expect(attrs.get("aria-atomic")).toBe("true");
   });
 });
 

@@ -29,6 +29,7 @@ import {
 import { baixarBlob, distribuirLegenda } from "./exportar-mapa-png";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import {
+  ajustarTextoCartao,
   arredondarRetangulo,
   desenharCabecalhoCartao,
   desenharRodapeCartao,
@@ -406,11 +407,22 @@ export function renderizarCartaoComparacaoCanvas(
     ctx.fill();
     cy += Math.round(12 * s);
 
-    ctx.font = fonteCartao("700", Math.round(16 * s));
+    const nomeAjuste = ajustarTextoCartao(ctx, item.nome, largTxt, {
+      peso: "700",
+      pxMax: Math.round(16 * s),
+      pxMin: Math.round(12 * s),
+      maxLinhas: 2,
+      passo: 1,
+    });
+    ctx.font = fonteCartao("700", nomeAjuste.px);
     ctx.fillStyle = cores.texto;
     ctx.textBaseline = "top";
-    ctx.fillText(truncarTextoCanvas(ctx, item.nome, largTxt), x, cy);
-    cy += Math.round(22 * s);
+    const nomeLeading = Math.round(nomeAjuste.px * 1.2);
+    for (const linha of nomeAjuste.linhas) {
+      ctx.fillText(linha, x, cy);
+      cy += nomeLeading;
+    }
+    cy += Math.round(4 * s);
 
     ctx.font = fonteCartao("400", Math.round(11 * s));
     ctx.fillStyle = cores.textoSuave;

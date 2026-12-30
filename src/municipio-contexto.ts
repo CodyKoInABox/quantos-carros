@@ -7,6 +7,9 @@
  * soma real da população (nunca média das taxas individuais).
  */
 
+import "./motorizacao-moderno.css";
+import "./municipio-blocos-moderno.css";
+import "./municipio-detalhes-ux-moderno.css";
 import { atalhoCompararComCapital } from "./comparar-capital";
 import { hashComparar } from "./comparar";
 import { calcularCidadesParecidas } from "./cidades-parecidas";
@@ -20,6 +23,12 @@ import { porMilHabitantes } from "./selecao";
 
 /** Coluna SENATRAN usada no benchmark de motorização. */
 export const COLUNA_BENCHMARK_MOTORIZACAO = "TOTAL";
+
+/**
+ * Quantos atalhos "Comparar com…" ficam visíveis antes do `<details>`.
+ * Capital (quando houver) + peers de porte; o restante vai sob demanda.
+ */
+export const LIMITE_ATALHOS_VISIVEIS = 2;
 
 const pctInteiro = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 
@@ -225,7 +234,7 @@ function htmlBarra(b: BarraBenchmark, maxTaxa: number): string {
     `<li class="mun-ctx-barra-item mun-ctx-barra-${esc(b.id)}">` +
     `<div class="mun-ctx-barra-cab">` +
     `<span class="mun-ctx-barra-rotulo">${esc(b.rotulo)}</span>` +
-    `<span class="mun-ctx-barra-valor">${esc(valor)}</span>` +
+    `<span class="mun-ctx-barra-valor" data-valor>${esc(valor)}</span>` +
     `</div>` +
     `<div class="mun-ctx-barra-trilha" aria-hidden="true">` +
     `<span class="${cls}" style="width:${w.toFixed(1)}%"></span>` +
@@ -251,6 +260,47 @@ function htmlAtalho(a: AtalhoCompararContexto): string {
   );
 }
 
+/** Parte atalhos em visíveis + cauda longa (recolhida sob demanda). */
+export function partirAtalhosVisiveis(
+  itens: readonly AtalhoCompararContexto[],
+  limite = LIMITE_ATALHOS_VISIVEIS,
+): { visiveis: AtalhoCompararContexto[]; resto: AtalhoCompararContexto[] } {
+  if (itens.length <= limite) {
+    return { visiveis: [...itens], resto: [] };
+  }
+  return {
+    visiveis: itens.slice(0, limite),
+    resto: itens.slice(limite),
+  };
+}
+
+function htmlListaAtalhos(itens: readonly AtalhoCompararContexto[]): string {
+  return (
+    `<ul class="mun-ctx-atalhos-lista">` +
+    itens.map(htmlAtalho).join("") +
+    `</ul>`
+  );
+}
+
+/**
+ * Concatena a lista principal com `<details class="mun-blocos-mais">` quando
+ * há atalhos além do limite. `summary` é texto curto controlado (escapado).
+ */
+export function htmlComAtalhosMais(
+  htmlPrincipal: string,
+  htmlResto: string | null,
+  summary: string,
+): string {
+  if (!htmlResto) return htmlPrincipal;
+  return (
+    htmlPrincipal +
+    `<details class="mun-blocos-mais mun-ctx-mais">` +
+    `<summary>${esc(summary)}</summary>` +
+    `<div class="mun-blocos-mais-corpo">${htmlResto}</div>` +
+    `</details>`
+  );
+}
+
 /**
  * HTML do bloco visual (benchmark + atalhos). Vazio se o município não existir
  * ou não houver nada útil a mostrar.
@@ -268,7 +318,7 @@ export function htmlBlocoContextoMunicipio(
 
   const partes: string[] = [];
   partes.push(
-    `<section class="secao mun-contexto" aria-labelledby="mun-ctx-titulo">` +
+    `<section class="secao mun-contexto mun-blocos-moderno mun-detalhes-ux" aria-labelledby="mun-ctx-titulo">` +
       `<h3 id="mun-ctx-titulo">Contexto e comparação rápida</h3>`,
   );
 
@@ -293,7 +343,12 @@ export function htmlBlocoContextoMunicipio(
         htmlBarra(bench.uf, maxTaxa) +
         htmlBarra(bench.brasil, maxTaxa) +
         `</ul>` +
+        `<details class="mun-blocos-mais mun-ctx-nota-mais">` +
+        `<summary>Como as médias são calculadas</summary>` +
+        `<div class="mun-blocos-mais-corpo">` +
         `<p class="nota">Médias do estado e do Brasil: soma real da frota ÷ soma real da população, por 1.000 habitantes (não é a média das taxas municipais).</p>` +
+        `</div>` +
+        `</details>` +
         `</div>`,
     );
   }
@@ -308,12 +363,17 @@ export function htmlBlocoContextoMunicipio(
       itens.push(p);
     }
     if (itens.length) {
+      const { visiveis, resto } = partirAtalhosVisiveis(itens);
+      const listaPrincipal = htmlListaAtalhos(visiveis);
+      const listaResto = resto.length ? htmlListaAtalhos(resto) : null;
+      const summary =
+        resto.length === 1
+          ? "Ver mais 1 comparação"
+          : `Ver mais ${resto.length} comparações`;
       partes.push(
         `<div class="mun-ctx-atalhos">` +
           `<h4 class="mun-ctx-subtitulo">Comparar com…</h4>` +
-          `<ul class="mun-ctx-atalhos-lista">` +
-          itens.map(htmlAtalho).join("") +
-          `</ul>` +
+          htmlComAtalhosMais(listaPrincipal, listaResto, summary) +
           `</div>`,
       );
     }

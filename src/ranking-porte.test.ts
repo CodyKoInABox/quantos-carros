@@ -132,17 +132,22 @@ describe("rotuloPorte / htmlSelectPorteRanking", () => {
     expect(rotuloPorte("ate-20k")).toBe("Até 20 mil hab.");
   });
 
-  it("select compacto com label, aria-label e opção selecionada", () => {
+  it("select compacto com label, for/id, aria-label e opção selecionada", () => {
     const html = htmlSelectPorteRanking({
       valor: "100k-500k",
       id: "rm-porte",
     });
+    expect(html).toContain('class="reux-porte"');
     expect(html).toContain('class="rm-porte-filtro"');
+    expect(html).toContain('class="rm-porte-filtro-rotulo"');
+    expect(html).toContain('for="rm-porte"');
     expect(html).toContain('id="rm-porte"');
     expect(html).toContain('aria-label="Filtrar por porte populacional"');
     expect(html).toContain('value="100k-500k" selected');
     expect(html).toContain("Todos os portes");
     expect(html).toContain("Acima de 500 mil hab.");
+    expect(html).toMatch(/<details class="reux-porte" open/);
+    expect(html).toContain("100 mil a 500 mil hab.");
   });
 });
 
@@ -215,10 +220,16 @@ describe("ranking-porte.css", () => {
       new URL("./pagina-ranking-municipios.ts", import.meta.url),
       "utf8",
     );
+    const mod = readFileSync(
+      new URL("./ranking-porte.ts", import.meta.url),
+      "utf8",
+    );
     expect(pagina).toContain('import "./ranking-porte.css"');
+    expect(mod).toContain('import "./ranking-territorio-moderno.css"');
+    expect(mod).toContain('import "./ranking-estados-ux-moderno.css"');
     expect(pagina).toContain("htmlSelectPorteRanking");
-    expect(pagina).toContain("recortePorteOuGeoAtivo");
+    expect(pagina).toContain("limparFiltrosRankingMunicipiosPreservandoTipo");
+    expect(pagina).toContain("temFiltrosRankingMunicipiosAtivos");
     expect(pagina).toContain("Nenhum município corresponde a estes filtros.");
-    expect(pagina).toContain('porte: ""');
   });
 });

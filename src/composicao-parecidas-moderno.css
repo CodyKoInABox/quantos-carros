@@ -1,0 +1,509 @@
+/**
+ * Polimento visual, tipográfico e de divulgação progressiva da composição
+ * da frota (`.composicao-frota.cp-moderno`, mini barra do mapa) e reforço
+ * tipográfico dos cartões de cidades parecidas (`.pp-*`).
+ *
+ * Importado por composicao-frota.ts, composicao-mapa-compact.ts e
+ * cidades-parecidas.ts — não editar style.css / main.ts.
+ */
+
+/* —— Tokens locais —— */
+
+.composicao-frota.cp-moderno,
+.info-composicao.cp-moderno {
+  --cp-barra-altura: 14px;
+  --cp-barra-raio: 8px;
+  --cp-seg-gap: 2px;
+  --cp-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 82%,
+    transparent
+  );
+  --cp-anel: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --cp-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 78%, transparent);
+  --cp-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --cp-texto: var(--cor-texto, #1f2328);
+  --cp-suave: var(--cor-texto-suave, #57606a);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
+  margin-bottom: 1.05rem;
+}
+
+html[data-tema="escuro"] .composicao-frota.cp-moderno,
+html[data-tema="escuro"] .info-composicao.cp-moderno,
+:root[data-tema="escuro"] .composicao-frota.cp-moderno,
+:root[data-tema="escuro"] .info-composicao.cp-moderno {
+  --cp-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #334155) 55%,
+    var(--cor-fundo, #0f172a)
+  );
+  --cp-borda: color-mix(in oklab, var(--cor-borda, #334155) 88%, transparent);
+  --cp-texto: var(--cor-texto, #e2e8f0);
+  --cp-suave: #c5d0dc;
+}
+
+/* —— Título / subtítulo —— */
+
+.composicao-frota.cp-moderno .composicao-titulo {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--cp-suave);
+}
+
+.composicao-frota.cp-moderno .composicao-sub {
+  margin: -0.05rem 0 0.7rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--cp-suave);
+  max-width: 42rem;
+}
+
+/* —— Barra empilhada proporcional —— */
+
+.composicao-frota.cp-moderno .composicao-barra,
+.info-composicao.cp-moderno .composicao-barra {
+  height: var(--cp-barra-altura);
+  gap: var(--cp-seg-gap);
+  border-radius: var(--cp-barra-raio);
+  overflow: hidden;
+  background: var(--cp-trilha);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 0.55rem;
+}
+
+.composicao-frota.cp-moderno .composicao-seg,
+.info-composicao.cp-moderno .composicao-seg {
+  border-radius: 2px;
+  min-width: 0;
+  transition:
+    filter 0.15s ease,
+    outline-color 0.15s ease;
+}
+
+.composicao-frota.cp-moderno .composicao-seg:first-child,
+.info-composicao.cp-moderno .composicao-seg:first-child {
+  border-radius: 6px 2px 2px 6px;
+}
+
+.composicao-frota.cp-moderno .composicao-seg:last-child,
+.info-composicao.cp-moderno .composicao-seg:last-child {
+  border-radius: 2px 6px 6px 2px;
+}
+
+.composicao-frota.cp-moderno .composicao-seg:only-child,
+.info-composicao.cp-moderno .composicao-seg:only-child {
+  border-radius: 6px;
+}
+
+.composicao-frota.cp-moderno .composicao-seg:focus-visible,
+.info-composicao.cp-moderno .composicao-seg:focus-visible,
+.composicao-frota.cp-moderno .cp-mais > summary:focus-visible {
+  outline: 2px solid var(--cp-anel);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.composicao-frota.cp-moderno .composicao-seg:focus:not(:focus-visible),
+.info-composicao.cp-moderno .composicao-seg:focus:not(:focus-visible),
+.composicao-frota.cp-moderno .cp-mais > summary:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* —— Legenda: hierarquia + tabular-nums —— */
+
+.composicao-frota.cp-moderno .composicao-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.7rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.82rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.composicao-frota.cp-moderno .composicao-item {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.28rem 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.15rem 0;
+}
+
+.composicao-frota.cp-moderno .composicao-ponto {
+  width: 0.55rem;
+  height: 0.55rem;
+  flex-shrink: 0;
+  align-self: center;
+  border: 1px solid color-mix(in oklab, var(--cp-texto) 18%, transparent);
+  box-sizing: border-box;
+}
+
+.composicao-frota.cp-moderno .composicao-rotulo {
+  color: var(--cp-texto);
+  font-weight: 550;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.composicao-frota.cp-moderno .composicao-pct,
+.composicao-frota.cp-moderno .composicao-qtd,
+.composicao-frota.cp-moderno .composicao-cmp-total,
+.info-composicao.cp-moderno .info-composicao-pct {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.composicao-frota.cp-moderno .composicao-pct {
+  font-weight: 650;
+  color: var(--cp-texto);
+}
+
+.composicao-frota.cp-moderno .composicao-qtd {
+  color: var(--cp-suave);
+  font-weight: 500;
+}
+
+.composicao-frota.cp-moderno
+  .composicao-item:has(.composicao-ponto--automoveis, .composicao-ponto--motos)
+  .composicao-rotulo {
+  font-weight: 700;
+}
+
+.composicao-frota.cp-moderno
+  .composicao-item:has(
+    .composicao-ponto--caminhonetes,
+    .composicao-ponto--caminhoes,
+    .composicao-ponto--outros
+  )
+  .composicao-rotulo {
+  font-weight: 500;
+  color: var(--cp-suave);
+}
+
+/* —— Comparativa: linhas arejadas —— */
+
+.composicao-frota.cp-moderno.composicao-frota--comparativa
+  .composicao-cmp-lista {
+  gap: 0.65rem;
+  margin: 0 0 0.7rem;
+}
+
+.composicao-frota.cp-moderno .composicao-cmp-linha {
+  gap: 0.4rem 0.85rem;
+}
+
+.composicao-frota.cp-moderno .composicao-cmp-rotulo {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.composicao-frota.cp-moderno .composicao-cmp-total {
+  color: var(--cp-suave);
+}
+
+.composicao-frota.cp-moderno.composicao-frota--comparativa .composicao-barra {
+  margin: 0;
+}
+
+/* —— Mini barra do mapa —— */
+
+.info-composicao.cp-moderno {
+  margin-bottom: 0.35rem;
+}
+
+.info-composicao.cp-moderno .info-composicao-barra {
+  height: 8px;
+  border-radius: 999px;
+  margin-bottom: 0.35rem;
+}
+
+.info-composicao.cp-moderno .info-composicao-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.35rem;
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--cp-suave);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.info-composicao.cp-moderno .info-composicao-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.info-composicao.cp-moderno .info-composicao-rotulo {
+  color: var(--cp-texto);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.info-composicao.cp-moderno .info-composicao-pct {
+  font-weight: 650;
+  color: var(--cp-texto);
+}
+
+.info-composicao.cp-moderno .info-composicao-sep {
+  color: var(--cp-suave);
+  opacity: 0.7;
+}
+
+/* —— Divulgação progressiva da legenda —— */
+
+.composicao-frota.cp-moderno .cp-mais {
+  margin: 0.5rem 0 0.05rem;
+  border: 1px solid var(--cp-borda);
+  border-radius: var(--cp-raio);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 50%,
+    var(--cor-fundo, #fff)
+  );
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+html[data-tema="escuro"] .composicao-frota.cp-moderno .cp-mais,
+:root[data-tema="escuro"] .composicao-frota.cp-moderno .cp-mais {
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 45%,
+    var(--cor-fundo, #0f172a)
+  );
+}
+
+.composicao-frota.cp-moderno .cp-mais > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--cp-texto);
+  border-radius: inherit;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  user-select: none;
+}
+
+.composicao-frota.cp-moderno .cp-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.composicao-frota.cp-moderno .cp-mais > summary::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: 0 0 auto;
+  border-right: 2px solid var(--cp-suave);
+  border-bottom: 2px solid var(--cp-suave);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.composicao-frota.cp-moderno .cp-mais[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: 0.2rem;
+}
+
+.composicao-frota.cp-moderno .cp-mais > summary:hover {
+  color: var(--cor-link, #0969da);
+}
+
+.composicao-frota.cp-moderno .cp-mais-corpo {
+  padding: 0 0.55rem 0.65rem;
+  border-top: 1px solid color-mix(in oklab, var(--cp-borda) 85%, transparent);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.composicao-frota.cp-moderno .cp-mais-corpo .composicao-legenda {
+  margin-top: 0.4rem;
+}
+
+/* —— Cidades parecidas: chips com tabular-nums e respiro —— */
+/* Escopo: CSS só carrega com cidades-parecidas.ts (ficha do município). */
+
+.pp-secao .pp-frota-rotulo strong,
+.pp-secao .pp-delta,
+.pp-secao .pp-metas dd {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.pp-secao .pp-lista {
+  gap: 0.85rem;
+}
+
+.pp-secao .pp-item {
+  gap: 0.55rem;
+  padding: 0.95rem 1rem;
+}
+
+.pp-secao .pp-comparativo {
+  min-width: 0;
+}
+
+.pp-secao .pp-nome:focus-visible,
+.pp-secao .pp-comparar:focus-visible,
+.pp-secao .pp-botao-top2:focus-visible,
+.pp-secao .pp-mais > summary:focus-visible,
+.pp-secao .pp-item .btn-favorito:focus-visible {
+  outline: 2px solid var(--cp-anel, var(--cor-anel-foco, var(--cor-foco)));
+  outline-offset: 2px;
+}
+
+/* —— Mobile 360: sem overflow horizontal —— */
+
+@media (max-width: 600px) {
+  .composicao-frota.cp-moderno.composicao-frota--comparativa
+    .composicao-cmp-linha {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+
+  .composicao-frota.cp-moderno .composicao-cmp-rotulo {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 360px) {
+  .composicao-frota.cp-moderno,
+  .info-composicao.cp-moderno {
+    margin-bottom: 0.85rem;
+    padding-inline: 0;
+  }
+
+  .composicao-frota.cp-moderno .composicao-legenda {
+    gap: 0.2rem 0.45rem;
+  }
+
+  .composicao-frota.cp-moderno .composicao-rotulo,
+  .composicao-frota.cp-moderno .composicao-pct,
+  .composicao-frota.cp-moderno .composicao-qtd {
+    font-size: 0.8rem;
+  }
+
+  .composicao-frota.cp-moderno .cp-mais > summary {
+    min-height: 2.4rem;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.84rem;
+  }
+
+  .pp-secao .pp-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pp-secao .pp-item {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .pp-secao .pp-principal {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pp-secao .pp-comparar,
+  .pp-secao .pp-botao-top2 {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* —— Reduced motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .composicao-frota.cp-moderno .composicao-seg,
+  .info-composicao.cp-moderno .composicao-seg,
+  .composicao-frota.cp-moderno .cp-mais > summary::after,
+  .pp-secao .pp-barra-preenchida {
+    transition: none;
+  }
+}
+
+/* —— Forced colors —— */
+
+@media (forced-colors: active) {
+  .composicao-frota.cp-moderno .cp-mais {
+    border: 1px solid CanvasText;
+  }
+
+  .composicao-frota.cp-moderno .composicao-barra,
+  .info-composicao.cp-moderno .composicao-barra {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* —— Impressão: oculta controles secundários —— */
+
+@media print {
+  .composicao-frota.cp-moderno,
+  .info-composicao.cp-moderno,
+  .pp-secao .pp-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .composicao-frota.cp-moderno .cp-mais > summary,
+  .pp-secao .pp-comparar,
+  .pp-secao .pp-botao-top2,
+  .pp-secao .pp-item .btn-favorito,
+  .pp-secao .pp-mais > summary {
+    display: none !important;
+  }
+
+  .composicao-frota.cp-moderno .cp-mais,
+  .pp-secao .pp-mais {
+    display: block;
+    border: 0;
+    background: transparent;
+  }
+
+  .composicao-frota.cp-moderno .cp-mais-corpo,
+  .pp-secao .pp-mais .pp-metas {
+    display: block !important;
+    border: 0;
+    padding: 0.25rem 0 0;
+  }
+
+  .composicao-frota.cp-moderno .composicao-barra,
+  .composicao-frota.cp-moderno .composicao-seg,
+  .composicao-frota.cp-moderno .composicao-ponto,
+  .info-composicao.cp-moderno .composicao-barra,
+  .info-composicao.cp-moderno .composicao-seg,
+  .pp-secao .pp-barra-trilha,
+  .pp-secao .pp-barra-preenchida {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .composicao-frota.cp-moderno .composicao-seg,
+  .info-composicao.cp-moderno .composicao-seg {
+    outline: none !important;
+    filter: none !important;
+  }
+}

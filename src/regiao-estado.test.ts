@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BOM_UTF8 } from "./csv";
 import { hashCompararEstados } from "./comparar-mm-rotas";
 import {
@@ -54,7 +54,7 @@ import type {
   ResumoEstado,
 } from "./regiao-estado";
 import { hashRankingEstados, lerEstadoRankingEstados } from "./ranking-estados";
-import { hashEstado, hashRegiao, lerRota } from "./rotas";
+import { chavePaginaRota, hashEstado, hashRegiao, lerRota } from "./rotas";
 import {
   buscar,
   criarIndice,
@@ -63,10 +63,14 @@ import {
   limitarPorTipo,
 } from "./busca";
 import {
+  agendarReScrollAposListaMunicipios,
   idadeMediaAnos,
+  idSecaoTemaLugar,
   linhasMmLugar,
   secaoPerfil,
   somarLugaresMM,
+  temaComAncoraAbaixoDaListaMunicipios,
+  temaRotaLugar,
   topsMmLugar,
 } from "./pagina-regiao-estado";
 import { decodificarDimensoes, linhasPerfilFrotaCsv } from "./dim";
@@ -648,7 +652,7 @@ describe("sortearEstadoRegiao / botaoEstadoAleatorioRegiao", () => {
     expect(sortearEstadoRegiao(uma, () => 0)).toBe(hashEstado("SP"));
     expect(sortearEstadoRegiao(uma, () => 0)).toBe("#/estado/SP");
     const html = botaoEstadoAleatorioRegiao(uma);
-    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain('class="copiar-link rp-ux-controle"');
     expect(html).toContain("data-lug-est-aleatorio");
     expect(html).toContain("Estado aleatório");
     expect(html).toContain('type="button"');
@@ -759,7 +763,7 @@ describe("sortearDueloEstadosRegiao / botaoSortearDueloEstadosRegiao", () => {
 
   it("botão HTML com classe, data-lug-est-duelo e data-sortear-duelo", () => {
     const html = botaoSortearDueloEstadosRegiao(["SP", "RJ"]);
-    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain('class="copiar-link rp-ux-controle"');
     expect(html).toContain("data-lug-est-duelo");
     expect(html).toContain("data-sortear-duelo");
     expect(html).toContain("Sortear duelo");
@@ -785,19 +789,27 @@ describe("sortearDueloEstadosRegiao / botaoSortearDueloEstadosRegiao", () => {
     expect(pagina).toContain("sortearDueloEstadosRegiao(lugar.ufs)");
     expect(pagina).toContain("window.location.hash = hash");
 
-    // Botões só entram em secaoEstadosRegiao (página de região).
+    // Botões secundários entram via helper recolhido em secaoEstadosRegiao.
+    const idxHelper = pagina.indexOf(
+      "function htmlAtalhosSecundariosEstadosRegiao",
+    );
     const idxSecao = pagina.indexOf("function secaoEstadosRegiao");
     const idxAleatorio = pagina.indexOf(
-      "botaoEstadoAleatorioRegiao(c.lugar.ufs)",
-      idxSecao,
+      "botaoEstadoAleatorioRegiao(ufs)",
+      idxHelper,
     );
     const idxDuelo = pagina.indexOf(
-      "botaoSortearDueloEstadosRegiao(c.lugar.ufs)",
-      idxSecao,
+      "botaoSortearDueloEstadosRegiao(ufs)",
+      idxHelper,
     );
-    expect(idxSecao).toBeGreaterThan(-1);
-    expect(idxAleatorio).toBeGreaterThan(idxSecao);
+    expect(idxHelper).toBeGreaterThan(-1);
+    expect(idxSecao).toBeGreaterThan(idxHelper);
+    expect(idxAleatorio).toBeGreaterThan(idxHelper);
     expect(idxDuelo).toBeGreaterThan(idxAleatorio);
+    expect(pagina).toContain(
+      "htmlAtalhosSecundariosEstadosRegiao(c.lugar.ufs)",
+    );
+    expect(pagina).toContain("Mais atalhos");
 
     // secaoEstadosRegiao só é chamada quando lugar.tipo === "regiao".
     expect(pagina).toContain('if (lugar.tipo === "regiao")');
@@ -811,7 +823,7 @@ describe("sortearDueloEstadosRegiao / botaoSortearDueloEstadosRegiao", () => {
     expect(trechoEstado).toContain("secaoOutrosEstadosDaRegiao");
     expect(trechoEstado).toContain("secaoEstadosFrotaParecida");
     expect(trechoEstado).not.toContain(
-      "botaoEstadoAleatorioRegiao(c.lugar.ufs)",
+      "htmlAtalhosSecundariosEstadosRegiao(c.lugar.ufs)",
     );
   });
 
@@ -1467,6 +1479,19 @@ describe("Perfil da frota: tabela Eixos (#/estado e #/regiao)", () => {
         ]);
       });
 
+      it("ancora o sub-bloco de Cores com id=lug-cores e scroll-margin", () => {
+        expect(html).toContain('id="lug-cores"');
+        expect(html).toMatch(
+          /id="lug-cores"[^>]*class="subsecao mun-secao-alvo"/,
+        );
+        expect(html.indexOf('id="lug-cores"')).toBeGreaterThan(
+          html.indexOf('id="lug-cor-combustivel"'),
+        );
+        expect(html.indexOf("<h4>Cor</h4>")).toBeGreaterThan(
+          html.indexOf('id="lug-cores"'),
+        );
+      });
+
       it("Eixos na ordem das categorias, com os valores reais e a comparação com o Brasil", () => {
         const cats = meta.dimensoes.eixos?.categorias ?? [];
         const vals = local!.categorias.eixos!;
@@ -1676,15 +1701,18 @@ describe("Perfil da frota: tabela Potência (#/estado e #/regiao)", () => {
         const eixos = html.indexOf("<h4>Eixos</h4>");
         const legenda = html.indexOf("<h4>Restrições</h4>");
         const abre = html.lastIndexOf('<div class="pagina-colunas">', idade);
+        const secundarias = html.indexOf('class="dim-frota-secundarias"');
         expect(abre).toBeGreaterThan(html.indexOf("<h4>Cor</h4>"));
         expect(pot).toBeGreaterThan(idade);
-        expect(eixos).toBeGreaterThan(pot);
+        expect(secundarias).toBeGreaterThan(pot);
+        expect(eixos).toBeGreaterThan(secundarias);
         expect(legenda).toBeGreaterThan(eixos);
         expect(html.slice(idade, pot)).not.toContain(
           '<div class="pagina-colunas">',
         );
+        expect(html.slice(pot, eixos)).toContain("dim-frota-secundarias");
         expect(html.slice(pot, eixos)).toContain(
-          '</div><div class="pagina-colunas">',
+          '<div class="pagina-colunas">',
         );
         expect(html.slice(pot, eixos)).toContain("<h4>Espécie</h4>");
         expect(html.slice(eixos, legenda)).toContain(
@@ -1790,21 +1818,18 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
     'Um veículo pode ter mais de uma restrição. As porcentagens usam a frota como base; "Sem restrição" não é mostrada.';
   const blocoDe = (html: string, titulo: string) =>
     html.split("<h4>" + titulo + "</h4>")[1]?.split("</table>")[0] ?? "";
+  /** Aceita `<tr>` e `<tr class="dim-topo">`. */
+  const linhasCorpo = (bloco: string) => bloco.split(/<tr\b[^>]*>/).slice(2);
   const linhasDe = (bloco: string) =>
-    bloco
-      .split("<tr>")
-      .slice(2)
-      .map((tr) => {
-        const celulas = [
-          ...tr.matchAll(/<(?:th|td)\b[^>]*>(.*?)<\/(?:th|td)>/g),
-        ];
-        return [
-          celulas[0]?.[1],
-          celulas[1]?.[1],
-          celulas[2]?.[1],
-          celulas[3]?.[1],
-        ];
-      });
+    linhasCorpo(bloco).map((tr) => {
+      const celulas = [...tr.matchAll(/<(?:th|td)\b[^>]*>(.*?)<\/(?:th|td)>/g)];
+      return [
+        celulas[0]?.[1],
+        celulas[1]?.[1],
+        celulas[2]?.[1],
+        celulas[3]?.[1],
+      ];
+    });
   const ranking = (
     cats: { slug: string; rotulo: string }[],
     vals: Map<string, number>,
@@ -1822,7 +1847,7 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
   const somaMapa = (m: Map<string, number> | undefined) =>
     m ? [...m.values()].reduce((a, b) => a + b, 0) : 0;
   const barrasDuplas = (bloco: string) => {
-    for (const tr of bloco.split("<tr>").slice(2))
+    for (const tr of linhasCorpo(bloco))
       expect(tr.split("lug-barra lug-barra-br").length).toBe(2);
   };
 
@@ -1859,10 +1884,12 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
         const totalBr = somaMapa(valsBr);
         const bloco = blocoDe(html, "Espécie");
         const linhas = linhasDe(bloco);
-        const esperadas = ranking(cats, vals, [], 10);
+        // Cauda longa sob <details class="dim-mais"> (LIMITE_DIM_VISIVEL = 8).
+        const esperadas = ranking(cats, vals, [], 8);
         expect(linhas.length).toBe(esperadas.length);
         expect(linhas.map((l) => l[0])).toEqual(esperadas.map((c) => c.rotulo));
         expect(linhas[0]?.[0]).toBe("Passageiro");
+        expect(bloco).toContain('class="dim-topo"');
         expect(bloco).toContain(
           '<th scope="col" class="num">' + coluna + "</th>",
         );
@@ -1920,16 +1947,19 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
 
       it("layout: Espécie | Eixos numa linha e Restrições na linha seguinte, antes da legenda", () => {
         const pot = html.indexOf("<h4>Potência</h4>");
+        const secundarias = html.indexOf('class="dim-frota-secundarias"');
         const especie = html.indexOf("<h4>Espécie</h4>");
         const eixos = html.indexOf("<h4>Eixos</h4>");
         const restr = html.indexOf("<h4>Restrições</h4>");
         const legenda = html.indexOf("lug-legenda-barras");
-        expect(especie).toBeGreaterThan(pot);
+        expect(secundarias).toBeGreaterThan(pot);
+        expect(especie).toBeGreaterThan(secundarias);
         expect(eixos).toBeGreaterThan(especie);
         expect(restr).toBeGreaterThan(eixos);
         expect(legenda).toBeGreaterThan(restr);
+        expect(html.slice(pot, especie)).toContain("dim-frota-secundarias");
         expect(html.slice(pot, especie)).toContain(
-          '</div><div class="pagina-colunas">',
+          '<div class="pagina-colunas">',
         );
         expect(html.slice(especie, eixos)).not.toContain(
           '<div class="pagina-colunas">',
@@ -1941,6 +1971,9 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
           '<div class="pagina-colunas">',
         );
         expect(html.split('<div class="pagina-colunas">').length - 1).toBe(4);
+        expect(html).toContain(
+          "<summary>Espécie, eixos e restrições</summary>",
+        );
       });
 
       it("sem dados de perfil: mensagem e nenhuma tabela", () => {
@@ -1982,5 +2015,265 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
       "Eixos",
       "Restrições",
     ]);
+  });
+});
+
+describe("temas de #/estado/<uf>/<tema> e #/regiao/<slug>/<tema>", () => {
+  const TEMAS = [
+    "combustivel",
+    "cores",
+    "ano-fabricacao",
+    "tipos-de-veiculos",
+    "marcas",
+    "modelos",
+    "exclusivos",
+    "historico",
+  ] as const;
+
+  it("mapeia os 8 slugs para o tema e a seção", () => {
+    expect(temaRotaLugar("#/estado/SP/combustivel")).toBe("combustivel");
+    expect(temaRotaLugar("#/estado/SP/cores")).toBe("cores");
+    expect(temaRotaLugar("#/estado/SP/ano-fabricacao")).toBe("ano-fabricacao");
+    expect(temaRotaLugar("#/estado/SP/tipos-de-veiculos")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(temaRotaLugar("#/estado/SP/marcas")).toBe("marcas");
+    expect(temaRotaLugar("#/estado/SP/modelos")).toBe("modelos");
+    expect(temaRotaLugar("#/estado/SP/exclusivos")).toBe("exclusivos");
+    expect(temaRotaLugar("#/estado/SP/historico")).toBe("historico");
+    expect(temaRotaLugar("#/regiao/sul/combustivel")).toBe("combustivel");
+    expect(temaRotaLugar("#/regiao/centro-oeste/cores")).toBe("cores");
+    expect(temaRotaLugar("#/regiao/nordeste/ano-fabricacao")).toBe(
+      "ano-fabricacao",
+    );
+    expect(temaRotaLugar("#/regiao/sudeste/tipos-de-veiculos")).toBe(
+      "tipos-de-veiculos",
+    );
+    expect(temaRotaLugar("#/regiao/norte/marcas")).toBe("marcas");
+    expect(temaRotaLugar("#/regiao/sul/modelos")).toBe("modelos");
+    expect(temaRotaLugar("#/regiao/sudeste/exclusivos")).toBe("exclusivos");
+    expect(temaRotaLugar("#/regiao/nordeste/historico")).toBe("historico");
+    expect(idSecaoTemaLugar("combustivel")).toBe("lug-cor-combustivel");
+    expect(idSecaoTemaLugar("cores")).toBe("lug-cores");
+    expect(idSecaoTemaLugar("ano-fabricacao")).toBe("lug-ano-potencia");
+    expect(idSecaoTemaLugar("tipos-de-veiculos")).toBe("lug-tipos");
+    expect(idSecaoTemaLugar("marcas")).toBe("lug-marcas");
+    expect(idSecaoTemaLugar("modelos")).toBe("lug-marcas");
+    expect(idSecaoTemaLugar("exclusivos")).toBe("exclusivos-estado");
+    expect(idSecaoTemaLugar("exclusivos", "estado")).toBe("exclusivos-estado");
+    expect(idSecaoTemaLugar("exclusivos", "regiao")).toBe("exclusivos-regiao");
+    expect(idSecaoTemaLugar("historico")).toBe("lug-evolucao");
+    expect(idSecaoTemaLugar("historico", "regiao")).toBe("lug-evolucao");
+  });
+
+  it("é case-insensitive e ignora barra final nos 8 slugs (estado e região)", () => {
+    for (const tema of TEMAS) {
+      expect(temaRotaLugar(`#/Estado/sp/${tema.toUpperCase()}/`)).toBe(tema);
+      expect(temaRotaLugar(`#/REGIAO/Sul/${tema.toUpperCase()}`)).toBe(tema);
+    }
+  });
+
+  it("preserva query params e devolve null sem tema", () => {
+    for (const tema of TEMAS) {
+      expect(temaRotaLugar(`#/estado/SP/${tema}?q=flex`)).toBe(tema);
+      expect(temaRotaLugar(`#/regiao/sul/${tema}?com_modelo=1&q=porto`)).toBe(
+        tema,
+      );
+    }
+    expect(temaRotaLugar("#/estado/SP")).toBeNull();
+    expect(temaRotaLugar("#/estado/SP/")).toBeNull();
+    expect(temaRotaLugar("#/estado/SP?q=campinas")).toBeNull();
+    expect(temaRotaLugar("#/regiao/sul")).toBeNull();
+    expect(temaRotaLugar("#/regiao/sul/")).toBeNull();
+    expect(temaRotaLugar("#/regiao/sul?q=porto")).toBeNull();
+    expect(temaRotaLugar("#/estado/SP/inexistente")).toBeNull();
+    expect(temaRotaLugar("#/regiao/sul/inexistente")).toBeNull();
+    expect(temaRotaLugar("#/brasil/combustivel")).toBeNull();
+    expect(temaRotaLugar("#/destaques")).toBeNull();
+  });
+
+  it("pagina-regiao-estado rola para a seção do tema após montar o DOM", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-regiao-estado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("temaRotaLugar");
+    expect(pagina).toContain("idSecaoTemaLugar");
+    expect(pagina).toContain("rolarParaTemaLugarSeHouver");
+    expect(pagina).toContain("ENTRADA_TEMA_SCROLL_INSTANTANEO");
+    expect(pagina).toMatch(
+      /rolarParaSecaoTerritorio\(\s*container,\s*secaoId,\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
+    // /cores → #lug-cores; fallback para a seção pai se o sub-bloco ainda não existir.
+    expect(pagina).toContain('id: "lug-cores"');
+    expect(pagina).toMatch(
+      /rolarParaSecaoTerritorio\(\s*container,\s*"lug-cor-combustivel",\s*ENTRADA_TEMA_SCROLL_INSTANTANEO/,
+    );
+    // Exclusivos/histórico: re-rola após preenchimento assíncrono.
+    expect(pagina).toContain('temaAtivoScroll === "exclusivos"');
+    expect(pagina).toContain('temaAtivoScroll === "historico"');
+    expect(pagina).toContain("ID_EXCLUSIVOS_ESTADO");
+    expect(pagina).toContain("ID_EXCLUSIVOS_REGIAO");
+    // Histórico (abaixo da lista): re-rola após cartões de municípios.
+    expect(pagina).toContain("agendarReScrollAposListaMunicipios");
+    expect(pagina).toContain("temaComAncoraAbaixoDaListaMunicipios");
+    expect(pagina).toContain(
+      "agendarReScrollAposListaMunicipios(container, id, hashAtual)",
+    );
+    // Orientação (breadcrumb) e pills recebem o tema ativo da sub-rota.
+    expect(pagina).toContain(
+      "const temaAtivo = temaRotaLugar(window.location.hash)",
+    );
+    expect(pagina).toMatch(
+      /htmlOrientacaoEstado\(lugar\.chave, lugar\.nome, temaAtivo\)/,
+    );
+    expect(pagina).toMatch(
+      /htmlOrientacaoRegiao\(lugar\.chave, lugar\.nome, temaAtivo\)/,
+    );
+    expect(pagina).toMatch(
+      /htmlNavPillsTerritorio\(\s*\{[^}]*\},\s*dados\.meta\.ufs,\s*temaAtivo,\s*\)/,
+    );
+  });
+
+  it("marca histórico como tema abaixo da lista de municípios", () => {
+    expect(temaComAncoraAbaixoDaListaMunicipios("historico")).toBe(true);
+    expect(temaComAncoraAbaixoDaListaMunicipios("exclusivos")).toBe(false);
+    expect(temaComAncoraAbaixoDaListaMunicipios("marcas")).toBe(false);
+    expect(temaComAncoraAbaixoDaListaMunicipios("combustivel")).toBe(false);
+    expect(temaComAncoraAbaixoDaListaMunicipios(null)).toBe(false);
+  });
+
+  it("re-rola após a lista de municípios e cancela se o usuário rolou", () => {
+    const frames: FrameRequestCallback[] = [];
+    const requestAnimationFrame = vi.fn((cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    const listeners = new Map<string, EventListener>();
+    const addEventListener = vi.fn(
+      (tipo: string, fn: EventListenerOrEventListenerObject) => {
+        listeners.set(tipo, fn as EventListener);
+      },
+    );
+    const removeEventListener = vi.fn();
+    const scrollIntoView = vi.fn();
+    const alvo = {
+      id: "lug-evolucao",
+      scrollIntoView,
+      parentElement: null,
+      closest: () => null,
+    } as unknown as HTMLElement;
+    const container = {
+      isConnected: true,
+      querySelector: (sel: string) => (sel === "#lug-evolucao" ? alvo : null),
+    } as unknown as HTMLElement;
+
+    const loc = { hash: "#/estado/sp/historico" };
+    vi.stubGlobal("requestAnimationFrame", requestAnimationFrame);
+    // Sem prefers-reduced-motion: re-scroll pós-lista ainda deve ser instantâneo.
+    vi.stubGlobal("window", {
+      addEventListener,
+      removeEventListener,
+      location: loc,
+      matchMedia: () => ({ matches: false }),
+    });
+
+    agendarReScrollAposListaMunicipios(container, 1, loc.hash, () => 1);
+
+    expect(temaComAncoraAbaixoDaListaMunicipios("historico")).toBe(true);
+    expect(requestAnimationFrame).toHaveBeenCalled();
+    expect(addEventListener).toHaveBeenCalledWith(
+      "wheel",
+      expect.any(Function),
+      expect.objectContaining({ passive: true }),
+    );
+    expect(addEventListener).toHaveBeenCalledWith(
+      "touchmove",
+      expect.any(Function),
+      expect.objectContaining({ passive: true }),
+    );
+
+    const drenarFrames = () => {
+      let guard = 0;
+      while (frames.length > 0 && guard < 8) {
+        const cb = frames.shift()!;
+        cb(0 as unknown as DOMHighResTimeStamp);
+        guard += 1;
+      }
+    };
+
+    // Dois frames (lista → layout) + rAF interno de rolarParaTemaLugarSeHouver.
+    expect(frames).toHaveLength(1);
+    drenarFrames();
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      behavior: "auto",
+      block: "start",
+    });
+    expect(removeEventListener).toHaveBeenCalled();
+
+    // Cancelamento: wheel antes do 2º frame impede o re-scroll.
+    scrollIntoView.mockClear();
+    frames.length = 0;
+    listeners.clear();
+    addEventListener.mockClear();
+    removeEventListener.mockClear();
+    agendarReScrollAposListaMunicipios(container, 2, loc.hash, () => 2);
+    frames.shift()!(0 as unknown as DOMHighResTimeStamp);
+    listeners.get("wheel")?.(new Event("wheel"));
+    drenarFrames();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    // Render obsoleto (usuário mudou de rota) também cancela.
+    scrollIntoView.mockClear();
+    frames.length = 0;
+    agendarReScrollAposListaMunicipios(container, 3, loc.hash, () => 99);
+    drenarFrames();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    // Temas acima da lista (exclusivos) não agendam re-scroll pós-lista.
+    requestAnimationFrame.mockClear();
+    agendarReScrollAposListaMunicipios(
+      container,
+      4,
+      "#/estado/sp/exclusivos",
+      () => 4,
+    );
+    expect(requestAnimationFrame).not.toHaveBeenCalled();
+
+    vi.unstubAllGlobals();
+  });
+
+  it("exclusivos de estado/região aumentam scroll-margin-top sob a nav sticky", () => {
+    const est = readFileSync(
+      new URL("./estado-exclusivos.css", import.meta.url),
+      "utf8",
+    );
+    const reg = readFileSync(
+      new URL("./regiao-exclusivos.css", import.meta.url),
+      "utf8",
+    );
+    expect(est).toMatch(
+      /\.est-exc\.mun-secao-alvo[\s\S]*scroll-margin-top:\s*6\.75rem/,
+    );
+    expect(reg).toMatch(
+      /\.reg-exc\.mun-secao-alvo[\s\S]*scroll-margin-top:\s*6\.75rem/,
+    );
+  });
+
+  it("lerRota aceita os 8 slugs em estado e região sem mudar a chave da página", () => {
+    for (const tema of TEMAS) {
+      expect(lerRota(`#/estado/SP/${tema}`)).toEqual({
+        pagina: "estado",
+        uf: "SP",
+      });
+      expect(lerRota(`#/regiao/sul/${tema}`)).toEqual({
+        pagina: "regiao",
+        slug: "sul",
+      });
+      expect(chavePaginaRota(lerRota(`#/estado/SP/${tema}`))).toBe("estado/SP");
+      expect(chavePaginaRota(lerRota(`#/regiao/sul/${tema}`))).toBe(
+        "regiao/sul",
+      );
+    }
   });
 });

@@ -5,8 +5,13 @@
  */
 
 import "./comparar-ui.css";
+import "./comparar-fluxo-ux-moderno.css";
+import "./mais-acoes-menu-moderno.css";
 
 import { esc } from "./html";
+
+/** Classe de escopo do CSS unificado dos fluxos de comparação. */
+export const CLASSE_CMP_FLUXO_UX = "cmp-fluxo-ux";
 
 let contadorMenus = 0;
 
@@ -80,7 +85,7 @@ export function htmlMaisAcoes(
     })
     .join("");
   return (
-    `<div class="cmp-mais-acoes" data-cmp-mais-acoes>` +
+    `<div class="cmp-mais-acoes ${CLASSE_CMP_FLUXO_UX}" data-cmp-mais-acoes>` +
     `<button type="button" class="cmp-mais-acoes-gatilho" ` +
     `id="${esc(id)}" data-cmp-mais-acoes-gatilho ` +
     `aria-haspopup="menu" aria-expanded="false" aria-controls="${esc(painelId)}" ` +
@@ -114,7 +119,7 @@ export function htmlTopoComparar(opcoes: {
   acoesPrimarias?: string;
 }): string {
   return (
-    `<div class="cmp-topo">` +
+    `<div class="cmp-topo ${CLASSE_CMP_FLUXO_UX}">` +
     `<p class="cmp-voltar cmp-voltar-enxuto">` +
     `<a href="${esc(opcoes.hrefVoltar)}" data-voltar>← Voltar ao mapa</a>` +
     `</p>` +
@@ -135,7 +140,9 @@ export function envolverDetalheComparar(
   opcoes: { aberto?: boolean; classe?: string; id?: string } = {},
 ): string {
   const aberto = opcoes.aberto ? " open" : "";
-  const classe = ["cmp-detalhe", opcoes.classe].filter(Boolean).join(" ");
+  const classe = ["cmp-detalhe", CLASSE_CMP_FLUXO_UX, opcoes.classe]
+    .filter(Boolean)
+    .join(" ");
   const idAttr = opcoes.id ? ` id="${esc(opcoes.id)}"` : "";
   return (
     `<details class="${esc(classe)}"${idAttr}${aberto} data-cmp-detalhe>` +
@@ -143,6 +150,53 @@ export function envolverDetalheComparar(
     `<span class="cmp-detalhe-titulo">${esc(titulo)}</span>` +
     `</summary>` +
     `<div class="cmp-detalhe-corpo">${corpoHtml}</div>` +
+    `</details>`
+  );
+}
+
+/** Classe do `<details>` de ações/sugestões secundárias no topo. */
+export const CLASSE_CMP_TOPO_MAIS = "cmp-topo-mais";
+
+/** Summary padrão do bloco secundário do topo. */
+export const SUMARIO_CMP_TOPO_MAIS = "Mais ações";
+
+/** Summary quando o bloco também traz sugestões/atalhos. */
+export const SUMARIO_CMP_TOPO_MAIS_SUGESTOES = "Mais ações e sugestões";
+
+/**
+ * Divulgação progressiva do chrome secundário no topo das páginas de
+ * comparação: copiar link/PNG/CSV, sortear, atalhos e (opcionalmente)
+ * sugestões de pares. Fechado por padrão — abre sob demanda.
+ * Sem `data-cmp-detalhe` (não forçar abertura na impressão; some no print).
+ */
+export function htmlAcoesSecundariasTopoComparar(
+  itensHtml: readonly string[],
+  opcoes: {
+    aberto?: boolean;
+    sumario?: string;
+    sugestoesHtml?: string;
+  } = {},
+): string {
+  const itens = itensHtml.map((s) => s.trim()).filter(Boolean);
+  const sugestoes = (opcoes.sugestoesHtml ?? "").trim();
+  if (!itens.length && !sugestoes) return "";
+  const sumario =
+    opcoes.sumario ??
+    (sugestoes && itens.length
+      ? SUMARIO_CMP_TOPO_MAIS_SUGESTOES
+      : sugestoes
+        ? "Sugestões e atalhos"
+        : SUMARIO_CMP_TOPO_MAIS);
+  const aberto = opcoes.aberto ? " open" : "";
+  const acoes = itens.length
+    ? `<div class="cmp-topo-mais-acoes" role="group" aria-label="${esc(SUMARIO_CMP_TOPO_MAIS)}">` +
+      itens.join("") +
+      `</div>`
+    : "";
+  return (
+    `<details class="${CLASSE_CMP_TOPO_MAIS} ${CLASSE_CMP_FLUXO_UX}"${aberto} data-cmp-topo-mais>` +
+    `<summary class="cmp-topo-mais-resumo">${esc(sumario)}</summary>` +
+    `<div class="cmp-topo-mais-corpo">${acoes}${sugestoes}</div>` +
     `</details>`
   );
 }

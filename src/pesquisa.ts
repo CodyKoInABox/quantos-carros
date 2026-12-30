@@ -17,10 +17,23 @@ import type { MapaDim } from "./dim-mapa";
 import { valoresDaCategoria, totaisDaDimensao } from "./dim-mapa";
 import type { ArquivoMarca, IndiceMM, ModeloDaMarca } from "./mm";
 import { somarCidades, type Geografia } from "./mm-geo-base";
-import { eModeloSemInformacao } from "./dados-mm";
+import {
+  aplicarComModeloEmParams,
+  eModeloSemInformacao,
+  ROTULO_IGNORAR_SEM_MODELO,
+} from "./dados-mm";
 import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado-base";
 import { pctDaFrota, porMilHabitantes, slugTipo } from "./selecao";
-import type { FaixaAnoParser, FiltrosParser } from "./pesquisa-parser";
+import type {
+  CatalogoParser,
+  FaixaAnoParser,
+  FiltrosParser,
+} from "./pesquisa-parser";
+import {
+  filtrosParserTemConteudo,
+  hrefExclusivosDoParser,
+  parsearBuscaRapida,
+} from "./pesquisa-parser";
 import { HASH_PESQUISA } from "./rotas";
 
 /** Ponte Pesquisa → Mapa (`#/`); reexportada para consumidores legados. */
@@ -317,7 +330,7 @@ export function hashPesquisa(e: EstadoPesquisa): string {
   if (e.tipo && e.tipo !== "TOTAL") p.set("tipo", slugTipo(e.tipo));
   if (e.marca) p.set("marca", e.marca);
   if (e.marca && e.modelo) p.set("modelo", e.modelo);
-  if (e.comModelo) p.set("com_modelo", "1");
+  aplicarComModeloEmParams(p, e.comModelo);
   if (e.cor) p.set("cor", e.cor);
   if (e.combustivel) p.set("combustivel", e.combustivel);
   const fab = serializarAno(e.anoFab);
@@ -332,6 +345,55 @@ export function hashPesquisa(e: EstadoPesquisa): string {
   if (q) p.set("q", q);
   const qs = p.toString().replace(/\+/g, "%20");
   return HASH_PESQUISA + (qs ? "?" + qs : "");
+}
+
+/**
+ * True quando o estado só carrega `?q=` (e opcionalmente `?com_modelo=1`),
+ * sem filtros estruturados explícitos na URL (`local`, `marca`, `modelo`…).
+ * Nessas aberturas diretas a UI deve interpretar `q` como no submit.
+ */
+export function soConsultaNaturalPendente(e: EstadoPesquisa): boolean {
+  if (!e.q.trim()) return false;
+  if (e.local.tipo !== "brasil") return false;
+  if (e.comparar) return false;
+  if (e.tipo || e.marca || e.modelo) return false;
+  if (
+    e.cor ||
+    e.combustivel ||
+    e.potencia ||
+    e.especie ||
+    e.eixos ||
+    e.restricao
+  )
+    return false;
+  if (e.anoFab !== null || e.anoMod !== null) return false;
+  return true;
+}
+
+/**
+ * Interpreta `e.q` com o parser de intenção natural (mesmo do formulário).
+ * Devolve o hash de destino (`#/pesquisa?…` ou `#/exclusivos?…`) ou `null`
+ * quando não há o que aplicar (q vazio, já há filtros estruturados, ou o
+ * parser não reconheceu nada útil). Preserva `com_modelo` e o texto em `q`.
+ */
+export function hashConsultaNaturalPendente(
+  e: EstadoPesquisa,
+  catalogo: CatalogoParser,
+  ctx: {
+    tipos: readonly { coluna: string; rotulo: string }[];
+    ufs: Record<string, string>;
+    municipios?: Municipios;
+  },
+): string | null {
+  if (!soConsultaNaturalPendente(e)) return null;
+  const q = e.q.trim().slice(0, MAX_BUSCA_PESQUISA);
+  const filtros = parsearBuscaRapida(q, catalogo);
+  const hrefExc = hrefExclusivosDoParser(filtros);
+  if (hrefExc) return hrefExc;
+  if (!filtrosParserTemConteudo(filtros)) return null;
+  const proximo = aplicarFiltrosParser(e, filtros, ctx);
+  proximo.q = q;
+  return hashPesquisa(proximo);
 }
 
 /** Aplica filtros do parser sobre o estado atual (só campos reconhecidos). */
@@ -454,7 +516,7 @@ export function criteriosAtivos(
 
 /**
  * Chips da barra de filtros ativos: Local (se ≠ Brasil), Comparar, critérios
- * e “Ignorar sem modelo” (`?com_modelo=1`). Estado padrão → lista vazia.
+ * e {@link ROTULO_IGNORAR_SEM_MODELO} (`?com_modelo=1`). Estado padrão → lista vazia.
  */
 export function chipsFiltrosAtivos(
   e: EstadoPesquisa,
@@ -488,7 +550,7 @@ export function chipsFiltrosAtivos(
   if (e.comModelo) {
     out.push({
       id: "com_modelo",
-      rotulo: "Ignorar sem modelo",
+      rotulo: ROTULO_IGNORAR_SEM_MODELO,
       valor: "1",
     });
   }
@@ -1308,7 +1370,7 @@ export function calcularResultadoPesquisa(
 
 /** Nota transparente sobre planilhas separadas. */
 export const NOTA_PLANILHAS_SEPARADAS =
-  "O SENATRAN publica cada dimensão (tipo, cor, combustível, ano, potência, espécie, eixos, restrição, marca/modelo) em planilhas separadas, sem microdado individual cruzado. Por isso mostramos o total oficial de cada filtro lado a lado, sem inventar a interseção entre eles.";
+  "A SENATRAN publica cada característica (tipo, cor, combustível, ano, potência, espécie, eixos, restrição e marca/modelo) em bases separadas, sem dados cruzados por veículo. Por isso, exibimos o total oficial de cada filtro lado a lado.";
 
 /** Remove um critério do estado (chip removível). */
 export function removerCriterio(

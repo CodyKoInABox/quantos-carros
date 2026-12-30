@@ -1,7 +1,10 @@
 /**
  * Link "Ir para o conteúdo principal": foca `#conteudo-principal`
  * sem alterar `window.location.hash` (o app usa hash routing `#/...`).
+ * CSS de polimento em `layout-chrome-moderno.css` — não edita style.css / main.ts.
  */
+
+import "./layout-chrome-moderno.css";
 
 /** Classe do link de skip no `index.html`. */
 export const CLASSE_PULAR_CONTEUDO = "pular-conteudo";

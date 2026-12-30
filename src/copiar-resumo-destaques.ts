@@ -13,6 +13,7 @@ import {
   type IdCartaoDestaque,
   type TemaDestaques,
 } from "./destaques-temas";
+import { SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 
 const pctVar = new Intl.NumberFormat("pt-BR", {
@@ -130,7 +131,7 @@ export function resumoTextoDestaques(d: DadosResumoDestaques): string {
   const busca = (d.busca ?? "").trim();
   const nucleoComBusca = busca ? `${nucleo} — filtro: "${busca}"` : nucleo;
   const titulo = d.comModelo
-    ? `Destaques da frota — ${nucleoComBusca} (${mesFmt}, sem "Sem modelo informado")`
+    ? `Destaques da frota — ${nucleoComBusca} (${mesFmt}, ${SUFIXO_COM_MODELO_ATIVO})`
     : `Destaques da frota — ${nucleoComBusca} (${mesFmt})`;
   const linhas: string[] = [titulo];
   const ids = d.idsBusca;

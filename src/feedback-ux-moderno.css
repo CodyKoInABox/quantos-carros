@@ -1,0 +1,304 @@
+/**
+ * Polimento UX de feedback: skeletons calmos (CLS mínimo), toasts discretos
+ * e erro de rede acessível. Importado por skeleton.ts / toast.ts / erro-rede.ts
+ * depois dos CSS base — sem tocar em style.css nem main.ts.
+ */
+
+/* ─── Skeletons: reserva de espaço + shimmer calmo ───────────────────────── */
+
+.esqueleto {
+  contain: layout style;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  /* Reserva altura aproximada para reduzir CLS na troca de rota. */
+  min-height: 12rem;
+}
+
+.esqueleto--lista {
+  min-height: 8rem;
+}
+
+.esqueleto--cards {
+  min-height: 10rem;
+}
+
+.esqueleto-osso,
+.esqueleto-osso--kpi-barra,
+.esqueleto-osso--kpi-valor,
+.esqueleto-osso--card-barra {
+  /* Shimmer mais lento e suave que o base. */
+  animation-duration: 2.2s;
+  animation-timing-function: ease-in-out;
+}
+
+.esqueleto-osso--titulo,
+.esqueleto-osso--linha,
+.esqueleto-osso--kpi,
+.esqueleto-osso--card {
+  /* Dimensões estáveis: evita saltos quando o conteúdo real chega. */
+  flex-shrink: 0;
+}
+
+.esqueleto-kpis,
+.esqueleto-cards,
+.esqueleto-lista {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+:root[data-tema="escuro"] .esqueleto {
+  --esqueleto-tom: color-mix(
+    in srgb,
+    var(--cor-superficie-2, #1e293b) 82%,
+    #0b1120 18%
+  );
+  --esqueleto-brilho: color-mix(
+    in srgb,
+    var(--cor-superficie, #111827) 38%,
+    transparent
+  );
+}
+
+@media (max-width: 360px) {
+  .esqueleto {
+    margin-inline: 0;
+    padding-inline: 0;
+    min-height: 10rem;
+  }
+
+  .esqueleto-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .esqueleto-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .esqueleto-osso--titulo {
+    width: min(14rem, 82%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto-osso,
+  .esqueleto-osso--kpi-barra,
+  .esqueleto-osso--kpi-valor,
+  .esqueleto-osso--card-barra {
+    animation: none !important;
+    background-image: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  .esqueleto,
+  .esqueleto-osso,
+  .esqueleto-osso--kpi,
+  .esqueleto-osso--card {
+    display: none !important;
+  }
+}
+
+/* ─── Toasts: legíveis, fora de controles críticos em 360px ──────────────── */
+
+.qc-toast-regiao {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: clip;
+  /* Folga extra da safe-area e da nav inferior. */
+  padding-inline: 0;
+}
+
+.qc-toast {
+  max-width: min(24rem, calc(100vw - 1.7rem));
+  width: min(24rem, 100%);
+  color: var(--cor-texto, #0f172a);
+  /* Contraste AA: superfície opaca o suficiente sobre o mapa. */
+  background: color-mix(
+    in srgb,
+    var(--cor-superficie, #ffffff) 96%,
+    var(--cor-fundo, #f8fafc) 4%
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--cor-borda, #d0d7de) 78%,
+    var(--cor-texto, #0f172a) 8%
+  );
+}
+
+.qc-toast-mensagem {
+  color: var(--cor-texto, #0f172a);
+  font-weight: 550;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.qc-toast-fechar {
+  color: var(--cor-texto-suave, #475569);
+}
+
+.qc-toast-fechar:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  outline-offset: 2px;
+}
+
+.qc-toast--erro {
+  border-color: color-mix(
+    in srgb,
+    var(--cor-negativo, #b42318) 32%,
+    var(--cor-borda, #d0d7de)
+  );
+}
+
+:root[data-tema="escuro"] .qc-toast {
+  color: var(--cor-texto, #f1f5f9);
+  background: color-mix(
+    in srgb,
+    var(--cor-superficie, #111827) 94%,
+    #0b1120 6%
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--cor-borda, rgba(255, 255, 255, 0.12)) 70%,
+    #94a3b8 30%
+  );
+}
+
+:root[data-tema="escuro"] .qc-toast-mensagem {
+  color: var(--cor-texto, #f1f5f9);
+}
+
+:root[data-tema="escuro"] .qc-toast-fechar {
+  color: var(--cor-texto-suave, #94a3b8);
+}
+
+:root[data-tema="escuro"] .qc-toast-fechar:hover {
+  color: var(--cor-texto, #f1f5f9);
+}
+
+:root[data-tema="escuro"] .qc-toast--erro {
+  border-color: color-mix(
+    in srgb,
+    var(--cor-negativo, #f87171) 40%,
+    var(--cor-borda, rgba(255, 255, 255, 0.12))
+  );
+}
+
+@media (max-width: 360px) {
+  .qc-toast-regiao {
+    left: max(0.5rem, env(safe-area-inset-left, 0px));
+    right: max(0.5rem, env(safe-area-inset-right, 0px));
+    /* Acima da bottom bar + folga para não cobrir CTAs críticos. */
+    bottom: calc(
+      var(--altura-nav-mobile, 3.5rem) + env(safe-area-inset-bottom, 0px) +
+        1.35rem
+    );
+  }
+
+  .qc-toast {
+    max-width: 100%;
+    width: 100%;
+    padding: 0.7rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .qc-toast-fechar {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-toast {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  .qc-toast-regiao,
+  .qc-toast,
+  .qc-toast-fechar {
+    display: none !important;
+  }
+}
+
+/* ─── Erro de rede: claro, AA, retry com foco visível ────────────────────── */
+
+.erro-rede {
+  contain: layout style;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: min(28rem, 100%);
+  overflow-x: clip;
+  color: var(--cor-texto, #0f172a);
+}
+
+.erro-rede-mensagem {
+  margin: 0;
+  color: var(--cor-texto, #0f172a);
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.erro-rede-detalhe {
+  margin: 0;
+  color: var(--cor-texto-suave, #475569);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.erro-rede-retry {
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  touch-action: manipulation;
+}
+
+.erro-rede-retry:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  outline-offset: 2px;
+}
+
+:root[data-tema="escuro"] .erro-rede {
+  color: var(--cor-texto, #f1f5f9);
+}
+
+:root[data-tema="escuro"] .erro-rede-mensagem {
+  color: var(--cor-texto, #f1f5f9);
+}
+
+:root[data-tema="escuro"] .erro-rede-detalhe {
+  color: var(--cor-texto-suave, #94a3b8);
+}
+
+@media (max-width: 360px) {
+  .erro-rede {
+    width: 100%;
+    max-width: 100%;
+    margin-inline: 0;
+    padding-inline: 0.95rem;
+  }
+
+  .erro-rede-retry {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erro-rede-retry {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .erro-rede,
+  .erro-rede-retry {
+    display: none !important;
+  }
+}

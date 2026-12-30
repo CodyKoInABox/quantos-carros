@@ -1,0 +1,100 @@
+/**
+ * Divulgação progressiva da tabela Veículos por tipo (`mun-tabela-tipos`)
+ * na ficha `#/municipio/:ibge`: topo visível + “Mostrar todos os N tipos”.
+ * Isolado de style.css / main.ts.
+ */
+
+.mun-tipos-tabela {
+  --mun-tipos-mais-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+}
+
+.mun-tipos-tabela .mun-tabela-tipos .num,
+.mun-tipos-tabela .mun-tabela-tipos td.num,
+.mun-tipos-tabela .mun-tabela-tipos th.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+/* Cauda longa oculta até expandir (tela). */
+.mun-tipos-tabela[data-mun-tipos-expandido="false"]
+  .mun-tabela-tipos
+  tbody
+  tr.mun-tipo-extra {
+  display: none;
+}
+
+.mun-tipos-mais {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  margin: 0.55rem 0 0;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--cor-link, #0969da);
+  border-radius: 3px;
+  touch-action: manipulation;
+  text-align: start;
+}
+
+.mun-tipos-mais:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.mun-tipos-mais:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.mun-tipos-mais:focus-visible {
+  outline: 2px solid var(--mun-tipos-mais-foco);
+  outline-offset: 2px;
+}
+
+.mun-tipos-mais::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+  flex: 0 0 auto;
+}
+
+.mun-tipos-tabela[data-mun-tipos-expandido="true"] .mun-tipos-mais::after {
+  transform: rotate(225deg);
+  translate: 0 0.12rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mun-tipos-mais::after {
+    transition: none;
+  }
+}
+
+html[data-tema="escuro"] .mun-tipos-mais,
+:root[data-tema="escuro"] .mun-tipos-mais {
+  color: var(--cor-link, #6cb6ff);
+}
+
+/* Impressão: todos os tipos visíveis; sem o controle. */
+@media print {
+  .mun-tipos-mais {
+    display: none !important;
+  }
+
+  .mun-tipos-tabela[data-mun-tipos-expandido="false"]
+    .mun-tabela-tipos
+    tbody
+    tr.mun-tipo-extra {
+    display: table-row !important;
+  }
+}

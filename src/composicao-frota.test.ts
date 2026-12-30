@@ -4,11 +4,15 @@ import type { Frota, Meta } from "./dados";
 import {
   COLUNAS_FROTA_SEM_TOTAL,
   GRUPOS_COMPOSICAO,
+  GRUPOS_LEGENDA_PRINCIPAIS,
   calcularComposicaoFrota,
+  partirLegendaComposicao,
   renderizarComposicaoComparativa,
   renderizarComposicaoFrota,
+  rotuloVerMaisGrupos,
   totalDaFrota,
   valoresPorTipoDeLinha,
+  type FatiaComposicao,
 } from "./composicao-frota";
 
 const ler = <T>(p: string): T =>
@@ -140,6 +144,52 @@ describe("calcularComposicaoFrota", () => {
   });
 });
 
+describe("rotuloVerMaisGrupos", () => {
+  it("usa singular e plural em pt-BR", () => {
+    expect(rotuloVerMaisGrupos(1)).toBe("Ver mais 1 grupo");
+    expect(rotuloVerMaisGrupos(3)).toBe("Ver mais 3 grupos");
+  });
+});
+
+describe("partirLegendaComposicao", () => {
+  const fatia = (
+    id: FatiaComposicao["id"],
+    rotulo: string,
+    quantidade: number,
+  ): FatiaComposicao => ({
+    id,
+    rotulo,
+    quantidade,
+    percentual: quantidade,
+  });
+
+  it("mantém automóveis/motos visíveis e recolhe o resto", () => {
+    expect([...GRUPOS_LEGENDA_PRINCIPAIS]).toEqual(["automoveis", "motos"]);
+    const { visiveis, resto } = partirLegendaComposicao([
+      fatia("automoveis", "Automóveis", 60),
+      fatia("motos", "Motos", 20),
+      fatia("caminhonetes", "Caminhonetes", 10),
+      fatia("caminhoes", "Caminhões", 5),
+      fatia("outros", "Outros", 5),
+    ]);
+    expect(visiveis.map((f) => f.id)).toEqual(["automoveis", "motos"]);
+    expect(resto.map((f) => f.id)).toEqual([
+      "caminhonetes",
+      "caminhoes",
+      "outros",
+    ]);
+  });
+
+  it("não cria cauda se só houver principais ou só secundários", () => {
+    expect(
+      partirLegendaComposicao([fatia("automoveis", "Automóveis", 100)]).resto,
+    ).toEqual([]);
+    expect(
+      partirLegendaComposicao([fatia("caminhoes", "Caminhões", 100)]).resto,
+    ).toEqual([]);
+  });
+});
+
 describe("renderizarComposicaoFrota", () => {
   it("omite HTML quando não há frota", () => {
     expect(renderizarComposicaoFrota({}, 0)).toBe("");
@@ -159,7 +209,7 @@ describe("renderizarComposicaoFrota", () => {
     const total = 9_363_083;
     const html = renderizarComposicaoFrota(valores, total);
 
-    expect(html).toContain('class="composicao-frota"');
+    expect(html).toContain('class="composicao-frota cp-moderno"');
     expect(html).toContain("Composição da frota");
     expect(html).toContain('role="img"');
     expect(html).toMatch(/aria-label="Composição da frota:/);
@@ -171,6 +221,10 @@ describe("renderizarComposicaoFrota", () => {
     // Cinco grupos com quantidade > 0; colunas zeradas não viram itens próprios.
     expect(html.match(/composicao-item/g)?.length).toBe(5);
     expect(html).not.toContain("Trator");
+    // Divulgação progressiva: secundários sob details.
+    expect(html).toContain('<details class="cp-mais">');
+    expect(html).toContain("<summary>Ver mais 3 grupos</summary>");
+    expect(html).toContain('class="cp-mais-corpo"');
   });
 
   it("esconde grupos com quantidade 0", () => {
@@ -183,6 +237,7 @@ describe("renderizarComposicaoFrota", () => {
     expect(html).not.toContain("composicao-seg--caminhoes");
     expect(html).not.toContain("Motos e motonetas");
     expect(html.match(/composicao-item/g)?.length).toBe(1);
+    expect(html).not.toContain("cp-mais");
   });
 
   it("escapa caracteres especiais no aria-label e no title", () => {
@@ -245,6 +300,7 @@ describe("renderizarComposicaoComparativa", () => {
   it("renderiza uma barra por item e uma única legenda compartilhada", () => {
     const html = renderizarComposicaoComparativa([sp, the]);
     expect(html).toContain("composicao-frota--comparativa");
+    expect(html).toContain("cp-moderno");
     expect(html).toContain("Composição da frota");
     expect(html).toContain("Participação dos grupos de tipos");
     expect(html.match(/composicao-cmp-linha/g)?.length).toBe(2);

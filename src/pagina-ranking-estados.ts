@@ -7,9 +7,15 @@ import {
   nomeArquivoCsvEstados,
 } from "./ranking-csv";
 import type { Dados } from "./dados";
-import { carregarMetaDim } from "./dim";
+import { carregarMetaDim, carregarNacionalDim } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarDecimal,
+  formatarInteiro,
+  formatarMes,
+  formatarPct,
+  formatarPorMil,
+} from "./format";
 import { carregarNacionalHistorico, mesCurto } from "./historico";
 import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
@@ -25,13 +31,14 @@ import {
   montarDadosCartaoRankingEstados,
 } from "./cartao-ranking-dados";
 import { renderizarSkeletonPagina } from "./skeleton";
-import { tituloPagina } from "./titulos";
+import { tituloDocumentRankingTerritorio } from "./seo-meta";
 import { hashEstado, hashRegiao } from "./rotas";
 import { linkMapaFoco } from "./foco-mapa";
 import {
   abasRanking,
   htmlBarraRanking,
   htmlMaisAcoesRanking,
+  htmlOrientacaoRankingTerritorio,
   htmlPainelFiltrosRanking,
   htmlTopoRanking,
   ligarMaisAcoesNaPagina,
@@ -46,11 +53,12 @@ import {
   aplicarPresetRankingEstados,
   atalhoCompararTopEstadosRanking,
   botaoSortearDueloEstados,
+  criterioOrientacaoEstados,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
   hashRankingEstados,
   sincronizarUrlRankingEstados,
-  indicadoresParaTipo,
+  indicadoresParaTipoEstados,
   infoIndicador,
   infoIndicadorEstados,
   montarRankingEstados,
@@ -103,18 +111,11 @@ import type { Tipo } from "./selecao";
 let consultaLocal = "";
 let renderAtual = 0;
 
-const pct2 = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-const pct1 = new Intl.NumberFormat("pt-BR", {
+/** Variação com sinal tipográfico (+/−); não aplica piso de participação. */
+const pctVariacao = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
   signDisplay: "exceptZero",
-});
-const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
 });
 
 /** Plural minúsculo do tipo para a faixa de resumo (ex.: "motocicletas"). */
@@ -128,7 +129,8 @@ function nomeTipoResumo(tipo: string, tipos: readonly Tipo[]): string {
   return base + "s";
 }
 
-function formatarValor(
+/** Formata o valor do indicador (participação via `formatarPct`; variação com sinal). */
+export function formatarValor(
   l: LinhaRankingEstado,
   e: EstadoRankingEstados,
   tipos: readonly Tipo[] = [],
@@ -140,9 +142,11 @@ function formatarValor(
     case "por-mil":
       return formatarPorMil(v);
     case "pct":
-      return pct2.format(v) + "%";
+      return formatarPct(v, 2);
     case "pct-variacao":
-      return pct1.format(v) + "%";
+      return pctVariacao.format(v) + "%";
+    case "anos":
+      return formatarDecimal(v) + " anos";
   }
 }
 
@@ -170,6 +174,13 @@ async function carregarExtras(
       (c) => c.slug,
     );
     return { combustivel: { mapa, categorias } };
+  }
+  if (extra === "idade" || extra === "nacional") {
+    const [meta, nacional] = await Promise.all([
+      carregarMetaDim(),
+      carregarNacionalDim(),
+    ]);
+    return { idade: { meta, nacional } };
   }
   return {};
 }
@@ -219,7 +230,7 @@ function contarFiltrosAtivosEstados(e: EstadoRankingEstados): number {
 
 function controles(dados: Dados, e: EstadoRankingEstados): string {
   const tipos = ordenarTipos(dados.meta.tipos);
-  const indicadores = indicadoresParaTipo(e.tipo, tipos);
+  const indicadores = indicadoresParaTipoEstados(e.tipo, tipos);
   const sel = (v: boolean) => (v ? " selected" : "");
   const ativos = contarFiltrosAtivosEstados(e);
   const corpoFiltros =
@@ -276,7 +287,7 @@ function controles(dados: Dados, e: EstadoRankingEstados): string {
     "</select></label>" +
     "</div>";
   return htmlBarraRanking({
-    abasHtml: abasRanking("estados", null),
+    abasHtml: abasRanking("estados", null, criterioOrientacaoEstados(e)),
     buscaHtml: htmlCampoBuscaRanking({
       id: "re-busca",
       dataPrefixo: "re",
@@ -287,7 +298,9 @@ function controles(dados: Dados, e: EstadoRankingEstados): string {
     filtrosHtml: htmlPainelFiltrosRanking({
       ativos,
       corpo: corpoFiltros,
-      aberto: ativos > 0,
+      // Fechado por padrão: badge + chips/resumo fora do popover; URL com
+      // ?indicador=/tipo=/uf=/regiao= não deve abrir o painel sozinho.
+      aberto: false,
       idSufixo: "estados",
     }),
   });
@@ -369,11 +382,13 @@ function itensResumoEstados(
     const valorIndicador = formatarValor(l, e, tipos);
     let valor = valorIndicador;
     let extra: string | null =
-      l.pctBrasil === null ? null : pct2.format(l.pctBrasil) + "% do Brasil";
+      l.pctBrasil === null ? null : formatarPct(l.pctBrasil, 2) + " do Brasil";
     switch (e.ordenarPor) {
       case "pctBrasil":
         valor =
-          l.pctBrasil === null ? "–" : pct2.format(l.pctBrasil) + "% do Brasil";
+          l.pctBrasil === null
+            ? "–"
+            : formatarPct(l.pctBrasil, 2) + " do Brasil";
         extra = valorIndicador;
         break;
       case "populacao":
@@ -461,7 +476,7 @@ function linhaHtml(
     "</span></th>" +
     htmlCelulaValorComBarra(esc(formatarValor(l, e, tipos)), largura) +
     '<td class="num" data-rotulo="% do Brasil">' +
-    (l.pctBrasil === null ? "–" : pct2.format(l.pctBrasil) + "%") +
+    (l.pctBrasil === null ? "–" : formatarPct(l.pctBrasil, 2)) +
     "</td>" +
     '<td class="num" data-rotulo="População">' +
     formatarInteiro(l.populacao) +
@@ -539,13 +554,13 @@ function faixaResumoRecorte(
     const nome = nomeTipoResumo(e.tipo, tipos);
     let frota = formatarInteiro(r.frotaTipo) + " " + nome;
     if (r.pctFrota !== null)
-      frota += " (" + pctUmaCasa.format(r.pctFrota) + "% da frota)";
+      frota += " (" + formatarPct(r.pctFrota, 1) + " da frota)";
     partes.push(frota);
   }
   if (r.porMil !== null)
     partes.push(formatarPorMil(r.porMil) + " por 1.000 hab.");
   if (r.pctFrotaBrasil !== null)
-    partes.push(pctUmaCasa.format(r.pctFrotaBrasil) + "% da frota do Brasil");
+    partes.push(formatarPct(r.pctFrotaBrasil, 1) + " da frota do Brasil");
   return (
     '<p class="rm-resumo-recorte" aria-live="polite">' +
     esc(partes.join(" • ")) +
@@ -636,9 +651,25 @@ function notas(
         ", a partir da série histórica nacional por UF.",
     );
   }
-  if (e.indicador === "eletricos")
+  if (e.indicador === "eletricos" || e.indicador === "eletricos-pct")
     itens.push(
       "Elétricos e híbridos: veículos com combustível elétrico ou híbrido (inclusive híbrido plug-in e flex híbrido), agregados por UF a partir do arquivo de combustível da SENATRAN.",
+    );
+  if (e.indicador === "diesel-pct")
+    itens.push(
+      "Diesel: só a categoria oficial Diesel da SENATRAN (slug diesel). Misturas diesel/elétrico e diesel/GNV ficam de fora. A % é diesel ÷ total de combustível da UF, agregado a partir do arquivo de combustível por município.",
+    );
+  if (e.indicador === "flex-pct")
+    itens.push(
+      "Flex: só a categoria oficial Álcool / Gasolina (flex) da SENATRAN (slug alcool-gasolina). Misturas flex + GNV e híbrido flex ficam de fora. A % é flex ÷ total de combustível da UF, agregado a partir do arquivo de combustível por município.",
+    );
+  if (e.indicador === "gasolina-pct")
+    itens.push(
+      "Gasolina: só a categoria oficial Gasolina da SENATRAN (slug gasolina). Flex (álcool/gasolina) e misturas como gasolina + GNV e híbridos ficam de fora. A % é gasolina ÷ total de combustível da UF, agregado a partir do arquivo de combustível por município.",
+    );
+  if (e.indicador === "idade-media")
+    itens.push(
+      "Idade média da frota em anos, calculada a partir do ano de fabricação informado pela SENATRAN (veículos sem ano ficam de fora da média).",
     );
   if (r.semValor.length)
     itens.push(
@@ -689,10 +720,12 @@ export async function renderizarRankingEstados(
   // Carregamento inicial / troca de filtro: preenche o campo a partir de ?q=.
   consultaLocal = e.q;
   const chromeSkeleton =
+    htmlOrientacaoRankingTerritorio("estados") +
     htmlTopoRanking({
       titulo: "Ranking de estados",
       maisAcoesHtml: maisAcoesEstados(),
-    }) + abasRanking("estados", null);
+    }) +
+    abasRanking("estados", null, criterioOrientacaoEstados(e));
   const mesmaAba = container.dataset.reAba === "1";
   const focoId = mesmaAba
     ? ((document.activeElement as HTMLElement | null)?.id ?? "")
@@ -842,6 +875,7 @@ export async function renderizarRankingEstados(
       }
     };
     container.innerHTML =
+      htmlOrientacaoRankingTerritorio("estados") +
       htmlTopoRanking({
         titulo: "Ranking de estados – " + esc(lugar),
         subtitulo: esc(info.rotulo) + " · " + rotuloOrdemAtiva(e, tipos),
@@ -876,9 +910,28 @@ export async function renderizarRankingEstados(
           mudar(ler((ev.target as HTMLSelectElement).value)),
         );
     ligarSelect("#re-tipo", (v) => aoMudarTipo(v || "TOTAL", e.indicador));
-    ligarSelect("#re-indicador", (v) =>
-      aoMudarIndicador(v as IndicadorEstados, e.tipo),
-    );
+    ligarSelect("#re-indicador", (v) => {
+      const mudanca = aoMudarIndicador(v as IndicadorEstados, e.tipo);
+      if (mudanca.indicador === "idade-media") {
+        return {
+          ...mudanca,
+          ordenarPor: "valor" as const,
+          ordem: "asc" as const,
+        };
+      }
+      if (
+        e.indicador === "idade-media" &&
+        e.ordenarPor === "valor" &&
+        e.ordem === "asc"
+      ) {
+        return {
+          ...mudanca,
+          ordenarPor: "valor" as const,
+          ordem: "desc" as const,
+        };
+      }
+      return mudanca;
+    });
     container
       .querySelectorAll<HTMLButtonElement>("[data-re-regiao-chip]")
       .forEach((btn) => {
@@ -896,7 +949,7 @@ export async function renderizarRankingEstados(
         if (!ehColunaOrdemRankingEstados(v)) return;
         aplicarOrdem({
           ordenarPor: v,
-          ordem: direcaoPadraoColunaRankingEstados(v),
+          ordem: direcaoPadraoColunaRankingEstados(v, e.indicador),
         });
       });
 
@@ -927,7 +980,10 @@ export async function renderizarRankingEstados(
         campoBusca?.focus({ preventScroll: true });
       });
 
-    document.title = tituloPagina("Ranking de estados", lugar);
+    document.title = tituloDocumentRankingTerritorio("ranking-estados", {
+      hash: window.location.hash,
+      lugar,
+    });
     if (mesmaAba) {
       window.scrollTo(0, rolagem);
       if (focoId) container.querySelector<HTMLElement>("#" + focoId)?.focus();
@@ -941,10 +997,12 @@ export async function renderizarRankingEstados(
         () => void renderizarRankingEstados(container, dados, estadoLido),
         {
           prefixoHtml:
+            htmlOrientacaoRankingTerritorio("estados") +
             htmlTopoRanking({
               titulo: "Ranking de estados",
               maisAcoesHtml: "",
-            }) + abasRanking("estados", null),
+            }) +
+            abasRanking("estados", null, criterioOrientacaoEstados(e)),
         },
       );
   }

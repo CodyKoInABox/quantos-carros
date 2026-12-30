@@ -2,10 +2,15 @@
 
 import type { Dados, MunicipioFeature, Municipios } from "./dados";
 import { formatarDecimal, formatarInteiro, formatarPorMil } from "./format";
+import { escaparHtml } from "./html";
 import { buscaMapaParaLinks } from "./memoria-mapa";
+import "./mapa-zoom-moderno.css";
 import { REGIOES, regiaoPorSlug } from "./regiao-estado-base";
 import type { Regiao } from "./regiao-estado-base";
 import { hashEstado, hashMunicipio, hashRegiao } from "./rotas";
+
+/** Rótulo acessível do botão que limpa o recorte (pt-BR). */
+export const ROTULO_VER_BRASIL_TODO = "Ver Brasil todo";
 
 export type Foco =
   | { tipo: "municipio"; codigo: string }
@@ -270,6 +275,28 @@ export function descreverFoco(
     pagina: hashRegiao(foco.slug),
     abrir: "Abrir página da região",
   };
+}
+
+/**
+ * Markup do banner `#foco-mapa` (rótulo, resumo, abrir página, limpar).
+ * CSS em `mapa-zoom-moderno.css`. O caller liga os botões a `definirFoco(null)`.
+ */
+export function htmlAvisoFoco(d: DescricaoFoco, resumo: string): string {
+  const limpar = escaparHtml(ROTULO_VER_BRASIL_TODO);
+  return (
+    `<span class="foco-mapa-texto">` +
+    `<strong>${escaparHtml(d.rotulo)}</strong>` +
+    `<span class="foco-mapa-resumo">${escaparHtml(resumo)}</span>` +
+    `</span>` +
+    `<span class="foco-mapa-acoes">` +
+    `<a class="foco-mapa-abrir" href="${escaparHtml(d.pagina)}">` +
+    `${escaparHtml(d.abrir)}</a>` +
+    `<button type="button" class="foco-brasil" aria-label="${limpar}">` +
+    `${limpar}</button>` +
+    `<button type="button" class="foco-fechar" aria-label="${limpar}" ` +
+    `title="${limpar}">×</button>` +
+    `</span>`
+  );
 }
 
 /** Valor do seletor "Recorte" para um foco (município focado não aparece na lista). */

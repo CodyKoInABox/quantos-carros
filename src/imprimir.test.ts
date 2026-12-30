@@ -28,6 +28,21 @@ describe("botaoImprimir", () => {
     expect(h).toContain("<svg");
     expect(h).toContain('aria-hidden="true"');
     expect(h).toContain("imprimir-icone");
+    expect(h).toContain("imprimir-rotulo");
+  });
+
+  it("importa atalhos-ux-moderno.css e não style.css/main.ts", () => {
+    const fonte = readFileSync(join(raiz, "src/imprimir.ts"), "utf8");
+    const css = readFileSync(join(raiz, "src/atalhos-ux-moderno.css"), "utf8");
+    expect(fonte).toContain('import "./atalhos-ux-moderno.css"');
+    expect(fonte).not.toContain('import "./style.css"');
+    expect(readFileSync(join(raiz, "src/main.ts"), "utf8")).not.toContain(
+      "atalhos-ux-moderno",
+    );
+    expect(css).toContain(".btn-imprimir:focus-visible");
+    expect(css).toMatch(
+      /@media print[\s\S]*\.btn-imprimir[\s\S]*display:\s*none\s*!important/,
+    );
   });
 
   it("escapa o rótulo customizado", () => {

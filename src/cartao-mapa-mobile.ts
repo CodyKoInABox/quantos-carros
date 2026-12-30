@@ -9,6 +9,9 @@
 
 import "./bottom-sheet-ui.css";
 import "./mapa-card-moderno.css";
+import "./painel-municipio-home-moderno.css";
+import "./mapa-mobile-moderno.css";
+import "./mapa-mobile-ux-moderno.css";
 
 import { hashComparar } from "./comparar";
 import { botaoFavorito } from "./favoritos";
@@ -405,11 +408,11 @@ export function htmlCartaoMapaMobile(dados: DadosCartaoMapaMobile): string {
     composicao +
     `<div class="info-acoes">` +
     `<a class="info-link info-link-ficha" href="${escapar(hrefFicha)}">Abrir ficha</a>` +
-    `<a class="info-link info-link-comparar" href="${escapar(hrefComparar)}">Comparar</a>` +
     `</div>` +
     `<details class="info-mais">` +
     `<summary>Mais opções</summary>` +
     `<div class="info-mais-corpo">` +
+    `<a class="info-link info-link-comparar" href="${escapar(hrefComparar)}">Comparar</a>` +
     `<a class="info-link info-link-pesquisa" href="${escapar(hrefPesquisa)}">Pesquisar na cidade</a>` +
     `</div>` +
     `</details>`
@@ -477,6 +480,8 @@ export function ligarCartaoMapaMobile(
   const escutarEscape = opcoes.escutarEscape !== false;
   let codigoAtual: string | null = null;
   let estadoAtual: EstadoSheetCartao | null = null;
+  /** Elemento focado antes de abrir — restaurado ao fechar (a11y). */
+  let focoAnterior: { focus(): void } | null = null;
 
   raiz.classList.add(CLASSE_INFO_SHEET);
   raiz.setAttribute("role", "region");
@@ -534,6 +539,17 @@ export function ligarCartaoMapaMobile(
     if (anunciarMudanca) anunciar(estado);
   };
 
+  const restaurarFoco = () => {
+    const alvo = focoAnterior;
+    focoAnterior = null;
+    if (!alvo) return;
+    try {
+      alvo.focus();
+    } catch {
+      /* ignore */
+    }
+  };
+
   const fechar = (anunciarFechamento = true) => {
     if (raiz.hidden && codigoAtual === null) return;
     raiz.hidden = true;
@@ -550,6 +566,7 @@ export function ligarCartaoMapaMobile(
     sincronizarPalco(false);
     destacar?.(null);
     if (anunciarFechamento) anunciar("fechar");
+    restaurarFoco();
     aoFechar?.();
   };
 
@@ -569,6 +586,13 @@ export function ligarCartaoMapaMobile(
       legado.remove();
     }
     const jaAberto = !raiz.hidden && codigoAtual !== null;
+    if (!jaAberto) {
+      const ativo = doc.activeElement as { focus?: () => void } | null;
+      focoAnterior =
+        ativo && typeof ativo.focus === "function" && ativo !== raiz
+          ? (ativo as { focus(): void })
+          : null;
+    }
     corpo.innerHTML = html;
     codigoAtual = dados.codigo;
     raiz.hidden = false;

@@ -1,11 +1,19 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  aplicarIndicadorCache,
   chaveBaseCamada,
   chavePinturaIndicador,
+  CLASSE_CACHE_HIT,
+  CLASSE_CACHE_INDICADOR,
+  CLASSE_CACHE_MISS,
+  consultarPinturaIndicador,
   criarCacheLru,
+  htmlIndicadorCache,
   obterPinturaIndicador,
   resetCacheIndicadorParaTestes,
   tamanhoCacheIndicadorParaTestes,
+  TEXTO_CACHE_HIT,
+  TEXTO_CACHE_MISS,
 } from "./mapa-indicador-cache";
 import type { Municipios } from "./dados";
 
@@ -147,5 +155,72 @@ describe("obterPinturaIndicador", () => {
     obterPinturaIndicador(kTot, base, municipios, total);
     const p2 = obterPinturaIndicador(kPor, base, municipios, total);
     expect(p2).toBe(p1);
+  });
+
+  it("consultarPinturaIndicador distingue miss e hit", () => {
+    const base = new Map([["3550308", 50]]);
+    const total = new Map([["3550308", 100]]);
+    const chave = {
+      base: chaveBaseCamada({ tipo: "CAMINHAO" }),
+      metrica: "total" as const,
+    };
+    const miss = consultarPinturaIndicador(chave, base, municipios, total);
+    expect(miss.doCache).toBe(false);
+    const hit = consultarPinturaIndicador(chave, base, municipios, total);
+    expect(hit.doCache).toBe(true);
+    expect(hit.pintura).toBe(miss.pintura);
+  });
+});
+
+describe("indicador discreto de cache (UX)", () => {
+  it("htmlIndicadorCache monta status aria-live com hit/miss", () => {
+    const hit = htmlIndicadorCache(true);
+    expect(hit).toContain(CLASSE_CACHE_INDICADOR);
+    expect(hit).toContain(CLASSE_CACHE_HIT);
+    expect(hit).toContain(TEXTO_CACHE_HIT);
+    expect(hit).toContain('role="status"');
+    expect(hit).toContain('aria-live="polite"');
+
+    const miss = htmlIndicadorCache(false);
+    expect(miss).toContain(CLASSE_CACHE_MISS);
+    expect(miss).toContain(TEXTO_CACHE_MISS);
+  });
+
+  it("aplicarIndicadorCache atualiza classes e texto", () => {
+    const classes = new Set<string>();
+    const attrs: Record<string, string> = {};
+    let text: string | null = "";
+    const el = {
+      classList: {
+        add(...tokens: string[]) {
+          for (const t of tokens) classes.add(t);
+        },
+        remove(...tokens: string[]) {
+          for (const t of tokens) classes.delete(t);
+        },
+        contains(token: string) {
+          return classes.has(token);
+        },
+      },
+      get textContent() {
+        return text;
+      },
+      set textContent(v: string | null) {
+        text = v;
+      },
+      setAttribute(n: string, v: string) {
+        attrs[n] = v;
+      },
+      hidden: true,
+    };
+    aplicarIndicadorCache(el, false);
+    expect(classes.has(CLASSE_CACHE_MISS)).toBe(true);
+    expect(text).toBe(TEXTO_CACHE_MISS);
+    aplicarIndicadorCache(el, true);
+    expect(classes.has(CLASSE_CACHE_HIT)).toBe(true);
+    expect(classes.has(CLASSE_CACHE_MISS)).toBe(false);
+    expect(text).toBe(TEXTO_CACHE_HIT);
+    expect(attrs.role).toBe("status");
+    expect(el.hidden).toBe(false);
   });
 });

@@ -4,7 +4,12 @@ import "./destaques-favoritos-ui.css";
 import "./destaques-filtros.css";
 import "./destaques-favoritos-moderno.css";
 import type { Dados } from "./dados";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPercentual,
+  formatarPorMil,
+} from "./format";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import { linkMapaFoco } from "./foco-mapa";
@@ -35,6 +40,7 @@ import {
   acoesCartaoMunicipioDestaques,
   acoesCartaoRankingMunicipiosDestaques,
   coletarDestinosSurpresaDestaques,
+  htmlAcoesCartaoDestaques,
   sortearMeSurpreenda,
   temDestinosMeSurpreenda,
   type DestinoSurpresaDestaques,
@@ -43,11 +49,14 @@ import {
 import {
   htmlBarraDescobertaDestaques,
   htmlBotoesSorteioSecundarioDestaques,
+  htmlOrientacaoDestaques,
   listarModelosExclusivosParaSorteio,
   sortearCidadeDestaques,
   sortearExclusivoDestaques,
   type ModeloExclusivoParaSorteio,
 } from "./destaques-descoberta";
+/** Hierarquia/respiro dos cartões — depois das ações para ganhar na cascata. */
+import "./destaques-cards-moderno.css";
 import { temMunicipiosParaSortear } from "./municipio-aleatorio";
 import {
   HASH_BRASIL,
@@ -206,25 +215,15 @@ import { carregarIndice } from "./mm";
 
 let renderAtual = 0;
 
-const pct1 = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 const pctVar = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
   signDisplay: "exceptZero",
 });
 
+/** Topo: Início › Destaques + atalhos de descoberta (carros ≠ motos). */
 function navegacao(): string {
-  return (
-    `<nav class="lug-migalhas" aria-label="Você está em">` +
-    `<a href="${esc(linkMapa())}" data-voltar>Mapa</a>` +
-    `<span aria-hidden="true"> › </span>` +
-    `<a href="${HASH_BRASIL}">Brasil</a>` +
-    `<span aria-hidden="true"> › </span>` +
-    `<span aria-current="page">Destaques</span></nav>`
-  );
+  return htmlOrientacaoDestaques();
 }
 
 function fmtValor(
@@ -237,7 +236,7 @@ function fmtValor(
     case "por-mil":
       return formatarPorMil(v);
     case "pct":
-      return pct1.format(v) + "%";
+      return formatarPercentual(v);
     case "pct-variacao":
       return pctVar.format(v) + "%";
   }
@@ -248,10 +247,8 @@ function popTxt(p: number): string {
 }
 
 function acoesCartao(links: string[]): string {
-  const limpos = links.filter((l) => l.length > 0);
-  if (!limpos.length) return "";
-  // Separador tipográfico leve; CSS do df-ui trata o espaçamento.
-  return `<nav class="dst-acoes" aria-label="Ações do destaque">${limpos.join('<span class="df-acoes-sep" aria-hidden="true"> · </span>')}</nav>`;
+  // Divulgação progressiva: 2 primárias visíveis; demais em «Mais».
+  return htmlAcoesCartaoDestaques(links);
 }
 
 function cartaoSimples(opcoes: {
@@ -468,7 +465,7 @@ function faixaResumoRecorte(dados: Dados, filtro: FiltroDestaques): string {
   if (r.porMil !== null)
     partes.push(formatarPorMil(r.porMil) + " por 1.000 hab.");
   if (r.pctBrasil !== null)
-    partes.push(pct1.format(r.pctBrasil) + "% da frota do Brasil");
+    partes.push(formatarPercentual(r.pctBrasil) + " da frota do Brasil");
 
   let link = "";
   if (filtro.uf) {
@@ -1064,7 +1061,7 @@ function listaMarcasImportadas(itens: ItemMarcaImportadosDestaque[]): string {
           `<li><span class="dst-pos" aria-hidden="true">${i + 1}</span>` +
           `<span class="dst-podium-texto">` +
           `<a href="${esc(hashMarca(m.slug))}">${esc(m.nome)}</a>` +
-          `<span class="dst-valor">${esc(pct1.format(m.pctImportados * 100))}% importados</span>` +
+          `<span class="dst-valor">${esc(formatarPercentual(m.pctImportados * 100))} importados</span>` +
           `<span class="dst-meta">${esc(formatarInteiro(m.total))} veículos</span>` +
           `</span></li>`,
       )
@@ -1185,7 +1182,7 @@ function listaModelosImportados(itens: ItemModeloImportadosDestaque[]): string {
           `<li><span class="dst-pos" aria-hidden="true">${i + 1}</span>` +
           `<span class="dst-podium-texto">` +
           `<a href="${esc(hashModelo(m.marcaSlug, m.slug))}">${esc(m.marcaNome)} ${esc(m.nome)}</a>` +
-          `<span class="dst-valor">${esc(pct1.format(m.pctImportados * 100))}% importados</span>` +
+          `<span class="dst-valor">${esc(formatarPercentual(m.pctImportados * 100))} importados</span>` +
           `<span class="dst-meta">${esc(formatarInteiro(m.total))} veículos</span>` +
           `</span></li>`,
       )
@@ -1285,7 +1282,7 @@ function cartaoCategoria(
     titulo,
     corpo:
       `<p class="dst-destaque">${esc(cat.rotulo)}</p>` +
-      `<p class="dst-numero">${esc(pct1.format(cat.pct))}%</p>` +
+      `<p class="dst-numero">${esc(formatarPercentual(cat.pct))}</p>` +
       `<p class="dst-meta">${esc(formatarInteiro(cat.qtd))} veículos</p>`,
     acoes: [`<a href="${esc(mapa)}">Ver no mapa</a>`],
   });

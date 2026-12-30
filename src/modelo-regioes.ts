@@ -2,7 +2,10 @@
  * Distribuição visual do modelo pelas 5 Grandes Regiões do IBGE
  * em `#/modelo/<marca>/<slug>`: agregação pura + HTML compacto.
  * Usa só totais reais por UF — nunca inventa frota.
+ * Estilos: `mm-detalhe-moderno.css` (não editar style.css / main.ts).
  */
+
+import "./mm-detalhe-moderno.css";
 
 import { eModeloSemInformacao } from "./dados-mm";
 import { formatarInteiro } from "./format";
@@ -12,6 +15,12 @@ import { hashPesquisaMm } from "./mm-enriquecido";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { REGIOES, regiaoDaUf } from "./regiao-estado-base";
 import { hashRegiao } from "./rotas";
+
+/**
+ * Quantas regiões ficam visíveis antes do `<details>` "Ver demais".
+ * Evita empilhar a lista completa quando há 4–5 regiões com frota.
+ */
+export const LIMITE_REGIOES_MODELO_VISIVEL = 3;
 
 /** Totais por UF já carregados para o modelo (chave = sigla). */
 export interface TotaisUfModelo {
@@ -147,32 +156,70 @@ export function htmlAtalhosModeloRegioes(opts: {
   );
 }
 
+/** Uma barra horizontal (link para `#/regiao/:slug`). */
+function htmlItemBarraRegiaoModelo(
+  r: RegiaoDistribuicaoModelo,
+  maxUnidades: number,
+): string {
+  const w = larguraBarraRegiaoModelo(r.unidades, maxUnidades).toFixed(1);
+  const pctTxt = formatarPctConcentracao(r.pct);
+  const href = hashRegiao(r.slug);
+  const liderCls = r.lider ? " mm-modelo-regiao-item--lider" : "";
+  return (
+    `<li class="mm-modelo-regiao-item${liderCls}">` +
+    `<a class="mm-modelo-regiao-link" href="${esc(href)}">` +
+    `<span class="mm-modelo-regiao-rotulo">${esc(r.nome)}</span>` +
+    `<span class="mm-modelo-regiao-nums">${esc(formatarInteiro(r.unidades))} · ${esc(pctTxt)}</span>` +
+    `<span class="mm-modelo-regiao-barra" aria-hidden="true">` +
+    `<span class="mm-modelo-regiao-preenchida" style="width:${w}%"></span>` +
+    `</span>` +
+    `</a>` +
+    `</li>`
+  );
+}
+
+/**
+ * Parte regiões em visíveis + cauda (divulgação progressiva).
+ * Com poucas regiões, devolve tudo em `visiveis`.
+ */
+export function partirRegioesModeloVisivel(
+  regioes: readonly RegiaoDistribuicaoModelo[],
+  limite = LIMITE_REGIOES_MODELO_VISIVEL,
+): {
+  visiveis: RegiaoDistribuicaoModelo[];
+  resto: RegiaoDistribuicaoModelo[];
+} {
+  if (regioes.length <= limite) {
+    return { visiveis: [...regioes], resto: [] };
+  }
+  return {
+    visiveis: regioes.slice(0, limite),
+    resto: regioes.slice(limite),
+  };
+}
+
 /** Lista de barras horizontais proporcionais (links para `#/regiao/:slug`). */
 export function htmlBarrasRegioesModelo(
   regioes: readonly RegiaoDistribuicaoModelo[],
 ): string {
   if (!regioes.length) return "";
   const max = Math.max(...regioes.map((r) => r.unidades));
-  const lis = regioes
-    .map((r) => {
-      const w = larguraBarraRegiaoModelo(r.unidades, max).toFixed(1);
-      const pctTxt = formatarPctConcentracao(r.pct);
-      const href = hashRegiao(r.slug);
-      const liderCls = r.lider ? " mm-modelo-regiao-item--lider" : "";
-      return (
-        `<li class="mm-modelo-regiao-item${liderCls}">` +
-        `<a class="mm-modelo-regiao-link" href="${esc(href)}">` +
-        `<span class="mm-modelo-regiao-rotulo">${esc(r.nome)}</span>` +
-        `<span class="mm-modelo-regiao-nums">${esc(formatarInteiro(r.unidades))} · ${esc(pctTxt)}</span>` +
-        `<span class="mm-modelo-regiao-barra" aria-hidden="true">` +
-        `<span class="mm-modelo-regiao-preenchida" style="width:${w}%"></span>` +
-        `</span>` +
-        `</a>` +
-        `</li>`
-      );
-    })
-    .join("");
-  return `<ul class="mm-modelo-regioes-barras" aria-label="Distribuição pelas Grandes Regiões">${lis}</ul>`;
+  const { visiveis, resto } = partirRegioesModeloVisivel(regioes);
+  const lis = visiveis.map((r) => htmlItemBarraRegiaoModelo(r, max)).join("");
+  const principal = `<ul class="mm-modelo-regioes-barras" aria-label="Distribuição pelas Grandes Regiões">${lis}</ul>`;
+  if (!resto.length) return principal;
+  const lisResto = resto.map((r) => htmlItemBarraRegiaoModelo(r, max)).join("");
+  const n = resto.length;
+  const rotulo =
+    n === 1 ? "Ver mais 1 região" : `Ver mais ${formatarInteiro(n)} regiões`;
+  return (
+    principal +
+    `<details class="mm-modelo-regioes-mais">` +
+    `<summary>${esc(rotulo)}</summary>` +
+    `<div class="mm-modelo-regioes-mais-corpo">` +
+    `<ul class="mm-modelo-regioes-barras" aria-label="Demais regiões">${lisResto}</ul>` +
+    `</div></details>`
+  );
 }
 
 /**
@@ -197,7 +244,7 @@ export function htmlSecaoRegioesModelo(opts: {
   });
 
   return (
-    `<section class="secao mm-modelo-regioes" data-mm-modelo-regioes>` +
+    `<section class="secao mm-modelo-regioes mm-detalhe-cartao" data-mm-modelo-regioes>` +
     `<h3>Distribuição pelas Grandes Regiões</h3>` +
     (liderTxt
       ? `<p class="mm-modelo-regioes-lider">${esc(liderTxt)}</p>`

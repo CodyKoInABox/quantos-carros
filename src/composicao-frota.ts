@@ -1,6 +1,7 @@
 /** Barra empilhada compacta da composição da frota por grupos de tipos. */
 
-import { formatarInteiro } from "./format";
+import "./composicao-parecidas-moderno.css";
+import { formatarInteiro, formatarPercentual } from "./format";
 import { esc } from "./html";
 
 /** Chaves exatas das colunas em `frota.json` / `meta.tipos` (exceto TOTAL). */
@@ -30,6 +31,18 @@ export const COLUNAS_FROTA_SEM_TOTAL = [
 
 export type IdGrupoComposicao =
   "automoveis" | "motos" | "caminhonetes" | "caminhoes" | "outros";
+
+/**
+ * Grupos principais (carros × motos) — sempre visíveis na legenda quando a
+ * divulgação progressiva está ativa. Demais grupos vão sob `<details>`.
+ */
+export const GRUPOS_LEGENDA_PRINCIPAIS: ReadonlySet<IdGrupoComposicao> =
+  new Set(["automoveis", "motos"]);
+
+/** Summary do `<details>` com os grupos secundários da composição. */
+export function rotuloVerMaisGrupos(n: number): string {
+  return n === 1 ? "Ver mais 1 grupo" : `Ver mais ${n} grupos`;
+}
 
 export interface GrupoComposicaoDef {
   id: IdGrupoComposicao;
@@ -87,11 +100,6 @@ export interface FatiaComposicao {
   quantidade: number;
   percentual: number;
 }
-
-const pct1 = new Intl.NumberFormat("pt-BR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 function somaColunas(
   valores: Readonly<Record<string, number>>,
@@ -171,15 +179,68 @@ export function tipoDominanteFrota(
   return melhor.rotulo;
 }
 
-function formatarPct(p: number): string {
-  return `${pct1.format(p)}%`;
-}
-
 function rotuloTooltip(f: FatiaComposicao): string {
-  return `${f.rotulo}: ${formatarInteiro(f.quantidade)} (${formatarPct(f.percentual)})`;
+  return `${f.rotulo}: ${formatarInteiro(f.quantidade)} (${formatarPercentual(f.percentual)})`;
 }
 
-/** HTML da barra empilhada + legenda compacta (omite faixas com 0 veículos). */
+/** Item de legenda (rótulo + % + quantidade). */
+function htmlItemLegenda(f: FatiaComposicao): string {
+  return (
+    `<li class="composicao-item">` +
+    `<span class="composicao-ponto composicao-ponto--${f.id}" aria-hidden="true"></span>` +
+    `<span class="composicao-rotulo">${esc(f.rotulo)}</span>` +
+    `<span class="composicao-pct">${esc(formatarPercentual(f.percentual))}</span>` +
+    `<span class="composicao-qtd">${esc(formatarInteiro(f.quantidade))}</span>` +
+    `</li>`
+  );
+}
+
+/**
+ * Parte a legenda em principais (carros/motos) + secundários.
+ * Sem principais ou sem secundários → tudo em `visiveis` (sem cauda).
+ */
+export function partirLegendaComposicao(fatias: readonly FatiaComposicao[]): {
+  visiveis: FatiaComposicao[];
+  resto: FatiaComposicao[];
+} {
+  const principais = fatias.filter((f) => GRUPOS_LEGENDA_PRINCIPAIS.has(f.id));
+  const secundarios = fatias.filter(
+    (f) => !GRUPOS_LEGENDA_PRINCIPAIS.has(f.id),
+  );
+  if (!principais.length || !secundarios.length) {
+    return { visiveis: [...fatias], resto: [] };
+  }
+  return { visiveis: principais, resto: secundarios };
+}
+
+/** Legenda completa ou com tipos secundários sob `<details>`. */
+function htmlLegendaProgressiva(visiveis: readonly FatiaComposicao[]): string {
+  const { visiveis: legVis, resto: legResto } =
+    partirLegendaComposicao(visiveis);
+  const listaPrincipal =
+    `<ul class="composicao-legenda">` +
+    legVis.map(htmlItemLegenda).join("") +
+    `</ul>`;
+  if (!legResto.length) return listaPrincipal;
+  const summary = rotuloVerMaisGrupos(legResto.length);
+  return (
+    listaPrincipal +
+    `<details class="cp-mais">` +
+    `<summary>${esc(summary)}</summary>` +
+    `<div class="cp-mais-corpo">` +
+    `<ul class="composicao-legenda">` +
+    legResto.map(htmlItemLegenda).join("") +
+    `</ul>` +
+    `</div>` +
+    `</details>`
+  );
+}
+
+/**
+ * HTML da barra empilhada + legenda compacta (omite faixas com 0 veículos).
+ * Legenda com divulgação progressiva: automóveis/motos à vista; demais sob
+ * “Ver mais N grupos”. A barra empilhada continua completa.
+ */
 export function renderizarComposicaoFrota(
   valoresPorTipo: Readonly<Record<string, number>>,
   total: number,
@@ -189,7 +250,7 @@ export function renderizarComposicaoFrota(
   if (!visiveis.length) return "";
 
   const aria = `Composição da frota: ${visiveis
-    .map((f) => `${f.rotulo} ${formatarPct(f.percentual)}`)
+    .map((f) => `${f.rotulo} ${formatarPercentual(f.percentual)}`)
     .join("; ")}`;
 
   const segmentos = visiveis
@@ -199,23 +260,11 @@ export function renderizarComposicaoFrota(
     )
     .join("");
 
-  const itensLegenda = visiveis
-    .map(
-      (f) =>
-        `<li class="composicao-item">` +
-        `<span class="composicao-ponto composicao-ponto--${f.id}" aria-hidden="true"></span>` +
-        `<span class="composicao-rotulo">${esc(f.rotulo)}</span>` +
-        `<span class="composicao-pct">${esc(formatarPct(f.percentual))}</span>` +
-        `<span class="composicao-qtd">${esc(formatarInteiro(f.quantidade))}</span>` +
-        `</li>`,
-    )
-    .join("");
-
   return (
-    `<div class="composicao-frota">` +
+    `<div class="composicao-frota cp-moderno">` +
     `<h4 class="composicao-titulo">Composição da frota</h4>` +
     `<div class="composicao-barra" role="img" aria-label="${esc(aria)}">${segmentos}</div>` +
-    `<ul class="composicao-legenda">${itensLegenda}</ul>` +
+    htmlLegendaProgressiva(visiveis) +
     `</div>`
   );
 }
@@ -252,7 +301,7 @@ function ariaComposicao(
   visiveis: readonly FatiaComposicao[],
 ): string {
   return `${prefixo}: ${visiveis
-    .map((f) => `${f.rotulo} ${formatarPct(f.percentual)}`)
+    .map((f) => `${f.rotulo} ${formatarPercentual(f.percentual)}`)
     .join("; ")}`;
 }
 
@@ -327,7 +376,7 @@ export function renderizarComposicaoComparativa(
     .join("");
 
   return (
-    `<div class="composicao-frota composicao-frota--comparativa">` +
+    `<div class="composicao-frota composicao-frota--comparativa cp-moderno">` +
     `<h4 class="composicao-titulo">Composição da frota</h4>` +
     `<p class="composicao-sub">Participação dos grupos de tipos em cada lugar.</p>` +
     `<ul class="composicao-cmp-lista">${barras}</ul>` +

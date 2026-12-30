@@ -1,0 +1,455 @@
+/**
+ * Polimento visual unificado dos blocos de detalhe na ficha
+ * `#/municipio/:ibge`: contexto, rankings, composição e dimensões SENATRAN.
+ *
+ * Importado por municipio-contexto.ts / municipio-rankings.ts /
+ * municipio-composicao.ts / municipio-dim.ts — não editar style.css / main.ts.
+ * Complementa municipio-blocos-moderno e dimensoes/dim-visual sem cruzar dados.
+ * Tokens: design-system (`--cor-*`, `--ds-*`).
+ */
+
+/* —— Escopo / tokens —— */
+
+.mun-detalhes-ux,
+.dim-cidade.mun-detalhes-ux,
+.dim-anos.mun-detalhes-ux {
+  --mdu-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mdu-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --mdu-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 70%,
+    transparent
+  );
+  --mdu-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 66%,
+    var(--cor-fundo)
+  );
+  --mdu-anel: var(--cor-anel-foco, var(--cor-foco));
+  --mdu-gap: 0.85rem;
+  --mdu-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+:root[data-tema="escuro"] .mun-detalhes-ux,
+:root[data-tema="escuro"] .dim-cidade.mun-detalhes-ux,
+:root[data-tema="escuro"] .dim-anos.mun-detalhes-ux,
+html[data-tema="escuro"] .mun-detalhes-ux,
+html[data-tema="escuro"] .dim-cidade.mun-detalhes-ux,
+html[data-tema="escuro"] .dim-anos.mun-detalhes-ux {
+  --mdu-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --mdu-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 82%,
+    transparent
+  );
+  --mdu-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 54%,
+    var(--cor-fundo)
+  );
+}
+
+/* —— Ritmo entre blocos (contexto / rankings / composição) —— */
+
+.mun-contexto.mun-detalhes-ux,
+.mun-rankings.mun-detalhes-ux {
+  margin-block: 1.15rem 1.35rem;
+}
+
+.mun-comp.mun-detalhes-ux {
+  margin-bottom: 1.25rem;
+}
+
+.mun-contexto.mun-detalhes-ux > h3,
+.mun-rankings.mun-detalhes-ux > h3,
+.mun-comp.mun-detalhes-ux > .composicao-titulo {
+  letter-spacing: -0.022em;
+  line-height: 1.22;
+}
+
+.mun-contexto.mun-detalhes-ux .mun-ctx-barra-valor,
+.mun-contexto.mun-detalhes-ux .mun-ctx-relativos,
+.mun-rankings.mun-detalhes-ux .mun-rk-pos,
+.mun-rankings.mun-detalhes-ux .mun-rk-top,
+.mun-comp.mun-detalhes-ux .composicao-pct,
+.mun-comp.mun-detalhes-ux .composicao-qtd,
+.mun-comp.mun-detalhes-ux .mun-comp-resumo {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* —— Dimensões SENATRAN (município): hierarquia + respiro —— */
+
+.dim-cidade.mun-detalhes-ux > .secao,
+.dim-anos.mun-detalhes-ux > .secao {
+  margin: 0 0 1.35rem;
+  padding: 0;
+  max-width: 100%;
+  min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 22rem;
+}
+
+.dim-cidade.mun-detalhes-ux .mun-titulo-interno,
+.dim-anos.mun-detalhes-ux .mun-titulo-interno {
+  margin: 0;
+  font-size: clamp(1.12rem, 2.1vw, 1.28rem);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.22;
+  color: var(--cor-texto);
+}
+
+.dim-cidade.mun-detalhes-ux .mm-subcabecalho,
+.dim-anos.mun-detalhes-ux .mm-subcabecalho {
+  align-items: center;
+  gap: 0.45rem 0.85rem;
+  margin-bottom: 0.55rem;
+}
+
+.dim-cidade.mun-detalhes-ux h3,
+.dim-cidade.mun-detalhes-ux h3.subsecao,
+.dim-cidade.mun-detalhes-ux h4.subsecao {
+  margin: 1.05rem 0 0.5rem;
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--cor-texto);
+}
+
+.dim-cidade.mun-detalhes-ux > .secao > h3:first-of-type,
+.dim-cidade.mun-detalhes-ux > .secao > .subsecao:first-of-type {
+  margin-top: 0.45rem;
+}
+
+.dim-cidade.mun-detalhes-ux > .secao > p,
+.dim-anos.mun-detalhes-ux > .secao > p {
+  margin: 0 0 0.65rem;
+  line-height: 1.45;
+  max-width: 46rem;
+  overflow-wrap: anywhere;
+}
+
+.dim-cidade.mun-detalhes-ux .nota,
+.dim-anos.mun-detalhes-ux .nota {
+  margin-top: 0.55rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--cor-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+/* Grupos de combustível: cartões leves, números tabulares */
+.dim-cidade.mun-detalhes-ux .resumo-grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0.55rem 0 0.85rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.dim-cidade.mun-detalhes-ux .resumo-grupos > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--mdu-borda);
+  border-radius: var(--mdu-raio);
+  background: var(--mdu-superficie);
+  box-shadow: none;
+  box-sizing: border-box;
+}
+
+.dim-cidade.mun-detalhes-ux .resumo-grupos dt {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.dim-cidade.mun-detalhes-ux .resumo-grupos dd {
+  margin: 0.12rem 0 0;
+  font-size: clamp(1.05rem, 2vw, 1.22rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: var(--cor-texto);
+}
+
+.dim-cidade.mun-detalhes-ux .resumo-grupos dd .sub {
+  display: block;
+  margin-top: 0.12rem;
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Tabelas / barras: alinhamento numérico */
+.dim-cidade.mun-detalhes-ux .tabela .num,
+.dim-anos.mun-detalhes-ux .tabela .num,
+.dim-cidade.mun-detalhes-ux .dim-idade-valor {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.dim-cidade.mun-detalhes-ux .tabela-rolagem,
+.dim-anos.mun-detalhes-ux .tabela-rolagem,
+.dim-cidade.mun-detalhes-ux .dim-tabela,
+.dim-cidade.mun-detalhes-ux .dist {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.dim-cidade.mun-detalhes-ux .dist {
+  margin: 0.45rem 0 0.35rem;
+  height: 14px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--cor-superficie-2) 82%, transparent);
+}
+
+.dim-cidade.mun-detalhes-ux a.dim-explorar:focus-visible,
+.dim-cidade.mun-detalhes-ux .mapa-celula a:focus-visible,
+.dim-cidade.mun-detalhes-ux .rm-csv:focus-visible,
+.dim-anos.mun-detalhes-ux a:focus-visible {
+  outline: 2px solid var(--mdu-anel);
+  outline-offset: 2px;
+  border-radius: var(--raio-sm, 4px);
+}
+
+.dim-cidade.mun-detalhes-ux a.dim-explorar:focus:not(:focus-visible),
+.dim-cidade.mun-detalhes-ux .mapa-celula a:focus:not(:focus-visible),
+.dim-cidade.mun-detalhes-ux .rm-csv:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* —— Divulgação progressiva de notas metodológicas —— */
+
+.mun-detalhes-mais {
+  margin: 0.55rem 0 0.15rem;
+  border: 1px solid var(--mdu-borda, var(--cor-borda));
+  border-radius: var(--mdu-raio, var(--raio-md, 10px));
+  background: color-mix(in oklab, var(--cor-superficie) 48%, var(--cor-fundo));
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.mun-detalhes-mais > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--cor-texto);
+  border-radius: inherit;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  transition: var(--mdu-transicao);
+}
+
+.mun-detalhes-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mun-detalhes-mais > summary::after {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  flex: 0 0 auto;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.mun-detalhes-mais[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: 0.2rem;
+}
+
+.mun-detalhes-mais > summary:hover {
+  color: var(--cor-link);
+}
+
+.mun-detalhes-mais > summary:focus-visible {
+  outline: 2px solid var(--mdu-anel, var(--cor-anel-foco, var(--cor-foco)));
+  outline-offset: 2px;
+}
+
+.mun-detalhes-mais > summary:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.mun-detalhes-mais-corpo {
+  padding: 0 0.75rem 0.7rem;
+  border-top: 1px solid color-mix(in oklab, var(--cor-borda) 70%, transparent);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mun-detalhes-mais-corpo > .nota {
+  margin: 0.45rem 0 0;
+}
+
+.mun-contexto.mun-detalhes-ux .mun-ctx-btn:focus-visible,
+.mun-contexto.mun-detalhes-ux .mun-ctx-atalho-nome:focus-visible,
+.mun-rankings.mun-detalhes-ux .mun-rk-link:focus-visible,
+.mun-comp.mun-detalhes-ux .mun-comp-seg:focus-visible,
+.mun-comp.mun-detalhes-ux .mun-comp-link:focus-visible {
+  outline: 2px solid var(--mdu-anel);
+  outline-offset: 2px;
+}
+
+/* —— Tema escuro: contraste reforçado —— */
+
+html[data-tema="escuro"] .dim-cidade.mun-detalhes-ux .resumo-grupos > div,
+:root[data-tema="escuro"] .dim-cidade.mun-detalhes-ux .resumo-grupos > div {
+  background: color-mix(in oklab, var(--cor-superficie) 60%, transparent);
+  border-color: var(--mdu-borda);
+}
+
+html[data-tema="escuro"] .dim-cidade.mun-detalhes-ux .resumo-grupos dd .sub,
+html[data-tema="escuro"] .dim-cidade.mun-detalhes-ux .nota,
+html[data-tema="escuro"] .dim-anos.mun-detalhes-ux .nota,
+:root[data-tema="escuro"] .dim-cidade.mun-detalhes-ux .resumo-grupos dd .sub,
+:root[data-tema="escuro"] .dim-cidade.mun-detalhes-ux .nota,
+:root[data-tema="escuro"] .dim-anos.mun-detalhes-ux .nota {
+  color: #c5d0dc;
+}
+
+html[data-tema="escuro"] .mun-detalhes-mais,
+:root[data-tema="escuro"] .mun-detalhes-mais {
+  background: color-mix(in oklab, var(--cor-superficie) 56%, var(--cor-fundo));
+}
+
+/* —— Mobile 360px: zero overflow horizontal —— */
+
+@media (max-width: 600px) {
+  .dim-cidade.mun-detalhes-ux .resumo-grupos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .mun-detalhes-mais > summary {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .mun-contexto.mun-detalhes-ux,
+  .mun-rankings.mun-detalhes-ux,
+  .mun-comp.mun-detalhes-ux,
+  .dim-cidade.mun-detalhes-ux,
+  .dim-anos.mun-detalhes-ux {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .dim-cidade.mun-detalhes-ux .resumo-grupos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dim-cidade.mun-detalhes-ux .resumo-grupos > div {
+    padding: 0.5rem 0.55rem;
+  }
+
+  .dim-cidade.mun-detalhes-ux .resumo-grupos dd {
+    font-size: 1.05rem;
+  }
+
+  .dim-cidade.mun-detalhes-ux .mun-titulo-interno,
+  .dim-anos.mun-detalhes-ux .mun-titulo-interno {
+    font-size: 1.08rem;
+  }
+
+  .mun-detalhes-mais > summary {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.86rem;
+  }
+}
+
+/* —— Redução de movimento —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .mun-detalhes-mais > summary,
+  .mun-detalhes-mais > summary::after,
+  .dim-cidade.mun-detalhes-ux .resumo-grupos > div {
+    transition: none !important;
+  }
+
+  .dim-cidade.mun-detalhes-ux > .secao,
+  .dim-anos.mun-detalhes-ux > .secao {
+    content-visibility: visible;
+  }
+}
+
+/* —— Impressão: conteúdo completo, sem chrome de disclosure —— */
+
+@media print {
+  .mun-contexto.mun-detalhes-ux,
+  .mun-rankings.mun-detalhes-ux,
+  .mun-comp.mun-detalhes-ux,
+  .dim-cidade.mun-detalhes-ux > .secao,
+  .dim-anos.mun-detalhes-ux > .secao,
+  .dim-cidade.mun-detalhes-ux .resumo-grupos > div {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none;
+    background: #fff;
+    border-color: #ccc;
+  }
+
+  .dim-cidade.mun-detalhes-ux > .secao,
+  .dim-anos.mun-detalhes-ux > .secao {
+    content-visibility: visible;
+  }
+
+  .mun-detalhes-mais {
+    border: none;
+    background: transparent;
+  }
+
+  .mun-detalhes-mais > summary {
+    display: none !important;
+  }
+
+  .mun-detalhes-mais > .mun-detalhes-mais-corpo {
+    display: block !important;
+    padding: 0;
+    border: none;
+  }
+
+  .dim-cidade.mun-detalhes-ux .dist,
+  .dim-cidade.mun-detalhes-ux .dist-parte,
+  .dim-cidade.mun-detalhes-ux .barra-trilha .barra,
+  .dim-anos.mun-detalhes-ux .barra-trilha .barra {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

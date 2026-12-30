@@ -4,6 +4,7 @@
  * outras exportações PNG.
  */
 
+import "./cartao-png-ui-moderno.css";
 import {
   calcularComposicaoFrota,
   valoresPorTipoDeLinha,
@@ -25,7 +26,12 @@ import {
   SITE,
   type TemaExportacao,
 } from "./exportar-mapa-png";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPercentual,
+  formatarPorMil,
+} from "./format";
 import {
   arredondarRetangulo,
   desenharCabecalhoCartao,
@@ -57,10 +63,21 @@ import {
 } from "./regiao-estado";
 import { porMilHabitantes } from "./selecao";
 import {
+  aplicarFeedbackBotaoCartao,
+  definirEstadoBotaoCartaoPng,
+  TEXTO_GERANDO_CARTAO,
+  type EstadoBotaoCartaoPng,
+} from "./cartao-png-estado";
+import {
+  ARIA_BAIXAR_CARTAO,
+  ARIA_COPIAR_CARTAO,
+  TEMPO_ERRO_CARTAO_MS,
   TEMPO_FEEDBACK_CARTAO_MS,
   TEXTO_BOTAO_CARTAO,
   TEXTO_BOTAO_COPIAR_CARTAO,
   TEXTO_CARTAO_BAIXADO,
+  TEXTO_ERRO_BAIXAR_CARTAO,
+  TEXTO_ERRO_COPIAR_CARTAO,
   TEXTO_IMAGEM_COPIADA,
   botaoBaixarCartao,
   botaoCopiarCartao,
@@ -69,17 +86,25 @@ import { nomeArquivoCartao } from "./png-texto";
 
 export { nomeArquivoCartao };
 
-export type { TemaExportacao, ResultadoCopiaCartao };
+export type { TemaExportacao, ResultadoCopiaCartao, EstadoBotaoCartaoPng };
 export {
+  ARIA_BAIXAR_CARTAO,
+  ARIA_COPIAR_CARTAO,
+  TEMPO_ERRO_CARTAO_MS,
   TEMPO_FEEDBACK_CARTAO_MS,
   TEXTO_BOTAO_CARTAO,
   TEXTO_BOTAO_COPIAR_CARTAO,
   TEXTO_CARTAO_BAIXADO,
+  TEXTO_ERRO_BAIXAR_CARTAO,
+  TEXTO_ERRO_COPIAR_CARTAO,
+  TEXTO_GERANDO_CARTAO,
   TEXTO_IMAGEM_COPIADA,
+  aplicarFeedbackBotaoCartao,
   botaoBaixarCartao,
   botaoCopiarCartao,
   canvasParaBlobPng,
   copiarCanvasPngOuBaixar,
+  definirEstadoBotaoCartaoPng,
 };
 
 /** Largura lógica do cartão (OG / redes). */
@@ -181,14 +206,13 @@ export function segmentosComposicaoCartao(
     .filter((f) => f.quantidade > 0)
     .map((f) => {
       const rotulo = ROTULOS_CURTOS_COMPOSICAO[f.id] ?? f.rotulo;
-      const pct = pct1.format(f.percentual);
       return {
         id: f.id,
         rotulo,
         percentual: f.percentual,
         quantidade: f.quantidade,
         cor: cores[f.id],
-        texto: `${rotulo} ${pct}%`,
+        texto: `${rotulo} ${formatarPercentual(f.percentual)}`,
         largura: 0,
       };
     });
@@ -225,7 +249,7 @@ export function kpiDestaqueComposicao(
   ) {
     return {
       rotulo: "Motos",
-      valor: `${pct1.format(moto.percentual)}% da frota`,
+      valor: `${formatarPercentual(moto.percentual)} da frota`,
       detalhe:
         motosPorMil !== null
           ? `${formatarPorMil(motosPorMil)} / 1.000`
@@ -235,7 +259,7 @@ export function kpiDestaqueComposicao(
   if (auto && auto.quantidade > 0) {
     return {
       rotulo: "Automóveis",
-      valor: `${pct1.format(auto.percentual)}% da frota`,
+      valor: `${formatarPercentual(auto.percentual)} da frota`,
       detalhe:
         autosPorMil !== null
           ? `${formatarPorMil(autosPorMil)} / 1.000`

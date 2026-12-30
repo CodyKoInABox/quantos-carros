@@ -1,8 +1,12 @@
 /**
  * Hero, KPIs, ações rápidas e navegação por seções das páginas territoriais
  * (#/brasil, #/regiao/:slug, #/estado/:uf), no mesmo padrão visual de #/municipio.
+ * Orientação do topo em estado/região: breadcrumb + faixa Explorar (descoberta).
  */
 
+import "./territorio-nav-pills-moderno.css";
+import "./territorio-ux-moderno.css";
+import "./mais-acoes-menu-moderno.css";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
@@ -25,17 +29,68 @@ import {
   hashPesquisa,
   type LocalPesquisa,
 } from "./pesquisa";
-import { hashExclusivosUf } from "./exclusivos";
+import {
+  ESTADO_EXCLUSIVOS_PADRAO,
+  hashExclusivosEstado,
+  hashExclusivosRegiao,
+  hashExclusivosUf,
+  type TipoExclusivo,
+} from "./exclusivos";
 import {
   ESTADO_PADRAO as ESTADO_RANKING_MUN_PADRAO,
   hashRankingMunicipios,
 } from "./ranking-municipios-estado";
-import { HASH_BRASIL, hashEstado, hashRegiao } from "./rotas";
+import {
+  HASH_BRASIL,
+  hashEstado,
+  hashRegiao,
+  type TemaEstadoRegiao,
+} from "./rotas";
 import { porMil } from "./regiao-estado";
 import type { AgregadoLugar } from "./regiao-estado";
 import { regiaoDaUf } from "./regiao-estado-base";
 import { pct } from "./municipio-mm";
+import { rotuloBreadcrumbEstadoRegiaoTema } from "./seo-metadados";
 import type { Tipo } from "./selecao";
+
+/** Home / mapa (`#/`) — âncora do breadcrumb `Início`. */
+export const HASH_INICIO_TERRITORIO = "#/";
+
+/** Comparador de estados (descoberta em `#/estado/:uf`). */
+export const HASH_COMPARAR_ESTADOS_DESCOBERTA = "#/comparar/estados";
+
+/** Comparador de regiões (descoberta em `#/regiao/:slug`). */
+export const HASH_COMPARAR_REGIOES_DESCOBERTA = "#/comparar/regioes";
+
+/** Ranking de cidades / municípios. */
+export const HASH_RANKING_MUNICIPIOS_DESCOBERTA = "#/ranking/municipios";
+
+/** Ranking de estados. */
+export const HASH_RANKING_ESTADOS_DESCOBERTA = "#/ranking/estados";
+
+/** Classe do wrapper breadcrumb + Explorar. */
+export const CLASSE_ORIENTACAO_LUGAR = "lug-orientacao";
+
+/** Classe do breadcrumb territorial (reusa tipografia `.mun-breadcrumb`). */
+export const CLASSE_BREADCRUMB_LUGAR = "mun-breadcrumb lug-breadcrumb";
+
+/** Id estável da faixa de descoberta no topo de estado/região. */
+export const ID_LUG_DESCOBERTA = "lug-descoberta-atalhos";
+
+/** `aria-label` da trilha Início › Brasil › …. */
+export const ARIA_BREADCRUMB_LUGAR = "Você está em";
+
+/** `aria-label` da faixa Explorar em `#/estado/:uf`. */
+export const ARIA_DESCOBERTA_ESTADO = "Explorar a partir deste estado";
+
+/** `aria-label` da faixa Explorar em `#/regiao/:slug`. */
+export const ARIA_DESCOBERTA_REGIAO = "Explorar a partir desta região";
+
+/** Item da faixa de descoberta (estado ou região). */
+export interface AtalhoDescobertaLugar {
+  href: string;
+  rotulo: string;
+}
 
 /** Link `#/ranking/municipios` filtrado por UF. */
 function hashRankingsEstado(uf: string): string {
@@ -55,8 +110,11 @@ function hashRankingsRegiao(slug: string): string {
   });
 }
 
-/** Prefixo estável dos ids de seção (rolagem sem alterar o hash SPA). */
-const PREFIXO_SECAO = /^(br|lug)-[a-z0-9-]+$/i;
+/**
+ * Prefixo estável dos ids de seção (rolagem sem alterar o hash SPA).
+ * Inclui `#exclusivos-estado` / `#exclusivos-regiao` (atalho Exclusivos).
+ */
+const PREFIXO_SECAO = /^(br|lug)-[a-z0-9-]+$|^exclusivos-(estado|regiao)$/i;
 
 export type EscopoTerritorio = "brasil" | "regiao" | "estado";
 
@@ -71,12 +129,20 @@ export function secoesNavTerritorio(
       : escopo === "regiao"
         ? { id: `${prefixo}-municipios`, rotulo: "Municípios / Estados" }
         : { id: `${prefixo}-municipios`, rotulo: "Municípios" };
+  /** Alvo `#exclusivos-estado` / `#exclusivos-regiao` (abre o painel pai). */
+  const exclusivos =
+    escopo === "estado"
+      ? { id: "exclusivos-estado", rotulo: "Exclusivos" }
+      : escopo === "regiao"
+        ? { id: "exclusivos-regiao", rotulo: "Exclusivos" }
+        : null;
   return [
     { id: `${prefixo}-visao`, rotulo: "Visão geral" },
     { id: `${prefixo}-tipos`, rotulo: "Tipos de veículo" },
     { id: `${prefixo}-cor-combustivel`, rotulo: "Cor e combustível" },
     { id: `${prefixo}-ano-potencia`, rotulo: "Ano e potência" },
     { id: `${prefixo}-marcas`, rotulo: "Marcas e modelos" },
+    ...(exclusivos ? [exclusivos] : []),
     lugares,
     { id: `${prefixo}-evolucao`, rotulo: "Evolução" },
   ] as const;
@@ -118,29 +184,260 @@ export function tipoPredominanteLugar(
   return melhor && melhor.qtd > 0 ? melhor : null;
 }
 
-/** Breadcrumb Brasil → Região → Estado (página atual). */
-export function htmlBreadcrumbEstado(uf: string, nomeEstado: string): string {
+/** Item do breadcrumb (`<li><a>…</a></li>`). */
+function itemBreadcrumbLugar(
+  href: string,
+  rotulo: string,
+  atual = false,
+): string {
+  const aria = atual ? ' aria-current="page"' : "";
+  return `<li><a href="${esc(href)}"${aria}>${esc(rotulo)}</a></li>`;
+}
+
+/**
+ * Deep-link `#/exclusivos` filtrado pela UF e pelo grupo (carros ≠ motos).
+ * Carros: `#/exclusivos?uf=<uf>` · Motos: `#/exclusivos?cat=motos-exclusivas&uf=<uf>`.
+ */
+export function hashExclusivosUfLugar(
+  uf: string,
+  tipo: TipoExclusivo = "carros",
+): string {
+  const u = uf.trim().toUpperCase();
+  if (tipo === "carros") return hashExclusivosUf(u);
+  return hashExclusivosEstado({
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    categoria: "motos-exclusivas",
+    uf: u,
+  });
+}
+
+/**
+ * Deep-link `#/exclusivos` filtrado pela região e pelo grupo (carros ≠ motos).
+ * Carros: `#/exclusivos?regiao=<slug>` ·
+ * Motos: `#/exclusivos?cat=motos-exclusivas&regiao=<slug>`.
+ */
+export function hashExclusivosRegiaoLugar(
+  slug: string,
+  tipo: TipoExclusivo = "carros",
+): string {
+  const regiao = slug.trim().toLowerCase();
+  if (tipo === "carros") return hashExclusivosRegiao(regiao);
+  return hashExclusivosEstado({
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    categoria: "motos-exclusivas",
+    regiao,
+  });
+}
+
+/**
+ * Breadcrumb Início › Brasil › Região › Estado (página atual).
+ * Com `tema`, o estado vira link para `#/estado/:uf` e o tema
+ * (`Marcas`, `Combustível`, …) fecha a trilha com `aria-current="page"`.
+ * Links reais: `#/`, `#/brasil`, `#/regiao/<regiao>`, `#/estado/<uf>`.
+ */
+export function htmlBreadcrumbEstado(
+  uf: string,
+  nomeEstado: string,
+  tema?: TemaEstadoRegiao | null,
+): string {
   const regiao = regiaoDaUf(uf);
+  const ufNorm = uf.trim().toUpperCase();
   return (
-    `<nav class="mun-breadcrumb" aria-label="Você está em">` +
+    `<nav class="${CLASSE_BREADCRUMB_LUGAR}" data-lug-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_LUGAR}">` +
     `<ol>` +
-    `<li><a href="${HASH_BRASIL}">Brasil</a></li>` +
-    (regiao
-      ? `<li><a href="${esc(hashRegiao(regiao.slug))}">${esc(regiao.nome)}</a></li>`
+    itemBreadcrumbLugar(HASH_INICIO_TERRITORIO, "Início") +
+    itemBreadcrumbLugar(HASH_BRASIL, "Brasil") +
+    (regiao ? itemBreadcrumbLugar(hashRegiao(regiao.slug), regiao.nome) : "") +
+    itemBreadcrumbLugar(
+      hashEstado(ufNorm),
+      `${nomeEstado} (${ufNorm})`,
+      !tema,
+    ) +
+    (tema
+      ? itemBreadcrumbLugar(
+          hashEstado(ufNorm, tema),
+          rotuloBreadcrumbEstadoRegiaoTema(tema),
+          true,
+        )
       : "") +
-    `<li><a href="${esc(hashEstado(uf))}" aria-current="page">${esc(nomeEstado)} (${esc(uf)})</a></li>` +
     `</ol></nav>`
   );
 }
 
-/** Breadcrumb Brasil → Região (página atual). */
-export function htmlBreadcrumbRegiao(slug: string, nome: string): string {
+/**
+ * Breadcrumb Início › Brasil › Região (página atual).
+ * Com `tema`, a região vira link para `#/regiao/:slug` e o tema
+ * fecha a trilha com `aria-current="page"`.
+ * Links reais: `#/`, `#/brasil`, `#/regiao/<slug>`.
+ */
+export function htmlBreadcrumbRegiao(
+  slug: string,
+  nome: string,
+  tema?: TemaEstadoRegiao | null,
+): string {
   return (
-    `<nav class="mun-breadcrumb" aria-label="Você está em">` +
+    `<nav class="${CLASSE_BREADCRUMB_LUGAR}" data-lug-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_LUGAR}">` +
     `<ol>` +
-    `<li><a href="${HASH_BRASIL}">Brasil</a></li>` +
-    `<li><a href="${esc(hashRegiao(slug))}" aria-current="page">${esc(nome)}</a></li>` +
+    itemBreadcrumbLugar(HASH_INICIO_TERRITORIO, "Início") +
+    itemBreadcrumbLugar(HASH_BRASIL, "Brasil") +
+    itemBreadcrumbLugar(hashRegiao(slug), nome, !tema) +
+    (tema
+      ? itemBreadcrumbLugar(
+          hashRegiao(slug, tema),
+          rotuloBreadcrumbEstadoRegiaoTema(tema),
+          true,
+        )
+      : "") +
     `</ol></nav>`
+  );
+}
+
+/**
+ * Caminhos principais a partir de `#/estado/:uf`: comparar estados,
+ * rankings (cidades / estados) e exclusivos (carros ≠ motos) filtrados pela UF.
+ */
+export function atalhosDescobertaEstado(
+  uf: string,
+): readonly AtalhoDescobertaLugar[] {
+  const ufNorm = uf.trim().toUpperCase();
+  return [
+    {
+      href: HASH_COMPARAR_ESTADOS_DESCOBERTA,
+      rotulo: "Comparar este estado",
+    },
+    {
+      href: HASH_RANKING_MUNICIPIOS_DESCOBERTA,
+      rotulo: "Ranking de cidades",
+    },
+    {
+      href: HASH_RANKING_ESTADOS_DESCOBERTA,
+      rotulo: "Ranking de estados",
+    },
+    {
+      href: hashExclusivosUfLugar(ufNorm, "carros"),
+      rotulo: "Carros exclusivos",
+    },
+    {
+      href: hashExclusivosUfLugar(ufNorm, "motos"),
+      rotulo: "Motos exclusivas",
+    },
+  ];
+}
+
+/**
+ * Caminhos principais a partir de `#/regiao/:slug`: comparar regiões,
+ * rankings (cidades / estados) e exclusivos (carros ≠ motos) filtrados pela região.
+ */
+export function atalhosDescobertaRegiao(
+  slug: string,
+): readonly AtalhoDescobertaLugar[] {
+  const regiao = slug.trim().toLowerCase();
+  return [
+    {
+      href: HASH_COMPARAR_REGIOES_DESCOBERTA,
+      rotulo: "Comparar esta região",
+    },
+    {
+      href: HASH_RANKING_MUNICIPIOS_DESCOBERTA,
+      rotulo: "Ranking de cidades",
+    },
+    {
+      href: HASH_RANKING_ESTADOS_DESCOBERTA,
+      rotulo: "Ranking de estados",
+    },
+    {
+      href: hashExclusivosRegiaoLugar(regiao, "carros"),
+      rotulo: "Carros exclusivos",
+    },
+    {
+      href: hashExclusivosRegiaoLugar(regiao, "motos"),
+      rotulo: "Motos exclusivas",
+    },
+  ];
+}
+
+/** Markup da faixa Explorar a partir de uma lista de atalhos. */
+function htmlFaixaDescobertaLugar(
+  itens: readonly AtalhoDescobertaLugar[],
+  ariaLabel: string,
+): string {
+  const links = itens
+    .map((a, i) => {
+      const link =
+        `<a class="lug-descoberta-atalho" href="${esc(a.href)}">` +
+        `${esc(a.rotulo)}</a>`;
+      if (i >= itens.length - 1) return link;
+      return (
+        link + ` <span class="lug-descoberta-sep" aria-hidden="true">·</span> `
+      );
+    })
+    .join("");
+  return (
+    `<nav class="lug-descoberta" id="${ID_LUG_DESCOBERTA}" ` +
+    `aria-label="${esc(ariaLabel)}">` +
+    `<span class="lug-descoberta-rotulo">Explorar</span>` +
+    `<span class="lug-descoberta-links">${links}</span>` +
+    `</nav>`
+  );
+}
+
+/**
+ * Faixa enxuta de descoberta em `#/estado/:uf`.
+ * Carros exclusivos e Motos exclusivas sempre separados (com `?uf=`).
+ */
+export function htmlDescobertaEstado(uf: string): string {
+  return htmlFaixaDescobertaLugar(
+    atalhosDescobertaEstado(uf),
+    ARIA_DESCOBERTA_ESTADO,
+  );
+}
+
+/**
+ * Faixa enxuta de descoberta em `#/regiao/:slug`.
+ * Carros exclusivos e Motos exclusivas sempre separados (com `?regiao=`).
+ */
+export function htmlDescobertaRegiao(slug: string): string {
+  return htmlFaixaDescobertaLugar(
+    atalhosDescobertaRegiao(slug),
+    ARIA_DESCOBERTA_REGIAO,
+  );
+}
+
+/**
+ * Orientação do topo em estado: breadcrumb + Explorar.
+ * Um bloco só — divulgação progressiva, coluna central de 64rem.
+ * `tema` opcional espelha a sub-rota `#/estado/:uf/:tema` no breadcrumb.
+ */
+export function htmlOrientacaoEstado(
+  uf: string,
+  nomeEstado: string,
+  tema?: TemaEstadoRegiao | null,
+): string {
+  return (
+    `<div class="${CLASSE_ORIENTACAO_LUGAR}">` +
+    htmlBreadcrumbEstado(uf, nomeEstado, tema) +
+    htmlDescobertaEstado(uf) +
+    `</div>`
+  );
+}
+
+/**
+ * Orientação do topo em região: breadcrumb + Explorar.
+ * Um bloco só — divulgação progressiva, coluna central de 64rem.
+ * `tema` opcional espelha a sub-rota `#/regiao/:slug/:tema` no breadcrumb.
+ */
+export function htmlOrientacaoRegiao(
+  slug: string,
+  nome: string,
+  tema?: TemaEstadoRegiao | null,
+): string {
+  return (
+    `<div class="${CLASSE_ORIENTACAO_LUGAR}">` +
+    htmlBreadcrumbRegiao(slug, nome, tema) +
+    htmlDescobertaRegiao(slug) +
+    `</div>`
   );
 }
 
@@ -185,12 +482,18 @@ export function htmlKpisTerritorio(
 ): string {
   const taxaVeic = porMil(agregado.total, agregado.populacao);
   const pred = tipoPredominanteLugar(frotaColunas, agregado.colunas, tipos);
+  const part = pct(agregado.total, brasil.total);
   return (
     `<dl class="resumo mun-kpis" aria-label="Indicadores da frota">` +
-    `<div><dt>Frota total</dt><dd>${formatarInteiro(agregado.total)}</dd></div>` +
-    `<div><dt>Veículos por 1.000 hab.</dt><dd>${taxaVeic === null ? "–" : formatarPorMil(taxaVeic)}</dd></div>` +
-    `<div><dt>Participação no Brasil</dt><dd>${pct(agregado.total, brasil.total)}</dd></div>` +
-    `<div><dt>Tipo predominante</dt><dd>${pred ? esc(pred.rotulo) : "–"}</dd></div>` +
+    `<div class="mun-kpi mun-kpi--frota"><dt>Frota total</dt>` +
+    `<dd><span class="mun-kpi-valor">${formatarInteiro(agregado.total)}</span></dd></div>` +
+    `<div class="mun-kpi mun-kpi--taxa"><dt>Veículos por 1.000 hab.</dt>` +
+    `<dd><span class="mun-kpi-valor">${taxaVeic === null ? "–" : formatarPorMil(taxaVeic)}</span></dd></div>` +
+    `<div class="mun-kpi mun-kpi--participacao"><dt>Participação no Brasil</dt>` +
+    `<dd><span class="mun-kpi-valor">${part}</span>` +
+    `<span class="mun-kpi-contexto">da frota nacional</span></dd></div>` +
+    `<div class="mun-kpi mun-kpi--tipo"><dt>Tipo predominante</dt>` +
+    `<dd><span class="mun-kpi-valor">${pred ? esc(pred.rotulo) : "–"}</span></dd></div>` +
     `</dl>`
   );
 }
@@ -219,8 +522,8 @@ export function htmlMaisAcoesLugar(itens: readonly string[]): string {
   const corpo = itens.map(itemMaisAcoesLugar).filter(Boolean).join("");
   if (!corpo) return "";
   return (
-    `<div class="lug-mais-acoes">` +
-    `<button type="button" class="mun-acao lug-mais-acoes-btn" ` +
+    `<div class="lug-mais-acoes lug-ux-moderno">` +
+    `<button type="button" class="mun-acao mun-acao-secundaria lug-mais-acoes-btn" ` +
     `popovertarget="${ID_MAIS_ACOES_LUGAR}" aria-expanded="false" ` +
     `aria-controls="${ID_MAIS_ACOES_LUGAR}" data-lug-mais-acoes-btn>` +
     `Mais ações</button>` +
@@ -411,17 +714,18 @@ export function htmlAcoesRapidasRegiao(
 
 /**
  * Pills de navegação por seção. Usa `<button>` + `scrollIntoView` (nunca
- * `<a href="#…">`, que sobrescreveria o hash SPA).
+ * `<a href="#…">`, que sobrescreveria o hash SPA). Estado ativo via
+ * `aria-pressed` (botões); links de território usam `aria-current="page"`.
  */
 export function htmlNavSecoesTerritorio(escopo: EscopoTerritorio): string {
   const pills = secoesNavTerritorio(escopo)
     .map(
       (s) =>
-        `<button type="button" class="mun-nav-pill" data-lug-secao="${esc(s.id)}">${esc(s.rotulo)}</button>`,
+        `<button type="button" class="mun-nav-pill" data-lug-secao="${esc(s.id)}" aria-pressed="false">${esc(s.rotulo)}</button>`,
     )
     .join("");
   return (
-    `<nav class="mun-nav-secoes" aria-label="Seções desta página">` +
+    `<nav class="mun-nav-secoes lug-nav-secoes lug-ux-moderno" aria-label="Seções desta página">` +
     `<div class="mun-nav-secoes-rolagem">${pills}</div>` +
     `</nav>`
   );
@@ -468,6 +772,17 @@ export function rolarParaSecaoTerritorio(
   return true;
 }
 
+/** Marca a pill de seção ativa com `aria-pressed` (uma por vez). */
+export function marcarPillSecaoTerritorio(
+  nav: ParentNode,
+  idAtivo: string,
+): void {
+  nav.querySelectorAll("[data-lug-secao]").forEach((el) => {
+    const ligado = el.getAttribute("data-lug-secao") === idAtivo;
+    el.setAttribute("aria-pressed", ligado ? "true" : "false");
+  });
+}
+
 /** Liga os cliques das pills de seção no container da página. */
 export function ligarNavSecoesTerritorio(container: HTMLElement): void {
   const nav = container.querySelector(".mun-nav-secoes");
@@ -477,6 +792,7 @@ export function ligarNavSecoesTerritorio(container: HTMLElement): void {
     if (!btn) return;
     const id = btn.getAttribute("data-lug-secao") ?? "";
     if (!id) return;
+    marcarPillSecaoTerritorio(nav, id);
     rolarParaSecaoTerritorio(container, id);
   });
 }

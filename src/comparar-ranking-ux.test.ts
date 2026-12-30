@@ -331,12 +331,15 @@ describe("placar da comparação", () => {
       "#/pesquisa?local=municipio%3A3550308",
     );
     expect(html).toContain("Placar da comparação");
+    expect(html).toContain('class="cmp-placar cmp-ux-placar cmp-hierarquia"');
     expect(html).toContain("Trocar A ↔ B");
     expect(html).toContain("data-cmp-inverter-ordem-mun");
     expect(html).toContain("Abrir na Pesquisa");
     expect(html).toContain("#/pesquisa?local=municipio%3A3550308");
     expect(html).toContain("cmp-placar-barra");
     expect(html).toContain("cmp-placar-barra-a");
+    expect(html).toContain("cmp-diff-abs");
+    expect(html).toContain("cmp-placar-mais");
   });
 
   it("célula Diferença A×B: líder, empate, zero e menorMelhor", () => {
@@ -346,7 +349,9 @@ describe("placar da comparação", () => {
 
     const lider = htmlCelulaDiffComparacao(200, 100);
     expect(lider).toContain("cmp-diff-celula");
-    expect(lider).toContain("+100 (+100,00%)");
+    expect(lider).toContain("cmp-diff-abs");
+    expect(lider).toContain(">+100<");
+    expect(lider).toContain(">(+100,00%)<");
     expect(lider).toContain('aria-label="A lidera por +100 (+100,00%)"');
 
     const empate = htmlCelulaDiffComparacao(50, 50);
@@ -522,6 +527,9 @@ describe("atalhos populares de ranking", () => {
     );
     expect(html).toContain('aria-current="true"');
     expect(html).toContain("Maior frota");
+    expect(html).toContain("cmp-ux-rank-atalhos");
+    expect(html).toContain("rm-populares-mais");
+    expect(html).toContain("Mais rankings");
     expect(htmlAcoesRapidasRanking("#/pesquisa", "/?mapa=1")).toContain(
       "Abrir recorte na Pesquisa",
     );
@@ -557,10 +565,10 @@ describe("abas consistentes", () => {
     expect(html).toContain("Modelos");
   });
 
-  it("ranking usa Estados | Municípios | Marcas | Modelos", () => {
+  it("ranking usa Estados | Cidades | Marcas | Modelos", () => {
     const html = abasRanking("marcas", null);
     expect(html).toContain(">Estados</a>");
-    expect(html).toContain(">Municípios</a>");
+    expect(html).toContain(">Cidades</a>");
     expect(html).toContain(">Marcas</a>");
     expect(html).toContain(">Modelos</a>");
     expect(html).not.toContain(">Resumo</a>");
@@ -583,11 +591,13 @@ describe("preservação de foco e wiring das páginas", () => {
     expect(est).toContain("htmlAcoesRapidasRanking");
 
     const resumo = ler("./pagina-ranking.ts");
-    expect(resumo).toContain("htmlAcaoPrimariaCatalogoMM");
     expect(resumo).toContain("htmlItensSecundariosCatalogoMM");
+    expect(resumo).toContain("rm-acoes-overflow");
     expect(resumo).toContain("textoSubtituloCatalogoMM");
     expect(resumo).toContain('import "./ranking-moderno.css"');
+    expect(resumo).toContain('import "./rankings-acoes-mobile-moderno.css"');
     expect(resumo).toContain("Catálogo de Marcas e Modelos");
+    expect(resumo).not.toContain("htmlAcaoPrimariaCatalogoMM");
     expect(resumo).not.toContain("htmlAcoesRapidasRankingResumo");
     expect(resumo).not.toContain("htmlKpisCatalogoMM");
     expect(resumo).toMatch(
@@ -606,7 +616,7 @@ describe("preservação de foco e wiring das páginas", () => {
     const mm = ler("./pagina-comparar-mm.ts");
     expect(mm).toContain("placarMM");
     expect(mm).toContain("chipsMarcasPopulares");
-    expect(mm).toContain("htmlSugestoesDueloVazio");
+    expect(mm).toContain("htmlExemplosDueloVazio");
     expect(mm).toContain("botaoInverterSelecao");
     expect(mm).toContain("sortearDueloAleatorio");
     expect(mm).toContain("htmlAcoesRapidasDuelo");
@@ -743,7 +753,8 @@ describe("barra proporcional e posição oficial do ranking territorial", () => 
     const mun = ler("./pagina-ranking-municipios.ts");
     expect(mun).toContain("larguraBarraRanking");
     expect(mun).toContain("htmlCelulaValorComBarra");
-    expect(mun).toContain("botaoLimparFiltroRanking");
+    expect(mun).toContain("htmlLimparFiltrosRankingSeAtivo");
+    expect(mun).toContain("limparFiltrosRankingMunicipiosPreservandoTipo");
     expect(mun).not.toContain("barra-celula");
 
     const css = ler("./style.css");

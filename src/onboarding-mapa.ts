@@ -26,6 +26,8 @@ export const ROTULO_PESQUISA_AVANCADA = "Pesquisa avançada";
 export const ROTULO_MINHA_CIDADE = "Minha cidade";
 export const ROTULO_CARROS_EXCLUSIVOS = "Carros exclusivos";
 export const ROTULO_ENTENDI = "Entendi";
+/** Nome acessível do botão × (dispensa a dica inicial do mapa). */
+export const ROTULO_DISPENSAR_DICA = "Dispensar dica";
 export const ROTULO_ABRIR_PESQUISA = "Abrir na Pesquisa";
 
 /** KPI curto do card de boas-vindas (já formatado). */
@@ -193,6 +195,14 @@ export interface OpcoesOnboardingMapa {
   /** Chamado após dispensar (ex.: esconder o elemento). */
   aoDispensar?: () => void;
   armazem?: Armazem | null;
+  /**
+   * Alvo do listener de Escape (padrão: `document`).
+   * Injetável nos testes sem DOM real.
+   */
+  alvoTeclado?: Pick<
+    EventTarget,
+    "addEventListener" | "removeEventListener"
+  > | null;
 }
 
 /** Resolve o armazém padrão (localStorage) — usado pela UI lazy. */

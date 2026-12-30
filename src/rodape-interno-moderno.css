@@ -1,0 +1,353 @@
+/*
+ * Polimento visual do rodapé nas páginas internas (`body.em-pagina`).
+ * Município, Estado, Brasil, Rankings, Comparar, Marcas, Exclusivos,
+ * Destaques, Pesquisa, Favoritos, Região, Sobre — etc.
+ *
+ * Importado por `rodape.ts`. NÃO altera o rodapé compacto da Home
+ * (`body:not(.em-pagina)` em `rodape-moderno.css` / PR #783).
+ * Não editar style.css / main.ts.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Desktop / tablet: coluna 64rem (igual .pagina) + respiro / borda            */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * Alinha `footer.rodape` à coluna centralizada de `.pagina` (64rem + clamp).
+ * `max-width: 100%` aqui ganhava do layout-chrome no cascade do bundle e
+ * deixava o rodapé ~72rem/1192px na auditoria Playwright (1440px).
+ * Home (`body:not(.em-pagina)`) não usa estes seletores — permanece full-bleed.
+ */
+body.em-pagina .rodape.rodape-moderno {
+  gap: 0.7rem;
+  padding-block: 1rem 1.1rem;
+  /* Mesmo padding lateral de body.em-pagina .pagina (layout-chrome). */
+  padding-inline: clamp(1rem, 3vw, 2rem);
+  border-top: 1px solid var(--cor-borda);
+  background: var(--cor-fundo);
+  width: 100%;
+  max-width: min(64rem, 100%);
+  margin-inline: auto;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+/* Conteúdo interno: cabe na coluna (override do max-width: 72rem da base). */
+body.em-pagina .rodape.rodape-moderno .rodape-linha,
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site,
+body.em-pagina .rodape.rodape-moderno .rodape-bloco {
+  width: 100%;
+  max-width: min(64rem, 100%);
+  margin-inline: auto;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-fontes {
+  padding-bottom: 0.15rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-fontes a {
+  overflow-wrap: anywhere;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  /* Row gap generoso + coluna clara: competência | nav | Atalhos. */
+  gap: 0.55rem 1.15rem;
+  row-gap: 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-competencia {
+  flex: 1 1 12rem;
+  min-width: 0;
+  gap: 0.3rem 0.45rem;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-nav {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-nav a {
+  white-space: nowrap;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-legal {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+body.em-pagina .rodape.rodape-moderno .atalhos-rodape-area {
+  flex: 0 0 auto;
+  margin-inline-start: 0.15rem;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mapa do site: oculto na Home; limpo e centralizado em body.em-pagina        */
+/* -------------------------------------------------------------------------- */
+
+/* Home do mapa: não infla nem altera a altura compacta de 1 linha. */
+.rodape-mapa-site {
+  display: none;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.15rem 0 0;
+  box-sizing: border-box;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.35rem;
+  color: var(--cor-link);
+  text-decoration: none;
+  text-underline-offset: 0.14em;
+  white-space: nowrap;
+  border-radius: 0.25rem;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a:visited {
+  color: var(--cor-link);
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a:focus {
+  outline: none;
+}
+
+body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+  outline: 2px solid var(--cor-foco, var(--cor-link));
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tema escuro: contraste AA nos blocos do rodapé interno                      */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno,
+html[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno {
+  border-top-color: var(--cor-borda);
+  background: var(--cor-fundo);
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-competencia,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-competencia {
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-competencia-mes,
+:root[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno .rodape-sep,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-competencia-mes,
+html[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno .rodape-sep {
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno .rodape-nav a,
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-nav
+  a:visited,
+html[data-tema="escuro"] body.em-pagina .rodape.rodape-moderno .rodape-nav a,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-nav
+  a:visited {
+  color: var(--cor-link);
+}
+
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a,
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:visited,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:visited {
+  color: var(--cor-link);
+}
+
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:hover,
+:root[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:focus-visible,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:hover,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rodape.rodape-moderno
+  .rodape-mapa-site
+  a:focus-visible {
+  color: var(--cor-link-hover);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile ≤600px / 360px: empilhamento limpo + folga da barra inferior         */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  body.em-pagina .rodape.rodape-moderno {
+    gap: 0.65rem;
+    padding-block: 0.85rem
+      calc(
+        0.9rem + 3.25rem + var(--altura-nav-mobile, 58px) +
+          env(safe-area-inset-bottom, 0px)
+      );
+    /* Mantém o clamp da coluna; não estreita além do padding de .pagina. */
+    padding-inline: clamp(1rem, 3vw, 2rem);
+    font-size: 0.76rem;
+    line-height: 1.5;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-resumo {
+    flex-direction: column;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 0.55rem;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-competencia {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-nav {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    width: 100%;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-nav a {
+    white-space: normal;
+    max-width: 100%;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-legal,
+  body.em-pagina .rodape.rodape-moderno .atalhos-rodape-area {
+    margin-inline-start: 0;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-mapa-site {
+    justify-content: flex-start;
+    gap: 0.3rem 0.7rem;
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  body.em-pagina .rodape.rodape-moderno {
+    /* Espelha body.em-pagina .pagina em layout-chrome (0.75rem). */
+    padding-inline: 0.75rem;
+    padding-bottom: calc(
+      1rem + 3.5rem + var(--altura-nav-mobile, 58px) +
+        env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-competencia {
+    gap: 0.2rem 0.35rem;
+  }
+
+  /* Gap do flex substitui o "·" no wrap estreito. */
+  body.em-pagina .rodape.rodape-moderno .rodape-competencia .rodape-sep {
+    display: none;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-mapa-site {
+    gap: 0.25rem 0.55rem;
+  }
+
+  body.em-pagina .rodape.rodape-moderno .rodape-mapa-site a {
+    min-height: 2.5rem;
+    padding-inline: 0.3rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão: só competência/mês — sem nav nem Atalhos                         */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  body.em-pagina .rodape.rodape-moderno .rodape-fontes,
+  body.em-pagina .rodape.rodape-moderno .rodape-nav,
+  body.em-pagina .rodape.rodape-moderno .rodape-mapa-site,
+  body.em-pagina .rodape.rodape-moderno .rodape-legal,
+  body.em-pagina .rodape.rodape-moderno .atalhos-rodape-area,
+  body.em-pagina .rodape.rodape-moderno .atalhos-rodape {
+    display: none !important;
+  }
+
+  .rodape-mapa-site {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.em-pagina .rodape.rodape-moderno * {
+    transition: none !important;
+  }
+}

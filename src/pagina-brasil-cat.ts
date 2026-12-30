@@ -1,12 +1,19 @@
 /**
  * Seletor de categoria de veículo em `#/brasil` (`?cat=`).
  * Atualiza KPIs nacionais, cartograma das 27 UFs e top UFs sem reload.
- * CSS isolado em `pagina-brasil-cat.css` (não edita `style.css`).
+ * CSS isolado em `pagina-brasil-cat.css` + polimento em
+ * `pagina-brasil-cat-moderno.css` (não edita `style.css` / `main.ts`).
  */
 
 import "./pagina-brasil-cat.css";
+import "./pagina-brasil-cat-moderno.css";
 
-import { ehRotaBrasil, hashBrasil } from "./brasil";
+import {
+  ehRotaBrasil,
+  hashBrasil,
+  temaRotaBrasil,
+  type TemaBrasil,
+} from "./brasil";
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarPorMil } from "./format";
 import { esc } from "./html";
@@ -19,17 +26,33 @@ import {
 } from "./mapa-uf-cartograma";
 import { pct } from "./municipio-mm";
 import { agregarLugar, coluna, porMil } from "./regiao-estado";
-import { hashEstado } from "./rotas";
+import { HASH_BRASIL, hashEstado } from "./rotas";
 import { prefereMovimentoReduzido } from "./movimento";
 import { ordenarTipos, slugTipo } from "./selecao";
 import type { Tipo } from "./selecao";
+import { hashBrasilTema, rotuloBreadcrumbBrasilTema } from "./seo-metadados";
 import { tipoPredominanteLugar } from "./territorio-ux";
 
 /** Query param canônico (`#/brasil?cat=automovel`). */
 export const PARAM_CAT_BRASIL = "cat";
 
+/** Home / mapa (`#/`). */
+export const HASH_INICIO_BRASIL = "#/";
+
+/** Classe do breadcrumb nacional (reusa tipografia `.mun-breadcrumb`). */
+export const CLASSE_BREADCRUMB_BRASIL = "mun-breadcrumb br-breadcrumb";
+
+/** `aria-label` da trilha Início › Brasil › Categoria. */
+export const ARIA_BREADCRUMB_BRASIL = "Você está em";
+
 /** Quantidade padrão do ranking “Top UFs”. */
 export const TOP_UFS_BRASIL = 5;
+
+/**
+ * Quantas linhas da distribuição por tipo ficam visíveis antes do
+ * `<details class="br-cat-tipos-mais">` (divulgação progressiva).
+ */
+export const LIMITE_CAT_TIPOS_VISIVEL = 8;
 
 /**
  * Categorias com pill visível no hero (as demais ficam no `<select>`).
@@ -199,6 +222,60 @@ function rotuloTipo(colunaNome: string, tipos: readonly Tipo[]): string {
   return tipos.find((t) => t.coluna === colunaNome)?.rotulo ?? colunaNome;
 }
 
+/** Rótulo curto da categoria para breadcrumb (TOTAL → ausente). */
+export function rotuloBreadcrumbCatBrasil(
+  colunaNome: string,
+  tipos: readonly Tipo[],
+): string | null {
+  if (colunaNome === "TOTAL") return null;
+  const hit = tipos.find((t) => t.coluna === colunaNome);
+  return hit?.rotulo ?? null;
+}
+
+function itemBreadcrumbBrasil(
+  href: string,
+  rotulo: string,
+  atual = false,
+): string {
+  const aria = atual ? ' aria-current="page"' : "";
+  return `<li><a href="${esc(href)}"${aria}>${esc(rotulo)}</a></li>`;
+}
+
+/**
+ * Trilha clara: Início › Brasil (hub), Início › Brasil › &lt;Categoria&gt;
+ * (`?cat=`) ou Início › Brasil › &lt;Tema&gt; (`#/brasil/<tema>`).
+ * Com tema ativo, Brasil volta a `#/brasil`; a folha tem `aria-current="page"`.
+ */
+export function htmlBreadcrumbBrasil(
+  colunaNome: string,
+  tipos: readonly Tipo[],
+  tema: TemaBrasil | null = null,
+): string {
+  const rotuloTema = tema ? rotuloBreadcrumbBrasilTema(tema) : null;
+  // Tema de `#/brasil/<tema>` tem prioridade sobre `?cat=` na migalha.
+  const rotuloCat = rotuloTema
+    ? null
+    : rotuloBreadcrumbCatBrasil(colunaNome, tipos);
+  const naFolha = !!(rotuloTema || rotuloCat);
+  let itens =
+    itemBreadcrumbBrasil(HASH_INICIO_BRASIL, "Início") +
+    itemBreadcrumbBrasil(HASH_BRASIL, "Brasil", !naFolha);
+  if (rotuloTema && tema) {
+    itens += itemBreadcrumbBrasil(hashBrasilTema(tema), rotuloTema, true);
+  } else if (rotuloCat) {
+    itens += itemBreadcrumbBrasil(
+      hashBrasilComCat(colunaNome, "", tipos),
+      rotuloCat,
+      true,
+    );
+  }
+  return (
+    `<nav class="${CLASSE_BREADCRUMB_BRASIL}" data-br-breadcrumb ` +
+    `aria-label="${ARIA_BREADCRUMB_BRASIL}">` +
+    `<ol>${itens}</ol></nav>`
+  );
+}
+
 /** KPIs nacionais reativos à categoria. */
 export function calcularKpisCatBrasil(
   dados: Pick<Dados, "frota" | "municipios" | "meta">,
@@ -283,6 +360,37 @@ export function categoriasDestaqueBrasil(
   return pills;
 }
 
+/** Parte tipos em destaque + cauda longa (recolhida sob demanda). */
+export function partirCatTiposVisivel<T>(
+  itens: readonly T[],
+  limite = LIMITE_CAT_TIPOS_VISIVEL,
+): { visiveis: T[]; resto: T[] } {
+  if (itens.length <= limite) return { visiveis: [...itens], resto: [] };
+  return {
+    visiveis: itens.slice(0, limite) as T[],
+    resto: itens.slice(limite) as T[],
+  };
+}
+
+/**
+ * Concatena a tabela principal com `<details class="br-cat-tipos-mais">`
+ * quando há tipos além do limite. `summary` é texto curto controlado.
+ */
+export function htmlComCatTiposMais(
+  htmlPrincipal: string,
+  htmlResto: string | null,
+  summary: string,
+): string {
+  if (!htmlResto) return htmlPrincipal;
+  return (
+    htmlPrincipal +
+    `<details class="br-cat-tipos-mais">` +
+    `<summary>${esc(summary)}</summary>` +
+    `<div class="br-cat-tipos-mais-corpo">${htmlResto}</div>` +
+    `</details>`
+  );
+}
+
 /** Barra compacta: pills das categorias comuns + `<select>` com todas (SENATRAN). */
 export function htmlSeletorCatBrasil(
   frotaColunas: readonly string[],
@@ -335,6 +443,7 @@ export function htmlSeletorCatBrasil(
     botoes +
     `</div>` +
     `<label class="br-cat-mais">` +
+    `<span class="br-cat-mais-rotulo" aria-hidden="true">Mais</span>` +
     `<span class="sr-only">Mais categorias</span>` +
     `<select class="br-cat-mais-select" data-br-cat-select ` +
     `aria-label="Todas as categorias de veículo">` +
@@ -346,7 +455,7 @@ export function htmlSeletorCatBrasil(
   );
 }
 
-/** Lista compacta do top UFs. */
+/** Lista compacta do top UFs (cartões com barra proporcional). */
 export function htmlTopUfsBrasil(
   top: readonly TopUfBrasil[],
   rotuloCat: string,
@@ -359,9 +468,14 @@ export function htmlTopUfsBrasil(
       `</div>`
     );
   }
+  const maxQtd = Math.max(0, ...top.map((u) => u.qtd));
   const itens = top
     .map((u, i) => {
       const part = u.pct === null ? "–" : pct(u.pct, 100);
+      const barra =
+        maxQtd > 0 && Number.isFinite(u.qtd)
+          ? Math.min(100, Math.max(0, (u.qtd / maxQtd) * 100)).toFixed(1)
+          : "0.0";
       return (
         `<li class="br-top-ufs-item">` +
         `<span class="br-top-ufs-pos br-cat-num" aria-hidden="true">${i + 1}</span>` +
@@ -370,6 +484,9 @@ export function htmlTopUfsBrasil(
         `</a>` +
         `<span class="br-top-ufs-qtd br-cat-num">${esc(formatarInteiro(u.qtd))}</span>` +
         `<span class="br-top-ufs-pct br-cat-num">${part}</span>` +
+        `<span class="br-top-ufs-barra" aria-hidden="true">` +
+        `<span style="width:${barra}%"></span>` +
+        `</span>` +
         `</li>`
       );
     })
@@ -515,6 +632,16 @@ export function ligarSeletorCatBrasil(
       const html = htmlKpisCatBrasil(k);
       // Substitui o <dl> inteiro para manter data-br-kpis.
       kpisHost.outerHTML = html;
+    }
+
+    const bcHost = raiz.querySelector<HTMLElement>("[data-br-breadcrumb]");
+    if (bcHost) {
+      const hash = typeof location !== "undefined" ? location.hash : "#/brasil";
+      bcHost.outerHTML = htmlBreadcrumbBrasil(
+        atual,
+        tipos,
+        temaRotaBrasil(hash),
+      );
     }
 
     const rotulo =

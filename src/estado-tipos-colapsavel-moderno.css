@@ -1,0 +1,100 @@
+/**
+ * Divulgação progressiva da tabela Tipos de veículo (`lug-tipos`)
+ * em `#/estado/:uf` e `#/regiao/:slug`: topo visível + “Mostrar todos os N tipos”.
+ * Isolado de style.css / main.ts.
+ */
+
+.lug-tipos-tabela {
+  --lug-tipos-mais-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+}
+
+.lug-tipos-tabela .lug-tipos .num,
+.lug-tipos-tabela .lug-tipos td.num,
+.lug-tipos-tabela .lug-tipos th.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+/* Cauda longa oculta até expandir (tela). */
+.lug-tipos-tabela[data-lug-tipos-expandido="false"]
+  .lug-tipos
+  tbody
+  tr.lug-tipo-extra {
+  display: none;
+}
+
+.lug-tipos-mais {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  margin: 0.55rem 0 0;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--cor-link, #0969da);
+  border-radius: 3px;
+  touch-action: manipulation;
+  text-align: start;
+}
+
+.lug-tipos-mais:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.lug-tipos-mais:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lug-tipos-mais:focus-visible {
+  outline: 2px solid var(--lug-tipos-mais-foco);
+  outline-offset: 2px;
+}
+
+.lug-tipos-mais::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+  flex: 0 0 auto;
+}
+
+.lug-tipos-tabela[data-lug-tipos-expandido="true"] .lug-tipos-mais::after {
+  transform: rotate(225deg);
+  translate: 0 0.12rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lug-tipos-mais::after {
+    transition: none;
+  }
+}
+
+html[data-tema="escuro"] .lug-tipos-mais,
+:root[data-tema="escuro"] .lug-tipos-mais {
+  color: var(--cor-link, #6cb6ff);
+}
+
+/* Impressão: todos os tipos visíveis; sem o controle. */
+@media print {
+  .lug-tipos-mais {
+    display: none !important;
+  }
+
+  .lug-tipos-tabela[data-lug-tipos-expandido="false"]
+    .lug-tipos
+    tbody
+    tr.lug-tipo-extra {
+    display: table-row !important;
+  }
+}

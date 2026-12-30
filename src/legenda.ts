@@ -3,6 +3,10 @@
  * recolhível no mobile (persistência local com fallback seguro).
  */
 
+import "./mapa-leitura-moderno.css";
+import "./mapa-leitura-ux-moderno.css";
+import "./mapa-controles-flutuantes-moderno.css";
+
 import { formatarInteiro, formatarPorMil } from "./format";
 import { esc } from "./html";
 import type { Metrica } from "./selecao";
@@ -21,6 +25,12 @@ export const ID_LEGENDA_CORPO = "legenda-corpo";
 
 /** Rótulo visível da pílula compacta. */
 export const ROTULO_LEGENDA_PILULA = "Legenda";
+
+/** aria-label / title do botão quando a legenda está expandida. */
+export const ROTULO_RECOLHER_LEGENDA = "Recolher legenda";
+
+/** aria-label / title do botão quando a legenda está recolhida. */
+export const ROTULO_EXPANDIR_LEGENDA = "Expandir legenda";
 
 /** Nota padrão para municípios sem valor no período. */
 export const TEXTO_SEM_DADOS_LEGENDA = "Sem dados neste período";
@@ -45,8 +55,14 @@ export function formatarValorLegenda(metrica: Metrica, valor: number): string {
   return `${formatarPorMil(valor)}%`;
 }
 
-/** Texto do balão/sidebar: "64,2% da frota". */
+/**
+ * Texto do balão/sidebar: "64,2% da frota".
+ * Escala 0–100. Participações positivas menores que 0,01% viram "< 0,01% da frota"
+ * (evita falsa impressão de zero; alinhado a `#/pesquisa`); zero real permanece
+ * "0% da frota". O texto já inclui "%"; não concatenar outro.
+ */
 export function formatarPctDaFrota(valor: number): string {
+  if (valor > 0 && valor < 0.01) return "< 0,01% da frota";
   return `${formatarPorMil(valor)}% da frota`;
 }
 
@@ -148,11 +164,10 @@ export function aplicarEstadoLegenda(
   raiz.classList.toggle(CLASSE_LEGENDA_RECOLHIDA, !expandida);
   const botao = raiz.querySelector(".legenda-toggle");
   if (!botao) return;
+  const rotulo = expandida ? ROTULO_RECOLHER_LEGENDA : ROTULO_EXPANDIR_LEGENDA;
   botao.setAttribute("aria-expanded", expandida ? "true" : "false");
-  botao.setAttribute(
-    "aria-label",
-    expandida ? "Recolher legenda" : "Expandir legenda",
-  );
+  botao.setAttribute("aria-label", rotulo);
+  botao.setAttribute("title", rotulo);
 }
 
 /** Alterna recolhido/expandido, persiste e devolve o novo estado expandida. */
@@ -175,6 +190,19 @@ export function legendaEstaExpandida(raiz: AlvoLegenda): boolean {
   return !raiz.classList.contains(CLASSE_LEGENDA_RECOLHIDA);
 }
 
+/**
+ * Item de faixa da escala (amostra + rótulo tabular). A amostra fica
+ * `aria-hidden` — o texto da faixa basta para leitores de tela.
+ */
+export function htmlItemFaixaLegenda(cor: string, rotulo: string): string {
+  return (
+    `<li>` +
+    `<span class="cor" style="background:${esc(cor)}" aria-hidden="true"></span>` +
+    `<span class="legenda-faixa-rotulo">${esc(rotulo)}</span>` +
+    `</li>`
+  );
+}
+
 /** Cabeçalho com título, unidade, pílula (gradiente + "Legenda") e toggle. */
 export function htmlCabecalhoLegenda(
   titulo: string,
@@ -184,6 +212,9 @@ export function htmlCabecalhoLegenda(
   coresGradiente: readonly string[] = [],
 ): string {
   const gradiente = gradienteCssLegenda(coresGradiente);
+  const rotuloToggle = expandida
+    ? ROTULO_RECOLHER_LEGENDA
+    : ROTULO_EXPANDIR_LEGENDA;
   return (
     `<div class="legenda-cabecalho">` +
     `<div class="legenda-titulos">` +
@@ -192,7 +223,7 @@ export function htmlCabecalhoLegenda(
     (extrema ? ` <span class="legenda-extrema">${esc(extrema)}</span>` : "") +
     `</p>` +
     `</div>` +
-    `<button type="button" class="legenda-toggle" aria-expanded="${expandida ? "true" : "false"}" aria-controls="${ID_LEGENDA_CORPO}" aria-label="${expandida ? "Recolher legenda" : "Expandir legenda"}">` +
+    `<button type="button" class="legenda-toggle" aria-expanded="${expandida ? "true" : "false"}" aria-controls="${ID_LEGENDA_CORPO}" aria-label="${rotuloToggle}" title="${rotuloToggle}">` +
     `<span class="legenda-pilula" aria-hidden="true">` +
     `<span class="legenda-gradiente" style="background:${esc(gradiente)}"></span>` +
     `<span class="legenda-pilula-rotulo">${ROTULO_LEGENDA_PILULA}</span>` +
@@ -212,7 +243,7 @@ export function htmlCorpoLegenda(opcoes: {
 }): string {
   const semDados =
     opcoes.semDados && opcoes.corSemDados
-      ? `<ul class="legenda-sem-dados"><li><span class="cor" style="background:${esc(opcoes.corSemDados)}"></span>${TEXTO_SEM_DADOS_LEGENDA}</li></ul>`
+      ? `<ul class="legenda-sem-dados"><li><span class="cor" style="background:${esc(opcoes.corSemDados)}" aria-hidden="true"></span><span class="legenda-faixa-rotulo">${TEXTO_SEM_DADOS_LEGENDA}</span></li></ul>`
       : "";
   return (
     `<div id="${ID_LEGENDA_CORPO}" class="legenda-corpo"><ul>${opcoes.itensHtml}</ul>` +
@@ -220,4 +251,17 @@ export function htmlCorpoLegenda(opcoes: {
     `</div>` +
     `<div class="legenda-nota">${esc(opcoes.nota)}</div>`
   );
+}
+
+/**
+ * Garante rótulo acessível na raiz `#legenda` (region + aria-label).
+ * Idempotente — seguro chamar a cada remontagem do HTML interno.
+ */
+export function prepararRaizLegenda(
+  raiz: Pick<HTMLElement, "setAttribute" | "getAttribute">,
+): void {
+  raiz.setAttribute("role", "region");
+  if (!raiz.getAttribute("aria-label")) {
+    raiz.setAttribute("aria-label", ROTULO_LEGENDA_PILULA);
+  }
 }

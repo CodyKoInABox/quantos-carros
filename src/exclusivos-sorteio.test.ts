@@ -66,9 +66,12 @@ describe("rótulos do botão Sortear exclusivo", () => {
   it("HTML com classe, data-attr, aria e disabled quando vazio", () => {
     const carros = botaoSortearExclusivoListagem("carros", 3);
     expect(carros).toContain("exc-sortear-exclusivo");
+    expect(carros).toContain("exc-ctrl-sortear");
     expect(carros).toContain("data-exc-sortear");
     expect(carros).toContain(">Sortear carro exclusivo</button>");
-    expect(carros).toContain('aria-label="Sortear carro exclusivo"');
+    expect(carros).toContain(
+      'aria-label="Abrir um carro exclusivo aleatório deste recorte (sem misturar motos)"',
+    );
     expect(carros).not.toContain(" disabled");
 
     const motos = botaoSortearExclusivoListagem("motos", 2);
@@ -273,10 +276,18 @@ describe("wiring na página e CSS (mobile / print / contraste)", () => {
   });
 
   it("CSS: alvo ≥44px, disabled AA, oculto em @media print, sem overflow 360px", () => {
-    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
+    const css = readFileSync(
+      join(raiz, "src/exclusivos-controles-moderno.css"),
+      "utf8",
+    );
+    const mod = readFileSync(join(raiz, "src/exclusivos-sorteio.ts"), "utf8");
+    expect(mod).toContain('import "./exclusivos-controles-moderno.css"');
     expect(css).toMatch(/\.exc-sortear-exclusivo/);
-    expect(css).toMatch(/\.exc-sortear-exclusivo[\s\S]*?min-height:\s*44px/);
-    expect(css).toMatch(/\.exc-sortear-exclusivo:disabled/);
+    expect(css).toMatch(/\.exc-ctrl-sortear/);
+    expect(css).toMatch(/min-height:\s*44px/);
+    expect(css).toMatch(
+      /\.exc-sortear-exclusivo[\s\S]*?:disabled|\.exc-ctrl-sortear:disabled/,
+    );
     expect(css).toMatch(/@media print[\s\S]*\[data-exc-sorteios\]/);
     expect(css).toMatch(
       /@media\s*\(max-width:\s*360px\)[\s\S]*\.exc-sortear-exclusivo/,

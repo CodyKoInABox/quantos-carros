@@ -73,6 +73,18 @@ describe("filtrarCidadesMmEnriquecido", () => {
     ]);
   });
 
+  it("busca aceita cidade + UF com vírgula (Curitiba, PR)", () => {
+    expect(
+      filtrarCidadesMmEnriquecido(cidades, { busca: "Curitiba, PR" }),
+    ).toEqual([cidades[2]]);
+    expect(
+      filtrarCidadesMmEnriquecido(cidades, { busca: "Curitiba, SP" }),
+    ).toEqual([]);
+    expect(
+      filtrarCidadesMmEnriquecido(cidades, { busca: "sao paulo sp" }),
+    ).toEqual([cidades[0]]);
+  });
+
   it("ufsDasCidadesMm respeita a região", () => {
     expect(ufsDasCidadesMm(cidades)).toEqual(["PR", "RJ", "RS", "SP"]);
     expect(ufsDasCidadesMm(cidades, "sul")).toEqual(["PR", "RS"]);
@@ -225,6 +237,8 @@ describe("opcoesSedePerfilMm / seção HTML", () => {
     });
     expect(html).toContain("Perfil oficial da frota na localidade sede");
     expect(html).toContain("não</strong> cruza");
+    expect(html).toContain("dados oficiais da SENATRAN");
+    expect(html).not.toContain("planilhas oficiais");
     expect(html).toContain("data-mm-perfil-slot");
     expect(html).toContain("data-mm-perfil-sede");
   });
@@ -307,5 +321,19 @@ describe("pagina-mm carrega perfil local sob demanda", () => {
     expect(fonte).toContain("htmlResumoConcentracaoMm");
     expect(fonte).toContain("ranquearCidadesMmComPosicaoOficial");
     expect(fonte).toContain("data-mm-cidades-limpar");
+  });
+
+  it("importa municipio-mm-moderno.css sem editar style.css/main.ts", () => {
+    const fonte = readFileSync(
+      new URL("./mm-enriquecido.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./municipio-mm-moderno.css"');
+    expect(
+      readFileSync(new URL("./style.css", import.meta.url), "utf8"),
+    ).not.toContain("municipio-mm-moderno");
+    expect(
+      readFileSync(new URL("./main.ts", import.meta.url), "utf8"),
+    ).not.toContain("municipio-mm-moderno");
   });
 });

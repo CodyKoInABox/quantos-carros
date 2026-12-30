@@ -1,7 +1,10 @@
 /**
  * Contraste WCAG relativo (razão) entre duas cores sRGB hex (#rgb / #rrggbb).
  * Usado para auditar a paleta claro/escuro (>= 4,5:1 texto normal; >= 3:1 grande).
+ * Pares de `#/sobre` + a11y de rota vivem em `sobre-a11y-ux-moderno.css`.
  */
+
+import "./sobre-a11y-ux-moderno.css";
 
 /** Converte um canal 0–255 para luminância linear. */
 function canalLinear(c: number): number {
@@ -197,6 +200,43 @@ export const PARES_CONTRASTE_AA: readonly {
     id: "escuro-mark-busca-global",
     frente: "#fef3c7",
     fundo: "#92400e",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  // Sobre + a11y UX (selos / hints / superfícies — tokens --sa11y-*)
+  {
+    id: "claro-sobre-selo",
+    frente: "#57606a",
+    fundo: "#f6f8fa",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "claro-sobre-hint",
+    frente: "#656d76",
+    fundo: "#ffffff",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "claro-sobre-hint-superficie",
+    frente: "#656d76",
+    fundo: "#f6f8fa",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-sobre-selo",
+    frente: "#a3b1c2",
+    fundo: "#1e293b",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-sobre-hint",
+    frente: "#94a3b8",
+    fundo: "#0f172a",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-sobre-hint-superficie",
+    frente: "#94a3b8",
+    fundo: "#1e293b",
     minimo: CONTRASTE_AA_NORMAL,
   },
 ];

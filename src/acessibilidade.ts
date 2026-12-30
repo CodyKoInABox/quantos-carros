@@ -7,11 +7,16 @@
  * chunk inicial, e reúne os helpers de anúncio de rota.
  */
 
+import { NOME_SITE } from "./titulos";
+
 /** Id da região de anúncio no documento. */
 export const ID_ANUNCIO_ROTA = "qc-anuncio-rota";
 
 /** Classe visualmente oculta (já definida em `style.css`). */
 export const CLASSE_ANUNCIO_ROTA = "sr-only";
+
+/** Prefixo pt-BR do anúncio de troca de página. */
+export const PREFIXO_ANUNCIO_ROTA = "Página:";
 
 export type DocAnuncioRota = {
   getElementById(id: string): HTMLElement | null;
@@ -37,8 +42,39 @@ export function ultimoTituloRotaAnunciado(): string {
 }
 
 /**
+ * Converte o título da aba (`… – Quantos Carros`) em anúncio curto pt-BR
+ * para leitores de tela. Devolve string vazia se não houver texto útil.
+ *
+ * Exemplos:
+ * - "Ranking de municípios – Quantos Carros" → "Página: Ranking de municípios"
+ * - "Quantos Carros – Veículos registrados…" → "Página: Veículos registrados…"
+ */
+export function textoAnuncioTrocaRota(titulo: string): string {
+  let limpo = titulo.trim().replace(/\s+/g, " ");
+  if (!limpo) return "";
+
+  // Remove o sufixo " – Quantos Carros" / " — Quantos Carros" / " - Quantos Carros".
+  const sufixo = new RegExp(
+    `\\s*[–—-]\\s*${NOME_SITE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`,
+    "i",
+  );
+  limpo = limpo.replace(sufixo, "").trim();
+
+  // Título do mapa começa com o nome do site: fica a parte descritiva.
+  const prefixoSite = new RegExp(
+    `^${NOME_SITE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[–—-]\\s*`,
+    "i",
+  );
+  limpo = limpo.replace(prefixoSite, "").trim();
+
+  if (!limpo || /^quantos\s+carros$/i.test(limpo)) return "";
+  if (limpo.toLocaleLowerCase("pt-BR").startsWith("página:")) return limpo;
+  return `${PREFIXO_ANUNCIO_ROTA} ${limpo}`;
+}
+
+/**
  * Garante a região `role=status` + `aria-live=polite` + `aria-atomic=true`.
- * Cria o elemento no `body` se ainda não existir.
+ * Idempotente: reutiliza `#qc-anuncio-rota` se já existir (sem duplicar no DOM).
  */
 export function garantirRegiaoAnuncioRota(doc: DocAnuncioRota): HTMLElement {
   let regiao = doc.getElementById(ID_ANUNCIO_ROTA);
@@ -55,15 +91,15 @@ export function garantirRegiaoAnuncioRota(doc: DocAnuncioRota): HTMLElement {
 }
 
 /**
- * Anuncia o título da página atual na região live.
- * Devolve `true` se anunciou; `false` se o título está vazio, é igual ao
- * anterior ou não há documento (ex.: testes em Node sem `doc`).
+ * Anuncia a troca de página na região live, em português claro e conciso.
+ * Devolve `true` se anunciou; `false` se o título está vazio/branco, é igual
+ * ao anterior ou não há documento (ex.: testes em Node sem `doc`).
  */
 export function anunciarTituloRota(
   titulo: string,
   doc: DocAnuncioRota | undefined = docPadrao(),
 ): boolean {
-  const texto = titulo.trim();
+  const texto = textoAnuncioTrocaRota(titulo);
   if (!texto || !doc?.body) return false;
   if (texto === ultimoTituloAnunciado) return false;
 

@@ -4,7 +4,8 @@
  * permissão automaticamente. Carregue com `import("./minha-cidade")`.
  *
  * Também oferece escolha manual (busca com autocomplete), badge compacto e
- * limpar/trocar — estilos em `minha-cidade-moderno.css`.
+ * limpar/trocar — estilos em `minha-cidade-moderno.css` + polimento UX/a11y
+ * em `minha-cidade-ux-moderno.css`.
  */
 
 import type { Position } from "geojson";
@@ -14,6 +15,8 @@ import { hashMunicipio } from "./rotas";
 import { mostrarToast } from "./toast";
 
 import "./minha-cidade-moderno.css";
+import "./minha-cidade-ux-moderno.css";
+import "./mapa-mobile-ux-moderno.css";
 
 /** Distância máxima (km) até o centróide mais próximo para aceitar o resultado. */
 export const DISTANCIA_MAX_KM = 250;
@@ -39,8 +42,17 @@ export const PLACEHOLDER_BUSCA_CIDADE = "Digite o nome da cidade…";
 
 export const MSG_SEM_SUPORTE = "Seu navegador não oferece geolocalização.";
 export const MSG_FALHA_LOCALIZACAO = "Não foi possível obter sua localização.";
+export const MSG_PERMISSAO_NEGADA =
+  "Permissão de localização negada. Libere o acesso no navegador ou busque a cidade pelo nome.";
+export const MSG_INDISPONIVEL =
+  "Localização indisponível no momento. Confira se o GPS está ativo e tente de novo.";
+export const MSG_TIMEOUT =
+  "A localização demorou demais. Tente de novo com melhor sinal.";
 export const MSG_FORA_BRASIL = "Sua localização parece estar fora do Brasil.";
 export const MSG_FALHA_MALHA = "Não foi possível localizar o município.";
+
+/** Tempo para limpar o status aria-live após uma falha (ms). */
+export const TEMPO_STATUS_ERRO_MS = 4200;
 
 /**
  * Código IBGE do município localizado com sucesso (privacy-first).
@@ -498,8 +510,11 @@ export function mensagemFalha(
     case "malha":
       return MSG_FALHA_MALHA;
     case "negada":
+      return MSG_PERMISSAO_NEGADA;
     case "indisponivel":
+      return MSG_INDISPONIVEL;
     case "timeout":
+      return MSG_TIMEOUT;
     case "desconhecido":
       return MSG_FALHA_LOCALIZACAO;
   }
@@ -602,6 +617,27 @@ export function definirEstadoBotaoLocalizando(
     botao.removeAttribute("aria-busy");
     botao.textContent = rotuloIdle;
   }
+}
+
+export type EstadoStatusMinhaCidade = "idle" | "localizando" | "erro" | "ok";
+
+/**
+ * Atualiza a região `aria-live="polite"` com feedback humano durante a busca.
+ * `mensagem` vazia limpa o status (estado idle).
+ */
+export function atualizarStatusMinhaCidade(
+  status: HTMLElement | null | undefined,
+  mensagem: string,
+  estado: EstadoStatusMinhaCidade = mensagem ? "ok" : "idle",
+): void {
+  if (!status) return;
+  const texto = mensagem.trim();
+  status.textContent = texto;
+  if (!texto || estado === "idle") {
+    status.removeAttribute("data-mc-estado");
+    return;
+  }
+  status.setAttribute("data-mc-estado", estado);
 }
 
 /**
@@ -778,7 +814,7 @@ export function htmlControleMinhaCidade(opcoes: {
   return (
     `<div class="mc-moderno" data-mc-controle>` +
     `<button type="button" class="minha-cidade mc-gatilho" id="${escAttr(idGatilho)}" ` +
-    `aria-haspopup="dialog" aria-controls="${escAttr(opcoes.idPainel)}" ` +
+    `aria-haspopup="dialog" aria-expanded="false" aria-controls="${escAttr(opcoes.idPainel)}" ` +
     `data-mc-painel="${escAttr(opcoes.idPainel)}" ` +
     `title="${escAttr(titulo)}" aria-label="${escAttr(ROTULO_MINHA_CIDADE)}">` +
     (cidade
@@ -787,7 +823,7 @@ export function htmlControleMinhaCidade(opcoes: {
       : `<span class="mc-gatilho-nome">${escAttr(ROTULO_MINHA_CIDADE)}</span>`) +
     `</button>` +
     `<span class="minha-cidade-status mc-status" id="minha-cidade-status" ` +
-    `role="status" aria-live="polite"></span>` +
+    `role="status" aria-live="polite" aria-atomic="true"></span>` +
     painel +
     `</div>`
   );
@@ -902,12 +938,18 @@ export function montarControleMinhaCidade(
     const gatilho = document.getElementById(idGatilho);
     if (!painel || !busca || !lista) return;
 
+    const sincronizarAriaGatilho = (aberto: boolean) => {
+      gatilho?.setAttribute("aria-expanded", aberto ? "true" : "false");
+      gatilho?.setAttribute("aria-controls", idPainel);
+    };
+
     const fecharPainel = () => {
       try {
         (painel as HTMLElement & { hidePopover?: () => void }).hidePopover?.();
       } catch {
         /* ignore */
       }
+      sincronizarAriaGatilho(false);
     };
 
     const abrirPainel = () => {
@@ -916,6 +958,7 @@ export function montarControleMinhaCidade(
       } catch {
         /* ignore */
       }
+      sincronizarAriaGatilho(true);
       queueMicrotask(() => {
         busca.focus();
         busca.select?.();
@@ -976,11 +1019,31 @@ export function montarControleMinhaCidade(
       opcoes.aoLimpar?.();
     };
     let localizando = false;
+    let limparStatusId: ReturnType<typeof setTimeout> | null = null;
+    const statusEl =
+      document.getElementById("minha-cidade-status") ??
+      opcoes.area.querySelector<HTMLElement>(
+        ".mc-status, .minha-cidade-status",
+      );
+
+    const agendarLimpezaStatus = () => {
+      if (limparStatusId != null) clearTimeout(limparStatusId);
+      limparStatusId = setTimeout(() => {
+        limparStatusId = null;
+        atualizarStatusMinhaCidade(statusEl, "", "idle");
+      }, TEMPO_STATUS_ERRO_MS);
+    };
+
     const onGeo = () => {
       if (localizando || !opcoes.obterMalha) return;
       localizando = true;
+      if (limparStatusId != null) {
+        clearTimeout(limparStatusId);
+        limparStatusId = null;
+      }
       if (botaoGeo)
         definirEstadoBotaoLocalizando(botaoGeo, true, ROTULO_USAR_LOCALIZACAO);
+      atualizarStatusMinhaCidade(statusEl, ROTULO_LOCALIZANDO, "localizando");
       void opcoes
         .obterMalha()
         .then((malha) =>
@@ -988,20 +1051,28 @@ export function montarControleMinhaCidade(
         )
         .then((r) => {
           if (!r.ok) {
-            avisarMinhaCidade(mensagemFalha(r.motivo));
+            const msg = mensagemFalha(r.motivo);
+            atualizarStatusMinhaCidade(statusEl, msg, "erro");
+            avisarMinhaCidade(msg);
+            agendarLimpezaStatus();
             return;
           }
           if (!opcoes.municipios[r.codigo]) {
+            atualizarStatusMinhaCidade(statusEl, MSG_FALHA_MALHA, "erro");
             avisarMinhaCidade(MSG_FALHA_MALHA);
+            agendarLimpezaStatus();
             return;
           }
+          atualizarStatusMinhaCidade(statusEl, "", "idle");
           avisarMinhaCidade(mensagemLocalizado(r.codigo, opcoes.municipios));
           fecharPainel();
           pintar();
           aoEscolher(r.codigo);
         })
         .catch(() => {
+          atualizarStatusMinhaCidade(statusEl, MSG_FALHA_MALHA, "erro");
           avisarMinhaCidade(MSG_FALHA_MALHA);
+          agendarLimpezaStatus();
         })
         .finally(() => {
           localizando = false;
@@ -1019,6 +1090,7 @@ export function montarControleMinhaCidade(
       const aberto =
         (ev as ToggleEvent).newState === "open" ||
         painel.matches?.(":popover-open");
+      sincronizarAriaGatilho(aberto);
       if (aberto) {
         queueMicrotask(() => {
           busca.focus();
@@ -1038,9 +1110,14 @@ export function montarControleMinhaCidade(
           /* ignore */
         }
       }
-      queueMicrotask(() => abrirPainel());
+      queueMicrotask(() => {
+        abrirPainel();
+        sincronizarAriaGatilho(true);
+        busca.focus();
+      });
     };
     gatilho?.addEventListener("click", onGatilho);
+    sincronizarAriaGatilho(!!painel.matches?.(":popover-open"));
 
     busca.addEventListener("input", onInput);
     busca.addEventListener("keydown", onKeydown);
@@ -1051,6 +1128,10 @@ export function montarControleMinhaCidade(
     painel.addEventListener("toggle", onToggle);
 
     limparListeners = () => {
+      if (limparStatusId != null) {
+        clearTimeout(limparStatusId);
+        limparStatusId = null;
+      }
       busca.removeEventListener("input", onInput);
       busca.removeEventListener("keydown", onKeydown);
       lista.removeEventListener("click", onListaClick);
@@ -1085,6 +1166,16 @@ export function abrirPainelMinhaCidade(idPainel = "mc-painel"): boolean {
     (HTMLElement & { showPopover?: () => void; __mcAbrir?: () => void }) | null;
   if (!painel) return false;
   try {
+    const dialog = document.querySelector<HTMLDialogElement>(
+      "dialog.filtros-mapa-painel",
+    );
+    if (dialog?.open) {
+      try {
+        dialog.close();
+      } catch {
+        /* ignore */
+      }
+    }
     if (typeof painel.__mcAbrir === "function") {
       painel.__mcAbrir();
       return true;

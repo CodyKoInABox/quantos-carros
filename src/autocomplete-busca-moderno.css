@@ -1,0 +1,405 @@
+/**
+ * Polimento visual das listas de sugestões / autocomplete de busca de
+ * municípios (barra do mapa/Home, comparador e busca rápida em #/pesquisa).
+ *
+ * Importado por pagina-comparar.ts e pesquisa-sugestoes.ts (estático) e por
+ * busca-ui.ts via import() dinâmico — fora do CSS crítico do index.
+ * Não editar style.css nem main.ts.
+ *
+ * Tokens locais (--acb-*) + design-system (--cor-* / --ds-* / --raio-*).
+ * Claro/escuro AA, alvos ≥40px no mobile, 0 overflow em 360px,
+ * prefers-reduced-motion e @media print ocultando as sugestões.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens                                                                      */
+/* -------------------------------------------------------------------------- */
+
+.busca.ac-busca,
+.busca.busca-moderna,
+.cmp-busca.ac-busca,
+.pq-moderna .pq-busca-rapida-campo {
+  --acb-borda: var(--ds-card-borda, var(--cor-borda));
+  --acb-superficie: var(--ds-card-bg, var(--cor-fundo));
+  --acb-elevacao: var(--cor-superficie, var(--cor-painel));
+  --acb-realce: color-mix(
+    in oklab,
+    var(--cor-acento) 10%,
+    var(--cor-superficie)
+  );
+  --acb-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --acb-sombra:
+    0 1px 2px var(--cor-sombra, rgba(15, 23, 42, 0.06)),
+    0 12px 28px var(--cor-sombra-forte, rgba(15, 23, 42, 0.1));
+  --acb-raio: var(--raio-md, 10px);
+  --acb-raio-item: var(--raio-sm, 6px);
+  --acb-transicao:
+    background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+:root[data-tema="escuro"] .busca.ac-busca,
+:root[data-tema="escuro"] .busca.busca-moderna,
+:root[data-tema="escuro"] .cmp-busca.ac-busca,
+:root[data-tema="escuro"] .pq-moderna .pq-busca-rapida-campo,
+html[data-tema="escuro"] .busca.ac-busca,
+html[data-tema="escuro"] .busca.busca-moderna,
+html[data-tema="escuro"] .cmp-busca.ac-busca,
+html[data-tema="escuro"] .pq-moderna .pq-busca-rapida-campo {
+  --acb-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --acb-elevacao: color-mix(in oklab, var(--cor-superficie) 92%, transparent);
+  --acb-realce: color-mix(
+    in oklab,
+    var(--cor-acento) 16%,
+    var(--cor-superficie-2, #334155)
+  );
+  --acb-sombra: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Superfície elevada — listbox (.busca-lista / .pq-busca-sugestoes)            */
+/* -------------------------------------------------------------------------- */
+
+.busca.ac-busca .busca-lista.ac-lista,
+.busca.busca-moderna .busca-lista.ac-lista,
+.cmp-busca.ac-busca .busca-lista.ac-lista,
+.pq-moderna .pq-busca-sugestoes.ac-lista {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.35rem 0.3rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--acb-borda);
+  border-radius: var(--acb-raio);
+  background: var(--acb-superficie);
+  color: var(--cor-texto);
+  box-shadow: var(--acb-sombra);
+}
+
+.pq-moderna .pq-busca-sugestoes.ac-lista {
+  top: calc(100% + 0.3rem);
+  max-height: min(18rem, 55vh);
+}
+
+.busca.ac-busca .busca-lista.ac-lista,
+.busca.busca-moderna .busca-lista.ac-lista,
+.cmp-busca.ac-busca .busca-lista.ac-lista {
+  max-height: min(60vh, 22rem);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Itens — nome em destaque, UF/métrica discreta (tabular-nums)                */
+/* -------------------------------------------------------------------------- */
+
+.busca.ac-busca .busca-lista.ac-lista > li[role="option"],
+.busca.busca-moderna .busca-lista.ac-lista > li[role="option"],
+.cmp-busca.ac-busca .busca-lista.ac-lista > li[role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.5rem; /* 40px */
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--acb-raio-item);
+  cursor: pointer;
+  transition: var(--acb-transicao);
+}
+
+.pq-moderna .pq-busca-sugestoes.ac-lista .pq-sugestao {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: var(--acb-raio-item);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: var(--acb-transicao);
+}
+
+.busca.ac-busca .busca-lista.ac-lista > li[role="option"]:hover,
+.busca.busca-moderna .busca-lista.ac-lista > li[role="option"]:hover,
+.cmp-busca.ac-busca .busca-lista.ac-lista > li[role="option"]:hover,
+.busca.ac-busca .busca-lista.ac-lista > li[role="option"][aria-selected="true"],
+.busca.busca-moderna
+  .busca-lista.ac-lista
+  > li[role="option"][aria-selected="true"],
+.cmp-busca.ac-busca
+  .busca-lista.ac-lista
+  > li[role="option"][aria-selected="true"],
+.pq-moderna .pq-busca-sugestoes.ac-lista .pq-sugestao:hover,
+.pq-moderna .pq-busca-sugestoes.ac-lista .pq-sugestao.ativa,
+.pq-moderna .pq-busca-sugestoes.ac-lista .pq-sugestao[aria-selected="true"] {
+  background: var(--acb-realce);
+}
+
+.busca.ac-busca .busca-lista.ac-lista > li[role="option"][aria-selected="true"],
+.busca.busca-moderna
+  .busca-lista.ac-lista
+  > li[role="option"][aria-selected="true"],
+.cmp-busca.ac-busca
+  .busca-lista.ac-lista
+  > li[role="option"][aria-selected="true"],
+.busca.ac-busca .busca-lista.ac-lista > li[role="option"]:focus-visible,
+.busca.busca-moderna .busca-lista.ac-lista > li[role="option"]:focus-visible,
+.cmp-busca.ac-busca .busca-lista.ac-lista > li[role="option"]:focus-visible,
+.pq-moderna .pq-busca-sugestoes.ac-lista .pq-sugestao:focus-visible,
+.pq-moderna .pq-busca-sugestoes.ac-lista .pq-sugestao[aria-selected="true"] {
+  outline: 2px solid var(--acb-anel);
+  outline-offset: -2px;
+}
+
+.busca.ac-busca .busca-lista.ac-lista .busca-nome,
+.busca.busca-moderna .busca-lista.ac-lista .busca-nome,
+.cmp-busca.ac-busca .busca-lista.ac-lista .busca-nome,
+.pq-moderna .pq-busca-sugestoes.ac-lista .pq-sugestao-rotulo {
+  min-width: 0;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto);
+  overflow-wrap: anywhere;
+}
+
+.pq-moderna .pq-busca-sugestoes.ac-lista .pq-sugestao-tipo {
+  display: block;
+  margin: 0 0 0.08rem;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave, var(--cor-apagado, #8b949e));
+}
+
+.busca.ac-busca .busca-lista.ac-lista .busca-direita,
+.busca.busca-moderna .busca-lista.ac-lista .busca-direita,
+.cmp-busca.ac-busca .busca-lista.ac-lista .busca-direita {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+  min-width: 0;
+}
+
+.busca.ac-busca .busca-lista.ac-lista .busca-uf,
+.busca.ac-busca .busca-lista.ac-lista .busca-badge,
+.busca.busca-moderna .busca-lista.ac-lista .busca-uf,
+.busca.busca-moderna .busca-lista.ac-lista .busca-badge,
+.cmp-busca.ac-busca .busca-lista.ac-lista .busca-uf,
+.cmp-busca.ac-busca .busca-lista.ac-lista .busca-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  max-width: 6.5rem;
+  padding: 0.1rem 0.38rem;
+  border: 1px solid var(--acb-borda);
+  border-radius: var(--acb-raio-item);
+  background: color-mix(in oklab, var(--acb-elevacao) 70%, transparent);
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Estado vazio — limpo e discreto                                             */
+/* -------------------------------------------------------------------------- */
+
+.busca.ac-busca .busca-lista.ac-lista .busca-vazio,
+.busca.busca-moderna .busca-lista.ac-lista .busca-vazio,
+.cmp-busca.ac-busca .busca-lista.ac-lista .busca-vazio {
+  justify-content: flex-start;
+  min-height: 2.25rem;
+  cursor: default;
+  color: var(--cor-texto-suave);
+  font-weight: 450;
+  letter-spacing: 0.005em;
+}
+
+.busca.ac-busca .busca-lista.ac-lista .busca-vazio:hover,
+.busca.busca-moderna .busca-lista.ac-lista .busca-vazio:hover,
+.cmp-busca.ac-busca .busca-lista.ac-lista .busca-vazio:hover,
+.busca.ac-busca .busca-lista.ac-lista .busca-vazio[aria-selected="true"],
+.busca.busca-moderna .busca-lista.ac-lista .busca-vazio[aria-selected="true"],
+.cmp-busca.ac-busca .busca-lista.ac-lista .busca-vazio[aria-selected="true"] {
+  background: transparent;
+  outline: none;
+}
+
+.busca.ac-busca .busca-lista.ac-lista .busca-cabecalho:hover,
+.busca.busca-moderna .busca-lista.ac-lista .busca-cabecalho:hover,
+.busca.ac-busca .busca-lista.ac-lista .busca-cabecalho[aria-selected="true"],
+.busca.busca-moderna
+  .busca-lista.ac-lista
+  .busca-cabecalho[aria-selected="true"] {
+  background: transparent;
+  outline: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tema escuro — contraste                                                     */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] .busca.ac-busca .busca-lista.ac-lista .busca-nome,
+:root[data-tema="escuro"]
+  .busca.busca-moderna
+  .busca-lista.ac-lista
+  .busca-nome,
+:root[data-tema="escuro"] .cmp-busca.ac-busca .busca-lista.ac-lista .busca-nome,
+:root[data-tema="escuro"]
+  .pq-moderna
+  .pq-busca-sugestoes.ac-lista
+  .pq-sugestao-rotulo,
+html[data-tema="escuro"] .busca.ac-busca .busca-lista.ac-lista .busca-nome,
+html[data-tema="escuro"] .busca.busca-moderna .busca-lista.ac-lista .busca-nome,
+html[data-tema="escuro"] .cmp-busca.ac-busca .busca-lista.ac-lista .busca-nome,
+html[data-tema="escuro"]
+  .pq-moderna
+  .pq-busca-sugestoes.ac-lista
+  .pq-sugestao-rotulo {
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] .busca.ac-busca .busca-lista.ac-lista .busca-uf,
+:root[data-tema="escuro"] .busca.ac-busca .busca-lista.ac-lista .busca-badge,
+:root[data-tema="escuro"] .busca.busca-moderna .busca-lista.ac-lista .busca-uf,
+:root[data-tema="escuro"]
+  .busca.busca-moderna
+  .busca-lista.ac-lista
+  .busca-badge,
+:root[data-tema="escuro"] .cmp-busca.ac-busca .busca-lista.ac-lista .busca-uf,
+:root[data-tema="escuro"]
+  .cmp-busca.ac-busca
+  .busca-lista.ac-lista
+  .busca-badge,
+html[data-tema="escuro"] .busca.ac-busca .busca-lista.ac-lista .busca-uf,
+html[data-tema="escuro"] .busca.ac-busca .busca-lista.ac-lista .busca-badge,
+html[data-tema="escuro"] .busca.busca-moderna .busca-lista.ac-lista .busca-uf,
+html[data-tema="escuro"]
+  .busca.busca-moderna
+  .busca-lista.ac-lista
+  .busca-badge,
+html[data-tema="escuro"] .cmp-busca.ac-busca .busca-lista.ac-lista .busca-uf,
+html[data-tema="escuro"]
+  .cmp-busca.ac-busca
+  .busca-lista.ac-lista
+  .busca-badge {
+  color: var(--cor-texto-suave);
+  border-color: color-mix(in oklab, var(--cor-borda) 65%, transparent);
+}
+
+:root[data-tema="escuro"]
+  .pq-moderna
+  .pq-busca-sugestoes.ac-lista
+  .pq-sugestao-tipo,
+html[data-tema="escuro"]
+  .pq-moderna
+  .pq-busca-sugestoes.ac-lista
+  .pq-sugestao-tipo {
+  color: var(--cor-apagado, #8b949e);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Desktop 1440px — respiro e tipografia                                       */
+/* -------------------------------------------------------------------------- */
+
+@media (min-width: 1440px) {
+  .busca.ac-busca .busca-lista.ac-lista,
+  .busca.busca-moderna .busca-lista.ac-lista,
+  .cmp-busca.ac-busca .busca-lista.ac-lista,
+  .pq-moderna .pq-busca-sugestoes.ac-lista {
+    padding: 0.4rem 0.35rem;
+  }
+
+  .busca.ac-busca .busca-lista.ac-lista > li[role="option"],
+  .busca.busca-moderna .busca-lista.ac-lista > li[role="option"],
+  .cmp-busca.ac-busca .busca-lista.ac-lista > li[role="option"],
+  .pq-moderna .pq-busca-sugestoes.ac-lista .pq-sugestao {
+    min-height: 2.625rem;
+    padding: 0.5rem 0.75rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile 360px — alvos táteis, zero overflow horizontal                       */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  .busca.ac-busca,
+  .busca.busca-moderna,
+  .cmp-busca.ac-busca,
+  .busca.ac-busca .busca-lista.ac-lista,
+  .busca.busca-moderna .busca-lista.ac-lista,
+  .cmp-busca.ac-busca .busca-lista.ac-lista,
+  .pq-moderna .pq-busca-rapida-wrap,
+  .pq-moderna .pq-busca-sugestoes.ac-lista {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .busca.ac-busca .busca-lista.ac-lista > li[role="option"],
+  .busca.busca-moderna .busca-lista.ac-lista > li[role="option"],
+  .cmp-busca.ac-busca .busca-lista.ac-lista > li[role="option"],
+  .pq-moderna .pq-busca-sugestoes.ac-lista .pq-sugestao {
+    min-height: 2.75rem; /* 44px */
+    padding: 0.5rem 0.55rem;
+    gap: 0.45rem;
+  }
+
+  .busca.ac-busca .busca-lista.ac-lista .busca-uf,
+  .busca.ac-busca .busca-lista.ac-lista .busca-badge,
+  .busca.busca-moderna .busca-lista.ac-lista .busca-uf,
+  .busca.busca-moderna .busca-lista.ac-lista .busca-badge,
+  .cmp-busca.ac-busca .busca-lista.ac-lista .busca-uf,
+  .cmp-busca.ac-busca .busca-lista.ac-lista .busca-badge {
+    max-width: 4.75rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Preferências de movimento                                                   */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .busca.ac-busca .busca-lista.ac-lista > li[role="option"],
+  .busca.busca-moderna .busca-lista.ac-lista > li[role="option"],
+  .cmp-busca.ac-busca .busca-lista.ac-lista > li[role="option"],
+  .pq-moderna .pq-busca-sugestoes.ac-lista .pq-sugestao {
+    transition: none;
+    scroll-behavior: auto;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão — ocultar sugestões                                               */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  .busca.ac-busca .busca-lista.ac-lista,
+  .busca.busca-moderna .busca-lista.ac-lista,
+  .cmp-busca.ac-busca .busca-lista.ac-lista,
+  .pq-moderna .pq-busca-sugestoes.ac-lista,
+  .pq-busca-sugestoes.ac-lista {
+    display: none !important;
+  }
+}

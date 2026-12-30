@@ -13,7 +13,6 @@ import {
   hashModelo,
   hashMunicipio,
 } from "./rotas";
-import { linkMapa } from "./link-mapa";
 import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoCopiarLink } from "./copiar-link";
@@ -25,14 +24,17 @@ import {
   botaoInverterSelecao,
   envolverDetalheComparar,
   fichasComInverterEntre,
+  htmlAcoesSecundariasTopoComparar,
   htmlMaisAcoes,
-  htmlTopoComparar,
   ligarDetalhesImpressao,
   ligarMaisAcoes,
 } from "./comparar-ui";
 import "./comparar-duelo-moderno.css";
+import "./duelo-modelos-moderno.css";
+import { aplicarMetaSeo, aplicarWebPageJsonLd, metaPorRota } from "./seo-meta";
 import { tituloPagina } from "./titulos";
-import { lerComModeloDoHash } from "./dados-mm";
+import { lerComModeloDoHash, NOTA_COM_MODELO_LISTA } from "./dados-mm";
+import { htmlCheckboxComModelo } from "./filtro-modelo";
 import { anos, pct } from "./municipio-mm";
 import { carregarIndice, carregarMarca } from "./mm";
 import type { IndiceMM } from "./mm";
@@ -51,6 +53,7 @@ import {
   hashCompararMMAtualizarItens,
   inverterOrdem,
   lideres,
+  marcarCompararMmModerno,
   montarGeo,
   moverItem,
   removerItem,
@@ -86,11 +89,21 @@ import {
   htmlChipsComparar,
   htmlPlacarComparacao,
 } from "./comparar-ranking-ux";
-import {
-  htmlSugestoesDueloVazio,
-  listarElegiveisDuelo,
-  sortearDueloAleatorio,
-} from "./duelo-sugestoes";
+import { htmlExemplosDueloVazio } from "./comparar-exemplos-moderno";
+import { listarElegiveisDuelo, sortearDueloAleatorio } from "./duelo-sugestoes";
+import { htmlOrientacaoComparar } from "./comparar-navegacao";
+
+/** Escopo do CSS `duelo-modelos-moderno.css` (só `#/comparar/modelos`). */
+export const CLASSE_DUELO_MODELOS_MODERNO = "duelo-modelos-moderno";
+
+/** Liga/desliga o polimento visual dedicado do Duelo de Modelos. */
+export function marcarDueloModelosModerno(
+  container: Element | null | undefined,
+  ativo: boolean,
+): void {
+  if (!container?.classList) return;
+  container.classList.toggle(CLASSE_DUELO_MODELOS_MODERNO, ativo);
+}
 
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
 
@@ -272,6 +285,7 @@ function seletor(
 }
 
 function exemplos(aba: AbaMM, indice: IndiceMM, cols: Coluna[]): string {
+  // Com comparação ativa as sugestões vão para o `<details>` do topo (marcas).
   if (cols.length >= 2) return "";
   const existe = (chave: string) =>
     resolverItens(indice, aba, [chave]).length > 0;
@@ -292,8 +306,16 @@ function exemplos(aba: AbaMM, indice: IndiceMM, cols: Coluna[]): string {
   if (aba === "marcas") {
     return htmlChipsComparar("Sugestões rápidas", chipsMarcasPopulares(existe));
   }
-  // Estado vazio do Duelo: até 4 chips limpos (slugs reais).
-  return htmlSugestoesDueloVazio(existe);
+  // Estado vazio do Duelo: carros e motos em faixas separadas (slugs reais).
+  return htmlExemplosDueloVazio(existe);
+}
+
+/** Sugestões de pares para o `<details>` quando a comparação de marcas está ativa. */
+function exemplosRecolhidosMarcas(indice: IndiceMM, cols: Coluna[]): string {
+  if (cols.length < 2) return "";
+  const existe = (chave: string) =>
+    resolverItens(indice, "marcas", [chave]).length > 0;
+  return htmlChipsComparar("Outras comparações", chipsMarcasPopulares(existe));
 }
 
 function placarMM(
@@ -593,11 +615,12 @@ function filtroComModeloHtml(
   if (aba !== "marcas" || qtdIgnoradosTotal <= 0) return "";
   return (
     '<div class="lista-controles">' +
-    '<label class="rm-favoritas"><input type="checkbox" id="cmp-mm-com-modelo"' +
-    (comModelo ? " checked" : "") +
-    " /> Ignorar &quot;Sem modelo informado&quot; (" +
-    formatarInteiro(qtdIgnoradosTotal) +
-    ")</label></div>"
+    htmlCheckboxComModelo({
+      id: "cmp-mm-com-modelo",
+      checked: comModelo,
+      qtdIgnorados: qtdIgnoradosTotal,
+    }) +
+    "</div>"
   );
 }
 
@@ -652,7 +675,7 @@ function secaoModelosPrincipais(
     cartoes +
     "</div>" +
     (comModelo
-      ? '<p class="nota">Sem as entradas &quot;Sem modelo informado&quot;.</p>'
+      ? `<p class="nota filtro-com-modelo-nota">${esc(NOTA_COM_MODELO_LISTA)}</p>`
       : "") +
     "</section>"
   );
@@ -882,36 +905,12 @@ export async function renderizarComparadorMM(
 ): Promise<void> {
   const id = ++renderAtual;
   const comModelo = comModeloAtual(aba);
-  const barraVoltar = (
-    comAcoes: boolean,
-    atalhos = "",
-    comCartaoImagem = false,
-  ) =>
-    '<p class="cmp-voltar"><a href="' +
-    esc(linkMapa()) +
-    '" data-voltar>← Voltar ao mapa</a> · ' +
-    botaoCopiarLink() +
-    (comAcoes
-      ? " · " +
-        botaoCopiarResumo() +
-        " · " +
-        botaoBaixarCsv() +
-        " · " +
-        botaoSoBaixarCartao() +
-        " · " +
-        botaoCopiarCartao()
-      : "") +
-    (comCartaoImagem
-      ? " · " + botaoCartaoImagem("copiar-link cartao-imagem")
-      : "") +
-    " · " +
-    botaoImprimir() +
-    (atalhos ? " · " + atalhos : "") +
-    "</p>";
-  const voltar = barraVoltar(false);
+  // Marcas e Modelos compartilham o mesmo modo na faixa de navegação.
+  const orientacao = htmlOrientacaoComparar("mm");
+  // Loading: ações mínimas já no `<details>` (mesmo padrão da página pronta).
   container.innerHTML =
-    voltar +
-    abasComparar(aba) +
+    orientacao +
+    htmlAcoesSecundariasTopoComparar([botaoCopiarLink(), botaoImprimir()]) +
     '<p class="carregando-mm" aria-busy="true">Carregando ' +
     rotuloPlural(aba) +
     "…</p>";
@@ -954,14 +953,6 @@ export async function renderizarComparadorMM(
             ),
           )
         : "";
-    const atalhosCmp = [
-      botaoSortear,
-      botaoInverter,
-      atalhoMarcas,
-      atalhoModelosLideres,
-    ]
-      .filter(Boolean)
-      .join(" · ");
     const qtdIgnoradosTotal =
       aba === "marcas"
         ? cols.reduce(
@@ -1024,15 +1015,34 @@ export async function renderizarComparadorMM(
     // No Duelo, Trocar fica no menu; o sorteio permanece no hero.
     if (botaoInverter) itensMaisAcoesDuelo.push(botaoInverter);
     if (atalhoMarcas) itensMaisAcoesDuelo.push(atalhoMarcas);
+    // Duelo: menu "Mais ações" no topo. Marcas: `<details>` após o seletor.
     const topoDuelo = paginaDuelo
-      ? htmlTopoComparar({
-          hrefVoltar: linkMapa(),
-          maisAcoes: htmlMaisAcoes(itensMaisAcoesDuelo, "cmp-duelo-mais-acoes"),
-        })
-      : barraVoltar(cols.length >= 2, atalhosCmp, cartaoDuelo);
+      ? `<div class="cmp-topo cmp-fluxo-ux"><div class="cmp-topo-acoes">${htmlMaisAcoes(itensMaisAcoesDuelo, "cmp-duelo-mais-acoes")}</div></div>`
+      : "";
+    const comparacaoAtiva = cols.length >= 2;
+    const acoesSecundariasMarcas = paginaDuelo
+      ? ""
+      : htmlAcoesSecundariasTopoComparar(
+          [
+            botaoCopiarLink(),
+            comparacaoAtiva ? botaoCopiarResumo() : "",
+            comparacaoAtiva ? botaoBaixarCsv() : "",
+            comparacaoAtiva ? botaoSoBaixarCartao() : "",
+            comparacaoAtiva ? botaoCopiarCartao() : "",
+            botaoImprimir(),
+            botaoSortear,
+            botaoInverter,
+            atalhoModelosLideres,
+          ],
+          {
+            sugestoesHtml: comparacaoAtiva
+              ? exemplosRecolhidosMarcas(indice, cols)
+              : "",
+          },
+        );
     const html =
+      orientacao +
       topoDuelo +
-      abasComparar(aba) +
       '<header class="municipio-cabecalho mun-hero' +
       (paginaDuelo ? " cmp-duelo-hero" : "") +
       '">' +
@@ -1050,6 +1060,7 @@ export async function renderizarComparadorMM(
       (cols.length >= 2
         ? filtroComModeloHtml(aba, comModelo, qtdIgnoradosTotal)
         : "") +
+      acoesSecundariasMarcas +
       exemplos(aba, indice, cols) +
       (cols.length < 2 ? linkExplorarExclusivos(cols) : "");
 
@@ -1112,10 +1123,15 @@ export async function renderizarComparadorMM(
         (aba === "marcas" ? "uma marca" : "um modelo") +
         " para começar a comparação.</p>";
     }
+    // Marcas e Modelos: escopo `.cmp-mm-moderno` (CSS isolado).
+    // Duelo mantém também `.cmp-moderno` (comparar-duelo-moderno.css)
+    // e `.duelo-modelos-moderno` (duelo-modelos-moderno.css).
+    marcarCompararMmModerno(container, true);
+    marcarDueloModelosModerno(container, paginaDuelo);
     if (paginaDuelo) {
-      container.classList?.add("cmp-pagina-limpa", "cmp-moderno");
+      container.classList?.add("cmp-moderno");
     } else {
-      container.classList?.remove("cmp-pagina-limpa", "cmp-moderno");
+      container.classList?.remove("cmp-moderno");
     }
     container.innerHTML = html + conteudo;
     if (paginaDuelo) {
@@ -1129,10 +1145,22 @@ export async function renderizarComparadorMM(
           img.hidden = true;
         }),
       );
-    document.title =
-      cols.length >= 2
-        ? tituloPagina(titulo, "Comparar " + plural)
-        : tituloPagina("Comparar " + plural);
+    if (aba === "modelos") {
+      // SEO dinâmico do duelo (`?itens=`): não sobrescreve com título genérico.
+      const metaCmp = metaPorRota({
+        pagina: "comparar",
+        aba: "modelos",
+        cidades: [],
+        itens: chaves,
+      });
+      aplicarMetaSeo(metaCmp);
+      aplicarWebPageJsonLd(metaCmp);
+    } else {
+      document.title =
+        cols.length >= 2
+          ? tituloPagina(titulo, "Comparar " + plural)
+          : tituloPagina("Comparar " + plural);
+    }
     ligarSeletor(
       container,
       aba,
@@ -1241,7 +1269,14 @@ export async function renderizarComparadorMM(
     mostrarErroRede(
       container,
       () => void renderizarComparadorMM(container, dados, aba, pedidos),
-      { prefixoHtml: voltar + abasComparar(aba) },
+      {
+        prefixoHtml:
+          orientacao +
+          htmlAcoesSecundariasTopoComparar([
+            botaoCopiarLink(),
+            botaoImprimir(),
+          ]),
+      },
     );
   }
 }

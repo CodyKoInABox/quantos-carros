@@ -13,7 +13,13 @@ import {
 } from "./favoritos";
 import { MAX_CIDADES } from "./comparar";
 import {
+  ARIA_BREADCRUMB_FAVORITOS,
+  HASH_FAV_EXCLUSIVOS_CARROS,
+  HASH_FAV_EXCLUSIVOS_MOTOS,
   HASH_FAVORITOS,
+  HASH_INICIO_FAVORITOS,
+  HASH_RANKING_FAVORITOS,
+  atalhosEstadoVazioFavoritos,
   botaoLimparTodosConfirmando,
   botaoLimparTodosFavoritos,
   categoriasComFavoritos,
@@ -27,6 +33,7 @@ import {
   hrefCompararEstadosFavoritos,
   hrefCompararMunicipiosFavoritos,
   hrefDueloModelosFavoritos,
+  htmlBreadcrumbFavoritos,
   htmlCompararRapidoFavoritos,
   htmlEstadoVazioFavoritos,
   htmlPaginaFavoritos,
@@ -37,8 +44,9 @@ import {
   ufsEstadosFavoritos,
   ufsMunicipiosFavoritos,
 } from "./pagina-favoritos";
-import { hashRanking, lerRota } from "./rotas";
+import { HASH_EXCLUSIVOS, HASH_PESQUISA, lerRota } from "./rotas";
 import { metaPorRota, breadcrumbPorRota, URL_CANONICA } from "./seo-meta";
+import * as toast from "./toast";
 
 (globalThis as { window?: unknown }).window ??= {
   location: { pathname: "/quantos-carros/", search: "" },
@@ -159,8 +167,9 @@ describe("filtragem e contagens", () => {
     expect(html).toMatch(/Municípios[\s\S]*?>3</);
     expect(html).toMatch(/Estados[\s\S]*?>2</);
     expect(html).toMatch(/Marcas\/Modelos[\s\S]*?>3</);
-    // Só municípios na lista filtrada.
-    expect(html).toContain("São Paulo (SP)");
+    // Só municípios na lista filtrada (nome + UF separados no card).
+    expect(html).toContain('class="fav-item-titulo">São Paulo</span>');
+    expect(html).toContain('class="fav-item-uf">SP</span>');
     expect(html).toContain('data-fav-id="municipio:3550308"');
     expect(html).not.toContain('data-fav-id="estado:SP"');
   });
@@ -199,8 +208,9 @@ describe("filtragem e contagens", () => {
     const html = htmlPaginaFavoritos(soMun, "todos", { filtroUf: "SP" });
     expect(html).toContain('data-fav-filtro-uf="SP"');
     expect(html).toContain('data-fav-filtro-uf=""');
-    expect(html).toContain("São Paulo (SP)");
-    expect(html).not.toContain("Rio de Janeiro (RJ)");
+    expect(html).toContain('data-fav-id="municipio:3550308"');
+    expect(html).toContain('class="fav-item-titulo">São Paulo</span>');
+    expect(html).not.toContain('data-fav-id="municipio:3304557"');
     expect(filtrarFavoritosPorUf(soMun, "RJ")).toHaveLength(1);
 
     // Uma só UF → sem pílulas.
@@ -296,7 +306,7 @@ describe("remoção individual", () => {
     expect(html).toContain(">Remover</button>");
   });
 
-  it("renderizarFavoritos remove item e atualiza a lista", () => {
+  it("renderizarFavoritos remove item, persiste e avisa via toast", () => {
     const store = armazem();
     alternarFavoritoItem(itemFavoritoMunicipio(SP, "São Paulo", "SP")!, store);
     alternarFavoritoItem(
@@ -304,9 +314,19 @@ describe("remoção individual", () => {
       store,
     );
 
+    const toastSpy = vi
+      .spyOn(toast, "mostrarToast")
+      .mockImplementation(() => undefined);
+
+    const classes = new Set<string>();
     const listeners = new Map<string, EventListener>();
     const container = {
       innerHTML: "",
+      classList: {
+        add(...nomes: string[]) {
+          for (const n of nomes) classes.add(n);
+        },
+      },
       addEventListener(tipo: string, fn: EventListener) {
         listeners.set(tipo, fn);
       },
@@ -326,8 +346,17 @@ describe("remoção individual", () => {
 
     try {
       renderizarFavoritos(container, store);
-      expect(container.innerHTML).toContain("São Paulo (SP)");
-      expect(container.innerHTML).toContain("Rio de Janeiro (RJ)");
+      expect(classes.has("df-ui")).toBe(true);
+      expect(classes.has("fav-moderno")).toBe(true);
+      expect(classes.has("fav-cards")).toBe(true);
+      expect(container.innerHTML).toContain('data-fav-id="municipio:3550308"');
+      expect(container.innerHTML).toContain('data-fav-id="municipio:3304557"');
+      expect(container.innerHTML).toContain(
+        'class="fav-item-titulo">São Paulo</span>',
+      );
+      expect(container.innerHTML).toContain(
+        'class="fav-item-titulo">Rio de Janeiro</span>',
+      );
 
       const click = listeners.get("click");
       expect(click).toBeTypeOf("function");
@@ -348,29 +377,103 @@ describe("remoção individual", () => {
       expect(listarFavoritos(store).map((f) => f.id)).toEqual([
         `municipio:${RJ}`,
       ]);
-      expect(container.innerHTML).not.toContain("São Paulo (SP)");
-      expect(container.innerHTML).toContain("Rio de Janeiro (RJ)");
+      expect(container.innerHTML).not.toContain(
+        'data-fav-id="municipio:3550308"',
+      );
+      expect(container.innerHTML).toContain('data-fav-id="municipio:3304557"');
+      expect(container.innerHTML).toContain(
+        'class="fav-item-titulo">Rio de Janeiro</span>',
+      );
+      expect(toastSpy).toHaveBeenCalledWith("Removido dos favoritos");
     } finally {
+      toastSpy.mockRestore();
       if (prev === undefined) delete doc.document;
       else doc.document = prev;
     }
   });
 });
 
+describe("breadcrumb Início › Favoritos", () => {
+  it("emite Início › Favoritos com aria-label e aria-current", () => {
+    const html = htmlBreadcrumbFavoritos();
+    expect(html).toContain('aria-label="' + ARIA_BREADCRUMB_FAVORITOS + '"');
+    expect(html).toContain('aria-label="Você está em"');
+    expect(html).toContain("data-fav-breadcrumb");
+    expect(html).toContain(`href="${HASH_INICIO_FAVORITOS}"`);
+    expect(html).toContain(">Início</a>");
+    expect(html).toContain(`href="${HASH_FAVORITOS}"`);
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain(">Favoritos</a>");
+    expect(html.match(/aria-current="page"/g)?.length).toBe(1);
+    expect(html).toMatch(
+      new RegExp(`href="${HASH_INICIO_FAVORITOS}"(?![^>]*aria-current)`),
+    );
+  });
+
+  it("htmlPaginaFavoritos inclui o breadcrumb no topo", () => {
+    const html = htmlPaginaFavoritos([]);
+    expect(html).toContain(htmlBreadcrumbFavoritos());
+    expect(html.indexOf("data-fav-breadcrumb")).toBeLessThan(
+      html.indexOf("municipio-titulo"),
+    );
+  });
+});
+
 describe("estado vazio", () => {
-  it("explica como salvar e liga mapa e rankings", () => {
+  it("explica como salvar e oferece atalhos de descoberta (carros ≠ motos)", () => {
     const html = htmlEstadoVazioFavoritos();
     expect(html).toContain("Nenhum favorito ainda");
     expect(html).toMatch(/estrela|★/);
-    expect(html).toContain(hashRanking(null));
+    expect(html).toContain('aria-label="Começar a explorar"');
     expect(html).toContain("data-voltar");
-    expect(html).toContain("Abrir o mapa");
-    expect(html).toContain("Ver rankings");
+    expect(html).toContain("Mapa interativo");
+    expect(html).toContain(`href="${HASH_INICIO_FAVORITOS}"`);
+    expect(html).toContain("Pesquisar cidade ou marca");
+    expect(html).toContain(`href="${HASH_PESQUISA}"`);
+    expect(html).toContain("Rankings");
+    expect(html).toContain(`href="${HASH_RANKING_FAVORITOS}"`);
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain(`href="${HASH_FAV_EXCLUSIVOS_CARROS}"`);
+    expect(html).toContain("Motos exclusivas");
+    expect(html).toContain(`href="${HASH_FAV_EXCLUSIVOS_MOTOS}"`);
+    expect(html).toContain("fav-vazio-acao--primaria");
+    expect(html).not.toContain("Explorar destaques");
+    expect(html).not.toContain("Carros e motos");
+    // Carros e motos estritamente separados (hrefs distintos).
+    expect(HASH_FAV_EXCLUSIVOS_CARROS).toBe(HASH_EXCLUSIVOS);
+    expect(HASH_FAV_EXCLUSIVOS_MOTOS).toBe(
+      `${HASH_EXCLUSIVOS}?cat=motos-exclusivas`,
+    );
+    expect(html.indexOf("Carros exclusivos")).toBeLessThan(
+      html.indexOf("Motos exclusivas"),
+    );
+    expect(html.length).toBeLessThan(1200);
+  });
+
+  it("atalhosEstadoVazioFavoritos cobre as 5 rotas pedidas", () => {
+    const atalhos = atalhosEstadoVazioFavoritos();
+    expect(atalhos.map((a) => a.rotulo)).toEqual([
+      "Mapa interativo",
+      "Pesquisar cidade ou marca",
+      "Rankings",
+      "Carros exclusivos",
+      "Motos exclusivas",
+    ]);
+    expect(atalhos.map((a) => a.href)).toEqual([
+      "#/",
+      "#/pesquisa",
+      "#/ranking",
+      "#/exclusivos",
+      "#/exclusivos?cat=motos-exclusivas",
+    ]);
   });
 
   it("htmlPaginaFavoritos usa o estado vazio sem filtros nem Limpar", () => {
     const html = htmlPaginaFavoritos([]);
     expect(html).toContain("Nenhum favorito ainda");
+    expect(html).toContain("Carros exclusivos");
+    expect(html).toContain("Motos exclusivas");
+    expect(html).toContain('aria-label="Você está em"');
     expect(html).not.toContain("data-fav-filtro");
     expect(html).not.toContain("data-fav-filtro-uf");
     expect(html).not.toContain("data-fav-limpar");
@@ -433,6 +536,19 @@ describe("CSS da página favoritos", () => {
       new URL("./destaques-favoritos-moderno.css", import.meta.url),
       "utf8",
     );
+    const favModerno = readFileSync(
+      new URL("./favoritos-moderno.css", import.meta.url),
+      "utf8",
+    );
+    const favUx = readFileSync(
+      new URL("./favoritos-ux-moderno.css", import.meta.url),
+      "utf8",
+    );
+    const paginaTs = readFileSync(
+      new URL("./pagina-favoritos.ts", import.meta.url),
+      "utf8",
+    );
+    expect(paginaTs).toContain('import "./favoritos-ux-moderno.css"');
     expect(css).toContain(".fav-lista");
     expect(css).toContain(".fav-atalho--destaque");
     expect(css).toContain(".fav-vazio");
@@ -454,14 +570,101 @@ describe("CSS da página favoritos", () => {
     expect(fav).toContain(".fav-filtros-uf");
     expect(fav).toMatch(/\.fav-comparar-rapido\s*\{[^}]*min-height:\s*44px/);
     expect(fav).toMatch(/\.fav-filtro[,\s][^}]*min-height:\s*44px/);
+    expect(fav).toMatch(
+      /\.fav-filtros \.mun-nav-secoes-rolagem\s*\{[^}]*flex-wrap:\s*wrap/,
+    );
+    expect(fav).toMatch(
+      /@media \(max-width:\s*540px\)[\s\S]*flex-wrap:\s*wrap/,
+    );
     expect(moderno).toContain(".df-fav-barra");
     expect(moderno).toContain(".fav-vazio");
     expect(moderno).toMatch(/@media \(prefers-reduced-motion:\s*reduce\)/);
     expect(moderno).toMatch(/@media print[\s\S]*\.df-fav-barra/);
+    /* .df-ui .fav-filtros… é mais específica que .fav-filtros… — não pode forçar nowrap. */
+    expect(moderno).toMatch(
+      /\.df-ui \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(moderno).toMatch(
+      /\.df-ui \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?overflow-x:\s*visible/,
+    );
+    expect(moderno).not.toMatch(
+      /\.df-ui \.fav-filtros \.mun-nav-secoes-rolagem\s*,[\s\S]*?\{[^}]*flex-wrap:\s*nowrap/,
+    );
+    expect(moderno).not.toMatch(
+      /\.df-ui \.fav-filtros \.mun-nav-secoes-rolagem\s*\{[^}]*flex-wrap:\s*nowrap/,
+    );
+    /*
+     * #/favoritos reusa #pagina-municipio. Seletores com ID + .fav-filtros
+     * vencem `#pagina-municipio .mun-nav-secoes-rolagem { flex-wrap: nowrap }`
+     * do mobile-polish (auditoria Playwright v26 pós-PR #1029).
+     */
+    expect(moderno).toContain(
+      "#pagina-municipio .df-ui .fav-filtros .mun-nav-secoes-rolagem",
+    );
+    expect(moderno).toMatch(
+      /#pagina-municipio \.df-ui \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(moderno).toMatch(
+      /#pagina-municipio \.df-ui \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?overflow-x:\s*visible/,
+    );
     expect(fav).toMatch(/@media \(max-width:\s*360px\)/);
     expect(fav).toMatch(/prefers-reduced-motion:\s*reduce/);
     expect(fav).toMatch(/@media print[\s\S]*\.fav-comparar-rapido/);
     expect(fav).toMatch(/@media print[\s\S]*\.fav-filtros/);
+    expect(favModerno).toContain(".fav-moderno");
+    expect(favModerno).toContain(".fav-vazio-acao--primaria");
+    expect(favModerno).toMatch(/@media \(max-width:\s*360px\)/);
+    expect(favModerno).toMatch(/@media \(min-width:\s*1280px\)/);
+    expect(favModerno).toMatch(/@media print[\s\S]*\.fav-remover/);
+    expect(favUx).toContain(".fav-limpar-filtros");
+    expect(favUx).toContain("font-variant-numeric: tabular-nums");
+    expect(favUx).toContain(":focus-visible");
+    expect(favUx).toContain('data-tema="escuro"');
+    expect(favUx).toMatch(/@media \(max-width:\s*360px\)/);
+    expect(favUx).toMatch(/@media print[\s\S]*\.fav-limpar-filtros/);
+    expect(favUx).toMatch(
+      /\.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*flex-wrap:\s*wrap/,
+    );
+    const favCards = readFileSync(
+      new URL("./favoritos-cards-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(paginaTs).toContain('import "./favoritos-cards-moderno.css"');
+    expect(favCards).toContain(".fav-cards");
+    expect(favCards).toContain(".fav-item--cards");
+    expect(favCards).toContain(".fav-comparar-rapido--discreto");
+    expect(favCards).toMatch(/@media \(min-width:\s*1440px\)/);
+  });
+
+  it("mobile-polish exclui .fav-filtros do trilho #pagina-municipio e força wrap", () => {
+    const polish = readFileSync(
+      new URL("./mobile-polish.css", import.meta.url),
+      "utf8",
+    );
+    const bloco640 = polish.match(
+      /@media \(max-width:\s*640px\)\s*\{[\s\S]*?(?=@media|$)/,
+    )?.[0];
+    expect(bloco640).toBeTruthy();
+    // Trilho nowrap do host #pagina-municipio não aplica a nav.fav-filtros.
+    expect(bloco640).toMatch(
+      /#pagina-municipio\s+\.mun-nav-secoes:not\(\.fav-filtros\)\s*>\s*\.mun-nav-secoes-rolagem/,
+    );
+    expect(bloco640).not.toMatch(
+      /#pagina-municipio\s+\.mun-nav-secoes-rolagem\s*,/,
+    );
+    expect(bloco640).not.toMatch(
+      /#pagina-municipio\s+\.mun-nav-secoes-rolagem\s*\{/,
+    );
+    // Wrap com ID vence qualquer trilho residual no mesmo host (360/390).
+    expect(bloco640).toContain(
+      "#pagina-municipio .fav-filtros .mun-nav-secoes-rolagem",
+    );
+    expect(bloco640).toMatch(
+      /#pagina-municipio \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?flex-wrap:\s*wrap/,
+    );
+    expect(bloco640).toMatch(
+      /#pagina-municipio \.fav-filtros \.mun-nav-secoes-rolagem[\s\S]*?overflow-x:\s*visible/,
+    );
   });
 
   it("HTML enxuto: busca + Mais ações + atalho Comparar discreto", () => {
@@ -475,5 +678,20 @@ describe("CSS da página favoritos", () => {
     expect(html).toContain("data-fav-limpar");
     expect(html).toContain("Comparar 3 primeiras");
     expect(html).toContain("data-fav-comparar-rapido");
+    expect(html).not.toContain("data-fav-limpar-filtros");
+  });
+
+  it("pill Limpar filtros só com filtro ativo (tipo/busca/ordem)", () => {
+    const lista = amostraFavoritos();
+    expect(htmlPaginaFavoritos(lista, "municipio")).toContain(
+      "data-fav-limpar-filtros",
+    );
+    expect(htmlPaginaFavoritos(lista, "todos", { busca: "fiat" })).toContain(
+      "data-fav-limpar-filtros",
+    );
+    expect(htmlPaginaFavoritos(lista, "todos", { ordem: "nome" })).toContain(
+      "data-fav-limpar-filtros",
+    );
+    expect(htmlPaginaFavoritos([])).not.toContain("data-fav-limpar-filtros");
   });
 });

@@ -4,6 +4,8 @@
  * e o botão só aparece após rolar além do limiar.
  */
 
+/* Polimento UX/a11y compartilhado com a barra inferior (sem style.css). */
+import "./nav-mobile-ux-moderno.css";
 import { comportamentoScrollSuave } from "./movimento";
 import { lerRota } from "./rotas";
 

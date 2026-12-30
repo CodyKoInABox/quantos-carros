@@ -37,11 +37,24 @@ const NOMES_UF: Record<string, string> = {
   TO: "Tocantins",
 };
 
+const cssModerno = () =>
+  readFileSync(
+    new URL("./territorio-nav-pills-moderno.css", import.meta.url),
+    "utf8",
+  );
+const moduloPills = () =>
+  readFileSync(new URL("./territorio-nav-pills.ts", import.meta.url), "utf8");
+const style = () =>
+  readFileSync(new URL("./style.css", import.meta.url), "utf8");
+const main = () => readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+
 describe("htmlNavPillsRegiao", () => {
   it("lista exatamente as 5 Grandes Regiões com links corretos", () => {
     const html = htmlNavPillsRegiao("sudeste");
     expect(html).toContain('aria-label="Outras regiões do Brasil"');
-    expect(html).toMatch(/<nav class="lug-pilulas lug-nav-pills"/);
+    expect(html).toMatch(
+      /<nav class="lug-pilulas lug-nav-pills lug-ux-moderno"/,
+    );
 
     const nomes = REGIOES.map((r) => r.nome);
     expect(nomes).toEqual([
@@ -82,6 +95,37 @@ describe("htmlNavPillsRegiao", () => {
     const html = htmlNavPillsRegiao("CENTRO-OESTE");
     expect(html).toContain(
       'href="#/regiao/centro-oeste" aria-current="page">Centro-Oeste</a>',
+    );
+  });
+
+  it("com tema, preserva a sub-rota em todos os links de região", () => {
+    const html = htmlNavPillsRegiao("sudeste", "combustivel");
+    for (const r of REGIOES) {
+      expect(html).toContain(`href="#/regiao/${r.slug}/combustivel"`);
+    }
+    expect(html).toContain(
+      'href="#/regiao/sudeste/combustivel" aria-current="page">Sudeste</a>',
+    );
+    expect(html).not.toContain('href="#/regiao/sul"');
+    expect(html).not.toContain('href="#/regiao/norte"');
+  });
+
+  it("preserva exclusivos e histórico nas pills de região", () => {
+    const exc = htmlNavPillsRegiao("sul", "exclusivos");
+    expect(exc).toContain('href="#/regiao/sul/exclusivos" aria-current="page"');
+    expect(exc).toContain('href="#/regiao/nordeste/exclusivos"');
+    const hist = htmlNavPillsRegiao("norte", "historico");
+    expect(hist).toContain(
+      'href="#/regiao/norte/historico" aria-current="page"',
+    );
+    expect(hist).toContain('href="#/regiao/sudeste/historico"');
+  });
+
+  it("sem tema (undefined/null) mantém links do hub", () => {
+    expect(htmlNavPillsRegiao("sul")).toContain('href="#/regiao/norte"');
+    expect(htmlNavPillsRegiao("sul", null)).toContain('href="#/regiao/norte"');
+    expect(htmlNavPillsRegiao("sul", undefined)).toContain(
+      'href="#/regiao/norte"',
     );
   });
 });
@@ -142,6 +186,49 @@ describe("htmlNavPillsEstado", () => {
   it("UF desconhecida devolve string vazia", () => {
     expect(htmlNavPillsEstado("XX", NOMES_UF)).toBe("");
   });
+
+  it("com tema, preserva nos pills de UF e no link da região", () => {
+    const html = htmlNavPillsEstado("SP", NOMES_UF, "cores");
+    expect(html).toContain(
+      '<a class="lug-nav-pills-regiao" href="#/regiao/sudeste/cores">Sudeste</a>',
+    );
+    for (const uf of ["ES", "MG", "RJ", "SP"]) {
+      expect(html).toContain(`href="#/estado/${uf}/cores"`);
+    }
+    expect(html).toContain(
+      'href="#/estado/SP/cores" title="São Paulo" aria-current="page">SP</a>',
+    );
+    expect(html).not.toContain('href="#/estado/RJ"');
+    expect(html).not.toContain('href="#/regiao/sudeste"');
+  });
+
+  it("preserva exclusivos e histórico nos pills de estado", () => {
+    const exc = htmlNavPillsEstado("RJ", NOMES_UF, "exclusivos");
+    expect(exc).toContain(
+      '<a class="lug-nav-pills-regiao" href="#/regiao/sudeste/exclusivos">Sudeste</a>',
+    );
+    expect(exc).toContain(
+      'href="#/estado/RJ/exclusivos" title="Rio de Janeiro" aria-current="page"',
+    );
+    expect(exc).toContain('href="#/estado/SP/exclusivos"');
+    const hist = htmlNavPillsEstado("BA", NOMES_UF, "historico");
+    expect(hist).toContain(
+      '<a class="lug-nav-pills-regiao" href="#/regiao/nordeste/historico">Nordeste</a>',
+    );
+    expect(hist).toContain(
+      'href="#/estado/BA/historico" title="Bahia" aria-current="page"',
+    );
+  });
+
+  it("sem tema (undefined/null) mantém links do hub", () => {
+    expect(htmlNavPillsEstado("SP", NOMES_UF)).toContain('href="#/estado/RJ"');
+    expect(htmlNavPillsEstado("SP", NOMES_UF, null)).toContain(
+      'href="#/estado/RJ"',
+    );
+    expect(htmlNavPillsEstado("SP", NOMES_UF, undefined)).toContain(
+      'href="#/regiao/sudeste"',
+    );
+  });
 });
 
 describe("htmlNavPillsTerritorio", () => {
@@ -158,16 +245,42 @@ describe("htmlNavPillsTerritorio", () => {
     expect(estado).not.toContain('class="lug-pilula">Nordeste</a>');
     expect(estado).toContain('class="lug-nav-pills-regiao"');
   });
+
+  it("repassa o tema ativo para região e estado", () => {
+    const regiao = htmlNavPillsTerritorio(
+      { tipo: "regiao", chave: "sudeste" },
+      {},
+      "combustivel",
+    );
+    const estado = htmlNavPillsTerritorio(
+      { tipo: "estado", chave: "SP" },
+      NOMES_UF,
+      "cores",
+    );
+    expect(regiao).toBe(htmlNavPillsRegiao("sudeste", "combustivel"));
+    expect(estado).toBe(htmlNavPillsEstado("SP", NOMES_UF, "cores"));
+    expect(regiao).toContain('href="#/regiao/sul/combustivel"');
+    expect(estado).toContain('href="#/estado/RJ/cores"');
+    expect(estado).toContain('href="#/regiao/sudeste/cores"');
+  });
 });
 
-describe("CSS da faixa lug-nav-pills", () => {
-  const css = () =>
-    readFileSync(new URL("./style.css", import.meta.url), "utf8");
+describe("CSS moderno da faixa lug-nav-pills", () => {
+  it("é importado por territorio-nav-pills e não por style.css/main.ts", () => {
+    expect(moduloPills()).toContain(
+      'import "./territorio-nav-pills-moderno.css"',
+    );
+    expect(moduloPills()).toContain('import "./territorio-ux-moderno.css"');
+    expect(style()).not.toContain("territorio-nav-pills-moderno.css");
+    expect(style()).not.toContain("territorio-ux-moderno.css");
+    expect(main()).not.toContain("territorio-nav-pills-moderno.css");
+    expect(main()).not.toContain("territorio-ux-moderno.css");
+  });
 
-  it("scroll horizontal, alvos ≥44px e oculto na impressão", () => {
-    const texto = css();
+  it("scroll/wrap mobile 360–768px, alvos ≥44px e oculto na impressão", () => {
+    const texto = cssModerno();
     expect(texto).toMatch(
-      /\.lug-nav-pills-rolagem \{[\s\S]*?overflow-x:\s*auto/,
+      /\.lug-nav-pills-rolagem \{[\s\S]*?max-width:\s*100%/,
     );
     expect(texto).toMatch(
       /\.lug-nav-pills \.lug-pilula \{[\s\S]*?min-height:\s*44px/,
@@ -175,19 +288,72 @@ describe("CSS da faixa lug-nav-pills", () => {
     expect(texto).toMatch(
       /\.lug-nav-pills \.lug-pilula \{[\s\S]*?min-width:\s*44px/,
     );
+    expect(texto).toMatch(/@media \(max-width: 768px\)/);
     expect(texto).toMatch(
-      /\.lug-pilulas,\s*\.lug-pilulas-faixa,\s*\.lug-mais-acoes,\s*\.lug-mais-acoes-menu,\s*\.lug-painel-sumario::before,\s*\.ev-cabecalho-acoes[\s\S]*?display:\s*none !important/,
+      /@media \(max-width: 768px\)[\s\S]*?\.lug-nav-pills-rolagem \{[\s\S]*?overflow-x:\s*auto/,
+    );
+    expect(texto).toMatch(/@media \(max-width: 360px\)/);
+    expect(texto).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*?\.lug-nav-pills-rolagem \{[\s\S]*?overflow-x:\s*auto/,
+    );
+    expect(texto).toMatch(
+      /@media print[\s\S]*?\.lug-nav-pills[\s\S]*?display:\s*none !important/,
+    );
+  });
+
+  it("sticky das seções: blur, hairline, ativo nítido e scroll 768px", () => {
+    const texto = cssModerno();
+    expect(texto).toMatch(/\.lug-nav-secoes \{[\s\S]*?position:\s*sticky/);
+    expect(texto).toMatch(
+      /\.lug-nav-secoes \{[\s\S]*?backdrop-filter:\s*blur\(12px\)/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-secoes \{[\s\S]*?border-bottom:\s*1px solid/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-secoes \.mun-nav-pill\[aria-pressed="true"\] \{[\s\S]*?background:\s*var\(--cor-acento\)/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-secoes \.mun-nav-pill:focus-visible \{[\s\S]*?outline:\s*2px solid/,
+    );
+    expect(texto).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*?\.lug-nav-secoes \.mun-nav-secoes-rolagem \{[\s\S]*?overflow-x:\s*auto/,
+    );
+    expect(texto).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*?\.lug-nav-secoes \{[\s\S]*?overflow-x:\s*hidden/,
+    );
+    expect(texto).toMatch(
+      /html\[data-tema="escuro"\][\s\S]*?\.lug-nav-secoes[\s\S]*?border-bottom-color/,
     );
   });
 
   it("contraste AA no estado atual (claro/escuro via tokens)", () => {
-    const texto = css();
+    const texto = cssModerno();
     expect(texto).toMatch(
-      /\.lug-pilula\.atual \{[\s\S]*?background:\s*var\(--cor-acento\)/,
+      /\.lug-nav-pills \.lug-pilula\.atual[\s\S]*?background:\s*var\(--cor-acento\)/,
     );
     expect(texto).toMatch(
-      /\.lug-pilula\.atual \{[\s\S]*?color:\s*var\(--cor-sobre-acento\)/,
+      /\.lug-nav-pills \.lug-pilula\.atual[\s\S]*?color:\s*var\(--cor-sobre-acento\)/,
     );
-    expect(texto).toMatch(/\.lug-pilula \{[\s\S]*?color:\s*var\(--cor-link\)/);
+    expect(texto).toMatch(
+      /\.lug-nav-pills \.lug-pilula \{[\s\S]*?color:\s*var\(--cor-link\)/,
+    );
+    expect(texto).toMatch(/data-tema="escuro"/);
+    expect(texto).toMatch(
+      /html\[data-tema="escuro"\][\s\S]*?\.lug-pilula\.atual[\s\S]*?color:\s*var\(--cor-sobre-acento\)/,
+    );
+  });
+
+  it("anel de foco só em :focus-visible e respeita prefers-reduced-motion", () => {
+    const texto = cssModerno();
+    expect(texto).toMatch(
+      /\.lug-nav-pills \.lug-pilula:focus-visible \{[\s\S]*?outline:\s*2px solid/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-pills \.lug-pilula:focus:not\(:focus-visible\)/,
+    );
+    expect(texto).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.lug-nav-pills \.lug-pilula[\s\S]*?transition:\s*none/,
+    );
   });
 });

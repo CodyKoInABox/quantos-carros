@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Mapa interativo da frota brasileira por município, estado e região, com dados oficiais da SENATRAN e população do IBGE. Pesquisa, exclusivos, rankings e duelos."
+      content="Quantos carros tem no Brasil? Frota por cidade, estado e marca com dados SENATRAN e IBGE. Pesquisa, carros e motos exclusivos, rankings e duelos."
     />
     <meta name="robots" content="index, follow" />
     <link
@@ -62,10 +62,13 @@
       property="og:url"
       content="https://codykoinabox.github.io/quantos-carros/"
     />
-    <meta property="og:title" content="Quantos Carros" />
+    <meta
+      property="og:title"
+      content="Quantos carros tem no Brasil? Frota por cidade – Quantos Carros"
+    />
     <meta
       property="og:description"
-      content="Mapa interativo da frota brasileira por município, estado e região, com dados oficiais da SENATRAN e população do IBGE. Pesquisa, exclusivos, rankings e duelos."
+      content="Quantos carros tem no Brasil? Frota por cidade, estado e marca com dados SENATRAN e IBGE. Pesquisa, carros e motos exclusivos, rankings e duelos."
     />
     <meta
       property="og:image"
@@ -78,10 +81,13 @@
       content="Quantos Carros — mapa interativo de veículos registrados por município no Brasil"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Quantos Carros" />
+    <meta
+      name="twitter:title"
+      content="Quantos carros tem no Brasil? Frota por cidade – Quantos Carros"
+    />
     <meta
       name="twitter:description"
-      content="Mapa interativo da frota brasileira por município, estado e região, com dados oficiais da SENATRAN e população do IBGE. Pesquisa, exclusivos, rankings e duelos."
+      content="Quantos carros tem no Brasil? Frota por cidade, estado e marca com dados SENATRAN e IBGE. Pesquisa, carros e motos exclusivos, rankings e duelos."
     />
     <meta
       name="twitter:image"
@@ -91,7 +97,9 @@
       name="twitter:image:alt"
       content="Quantos Carros — mapa interativo de veículos registrados por município no Brasil"
     />
-    <title>Quantos Carros – Veículos registrados por município</title>
+    <title>
+      Quantos carros tem no Brasil? Frota por cidade – Quantos Carros
+    </title>
     <!-- Prefetch scanner: meta e malha TopoJSON no caminho crítico do mapa (base relativa). -->
     <link
       rel="preload"
@@ -114,7 +122,7 @@
             "@type": "WebSite",
             "name": "Quantos Carros",
             "url": "https://codykoinabox.github.io/quantos-carros/",
-            "description": "Mapa interativo da frota brasileira por município, estado e região, com dados oficiais da SENATRAN e população do IBGE. Pesquisa, exclusivos, rankings e duelos.",
+            "description": "Quantos carros tem no Brasil? Frota por cidade, estado e marca com dados SENATRAN e IBGE. Pesquisa, carros e motos exclusivos, rankings e duelos.",
             "inLanguage": "pt-BR",
             "license": "https://www.gnu.org/licenses/gpl-3.0.html",
             "potentialAction": {
@@ -130,7 +138,7 @@
             "@type": "WebApplication",
             "name": "Quantos Carros",
             "url": "https://codykoinabox.github.io/quantos-carros/",
-            "description": "Mapa interativo da frota brasileira por município, estado e região, com dados oficiais da SENATRAN e população do IBGE. Pesquisa, exclusivos, rankings e duelos.",
+            "description": "Quantos carros tem no Brasil? Frota por cidade, estado e marca com dados SENATRAN e IBGE. Pesquisa, carros e motos exclusivos, rankings e duelos.",
             "applicationCategory": "DataVisualizationApplication",
             "operatingSystem": "Any",
             "inLanguage": "pt-BR",
@@ -154,7 +162,7 @@
           {
             "@type": "Dataset",
             "name": "Frota de veículos registrados no Brasil (SENATRAN) com população (IBGE)",
-            "description": "Dados agregados de veículos registrados por município brasileiro a partir de dados abertos da SENATRAN (frota por tipo e seis dimensões oficiais em planilhas separadas: cor, combustível, ano, potência, espécie e restrição), enriquecidos com estimativas populacionais do IBGE para indicadores per capita. Cobertura espacial: Brasil (5.570 municípios).",
+            "description": "Dados agregados de veículos registrados por município brasileiro a partir de dados abertos da SENATRAN (Secretaria Nacional de Trânsito / Ministério dos Transportes) — frota por tipo e seis dimensões oficiais em planilhas separadas: cor, combustível, ano, potência, espécie e restrição — enriquecidos com estimativas populacionais do IBGE para indicadores per capita. Cobertura espacial: Brasil (5.570 municípios).",
             "url": "https://codykoinabox.github.io/quantos-carros/",
             "license": "https://www.gnu.org/licenses/gpl-3.0.html",
             "inLanguage": "pt-BR",
@@ -172,7 +180,7 @@
               {
                 "@type": "Organization",
                 "name": "SENATRAN",
-                "alternateName": "Secretaria Nacional de Trânsito"
+                "alternateName": "Secretaria Nacional de Trânsito — Ministério dos Transportes"
               },
               {
                 "@type": "Organization",
@@ -188,7 +196,7 @@
             "isBasedOn": [
               {
                 "@type": "CreativeWork",
-                "name": "Dados abertos de frota — SENATRAN",
+                "name": "Dados abertos de frota — SENATRAN / Ministério dos Transportes",
                 "creator": {
                   "@type": "Organization",
                   "name": "SENATRAN"
@@ -256,23 +264,41 @@
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
-          <span class="busca-global-botao-texto"
-            >Buscar cidade, marca ou modelo…</span
-          >
+          <span class="busca-global-botao-texto">Cidade, marca ou modelo…</span>
           <kbd class="busca-global-botao-atalho" aria-hidden="true">Ctrl K</kbd>
         </button>
         <nav class="nav-topo" aria-label="Páginas">
-          <a href="#/" data-nav="mapa">Mapa</a>
-          <a href="#/pesquisa" data-nav="pesquisa">Pesquisa</a>
-          <a href="#/ranking" data-nav="ranking">Rankings</a>
-          <a href="#/brasil" data-nav="brasil">Brasil</a>
+          <a
+            href="#/"
+            data-nav="mapa"
+            title="Mapa interativo da frota por município"
+            >Mapa</a
+          >
+          <a
+            href="#/pesquisa"
+            data-nav="pesquisa"
+            title="Filtrar frota por tipo, cor, combustível, ano e lugar"
+            >Pesquisa</a
+          >
+          <a
+            href="#/ranking"
+            data-nav="ranking"
+            title="Maiores e menores frotas por município e estado"
+            >Rankings</a
+          >
+          <a
+            href="#/brasil"
+            data-nav="brasil"
+            title="Visão nacional da frota e indicadores oficiais"
+            >Brasil</a
+          >
           <div class="nav-explorar">
             <button
               type="button"
               id="nav-explorar-botao"
               class="nav-explorar-botao"
               aria-expanded="false"
-              aria-haspopup="true"
+              aria-haspopup="menu"
               aria-controls="nav-explorar-menu"
             >
               Explorar
@@ -285,27 +311,68 @@
               aria-label="Explorar"
               hidden
             >
-              <a href="#/exclusivos" data-nav="exclusivos" role="menuitem"
-                >Exclusivos</a
+              <div
+                class="nav-explorar-grupo"
+                role="group"
+                aria-labelledby="nav-explorar-grupo-descobrir"
               >
-              <a href="#/comparar" data-nav="comparar" role="menuitem"
-                >Comparar</a
+                <p
+                  id="nav-explorar-grupo-descobrir"
+                  class="nav-explorar-grupo-rotulo"
+                >
+                  Descobrir
+                </p>
+                <a href="#/exclusivos" data-nav="exclusivos" role="menuitem">
+                  <span class="nav-explorar-item-titulo">Exclusivos</span>
+                  <span class="nav-explorar-item-desc"
+                    >Carros e motos raros no Brasil</span
+                  >
+                </a>
+                <a href="#/comparar" data-nav="comparar" role="menuitem">
+                  <span class="nav-explorar-item-titulo">Comparar</span>
+                  <span class="nav-explorar-item-desc"
+                    >Cidades, estados ou modelos lado a lado</span
+                  >
+                </a>
+              </div>
+              <div
+                class="nav-explorar-grupo"
+                role="group"
+                aria-labelledby="nav-explorar-grupo-mais"
               >
-              <a
-                href="#/favoritos"
-                data-nav="favoritos"
-                data-nav-favoritos
-                class="nav-favoritos"
-                role="menuitem"
-                aria-label="Favoritos"
-                >Favoritos<span
-                  class="nav-favoritos-badge"
-                  data-favoritos-badge
-                  hidden
-                  aria-hidden="true"
-                ></span
-              ></a>
-              <a href="#/sobre" data-nav="sobre" role="menuitem">Sobre</a>
+                <p
+                  id="nav-explorar-grupo-mais"
+                  class="nav-explorar-grupo-rotulo"
+                >
+                  Mais
+                </p>
+                <a
+                  href="#/favoritos"
+                  data-nav="favoritos"
+                  data-nav-favoritos
+                  class="nav-favoritos"
+                  role="menuitem"
+                  aria-label="Favoritos"
+                >
+                  <span class="nav-explorar-item-titulo"
+                    >Favoritos<span
+                      class="nav-favoritos-badge"
+                      data-favoritos-badge
+                      hidden
+                      aria-hidden="true"
+                    ></span
+                  ></span>
+                  <span class="nav-explorar-item-desc"
+                    >Suas cidades e modelos salvos</span
+                  >
+                </a>
+                <a href="#/sobre" data-nav="sobre" role="menuitem">
+                  <span class="nav-explorar-item-titulo">Sobre</span>
+                  <span class="nav-explorar-item-desc"
+                    >Fontes SENATRAN/IBGE e metodologia</span
+                  >
+                </a>
+              </div>
             </div>
           </div>
         </nav>
@@ -313,8 +380,9 @@
           type="button"
           id="tema-botao"
           class="tema-botao"
-          aria-label="Alternar para modo escuro"
-          title="Alternar para modo escuro"
+          aria-label="Ativar modo escuro"
+          title="Ativar modo escuro"
+          aria-pressed="false"
         >
           <svg
             class="icone-lua"
@@ -354,12 +422,12 @@
           role="group"
           aria-label="Visualização do mapa"
         >
-          <label class="controle controle--barra">
+          <label class="controle controle--barra controle--barra-tipo">
             <span class="sr-only">Tipo de veículo</span>
             <select id="tipo" aria-label="Tipo de veículo"></select>
           </label>
           <fieldset class="controle metrica metrica--barra">
-            <legend class="sr-only">Indicador</legend>
+            <legend class="sr-only">Métrica</legend>
             <label
               ><input type="radio" name="metrica" value="total" checked />
               Total</label
@@ -430,22 +498,42 @@
             <details class="controle linha-tempo" id="linha-tempo" hidden>
               <summary>Período</summary>
               <div class="linha-tempo-corpo">
-                <button
-                  type="button"
-                  id="lt-play"
-                  class="lt-play"
-                  aria-label="Animar ano a ano"
-                  title="Animar ano a ano"
-                >
-                  ▶
-                </button>
+                <div class="lt-controles">
+                  <button
+                    type="button"
+                    id="lt-anterior"
+                    class="lt-passo lt-anterior"
+                    aria-label="Mês anterior"
+                    title="Mês anterior"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    id="lt-play"
+                    class="lt-play"
+                    aria-label="Reproduzir linha do tempo"
+                    title="Reproduzir linha do tempo"
+                  >
+                    ▶
+                  </button>
+                  <button
+                    type="button"
+                    id="lt-proximo"
+                    class="lt-passo lt-proximo"
+                    aria-label="Próximo mês"
+                    title="Próximo mês"
+                  >
+                    ›
+                  </button>
+                </div>
                 <input
                   type="range"
                   id="lt-slider"
                   min="0"
                   max="0"
                   value="0"
-                  aria-label="Período do mapa"
+                  aria-label="Mês do mapa"
                 />
                 <output id="lt-rotulo" for="lt-slider"></output>
                 <label class="lt-crescimento-opcao"

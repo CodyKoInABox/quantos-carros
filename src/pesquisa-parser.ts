@@ -1,13 +1,21 @@
 /**
  * Parser puro da busca rápida de `#/pesquisa`.
  * Reconhece localização, tipo, cor, combustível, ano/faixa, potência,
- * espécie, restrição e marca a partir de texto livre (pt-BR).
+ * espécie, restrição e marca a partir de texto livre (pt-BR), inclusive
+ * perguntas naturais (“quantos carros em…”, “frota de…”, plurais de marca).
  */
 
 import { normalizar } from "./busca";
+import {
+  normalizarConsultaNatural,
+  singularizarTermoMarca,
+} from "./busca-global-intencao";
 
 /** Faixa de anos (inclusive). */
 export type FaixaAnoParser = { de: number; ate: number };
+
+/** Recorte de exclusivos (carros ≠ motos) quando a consulta pede a página irmã. */
+export type ExclusivosParser = "carros" | "motos";
 
 /** Filtros reconhecidos no texto (parcial — só o que o parser achou). */
 export interface FiltrosParser {
@@ -29,6 +37,11 @@ export interface FiltrosParser {
   restricao?: string;
   anoFab?: number | FaixaAnoParser;
   anoMod?: number | FaixaAnoParser;
+  /**
+   * Intenção de `#/exclusivos` (carros ou motos), sem misturar os dois.
+   * Quando presente, a UI pode redirecionar para a página irmã.
+   */
+  exclusivos?: ExclusivosParser;
   /** Tokens não reconhecidos (úteis para UI / debug). */
   resto: string[];
 }
@@ -257,6 +270,8 @@ export function catalogoPadraoParser(): CatalogoParser {
       ["toyota/hilux", ["hilux", "toyota hilux"]],
       ["chevrolet/onix", ["onix", "chevrolet onix"]],
       ["volkswagen/gol", ["gol", "vw gol", "volkswagen gol"]],
+      ["volkswagen/fusca", ["fusca", "vw fusca", "volkswagen fusca"]],
+      ["volkswagen/golf", ["golf", "vw golf", "volkswagen golf"]],
       ["fiat/uno", ["uno", "fiat uno"]],
       ["fiat/strada", ["strada", "fiat strada"]],
       ["volkswagen/polo", ["polo", "vw polo", "volkswagen polo"]],
@@ -339,6 +354,7 @@ function acharMulti(
 /**
  * Casa marca/modelo no catálogo composto (`marca/modelo` → sinônimos).
  * Prefere o match mais longo; empate: primeira entrada do mapa.
+ * Aceita plurais leves (“civics” → “civic”) via singularização.
  * Nunca aceita `"Sem modelo informado"`.
  */
 function acharModelo(
@@ -349,24 +365,54 @@ function acharModelo(
 ): { marca: string; modelo: string; consumidos: number } | null {
   const limite = Math.min(max, tokens.length - i);
   for (let n = limite; n >= 1; n--) {
-    const termo = tokens.slice(i, i + n).join(" ");
-    const t = normalizar(termo);
-    if (!t || t.includes("sem modelo") || t === "sem informacao") continue;
-    for (const [chave, sins] of catalogo) {
-      if (chave.includes("sem-modelo") || chave.endsWith("/sem-informacao"))
-        continue;
-      const barra = chave.indexOf("/");
-      if (barra <= 0) continue;
-      if (chave === t || sins.includes(t)) {
-        return {
-          marca: chave.slice(0, barra),
-          modelo: chave.slice(barra + 1),
-          consumidos: n,
-        };
+    const bruto = tokens.slice(i, i + n);
+    const candidatos = [
+      normalizar(bruto.join(" ")),
+      // Singulariza o último token (ferraris, civics…).
+      normalizar(
+        [...bruto.slice(0, -1), singularizarTermoMarca(bruto[n - 1]!)].join(
+          " ",
+        ),
+      ),
+    ];
+    for (const t of candidatos) {
+      if (!t || t.includes("sem modelo") || t === "sem informacao") continue;
+      for (const [chave, sins] of catalogo) {
+        if (chave.includes("sem-modelo") || chave.endsWith("/sem-informacao"))
+          continue;
+        const barra = chave.indexOf("/");
+        if (barra <= 0) continue;
+        if (chave === t || sins.includes(t)) {
+          return {
+            marca: chave.slice(0, barra),
+            modelo: chave.slice(barra + 1),
+            consumidos: n,
+          };
+        }
       }
     }
   }
   return null;
+}
+
+/**
+ * Casa marca no catálogo, aceitando plurais (“ferraris” → “ferrari”).
+ */
+function acharMarca(
+  tokens: string[],
+  i: number,
+  catalogo: ReadonlyMap<string, readonly string[]>,
+  max = 2,
+): { slug: string; consumidos: number } | null {
+  const direto = acharMulti(tokens, i, catalogo, max);
+  if (direto) return direto;
+  const tok = tokens[i];
+  if (!tok) return null;
+  const singular = singularizarTermoMarca(tok);
+  if (!singular || singular === tok) return null;
+  const slug = acharPorSinonimo(catalogo, singular);
+  if (!slug) return null;
+  return { slug, consumidos: 1 };
 }
 
 /** Interpreta chave canônica `marca/modelo`. */
@@ -394,6 +440,135 @@ const PREPOSICOES = new Set([
   "por",
   "para",
 ]);
+
+/** Ruído de pergunta / frota em pt-BR (“quantos carros tem…”, “frota de…”). */
+const RUIDO_PERGUNTA = new Set([
+  "quanto",
+  "quanta",
+  "quantos",
+  "quantas",
+  "qual",
+  "quais",
+  "tem",
+  "ha",
+  "existem",
+  "existe",
+  "frota",
+  "total",
+  "numero",
+  "quantidade",
+  "qtos",
+  "qts",
+]);
+
+/**
+ * Enchimento de página / ranking (“ranking de carros exclusivos”).
+ * Não cria filtro próprio na frota — a UI redireciona via `exclusivos`.
+ */
+const RUIDO_PAGINA = new Set(["ranking", "rankings", "top"]);
+
+/** Enchimento geográfico (“na região sul”) — não vira resto. */
+const RUIDO_GEO = new Set([
+  "regiao",
+  "regioes",
+  "estado",
+  "estados",
+  "municipio",
+  "municipios",
+  "capital",
+  "capitais",
+]);
+
+/** Sinônimos de Brasil / frota nacional (além de “brasil”). */
+const TOKEN_BRASIL = new Set([
+  "brasil",
+  "brasileiro",
+  "brasileira",
+  "brasileiros",
+  "brasileiras",
+  "nacional",
+  "pais",
+]);
+
+/** Tokens que disparam intenção de exclusivos (não viram resto). */
+const TOKEN_EXCLUSIVOS = new Set([
+  "exclusivo",
+  "exclusivos",
+  "exclusiva",
+  "exclusivas",
+  "raro",
+  "raros",
+  "rara",
+  "raras",
+  "raridade",
+  "raridades",
+  "luxo",
+]);
+
+const TOKEN_MOTO = new Set(["moto", "motos", "motocicleta", "motocicletas"]);
+
+const TOKEN_CARRO = new Set([
+  "carro",
+  "carros",
+  "veiculo",
+  "veiculos",
+  "automovel",
+  "automoveis",
+  "auto",
+  "autos",
+]);
+
+/**
+ * Detecta recorte de exclusivos a partir dos tokens.
+ * Motos só quando a consulta fala em moto sem carro; caso contrário carros.
+ */
+export function detectarExclusivosParser(
+  tokens: readonly string[],
+): ExclusivosParser | null {
+  const set = new Set(tokens);
+  let temExclusivo = false;
+  for (const t of TOKEN_EXCLUSIVOS) {
+    if (set.has(t)) {
+      temExclusivo = true;
+      break;
+    }
+  }
+  if (!temExclusivo) return null;
+  let temMoto = false;
+  for (const t of TOKEN_MOTO) {
+    if (set.has(t)) {
+      temMoto = true;
+      break;
+    }
+  }
+  let temCarro = false;
+  for (const t of TOKEN_CARRO) {
+    if (set.has(t)) {
+      temCarro = true;
+      break;
+    }
+  }
+  if (temMoto && !temCarro) return "motos";
+  return "carros";
+}
+
+/**
+ * Hash de `#/exclusivos` a partir dos filtros do parser.
+ * Preserva separação estrita carros ≠ motos e propaga local (cidade/UF/região).
+ * Brasil / ranking nacional → `#/exclusivos` (ou `?cat=motos-exclusivas`) sem
+ * misturar com `#/brasil` nem `#/ranking`.
+ */
+export function hrefExclusivosDoParser(f: FiltrosParser): string | null {
+  if (!f.exclusivos) return null;
+  const p = new URLSearchParams();
+  if (f.exclusivos === "motos") p.set("cat", "motos-exclusivas");
+  // Local geográfico fino; “brasil” não vira query (aba nacional da página).
+  if (f.local?.tipo === "municipio") p.set("cidade", f.local.valor);
+  else if (f.local?.tipo === "uf") p.set("uf", f.local.valor.toLowerCase());
+  else if (f.local?.tipo === "regiao") p.set("regiao", f.local.valor);
+  const q = p.toString();
+  return "#/exclusivos" + (q ? "?" + q : "");
+}
 
 /** Década a partir de "80", "90", "2000", "2010"… */
 function faixaDecada(
@@ -597,17 +772,20 @@ function lerExpressaoTemporal(
 /**
  * Interpreta texto livre e devolve filtros reconhecidos.
  * Não inventa dados — só mapeia termos para slugs/colunas conhecidos.
+ * Aceita perguntas naturais (“quantos…”, “frota de…”) e plurais de marca.
  */
 export function parsearBuscaRapida(
   texto: string,
   catalogo: CatalogoParser = catalogoPadraoParser(),
 ): FiltrosParser {
-  const bruto = normalizar(texto);
+  const bruto = normalizarConsultaNatural(texto);
   if (!bruto) return { resto: [] };
 
   // Tokens com hífen preservado em faixas "2020-2026" e siglas.
   const tokens = bruto.split(" ").filter(Boolean);
   const out: FiltrosParser = { resto: [] };
+  const exclusivos = detectarExclusivosParser(tokens);
+  if (exclusivos) out.exclusivos = exclusivos;
   const anoMin = catalogo.anoMin ?? 1900;
   const anoMax = catalogo.anoMax ?? 2027;
   let i = 0;
@@ -616,12 +794,22 @@ export function parsearBuscaRapida(
   while (i < tokens.length) {
     const tok = tokens[i]!;
 
-    if (PREPOSICOES.has(tok)) {
+    if (
+      PREPOSICOES.has(tok) ||
+      RUIDO_PERGUNTA.has(tok) ||
+      RUIDO_PAGINA.has(tok) ||
+      RUIDO_GEO.has(tok)
+    ) {
       i += 1;
       continue;
     }
 
-    if (tok === "brasil" || tok === "brasileiro" || tok === "brasileira") {
+    if (TOKEN_EXCLUSIVOS.has(tok)) {
+      i += 1;
+      continue;
+    }
+
+    if (TOKEN_BRASIL.has(tok)) {
       out.local = { tipo: "brasil", valor: "brasil" };
       i += 1;
       continue;
@@ -696,7 +884,8 @@ export function parsearBuscaRapida(
       continue;
     }
 
-    const uf = acharMulti(tokens, i, catalogo.ufs, 3);
+    // Até 4 tokens: “rio grande do sul”, “mato grosso do sul”.
+    const uf = acharMulti(tokens, i, catalogo.ufs, 4);
     if (uf && !out.local) {
       out.local = { tipo: "uf", valor: uf.slug };
       i += uf.consumidos;
@@ -754,6 +943,20 @@ export function parsearBuscaRapida(
 
     const tipo = acharMulti(tokens, i, catalogo.tipos, 2);
     if (tipo && !out.tipo) {
+      // Em intenção de exclusivos, "carros"/"motos" só definem o recorte
+      // (já em `exclusivos`) — não viram filtro de tipo da frota.
+      if (
+        exclusivos &&
+        (TOKEN_CARRO.has(tok) ||
+          TOKEN_MOTO.has(tok) ||
+          tok === "automovel" ||
+          tok === "automoveis" ||
+          tok === "motocicleta" ||
+          tok === "motocicletas")
+      ) {
+        i += tipo.consumidos;
+        continue;
+      }
       out.tipo = tipo.slug;
       i += tipo.consumidos;
       continue;
@@ -768,7 +971,7 @@ export function parsearBuscaRapida(
       continue;
     }
 
-    const marca = acharMulti(tokens, i, catalogo.marcas, 2);
+    const marca = acharMarca(tokens, i, catalogo.marcas, 2);
     if (marca && !out.marca) {
       // Nunca sugerir / aceitar "Sem modelo informado" como marca.
       if (
@@ -801,6 +1004,7 @@ export function filtrosParserTemConteudo(f: FiltrosParser): boolean {
     f.especie ||
     f.eixos ||
     f.restricao ||
+    f.exclusivos ||
     f.anoFab !== undefined ||
     f.anoMod !== undefined
   );

@@ -1,0 +1,831 @@
+/**
+ * Hierarquia tipográfica do hero, KPIs e ações rápidas em `#/municipio/:ibge`.
+ *
+ * Escopo: `.mun-hero.mun-hero-kpis-moderno` (dentro de `#pagina-municipio`).
+ * Importado por `municipio.ts` — não editar `style.css` / `main.ts`.
+ * Ortogonal a municipio-moderno / blocos / detalhes / tipos-tabela.
+ *
+ * Meta: números principais legíveis em segundos na coluna `64rem`,
+ * tabular-nums, ações secundárias discretas (sem empilhar botões largos
+ * no mobile), contraste claro/escuro AA, 360px sem overflow horizontal,
+ * `@media print` ocultando controles.
+ */
+
+/* —— Tokens locais —— */
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno {
+  --mhk-gap: 0.95rem;
+  --mhk-gap-lg: 1.25rem;
+  --mhk-kpi-gap: 0.75rem;
+  --mhk-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mhk-raio-sm: var(--raio-sm, 6px);
+  --mhk-anel: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --mhk-titulo: var(--cor-texto, #1f2328);
+  --mhk-meta: var(--cor-texto-suave, #57606a);
+  --mhk-apagado: var(--cor-apagado, #6e7781);
+  --mhk-borda: color-mix(in oklab, var(--cor-borda) 70%, transparent);
+  --mhk-kpi-bg: color-mix(
+    in oklab,
+    var(--cor-fundo) 94%,
+    var(--cor-superficie)
+  );
+  --mhk-kpi-borda: color-mix(in oklab, var(--cor-borda) 58%, transparent);
+  --mhk-kpi-destaque: color-mix(
+    in oklab,
+    var(--cor-superficie) 48%,
+    var(--cor-fundo)
+  );
+  --mhk-acao-bg: color-mix(
+    in oklab,
+    var(--cor-superficie) 55%,
+    var(--cor-fundo)
+  );
+  --mhk-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease;
+  /* Alinha ao respiro da coluna centralizada `.pagina` (max-width: 64rem). */
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  margin-bottom: 1.2rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 55%, transparent);
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+html[data-tema="escuro"] #pagina-municipio .mun-hero.mun-hero-kpis-moderno,
+:root[data-tema="escuro"] #pagina-municipio .mun-hero.mun-hero-kpis-moderno {
+  --mhk-titulo: var(--cor-texto, #e6edf3);
+  --mhk-meta: color-mix(
+    in oklab,
+    var(--cor-texto-suave, #a3b1c2) 92%,
+    var(--cor-texto, #e6edf3)
+  );
+  --mhk-apagado: color-mix(
+    in oklab,
+    var(--cor-apagado, #8b949e) 88%,
+    var(--cor-texto-suave, #a3b1c2)
+  );
+  --mhk-borda: color-mix(in oklab, var(--cor-borda) 82%, transparent);
+  --mhk-kpi-bg: color-mix(
+    in oklab,
+    var(--cor-superficie) 52%,
+    var(--cor-fundo)
+  );
+  --mhk-kpi-borda: color-mix(in oklab, var(--cor-borda) 68%, transparent);
+  --mhk-kpi-destaque: color-mix(
+    in oklab,
+    var(--cor-superficie) 64%,
+    var(--cor-fundo)
+  );
+  --mhk-acao-bg: color-mix(
+    in oklab,
+    var(--cor-superficie) 72%,
+    var(--cor-fundo)
+  );
+  border-bottom-color: color-mix(
+    in oklab,
+    var(--cor-borda, #30363d) 62%,
+    transparent
+  );
+}
+
+/* —— Orientação: breadcrumb + faixa Explorar (topo) —— */
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno {
+  --mun-descoberta-suave: var(--mhk-meta);
+  --mun-descoberta-texto: var(--mhk-titulo);
+  --mun-descoberta-apagado: color-mix(
+    in oklab,
+    var(--mun-descoberta-suave) 72%,
+    transparent
+  );
+  --mun-descoberta-anel: var(--mhk-anel);
+  --mun-descoberta-transicao:
+    border-color 0.15s ease, background-color 0.15s ease, color 0.12s ease;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-orientacao {
+  box-sizing: border-box;
+  max-width: min(64rem, 100%);
+  min-width: 0;
+  margin: 0 auto 0.75rem;
+  padding: 0;
+  overflow-x: clip;
+}
+
+/* —— Breadcrumb: trilha discreta Início › Brasil › … —— */
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-breadcrumb {
+  margin: 0 0 0.4rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: var(--mun-descoberta-suave, var(--mhk-meta));
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-breadcrumb a,
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-breadcrumb a:visited {
+  color: var(--mun-descoberta-suave, var(--mhk-meta));
+  text-decoration: none;
+  font-weight: 550;
+  background: transparent;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-breadcrumb a:hover {
+  color: var(--mun-descoberta-texto, var(--mhk-titulo));
+  background: color-mix(in oklab, var(--cor-superficie-2) 70%, transparent);
+  text-decoration: none;
+}
+
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-breadcrumb
+  a:focus-visible {
+  outline: 2px solid var(--mun-descoberta-anel, var(--mhk-anel));
+  outline-offset: 2px;
+}
+
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-breadcrumb
+  a[aria-current="page"] {
+  color: var(--mun-descoberta-texto, var(--mhk-titulo));
+  font-weight: 650;
+  pointer-events: none;
+  text-decoration: none;
+}
+
+/* —— Faixa Explorar: atalhos enxutos (divulgação progressiva) —— */
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-descoberta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.35rem 0.55rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--mun-descoberta-suave, var(--mhk-meta));
+  overflow-x: clip;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-descoberta-rotulo {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--mun-descoberta-texto, var(--mhk-titulo));
+  letter-spacing: 0.01em;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-descoberta-links {
+  display: inline;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-descoberta-sep {
+  color: var(--mun-descoberta-apagado);
+  font-weight: 500;
+  user-select: none;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-descoberta-atalho,
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho:visited {
+  color: var(--cor-link, #0969da);
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 0.12em;
+  border-radius: 2px;
+  transition: var(--mun-descoberta-transicao);
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-descoberta-atalho:hover,
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho:focus-visible {
+  color: var(--cor-link-hover, var(--cor-link, #0969da));
+  text-decoration: underline;
+}
+
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho:focus-visible {
+  outline: 2px solid var(--mun-descoberta-anel, var(--mhk-anel));
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho:focus:not(:focus-visible) {
+  outline: none;
+}
+
+html[data-tema="escuro"]
+  #pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-breadcrumb
+  a:hover,
+:root[data-tema="escuro"]
+  #pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-breadcrumb
+  a:hover {
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie-2) 55%, transparent);
+}
+
+html[data-tema="escuro"]
+  #pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho,
+html[data-tema="escuro"]
+  #pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho:visited,
+html[data-tema="escuro"]
+  #pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho:hover,
+html[data-tema="escuro"]
+  #pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho:focus-visible,
+:root[data-tema="escuro"]
+  #pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho,
+:root[data-tema="escuro"]
+  #pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho:visited,
+:root[data-tema="escuro"]
+  #pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho:hover,
+:root[data-tema="escuro"]
+  #pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-descoberta-atalho:focus-visible {
+  color: var(--cor-link-hover, var(--cor-link, #58a6ff));
+}
+
+/* —— Topo: nome × ações —— */
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-hero-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.7rem 1.25rem;
+  margin: 0 0 var(--mhk-gap-lg);
+  min-width: 0;
+  max-width: 100%;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-hero-identidade {
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .municipio-titulo {
+  margin: 0;
+  color: var(--mhk-titulo);
+  font-size: clamp(1.55rem, 1.15rem + 1.4vw, 2.05rem);
+  font-weight: 750;
+  letter-spacing: -0.032em;
+  line-height: 1.12;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-hero-uf {
+  color: var(--mhk-meta);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-size: 0.78em;
+  vertical-align: 0.06em;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-hero-uf::before {
+  color: var(--mhk-apagado);
+  font-weight: 500;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .municipio-sub.mun-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.28rem 0.75rem;
+  margin: 0.42rem 0 0;
+  color: var(--mhk-meta);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  max-width: 42rem;
+  min-width: 0;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-hero-regiao {
+  color: var(--mhk-titulo);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .sub-info,
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .sub-data {
+  color: var(--mhk-meta);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* —— Ações: primárias óbvias; secundárias compactas —— */
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-acoes-rapidas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem 0.45rem;
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-acoes-rapidas
+  > .mun-acao,
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-acoes-rapidas
+  > .mun-mais-wrap {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-acao {
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--mhk-raio);
+  box-sizing: border-box;
+  transition: var(--mhk-transicao);
+  touch-action: manipulation;
+}
+
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-acao:not(.mun-acao-destaque):not(.mun-acao-primaria) {
+  border-color: var(--mhk-borda);
+  background: var(--mhk-acao-bg);
+  color: var(--cor-link, #0969da);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-acao.mun-acao-secundaria {
+  border-color: color-mix(in oklab, var(--mhk-borda) 88%, transparent);
+  background: transparent;
+  color: var(--mhk-meta);
+  font-weight: 600;
+  font-size: 0.86rem;
+  padding-inline: 0.65rem;
+}
+
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-acao.mun-acao-secundaria:hover {
+  background: color-mix(in oklab, var(--cor-superficie-2) 70%, transparent);
+  border-color: color-mix(in oklab, var(--cor-acento) 28%, var(--mhk-borda));
+  color: var(--cor-link-hover, #1d68b2);
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-acao.mun-acao-destaque,
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-acao.mun-acao-primaria {
+  font-weight: 650;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-acao:focus-visible,
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-mais-trigger:focus-visible {
+  outline: 2px solid var(--mhk-anel);
+  outline-offset: 2px;
+}
+
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-acao:focus:not(:focus-visible),
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-mais-trigger:focus:not(:focus-visible) {
+  outline: none;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-mais-wrap {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-mais-trigger {
+  width: auto;
+  max-width: 100%;
+}
+
+/* —— KPIs: hierarquia clara, tabular-nums e respiro na coluna 64rem —— */
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--mhk-kpi-gap);
+  margin: 0.15rem 0 var(--mhk-gap);
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.12rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.82rem 0.95rem 0.9rem;
+  border: 1px solid var(--mhk-kpi-borda);
+  border-radius: var(--mhk-raio);
+  background: var(--mhk-kpi-bg);
+  box-shadow: none;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+/* Frota e densidade: leitura imediata (primeiros números da ficha). */
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-kpis
+  > div:nth-child(-n + 2) {
+  background: var(--mhk-kpi-destaque);
+  border-color: color-mix(in oklab, var(--mhk-kpi-borda) 88%, var(--cor-borda));
+}
+
+#pagina-municipio
+  .mun-hero.mun-hero-kpis-moderno
+  .mun-kpis
+  > div:nth-child(-n + 2)
+  dd {
+  font-size: clamp(1.28rem, 1rem + 1vw, 1.62rem);
+  font-weight: 780;
+  letter-spacing: -0.03em;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis dt {
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mhk-meta);
+  line-height: 1.3;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis dd {
+  margin: 0.38rem 0 0;
+  color: var(--mhk-titulo);
+  font-size: clamp(1.18rem, 0.95rem + 0.85vw, 1.48rem);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpi-de,
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpi-escopo,
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpi-pos-valor {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpi-posicoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 0.7rem;
+  width: 100%;
+  min-width: 0;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpi-pos-valor {
+  font-weight: 780;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  font-size: 1.05em;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpi-escopo {
+  color: var(--mhk-meta);
+  font-weight: 600;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpi-de {
+  color: var(--mhk-apagado);
+  font-weight: 500;
+}
+
+#pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpi-link:focus-visible {
+  outline: 2px solid var(--mhk-anel);
+  outline-offset: 2px;
+}
+
+/* —— Tablet / mobile: ações compactas (não empilhar largura total) —— */
+
+@media (max-width: 768px) {
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-hero-identidade {
+    flex: 0 1 auto;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-hero-topo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+    margin-bottom: 0.95rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-acoes-rapidas {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 0.3rem 0.35rem;
+  }
+
+  /* Vence mobile-polish / style.css (50% stretch) — botões no tamanho do rótulo. */
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-acoes-rapidas
+    > .mun-acao,
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-acoes-rapidas
+    > .mun-mais-wrap {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-acoes-rapidas
+    .mun-acao,
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-mais-wrap
+    .mun-mais-trigger {
+    width: auto;
+    max-width: 100%;
+    justify-content: center;
+    text-align: center;
+    padding: 0.38rem 0.65rem;
+    font-size: 0.86rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis > div {
+    padding: 0.7rem 0.78rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis dd {
+    font-size: clamp(1.12rem, 0.88rem + 2.6vw, 1.34rem);
+  }
+
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-kpis
+    > div:nth-child(-n + 2)
+    dd {
+    font-size: clamp(1.2rem, 0.95rem + 2.8vw, 1.42rem);
+  }
+}
+
+@media (max-width: 640px) {
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-acoes-rapidas
+    > .mun-acao,
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-acoes-rapidas
+    > .mun-mais-wrap {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-acoes-rapidas
+    .mun-acao,
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-mais-wrap
+    .mun-mais-trigger {
+    width: auto;
+  }
+}
+
+@media (max-width: 360px) {
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno {
+    overflow-x: clip;
+    max-width: 100%;
+    margin-bottom: 1rem;
+    padding-bottom: 0.7rem;
+    --mhk-kpi-gap: 0.45rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-orientacao,
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-descoberta,
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-breadcrumb {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-orientacao {
+    margin-bottom: 0.55rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-descoberta {
+    font-size: 0.78rem;
+    gap: 0.25rem 0.4rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .municipio-titulo {
+    font-size: clamp(1.28rem, 1.05rem + 2.8vw, 1.45rem);
+  }
+
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .municipio-sub.mun-hero-meta {
+    gap: 0.22rem 0.55rem;
+    font-size: 0.82rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-acoes-rapidas {
+    gap: 0.28rem;
+  }
+
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-acoes-rapidas
+    .mun-acao,
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-mais-wrap
+    .mun-mais-trigger {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.84rem;
+    min-width: 0;
+  }
+
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-acoes-rapidas
+    > .mun-acao,
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-acoes-rapidas
+    > .mun-mais-wrap {
+    min-width: 0;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis > div {
+    padding: 0.55rem 0.58rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis dt {
+    font-size: 0.64rem;
+    letter-spacing: 0.032em;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpi-posicoes {
+    gap: 0.28rem 0.4rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpi-escopo {
+    font-size: 0.7rem;
+  }
+}
+
+/* Desktop confortável na coluna 64rem (~1100+) */
+@media (min-width: 1100px) {
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno {
+    --mhk-gap: 1.05rem;
+    --mhk-gap-lg: 1.4rem;
+    --mhk-kpi-gap: 0.85rem;
+    margin-bottom: 1.35rem;
+    padding-bottom: 1rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-hero-topo {
+    gap: 0.85rem 1.75rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis > div {
+    padding: 0.9rem 1.1rem 0.95rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis dd {
+    font-size: clamp(1.28rem, 1.05rem + 0.5vw, 1.52rem);
+  }
+
+  #pagina-municipio
+    .mun-hero.mun-hero-kpis-moderno
+    .mun-kpis
+    > div:nth-child(-n + 2)
+    dd {
+    font-size: clamp(1.38rem, 1.12rem + 0.55vw, 1.68rem);
+  }
+}
+
+@media (min-width: 1400px) {
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .municipio-titulo {
+    font-size: 2.1rem;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno {
+    --mhk-kpi-gap: 0.95rem;
+  }
+}
+
+/* —— Redução de movimento —— */
+
+@media (prefers-reduced-motion: reduce) {
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-acao,
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-mais-trigger,
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-breadcrumb a,
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-descoberta-atalho {
+    transition: none;
+  }
+}
+
+/* —— Impressão: sem controles interativos —— */
+
+@media print {
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno {
+    border-bottom: 1px solid #ccc;
+    max-width: 100%;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-descoberta,
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-descoberta-atalho,
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-acoes-rapidas,
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-acao,
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-mais-wrap,
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-mais-trigger,
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-nav-secoes {
+    display: none !important;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-orientacao {
+    margin: 0 0 0.35rem;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  #pagina-municipio .mun-hero.mun-hero-kpis-moderno .mun-kpis > div {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #ccc;
+    background: #fff;
+  }
+}

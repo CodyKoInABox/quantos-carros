@@ -2,12 +2,16 @@
  * Sorteio puro de modelo para descoberta (#/ranking aba Modelos e #/modelo/…).
  */
 
-import {
-  NOME_SEM_MODELO_INFORMADO,
-  SLUG_SEM_MODELO_INFORMADO,
-  eSemModeloInformado,
-} from "./dados-mm";
+import "./descoberta-aleatoria-moderno.css";
+
+import { eModeloSemInformacaoPorChave } from "./dados-mm";
 import { esc } from "./html";
+
+/** Ícone leve de sorteio (shuffle) — decorativo, oculto de leitores de tela. */
+const ICONE_DESCOBERTA =
+  '<svg class="descoberta-aleatoria-icone" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"' +
+  ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>';
 
 /** Mínimo de modelos válidos no recorte para o atalho de sorteio fazer sentido. */
 export const MIN_MODELOS_SORTEIO = 2;
@@ -26,13 +30,7 @@ export interface ModeloParaSorteio {
 export function eModeloGenericoParaSorteio(
   m: Pick<ModeloParaSorteio, "chave" | "nome">,
 ): boolean {
-  const i = m.chave.lastIndexOf("/");
-  const slug = (i < 0 ? m.chave : m.chave.slice(i + 1)).trim().toLowerCase();
-  if (!slug || slug === SLUG_SEM_MODELO_INFORMADO) return true;
-  return (
-    eSemModeloInformado(m.nome) ||
-    m.nome.endsWith(" " + NOME_SEM_MODELO_INFORMADO)
-  );
+  return eModeloSemInformacaoPorChave(m.chave, m.nome);
 }
 
 /** Remove entradas {@link eModeloGenericoParaSorteio} da lista. */
@@ -47,7 +45,8 @@ export function modelosValidosParaSorteio<T extends ModeloParaSorteio>(
  * `aleatorio` (ou `rng`) deve devolver um número em `[0, 1)` (padrão
  * `Math.random`); valores fora disso são clampeados.
  * Com `excluirChave`, evita repetir esse modelo (`marcaSlug/modeloSlug`)
- * quando houver outra opção válida.
+ * quando houver **mais de 1** opção válida; com um só elegível, permite
+ * repetir.
  */
 export function sortearModeloAleatorio<T extends ModeloParaSorteio>(
   modelos: readonly T[],
@@ -57,10 +56,9 @@ export function sortearModeloAleatorio<T extends ModeloParaSorteio>(
   let candidatos = modelosValidosParaSorteio(modelos);
   if (!candidatos.length) return null;
 
-  if (excluirChave !== undefined) {
+  if (excluirChave !== undefined && candidatos.length >= 2) {
     const filtrados = candidatos.filter((m) => m.chave !== excluirChave);
-    if (!filtrados.length) return null;
-    candidatos = filtrados;
+    if (filtrados.length) candidatos = filtrados;
   }
 
   let r = aleatorio();
@@ -91,7 +89,7 @@ export function partesChaveModelo(
 }
 
 /**
- * Botão discreto "Modelo aleatório" (mesmo estilo de Copiar link).
+ * Botão discreto "Modelo aleatório" (pílula secundária com ícone leve).
  * Devolve string vazia se `qtdModelosValidos` for menor que 2.
  * `dataAttr` é o atributo de dados sem valor (ex.: `data-rmm-modelo-aleatorio`).
  */
@@ -104,7 +102,8 @@ export function botaoModeloAleatorio(
   const attr = dataAttr.trim();
   if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
   return (
-    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}">` +
-    `Modelo aleatório</button>`
+    `<button type="button" class="copiar-link descoberta-aleatoria" ${attr}` +
+    ` title="${esc(titulo)}" aria-label="${esc(titulo)}">` +
+    `${ICONE_DESCOBERTA}<span>Modelo aleatório</span></button>`
   );
 }

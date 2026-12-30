@@ -1,0 +1,176 @@
+/**
+ * Polimento moderno do skip-link, anéis :focus-visible e impressão.
+ * Importado por `a11y-navegacao.ts` — isolado de style.css / main.ts.
+ *
+ * Reforça contraste claro/escuro, z-index acima do chrome fixo, ausência
+ * de anel residual no clique com mouse e respeito a prefers-reduced-motion.
+ */
+
+/* Skip-link: oculto até foco por teclado; alvo ≥44px e contraste alto. */
+.pular-conteudo {
+  position: absolute;
+  inset-inline-start: max(0.75rem, env(safe-area-inset-left, 0px));
+  inset-block-start: max(0.75rem, env(safe-area-inset-top, 0px));
+  /* Acima do cabeçalho sticky, nav e overlays de chrome (≤45–50). */
+  z-index: 1100;
+  box-sizing: border-box;
+  padding: 0.55rem 1rem;
+  border: 2px solid var(--cor-anel-foco, #d9480f);
+  border-radius: var(--raio-sm, 6px);
+  background: var(--cor-fundo, #ffffff);
+  color: var(--cor-texto, #1f2328);
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-decoration: none;
+  box-shadow:
+    0 0 0 1px var(--cor-borda-forte, #afb8c1),
+    0 10px 28px
+      color-mix(
+        in oklab,
+        var(--cor-sombra-forte, rgba(15, 23, 42, 0.14)) 70%,
+        transparent
+      );
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    box-shadow 0.16s ease,
+    outline-offset 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.pular-conteudo:focus-visible {
+  position: fixed;
+  clip-path: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  min-width: 44px;
+  min-height: 44px;
+  overflow: visible;
+  outline: 3px solid var(--cor-anel-foco, #d9480f);
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 3px var(--cor-anel-foco-halo, #ffffff),
+    0 12px 32px
+      color-mix(
+        in oklab,
+        var(--cor-sombra-forte, rgba(15, 23, 42, 0.16)) 75%,
+        transparent
+      );
+}
+
+/* Modo escuro: contraste reforçado no skip-link focado. */
+:root[data-tema="escuro"] .pular-conteudo,
+[data-tema="escuro"] .pular-conteudo {
+  background: var(--cor-superficie, #1e293b);
+  color: var(--cor-texto, #f8fafc);
+  border-color: var(--cor-anel-foco, #fb923c);
+  box-shadow:
+    0 0 0 1px var(--cor-borda-forte, #475569),
+    0 10px 28px
+      color-mix(
+        in oklab,
+        var(--cor-sombra-forte, rgba(0, 0, 0, 0.45)) 70%,
+        transparent
+      );
+}
+
+:root[data-tema="escuro"] .pular-conteudo:focus-visible,
+[data-tema="escuro"] .pular-conteudo:focus-visible {
+  background: var(--cor-painel, #0f172a);
+  color: var(--cor-texto, #f8fafc);
+  border-color: var(--cor-anel-foco, #fb923c);
+  outline-color: var(--cor-anel-foco, #fb923c);
+  box-shadow:
+    0 0 0 3px var(--cor-anel-foco-halo, #0f172a),
+    0 12px 32px
+      color-mix(
+        in oklab,
+        var(--cor-sombra-forte, rgba(0, 0, 0, 0.55)) 80%,
+        transparent
+      );
+}
+
+@media (max-width: 480px) {
+  .pular-conteudo:focus-visible {
+    inset-inline-start: max(0.5rem, env(safe-area-inset-left, 0px));
+    inset-inline-end: max(0.5rem, env(safe-area-inset-right, 0px));
+    inset-block-start: max(0.5rem, env(safe-area-inset-top, 0px));
+    width: auto;
+    max-width: calc(100vw - 1rem);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* Clique com mouse: sem anel residual em controles nativos. */
+:where(a, button, input, select, textarea, summary):focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Anel nítido só no teclado (tokens de tema claro/escuro). */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--cor-anel-foco, #d9480f);
+  outline-offset: 2px;
+}
+
+:where(input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--cor-anel-foco, #d9480f);
+  outline-offset: 2px;
+}
+
+/*
+ * Foco programático na troca de rota / skip-link:
+ * sem anel permanente no mouse; anel só com :focus-visible (teclado).
+ */
+#conteudo-principal:focus:not(:focus-visible),
+#mapa-area:focus:not(:focus-visible),
+#pagina-municipio:focus:not(:focus-visible) {
+  outline: none;
+}
+
+#conteudo-principal:focus-visible,
+#mapa-area:focus-visible,
+#pagina-municipio:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, #d9480f);
+  outline-offset: -2px;
+}
+
+:root[data-tema="escuro"] #conteudo-principal:focus-visible,
+:root[data-tema="escuro"] #mapa-area:focus-visible,
+:root[data-tema="escuro"] #pagina-municipio:focus-visible,
+[data-tema="escuro"] #conteudo-principal:focus-visible,
+[data-tema="escuro"] #mapa-area:focus-visible,
+[data-tema="escuro"] #pagina-municipio:focus-visible {
+  outline-color: var(--cor-anel-foco, #fb923c);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pular-conteudo {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pular-conteudo:focus-visible {
+    border: 2px solid CanvasText;
+    outline: 3px solid Highlight;
+    outline-offset: 3px;
+    forced-color-adjust: none;
+  }
+}
+
+@media print {
+  .pular-conteudo,
+  #qc-anuncio-rota {
+    display: none !important;
+  }
+}

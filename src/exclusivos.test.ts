@@ -1292,7 +1292,58 @@ describe("sortearModeloExclusivo / sortearDueloModelosExclusivos", () => {
     expect(botaoModeloAleatorioExclusivos(um)).toContain(
       "data-exc-modelo-aleatorio",
     );
+    expect(botaoModeloAleatorioExclusivos(um)).toContain(
+      'aria-label="Abrir um modelo aleatório deste recorte"',
+    );
     expect(botaoSortearDueloModelosExclusivos(um)).toBe("");
+
+    // Com 1 elegível, excluirChave não impede o sorteio (permite repetir).
+    expect(
+      sortearModeloExclusivo(um, {
+        excluirChave: "ferrari/488-gtb",
+        rng: () => 0,
+      }),
+    ).toBe("#/modelo/ferrari/488-gtb");
+  });
+
+  it("evita repetição consecutiva com ≥ 2 elegíveis e nunca sorteia Sem modelo informado", () => {
+    const linhas = [
+      modelo({
+        marcaSlug: "ferrari",
+        modeloSlug: "488-gtb",
+        modeloNome: "488 GTB",
+        total: 100,
+      }),
+      modelo({
+        marcaSlug: "lamborghini",
+        modeloSlug: "huracan",
+        modeloNome: "Huracán",
+        total: 80,
+      }),
+      modelo({
+        marcaSlug: "porsche",
+        modeloSlug: "911",
+        modeloNome: "911",
+        total: 200,
+      }),
+      modelo({
+        marcaSlug: "ferrari",
+        modeloSlug: "sem-modelo-informado",
+        modeloNome: "Sem modelo informado",
+        total: 900,
+      }),
+    ];
+    for (let i = 0; i < 40; i++) {
+      const hash = sortearModeloExclusivo(linhas, {
+        excluirChave: "ferrari/488-gtb",
+      });
+      expect(hash).not.toBe("#/modelo/ferrari/488-gtb");
+      expect(hash).not.toContain("sem-modelo-informado");
+      expect([
+        "#/modelo/lamborghini/huracan",
+        "#/modelo/porsche/911",
+      ]).toContain(hash);
+    }
   });
 
   it("duelo devolve 2 slugs sempre distintos", () => {
@@ -1643,9 +1694,12 @@ describe("aplicarComModeloExclusivos", () => {
     const sem = topModelosExclusivos(indice, m.marcas, 5, false);
     const com = topModelosExclusivos(indice, m.marcas, 5, true);
     expect(sem.itens.length).toBeGreaterThan(0);
-    expect(sem.itens.every((i) => !i.hrefMarca.includes("com_modelo"))).toBe(
-      true,
-    );
+    // Marca: filtro ligado por padrão; comModelo=false → override ?com_modelo=0.
+    expect(
+      sem.itens.every(
+        (i) => i.hrefMarca === `#/marca/${i.marcaSlug}?com_modelo=0`,
+      ),
+    ).toBe(true);
     expect(
       com.itens.every(
         (i) => i.hrefMarca === `#/marca/${i.marcaSlug}?com_modelo=1`,
@@ -2324,7 +2378,9 @@ describe("topModelosExclusivos", () => {
     expect(r.itens.every((x) => x.href.startsWith("#/modelo/ferrari/"))).toBe(
       true,
     );
-    expect(r.itens.every((x) => x.hrefMarca === "#/marca/ferrari")).toBe(true);
+    expect(
+      r.itens.every((x) => x.hrefMarca === "#/marca/ferrari?com_modelo=0"),
+    ).toBe(true);
 
     const ferrariId = indice.marcas.find((x) => x.slug === "ferrari")!.id;
     const esperados = indice.modelos.filter(
@@ -2401,7 +2457,9 @@ describe("topModelosExclusivos", () => {
     expect(primeiro.href).toBe(
       `#/modelo/${primeiro.marcaSlug}/${primeiro.modeloSlug}`,
     );
-    expect(primeiro.hrefMarca).toBe(`#/marca/${primeiro.marcaSlug}`);
+    expect(primeiro.hrefMarca).toBe(
+      `#/marca/${primeiro.marcaSlug}?com_modelo=0`,
+    );
     expect(primeiro.total).toBeGreaterThan(0);
   });
 
@@ -3420,32 +3478,36 @@ describe("renderizarSecaoExclusivosLugar", () => {
 });
 
 describe("integração em municipio-mm", () => {
-  it("usa exclusivosDoLugar e renderizarSecoesExclusivosLugar", () => {
+  it("usa ranking dedicado municipio-exclusivos (carros ≠ motos)", () => {
     const src = readFileSync(
       new URL("./municipio-mm.ts", import.meta.url),
       "utf8",
     );
-    expect(src).toContain("exclusivosDoLugar");
-    expect(src).toContain("renderizarSecoesExclusivosLugar");
-    expect(src).toContain("na cidade");
-    expect(src).toContain("neste município");
-    expect(src).toContain("Carros exclusivos");
-    expect(src).toContain("Motos exclusivas");
+    expect(src).toContain("htmlExclusivosMunicipio");
+    expect(src).toContain("rankingExclusivosMunicipio");
+    expect(src).toContain("ligarExclusivosMunicipio");
+    expect(src).toContain('from "./municipio-exclusivos"');
+    expect(src).not.toContain("renderizarSecoesExclusivosLugar");
+    expect(src).not.toContain("exclusivosDoLugar");
   });
 });
 
 describe("integração em pagina-regiao-estado", () => {
-  it("usa exclusivosDoLugar e renderizarSecoesExclusivosLugar", () => {
+  it("estado e região usam rankings dedicados (sem seções por marca)", () => {
     const src = readFileSync(
       new URL("./pagina-regiao-estado.ts", import.meta.url),
       "utf8",
     );
-    expect(src).toContain("exclusivosDoLugar");
-    expect(src).toContain("renderizarSecoesExclusivosLugar");
-    expect(src).toContain("no estado");
-    expect(src).toContain("na região");
-    expect(src).toContain("neste estado");
-    expect(src).toContain("nesta região");
+    expect(src).toContain("htmlExclusivosEstado");
+    expect(src).toContain("rankingExclusivosEstado");
+    expect(src).toContain("ligarExclusivosEstado");
+    expect(src).toContain('from "./estado-exclusivos"');
+    expect(src).toContain("htmlExclusivosRegiao");
+    expect(src).toContain("rankingExclusivosRegiao");
+    expect(src).toContain("ligarExclusivosRegiao");
+    expect(src).toContain('from "./regiao-exclusivos"');
+    expect(src).not.toContain("exclusivosDoLugar");
+    expect(src).not.toContain("renderizarSecoesExclusivosLugar");
   });
 });
 

@@ -6,6 +6,7 @@ import {
   fotoDoModelo,
   legendaFoto,
   miniaturaFoto,
+  proporcaoFoto,
   tituloFoto,
 } from "./fotos";
 import type { Foto, Fotos } from "./fotos";
@@ -85,11 +86,14 @@ describe("HTML das fotos", () => {
 
   it("cartão tem imagem preguiçosa, texto alternativo e legenda", () => {
     const html = cartaoFoto(gol, "Volkswagen Gol");
-    expect(html.startsWith('<figure class="foto-modelo">')).toBe(true);
+    expect(html.startsWith('<figure class="foto-modelo foto-ux">')).toBe(true);
+    expect(html).toContain('class="foto-quadro"');
+    expect(html).toContain(`style="--foto-ar:${proporcaoFoto(gol)}"`);
     for (const a of obrigatorios) expect(html).toContain(a);
     expect(html).toContain(`src="${gol.url}"`);
     expect(html).toContain('alt="Volkswagen Gol"');
     expect(html).toContain("<figcaption>Foto: ");
+    expect(html).toContain(`style="aspect-ratio:${proporcaoFoto(gol)}"`);
   });
 
   it("título da miniatura traz autor, licença e Commons", () => {
@@ -103,7 +107,7 @@ describe("HTML das fotos", () => {
 
   it("miniatura é decorativa (alt vazio) e usa os mesmos atributos", () => {
     const html = miniaturaFoto(gol);
-    expect(html).toContain('class="foto-mini"');
+    expect(html).toContain('class="foto-mini foto-ux"');
     expect(html).toContain('alt=""');
     for (const a of obrigatorios) expect(html).toContain(a);
   });

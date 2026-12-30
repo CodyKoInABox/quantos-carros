@@ -2,9 +2,11 @@
  * Ponte bidirecional Ranking ↔ Mapa.
  * - Ranking → Mapa: `hashMapaDoRankingMunicipios` / `hashMapaDoRankingEstados`
  * - Mapa → Ranking: `hashRankingDoMapa`
- * Contas puras — sem DOM.
+ * Contas puras — sem DOM. Estilo do atalho “Ver no mapa”:
+ * `ranking-municipios-moderno.css`.
  */
 
+import "./ranking-municipios-moderno.css";
 import type { Municipios } from "./dados";
 import { escreverEstadoMapa } from "./estado-url-mapa";
 import type { EstadoMapa } from "./estado-url-mapa";
@@ -21,13 +23,23 @@ import {
   hashRankingMunicipios,
   reconciliarRegiaoUf,
   reconciliarTipoIndicador,
+  SLUGS_DIESEL,
   SLUGS_ELETRICOS,
+  SLUGS_FLEX,
+  SLUGS_GASOLINA,
 } from "./ranking-municipios-estado";
 import type {
   EstadoRankingMunicipios,
   IndicadorMunicipios,
 } from "./ranking-municipios-estado";
 import type { Selecao } from "./selecao";
+
+/**
+ * Classes do atalho Ranking → Mapa: link discreto, nítido e com alvo tátil
+ * confortável (ver `ranking-municipios-moderno.css`).
+ */
+export const CLASSE_VER_NO_MAPA_RANKING =
+  "cmp-link-cidade rm-ver-mapa rmm-ver-mapa";
 
 function selecaoPeriodoDoIndicador(
   indicador: IndicadorMunicipios,
@@ -96,12 +108,43 @@ function selecaoPeriodoDoIndicador(
         periodo: { modo: "crescimento", de: MES_CRESCIMENTO_PRESET },
       };
     case "eletricos":
+    case "eletricos-pct":
       return {
         selecao: {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
           dimensao: { dim: "combustivel", valor: SLUG_ELETRICO_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      };
+    case "diesel-pct":
+      return {
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "combustivel", valor: SLUGS_DIESEL[0]! },
+        },
+        periodo: PERIODO_ATUAL,
+      };
+    case "flex-pct":
+      return {
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "combustivel", valor: SLUGS_FLEX[0]! },
+        },
+        periodo: PERIODO_ATUAL,
+      };
+    case "gasolina-pct":
+      return {
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "combustivel", valor: SLUGS_GASOLINA[0]! },
         },
         periodo: PERIODO_ATUAL,
       };

@@ -1,6 +1,8 @@
 /**
  * HTML do painel expansível de modelo exclusivo (localização + ações).
  * O perfil dim é injetado depois (slot `[data-exc-perfil-slot]`).
+ * CSS: `exclusivos-moderno.css` + `exclusivos-detalhe.css` +
+ * `exclusivos-controles-moderno.css`.
  */
 
 import { botaoCartaoImagem } from "./cartao-imagem-botao";
@@ -25,7 +27,10 @@ import {
   type VizinhosDetalheExclusivo,
 } from "./exclusivos-detalhe";
 import { ROTULO_GRUPO_EXCLUSIVOS, type TipoExclusivo } from "./exclusivos";
-import { badgeRaridadeExclusivos } from "./exclusivos-raridade";
+import {
+  badgeRaridadeExclusivos,
+  formatarPctConcentracao,
+} from "./exclusivos-raridade";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import {
@@ -36,7 +41,10 @@ import {
 } from "./mapa-uf-cartograma";
 import type { ModeloDaMarca } from "./mm";
 import { hashMunicipio, hashRegiao } from "./rotas";
+import "./exclusivos-moderno.css";
 import "./exclusivos-detalhe.css";
+import "./exclusivos-controles-moderno.css";
+import "./mais-acoes-menu-moderno.css";
 
 function htmlPerfilSlotCarregando(lugar: string): string {
   return (
@@ -46,12 +54,6 @@ function htmlPerfilSlotCarregando(lugar: string): string {
     `</section>`
   );
 }
-
-const pct1 = new Intl.NumberFormat("pt-BR", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 export interface DadosPainelModeloExclusivo {
   marcaSlug: string;
@@ -199,7 +201,7 @@ export function htmlPainelModeloExclusivo(
   const regioesBarras = htmlBarrasDistribuicao(
     pegada.regioes.map((r) => ({
       rotulo: r.nome,
-      href: hashRegiao(r.slug),
+      href: hashRegiao(r.slug, "exclusivos"),
       total: r.total,
       pct: r.pct,
     })),
@@ -226,8 +228,8 @@ export function htmlPainelModeloExclusivo(
 
   const linhasCid = cidades
     .map((c) => {
-      const pct = pct1.format(c.pct);
-      const hrefMun = hashMunicipio(c.codigo);
+      const pct = formatarPctConcentracao(c.pct);
+      const hrefMun = hashMunicipio(c.codigo, c.nome, "exclusivos");
       const hrefPesq = hashPesquisaExclusivoLocal({
         marcaSlug: d.marcaSlug,
         modeloSlug: d.modeloSlug,
@@ -333,6 +335,7 @@ export function htmlPainelModeloExclusivo(
     mesmaCidade,
     nomeCidade: ctxRegistro?.nome,
     codigoCidade: ctxRegistro?.codigo,
+    tipo: d.tipo,
   });
 
   const blocoCidades =
@@ -354,7 +357,7 @@ export function htmlPainelModeloExclusivo(
     `<h4 class="exc-det-titulo">${esc(d.marcaNome)} ${esc(d.modeloNome)}</h4>` +
     `<button type="button" class="filtro-limpar" data-exc-det-fechar>Fechar</button>` +
     `</div>` +
-    `<p class="exc-det-total">${esc(formatarInteiro(d.total))} ` +
+    `<p class="exc-det-total exc-ctrl-total">${esc(formatarInteiro(d.total))} ` +
     `${d.total === 1 ? "veículo" : "veículos"} no Brasil</p>` +
     (badgesHtml ? `<p class="exc-det-badges">${badgesHtml}</p>` : "") +
     `</header>` +
@@ -369,13 +372,17 @@ export function htmlPainelModeloExclusivo(
       : "") +
     `<section class="exc-det-geo">` +
     `<h5>Concentração geográfica</h5>` +
-    `<dl class="exc-det-resumo">` +
+    `<dl class="exc-det-resumo exc-ctrl-resumo">` +
     `<div><dt>Municípios</dt><dd>${esc(formatarInteiro(conc.qtdCidades))}</dd></div>` +
     `<div><dt>UFs</dt><dd>${esc(formatarInteiro(conc.qtdUfs))}</dd></div>` +
     `<div><dt>Cidade líder</dt><dd>${esc(liderTxt)}</dd></div>` +
-    `<div><dt>% na cidade líder</dt><dd>${esc(pct1.format(conc.pctCidadeLider))}</dd></div>` +
-    `<div><dt>${esc(top3Rotulo)}</dt><dd>${esc(pct1.format(conc.pctTop3Ufs))}</dd></div>` +
     `</dl>` +
+    `<details class="exc-bloco-recolhivel">` +
+    `<summary class="exc-bloco-recolhivel-resumo">Concentração percentual</summary>` +
+    `<dl class="exc-det-resumo exc-ctrl-resumo">` +
+    `<div><dt>% na cidade líder</dt><dd>${esc(formatarPctConcentracao(conc.pctCidadeLider))}</dd></div>` +
+    `<div><dt>${esc(top3Rotulo)}</dt><dd>${esc(formatarPctConcentracao(conc.pctTop3Ufs))}</dd></div>` +
+    `</dl></details>` +
     (regioesBarras
       ? `<details class="exc-bloco-recolhivel"><summary class="exc-bloco-recolhivel-resumo">Por região</summary>${regioesBarras}</details>`
       : "") +

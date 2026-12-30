@@ -24,12 +24,14 @@ import {
   agendarPrefetchOcioso,
   ligarPrefetchNavegacao,
 } from "./prefetch";
+import { desativarEstadoScrollSubrotaTema } from "./foco-secao-tema";
 import {
   formatarData,
   formatarInteiro,
   formatarMes,
   formatarPorMil,
   formatarVariacaoPct,
+  notaVeiculosSemMunicipioMapa,
 } from "./format";
 import {
   alternarEstadoLegenda,
@@ -74,6 +76,7 @@ import {
   HASH_DESTAQUES,
   HASH_SOBRE,
   chavePaginaRota,
+  hashAliasCanonico,
   hashMunicipio,
   lerRota,
 } from "./rotas";
@@ -123,6 +126,7 @@ import {
   ordenarTipos,
   pctDaFrota,
   porMilHabitantes,
+  rotuloOpcaoTipoMapa,
 } from "./selecao";
 import type { Selecao, Tipo } from "./selecao";
 import type { MetaDim } from "./dados-dim";
@@ -410,9 +414,7 @@ function montarRodape(dados: Dados): void {
     `${escapar(formatarMes(meta.mes_referencia))}</a>${publicado}. ` +
     `<a href="https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html" rel="noopener">IBGE – malha municipal</a> e ` +
     `<a href="https://sidra.ibge.gov.br/tabela/6579" rel="noopener">estimativa de população ${meta.populacao.ano}</a>.` +
-    (naoInf > 0
-      ? ` ${formatarInteiro(naoInf)} veículo(s) sem município informado não aparecem no mapa.`
-      : "") +
+    notaVeiculosSemMunicipioMapa(naoInf) +
     `</p><p>Código sob licença <a href="https://github.com/CodyKoInABox/quantos-carros/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. ` +
     `Dados: SENATRAN e IBGE. <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ` +
     `<a href="${HASH_SOBRE}">Sobre os dados e metodologia</a>` +
@@ -438,7 +440,7 @@ function montarControles(
     select.innerHTML = tipos
       .map(
         (t) =>
-          `<option value="${escapar(t.coluna)}">${escapar(t.rotulo)}</option>`,
+          `<option value="${escapar(t.coluna)}">${escapar(rotuloOpcaoTipoMapa(t))}</option>`,
       )
       .join("");
     opcoesTipoMontadas = true;
@@ -1863,7 +1865,9 @@ async function iniciar(): Promise<void> {
         tipos,
         carregarMarcas: () =>
           carregarIndice().then((mm) =>
-            criarIndiceVeiculos(mm).filter((i) => i.tipo === "marca"),
+            criarIndiceVeiculos(mm).filter(
+              (i) => i.tipo === "marca" || i.tipo === "modelo",
+            ),
           ),
         carregarMalha: () => garantirMalha(),
       },
@@ -1972,10 +1976,23 @@ async function iniciar(): Promise<void> {
       "#conteudo-principal",
     );
     const mostrarRota = () => {
+      // Alias legado (`#/marcas` → `#/ranking?tipo=marcas`) via replaceState
+      // para título/canonical/conteúdo baterem com o catálogo (sem hashchange).
+      const alias = hashAliasCanonico(window.location.hash);
+      if (alias !== null && alias !== window.location.hash) {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}${alias}`,
+        );
+      }
       const rota = lerRota(window.location.hash, (c) => c in dados.municipios);
       const chavePagina = chavePaginaRota(rota);
       const paginaMudou =
         chavePaginaAnterior === null || chavePagina !== chavePaginaAnterior;
+      // Saiu da página: libera content-visibility (sub-rota temática
+      // religa via prepararScrollSubrotaTema no auto-scroll).
+      if (paginaMudou) desativarEstadoScrollSubrotaTema();
       // Foco + anúncio só em troca de página (não em filtro/query); preserva
       // foco se o usuário estiver digitando em input/select.
       aoTrocarPaginaA11y({

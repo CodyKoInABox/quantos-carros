@@ -14,14 +14,18 @@ import {
   filtrarMmMun,
   formatarOrdMmMun,
   hashMmMun,
+  htmlNotaMmMunRecolhida,
   lerBuscasMmMun,
   lerOrdensMmMun,
   linhasMarcas,
   linhasMmMun,
   linhasModelos,
   nomeArquivoCsvMmMun,
+  notaVeiculosSemAnoIdade,
   ordenarMmMun,
+  pct,
   proximaOrdemMmMun,
+  secaoMarcasModelosPlaceholder,
   sincronizarUrlMmMun,
   slugBuscaMmMun,
   textoContagemMmMun,
@@ -1453,5 +1457,85 @@ describe("ordenação na URL (#/municipio ?ord_marcas= / ?ord_modelos=)", () => 
     ).toBe(
       "#/municipio/3550308?ord_marcas=nome&ord_modelos=idade&q_marcas=vw&q_modelos=gol",
     );
+  });
+});
+
+describe("polimento visual / divulgação progressiva (municipio-mm-moderno)", () => {
+  it("placeholder e nota recolhida usam classes do CSS dedicado", () => {
+    const ph = secaoMarcasModelosPlaceholder("3550308");
+    expect(ph).toContain("mm-cidade-moderno");
+    const nota = htmlNotaMmMunRecolhida(
+      "Sobre a ordenação e o CSV",
+      "O CSV acompanha o filtro.",
+    );
+    expect(nota).toContain("mun-mm-nota-recolhida");
+    expect(nota).toContain("Sobre a ordenação e o CSV");
+    expect(nota).toContain("O CSV acompanha o filtro.");
+  });
+
+  it("módulo importa CSS isolado (não style.css/main.ts)", () => {
+    const src = readFileSync(
+      new URL("./municipio-mm.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain('import "./municipio-mm-moderno.css"');
+    expect(src).toContain("htmlNotaMmMunRecolhida");
+    expect(
+      readFileSync(new URL("./style.css", import.meta.url), "utf8"),
+    ).not.toContain("municipio-mm-moderno");
+    expect(
+      readFileSync(new URL("./main.ts", import.meta.url), "utf8"),
+    ).not.toContain("municipio-mm-moderno");
+  });
+});
+
+describe("pct (participação parte/total)", () => {
+  it("zero real permanece 0,0%", () => {
+    expect(pct(0, 100_000_000)).toBe("0,0%");
+    expect(pct(0, 1)).toBe("0,0%");
+  });
+
+  it("1 veículo em 100.000.000 vira < 0,1% (não 0,0%)", () => {
+    expect(pct(1, 100_000_000)).toBe("< 0,1%");
+    expect(pct(1, 100_000_000)).not.toBe("0,0%");
+    expect(pct(1, 100_000_000)).not.toBe("<0,01%");
+  });
+
+  it("limiar 0,1% e valores normais", () => {
+    expect(pct(99, 100_000_000)).toBe("< 0,1%");
+    expect(pct(100_000, 100_000_000)).toBe("0,1%");
+    expect(pct(25, 100)).toBe("25,0%");
+    expect(pct(1, 1)).toBe("100,0%");
+  });
+
+  it("total ≤ 0 → travessão", () => {
+    expect(pct(10, 0)).toBe("–");
+    expect(pct(10, -1)).toBe("–");
+  });
+});
+
+describe("notaVeiculosSemAnoIdade (concordância singular/plural)", () => {
+  it("usa singular e fica com 1 veículo", () => {
+    expect(notaVeiculosSemAnoIdade(1)).toBe(
+      "1 veículo sem ano informado fica de fora.",
+    );
+  });
+
+  it("usa plural e ficam com mais de um veículo", () => {
+    expect(notaVeiculosSemAnoIdade(4)).toBe(
+      "4 veículos sem ano informado ficam de fora.",
+    );
+    expect(notaVeiculosSemAnoIdade(0)).toBe(
+      "0 veículos sem ano informado ficam de fora.",
+    );
+  });
+
+  it("fonte não usa abreviatura veículo(s)", () => {
+    const fonte = readFileSync(
+      new URL("./municipio-mm.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain("notaVeiculosSemAnoIdade");
+    expect(fonte).not.toContain("veículo(s)");
   });
 });

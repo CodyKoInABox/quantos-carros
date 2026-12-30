@@ -2,9 +2,9 @@
 
 export const NOME_SITE = "Quantos Carros";
 
-/** Mapa inicial, com a descrição do site. */
+/** Mapa inicial — intenção de busca natural (espelha `seo-metadados`). */
 export const TITULO_MAPA =
-  "Quantos Carros – Veículos registrados por município";
+  "Quantos carros tem no Brasil? Frota por cidade – Quantos Carros";
 
 /** Junta as partes com " – " e acrescenta o nome do site. */
 export function tituloPagina(...partes: (string | null | undefined)[]): string {

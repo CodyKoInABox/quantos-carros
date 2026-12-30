@@ -1,6 +1,9 @@
 /** Página de visão geral do Brasil (#/brasil), carregada sob demanda. */
 
 import "./brasil-moderno.css";
+import "./pagina-brasil-cat-moderno.css";
+import "./brasil-dimensoes-moderno.css";
+import "./mais-acoes-menu-moderno.css";
 
 import type { Dados } from "./dados";
 import {
@@ -16,6 +19,7 @@ import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
 import {
   HASH_DESTAQUES,
+  HASH_EXCLUSIVOS,
   HASH_PESQUISA,
   hashEstado,
   hashMarca,
@@ -26,6 +30,7 @@ import {
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoBrasil } from "./copiar-resumo-paginas";
+import { rotuloBreadcrumbBrasilTema } from "./seo-metadados";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import {
   botaoBaixarCartao,
@@ -37,7 +42,7 @@ import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
-import { ordenarTipos } from "./selecao";
+import { ordenarTipos, type Tipo } from "./selecao";
 import { linkMapa } from "./link-mapa";
 import {
   hashPesquisaBrasil,
@@ -45,12 +50,21 @@ import {
   rolarParaSecaoTerritorio,
 } from "./territorio-ux";
 import {
+  desativarEstadoScrollSubrotaTema,
+  ENTRADA_TEMA_SCROLL_INSTANTANEO,
+  focarSecaoAposRolagemTema,
+  prepararScrollSubrotaTema,
+} from "./foco-secao-tema";
+import {
   calcularKpisCatBrasil,
+  htmlBreadcrumbBrasil,
+  htmlComCatTiposMais,
   htmlKpisCatBrasil,
   htmlSecaoDistribuicaoUfBrasil,
   htmlSeletorCatBrasil,
   lerCatBrasil,
   ligarSeletorCatBrasil,
+  partirCatTiposVisivel,
 } from "./pagina-brasil-cat";
 import {
   renderizarComposicaoFrota,
@@ -90,6 +104,8 @@ import {
   ehColunaOrdemTiposBr,
   ehOrdemEstados,
   filtrarEstadosBrasil,
+  htmlCardsRegioesBrasil,
+  idSecaoTemaBrasil,
   lerBuscaBrasil,
   lerOrdBrasil,
   linkCompararTopRegioesBrasil,
@@ -111,6 +127,8 @@ import {
   sortearDueloRegioesBrasil,
   sortearEstadoBrasil,
   sortearRegiaoBrasil,
+  temaRotaBrasil,
+  type TemaBrasil,
   temEstadosParaAleatoriaBrasil,
   temEstadosParaDueloBrasil,
   temRegioesParaAleatoriaBrasil,
@@ -119,7 +137,6 @@ import {
 } from "./brasil";
 import { calcularRetratoBrasil, htmlRetratoBrasil } from "./brasil-retrato";
 import type {
-  CardRegiaoBrasil,
   ColunaOrdemMmBr,
   ColunaOrdemRegioesBr,
   ColunaOrdemTiposBr,
@@ -174,6 +191,7 @@ import {
 } from "./dim";
 import type { DimensoesMunicipio, MetaDim } from "./dim";
 import {
+  classesLinhaDim,
   htmlAmostraCor,
   htmlBarraDim,
   htmlCabecalhoExplorar,
@@ -228,15 +246,95 @@ function linkRegiao(slug: string, nome: string): string {
 
 // ---------- hero / visão geral ----------
 
-/** Atalhos claros do panorama nacional (pesquisa, ranking, comparar). */
-export function htmlAtalhosPanoramaBrasil(): string {
+/** Home / mapa do Brasil. */
+export const HASH_MAPA_BRASIL = "#/";
+
+/** Rankings (visão geral). */
+export const HASH_RANKING_BRASIL = "#/ranking";
+
+/** Catálogo de carros exclusivos (sem misturar motos). */
+export const HASH_BRASIL_EXCLUSIVOS_CARROS = HASH_EXCLUSIVOS;
+
+/** Catálogo de motos exclusivas (estritamente separado dos carros). */
+export const HASH_BRASIL_EXCLUSIVOS_MOTOS = `${HASH_EXCLUSIVOS}?cat=motos-exclusivas`;
+
+/** Id estável da faixa de descoberta no topo de `#/brasil`. */
+export const ID_BR_DESCOBERTA = "br-descoberta";
+
+/** `aria-label` da faixa de caminhos de descoberta. */
+export const ARIA_DESCOBERTA_BRASIL = "Explorar a partir do panorama nacional";
+
+/** Item da faixa de descoberta. */
+export interface AtalhoDescobertaBrasil {
+  href: string;
+  rotulo: string;
+}
+
+/**
+ * Caminhos principais a partir de `#/brasil` (Mapa, Rankings, exclusivos
+ * carros ≠ motos, Comparar, Pesquisar). Ordem fixa e escaneável.
+ */
+export function atalhosDescobertaBrasil(): readonly AtalhoDescobertaBrasil[] {
+  return [
+    { href: HASH_MAPA_BRASIL, rotulo: "Mapa do Brasil" },
+    { href: HASH_RANKING_BRASIL, rotulo: "Rankings" },
+    { href: HASH_BRASIL_EXCLUSIVOS_CARROS, rotulo: "Carros exclusivos" },
+    { href: HASH_BRASIL_EXCLUSIVOS_MOTOS, rotulo: "Motos exclusivas" },
+    { href: hashComparar([]), rotulo: "Comparar" },
+    { href: HASH_PESQUISA, rotulo: "Pesquisar" },
+  ];
+}
+
+/**
+ * Faixa enxuta de descoberta no topo: links claros, divulgação progressiva
+ * (sem empilhar blocos). Carros exclusivos e Motos exclusivas separados.
+ */
+export function htmlDescobertaBrasil(): string {
+  const itens = atalhosDescobertaBrasil();
+  const links = itens
+    .map((a, i) => {
+      const link =
+        `<a class="br-descoberta-link" href="${esc(a.href)}">` +
+        `${esc(a.rotulo)}</a>`;
+      if (i >= itens.length - 1) return link;
+      return (
+        link + ` <span class="br-descoberta-sep" aria-hidden="true">·</span> `
+      );
+    })
+    .join("");
   return (
-    `<nav class="br-atalhos" aria-label="Atalhos do panorama nacional">` +
-    `<a class="mun-acao mun-acao-destaque" href="${HASH_PESQUISA}">Pesquisar no Brasil</a>` +
-    `<a class="mun-acao" href="#/ranking/estados">Ranking de estados</a>` +
-    `<a class="mun-acao" href="${esc(hashComparar([]))}">Comparar regiões</a>` +
+    `<nav class="br-descoberta" id="${ID_BR_DESCOBERTA}" ` +
+    `aria-label="${ARIA_DESCOBERTA_BRASIL}">` +
+    `<span class="br-descoberta-rotulo">Explorar</span>` +
+    `<span class="br-descoberta-links">${links}</span>` +
     `</nav>`
   );
+}
+
+/**
+ * Orientação do topo: breadcrumb (Início › Brasil [› Categoria|Tema]) +
+ * faixa de descoberta. Um bloco só — sem painéis pesados.
+ * Com `#/brasil/<tema>`, a migalha termina no rótulo do tema.
+ */
+export function htmlOrientacaoBrasil(
+  colunaCat: string,
+  tipos: readonly Tipo[],
+  tema: TemaBrasil | null = null,
+): string {
+  return (
+    `<div class="br-orientacao">` +
+    htmlBreadcrumbBrasil(colunaCat, tipos, tema) +
+    htmlDescobertaBrasil() +
+    `</div>`
+  );
+}
+
+/**
+ * Atalhos do panorama nacional (alias da faixa de descoberta).
+ * Mantido para compatibilidade com testes / imports existentes.
+ */
+export function htmlAtalhosPanoramaBrasil(): string {
+  return htmlDescobertaBrasil();
 }
 
 /** Id estável do popover "Mais ações" em `#/brasil`. */
@@ -426,46 +524,8 @@ export function ligarPaineisImpressaoBrasil(container: HTMLElement): void {
   window.addEventListener("beforeprint", abrir);
 }
 
-/** Grade de cards clicáveis das 5 Grandes Regiões (frota desc.). */
-export function htmlCardsRegioesBrasil(
-  cards: readonly CardRegiaoBrasil[],
-): string {
-  if (!cards.length) return "";
-  const itens = cards
-    .map((c) => {
-      const barra = Number.isFinite(c.barraPct)
-        ? Math.min(100, Math.max(0, c.barraPct)).toFixed(1)
-        : "0.0";
-      const frota = `${formatarInteiro(c.total)} veículos`;
-      const part = pctTxt(c.pct);
-      const motorizacao =
-        c.porMil === null
-          ? "– por 1.000 hab."
-          : `${formatarPorMil(c.porMil)} por 1.000 hab.`;
-      return (
-        `<li>` +
-        `<a class="br-card-regiao" href="${esc(hashRegiao(c.slug))}">` +
-        `<span class="br-card-regiao-nome">${esc(c.nome)}</span>` +
-        `<span class="br-card-regiao-frota">${esc(frota)}</span>` +
-        `<span class="br-card-regiao-meta">` +
-        `<span class="br-card-regiao-pct">${part} do Brasil</span>` +
-        `<span class="br-card-regiao-sep" aria-hidden="true"> · </span>` +
-        `<span class="br-card-regiao-taxa">${esc(motorizacao)}</span>` +
-        `</span>` +
-        `<span class="br-card-regiao-barra" aria-hidden="true">` +
-        `<span class="barra" style="width:${barra}%"></span>` +
-        `</span>` +
-        `</a>` +
-        `</li>`
-      );
-    })
-    .join("");
-  return (
-    `<ul class="br-cards-regioes" aria-label="Grandes Regiões por frota">` +
-    itens +
-    `</ul>`
-  );
-}
+/** Reexport dos cards de regiões (markup em `brasil.ts`). */
+export { htmlCardsRegioesBrasil };
 
 /** Subtítulo discreto no padrão Município: “N municípios · mês de AAAA”. */
 export function htmlSubtituloBrasil(mes: string, municipios: number): string {
@@ -482,11 +542,13 @@ function secaoHeroBrasil(
   dados: Dados,
   extrasAcoes: readonly string[],
   colunaCat: string,
+  tema: TemaBrasil | null = null,
 ): string {
   const br = agregarLugar(dados, null);
   const tipos = ordenarTipos(dados.meta.tipos);
   const kpis = calcularKpisCatBrasil(dados, colunaCat, tipos);
   return (
+    htmlOrientacaoBrasil(colunaCat, tipos, tema) +
     `<header class="municipio-cabecalho mun-hero br-hero">` +
     `<div class="mun-hero-topo br-hero-topo">` +
     `<div class="mun-hero-identidade br-hero-identidade">` +
@@ -497,8 +559,9 @@ function secaoHeroBrasil(
     `</div>` +
     htmlKpisCatBrasil(kpis) +
     htmlSeletorCatBrasil(dados.frota.colunas, tipos, colunaCat) +
-    htmlNavSecoesTerritorio("brasil") +
-    `</header>`
+    `</header>` +
+    // Fora do <header>: sticky só funciona no bloco contendo (.pagina).
+    htmlNavSecoesTerritorio("brasil")
   );
 }
 
@@ -520,7 +583,7 @@ function secaoVisaoGeralBrasil(dados: Dados): string {
   const pm = (n: number) =>
     br.populacao > 0 ? (n / br.populacao) * 1000 : null;
   const corpo =
-    `<dl class="resumo resumo-lugar br-resumo">` +
+    `<dl class="resumo resumo-lugar br-resumo br-estados-ux">` +
     cartao(`População (${ano})`, formatarInteiro(br.populacao)) +
     cartao(
       "Automóveis por 1.000 hab.",
@@ -895,29 +958,47 @@ function tabelaTiposBrasil(
     ordem,
   );
   const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
-  const corpo = linhas
-    .map((l) => {
-      const href = hrefRankingTipoVeiculo(l.coluna);
-      const title = `Ver ranking de municípios por ${l.rotulo}`;
-      return (
-        `<tr><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
-        `<td class="num">${formatarInteiro(l.qtd)}</td>` +
-        `<td class="num" data-rotulo="% da frota">${pctTxt(l.pct)}</td>` +
-        `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td></tr>`
-      );
-    })
-    .join("");
+  const montar = (recorte: typeof linhas, comRodape: boolean): string => {
+    const corpo = recorte
+      .map((l) => {
+        const href = hrefRankingTipoVeiculo(l.coluna);
+        const title = `Ver ranking de municípios por ${l.rotulo}`;
+        const largura =
+          max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : "0.0";
+        return (
+          `<tr><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
+          `<td class="num">${formatarInteiro(l.qtd)}</td>` +
+          `<td class="num" data-rotulo="% da frota">${pctTxt(l.pct)}</td>` +
+          `<td class="barra-celula" aria-hidden="true">` +
+          `<span class="barra-trilha"><span class="barra" style="width:${largura}%"></span></span>` +
+          `</td></tr>`
+        );
+      })
+      .join("");
+    return (
+      `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tipos">` +
+      `<thead><tr>` +
+      botaoOrdemTipo("nome", ordem, "Tipo", false) +
+      botaoOrdemTipo("qtd", ordem, "Quantidade") +
+      botaoOrdemTipo("pct", ordem, "% da frota") +
+      `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+      `</tr></thead>` +
+      `<tbody>${corpo}</tbody>` +
+      (comRodape
+        ? `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(br.total)}</td><td class="num">100%</td><td></td></tr></tfoot>`
+        : "") +
+      `</table></div>`
+    );
+  };
+  const { visiveis, resto } = partirCatTiposVisivel(linhas);
   return (
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tipos">` +
-    `<thead><tr>` +
-    botaoOrdemTipo("nome", ordem, "Tipo", false) +
-    botaoOrdemTipo("qtd", ordem, "Quantidade") +
-    botaoOrdemTipo("pct", ordem, "% da frota") +
-    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
-    `</tr></thead>` +
-    `<tbody>${corpo}</tbody>` +
-    `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(br.total)}</td><td class="num">100%</td><td></td></tr></tfoot>` +
-    `</table></div>`
+    `<div class="br-tipos-wrap" data-br-tipos-wrap>` +
+    htmlComCatTiposMais(
+      montar(visiveis, true),
+      resto.length > 0 ? montar(resto, false) : null,
+      `Ver todos (${formatarInteiro(linhas.length)})`,
+    ) +
+    `</div>`
   );
 }
 
@@ -1490,13 +1571,19 @@ function tabelaPerfil(
   titulo: string,
   linhas: LinhaPerfil[],
   nota = "",
-  op: { cores?: boolean; dim?: DimPesquisa; progressiva?: boolean } = {},
+  op: {
+    cores?: boolean;
+    dim?: DimPesquisa;
+    progressiva?: boolean;
+    /** Âncora do sub-bloco (ex.: `#br-cores` para a sub-rota `/cores`). */
+    id?: string;
+  } = {},
 ): string {
   const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
   const explorar = Boolean(op.dim);
-  const montar = (recorte: LinhaPerfil[]): string => {
+  const montar = (recorte: LinhaPerfil[], topoAbsoluto = false): string => {
     const corpo = recorte
-      .map((l) => {
+      .map((l, i) => {
         const th =
           `<th scope="row">` +
           (op.cores && l.slug ? htmlAmostraCor(l.slug) : "") +
@@ -1513,8 +1600,9 @@ function tabelaPerfil(
             : explorar
               ? `<td class="dim-explorar-celula"></td>`
               : "";
+        const cls = classesLinhaDim({ topo: topoAbsoluto && i === 0 });
         return (
-          `<tr>${th}` +
+          `<tr${cls}>${th}` +
           `<td class="num">${pctTxt(l.pct)}</td>` +
           `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
           htmlBarraDim(max > 0 && l.pct !== null ? (l.pct / max) * 100 : 0) +
@@ -1535,10 +1623,13 @@ function tabelaPerfil(
     op.progressiva === false
       ? { visiveis: linhas, resto: [] as LinhaPerfil[] }
       : partirDimVisivel(linhas);
+  const idAttr = op.id
+    ? ` id="${esc(op.id)}" class="subsecao mun-secao-alvo"`
+    : ` class="subsecao"`;
   return (
-    `<div class="subsecao"><h4>${esc(titulo)}</h4>` +
+    `<div${idAttr}><h4>${esc(titulo)}</h4>` +
     htmlComDimMais(
-      montar(visiveis),
+      montar(visiveis, true),
       resto.length > 0 ? montar(resto) : null,
       `Ver todos (${formatarInteiro(linhas.length)})`,
     ) +
@@ -1620,7 +1711,11 @@ export function secaoPerfil(
       linhasComb,
       `"Elétrico / híbrido" soma os combustíveis elétricos e híbridos.`,
     ) +
-    tabelaPerfil("Cor", cores, "", { cores: true, dim: "cor" }) +
+    tabelaPerfil("Cor", cores, "", {
+      cores: true,
+      dim: "cor",
+      id: "br-cores",
+    }) +
     `</div></section></div>` +
     `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>` +
     `<div class="pagina-colunas">` +
@@ -1645,6 +1740,9 @@ export function secaoPerfil(
       { dim: "potencia", progressiva: false },
     ) +
     `</div>` +
+    `<details class="br-dim-secundarias">` +
+    `<summary>Espécie, eixos e restrições</summary>` +
+    `<div class="br-dim-secundarias-corpo">` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Espécie", especie, "", { dim: "especie" }) +
     tabelaPerfil("Eixos", eixos, "", { dim: "eixos", progressiva: false }) +
@@ -1657,6 +1755,7 @@ export function secaoPerfil(
       { dim: "restricao" },
     ) +
     `</div>` +
+    `</div></details>` +
     `<p class="nota">Idade com referência em ${anoRef}. Fonte: SENATRAN, ${esc(formatarMes(meta.mes))}.</p>` +
     `</section></div>`
   );
@@ -1900,6 +1999,62 @@ async function preencherPerfil(
 
 // ---------- página ----------
 
+/**
+ * Rola até a seção de `#/brasil/<tema>` (Ctrl+K / busca da Home) depois do
+ * DOM local. O `main` remonta a página no `hashchange` de tema; interações
+ * internas (`?q=`, `?ord=`, `?cat=`) usam `replaceState` e não re-rolam.
+ * Sempre instantâneo (`ENTRADA_TEMA_SCROLL_INSTANTANEO`): `smooth` perde
+ * o alvo quando painéis assíncronos acima ainda crescem a página.
+ */
+function rolarParaTemaBrasilSeHouver(
+  container: HTMLElement,
+  idRender: number,
+  hash: string,
+): void {
+  const tema = temaRotaBrasil(hash);
+  if (!tema) {
+    desativarEstadoScrollSubrotaTema();
+    return;
+  }
+  const secaoId = idSecaoTemaBrasil(tema);
+  const tentar = () => {
+    if (idRender !== renderAtual || !container.isConnected) return;
+    // Layout real dos blocos com content-visibility:auto antes do scroll.
+    prepararScrollSubrotaTema();
+    if (
+      rolarParaSecaoTerritorio(
+        container,
+        secaoId,
+        ENTRADA_TEMA_SCROLL_INSTANTANEO,
+      )
+    ) {
+      focarSecaoAposRolagemTema(
+        container.querySelector<HTMLElement>("#" + secaoId),
+      );
+      return;
+    }
+    // Sub-bloco de Cores pode ainda não existir (esqueleto / vazio).
+    if (tema === "cores") {
+      if (
+        rolarParaSecaoTerritorio(
+          container,
+          "br-cor-combustivel",
+          ENTRADA_TEMA_SCROLL_INSTANTANEO,
+        )
+      ) {
+        focarSecaoAposRolagemTema(
+          container.querySelector<HTMLElement>("#br-cor-combustivel"),
+        );
+      }
+    }
+  };
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(tentar);
+  } else {
+    tentar();
+  }
+}
+
 function fontes(dados: Dados): string {
   const { meta } = dados;
   const publicado = meta.senatran.modificado_em
@@ -1918,6 +2073,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   const hashInicial = window.location.hash;
   const tiposCat = ordenarTipos(dados.meta.tipos);
   const colunaCat = lerCatBrasil(hashInicial, tiposCat);
+  const temaBr = temaRotaBrasil(hashInicial);
   const estado: EstadoPagina = {
     // Carregamento inicial: ordenação da tabela de estados a partir de ?ord=.
     ordem: lerOrdBrasil(hashInicial),
@@ -1946,7 +2102,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   ].filter((s) => !!s && s.trim());
   container.classList.add("br-moderno");
   container.innerHTML = comCabecalhoImpressao(
-    secaoHeroBrasil(dados, extrasAcoes, colunaCat) +
+    secaoHeroBrasil(dados, extrasAcoes, colunaCat, temaBr) +
       htmlSecaoDistribuicaoUfBrasil(dados, colunaCat, tiposCat) +
       secaoRetratoBrasil(dados) +
       secaoCardsRegioesBrasil(dados) +
@@ -1957,7 +2113,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
       painelBrasil(
         "br-perfil-painel",
         "Cor, combustível, ano e potência",
-        "Dimensões SENATRAN",
+        "Perfil oficial da frota",
         `<div class="br-perfil" aria-busy="true">` +
           `<div id="br-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
           `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
@@ -1967,7 +2123,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
       painelBrasil(
         "br-marcas",
         "Marcas e modelos",
-        "Ranking interno e exclusivos",
+        "Mais comuns e exclusivos",
         `<div class="br-mm" aria-busy="true"><section class="secao"><h2>Marcas e modelos</h2>${renderizarSkeletonLista(6)}</section></div>`,
         false,
       ) +
@@ -2026,6 +2182,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   conectarCopiarResumo(container, () => {
     const pop = br.populacao;
     const pm = (n: number) => (pop > 0 ? (n / pop) * 1000 : null);
+    const tema = temaRotaBrasil(window.location.hash);
     return resumoTextoBrasil({
       mes: dados.frota.mes,
       total: br.total,
@@ -2034,6 +2191,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
       porMil: pm(br.total),
       autosPorMil: pm(coluna(dados.frota, br, "AUTOMOVEL")),
       motosPorMil: pm(coluna(dados.frota, br, "MOTOCICLETA")),
+      ...(tema ? { tema: rotuloBreadcrumbBrasilTema(tema) } : {}),
       url: window.location.href,
     });
   });
@@ -2185,7 +2343,22 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   });
 
   redesenharEstados(container, dados, estado);
-  void preencherHistorico(container, dados, id, estado);
+  const hashAtual = window.location.hash;
+  const temaAtivoScroll = temaRotaBrasil(hashAtual);
+  const hist = preencherHistorico(container, dados, id, estado);
   void preencherMM(container, id);
   void preencherPerfil(container, dados, id, estado);
+
+  // Ctrl+K / busca da Home: `#/brasil/<tema>` cai na seção correspondente.
+  // Histórico pode re-rolar após a série assíncrona (mesmo padrão de
+  // estado/região).
+  rolarParaTemaBrasilSeHouver(container, id, hashAtual);
+  if (temaAtivoScroll === "historico") {
+    void hist.then(() => {
+      if (id !== renderAtual || !container.isConnected) return;
+      rolarParaTemaBrasilSeHouver(container, id, window.location.hash);
+    });
+  } else {
+    void hist;
+  }
 }

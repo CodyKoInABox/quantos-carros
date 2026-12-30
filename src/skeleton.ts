@@ -1,9 +1,15 @@
 /**
- * Placeholders de carregamento (skeletons) e helper de estado vazio.
+ * Placeholders de carregamento (skeletons) e helper de estado vazio leve.
  * Acessíveis via role="status" + aria-busy; animação em CSS (.esqueleto-shimmer).
+ * Polimento: feedback-ux-moderno.css + estados-feedback-ux-moderno.css
+ * + feedback-toast-moderno.css. Cards de página “não encontrado”:
+ * `estado-vazio.ts` + `estado-vazio-moderno.css` (não editar style.css / main.ts).
  */
 import "./feedback-ui.css";
 import "./feedback-moderno.css";
+import "./feedback-ux-moderno.css";
+import "./estados-feedback-ux-moderno.css";
+import "./feedback-toast-moderno.css";
 
 export type VarianteSkeleton = "pagina" | "lista" | "cards";
 
@@ -84,7 +90,7 @@ function ossosCard(n: number): string {
 
 function envoltorio(conteudo: string, variante: VarianteSkeleton): string {
   return (
-    `<div class="esqueleto esqueleto--${variante}" role="status" aria-busy="true" aria-label="${LABEL}">` +
+    `<div class="esqueleto esqueleto--${variante}" role="status" aria-live="polite" aria-busy="true" aria-label="${LABEL}">` +
     `<span class="sr-only">${LABEL}</span>` +
     conteudo +
     `</div>`
@@ -171,6 +177,8 @@ export function renderizarSkeletonParaRota(pagina: string): string {
 /**
  * Estado vazio calmo (sem resultados, erro de carregamento ou offline)
  * com hierarquia limpa e ação opcional de recuperação.
+ * Para cards de página (município/estado/marca ausentes), preferir
+ * `htmlMunicipioNaoEncontrado` / etc. em `estado-vazio.ts`.
  */
 export function renderizarEstadoVazio(opcoes: OpcoesEstadoVazio): string {
   const variante: VarianteEstadoVazio = opcoes.variante ?? "vazio";
@@ -193,7 +201,8 @@ export function renderizarEstadoVazio(opcoes: OpcoesEstadoVazio): string {
   }
 
   return (
-    `<div class="qc-estado-vazio qc-estado-vazio--${variante}" role="status">` +
+    `<div class="qc-estado-vazio qc-estado-vazio--${variante}" ` +
+    `role="status" aria-live="polite">` +
     `<span class="qc-estado-vazio-marca" aria-hidden="true"></span>` +
     `<p class="qc-estado-vazio-titulo">${titulo}</p>` +
     (texto ? `<p class="qc-estado-vazio-texto">${texto}</p>` : "") +

@@ -2,12 +2,14 @@
  * Mini-mapa interativo das 27 UFs do Brasil (cartograma em grade).
  * Sem dependências externas — HTML + CSS; clique filtra cidades por UF.
  * Estilos isolados em `./cartograma-ui.css` + polimento em
- * `./cartograma-moderno.css` (não misturar com style.css).
+ * `./cartograma-moderno.css` e `./uf-blocos-moderno.css`
+ * (não misturar com style.css).
  */
 
 import "./cartograma-ui.css";
 import "./cartograma-moderno.css";
-import { formatarCompacto, formatarInteiro } from "./format";
+import "./uf-blocos-moderno.css";
+import { formatarCompacto, formatarInteiro, formatarPct } from "./format";
 import { esc } from "./html";
 import { hashCompararMM } from "./comparar-mm-rotas";
 
@@ -143,23 +145,21 @@ export function totalNacionalUf(totais: ReadonlyMap<string, number>): number {
   return s;
 }
 
-const pctFmt = new Intl.NumberFormat("pt-BR", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
 /** Participação da UF no total nacional (0–1); 0 se total ≤ 0. */
 export function pctUfNoTotal(qtd: number, totalNacional: number): number {
   if (!(totalNacional > 0) || !Number.isFinite(qtd) || qtd < 0) return 0;
   return qtd / totalNacional;
 }
 
+/**
+ * Participação da UF no total nacional em pt-BR (1 casa).
+ * Delega a `formatarPct` (piso `< 0,1%` para fatias positivas minúsculas).
+ */
 export function formatarPctUfCartograma(
   qtd: number,
   totalNacional: number,
 ): string {
-  return pctFmt.format(pctUfNoTotal(qtd, totalNacional));
+  return formatarPct(pctUfNoTotal(qtd, totalNacional) * 100, 1);
 }
 
 /** Texto curto para status / legenda ao vivo. */
@@ -289,6 +289,7 @@ export function htmlCartogramaUf(opts: OpcoesHtmlCartogramaUf): string {
       `data-cartouf-href="${esc(hrefEstadoUfCartograma(c.uf))}" ` +
       (disabled ? "disabled " : "") +
       `aria-pressed="${selecionada ? "true" : "false"}" ` +
+      (selecionada ? 'aria-current="true" ' : "") +
       `aria-label="${esc(ariaBtn)}" ` +
       `title="${esc(title)}">` +
       `<span class="cartouf-sigla" aria-hidden="true">${esc(c.uf)}</span>` +
@@ -510,6 +511,8 @@ export function ligarCartogramaUf(
       const on = Boolean(sel && uf === sel);
       btn.classList.toggle("cartouf-uf--sel", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
+      if (on) btn.setAttribute("aria-current", "true");
+      else btn.removeAttribute("aria-current");
       const qtd = Number(btn.getAttribute("data-cartouf-qtd") ?? "0");
       const nome = nomeUfCartograma(uf);
       btn.setAttribute(

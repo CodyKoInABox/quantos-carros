@@ -1,0 +1,58 @@
+/**
+ * Polimento dos botões "Salvar gráfico" / "Copiar imagem".
+ * Importado só por `salvar-grafico.ts` — não editar style.css.
+ * Tokens: design-system / tema (`--cor-*`, `data-tema="escuro"`).
+ */
+
+.ev-cabecalho-acoes .salvar-grafico,
+.ev-cabecalho-acoes .copiar-grafico,
+button.salvar-grafico,
+button.copiar-grafico {
+  --sg-anel: var(--cor-acento, #2171b5);
+  --sg-anel-offset: 2px;
+  border-radius: var(--ds-controle-raio, var(--raio-md, 8px));
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease,
+    outline-color 0.12s ease;
+}
+
+.ev-cabecalho-acoes .salvar-grafico:focus-visible,
+.ev-cabecalho-acoes .copiar-grafico:focus-visible,
+button.salvar-grafico:focus-visible,
+button.copiar-grafico:focus-visible,
+[data-salvar-grafico]:focus-visible,
+[data-copiar-grafico]:focus-visible {
+  outline: 2px solid var(--sg-anel);
+  outline-offset: var(--sg-anel-offset);
+}
+
+:root[data-tema="escuro"] .ev-cabecalho-acoes .salvar-grafico,
+:root[data-tema="escuro"] .ev-cabecalho-acoes .copiar-grafico,
+html[data-tema="escuro"] .ev-cabecalho-acoes .salvar-grafico,
+html[data-tema="escuro"] .ev-cabecalho-acoes .copiar-grafico,
+:root[data-tema="escuro"] button.salvar-grafico,
+:root[data-tema="escuro"] button.copiar-grafico,
+html[data-tema="escuro"] button.salvar-grafico,
+html[data-tema="escuro"] button.copiar-grafico {
+  --sg-anel: var(--cor-acento, #60a5fa);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-cabecalho-acoes .salvar-grafico,
+  .ev-cabecalho-acoes .copiar-grafico,
+  button.salvar-grafico,
+  button.copiar-grafico {
+    transition: none;
+  }
+}
+
+@media print {
+  .salvar-grafico,
+  .copiar-grafico,
+  [data-salvar-grafico],
+  [data-copiar-grafico],
+  [data-salvar-grafico-status] {
+    display: none !important;
+  }
+}

@@ -1,6 +1,11 @@
 /** Série histórica da frota (public/data/historico/): leitura, decodificação e recortes. */
 
+import "./municipio-evolucao-ux-moderno.css";
+
 import { buscarJson } from "./dados";
+
+/** Marcador de escopo do polimento visual da evolução histórica. */
+export const CLASSE_EVOLUCAO_UX = "mun-evolucao-ux";
 
 export type ValorSerie = number | null;
 

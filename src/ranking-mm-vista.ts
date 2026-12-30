@@ -3,20 +3,14 @@ import { baixarCsv } from "./csv";
  * Parte interativa do ranking explorável de marcas e modelos (controles, tabela,
  * "Mostrar mais", "Comparar top 2/3", "Exportar CSV", "Marca aleatória",
  * "Modelo aleatório" e "Sortear duelo"). Carregada sob demanda.
+ * Estilos em `ranking-mm-moderno.css` + `mm-ranking-ux-moderno.css` +
+ * `marcas-leitura-moderno.css` + `rankings-tabela-moderno.css`.
  */
 import "./marcas-ordenacao.css";
-import {
-  botaoExportarCsvRanking,
-  csvRankingMM,
-  nomeArquivoCsvMM,
-} from "./ranking-csv";
-import {
-  htmlSeletorOrdemMarcas,
-  ordemMarcasDeEstado,
-  estadoDeOrdemMarcas,
-  normalizarOrdemMarcas,
-} from "./marcas-ordenacao";
-
+import "./ranking-mm-moderno.css";
+import "./mm-ranking-ux-moderno.css";
+import "./marcas-leitura-moderno.css";
+import "./rankings-tabela-moderno.css";
 import {
   atualizarCacheCartaoRanking,
   limparCacheCartaoRanking,
@@ -24,11 +18,26 @@ import {
 } from "./cartao-ranking-dados";
 import { resumoTextoRanking } from "./copiar-resumo-paginas";
 import type { ItemResumoRanking } from "./copiar-resumo-paginas";
-import { formatarInteiro, formatarMes } from "./format";
+import { SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
 import { ligarErroRede, markupErroRede } from "./erro-rede";
+import { htmlCheckboxComModelo } from "./filtro-modelo";
+import {
+  htmlLimparFiltrosRankingSeAtivo,
+  limparFiltrosRankingMMPreservandoTipo,
+  temFiltrosRankingMMAtivos,
+} from "./filtros-ranking-moderno";
+import { formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import { botaoMarcaAleatoria, sortearMarcaAleatoria } from "./marca-aleatoria";
+import { htmlChipsDescobertaMarcas } from "./marcas-filtros";
+import {
+  htmlSeletorOrdemMarcas,
+  ordemMarcasDeEstado,
+  estadoDeOrdemMarcas,
+  normalizarOrdemMarcas,
+} from "./marcas-ordenacao";
 import type { IndiceMM } from "./mm";
+import { htmlPodioMM, selecionarPodioMM } from "./mm-podio";
 import {
   botaoModeloAleatorio,
   modelosValidosParaSorteio,
@@ -37,10 +46,21 @@ import {
 } from "./modelo-aleatorio";
 import { anos, pct } from "./municipio-mm";
 import {
+  botaoExportarCsvRanking,
+  csvRankingMM,
+  nomeArquivoCsvMM,
+} from "./ranking-csv";
+import {
+  abasRanking,
+  htmlBarraRanking,
+  htmlPainelFiltrosRanking,
+} from "./ranking-chrome";
+import {
   aplicarPresetRankingMM,
   botaoSortearDueloRankingMm,
   carregarDetalhesMM,
   colunaPrecisaDetalhesMM,
+  comModeloEfetivoRankingMM,
   direcaoPadraoColunaRankingMM,
   ehColunaOrdemRankingMM,
   filtrarLinhasRankingMM,
@@ -74,20 +94,14 @@ import type {
   ResumoRankingMM,
   TipoRankingMM,
 } from "./ranking-mm";
-import { HASH_EXCLUSIVOS, HASH_PESQUISA, hashMarca, hashModelo } from "./rotas";
 import {
   HASH_DUELO_MODELOS,
-  botaoLimparFiltroRanking,
+  htmlAcoesLeituraRankingMM,
   htmlCabecalhoLinhaRankingMM,
   htmlCelulaQtdRankingMM,
   maxQtdRankingMM,
 } from "./ranking-mm-ux";
-import { htmlPodioMM, selecionarPodioMM } from "./mm-podio";
-import {
-  abasRanking,
-  htmlBarraRanking,
-  htmlPainelFiltrosRanking,
-} from "./ranking-chrome";
+import { HASH_EXCLUSIVOS, HASH_PESQUISA, hashMarca, hashModelo } from "./rotas";
 
 export interface OpcoesVistaMM {
   indice: IndiceMM;
@@ -163,8 +177,8 @@ function filtrosResumoMM(
   if (min > 0) out.push(`≥ ${formatarInteiro(min)} veículos`);
   const exc = rotuloFiltroExclusivasMM(e.exclusivas);
   if (exc) out.push(exc);
-  if (e.comModelo && e.tipo === "modelos")
-    out.push('sem "Sem modelo informado"');
+  if (comModeloEfetivoRankingMM(e) && e.tipo === "modelos")
+    out.push(SUFIXO_COM_MODELO_ATIVO);
   const busca = e.q.trim();
   if (busca) out.push(`busca “${busca}”`);
   return out;
@@ -216,11 +230,16 @@ function itensResumoMM(
   }));
 }
 
-/** Faixa de chips de preset acima da barra de filtros. */
+/**
+ * Faixa de chips de preset no painel Filtros.
+ * `cat-mm-filtro-chips mm-ranking-ux`: no mobile (≤640px) o wrap limpo
+ * vence o trilho nowrap de mobile-polish — sem esmagar "Marcas mais comuns"
+ * / "Visão geral" uns sobre os outros (auditoria Playwright v38, 390px).
+ */
 function faixaPresets(e: EstadoRankingMM, uf: string | null): string {
   const ativo = presetRankingMMAtivo(e, uf);
   return (
-    '<div class="rm-presets" role="group" aria-label="Atalhos de ranking">' +
+    '<div class="rm-presets cat-mm-filtro-chips mm-ranking-ux" role="group" aria-label="Atalhos de ranking">' +
     presetsRankingMMDisponiveis(uf)
       .map((p) => {
         const href = hashRankingMM(uf, aplicarPresetRankingMM(e, p));
@@ -281,7 +300,7 @@ function contarFiltrosAtivosMM(e: EstadoRankingMM): number {
   let n = 0;
   if (e.min !== null && e.min > 0) n++;
   if (e.exclusivas) n++;
-  if (e.comModelo) n++;
+  if (comModeloEfetivoRankingMM(e)) n++;
   // Na aba marcas, os 3 atalhos do seletor compacto não abrem o painel.
   const atalhoMarcas = e.tipo === "marcas" ? ordemMarcasDeEstado(e) : null;
   if (atalhoMarcas === null && (e.ordenarPor !== "qtd" || e.ordem !== "desc")) {
@@ -318,8 +337,11 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     ).join("");
   const rotuloBusca =
     tipoDe(e) === "marcas" ? "Filtrar marca" : "Filtrar modelo ou marca";
+  // Placeholder conciso: na barra desktop (#/ranking?tipo=marcas) o
+  // input#rmm-q fica estreito (~11–14rem); texto longo cortava no meio
+  // (auditoria Playwright v32). aria-label mantém o rótulo descritivo.
   const placeholderBusca =
-    tipoDe(e) === "marcas" ? "Filtrar marca..." : "Filtrar modelo ou marca...";
+    tipoDe(e) === "marcas" ? "Filtrar marca…" : "Filtrar modelo ou marca...";
   const ativos = contarFiltrosAtivosMM(e);
   const corpoFiltros =
     faixaPresets(e, uf) +
@@ -328,7 +350,7 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     ` · <a href="${HASH_DUELO_MODELOS}">Duelo de Modelos</a>` +
     ` · <a href="${HASH_PESQUISA}">Pesquisa</a>` +
     ` · <a href="${esc(hashRankingMM(uf, { ...e, tipo: null }))}">Visão geral</a></p>` +
-    `<div class="lista-controles rmm-controles cat-mm-controles rm-filtros-grade">` +
+    `<div class="lista-controles rmm-controles cat-mm-controles rm-filtros-grade frm-grade-filtros">` +
     // Select oculto mantém wiring de `#rmm-tipo` (atalhos / testes).
     `<label class="sr-only">Mostrar <select id="rmm-tipo"><option value=""${tipo === "" ? " selected" : ""}>Visão geral</option><option value="marcas"${tipo === "marcas" ? " selected" : ""}>Marcas</option><option value="modelos"${tipo === "modelos" ? " selected" : ""}>Modelos</option></select></label>` +
     `<label>Ordenar por <select id="rmm-ordem" aria-label="Ordenar por"${e.tipo === null ? " disabled" : ""}>${ordens}</select></label>` +
@@ -338,10 +360,11 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     `<option value="carros"${e.exclusivas === "carros" ? " selected" : ""}>Só carros exclusivos</option>` +
     `<option value="motos"${e.exclusivas === "motos" ? " selected" : ""}>Só motos exclusivas</option>` +
     `</select></label>` +
-    `<label class="rm-favoritas"><input type="checkbox" id="rmm-com-modelo"` +
-    (e.comModelo ? " checked" : "") +
-    (e.tipo !== "modelos" ? " disabled" : "") +
-    ` /> Ignorar &quot;Sem modelo informado&quot;</label>` +
+    htmlCheckboxComModelo({
+      id: "rmm-com-modelo",
+      checked: comModeloEfetivoRankingMM(e),
+      disabled: e.tipo !== "modelos",
+    }) +
     `</div>`;
   const atalhoOrdem =
     tipo === "marcas" || tipo === "" ? ordemMarcasDeEstado(e) : null;
@@ -355,6 +378,8 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     `<label class="sr-only" for="rmm-q">${esc(rotuloBusca)}</label>` +
     `<input type="search" id="rmm-q" class="rmm-busca rf-busca" value="${esc(e.q)}" placeholder="${esc(placeholderBusca)}" aria-label="${esc(rotuloBusca)}" autocomplete="off"${e.tipo === null ? " disabled" : ""} />` +
     seletorMarcas;
+  const chipsDescoberta =
+    tipo === "marcas" ? htmlChipsDescobertaMarcas(e, uf) : "";
   // Na visão geral a página já coloca notas no rodapé; aqui só no explorador
   // (abaixo da tabela) para não empurrar "Marcas mais comuns" para fora da dobra.
   const notaMetodologica =
@@ -370,17 +395,22 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
       `</details>`
     : "";
   return (
-    `<section class="secao rmm" id="rmm">` +
+    `<section class="secao rmm rmm-moderno mm-ranking-ux marcas-leitura rankings-tabela" id="rmm">` +
     htmlBarraRanking({
       abasHtml: abasRanking(abaAtiva, uf),
       buscaHtml: busca,
       filtrosHtml: htmlPainelFiltrosRanking({
         ativos,
         corpo: corpoFiltros,
-        aberto: ativos > 0,
+        // Popover fechado por padrão (marcas e modelos): chips rápidos e
+        // filtros na URL nunca abrem sozinhos — só o clique em "Filtros".
+        // `aberto: false` também fecha o painel se já estiver aberto ao
+        // navegar por um chip (remount sem atributo open).
+        aberto: false,
         idSufixo: "mm",
       }),
     }) +
+    chipsDescoberta +
     `<div class="rmm-corpo" aria-live="polite"></div>` +
     notasHtml +
     `</section>`
@@ -533,7 +563,7 @@ export function ligarVistaMM(
       e.min,
       e.q,
       e.exclusivas,
-      e.comModelo,
+      comModeloEfetivoRankingMM(e, tipo),
     ]);
     if (chave !== chavePagina) {
       chavePagina = chave;
@@ -550,8 +580,9 @@ export function ligarVistaMM(
     const linhas = filtrarLinhasRankingMM(ranking, e.q);
     const comDetalhes = detalhesCache !== null && !o.uf;
     const mostradas = linhas.slice(0, limite);
+    const comModeloEfetivo = comModeloEfetivoRankingMM(e, tipo);
     const comparar = atalhoCompararTopRankingMM(tipo, linhas, {
-      comModelo: e.comModelo,
+      comModelo: comModeloEfetivo,
     });
     const min = minimoEfetivo(e);
     const rotExc = rotuloFiltroExclusivasMM(e.exclusivas);
@@ -565,17 +596,20 @@ export function ligarVistaMM(
       filtrando && linhas.length > 0
         ? contagemBase + " (posição mantida no ranking completo)"
         : contagemBase;
-    const botaoLimparContagem =
-      filtrando && linhas.length > 0
-        ? " " + botaoLimparFiltroRanking("data-rmm-limpar")
-        : "";
+    const filtrosAtivos = temFiltrosRankingMMAtivos(e);
+    const botaoLimparContagem = htmlLimparFiltrosRankingSeAtivo(
+      filtrosAtivos,
+      "data-rmm-limpar",
+    );
     const maxQtd = maxQtdRankingMM(linhas);
     const resumo =
       `<p class="rmm-resumo" data-rmm-contagem aria-live="polite">${esc(contagem)}` +
-      botaoLimparContagem +
+      (botaoLimparContagem ? " " + botaoLimparContagem : "") +
       (min > 0 ? ` · ≥ ${formatarInteiro(min)} veículos` : "") +
       (rotExc ? ` · ${rotExc}` : "") +
-      (e.comModelo && tipo === "modelos" ? ` · só com modelo informado` : "") +
+      (comModeloEfetivo && tipo === "modelos"
+        ? ` · ${esc(SUFIXO_COM_MODELO_ATIVO)}`
+        : "") +
       ` · ${esc(rotuloOrdemAtivaMM(e))}` +
       (semValor
         ? ` · ${formatarInteiro(semValor)} sem idade informada fora da lista`
@@ -608,36 +642,40 @@ export function ligarVistaMM(
             )
           : "";
     const botaoDuelo = botaoSortearDueloRankingMm(linhas, tipo);
+    const compararHtml = comparar
+      ? `<a class="cmp-link-cidade rmm-acao-sec" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
+      : "";
+    const secundariasHtml =
+      botaoExportarCsvRanking({
+        dataAttr: "data-rmm-csv",
+        desabilitado: linhas.length === 0,
+        contagem: linhas.length
+          ? ` (${formatarInteiro(linhas.length)})`
+          : undefined,
+        classeExtra: "rmm-acao-sec",
+        ariaLabel: `Exportar CSV da lista de ${tipo} (filtro e ordenação ativos)`,
+      }) +
+      botaoAleatorio +
+      botaoDuelo;
     const acoes =
       filtrando && linhas.length === 0
         ? ""
-        : `<div class="rm-acoes">` +
-          (comparar
-            ? `<a class="cmp-link-cidade" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
-            : "") +
-          botaoExportarCsvRanking({
-            dataAttr: "data-rmm-csv",
-            desabilitado: linhas.length === 0,
-            contagem: linhas.length
-              ? ` (${formatarInteiro(linhas.length)})`
-              : undefined,
-            ariaLabel: `Exportar CSV da lista de ${tipo} (filtro e ordenação ativos)`,
-          }) +
-          botaoAleatorio +
-          botaoDuelo +
-          `</div>`;
+        : htmlAcoesLeituraRankingMM({
+            compararHtml,
+            secundariasHtml,
+          });
     // Pódio Top 3 da lista filtrada. Com busca sem matches, some (estado vazio limpo).
     const podio =
       filtrando && linhas.length === 0
         ? null
         : selecionarPodioMM(tipo, linhas, o.totalFrota, {
             nacionais: ranking,
-            comModelo: e.comModelo,
+            comModelo: comModeloEfetivo,
             preferirNacionalSeVazio: filtrando,
           });
     const faixaPodio = podio ? htmlPodioMM(podio) : "";
     const tabela = linhas.length
-      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead>` +
+      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela" aria-label="${esc(tipo === "marcas" ? "Ranking de marcas" : "Ranking de modelos")}"><thead>` +
         cabecalhoTabelaMM(tipo, e, comDetalhes) +
         `</thead><tbody>` +
         mostradas
@@ -651,9 +689,13 @@ export function ligarVistaMM(
           ? `<button type="button" class="botao-mais" data-rmm-mais>Mostrar mais</button>`
           : "") +
         `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>`
-      : filtrando
-        ? `<p class="rm-vazio">${esc(contagemBase)}. ` +
-          botaoLimparFiltroRanking("data-rmm-limpar", "Limpar busca") +
+      : filtrando || filtrosAtivos
+        ? `<p class="rm-vazio rf-vazio">${esc(contagemBase)}. ` +
+          htmlLimparFiltrosRankingSeAtivo(
+            true,
+            "data-rmm-limpar",
+            "Limpar filtros",
+          ) +
           `</p>`
         : `<p>Nenhum resultado com esses filtros.</p>`;
     corpo.innerHTML = resumo + faixaResumo + faixaPodio + acoes + tabela;
@@ -688,16 +730,26 @@ export function ligarVistaMM(
         }),
       );
     });
-    corpo
-      .querySelector<HTMLButtonElement>("[data-rmm-limpar]")
-      ?.addEventListener("click", () => {
+    corpo.querySelectorAll("[data-rmm-limpar]").forEach((btn) => {
+      btn.addEventListener("click", () => {
         const eAtual = estado();
         if (eAtual.tipo === null) return;
+        const limpo = limparFiltrosRankingMMPreservandoTipo(eAtual);
         const campo = container.querySelector<HTMLInputElement>("#rmm-q");
         if (campo) campo.value = "";
-        sincronizarUrlRankingMM(o.uf, { ...eAtual, q: "" });
-        void desenhar().then(() => campo?.focus({ preventScroll: true }));
+        // Preserva aba marcas/modelos; zera busca, mínimo, exclusivas,
+        // com_modelo e ordenação. Carros/motos seguem separados no seletor.
+        const soBusca =
+          eAtual.q.trim() !== "" &&
+          !temFiltrosRankingMMAtivos({ ...eAtual, q: "" });
+        if (soBusca) {
+          sincronizarUrlRankingMM(o.uf, limpo);
+          void desenhar().then(() => campo?.focus({ preventScroll: true }));
+          return;
+        }
+        window.location.hash = hashRankingMM(o.uf, limpo);
       });
+    });
     corpo
       .querySelector<HTMLButtonElement>("[data-rmm-modelo-aleatorio]")
       ?.addEventListener("click", () => {
@@ -723,7 +775,7 @@ export function ligarVistaMM(
           linhas,
           tipo,
           Math.random,
-          e.comModelo,
+          comModeloEfetivo,
         );
         if (hash) window.location.hash = hash;
       });
@@ -802,7 +854,17 @@ export function ligarVistaMM(
         (ev.target as HTMLSelectElement).value || null,
       );
       const e = estado();
-      ir({ ...e, tipo: e.tipo ?? "modelos", exclusivas });
+      const tipo = e.tipo ?? "modelos";
+      // Modelos exclusivos: liga Ignorar "Sem modelo informado" (padrão das
+      // páginas estáticas; carros e motos permanecem separados no seletor).
+      ir({
+        ...e,
+        tipo,
+        exclusivas,
+        ...(tipo === "modelos" && exclusivas !== false
+          ? { comModelo: true }
+          : {}),
+      });
     });
   container
     .querySelector<HTMLInputElement>("#rmm-com-modelo")

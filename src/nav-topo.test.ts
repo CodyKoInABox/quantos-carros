@@ -1,6 +1,38 @@
 import { describe, expect, it, vi } from "vitest";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
 
+function navComExplorar(chaves: string[]) {
+  const attrsExplorar = new Map<string, string>();
+  const links = chaves.map((chave) => {
+    const attrs = new Map<string, string>();
+    const scrollCalls: ScrollIntoViewOptions[] = [];
+    return {
+      dataset: { nav: chave },
+      attrs,
+      scrollCalls,
+      setAttribute: (n: string, v: string) => void attrs.set(n, v),
+      removeAttribute: (n: string) => void attrs.delete(n),
+      getAttribute: (n: string) => attrs.get(n) ?? null,
+      hasAttribute: (n: string) => attrs.has(n),
+      scrollIntoView: (opcoes?: ScrollIntoViewOptions) => {
+        if (opcoes) scrollCalls.push(opcoes);
+      },
+    };
+  });
+  const explorar = {
+    setAttribute: (n: string, v: string) => void attrsExplorar.set(n, v),
+    removeAttribute: (n: string) => void attrsExplorar.delete(n),
+    getAttribute: (n: string) => attrsExplorar.get(n) ?? null,
+    hasAttribute: (n: string) => attrsExplorar.has(n),
+  };
+  return {
+    links,
+    explorar,
+    querySelectorAll: () => links,
+    querySelector: (sel: string) => (sel === ".nav-explorar" ? explorar : null),
+  };
+}
+
 describe("paginaNavAtiva", () => {
   it("mapeia as páginas do cabeçalho", () => {
     expect(paginaNavAtiva("mapa")).toBe("mapa");
@@ -146,5 +178,23 @@ describe("atualizarNavTopo", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("marca data-explorar-ativo quando a rota está no menu Explorar", () => {
+    const nav = navComExplorar([
+      "mapa",
+      "exclusivos",
+      "comparar",
+      "favoritos",
+      "sobre",
+    ]);
+    atualizarNavTopo(nav, "exclusivos");
+    expect(nav.explorar.getAttribute("data-explorar-ativo")).toBe("true");
+    atualizarNavTopo(nav, "mapa");
+    expect(nav.explorar.hasAttribute("data-explorar-ativo")).toBe(false);
+    atualizarNavTopo(nav, "favoritos");
+    expect(nav.explorar.getAttribute("data-explorar-ativo")).toBe("true");
+    atualizarNavTopo(nav, null);
+    expect(nav.explorar.hasAttribute("data-explorar-ativo")).toBe(false);
   });
 });

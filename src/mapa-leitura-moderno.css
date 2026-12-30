@@ -1,0 +1,428 @@
+/**
+ * Polimento de legibilidade da legenda coroplética e do tooltip de hover
+ * no mapa inicial (`#/`).
+ *
+ * Importado por `legenda.ts` e `hover-mapa.ts` — não editar style.css / main.ts.
+ * Tokens: design-system.css (--ds-*, --cor-*). Contraste AA claro/escuro,
+ * tabular-nums, clamp em 360px, focus-visible, reduced-motion e print.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .mapa-palco {
+  --mlr-borda: var(--ds-card-borda, var(--cor-borda));
+  --mlr-superficie: var(--ds-card-bg, var(--cor-painel));
+  --mlr-texto: var(--cor-texto);
+  --mlr-texto-suave: var(--cor-texto-suave);
+  --mlr-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --mlr-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mlr-legenda-sombra:
+    0 1px 2px color-mix(in oklab, var(--cor-sombra) 90%, transparent),
+    0 4px 14px color-mix(in oklab, var(--cor-sombra-forte) 28%, transparent);
+  --mlr-dica-sombra:
+    0 0.35rem 1rem color-mix(in oklab, var(--cor-texto) 12%, transparent),
+    0 0 0 1px
+      color-mix(
+        in oklab,
+        var(--cor-borda-forte, var(--cor-borda)) 55%,
+        transparent
+      );
+  --mlr-transicao:
+    opacity 0.14s ease, background-color 0.14s ease, border-color 0.14s ease,
+    box-shadow 0.14s ease, color 0.12s ease;
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .mapa-palco,
+html[data-tema="escuro"] body:not(.em-pagina) .mapa-palco {
+  --mlr-borda: var(--ds-card-borda, rgba(255, 255, 255, 0.14));
+  --mlr-superficie: var(--ds-card-bg, #111827);
+  --mlr-texto-suave: var(--cor-texto-suave, #94a3b8);
+  --mlr-legenda-sombra:
+    0 1px 0 color-mix(in oklab, #fff 5%, transparent) inset,
+    0 2px 10px rgba(0, 0, 0, 0.38);
+  --mlr-dica-sombra:
+    0 0.45rem 1.25rem rgba(0, 0, 0, 0.45),
+    0 0 0 1px
+      color-mix(in oklab, var(--cor-borda-forte, #334155) 70%, transparent);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Legenda: compacta, elegante, sem roubar área do mapa                        */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .mapa-palco .legenda {
+  box-sizing: border-box;
+  max-width: min(15.75rem, calc(100% - 1.5rem));
+  padding: 0.42rem 0.65rem 0.48rem;
+  border: 1px solid var(--mlr-borda);
+  border-radius: var(--mlr-raio);
+  background: color-mix(in oklab, var(--mlr-superficie) 94%, transparent);
+  color: var(--mlr-texto);
+  box-shadow: var(--mlr-legenda-sombra);
+  font-size: 0.76rem;
+  line-height: 1.32;
+  letter-spacing: 0.005em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  backdrop-filter: blur(10px) saturate(1.05);
+  -webkit-backdrop-filter: blur(10px) saturate(1.05);
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-cabecalho {
+  gap: 0.3rem;
+  margin-bottom: 0.08rem;
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-titulo {
+  margin: 0 0 0.06rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--mlr-texto);
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-unidade {
+  margin: 0 0 0.22rem;
+  color: var(--mlr-texto-suave);
+  font-size: 0.68rem;
+  line-height: 1.3;
+  font-weight: 500;
+}
+
+/* Escala resumida ao lado da unidade (números alinhados). */
+body:not(.em-pagina) .mapa-palco .legenda-extrema {
+  display: inline;
+  margin-left: 0.2rem;
+  color: var(--mlr-texto);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-extrema::before {
+  content: "·";
+  margin-right: 0.2rem;
+  color: var(--mlr-texto-suave);
+  font-weight: 500;
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-corpo ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+body:not(.em-pagina) .mapa-palco .legenda li {
+  gap: 0.38rem;
+  line-height: 1.32;
+  color: var(--mlr-texto);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-faixa-rotulo {
+  min-width: 0;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+body:not(.em-pagina) .mapa-palco .legenda .cor {
+  width: 0.85rem;
+  height: 0.58rem;
+  border-radius: 2px;
+  border: 1px solid var(--cor-borda-amostra, var(--mlr-borda));
+  flex: 0 0 auto;
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-nota {
+  margin-top: 0.2rem;
+  color: var(--mlr-texto-suave);
+  font-size: 0.66rem;
+  line-height: 1.3;
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-sem-dados {
+  margin-top: 0.18rem;
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-toggle {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: calc(var(--mlr-raio) - 2px);
+  color: var(--mlr-texto-suave);
+  transition:
+    var(--mlr-transicao),
+    transform 0.14s ease;
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-toggle:hover {
+  color: var(--mlr-texto);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #f1f5f9) 55%,
+    transparent
+  );
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-toggle:focus-visible {
+  outline: 2px solid var(--mlr-anel);
+  outline-offset: 2px;
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-pilula-rotulo {
+  font-size: 0.76rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--mlr-texto);
+}
+
+body:not(.em-pagina) .mapa-palco .legenda-gradiente {
+  width: 1.55rem;
+  height: 0.55rem;
+  border-radius: 3px;
+  border: 1px solid var(--cor-borda-amostra, var(--mlr-borda));
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .legenda,
+html[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .legenda {
+  background: color-mix(in oklab, var(--mlr-superficie) 92%, #000 8%);
+  border-color: var(--mlr-borda);
+  box-shadow: var(--mlr-legenda-sombra);
+  color: var(--mlr-texto);
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .legenda-unidade,
+:root[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .legenda-nota,
+html[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .legenda-unidade,
+html[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .legenda-nota {
+  color: var(--mlr-texto-suave);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .legenda-toggle:hover,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  .mapa-palco
+  .legenda-toggle:hover {
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #1e293b) 70%,
+    transparent
+  );
+}
+
+@media (max-width: 768px) {
+  body:not(.em-pagina) .mapa-palco .legenda {
+    max-width: min(11rem, calc(100% - 4.75rem));
+    padding: 0.32rem 0.48rem;
+    font-size: 0.72rem;
+  }
+
+  body:not(.em-pagina) .mapa-palco .legenda-titulo {
+    font-size: 0.76rem;
+  }
+
+  body:not(.em-pagina) .mapa-palco .legenda-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  body:not(.em-pagina) .mapa-palco .legenda.legenda--recolhida {
+    max-width: min(10.5rem, calc(100% - 4.75rem));
+  }
+}
+
+/* Mobile estreito (ex.: 360×800): compacta sem perder legibilidade. */
+@media (max-width: 360px) {
+  body:not(.em-pagina) .mapa-palco .legenda {
+    max-width: min(10.25rem, calc(100% - 4.5rem));
+    padding: 0.28rem 0.42rem;
+    font-size: 0.7rem;
+  }
+
+  body:not(.em-pagina) .mapa-palco .legenda-toggle {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  body:not(.em-pagina) .mapa-palco .legenda-extrema {
+    display: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tooltip de hover: contraste AA, sombra suave, sem estourar bordas           */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .mapa-palco .dica {
+  box-sizing: border-box;
+  max-width: min(15.25rem, calc(100% - 1.25rem));
+  padding: 0.48rem 0.68rem 0.52rem;
+  border: 1px solid
+    color-mix(
+      in oklab,
+      var(--cor-borda-forte, var(--mlr-borda)) 82%,
+      transparent
+    );
+  border-radius: var(--mlr-raio);
+  background: color-mix(
+    in oklab,
+    var(--mlr-superficie) 94%,
+    var(--cor-fundo, #f8fafc)
+  );
+  color: var(--mlr-texto);
+  box-shadow: var(--mlr-dica-sombra);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  letter-spacing: 0.005em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  z-index: 2;
+  transition: var(--mlr-transicao);
+}
+
+@supports (
+  (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+) {
+  body:not(.em-pagina) .mapa-palco .dica {
+    background: color-mix(in oklab, var(--mlr-superficie) 90%, transparent);
+    -webkit-backdrop-filter: blur(10px) saturate(1.05);
+    backdrop-filter: blur(10px) saturate(1.05);
+  }
+}
+
+body:not(.em-pagina) .mapa-palco .dica > div {
+  margin: 0;
+  color: var(--mlr-texto-suave);
+  font-weight: 500;
+}
+
+body:not(.em-pagina) .mapa-palco .dica > div + div {
+  margin-top: 0.16rem;
+}
+
+body:not(.em-pagina) .mapa-palco .dica strong {
+  display: block;
+  margin: 0 0 0.26rem;
+  color: var(--mlr-texto);
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+body:not(.em-pagina) .mapa-palco .dica-acao {
+  margin-top: 0.32rem;
+  padding-top: 0.28rem;
+  border-top: 1px solid color-mix(in oklab, var(--mlr-borda) 85%, transparent);
+  color: var(--mlr-texto-suave);
+  font-size: 0.68rem;
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .dica,
+html[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .dica {
+  background: color-mix(in oklab, var(--mlr-superficie) 90%, #000 10%);
+  border-color: color-mix(in oklab, var(--mlr-borda) 90%, #fff 10%);
+  box-shadow: var(--mlr-dica-sombra);
+  color: var(--mlr-texto);
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .dica strong,
+html[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .dica strong {
+  color: var(--mlr-texto);
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .dica > div,
+:root[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .dica-acao,
+html[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .dica > div,
+html[data-tema="escuro"] body:not(.em-pagina) .mapa-palco .dica-acao {
+  color: var(--mlr-texto-suave);
+}
+
+@media (max-width: 768px) {
+  body:not(.em-pagina) .mapa-palco .dica {
+    max-width: min(14rem, calc(100% - 1rem));
+    font-size: 0.76rem;
+    padding: 0.42rem 0.55rem;
+  }
+}
+
+@media (max-width: 360px) {
+  body:not(.em-pagina) .mapa-palco .dica {
+    max-width: min(13rem, calc(100% - 0.75rem));
+    font-size: 0.74rem;
+    padding: 0.38rem 0.5rem;
+    line-height: 1.35;
+  }
+
+  body:not(.em-pagina) .mapa-palco .dica strong {
+    font-size: 0.82rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion + impressão                                                  */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.em-pagina) .mapa-palco .legenda,
+  body:not(.em-pagina) .mapa-palco .legenda-toggle,
+  body:not(.em-pagina) .mapa-palco .legenda-toggle-icone,
+  body:not(.em-pagina) .mapa-palco .dica {
+    transition: none !important;
+  }
+}
+
+@media print {
+  /* Tooltip transitório some; legenda permanece legível. */
+  body:not(.em-pagina) .mapa-palco .dica {
+    display: none !important;
+  }
+
+  body:not(.em-pagina) .mapa-palco .legenda {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: #fff !important;
+    border-color: #ccc !important;
+    color: #111 !important;
+    max-width: none;
+  }
+
+  body:not(.em-pagina) .mapa-palco .legenda-titulo,
+  body:not(.em-pagina) .mapa-palco .legenda-extrema,
+  body:not(.em-pagina) .mapa-palco .legenda li,
+  body:not(.em-pagina) .mapa-palco .legenda-faixa-rotulo {
+    color: #111 !important;
+  }
+
+  body:not(.em-pagina) .mapa-palco .legenda-unidade,
+  body:not(.em-pagina) .mapa-palco .legenda-nota {
+    color: #333 !important;
+  }
+
+  body:not(.em-pagina) .mapa-palco .legenda-toggle,
+  body:not(.em-pagina) .mapa-palco .legenda-pilula {
+    display: none !important;
+  }
+
+  body:not(.em-pagina) .mapa-palco .legenda.legenda--recolhida .legenda-titulos,
+  body:not(.em-pagina) .mapa-palco .legenda.legenda--recolhida .legenda-corpo,
+  body:not(.em-pagina) .mapa-palco .legenda.legenda--recolhida .legenda-nota {
+    display: block !important;
+  }
+}

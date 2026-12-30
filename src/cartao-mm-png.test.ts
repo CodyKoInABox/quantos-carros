@@ -334,6 +334,59 @@ describe("montagem Marca", () => {
     expect(d.top5.length).toBe(0);
     expect(d.kpis[3].rotulo).toBe("UF líder");
   });
+
+  it('omite "Sem modelo informado" do Top 5 quando há modelos reais', () => {
+    const semModelo: Modelo = {
+      id: 99,
+      marca: 1,
+      nome: "Sem modelo informado",
+      slug: "sem-modelo-informado",
+      grupo: "veiculo",
+      total: 9_000_000,
+    };
+    (indice.modelos as Modelo[])[semModelo.id] = semModelo;
+    const lista = [
+      modeloDaMarca(semModelo, [
+        ["3550308", 5_000_000],
+        ["3304557", 2_000_000],
+      ]),
+      ...modelosVw,
+    ];
+    const d = montarDadosCartaoMarca(dados, indice, marcaVw, lista, { geo });
+    expect(d.top5Titulo).toBe("Top 5 modelos");
+    expect(d.top5.map((t) => t.rotulo)).not.toContain("Sem modelo informado");
+    expect(d.top5[0]!.rotulo).toBe("Gol");
+    expect(d.kpis[3].valor).toBe("6");
+    expect(d.fonte).toContain("SENATRAN / RENAVAM");
+    expect(d.fonte).toContain("out/2026");
+  });
+
+  it("cai no Top 5 estados se só restar Sem modelo informado", () => {
+    const semModelo: Modelo = {
+      id: 100,
+      marca: 1,
+      nome: "Sem modelo informado",
+      slug: "sem-modelo-informado",
+      grupo: "veiculo",
+      total: 1_000,
+    };
+    (indice.modelos as Modelo[])[semModelo.id] = semModelo;
+    const d = montarDadosCartaoMarca(
+      dados,
+      indice,
+      marcaVw,
+      [
+        modeloDaMarca(semModelo, [
+          ["3550308", 800],
+          ["3304557", 200],
+        ]),
+      ],
+      { geo },
+    );
+    expect(d.top5Titulo).toBe("Top 5 estados");
+    expect(d.top5.map((t) => t.rotulo)).not.toContain("Sem modelo informado");
+    expect(d.kpis[3].rotulo).toBe("UF líder");
+  });
 });
 
 describe("montagem Modelo", () => {

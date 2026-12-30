@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Frota, MunicipioFeature, Municipios } from "./dados";
 import {
+  ROTULO_VER_BRASIL_TODO,
   caixaDasFeatures,
   caixaDoFoco,
   codigosDoFoco,
@@ -10,6 +11,7 @@ import {
   escreverFoco,
   focoDoSeletor,
   formatarResumoFoco,
+  htmlAvisoFoco,
   lerFoco,
   mesmoFoco,
   opcoesSeletor,
@@ -313,6 +315,18 @@ describe("interface", () => {
     expect(
       descreverFoco({ tipo: "regiao", slug: "sul" }, municipios, ufs),
     ).toMatchObject({ rotulo: "Região Sul", pagina: "#/regiao/sul" });
+  });
+
+  it("htmlAvisoFoco monta banner acessível em português", () => {
+    const d = descreverFoco({ tipo: "uf", uf: "SP" }, municipios, ufs);
+    const html = htmlAvisoFoco(d, "9.900.000 veículos");
+    expect(html).toContain("São Paulo");
+    expect(html).toContain("foco-mapa-resumo");
+    expect(html).toContain(`aria-label="${ROTULO_VER_BRASIL_TODO}"`);
+    expect(html).toContain("foco-brasil");
+    expect(html).toContain("foco-fechar");
+    expect(html).toContain('href="#/estado/SP"');
+    expect(ROTULO_VER_BRASIL_TODO.toLowerCase()).toContain("brasil");
   });
 
   it("seletor de recorte", () => {

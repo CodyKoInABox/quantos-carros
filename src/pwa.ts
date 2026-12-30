@@ -1,8 +1,10 @@
 /**
  * Registro do Service Worker e aviso discreto de nova versão (waiting).
- * Estilos em `pwa-ui.css`. Sem dependências externas.
+ * Estilos em `pwa-ui.css` + polimento em `pwa-offline-moderno.css`.
+ * Sem dependências externas.
  */
 import "./pwa-ui.css";
+import "./pwa-offline-moderno.css";
 
 export const TEXTO_ATUALIZACAO = "Nova versão disponível.";
 export const ROTULO_ATUALIZAR = "Atualizar";

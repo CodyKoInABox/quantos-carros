@@ -4,17 +4,22 @@
  */
 
 import "./busca-global-ui.css";
+import "./busca-global-moderno.css";
 import "./sobre-busca-moderno.css";
 
 import type { ItemBusca } from "./busca";
 import {
   adicionarRecenteGlobal,
   buscarGlobal,
+  DICA_VAZIO_BUSCA_GLOBAL,
+  ehDescricaoAtalhoBuscaGlobal,
   hrefMunicipio,
   hrefsFavoritos,
+  interpretarTeclaBuscaGlobal,
   itensPainelVazioLimpo,
   limparRecentesGlobal,
-  moverAtivo,
+  marcaOuModeloValidoParaBuscaGlobal,
+  PLACEHOLDER_BUSCA_GLOBAL,
   preencherComDestaque,
   rotuloCategoriaBuscaGlobal,
   type CategoriaBuscaGlobal,
@@ -70,7 +75,7 @@ export function markupBuscaGlobal(): string {
     `stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
     `<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>` +
     `<input type="search" id="${ID_INPUT}" class="busca-global-input" ` +
-    `placeholder="Buscar municípios, marcas, páginas…" autocomplete="off" ` +
+    `placeholder="${PLACEHOLDER_BUSCA_GLOBAL}" autocomplete="off" ` +
     `autocapitalize="off" spellcheck="false" enterkeyhint="go" ` +
     `role="combobox" aria-autocomplete="list" aria-expanded="true" ` +
     `aria-controls="${ID_LISTA}" aria-haspopup="listbox" />` +
@@ -107,26 +112,66 @@ function markupAcaoMinhaLocalizacao(mostrar: boolean): string {
   );
 }
 
-function renderItens(
+/** Markup do estado sem resultados (com dica útil de normalização). */
+export function markupVazioBuscaGlobal(consulta = ""): string {
+  const q = consulta.trim();
+  const titulo = q ? `Nenhum resultado para “${esc(q)}”` : "Nenhum resultado";
+  return (
+    `<p class="busca-global-vazio" role="status">` +
+    `<span class="busca-global-vazio-titulo">${titulo}</span>` +
+    `<span class="busca-global-vazio-dica">${esc(DICA_VAZIO_BUSCA_GLOBAL)}</span>` +
+    `</p>`
+  );
+}
+
+/**
+ * Agrupa itens da mesma categoria de forma estável: preserva a ordem da
+ * primeira aparição de cada categoria e a ordem relativa dentro do grupo.
+ * Idempotente — necessário para cabeçalhos sem repetição e índices alinhados
+ * à navegação por teclado.
+ */
+export function agruparItensBuscaGlobal(
+  itens: readonly ItemBuscaGlobal[],
+): ItemBuscaGlobal[] {
+  if (itens.length <= 1) return [...itens];
+  const ordemCats: CategoriaBuscaGlobal[] = [];
+  const porCat = new Map<CategoriaBuscaGlobal, ItemBuscaGlobal[]>();
+  for (const it of itens) {
+    const lista = porCat.get(it.categoria);
+    if (lista) {
+      lista.push(it);
+    } else {
+      ordemCats.push(it.categoria);
+      porCat.set(it.categoria, [it]);
+    }
+  }
+  const out: ItemBuscaGlobal[] = [];
+  for (const cat of ordemCats) {
+    out.push(...(porCat.get(cat) ?? []));
+  }
+  return out;
+}
+
+/** Markup da lista (grupos + opções) — exportado para testes do estado vazio. */
+export function markupItensBuscaGlobal(
   itens: ItemBuscaGlobal[],
   ativo: number,
   extras?: {
     mostrarLimparRecentes?: boolean;
     hrefsFavoritos?: ReadonlySet<string>;
     mostrarMinhaLocalizacao?: boolean;
+    consulta?: string;
   },
 ): string {
   const acaoGeo = markupAcaoMinhaLocalizacao(!!extras?.mostrarMinhaLocalizacao);
-  if (!itens.length) {
-    return (
-      acaoGeo +
-      `<p class="busca-global-vazio" role="status">Nenhum resultado</p>`
-    );
+  const agrupados = agruparItensBuscaGlobal(itens);
+  if (!agrupados.length) {
+    return acaoGeo + markupVazioBuscaGlobal(extras?.consulta ?? "");
   }
   const favHrefs = extras?.hrefsFavoritos;
   let html = acaoGeo;
   let catAtual: CategoriaBuscaGlobal | null = null;
-  itens.forEach((it, i) => {
+  agrupados.forEach((it, i) => {
     if (it.categoria !== catAtual) {
       catAtual = it.categoria;
       const limpar =
@@ -143,6 +188,7 @@ function renderItens(
     }
     const selected = i === ativo ? "true" : "false";
     const ehFav = it.categoria === "favorito";
+    const descLinha = ehDescricaoAtalhoBuscaGlobal(it);
     const marcado =
       !ehFav && favHrefs && favHrefs.has(it.href)
         ? `<span class="busca-global-item-estrela" aria-hidden="true" title="Nos favoritos">★</span>`
@@ -152,22 +198,37 @@ function renderItens(
         `data-busca-global-remover-fav="${esc(it.id)}" ` +
         `aria-label="Remover ${esc(it.titulo)} dos favoritos" title="Remover dos favoritos">×</button>`
       : "";
-    html +=
-      `<div role="option" id="${idOpcao(i)}" class="busca-global-item` +
-      (i === ativo ? " is-ativo" : "") +
-      `" data-indice="${i}" aria-selected="${selected}">` +
+    const titulo =
       `<span class="busca-global-item-titulo">` +
       `<span data-busca-titulo>${esc(it.titulo)}</span>` +
       marcado +
-      `</span>` +
-      `<span class="busca-global-item-lado">` +
-      (it.detalhe
-        ? `<span class="busca-global-item-detalhe" data-busca-badge>${esc(it.detalhe)}</span>`
-        : "") +
-      remover +
-      `</span>` +
+      `</span>`;
+    const corpo = descLinha
+      ? `<span class="busca-global-item-corpo">` +
+        titulo +
+        `<span class="busca-global-item-desc">${esc(it.detalhe)}</span>` +
+        `</span>`
+      : titulo;
+    const lado =
+      !descLinha && (it.detalhe || remover)
+        ? `<span class="busca-global-item-lado">` +
+          (it.detalhe
+            ? `<span class="busca-global-item-detalhe" data-busca-badge>${esc(it.detalhe)}</span>`
+            : "") +
+          remover +
+          `</span>`
+        : remover
+          ? `<span class="busca-global-item-lado">${remover}</span>`
+          : "";
+    html +=
+      `<div role="option" id="${idOpcao(i)}" class="busca-global-item` +
+      (descLinha ? " busca-global-item--desc" : "") +
+      (i === ativo ? " is-ativo" : "") +
+      `" data-indice="${i}" aria-selected="${selected}">` +
+      corpo +
+      lado +
       `</div>`;
-    const prox = itens[i + 1];
+    const prox = agrupados[i + 1];
     if (!prox || prox.categoria !== catAtual) html += `</div>`;
   });
   return html;
@@ -226,7 +287,8 @@ export function criarBuscaGlobal(
     carregandoMarcas = opcoes
       .carregarMarcas()
       .then((m) => {
-        marcas = m.filter((x) => x.tipo === "marca");
+        // Aceita marcas e modelos válidos (nunca "Sem modelo informado").
+        marcas = m.filter(marcaOuModeloValidoParaBuscaGlobal);
       })
       .catch(() => {
         marcas = [];
@@ -278,19 +340,31 @@ export function criarBuscaGlobal(
     const favHrefs = hrefsFavoritos();
     const vazia = !q.trim();
     if (vazia) {
-      itens = itensPainelVazioLimpo(undefined, opcoes.municipios);
+      itens = agruparItensBuscaGlobal(
+        itensPainelVazioLimpo(undefined, opcoes.municipios),
+      );
       const temRecentes = itens.some((i) => i.categoria === "recente");
-      if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
-      lista.innerHTML = renderItens(itens, ativo < itens.length ? ativo : -1, {
-        mostrarLimparRecentes: temRecentes,
-        hrefsFavoritos: favHrefs,
-        mostrarMinhaLocalizacao: podeMinhaLocalizacao,
-      });
+      // Campo vazio: destaca o 1º atalho para Enter abrir algo útil.
+      if (ativo < 0 && itens.length) ativo = 0;
+      else if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
+      lista.innerHTML = markupItensBuscaGlobal(
+        itens,
+        ativo < itens.length ? ativo : -1,
+        {
+          mostrarLimparRecentes: temRecentes,
+          hrefsFavoritos: favHrefs,
+          mostrarMinhaLocalizacao: podeMinhaLocalizacao,
+        },
+      );
     } else {
-      itens = buscarGlobal(q, ctx());
-      if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
-      lista.innerHTML = renderItens(itens, ativo, {
+      // Agrupa antes de renderizar para data-indice / teclado = ordem visual.
+      itens = agruparItensBuscaGlobal(buscarGlobal(q, ctx()));
+      // Com consulta: destaca o 1º resultado (relevância natural no topo).
+      if (ativo < 0 && itens.length) ativo = 0;
+      else if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
+      lista.innerHTML = markupItensBuscaGlobal(itens, ativo, {
         hrefsFavoritos: favHrefs,
+        consulta: q,
       });
       aplicarDestaquesTitulos(q);
     }
@@ -432,29 +506,20 @@ export function criarBuscaGlobal(
   });
 
   input.addEventListener("keydown", (ev) => {
-    if (ev.key === "ArrowDown") {
-      ev.preventDefault();
-      ativo = moverAtivo(ativo, 1, itens.length);
+    const acao = interpretarTeclaBuscaGlobal(ev.key, ativo, itens.length);
+    if (!acao) return;
+    // preventDefault: setas não movem o caret; Escape não propaga efeitos colaterais.
+    ev.preventDefault();
+    if (acao.tipo === "navegar") {
+      ativo = acao.ativo;
       syncAtivo({ suave: true });
       return;
     }
-    if (ev.key === "ArrowUp") {
-      ev.preventDefault();
-      ativo = moverAtivo(ativo, -1, itens.length);
-      syncAtivo({ suave: true });
+    if (acao.tipo === "abrir") {
+      escolher(acao.indice);
       return;
     }
-    if (ev.key === "Enter") {
-      ev.preventDefault();
-      if (ativo < 0 && itens.length) ativo = 0;
-      escolher(ativo);
-      return;
-    }
-    if (ev.key === "Escape") {
-      // O dialog nativo também fecha; preventDefault evita efeitos colaterais.
-      ev.preventDefault();
-      fechar();
-    }
+    if (acao.tipo === "fechar") fechar();
   });
 
   lista.addEventListener("click", (ev) => {
