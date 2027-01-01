@@ -239,10 +239,13 @@ html[data-tema="escuro"] #mc-painel-host {
   gap: 0.6rem;
   position: fixed;
   inset: unset;
-  top: max(0.75rem, env(safe-area-inset-top, 0px));
+  top: max(4.25rem, env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
+  border: 1px solid var(--mc-borda);
+  background: var(--cor-painel, var(--cor-superficie));
+  box-shadow: var(--mc-sombra);
 }
 
 .mc-painel-cabecalho {
@@ -721,7 +724,10 @@ body:not(.em-pagina) .mc-onboarding-nome {
 
   .mc-painel:popover-open {
     top: auto;
-    bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile, 3.5rem) + env(safe-area-inset-bottom, 0px) +
+        0.55rem
+    );
     width: min(17.25rem, calc(100vw - 0.75rem));
     max-width: calc(100vw - 0.75rem);
     padding: 0.55rem 0.6rem 0.65rem;

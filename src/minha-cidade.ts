@@ -814,8 +814,8 @@ export function htmlControleMinhaCidade(opcoes: {
   return (
     `<div class="mc-moderno" data-mc-controle>` +
     `<button type="button" class="minha-cidade mc-gatilho" id="${escAttr(idGatilho)}" ` +
-    `popovertarget="${escAttr(opcoes.idPainel)}" aria-haspopup="dialog" ` +
-    `aria-expanded="false" aria-controls="${escAttr(opcoes.idPainel)}" ` +
+    `aria-haspopup="dialog" aria-expanded="false" aria-controls="${escAttr(opcoes.idPainel)}" ` +
+    `data-mc-painel="${escAttr(opcoes.idPainel)}" ` +
     `title="${escAttr(titulo)}" aria-label="${escAttr(ROTULO_MINHA_CIDADE)}">` +
     (cidade
       ? `<span class="mc-gatilho-rotulo">${escAttr(ROTULO_MINHA_CIDADE)}</span>` +
@@ -1098,14 +1098,25 @@ export function montarControleMinhaCidade(
       }
     };
 
-    // popovertarget já abre; garantimos foco na busca + aria-expanded.
-    gatilho?.addEventListener("click", () => {
+    // Fecha o <dialog> modal de filtros antes de abrir o popover no body
+    // (senão o painel fica inert e os cliques passam por baixo).
+    const onGatilho = (ev: Event) => {
+      ev.preventDefault();
+      const dialog = gatilho?.closest("dialog");
+      if (dialog && "open" in dialog && (dialog as HTMLDialogElement).open) {
+        try {
+          (dialog as HTMLDialogElement).close();
+        } catch {
+          /* ignore */
+        }
+      }
       queueMicrotask(() => {
-        const aberto = !!painel.matches?.(":popover-open");
-        sincronizarAriaGatilho(aberto);
-        if (aberto) busca.focus();
+        abrirPainel();
+        sincronizarAriaGatilho(true);
+        busca.focus();
       });
-    });
+    };
+    gatilho?.addEventListener("click", onGatilho);
     sincronizarAriaGatilho(!!painel.matches?.(":popover-open"));
 
     busca.addEventListener("input", onInput);
@@ -1128,6 +1139,7 @@ export function montarControleMinhaCidade(
       botaoLimpar?.removeEventListener("click", onLimpar);
       botaoGeo?.removeEventListener("click", onGeo);
       painel.removeEventListener("toggle", onToggle);
+      gatilho?.removeEventListener("click", onGatilho);
     };
 
     // Exposto para a pílula da Home abrir o painel sem o dialog de filtros.
@@ -1154,6 +1166,16 @@ export function abrirPainelMinhaCidade(idPainel = "mc-painel"): boolean {
     (HTMLElement & { showPopover?: () => void; __mcAbrir?: () => void }) | null;
   if (!painel) return false;
   try {
+    const dialog = document.querySelector<HTMLDialogElement>(
+      "dialog.filtros-mapa-painel",
+    );
+    if (dialog?.open) {
+      try {
+        dialog.close();
+      } catch {
+        /* ignore */
+      }
+    }
     if (typeof painel.__mcAbrir === "function") {
       painel.__mcAbrir();
       return true;
